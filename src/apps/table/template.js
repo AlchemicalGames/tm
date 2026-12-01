@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 app (its tplViewer template), unchanged apart from one hint: the TV is now its own
 // page (tv.html) rather than the viewer's address with #tv added. The look and wording are v63's.
+// Added in TM0.4.1: the "Smoother motion (60 frames a second)" tick in Options (the table draws at most 30 by default).
 export const TABLE_HTML = `<canvas id="view" tabindex="0" aria-label="Map"></canvas>
 <div id="mapName" hidden></div>
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
@@ -75,6 +76,7 @@ export const TABLE_HTML = `<canvas id="view" tabindex="0" aria-label="Map"></can
   <div class="row" style="justify-content:flex-start;margin:6px 0"><button id="sndOpen">Sound settings…</button></div>
   <label class="check" title="A small blue square with a door or window on every closed door and window the players can see. It goes away while it's open."><input type="checkbox" id="dtagChk" checked> Door &amp; window icons</label>
   <label class="check"><input type="checkbox" id="animChk" checked> Animated steam and smoke</label>
+  <label class="check" title="The table draws at most 30 frames a second, which is plenty for a table-top game and much lighter on the computer. Tick for smoother motion at up to 60 (this screen and the TV)."><input type="checkbox" id="fps60Chk"> Smoother motion (60 frames a second)</label>
   <div class="sl" style="grid-template-columns:110px 1fr"><label for="rqSel" title="Draw the map at fewer pixels and let the screen scale it up. Much lighter on 4K screens and TVs.">Picture quality</label><select id="rqSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="auto">Auto (lighter on 4K screens)</option><option value="1">Full (sharpest)</option><option value=".75">Balanced (75%)</option><option value=".5">Performance (50%)</option></select></div>
   <label class="check"><input type="checkbox" id="wlChk" checked> Wildlife (W): animals and birds that live on the map</label>
   <div class="sl" style="grid-template-columns:78px 1fr"><label for="wlAmt">How many</label><select id="wlAmt" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="0.5">A few</option><option value="1">Normal</option><option value="1.8">Lots</option></select></div>

@@ -247,3 +247,117 @@ test('a tv.html opened on its own waits for the DM window, then shows its map', 
   await page.close();
   await context.close();
 });
+
+test('speed (TM0.4.1): creatures under mood lighting look as v63 drew them, without its full-screen layer', async () => {
+  const { context, page, problems } = await openTable(browser, server.url);
+  const result = await page.evaluate(() => {
+    const T = window.tmTableNow.table;
+    const tint = 'rgba(14,20,52,0.55)';
+    const kinds = [...Object.keys(T.WL_ART), 'bird', 'owl', 'bat', 'snake'];
+    const canvas = () => Object.assign(document.createElement('canvas'), { width: 900, height: 600 });
+    const creatures = (g) => {
+      g.setTransform(1.5, 0, 0, 1.5, 0, 0);
+      kinds.forEach((k, i) => T.wlArt(g, { k, sp: 'sparrow', x: 40 + (i % 10) * 55, y: 40 + Math.floor(i / 10) * 70, a: 0.3, z: 0, sc: 1, ph: 0.3, act: 0, v: 0, vr: 0 }, 1000));
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    const ground = (g) => {
+      g.fillStyle = '#5a7a3a';
+      g.fillRect(0, 0, 900, 600);
+    };
+    // v63: creatures on a layer, the tint laid over them (source-atop), the layer copied onto the screen
+    const layer = canvas();
+    const lg = layer.getContext('2d');
+    creatures(lg);
+    lg.globalCompositeOperation = 'source-atop';
+    lg.fillStyle = tint;
+    lg.fillRect(0, 0, 900, 600);
+    const old = canvas().getContext('2d');
+    ground(old);
+    old.drawImage(layer, 0, 0);
+    // TM1: straight onto the screen with the tint mixed into the colours
+    const now = canvas().getContext('2d');
+    ground(now);
+    creatures(T.tintCtx(now, tint));
+    const plain = canvas().getContext('2d');
+    ground(plain);
+    creatures(plain);
+    const a = old.getImageData(0, 0, 900, 600).data;
+    const b = now.getImageData(0, 0, 900, 600).data;
+    const c = plain.getImageData(0, 0, 900, 600).data;
+    let drawn = 0;
+    let off = 0;
+    let far = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i] !== c[i] || a[i + 1] !== c[i + 1] || a[i + 2] !== c[i + 2]) drawn++;
+      const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+      if (d > 2) off++;
+      if (d > 24) far++;
+    }
+    return { drawn, off, far };
+  });
+  assert.ok(result.drawn > 3000, 'the creatures were drawn and tinted');
+  assert.equal(result.far, 0, 'no pixel is far from v63\'s');
+  assert.ok(result.off < result.drawn * 0.05, `only edge pixels differ slightly (${result.off} of ${result.drawn})`);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "Smoother motion" ticked', async () => {
+  const { context, page, problems, app } = await openTable(browser, server.url);
+  await app.open();
+  await tableSettled(page);
+  // scenery asking for a frame every 5 ms, as wildlife, trees and water do together on a big map
+  const count = () => page.evaluate(async () => {
+    const { table, frame } = window.tmTableNow;
+    const start = frame.frameStats().frames;
+    const asking = setInterval(() => table.draw(), 5);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    clearInterval(asking);
+    return frame.frameStats().frames - start;
+  });
+  assert.equal(await page.isChecked('#fps60Chk'), false, '30 is the default');
+  const thirty = await count();
+  assert.ok(thirty > 30 && thirty <= 2 * 30 + 4, `${thirty} frames in 2 s`);
+  await page.mouse.move(800, 40);
+  await page.click('#gridSetBtn');
+  await page.check('#fps60Chk');
+  const sixty = await count();
+  assert.ok(sixty > thirty + 20 && sixty <= 2 * 60 + 6, `${sixty} frames in 2 s with 60 ticked`);
+  assert.equal(await page.evaluate(() => localStorage.getItem('tm1:fps60')), '1', 'remembered (and shared with the TV)');
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('speed (TM0.4.1): animals move only when they can be seen, by size as the view zooms in', async () => {
+  const { context, page, problems, app } = await openTable(browser, server.url);
+  await app.open();
+  await tableSettled(page);
+  const result = await page.evaluate(() => {
+    const T = window.tmTableNow.table;
+    const { vs } = T;
+    const kinds = {
+      overhead: { k: 'bird', sp: 'sparrow', st: 'pass' }, cloud: { k: 'cloud', L: 'c' }, bigfish: { k: 'bigfish' },
+      deer: { k: 'deer' }, chicken: { k: 'chicken' }, crow: { k: 'bird', sp: 'crow', st: 'idle' },
+      sparrow: { k: 'bird', sp: 'sparrow', st: 'idle' }, fish: { k: 'fish' }, crab: { k: 'crab' }, butterfly: { k: 'butterfly' },
+    };
+    const zoom0 = vs.zoom;
+    const moving = (cellPx) => {
+      vs.zoom = cellPx / 60;
+      const view = T.viewRect();
+      const active = T.wlActiveTest();
+      const centre = { x: view.x + view.w / 2, y: view.y + view.h / 2 };
+      return Object.keys(kinds).filter((name) => active({ ...kinds[name], ...centre }));
+    };
+    const out = { far: moving(12), mid: moving(30), near: moving(60) };
+    vs.zoom = 0.5;
+    out.offScreen = Object.keys(kinds).filter((name) => T.wlActiveTest()({ ...kinds[name], x: -5000, y: -5000 }));
+    vs.zoom = zoom0;
+    return out;
+  });
+  assert.deepEqual(result.far, ['overhead', 'cloud', 'bigfish'], 'zoomed right out: only overhead birds, clouds and big fish');
+  assert.deepEqual(result.mid, ['overhead', 'cloud', 'bigfish', 'deer', 'chicken', 'crow'], 'half way: the larger animals too');
+  assert.deepEqual(result.near, ['overhead', 'cloud', 'bigfish', 'deer', 'chicken', 'crow', 'sparrow', 'fish', 'crab', 'butterfly']);
+  assert.deepEqual(result.offScreen, ['overhead', 'cloud', 'bigfish'], 'off screen only the overhead ones keep moving');
+  assert.deepEqual(problems, []);
+  await context.close();
+});

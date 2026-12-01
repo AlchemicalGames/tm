@@ -56,13 +56,16 @@ export function sparkleAt(o) {
   if (!o) return;
   const d = STAMPS[o.type],
     r = Math.max(CELL * 0.55, Math.max(d.w * (o.len || 1), d.h) * o.scale * CELL * 0.6),
-    sp = { x: o.x, y: o.y, r, seed: (Math.random() * 1e6) | 0, t0: performance.now() };
+    // TM0.4.1: the sparkle's clock starts with the first frame that draws it (t0 null until then), so it is seen in full
+    // even when revealing something keeps the computer busy for a moment (v63 started it at the click)
+    sp = { x: o.x, y: o.y, r, seed: (Math.random() * 1e6) | 0, t0: null };
   SPARKS.push(sp);
   tvSend({ t: 'spark', x: sp.x, y: sp.y, r: sp.r, seed: sp.seed });
   sparkleSfx();
   draw();
 }
 export function drawSparks(g, now, s) {
+  for (const sp of SPARKS) if (sp.t0 === null) sp.t0 = now;
   for (let k = SPARKS.length - 1; k >= 0; k--)
     if (now - SPARKS[k].t0 > (SPARKS[k].small ? GLINT_MS : SPARK_MS)) SPARKS.splice(k, 1);
   if (!SPARKS.length) return;

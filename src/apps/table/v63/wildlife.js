@@ -8,7 +8,7 @@ import { prefs } from '../prefs.js';
 import { V, bldSeen, regionAt, roofUp } from './rooms.js';
 import { viewRect } from './screen.js';
 import { SND_TREE, levelSound, terrKey } from './sound.js';
-import { cellVisible } from './tokens.js';
+import { TV, cellVisible } from './tokens.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
 
@@ -734,4 +734,34 @@ export function wlFlock(sp, x, y, z, n, o) {
     );
   }
   return G;
+}
+/* ---------- TM0.4.1 (speed): only the animals that can be seen move and are drawn ----------
+   Overhead birds (passing, circling, a flock in flight), clouds and big fish always move. The rest only when they are on screen
+   (with two squares to spare) and big enough there: the larger animals (deer, foxes, dogs, cats, rabbits, chickens, ducks, swans,
+   snakes, the bigger birds) from WL_PX_LARGE screen pixels per grid square, everything else (small birds, fish, frogs, crabs,
+   rats, squirrels, butterflies and other insects) from WL_PX_ALL. The others wait where they are, unseen, until the view comes
+   to them. v63 moved and drew every animal on the level every frame (about 250 on Redcliff). The screen that counts is the
+   one showing the animals: the TV when it is linked (it shows the same part of the map, usually on more pixels). */
+export const WL_PX_LARGE = 24;
+export const WL_PX_ALL = 48;
+export const WL_LARGE = new Set(['deer', 'fox', 'dog', 'cat', 'rabbit', 'chicken', 'duck', 'swan', 'snake', 'owl']);
+export function wlTier(c) {
+  if (c.L === 'h' || c.L === 'c' || c.k === 'cloud' || c.k === 'bigfish') return 0;
+  if (c.k === 'bird') {
+    if (c.st === 'pass' || c.st === 'circle' || (c.G && c.G.st === 'go')) return 0;
+    return (WL_BIRDS[c.sp] || WL_BIRDS.sparrow).k >= 0.17 ? 1 : 2;
+  }
+  return WL_LARGE.has(c.k) ? 1 : 2;
+}
+export function wlActiveTest() {
+  const v = viewRect(),
+    pad = CELL * 2,
+    tvPx = TV.linked && TV.view && TV.view.w && TV.size && TV.size.w ? (CELL * TV.size.w) / TV.view.w : 0,
+    px = Math.max(vs.zoom * CELL, tvPx),
+    tier = px >= WL_PX_ALL ? 2 : px >= WL_PX_LARGE ? 1 : 0;
+  const on = (x, y) => x > v.x - pad && y > v.y - pad && x < v.x + v.w + pad && y < v.y + v.h + pad;
+  return (c) => {
+    const t = wlTier(c);
+    return t === 0 || (t <= tier && on(c.x, c.y));
+  };
 }

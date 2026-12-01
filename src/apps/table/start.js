@@ -31,6 +31,19 @@ export async function startTable(role) {
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   frame.startFrames(table.drawNow);
+  // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting)
+  const fps60 = () => prefs.prefs.getItem('fps60') === '1';
+  frame.setMaxFps(fps60() ? 60 : 30);
+  $('fps60Chk').checked = fps60();
+  $('fps60Chk').onchange = (event) => {
+    prefs.prefs.setItem('fps60', event.target.checked ? '1' : '0');
+    frame.setMaxFps(event.target.checked ? 60 : 30);
+  };
+  globalThis.addEventListener('storage', (event) => {
+    if (event.key !== 'tm1:fps60') return;
+    frame.setMaxFps(fps60() ? 60 : 30);
+    $('fps60Chk').checked = fps60();
+  });
 
   // the order v63 started in
   if (vs.ROLE === 'dm') table.mpicLoad();

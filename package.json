@@ -1,6 +1,6 @@
 {
   "name": "tm",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Tabletop map editor, DM table, TV and player pages (TM1 rebuild)",
   "type": "module",

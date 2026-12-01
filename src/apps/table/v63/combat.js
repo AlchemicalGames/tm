@@ -15,7 +15,7 @@ import { toast } from './session.js';
 import { KIND, mkEl, tokById, tokInitials, tokPlayers } from './tokens.js';
 import { renderTokPanel } from './tv-2.js';
 import { tvPush } from './tv.js';
-import { WL_BIG, wlArt, wlRippleArt } from './wildlife-5.js';
+import { WL_BIG, tintCtx, wlArt, wlRippleArt } from './wildlife-5.js';
 import { WL } from './wildlife.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';
@@ -528,8 +528,10 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
       continue;
     }
     if (cov === tot) continue;
+    // TM0.4.1 (speed): one scratch canvas per 32 px size step, reused (v63 resized one canvas for every animal, every frame)
     const px = Math.ceil(2 * r * s) + 2,
-      C = vScratch(name, px, px),
+      B = Math.ceil(px / 32) * 32,
+      C = vScratch(name + B, B, B),
       x = C.getContext('2d');
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-over';
@@ -538,13 +540,13 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
     const ox = (c.x - r) * s,
       oy = (c.y - r) * s;
     x.setTransform(s, 0, 0, s, -(c.x - r) * s, -(c.y - r) * s);
-    wlArt(x, c, now);
+    wlArt(vs.WLTINT ? tintCtx(x, vs.WLTINT) : x, c, now); // TM0.4.1: tinted like the creatures drawn on the screen
     x.globalCompositeOperation = 'destination-out';
     for (const m of masks)
       x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
     x.globalCompositeOperation = 'source-over';
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(C, ox + vs.panX * dpr + shx, oy + vs.panY * dpr + shy);
+    g.drawImage(C, 0, 0, px, px, ox + vs.panX * dpr + shx, oy + vs.panY * dpr + shy, px, px);
     g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
   }
 }

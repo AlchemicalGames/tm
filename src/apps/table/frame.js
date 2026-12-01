@@ -11,11 +11,37 @@ export const pageRole = () => role;
 
 const scheduler = createScheduler();
 export const frameStats = () => scheduler.stats();
-export const requestRender = () => scheduler.requestFrame('table');
 
-/** Start drawing: `drawNow` runs once in each frame something asked for. */
+// TM0.4.1 (speed): the table and the TV draw at most 30 frames a second, or 60 with "Smoother motion" ticked in Options
+// (setting "tm1:fps60", shared by the DM window and the TV in this browser). v63 drew every frame the monitor showed (60,
+// or 120-144 on fast monitors); for a table-top game 30 is plenty, and big maps such as Redcliff lagged.
+let maxFps = 30;
+let nextAllowed = 0; // the earliest time the next frame may be drawn
+/** Change the frame-rate limit (30 or 60). */
+export function setMaxFps(fps) {
+  maxFps = fps >= 60 ? 60 : 30;
+}
+export const getMaxFps = () => maxFps;
+let waiting = 0; // a timer for the next allowed frame
+export function requestRender() {
+  const wait = nextAllowed - performance.now();
+  if (wait <= 1) scheduler.requestFrame('table');
+  else if (!waiting)
+    waiting = setTimeout(() => {
+      waiting = 0;
+      scheduler.requestFrame('table');
+    }, wait);
+}
+
 export function startFrames(drawNow) {
-  scheduler.onFrame(() => drawNow());
+  scheduler.onFrame(() => {
+    // frames keep to a fixed beat of 1/maxFps s: one that lands a little late (screen refreshes don't fall exactly on the
+    // beat) doesn't push the next one back, so the average stays on the limit without ever going over it
+    const now = performance.now(),
+      beat = 1000 / maxFps;
+    nextAllowed = now - nextAllowed > beat ? now + beat : nextAllowed + beat;
+    drawNow();
+  });
   document.addEventListener('visibilitychange', () => scheduler.resume());
 }
 

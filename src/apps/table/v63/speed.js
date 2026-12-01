@@ -9,7 +9,7 @@ import { $, PRUL, view } from './basics.js';
 import { drawGore } from './monsters-2.js';
 import { V } from './rooms.js';
 import { animShown, draw } from './screen-2.js';
-import { TB, VC, inRect, rebuildAll, screenMissing, useTiles, vScratch, viewChanged } from './screen.js';
+import { TB, VC, inRect, panning, rebuildAll, screenMissing, useTiles, vScratch, viewChanged } from './screen.js';
 import { saveSession, snapPan, toast } from './session.js';
 import { pingSfx } from './sound.js';
 import { drawScars, tplQuiet } from './tokens-2.js';
@@ -197,12 +197,54 @@ export function tilePut(G, t, m, s, dpr, v, shx, shy, fa) {
   }
 }
 export const SCR = { k: '', c: null };
+// TM0.4.1: the still screen picture with a margin of a quarter screen on every side, for sliding during a pan
+export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split) {
+  const M = Math.round(Math.max(W, H) * 0.25),
+    CW = W + 2 * M,
+    CH = H + 2 * M,
+    mv = { x: v.x - M / s, y: v.y - M / s, w: v.w + (2 * M) / s, h: v.h + (2 * M) / s };
+  if (SW) swayPrep(s, dpr, 0, 0, !split, M);
+  const C = vScratch('scrm', CW, CH),
+    g = C.getContext('2d');
+  SCR.cm = C;
+  g.setTransform(1, 0, 0, 1, 0, 0), (g.globalAlpha = 1), (g.globalCompositeOperation = 'source-over');
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, CW, CH);
+  g.imageSmoothingEnabled = true;
+  const P = (t, m) => tilePut(g, t, m, s, dpr, mv, M, M, 0);
+  if (split) {
+    P(VC.ov, 1);
+    if (useTiles()) {
+      if (VC.prev) for (const t of VC.prev.values()) P(t, 1);
+      for (const t of VC.tiles.values()) P(t, 1);
+    }
+    swayStillTo(g);
+    for (const t of useTiles() ? [...VC.tiles.values()] : [VC.ov]) P(t, 2);
+  } else {
+    P(VC.ov);
+    if (useTiles()) {
+      if (VC.prev) for (const t of VC.prev.values()) P(t);
+      for (const t of VC.tiles.values()) P(t);
+    }
+    if (SW) swayStillTo(g);
+  }
+  Object.assign(SCR, { kb, m: M, ox, oy, k: '' }); // k: the exact picture is drawn again once the pan stops
+}
 export function scrDraw(vg, s, dpr, v, SW, TSIG) {
   const W = view.width,
     H = view.height,
     ox = vs.panX * dpr,
     oy = vs.panY * dpr,
     split = SW && (!useTiles() || !screenMissing());
+  // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
+  if (panning()) {
+    const kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? 1 : 0, split ? 1 : 0].join('|');
+    if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
+    vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1);
+    vg.drawImage(SCR.cm, ox - SCR.ox - SCR.m, oy - SCR.oy - SCR.m);
+    if (SW) swayLive(vg, s, dpr, 0, 0);
+    return;
+  }
   if (SW) swayPrep(s, dpr, 0, 0, !split);
   const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? vs.SWC.ver : -1, split ? 1 : 0].join('|');
   const C = SCR.c || (SCR.c = document.createElement('canvas'));

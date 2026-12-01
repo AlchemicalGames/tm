@@ -712,7 +712,17 @@ export function refreshFrames(fade) {
   schedule();
 }
 vs.zoomT = 0;
+// TM0.4.1 (speed): while the view is only being panned (same zoom), the still screen picture and the swaying crowns are slid
+// instead of redrawn every frame; PAN_REST ms after the last move everything is drawn exactly again.
+export const PAN_REST = 160;
+export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
 export function viewChanged() {
+  if (vs.panZ === vs.zoom) {
+    vs.panT = performance.now();
+    clearTimeout(vs.panRestT);
+    vs.panRestT = setTimeout(draw, PAN_REST + 20);
+  } else vs.panT = 0;
+  vs.panZ = vs.zoom;
   tvView();
   draw();
   clearTimeout(vs.zoomT);

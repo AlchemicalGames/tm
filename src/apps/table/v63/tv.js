@@ -216,7 +216,8 @@ export function tvOnTv(m) {
     draw();
   } else if (m.t === 'spark') {
     if (V.loaded) {
-      SPARKS.push({ x: m.x, y: m.y, r: m.r, seed: m.seed, t0: performance.now() + (m.dl || 0), small: m.small });
+      SPARKS.push({ x: m.x, y: m.y, r: m.r, seed: m.seed, t0: m.dl ? performance.now() + m.dl : null, // TM0.4.1: a sparkle's clock starts when it is first drawn
+        small: m.small });
       draw();
     }
   } else if (m.t === 'trap') {

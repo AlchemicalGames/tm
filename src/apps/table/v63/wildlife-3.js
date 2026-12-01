@@ -12,6 +12,7 @@ import {
   WL,
   WLC,
   WL_BIRDS,
+  wlActiveTest,
   wlAng,
   wlCellPt,
   wlGroup,
@@ -661,13 +662,15 @@ export function wlSim(now) {
     WL.visRef = V.vis;
     if (old && V.vis && vs.RG) wlRevealed(old, H);
   }
+  const active = wlActiveTest(); // TM0.4.1
   for (const G of WL.groups) {
     if (G.gone) continue;
+    if ((G.k === 'flock' || G.k === 'school') && G.m.length && !active(G.m[0])) continue;
     if (G.k === 'flock') wlFlockStep(G, dt, H, S);
     else if (G.k === 'school') wlSchoolStep(G, dt, H, S);
   }
   for (const c of WL.list) {
-    if (c.gone) continue;
+    if (c.gone || !active(c)) continue;
     const k = c.k;
     if (WE >= 4 && wlWindC(c, WE, H, dt)) continue;
     if (k === 'bird') {

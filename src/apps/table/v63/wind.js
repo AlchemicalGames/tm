@@ -8,7 +8,7 @@ import { prefs } from '../prefs.js';
 import { view } from './basics.js';
 import { V, roofOn } from './rooms.js';
 import { draw } from './screen-2.js';
-import { vScratch, viewRect } from './screen.js';
+import { panning, vScratch, viewRect } from './screen.js';
 import { saveSession, toast } from './session.js';
 import { SND_TREE, terrKey } from './sound.js';
 import { dmStill, wantFrame } from './speed.js';
@@ -318,7 +318,7 @@ export function moodTint() {
     : null;
 }
 // with mood lighting the crowns get exactly the tiles' mood: drawn on a scratch canvas, the mood laid over it, cut back to the crowns
-export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint) {
+export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint, noCache) {
   const A = vScratch(nm, W, H),
     g = A.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -335,7 +335,7 @@ export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint) {
   bg.globalAlpha = 1;
   bg.clearRect(0, 0, W, H);
   bg.drawImage(A, 0, 0);
-  sceneVars.MOOD_CACHE = 1;
+  sceneVars.MOOD_CACHE = noCache ? 0 : 1; // TM0.4.1: noCache for one tree's picture (keeps the screen's mood layers cached)
   try {
     drawMood(bg, s, ox, oy);
   } finally {
@@ -350,13 +350,14 @@ export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint) {
   dst.drawImage(B, dx, dy);
 }
 // v56: split in three so the still crowns can go into the one still screen picture (scrDraw) and only the live ones are drawn each frame
-export function swayPrep(s, dpr, shx, shy, chk) {
+export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
+  // TM0.4.1: `margin` (px) builds the still crowns for a picture that reaches that far past every side of the screen
   const M = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'],
     mood = M && M !== MOODS.none,
-    W = view.width,
-    H = view.height,
-    ox = vs.panX * dpr + shx,
-    oy = vs.panY * dpr + shy;
+    W = view.width + 2 * margin,
+    H = view.height + 2 * margin,
+    ox = vs.panX * dpr + shx + margin,
+    oy = vs.panY * dpr + shy + margin;
   const ws = WIND.s,
     wb = Math.round(ws * 20),
     list = swayList(),
@@ -377,6 +378,7 @@ export function swayPrep(s, dpr, shx, shy, chk) {
     wb,
     Math.round(WIND.a * 30),
     N,
+    margin,
   ].join('|');
   if (key === vs.SWC.k && vs.SWC.list === list && vs.SWC.vis === V.vis && vs.SWC.c) return vs.SWC;
   sceneVars.SWAY_LIVE = true;
@@ -386,7 +388,9 @@ export function swayPrep(s, dpr, shx, shy, chk) {
   sceneVars.spriteDeferred = false;
   let late = false;
   try {
-    const v = viewRect(),
+    const v0 = viewRect(),
+      mw = margin / s,
+      v = { x: v0.x - mw, y: v0.y - mw, w: v0.w + 2 * mw, h: v0.h + 2 * mw },
       cand = [];
     for (const T of list) {
       const o = T.o;
@@ -494,9 +498,16 @@ export function swayLive(vg, s, dpr, shx, shy) {
   const bw = x1 - x0,
     bh = y1 - y0,
     now = performance.now(),
-    key = vs.SWC.ver + '|' + [x0, y0, bw, bh, ox, oy, s].join('|'),
-    C = vScratch('swL', bw, bh);
+    key = vs.SWC.ver + '|' + [x0, y0, bw, bh, ox, oy, s].join('|');
+  // TM0.4.1 (speed): during a pan the swaying layer is slid with the view; it is still redrawn 15 times a second
+  if (panning() && SLY.c && SLY.ver === vs.SWC.ver && SLY.s === s && now - SLY.t < 66) {
+    vg.setTransform(1, 0, 0, 1, 0, 0);
+    vg.drawImage(SLY.c, SLY.x0 + ox - SLY.ox, SLY.y0 + oy - SLY.oy);
+    return;
+  }
+  const C = vScratch('swL', bw, bh);
   if (key !== SLY.k || now - SLY.t >= 66) {
+    Object.assign(SLY, { c: C, ver: vs.SWC.ver, s, x0, y0, ox, oy });
     SLY.k = key;
     SLY.t = now;
     const ws = WIND.s,
@@ -525,7 +536,17 @@ export function swayLive(vg, s, dpr, shx, shy) {
       if (!mood) {
         cg.setTransform(s, 0, 0, s, ox - x0, oy - y0);
         paint(cg);
-      } else swayMoodOnto('swl', cg, 0, 0, bw, bh, ox - x0, oy - y0, s, paint);
+      } else {
+        // TM0.4.1 (speed): with mood lighting each swaying crown is a picture made once (crown + mood, at rest) and moved
+        // with its sway; v63 laid the mood over the whole layer of swaying crowns 15 times a second
+        for (const T of L) {
+          const P = swayCrownPic(T, s);
+          swayPose(T, t, ws, ux, uy);
+          cg.setTransform(1, 0, 0, 1, T.o.x * s + ox - x0 + SWAY_XF.dx * s, T.o.y * s + oy - y0 + SWAY_XF.dy * s);
+          cg.rotate(SWAY_XF.r);
+          cg.drawImage(P, -P.width / 2, -P.height / 2);
+        }
+      }
     } finally {
       sceneVars.SWAY_LIVE = false;
       SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
@@ -537,6 +558,26 @@ export function swayLive(vg, s, dpr, shx, shy) {
   }
   vg.setTransform(1, 0, 0, 1, 0, 0);
   vg.drawImage(C, x0, y0);
+}
+// TM0.4.1: one swaying tree's crown with the mood lighting on it, at rest, kept until the zoom or the mood changes
+export const SWCP = new WeakMap();
+export function swayCrownPic(T, s) {
+  const key = [s, mapScene.mood.type, mapScene.mood.strength, mapScene.season, mapScene.cur].join('|');
+  let P = SWCP.get(T.o);
+  if (P && P.key === key) return P;
+  const R = Math.ceil((T.r + CELL * 0.3) * s) + 1;
+  P = document.createElement('canvas');
+  P.width = P.height = 2 * R;
+  P.key = key;
+  const was = [SWAY_XF.dx, SWAY_XF.dy, SWAY_XF.r];
+  SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
+  try {
+    swayMoodOnto('swc', P.getContext('2d'), 0, 0, 2 * R, 2 * R, R - T.o.x * s, R - T.o.y * s, s, (g) => drawObj(g, T.o, 1, s * CELL), true);
+  } finally {
+    [SWAY_XF.dx, SWAY_XF.dy, SWAY_XF.r] = was;
+  }
+  SWCP.set(T.o, P);
+  return P;
 }
 // used while the darkness is fading (the still screen picture is skipped then): crowns between the tiles' picture and darkness
 export function swayPass(vg, s, dpr, shx, shy, chk) {

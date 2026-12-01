@@ -34,7 +34,7 @@ import {
   wlSnake,
   wlSquirrel,
 } from './wildlife-4.js';
-import { WL, WLC, WL_BIRDS, WL_KI, WL_KINDS, wlAng, wlSave, wlSig } from './wildlife.js';
+import { WL, WLC, WL_BIRDS, WL_KI, WL_KINDS, wlActiveTest, wlAng, wlSave, wlSig } from './wildlife.js';
 import { animDelay } from './wind.js';
 import { isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
@@ -338,6 +338,64 @@ export function wlHidden(c, keys, big) {
   return h / n;
 }
 export const WL_BIG = new Set(['deer', 'fox', 'dog', 'swan', 'bigfish', 'snake', 'cat']);
+// TM0.4.1 (speed): with mood lighting v63 drew every creature on a full-screen scratch layer, laid the mood's tint over
+// it (source-atop) and copied the layer onto the screen, every frame: most of the frame time on big maps such as
+// Redcliff. tintCtx(g, tint) gives the same picture without the layer: a stand-in for the canvas context `g` that mixes
+// the tint into every colour the creature art sets (fills, strokes, gradient stops, shadows) before it is drawn.
+const TINTED = new WeakMap();
+let tintProbe = null;
+export function tintCtx(ctx, tint) {
+  const had = TINTED.get(ctx);
+  if (had && had.tint === tint) return had.proxy;
+  const m = /rgba\(([\d.]+),([\d.]+),([\d.]+),([\d.]+)\)/.exec(tint) || [0, 0, 0, 0, 0],
+    tr = +m[1],
+    tg = +m[2],
+    tb = +m[3],
+    ta = +m[4],
+    memo = new Map(),
+    bound = new Map();
+  const mix = (c) => {
+    if (typeof c !== 'string') return c && c.tinted ? c.tinted : c;
+    let out = memo.get(c);
+    if (out !== undefined) return out;
+    if (!tintProbe) tintProbe = document.createElement('canvas').getContext('2d');
+    tintProbe.fillStyle = '#000';
+    tintProbe.fillStyle = c;
+    const n = String(tintProbe.fillStyle);
+    let r, gg, b, a;
+    if (n[0] === '#') {
+      r = parseInt(n.slice(1, 3), 16);
+      gg = parseInt(n.slice(3, 5), 16);
+      b = parseInt(n.slice(5, 7), 16);
+      a = 1;
+    } else {
+      const q = n.match(/[\d.]+/g).map(Number);
+      [r, gg, b] = q;
+      a = q.length > 3 ? q[3] : 1;
+    }
+    out = `rgba(${Math.round(r + (tr - r) * ta)},${Math.round(gg + (tg - gg) * ta)},${Math.round(b + (tb - b) * ta)},${a})`;
+    if (memo.size < 2000) memo.set(c, out);
+    return out;
+  };
+  const gradient = (made) => ({ tinted: made, addColorStop: (at, c) => made.addColorStop(at, mix(c)) });
+  const proxy = new Proxy(ctx, {
+    get(target, key) {
+      if (key === 'createLinearGradient' || key === 'createRadialGradient' || key === 'createConicGradient')
+        return (...args) => gradient(target[key](...args));
+      const value = target[key];
+      if (typeof value !== 'function') return value;
+      let f = bound.get(key);
+      if (!f) bound.set(key, (f = value.bind(target)));
+      return f;
+    },
+    set(target, key, value) {
+      target[key] = key === 'fillStyle' || key === 'strokeStyle' || key === 'shadowColor' ? mix(value) : value;
+      return true;
+    },
+  });
+  TINTED.set(ctx, { tint, proxy });
+  return proxy;
+}
 export function wlDraw(vg, s, dpr, shx, shy, list, now) {
   const v = viewRect(),
     pad = CELL * 2,
@@ -380,16 +438,9 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
   // one layer for every creature: drawn straight onto the screen, or (with mood lighting) on a scratch canvas that takes the mood's tint
   const body = by.w.length + by.r.length + grd.length + air.length + by.p.length;
   if (body) {
-    let g = vg,
-      A = null;
-    if (tint) {
-      A = vScratch('wl', view.width, view.height);
-      g = A.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalCompositeOperation = 'source-over';
-      g.globalAlpha = 1;
-      g.clearRect(0, 0, A.width, A.height);
-    }
+    // TM0.4.1 (speed): creatures are drawn straight onto the screen with the tint mixed into their colours (see tintCtx)
+    const g = tint ? tintCtx(vg, tint) : vg;
+    vs.WLTINT = tint;
     g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
     wlLayer(g, 'wlw', by.w, ['cover', 'canopy'], false, s, dpr, shx, shy, now, by.r);
     wlLayer(g, 'wlg', grd, ['canopy'], true, s, dpr, shx, shy, now, null);
@@ -397,13 +448,6 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
     for (const c of air) wlShadow(g, c);
     for (const c of air) wlArt(g, c, now);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (A) {
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = tint;
-      g.fillRect(0, 0, A.width, A.height);
-      g.globalCompositeOperation = 'source-over';
-      vg.drawImage(A, 0, 0);
-    }
   }
   if (by.f.length) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
@@ -459,7 +503,7 @@ export function wlFrame(vg, s, dpr, shx, shy, now) {
   if (WL.sig !== wlSig()) wlReset();
   if (!WL.H) return;
   wlSim(now);
-  const n = wlDraw(vg, s, dpr, shx, shy, WL.list, now);
+  const n = wlDraw(vg, s, dpr, shx, shy, WL.list.filter(wlActiveTest()), now); // TM0.4.1: only the animals that move
   wlSendTv(now);
   wlTick(n || TV.linked ? 33 : 150);
 }
@@ -525,12 +569,14 @@ export function wlSendTv(now, force) {
   WL.tvAt = now;
   const v = viewRect(),
     pad = CELL * 4;
+  const active = wlActiveTest(); // TM0.4.1: the TV gets only the animals that move
   const L = WL.list.filter(
     (c) =>
-      rsOn() ||
+      active(c) &&
+      (rsOn() ||
       c.L === 'c' ||
       c.L === 'h' ||
-      (c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad),
+      (c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad)),
   );
   tvSend({ t: 'wl', lv: mapScene.cur, c: L.map(wlPack) });
 }
