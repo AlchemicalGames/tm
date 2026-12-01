@@ -72,6 +72,30 @@ test('first visit: the editor opens on the sample map with the welcome tips, its
   await context.close();
 });
 
+test('while the editor loads, the options strip and level box stay out of sight (no flash of every tool\'s options)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  await context.addInitScript("try{localStorage.setItem('tm1:welcomed','1')}catch(e){}");
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  // hold back the editor's own code so the page can be looked at half-loaded
+  await context.route(/\/assets\/shared-.*\.js$/, async (route) => {
+    if ((await (await route.fetch()).text()).includes('Trap trigger')) await held;
+    await route.continue();
+  });
+  const page = await context.newPage();
+  await page.goto(server.url + 'editor.html');
+  await page.waitForSelector('#opts', { state: 'attached' });
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute('body', 'data-editor'), null, 'still loading');
+  assert.equal(await page.locator('#opts').isVisible(), false);
+  assert.equal(await page.locator('#lvBox').isVisible(), false);
+  release();
+  await page.waitForSelector('body[data-editor="ready"]');
+  assert.equal(await page.locator('#opts').isVisible(), true);
+  assert.equal(await page.locator('#opts .og:not([hidden])').count(), 1, 'only the Select tool\'s hint');
+  await context.close();
+});
+
 test('work is autosaved in the browser and comes back after a reload; undo steps are small', async () => {
   const { context, page, problems, app } = await openEditor(browser, server.url);
   const start = await app.mapText();

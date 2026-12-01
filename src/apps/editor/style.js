@@ -1,8 +1,8 @@
 // The editor's stylesheet.
 //
 // Moved from the frozen v63 app (cssEditor and the shared map-library styles), unchanged. Two things are
-// added: the fonts, which v63 fetched from Google and TM1 serves itself, and the warning bar shown when
-// saving is not working.
+// added: the fonts, which v63 fetched from Google and TM1 serves itself, the warning bar shown when saving
+// is not working, and a rule that keeps half-set-up panels out of sight while the editor loads.
 import cinzel600 from '../../ui/fonts/cinzel-latin-600-normal.woff2';
 import plex400 from '../../ui/fonts/ibm-plex-sans-latin-400-normal.woff2';
 import plex500 from '../../ui/fonts/ibm-plex-sans-latin-500-normal.woff2';
@@ -248,7 +248,10 @@ const V63_LIBRARY_CSS = `#libModal{position:fixed;inset:0;background:rgba(0,0,0,
 .lib-confirm{background:#2b2416;border:1px solid var(--accent,#c99a4b);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
 .lib-sep{height:1px;background:var(--line,#3a404d);margin:2px 0}`;
 
-const ADDED_CSS = `.warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
+// While the editor's code is still loading, the options strip would show every tool's options at once and the
+// level box would be empty (v63 set them up before the page was first drawn). Keep them out of sight until then.
+const ADDED_CSS = `body:not([data-editor="ready"]) #opts,body:not([data-editor="ready"]) #lvBox{visibility:hidden}
+.warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
 .warning-bar p{margin:2px 0}`;
 
 export const EDITOR_CSS = [FONTS, V63_EDITOR_CSS, V63_LIBRARY_CSS, ADDED_CSS].join('\n');

@@ -79,7 +79,7 @@ stamp, every ground texture and a set of whole maps to within 1% of the previous
 (`tests/golden/v63/pictures/`).
 
 The editor has an answer key too. `tests/helpers/editor-sessions.mjs` holds scripted editing sessions
-(94 acts of mouse and keyboard input covering every tool). They were played into the previous app's
+(96 acts of mouse and keyboard input covering every tool). They were played into the previous app's
 editor and recorded (`tests/golden/v63/editor-sessions.json`); the tests play them into this editor
 and require the same map file and the same page (tool, options, object card, levels, messages) after
 every act.
