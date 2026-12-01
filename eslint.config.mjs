@@ -59,6 +59,22 @@ const movedRules = {
   },
 };
 
+// TM0.6: the effects plug-ins. Their parts (src/plugins/<name>/*.js) are moved v63 code: the same relaxed style rules.
+// A plug-in reaches another plug-in only through that plug-in's index.js, and the table only through table-api.js.
+const PLUGIN_PARTS = ['src/plugins/*/*.js'];
+const pluginRules = [
+  { files: PLUGIN_PARTS, ignores: ['src/plugins/*/index.js'], rules: movedRules.rules },
+  {
+    files: ['src/plugins/**/*.js'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        ...importPatterns('plugins', false),
+        { regex: '^\\.\\./(?!table-api\\.js$|host\\.js$)[\\w-]+/(?!index\\.js$)', message: 'Reach another plug-in only through its index.js.' },
+      ] }],
+    },
+  },
+];
+
 // Only the frame scheduler may ask the browser for a frame, so that nothing draws when nothing moves.
 const oneScheduler = {
   files: ['src/**/*.js'],
@@ -79,6 +95,7 @@ export default [
   },
   ...layerRules,
   movedRules,
+  ...pluginRules,
   oneScheduler,
   {
     files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests

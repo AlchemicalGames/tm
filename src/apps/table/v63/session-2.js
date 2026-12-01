@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { emit } from '../../../plugins/host.js';
 import './session.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { lkDn, lkHas, lkUp } from '../../shared/links.js';
@@ -54,7 +55,7 @@ import {
 } from './tokens.js';
 import { hideTokMenu, renderTplPanel, showTokMenu } from './tv-2.js';
 import { liveSend, placeAt, tvFitRect, tvSend, tvSize } from './tv.js';
-import { WL } from './wildlife.js';
+
 import { touchFog } from '../../../engine/level-scene.js';
 import { drawObj, isLink, isSolidCell, isTrap, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
@@ -465,7 +466,7 @@ view.addEventListener('pointermove', (e) => {
   wake();
   if (!V.loaded) return;
   const p = toWorldPt(e);
-  WL.mouse = { x: p.x, y: p.y, t: performance.now() };
+  emit('pointer', p); // TM0.6: wildlife is scared by the mouse
   if (vs.ptr && vs.ptr.id === e.pointerId) {
     const dx = p.sx - vs.ptr.sx,
       dy = p.sy - vs.ptr.sy;

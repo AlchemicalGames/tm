@@ -66,3 +66,15 @@ test('only the frame scheduler may ask the browser for a frame', async () => {
   assert.equal(await lint('src/engine/map-view.js'), 2);
   assert.equal(await lint('src/engine/scheduler.js'), 0);
 });
+
+test('plug-ins (TM0.6) never import the table, and reach each other only through index.js', async () => {
+  assert.equal((await importProblems('plugins/wind', '../../apps/table/v63/index.js')).length, 1);
+  assert.equal((await importProblems('plugins/wind', '../../apps/table/session.js')).length, 1);
+  assert.equal((await importProblems('plugins/wind', '../wildlife/wildlife-2.js')).length, 1);
+  assert.equal((await importProblems('plugins/wind', '../wildlife/index.js')).length, 0);
+  assert.equal((await importProblems('plugins/wind', '../table-api.js')).length, 0);
+  assert.equal((await importProblems('plugins/wind', './wind-2.js')).length, 0);
+  assert.equal((await importProblems('plugins/wind', '../../engine/scene/index.js')).length, 0);
+  // the table may use the plug-ins
+  assert.equal((await importProblems('apps/table', '../../plugins/host.js')).length, 0);
+});

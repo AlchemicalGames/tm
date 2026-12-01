@@ -8,6 +8,7 @@
 //   node tools/golden-v63.mjs editor    <v63.html>                 plays the scripted editing sessions into v63's editor and records the results
 //   node tools/golden-v63.mjs table     <v63.html>                 plays the scripted DM-table sessions into v63's viewer and records the results
 //   node tools/golden-v63.mjs game      <v63.html>                 TM0.5: saves a game in v63's viewer (tests/fixtures/games/table-test.game.json); run before "table"
+//   node tools/golden-v63.mjs effects   <v63.html>                 TM0.6: wind, weather and wildlife on the test map, frame by frame with the clock held
 //   node tools/golden-v63.mjs roundtrip <v63.html> <maps> <out>    v63 load -> save of every map in <maps>
 //   node tools/golden-v63.mjs reopen    <v63.html> <saves> <gold>  v63 opens TM1 saves; must match <gold>
 //
@@ -25,6 +26,7 @@ import {
 import { FONT_URL_PATH, USE_FIXED_FONT } from '../tests/helpers/fixed-font.mjs';
 import { SEEDED_RANDOM, SESSIONS, VIEWPORT, playSession } from '../tests/helpers/editor-sessions.mjs';
 import * as TABLE from '../tests/helpers/table-sessions.mjs';
+import { EFFECTS_CONFIGS, EFFECTS_INIT, EFFECTS_VIEWPORT, playEffects } from '../tests/helpers/effects-lockstep.mjs';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const EDITOR_HOOK_AT = 'function runEditor(){\n';
@@ -303,15 +305,48 @@ async function commandTable(v63Path) {
   console.log('Wrote tests/golden/v63/table-sessions.json');
 }
 
+/** TM0.6: wind, weather and wildlife in v63's viewer, one frame per 33 ms step with the clock held. */
+async function commandEffects(v63Path) {
+  const mapText = await readFile(join(REPO, TABLE.TABLE_MAP), 'utf8');
+  const source = await readFile(v63Path, 'utf8');
+  if (!source.includes(VIEWER_HOOK_AT)) throw new Error('This does not look like the v63 page (hook point not found).');
+  const folder = await mkdtemp(join(tmpdir(), 'v63-golden-'));
+  await writeFile(join(folder, 'index.html'), source.replace(VIEWER_HOOK_AT, VIEWER_HOOK_AT + 'window.__V=s=>eval(s);'));
+  const server = await serveFolder(folder);
+  const browser = await chromium.launch();
+  const recorded = {};
+  try {
+    for (const cfg of EFFECTS_CONFIGS) {
+      const context = await browser.newContext({ viewport: EFFECTS_VIEWPORT, deviceScaleFactor: 1 });
+      await context.clock.install();
+      await context.addInitScript(EFFECTS_INIT);
+      const page = await context.newPage();
+      await page.goto(server.url + '#viewer');
+      await page.waitForFunction(() => typeof window.__V === 'function');
+      await page.waitForTimeout(500);
+      recorded[cfg.name] = await playEffects(context, page, (x) => page.evaluate((e) => window.__V(e), x), mapText, cfg, true);
+      await context.close();
+      console.log(`  ${cfg.name}: ${recorded[cfg.name].length} steps`);
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+  await writeFile(join(REPO, 'tests/golden/v63/effects-steps.json'), JSON.stringify({ viewport: EFFECTS_VIEWPORT, configs: recorded }, null, 1) + '\n');
+  console.log('Wrote tests/golden/v63/effects-steps.json');
+}
+
 const [command, v63Path, ...rest] = process.argv.slice(2);
 if (command === 'catalog' && v63Path) await commandCatalog(v63Path);
 else if (command === 'pictures' && v63Path) await commandPictures(v63Path);
 else if (command === 'editor' && v63Path) await commandEditor(v63Path);
 else if (command === 'table' && v63Path) await commandTable(v63Path);
 else if (command === 'game' && v63Path) await commandGame(v63Path);
+else if (command === 'effects' && v63Path) await commandEffects(v63Path);
 else if (command === 'roundtrip' && rest.length === 2) await commandRoundtrip(v63Path, rest[0], rest[1]);
 else if (command === 'reopen' && rest.length === 2) await commandReopen(v63Path, rest[0], rest[1]);
 else {
-  console.error('Usage: node tools/golden-v63.mjs catalog|pictures|editor|table|roundtrip|reopen <v63.html> [...] (see the top of this file)');
+  console.error('Usage: node tools/golden-v63.mjs catalog|pictures|editor|table|game|effects|roundtrip|reopen <v63.html> [...] (see the top of this file)');
   process.exitCode = 2;
 }

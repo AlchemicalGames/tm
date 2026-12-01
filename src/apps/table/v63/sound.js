@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { emit } from '../../../plugins/host.js';
 import './screen-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { RP } from '../net-link.js';
@@ -244,7 +245,7 @@ export function sndApply() {
     };
   set(vs.SND_MASTER, vs.SND.master.v);
   for (const k in vs.SND_BUS) set(vs.SND_BUS[k], sndGain(k));
-  if (AMB.sub) for (const k in AMB.sub) for (const g of AMB.sub[k]) set(g, sndGain(k));
+  emit('soundApply', set); // TM0.6: the ambience plug-in's layers
 }
 export function sfxCtx() {
   if (!vs.SFX_ON || (vs.ROLE === 'tv' && !RP)) return null;
@@ -714,34 +715,3 @@ export function spellSfx(dmg) {
   }
 }
 /* ambience */
-export const AMB = { gen: 0, bus: null, verb: null, srcs: [], sub: null };
-export function ambStop() {
-  AMB.gen++;
-  const A = vs.SFX_CTX,
-    b = AMB.bus,
-    s = AMB.srcs;
-  AMB.bus = null;
-  AMB.verb = null;
-  AMB.srcs = [];
-  AMB.sub = null;
-  if (!A || !b) return;
-  const t = A.currentTime;
-  try {
-    b.gain.cancelScheduledValues(t);
-    b.gain.setValueAtTime(b.gain.value, t);
-    b.gain.linearRampToValueAtTime(0, t + 0.8);
-  } catch (e) {}
-  setTimeout(() => {
-    for (const x of s)
-      try {
-        x.stop();
-      } catch (e) {}
-    try {
-      b.disconnect();
-    } catch (e) {}
-  }, 900);
-}
-export function ambLevel() {
-  return 0.35;
-}
-vs.ambWait = false;

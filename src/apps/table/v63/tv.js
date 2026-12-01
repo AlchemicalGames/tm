@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { ask, emit, gather } from '../../../plugins/host.js';
 import './speed-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { openTvPage } from '../files.js';
@@ -16,14 +17,12 @@ import { V, buildRegions } from './rooms.js';
 import { draw } from './screen-2.js';
 import { VC, rebuildAll, refreshFrames, viewChanged, viewRect } from './screen.js';
 import { openMap, resetExplore, saveOpts, showGridPanel, toast, wake } from './session.js';
-import { SPARKS, ambStop } from './sound.js';
+import { SPARKS } from './sound.js';
 import { addPing } from './speed.js';
 import { SCARC } from './tokens-2.js';
 import { TV, freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';
 import { hideTokMenu, renderTokPanel, renderTplPanel, syncTvUI } from './tv-2.js';
-import { wxFlash, wxPack, wxRecv } from './weather.js';
-import { wlRecv } from './wildlife-5.js';
-import { windPack, windRecv } from './wind.js';
+
 import { touchFog } from '../../../engine/level-scene.js';
 import { validate } from '../../../net/schema.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
@@ -142,8 +141,7 @@ export function tvSnap() {
     tokens: V.tokens,
     tpls: V.tpls,
     scars: V.scars || [],
-    wind: windPack(),
-    wx: wxPack(),
+    ...gather('tvPack'), // TM0.6: wind and weather (plug-ins)
     cb: cbPub(),
     gore: V.gore,
   };
@@ -198,12 +196,8 @@ export function tvOnTv(m) {
       TV.openSig = '';
       tvOpenMap(m.raw, m.name);
     }
-  } else if (m.t === 'wind') {
-    windRecv(m.w);
-  } else if (m.t === 'wx') {
-    wxRecv(m.w);
-  } else if (m.t === 'wxf') {
-    wxFlash();
+  } else if (ask('tvMessage', m)) {
+    // TM0.6: a plug-in's own message (wind, wx, wxf, wl)
   } else if (m.t === 'state') {
     if (!V.loaded || m.s.id !== TV.mapId) {
       tvSend({ t: 'hello', size: tvSize() });
@@ -223,8 +217,14 @@ export function tvOnTv(m) {
     draw();
   } else if (m.t === 'spark') {
     if (V.loaded) {
-      SPARKS.push({ x: m.x, y: m.y, r: m.r, seed: m.seed, t0: m.dl ? performance.now() + m.dl : null, // TM0.4.1: a sparkle's clock starts when it is first drawn
-        small: m.small });
+      SPARKS.push({
+        x: m.x,
+        y: m.y,
+        r: m.r,
+        seed: m.seed,
+        t0: m.dl ? performance.now() + m.dl : null, // TM0.4.1: a sparkle's clock starts when it is first drawn
+        small: m.small,
+      });
       draw();
     }
   } else if (m.t === 'trap') {
@@ -235,8 +235,6 @@ export function tvOnTv(m) {
     }
   } else if (m.t === 'ping') {
     if (V.loaded) addPing(m.x, m.y);
-  } else if (m.t === 'wl') {
-    if (V.loaded) wlRecv(m);
   } else if (m.t === 'nomap') {
     if (!V.loaded) {
       $('tvCard').hidden = false;
@@ -295,8 +293,7 @@ export function tvApply(S) {
   V.gore = goreClean(S.gore);
   V.sticky = !!S.sticky;
   sceneVars.ANIM_ON = S.anim !== false;
-  if (S.wind) windRecv(S.wind);
-  if (S.wx) wxRecv(S.wx);
+  emit('tvApply', S); // TM0.6: wind and weather (plug-ins)
   if (S.diag) V.diag = S.diag;
   if (S.lvl !== mapScene.cur && lvHas(S.lvl)) {
     tvLevel(S);
@@ -361,7 +358,7 @@ export function tvBoot() {
   document.body.classList.add('tv');
   document.title = 'Players’ screen · Tabletop Map Viewer';
   vs.SFX_ON = false;
-  ambStop();
+  emit('soundStop');
   $('startCard').hidden = true;
   if (!V.loaded) {
     $('tvCard').hidden = false;

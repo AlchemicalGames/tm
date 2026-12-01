@@ -35,6 +35,10 @@ export async function startTable(role) {
   ]);
   // TM0.5: remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
   const remote = role === 'dm' ? await import('./remote/host-index.js') : role === 'player' ? await import('./remote/player-index.js') : null;
+  // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
+  // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
+  const plugins = await import('../../plugins/index.js');
+  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   frame.startFrames(table.drawNow);
@@ -82,7 +86,7 @@ export async function startTable(role) {
   table.wake();
   document.body.dataset.table = 'ready';
   $('mapName').title = `Tabletop Map Viewer ${APP_VERSION}`;
-  const modules = { table, session, files, frame, page, scene, remote, link };
+  const modules = { table, session, files, frame, page, scene, remote, link, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
 }

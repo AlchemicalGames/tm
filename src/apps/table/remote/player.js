@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
+import { emit } from '../../../plugins/host.js';
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { rpCentre, rpDmvSync, rpGlide, rpMode, rpPointer, rpPop, rpRecv } from './player-2.js';
@@ -13,7 +14,6 @@ import {
   V,
   VKEY,
   ambRefresh,
-  ambStop,
   cellVisible,
   chestSfx,
   doorSfx,
@@ -90,7 +90,7 @@ export async function rpBoot() {
   await loadPeer();
   document.body.classList.add('tv', 'rp');
   document.title = 'Join the table \u00b7 Tabletop Map Viewer';
-  ambStop();
+  emit('soundStop');
   $('startCard').hidden = true;
   $('tvCard').hidden = true;
   $('mapName').hidden = true;
@@ -572,7 +572,7 @@ export function rpEnd(why) {
   try {
     sessionStorage.removeItem('tm1:rp-' + RP.code);
   } catch (e) {}
-  ambStop();
+  emit('soundStop');
   rpShowCard(false);
   const T = {
     ended: 'The DM has ended the session.',

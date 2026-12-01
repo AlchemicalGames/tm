@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
@@ -12,7 +13,7 @@ import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
 import { elevStepsG, paintTerrainG, vDpr } from './speed.js';
 import { tvView } from './tv.js';
-import { SWAYK, swayOn } from './wind.js';
+
 import {
   drawGrid,
   drawMood,
@@ -266,7 +267,7 @@ export function buildFrame(t) {
   if (roofPath(g, 1)) {
     g.clip();
     for (const o of mapScene.objects)
-      if (isTree(o.type) && !(sceneVars.SWAY_ON && SWAYK.has(o.type)) && inRect(o, R)) drawObj(g, o, 1, ppc);
+      if (isTree(o.type) && !(sceneVars.SWAY_ON && sceneVars.SWAYK.has(o.type)) && inRect(o, R)) drawObj(g, o, 1, ppc);
   }
   g.restore();
   // doors, then windows on roof edges, then open windows
@@ -645,7 +646,7 @@ export function busy(on) {
 // full rebuild (map loaded, grid look changed): overview first (one quick pass over the whole map), then tiles
 export async function rebuildAll() {
   if (!V.loaded) return;
-  sceneVars.SWAY_ON = swayOn();
+  sceneVars.SWAY_ON = !!ask('swayOn'); // TM0.6: the wind plug-in
   const swb = sceneVars.SWAY_ON;
   busy(true);
   clearTimeout(VC.job);

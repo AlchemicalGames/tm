@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
+import { ask } from '../../../plugins/host.js';
 import './player.js'; // load order: this file's code runs after the one before it, as in v63
 import { cancelFrame, nextFrame } from '../frame.js';
 import { RP, linkRemote } from '../net-link.js';
@@ -46,7 +47,6 @@ import {
   snapPan,
   snapTok,
   sparkleSfx,
-  thunderSfx,
   toWorldPt,
   toast,
   tokAt,
@@ -57,7 +57,6 @@ import {
   viewChanged,
   viewRect,
   vs,
-  wlSnd,
 } from '../v63/index.js';
 import { APP_VERSION } from '../../../core/version.js';
 import { mapScene, trapKind } from '../../../engine/scene/index.js';
@@ -127,7 +126,7 @@ export function rpRecv(m) {
       draw();
       return;
     case 'wls':
-      if (V.loaded) wlSnd(m.k, { x: +m.x, y: +m.y }, m.n);
+      ask('remoteMessage', m); // TM0.6: the wildlife plug-in
       return;
     case 'view':
     case 'center':
@@ -159,14 +158,7 @@ export function rpRecv(m) {
       if (V.loaded && !m.small && rpSeen(m.x, m.y)) sparkleSfx();
       break;
     case 'wxf':
-      setTimeout(
-        () => {
-          try {
-            thunderSfx(Math.random() < 0.4);
-          } catch (e) {}
-        },
-        1200 + Math.random() * 2800,
-      );
+      ask('remoteMessage', m); // TM0.6: the weather plug-in (thunder after the flash)
       break;
   }
   tvOnTv(m);

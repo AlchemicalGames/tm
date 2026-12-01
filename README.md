@@ -6,12 +6,12 @@ games. It runs in the browser from GitHub Pages; there is nothing to install.
 This repository is the TM1 rebuild. It is being built in milestones (TM0.1 to TM0.7) until it does
 everything the previous app does; that release is TM1.0.0.
 
-**Current milestone: TM0.4, DM table and TV.** The map editor (TM0.3) and the DM table are here. The
-table runs a session the way the previous app's viewer did: doors, windows, curtains and chests,
-dark rooms, secret doors and hidden objects, traps, roofs, cave entrances, levels and stairs, fog,
-tokens for the party, monsters and NPCs, the ruler, pings, spell areas, sounds and ambience, wind,
-weather and wildlife, and the players' screen on a TV or second monitor. It looks and works the same.
-Remote players (joining from their own browser) come next.
+**Current milestone: TM0.6, effects plug-ins.** The map editor (TM0.3), the DM table and TV (TM0.4) and
+remote players (TM0.5) are here. The table runs a session the way the previous app's viewer did: doors,
+windows, curtains and chests, dark rooms, secret doors and hidden objects, traps, roofs, cave entrances,
+levels and stairs, fog, tokens, combat and the initiative queue, monsters, spell areas, sounds, and the
+players' screen on a TV or on the players' own devices. Wind, weather, wildlife, animated stamps and the
+background ambience are plug-ins (TM0.6). Speed and phones come next (TM0.7).
 
 ## Pages
 
@@ -21,7 +21,7 @@ Remote players (joining from their own browser) come next.
 | `editor.html` | Map editor | TM0.3 (done) |
 | `table.html` | DM table | TM0.4 (done) |
 | `tv.html` | Players' screen for a TV or second monitor, driven by the DM table in the same browser | TM0.4 (done) |
-| `play.html` | Remote players, on a laptop, tablet or phone | TM0.5 |
+| `play.html` | Remote players, on a laptop, tablet or phone | TM0.5 (done) |
 
 Each page loads only the code it needs.
 
@@ -36,11 +36,13 @@ layer may only import from the layers listed for it in `tools/layers.mjs`; the l
 | `src/model/` | The map document: load, validate, save; undo history as patches; resizing and levels |
 | `src/stamps/`, `src/terrain/` | The registry of every stamp and ground type: art plus flags |
 | `src/engine/` | Camera, tile cache, frame scheduler, map view, still pictures and image export; ground tiles and the cached base picture of an editable screen |
+| `src/net/` | The message schema both ways, snapshot then patches, what a remote player may see (`playerView()`), PeerJS |
 | `src/library/` | The map library (a GitHub repo of map files), zip files, downloads |
 | `src/ui/` | Shared page pieces: icons, interface size, fonts |
+| `src/plugins/` | Effects that sit on top of the table: wind, weather, wildlife, animated stamps, ambience (TM0.6) |
 | `src/apps/` | One folder per page; `apps/shared/` holds dialogs more than one page uses |
 
-Still to come: `rules`, `net` and `plugins`.
+Still to come: `rules` (the rooms and visibility rules are still inside the moved table code).
 
 ### Art and drawing moved from the previous app
 
@@ -77,7 +79,18 @@ table over a BroadcastChannel; it survives a reload. The hand-written modules ar
 | `frame.js` | Frames through the one scheduler; which role the page has (DM table or TV) |
 | `files.js` | The map library (the editor's settings and dialogs), the hand-over to and from the editor, the TV page |
 | `prefs.js` | Options and the session under `tm1:` keys; the session's map in IndexedDB |
-| `net-stub.js` | Stands in for the remote screens until TM0.5 |
+| `net-link.js` | Links the moved code to the remote screens (`remote/`: the DM's host side and play.html's player side, TM0.5) |
+
+### Plug-ins
+
+Wind, weather, wildlife, the animated stamps and the background ambience are plug-ins in `src/plugins/<name>/`.
+Their code is the previous app's own, moved out of the table by a script (TM0.6). The table never calls them by
+name: it calls hooks through `src/plugins/host.js` (`emit`, `ask`, `gather`, `drawLayer`), in the order the
+plug-ins are listed in `src/plugins/index.js`, and draws their layers back to front (tree crowns, animated stamps,
+sky, water, creatures, air). A plug-in never imports the table: what the table lends it is in
+`src/plugins/table-api.js`, handed over once when the plug-ins start. A plug-in reaches another only through
+its `index.js`; the lint step enforces both. Each plug-in says which pages run it (the TV never plays sound, so
+the ambience runs only on the DM table and players' pages), and one broken plug-in cannot stop the others.
 
 Maps live in the user's own GitHub repo (normally private), read and written from the browser with a
 token that stays in that browser's settings. `tests/helpers/fake-github.mjs` stands in for GitHub in tests.
@@ -100,10 +113,15 @@ editor and recorded (`tests/golden/v63/editor-sessions.json`); the tests play th
 and require the same map file and the same page (tool, options, object card, levels, messages) after
 every act.
 
-So has the DM table: `tests/helpers/table-sessions.mjs` holds scripted table sessions (76 acts on
+So has the DM table: `tests/helpers/table-sessions.mjs` holds scripted table sessions (95 acts in 9 sessions on
 `tests/fixtures/maps/table-test.json`: doors, rooms, secrets, traps, a tent, a cave, levels, the camera,
 tokens, the ruler, panels and tools), recorded from the previous app's viewer
 (`tests/golden/v63/table-sessions.json`). After every act the viewer's state and the page must match.
+The remote players' screen (TM0.5) is tested with two players joining through a local PeerJS server
+(`tests/e2e/remote.test.mjs`). The effects (TM0.6) are compared frame by frame with the clock held: the
+previous app and this one open the test map, wind and weather are forced, every frame is drawn on the same
+33 ms step with the same random numbers, and wind, weather, every raindrop count and every animal must match
+the previous app's after every frame (`tests/golden/v63/effects-steps.json`, `tests/e2e/effects.test.mjs`).
 
 ## Working on it
 

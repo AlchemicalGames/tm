@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { ask, drawLayer, emit } from '../../../plugins/host.js';
 import './screen.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { requestRender } from '../frame.js';
@@ -9,19 +10,15 @@ import { lvName, lvNum } from '../session.js';
 import { WINDOWS, vg, view } from './basics.js';
 import { edgeMask } from './combat.js';
 import { doorShown, shelterHover } from './rooms-2.js';
-import { V, bldAt, regionAt, roofOn } from './rooms.js';
+import { V } from './rooms.js';
 import { VC, chestOpenNow, rebuildAll, screenMissing, useTiles, viewRect } from './screen.js';
 import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
 import { lkTwo, secretHid } from './session.js';
 import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
 import { SPARKS, drawSparks } from './sound.js';
-import { animPass, drawTable, scrDraw, tilePut, tileSig, vDpr } from './speed.js';
+import { drawTable, scrDraw, tilePut, tileSig, vDpr } from './speed.js';
 import { dmOn } from './tokens.js';
-import { wxAir, wxKeepGoing } from './weather-2.js';
-import { wxSky, wxStep } from './weather.js';
-import { wlFrame } from './wildlife-5.js';
-import { windAir, windKeepGoing, windWater } from './wind-2.js';
-import { swayOn, swayPass, windStep } from './wind.js';
+
 import {
   drawCaveMarker,
   drawTrapMarker,
@@ -36,21 +33,6 @@ import {
 } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
 
-export function animShown(o) {
-  const x = Math.floor(o.x / CELL),
-    y = Math.floor(o.y / CELL);
-  if (mapScene.fogOn && !sceneVars.fogRev.has(x + ',' + y)) return false;
-  if (STAMPS[o.type].roofy && vs.RG) {
-    const bi = bldAt(o);
-    if (bi >= 0 && !roofOn(bi)) return false;
-  }
-  if (STAMPS[o.type].top) return true;
-  if (V.dark && vs.RG) {
-    const r = regionAt(o.x, o.y);
-    if (r >= 0 && V.vis && !V.vis[r] && !(V.dim && V.dim[r])) return false;
-  }
-  return true;
-}
 export function draw() {
   requestRender();
 }
@@ -75,10 +57,9 @@ export function drawFrame() {
   vg.fillStyle = '#000';
   vg.fillRect(0, 0, view.width, view.height);
   if (!V.loaded || !VC.ov) return;
-  const now = performance.now(),
-    wAnim = windStep(now),
-    wxMov = wxStep(now);
-  if (swayOn() !== sceneVars.SWAY_ON) rebuildAll();
+  const now = performance.now();
+  emit('frameStart', now); // TM0.6: the effects plug-ins move on (wind, weather)
+  if (!!ask('swayOn') !== sceneVars.SWAY_ON) rebuildAll();
   let shx = 0,
     shy = 0;
   for (const a of V.anims) {
@@ -111,7 +92,7 @@ export function drawFrame() {
         if (VC.prev) for (const t of VC.prev.values()) put(t, 1);
         for (const t of VC.tiles.values()) put(t, 1);
       }
-      swayPass(vg, s, dpr, shx, shy, false);
+      drawLayer('crowns', vg, s, dpr, shx, shy, false);
       for (const t of split) put(t, 2);
     } else {
       put(VC.ov);
@@ -119,11 +100,11 @@ export function drawFrame() {
         if (VC.prev) for (const t of VC.prev.values()) put(t);
         for (const t of VC.tiles.values()) put(t);
       }
-      if (SW) swayPass(vg, s, dpr, shx, shy, true);
+      if (SW) drawLayer('crowns', vg, s, dpr, shx, shy, true);
     }
   }
   // v18/v56: animated stamps (steam, flames, water…), each from its own little picture redrawn 4–12 times a second
-  animPass(vg, s, dpr, shx, shy, v, now, TSIG);
+  drawLayer('animated', vg, s, dpr, shx, shy, v, now, TSIG);
   if (VC.fade) draw();
   if (V.anims.length) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
@@ -146,14 +127,10 @@ export function drawFrame() {
     if (fin) setTimeout(finishTraps, 30);
     if (V.anims.some((a) => !a.done)) draw();
   }
-  wxSky(vg, s, dpr, shx, shy, now);
-  windWater(vg, s, dpr, shx, shy, now);
-  wlFrame(vg, s, dpr, shx, shy, now);
-  windAir(vg, s, dpr, shx, shy, now);
-  wxAir(vg, s, dpr, shx, shy, now);
+  // TM0.6: the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
+  for (const layer of ['sky', 'water', 'creatures', 'air']) drawLayer(layer, vg, s, dpr, shx, shy, now);
   edgeMask(vg, s, dpr, shx, shy);
-  windKeepGoing(wAnim);
-  wxKeepGoing(wxMov);
+  emit('frameEnd');
   vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
   drawTable(vg, s);
   vg.setTransform(1, 0, 0, 1, 0, 0);
@@ -386,3 +363,4 @@ export function hoverBadge(g, x, y, k, isWin, isOpen) {
   g.restore();
 }
 draw();
+vs.VFT = 0;

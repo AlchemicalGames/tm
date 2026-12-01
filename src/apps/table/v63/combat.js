@@ -8,17 +8,16 @@ import { nextFrame } from '../frame.js';
 import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
 import { $, PICS, view } from './basics.js';
 import { picKey } from './monsters.js';
-import { V, bldSeen, roofUp, stampRoofUp, stampSeen } from './rooms.js';
+import { V } from './rooms.js';
 import { draw } from './screen-2.js';
-import { vScratch } from './screen.js';
+
 import { toast } from './session.js';
 import { KIND, mkEl, tokById, tokInitials, tokPlayers } from './tokens.js';
 import { renderTokPanel } from './tv-2.js';
 import { tvPush } from './tv.js';
-import { WL_BIG, tintCtx, wlArt, wlRippleArt } from './wildlife-5.js';
-import { WL } from './wildlife.js';
+
 import { mapScene } from '../../../engine/scene/index.js';
-import { CELL, STAMPS } from '../../../stamps/art/index.js';
+import { CELL } from '../../../stamps/art/index.js';
 
 /* ---------- v60: Remote screens. Ticking Remote screens in the TV panel makes this DM window a host (PeerJS);
    players open <app>#join=<code>, make a character (name + optional picture) and get a party token.
@@ -445,108 +444,5 @@ export function edgeMask(g, s, dpr, shx, shy) {
 /* ---------- v61: animals are covered by tree crowns and roofs where they overlap them (not just when their middle is underneath).
    Walking, swimming and grazing animals are drawn on their own layer and the crowns / roofs / boats are cut out of it;
    birds perched in trees or on roofs, and anything flying, stay on top. ---------- */
-vs.WLR = { key: '', c: null };
-export function wlRoofMask(M) {
-  if (!vs.RG || !V.dark) return null;
-  const on = [];
-  vs.RG.buildings.forEach((b, bi) => {
-    if (roofUp(bi) && bldSeen(bi)) on.push(bi);
-  });
-  const rs =
-    mapScene.roofs !== false
-      ? mapScene.objects.filter((o) => STAMPS[o.type] && STAMPS[o.type].roof && stampRoofUp(o) && stampSeen(o))
-      : [];
-  if (!on.length && !rs.length) return null;
-  const key = M.sig + '|' + on.join(',') + '|' + rs.length + '|' + vs.RG.nR;
-  if (vs.WLR.key === key && vs.WLR.c && vs.WLR.rg === vs.RG) return vs.WLR.c;
-  const c = document.createElement('canvas');
-  c.width = M.W;
-  c.height = M.Hh;
-  const g = c.getContext('2d'),
-    k = M.k,
-    e = CELL * 0.18;
-  g.fillStyle = '#000';
-  for (const bi of on)
-    for (const q of vs.RG.buildings[bi].cells || []) {
-      const x = Array.isArray(q) ? q[0] : q.x,
-        y = Array.isArray(q) ? q[1] : q.y;
-      g.fillRect((x * CELL - e) * k, (y * CELL - e) * k, (CELL + 2 * e) * k, (CELL + 2 * e) * k);
-    }
-  for (const o of rs) {
-    const d = STAMPS[o.type];
-    g.save();
-    g.translate(o.x * k, o.y * k);
-    g.rotate((o.rot * Math.PI) / 180);
-    const w = d.w * o.scale * CELL * (o.len || 1) * k,
-      h = d.h * o.scale * CELL * k;
-    g.fillRect(-w / 2, -h / 2, w, h);
-    g.restore();
-  }
-  const a = g.getImageData(0, 0, c.width, c.height).data,
-    bit = new Uint8Array(c.width * c.height);
-  for (let i = 3, j = 0; i < a.length; i += 4, j++) bit[j] = a[i] > 150 ? 1 : 0;
-  c.bit = bit;
-  vs.WLR = { key, c, rg: vs.RG };
-  return c;
-}
+
 // each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
-export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripples) {
-  const M = WL.masks && WL.masks.sig === WL.sig ? WL.masks : null;
-  g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
-  if (ripples) for (const c of ripples) wlRippleArt(g, c);
-  if (!list.length) return;
-  if (!M) {
-    for (const c of list) wlArt(g, c, now);
-    return;
-  }
-  const R = roof ? wlRoofMask(M) : null,
-    masks = keys.map((k) => M[k]).filter(Boolean);
-  if (R) masks.push(R);
-  const k = M.k,
-    MW = M.W,
-    MH = M.Hh;
-  for (const c of list) {
-    const r = CELL * (WL_BIG.has(c.k) ? 0.95 : 0.4) * (c.sc || 1),
-      x0 = Math.max(0, Math.floor((c.x - r) * k)),
-      y0 = Math.max(0, Math.floor((c.y - r) * k)),
-      x1 = Math.min(MW - 1, Math.ceil((c.x + r) * k)),
-      y1 = Math.min(MH - 1, Math.ceil((c.y + r) * k));
-    let cov = 0,
-      tot = 0;
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        tot++;
-        const j = y * MW + x;
-        for (const m of masks)
-          if (m.bit[j]) {
-            cov++;
-            break;
-          }
-      }
-    if (!cov) {
-      wlArt(g, c, now);
-      continue;
-    }
-    if (cov === tot) continue;
-    // TM0.4.1 (speed): one scratch canvas per 32 px size step, reused (v63 resized one canvas for every animal, every frame)
-    const px = Math.ceil(2 * r * s) + 2,
-      B = Math.ceil(px / 32) * 32,
-      C = vScratch(name + B, B, B),
-      x = C.getContext('2d');
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = 'source-over';
-    x.globalAlpha = 1;
-    x.clearRect(0, 0, px, px);
-    const ox = (c.x - r) * s,
-      oy = (c.y - r) * s;
-    x.setTransform(s, 0, 0, s, -(c.x - r) * s, -(c.y - r) * s);
-    wlArt(vs.WLTINT ? tintCtx(x, vs.WLTINT) : x, c, now); // TM0.4.1: tinted like the creatures drawn on the screen
-    x.globalCompositeOperation = 'destination-out';
-    for (const m of masks)
-      x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
-    x.globalCompositeOperation = 'source-over';
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(C, 0, 0, px, px, ox + vs.panX * dpr + shx, oy + vs.panY * dpr + shy, px, px);
-    g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
-  }
-}

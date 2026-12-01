@@ -28,10 +28,18 @@ export function setMaxFps(fps) {
   maxFps = fps >= 60 ? 60 : 30;
 }
 export const getMaxFps = () => maxFps;
+let drawn = 0;
+/** TM0.6: how many frames the table (or TV) has drawn since the page opened (for the speed tests). */
+export const drawnFrames = () => drawn;
+/** TM0.6: the time between frames at the limit, in ms (33, or 17 with Smoother motion): how often animations ask. */
+export const frameBeat = () => (maxFps >= 60 ? 17 : 33);
 let waiting = 0; // a timer for the next allowed frame
 export function requestRender() {
   const wait = nextAllowed - performance.now();
-  if (wait <= 1) scheduler.requestFrame('table');
+  // TM0.6: within one beat of the next allowed frame, ask for the next screen refresh straight away (a frame that comes
+  // too soon waits for the one after, below). A timer and then a refresh missed every other refresh: 35 frames a second
+  // at most with "Smoother motion" ticked.
+  if (wait < 1000 / maxFps) scheduler.requestFrame('table');
   else if (!waiting)
     waiting = setTimeout(() => {
       waiting = 0;
@@ -41,6 +49,11 @@ export function requestRender() {
 
 export function startFrames(drawNow) {
   scheduler.onFrame(() => {
+    if (performance.now() < nextAllowed - 2) {
+      scheduler.requestFrame('table'); // too soon for the limit: wait for the next screen refresh
+      return;
+    }
+    drawn++;
     // frames keep to a fixed beat of 1/maxFps s: one that lands a little late (screen refreshes don't fall exactly on the
     // beat) doesn't push the next one back, so the average stays on the limit without ever going over it
     const now = performance.now(),

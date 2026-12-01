@@ -251,7 +251,7 @@ test('a tv.html opened on its own waits for the DM window, then shows its map', 
 test('speed (TM0.4.1): creatures under mood lighting look as v63 drew them, without its full-screen layer', async () => {
   const { context, page, problems } = await openTable(browser, server.url);
   const result = await page.evaluate(() => {
-    const T = window.tmTableNow.table;
+    const T = window.tmTableNow.fx.wildlife;
     const tint = 'rgba(14,20,52,0.55)';
     const kinds = [...Object.keys(T.WL_ART), 'bird', 'owl', 'bat', 'snake'];
     const canvas = () => Object.assign(document.createElement('canvas'), { width: 900, height: 600 });
@@ -309,11 +309,11 @@ test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "S
   // scenery asking for a frame every 5 ms, as wildlife, trees and water do together on a big map
   const count = () => page.evaluate(async () => {
     const { table, frame } = window.tmTableNow;
-    const start = frame.frameStats().frames;
+    const start = frame.drawnFrames(); // TM0.6: frames drawn (a refresh that comes too soon is skipped, not drawn)
     const asking = setInterval(() => table.draw(), 5);
     await new Promise((resolve) => setTimeout(resolve, 2000));
     clearInterval(asking);
-    return frame.frameStats().frames - start;
+    return frame.drawnFrames() - start;
   });
   assert.equal(await page.isChecked('#fps60Chk'), false, '30 is the default');
   const thirty = await count();
@@ -344,13 +344,13 @@ test('speed (TM0.4.1): animals move only when they can be seen, by size as the v
     const moving = (cellPx) => {
       vs.zoom = cellPx / 60;
       const view = T.viewRect();
-      const active = T.wlActiveTest();
+      const active = window.tmTableNow.fx.wildlife.wlActiveTest();
       const centre = { x: view.x + view.w / 2, y: view.y + view.h / 2 };
       return Object.keys(kinds).filter((name) => active({ ...kinds[name], ...centre }));
     };
     const out = { far: moving(12), mid: moving(30), near: moving(60) };
     vs.zoom = 0.5;
-    out.offScreen = Object.keys(kinds).filter((name) => T.wlActiveTest()({ ...kinds[name], x: -5000, y: -5000 }));
+    out.offScreen = Object.keys(kinds).filter((name) => window.tmTableNow.fx.wildlife.wlActiveTest()({ ...kinds[name], x: -5000, y: -5000 }));
     vs.zoom = zoom0;
     return out;
   });

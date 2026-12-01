@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { ask } from '../../../plugins/host.js';
 import './session-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { cancelFrame } from '../frame.js';
@@ -26,14 +27,12 @@ import {
   toggleFull,
   wake,
 } from './session.js';
-import { setAmb, showSndPanel } from './sound-2.js';
+import { showSndPanel } from './sound-2.js';
 import { setSound, toggleMarkers } from './sound-3.js';
 import { clearRuler } from './tokens.js';
 import { hideTokMenu } from './tv-2.js';
 import { PANELS, closePanels, liveSend, setLock, setTool } from './tv.js';
-import { wxToggle } from './weather.js';
-import { wlToggle } from './wildlife-5.js';
-import { WD, windForce, windLock, windToggle } from './wind.js';
+
 import { sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 
@@ -111,35 +110,7 @@ window.addEventListener('keydown', (e) => {
     toast(vs.SFX_ON ? 'Sounds on.' : 'Sounds off.');
     return;
   }
-  if (k === 'b' || k === 'B') {
-    if (!vs.SFX_ON) {
-      toast('Sounds are off. Press S to turn them on.');
-      return;
-    }
-    setAmb(!vs.SND.amb.on);
-    toast(vs.SND.amb.on ? 'Background ambience on.' : 'Background ambience off.');
-    return;
-  }
-  if (k === 'w' || k === 'W') {
-    wlToggle();
-    return;
-  }
-  if (e.shiftKey && /^Digit[0-5]$/.test(e.code)) {
-    windForce(+e.code.slice(5));
-    return;
-  }
-  if (k === 'n' || k === 'N') {
-    windToggle();
-    return;
-  }
-  if (k === 'k' || k === 'K') {
-    windLock(!WD.lock);
-    return;
-  }
-  if (k === 'y' || k === 'Y') {
-    wxToggle();
-    return;
-  }
+  if (ask('key', e, k)) return; // TM0.6: B, W, Shift+0-5, N, K, Y belong to the plug-ins
   if (k === 'm' || k === 'M') {
     setTool(vs.vTool === 'ruler' ? null : 'ruler');
     return;

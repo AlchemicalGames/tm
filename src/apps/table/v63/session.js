@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { emit, gather } from '../../../plugins/host.js';
 import './sound-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { lkDn, lkUp } from '../../shared/links.js';
@@ -26,8 +27,7 @@ import { SND_DEF, chestGlints, doorSfx, lvlWet, sfxKit, sndApply, sparkleAt } fr
 import { clearScars } from './tokens-2.js';
 import { TV, dmOn, mapTokens, okTok, tokId } from './tokens.js';
 import { openPanel, tvPush, tvSyncAll } from './tv.js';
-import { wxOnOpen, wxSess } from './weather.js';
-import { WD, windOnOpen } from './wind.js';
+
 import { floodReveal } from '../../../engine/fog.js';
 import { touchFog } from '../../../engine/level-scene.js';
 import { GRID_LOOK, isTrap, mapScene, sceneVars } from '../../../engine/scene/index.js';
@@ -86,8 +86,7 @@ export function openMap(text, name, session) {
   V.raw = text;
   V.name = name || 'Map';
   V.loaded = true;
-  windOnOpen(session);
-  wxOnOpen(session);
+  emit('open', session); // TM0.6: wind and weather pick up the map's (or the session's) settings
   VC.ovLv = null;
   {
     const sl = session && Number.isInteger(session.lvl) ? session.lvl : lvStartLevel();
@@ -186,8 +185,7 @@ export function sessObj() {
     view: { zoom: vs.zoom, panX: vs.panX, panY: vs.panY },
     tokens: V.tokens,
     tpls: V.tpls,
-    wind: { lvl: WD.lvl, ta: WD.ta, lock: WD.lock, frc: WD.frc, max: WD.max },
-    wx: wxSess(),
+    ...gather('session'), // TM0.6: wind and weather (plug-ins)
     gore: V.gore,
   };
 }

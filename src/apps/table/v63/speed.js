@@ -2,14 +2,16 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import './weather-2.js'; // load order: this file's code runs after the one before it, as in v63
+import { emit } from '../../../plugins/host.js';
+import './tokens-5.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { frameBeat } from '../frame.js';
 import { prefs } from '../prefs.js';
 import { $, PRUL, view } from './basics.js';
 import { drawGore } from './monsters-2.js';
 import { V } from './rooms.js';
-import { animShown, draw } from './screen-2.js';
-import { TB, VC, inRect, panning, rebuildAll, screenMissing, useTiles, vScratch, viewChanged } from './screen.js';
+import { draw } from './screen-2.js';
+import { TB, VC, panning, rebuildAll, screenMissing, useTiles, vScratch, viewChanged } from './screen.js';
 import { saveSession, snapPan, toast } from './session.js';
 import { pingSfx } from './sound.js';
 import { drawScars, tplQuiet } from './tokens-2.js';
@@ -28,12 +30,7 @@ import {
   tplVisible,
 } from './tokens.js';
 import { tvSend } from './tv.js';
-import { WXH, WXI, WXP, WXS, WXSt, wxStep } from './weather.js';
-import { wlReset } from './wildlife-2.js';
-import { wlSim } from './wildlife-3.js';
-import { wlSendTv } from './wildlife-5.js';
-import { WL, wlSig } from './wildlife.js';
-import { WP, WR, WS, animDelay, animObjs, swayLive, swayPrep, swayStillTo, windStep } from './wind.js';
+
 import { pixelRatio } from '../../../engine/quality.js';
 import {
   MK,
@@ -45,7 +42,6 @@ import {
   drawDiagHalves,
   drawElevation,
   drawFx,
-  drawObj,
   edgeRuns,
   hardTerrain,
   inkEdge,
@@ -62,17 +58,7 @@ import {
   vnoise,
   worldPolys,
 } from '../../../engine/scene/index.js';
-import {
-  ANIM_STILL,
-  CELL,
-  NATURAL_EDGE,
-  SHORE_WET,
-  STAMPS,
-  TAU,
-  UNDER_BG,
-  WIND,
-  hash2,
-} from '../../../stamps/art/index.js';
+import { CELL, NATURAL_EDGE, SHORE_WET, TAU, UNDER_BG } from '../../../stamps/art/index.js';
 
 /* ======================================================================
    v56 — performance round 2 (2026-11-30, after the measured review):
@@ -135,26 +121,17 @@ export function dmStill() {
 }
 vs.DMS_WAS = false;
 // the DM window still runs the wind, weather and wildlife for the TV, without drawing them
-export function wlStepOnly(now) {
-  if (!WL.on || !sceneVars.ANIM_ON || !V.loaded) return;
-  if (WL.sig !== wlSig()) wlReset();
-  if (!WL.H) return;
-  wlSim(now);
-  wlSendTv(now);
-}
+
 setInterval(() => {
   const st = dmStill();
   if (st !== vs.DMS_WAS) {
     vs.DMS_WAS = st;
-    WP.length = WS.length = WR.length = 0;
-    WXP.length = WXI.length = WXS.length = WXH.length = WXSt.length = 0;
+    emit('stillChanged'); // TM0.6: the plug-ins drop their particles
     draw();
   }
   if (!st || !V.loaded) return;
   const now = performance.now();
-  windStep(now);
-  wxStep(now);
-  wlStepOnly(now);
+  emit('stillStep', now); // TM0.6: wind, weather and wildlife go on for the TV
 }, 60);
 /* ---------- 2. one still screen picture: tiles + still tree crowns + darkness, redrawn only when something in it changes ---------- */
 export function tileSig(v) {
@@ -203,11 +180,11 @@ export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split) {
     CW = W + 2 * M,
     CH = H + 2 * M,
     mv = { x: v.x - M / s, y: v.y - M / s, w: v.w + (2 * M) / s, h: v.h + (2 * M) / s };
-  if (SW) swayPrep(s, dpr, 0, 0, !split, M);
+  if (SW) emit('crownsPrep', s, dpr, 0, 0, !split, M);
   const C = vScratch('scrm', CW, CH),
     g = C.getContext('2d');
   SCR.cm = C;
-  g.setTransform(1, 0, 0, 1, 0, 0), (g.globalAlpha = 1), (g.globalCompositeOperation = 'source-over');
+  (g.setTransform(1, 0, 0, 1, 0, 0), (g.globalAlpha = 1), (g.globalCompositeOperation = 'source-over'));
   g.fillStyle = '#000';
   g.fillRect(0, 0, CW, CH);
   g.imageSmoothingEnabled = true;
@@ -218,7 +195,7 @@ export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split) {
       if (VC.prev) for (const t of VC.prev.values()) P(t, 1);
       for (const t of VC.tiles.values()) P(t, 1);
     }
-    swayStillTo(g);
+    emit('crownsStill', g);
     for (const t of useTiles() ? [...VC.tiles.values()] : [VC.ov]) P(t, 2);
   } else {
     P(VC.ov);
@@ -226,7 +203,7 @@ export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split) {
       if (VC.prev) for (const t of VC.prev.values()) P(t);
       for (const t of VC.tiles.values()) P(t);
     }
-    if (SW) swayStillTo(g);
+    if (SW) emit('crownsStill', g);
   }
   Object.assign(SCR, { kb, m: M, ox, oy, k: '' }); // k: the exact picture is drawn again once the pan stops
 }
@@ -239,13 +216,14 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
   // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
   if (panning()) {
     const kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? 1 : 0, split ? 1 : 0].join('|');
-    if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
-    vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1);
+    if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m))
+      scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
+    (vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1));
     vg.drawImage(SCR.cm, ox - SCR.ox - SCR.m, oy - SCR.oy - SCR.m);
-    if (SW) swayLive(vg, s, dpr, 0, 0);
+    if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
     return;
   }
-  if (SW) swayPrep(s, dpr, 0, 0, !split);
+  if (SW) emit('crownsPrep', s, dpr, 0, 0, !split);
   const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? vs.SWC.ver : -1, split ? 1 : 0].join('|');
   const C = SCR.c || (SCR.c = document.createElement('canvas'));
   if (k !== SCR.k || C.width !== W || C.height !== H) {
@@ -267,7 +245,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
         if (VC.prev) for (const t of VC.prev.values()) P(t, 1);
         for (const t of VC.tiles.values()) P(t, 1);
       }
-      swayStillTo(g);
+      emit('crownsStill', g);
       for (const t of useTiles() ? [...VC.tiles.values()] : [VC.ov]) P(t, 2);
     } else {
       P(VC.ov);
@@ -275,14 +253,14 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
         if (VC.prev) for (const t of VC.prev.values()) P(t);
         for (const t of VC.tiles.values()) P(t);
       }
-      if (SW) swayStillTo(g);
+      if (SW) emit('crownsStill', g);
     }
     SCR.k = k;
   }
   vg.setTransform(1, 0, 0, 1, 0, 0);
   vg.globalAlpha = 1;
   vg.drawImage(C, 0, 0);
-  if (SW) swayLive(vg, s, dpr, 0, 0);
+  if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
 }
 /* ---------- 3. animated stamps: never drawn from scratch every frame ----------
    Fire and glow stamps (candles, torches, campfires, braziers, magic flames, glow, bubbles) play a pre-recorded 12-frame
@@ -290,207 +268,13 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
    or the wind changes. Everything else (water, steam, fog, windmills, flags…) is redrawn into its own little picture only
    8–12 times a second. Water that sits under other stamps has the stamps cut out of its little picture (per view), so
    no full-screen compositing is needed. */
-export const ANIM_VSLOW = new Set(['groundfog', 'rivermist', 'glowworms']);
-export const ANIM_SLOW = new Set(['horse', 'anthill', 'river', 'tide', 'ripples', 'waterfall', 'wfspray']);
-export const ANIM_MID = new Set(['steam', 'portalfx']);
-export const ANIM_LOOP = new Set([
-  'flames',
-  'torchfx',
-  'candlefx',
-  'campfirefx',
-  'brazierfx',
-  'magicfx',
-  'flicker',
-  'glowmush',
-  'glowworms',
-  'bubbles',
-]);
-export const ANIM_WIDE = new Set(['banner', 'windsock', 'flag', 'washline', 'flaptent', 'steam']);
-export const LOOP_F = 12;
-export const LOOP_MS = 100;
-export function animIv(type) {
-  return ANIM_VSLOW.has(type) ? 250 : ANIM_SLOW.has(type) ? 125 : ANIM_MID.has(type) ? 100 : 83;
-}
+
 // how far round an animated stamp its drawing can reach (cloth on poles reaches well past the stamp's box)
-export function animR(o) {
-  const d = STAMPS[o.type];
-  return (
-    ((Math.max(d.w * (o.len || 1), d.h) / 2) * 1.45 + 0.6) * o.scale * CELL * (ANIM_WIDE.has(o.type) ? 1.6 : 1.25) +
-    CELL * 0.5 * o.scale
-  );
-}
-export const AFC = new WeakMap();
-export const ALB = new Map();
-export function animMk(n) {
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  return c;
-}
-export function animRender(c, o, s, ri, fx, fy, T) {
-  const g = c.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, c.width, c.height);
-  g.setTransform(s, 0, 0, s, ri + fx - o.x * s, ri + fy - o.y * s);
-  sceneVars.ANIM_T = T;
-  drawObj(g, o, 1, s * CELL);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  return g;
-}
-export function animDraw(G, o, s, ox, oy, now, still, mask) {
-  const R = animR(o),
-    rp = R * s;
-  if (rp > 900) {
-    G.setTransform(s, 0, 0, s, ox, oy);
-    sceneVars.ANIM_T = still ? ANIM_STILL : now;
-    drawObj(G, o, 1, s * CELL);
-    G.setTransform(1, 0, 0, 1, 0, 0);
-    return;
-  }
-  const px = o.x * s + ox,
-    py = o.y * s + oy,
-    ri = Math.ceil(rp) + 1,
-    sz = 2 * ri,
-    ph = hash2(Math.round(o.x), Math.round(o.y));
-  G.setTransform(1, 0, 0, 1, 0, 0);
-  // a shared loop (small fire/glow stamps, not under others)
-  if (!still && !mask && ANIM_LOOP.has(o.type) && sz <= 320) {
-    const wb = Math.round(WIND.s * 4) + ':' + Math.round(WIND.a / (Math.PI / 4)) + ':' + (WIND.at ? WIND.at(o) : 1);
-    const key = [o.type, o.v || 0, o.rot, o.scale, o.flip ? 1 : 0, o.len || 1, s, mapScene.season || '', wb].join('|');
-    let L = ALB.get(key);
-    if (!L) {
-      L = { f: new Array(LOOP_F), ri, sz, used: 0 };
-      ALB.set(key, L);
-      if (ALB.size > 60) ALB.delete(ALB.keys().next().value);
-    }
-    const i = Math.floor(now / LOOP_MS + ph * LOOP_F) % LOOP_F;
-    let f = L.f[i];
-    if (!f) {
-      if (performance.now() > AB.dl) {
-        AB.late = true;
-        f = L.f.find(Boolean);
-        if (!f) return;
-      } else {
-        f = L.f[i] = animMk(sz);
-        animRender(f, o, s, ri, 0, 0, 1e6 + i * LOOP_MS);
-      }
-    }
-    G.drawImage(f, Math.round(px) - ri, Math.round(py) - ri);
-    return;
-  }
-  const fx = px - Math.floor(px),
-    fy = py - Math.floor(py),
-    iv = still ? 0 : rp < 16 ? 250 : animIv(o.type),
-    b = iv ? Math.floor((now + ph * iv) / iv) : -1;
-  const key =
-    s +
-    '|' +
-    fx.toFixed(2) +
-    '|' +
-    fy.toFixed(2) +
-    '|' +
-    (o.v || 0) +
-    '|' +
-    o.rot +
-    '|' +
-    o.scale +
-    '|' +
-    (o.flip ? 1 : 0) +
-    '|' +
-    (o.len || 1) +
-    '|' +
-    (still ? 1 : 0) +
-    '|' +
-    (mapScene.season || '') +
-    '|' +
-    (mask ? UMK.k : '');
-  let e = AFC.get(o);
-  if (!e) {
-    e = { c: animMk(sz), k: '', b: -2 };
-    AFC.set(o, e);
-  }
-  // past this frame's budget a stamp keeps its last picture (scaled if the zoom changed) and is redrawn next frame
-  if ((e.k !== key || e.b !== b) && performance.now() > AB.dl) {
-    AB.late = true;
-    if (e.k) {
-      const f = s / e.s;
-      G.drawImage(e.c, px - (e.ri + e.fx) * f, py - (e.ri + e.fy) * f, e.c.width * f, e.c.height * f);
-    }
-    return;
-  }
-  if (e.k !== key || e.b !== b) {
-    if (e.c.width !== sz) e.c.width = e.c.height = sz;
-    e.s = s;
-    e.ri = ri;
-    e.fx = fx;
-    e.fy = fy;
-    const g = animRender(e.c, o, s, ri, fx, fy, still ? ANIM_STILL : now);
-    // water under the stamps: cut out where stamps sit, straight from the view's cached mask
-    if (mask) {
-      g.globalCompositeOperation = 'destination-out';
-      g.drawImage(mask, Math.floor(px) - ri, Math.floor(py) - ri, sz, sz, 0, 0, sz, sz);
-      g.globalCompositeOperation = 'source-over';
-    }
-    e.k = key;
-    e.b = b;
-  }
-  G.drawImage(e.c, Math.floor(px) - ri, Math.floor(py) - ri);
-}
-export const UMK = { k: '' };
-export const AB = { dl: 0, late: false };
-export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
-  const an = animObjs().filter((o) => o !== V.peekM && inRect(o, v) && animShown(o));
-  if (!an.length) return;
-  AB.dl = performance.now() + 10;
-  AB.late = false;
-  const still = !sceneVars.ANIM_ON || dmStill(),
-    ox = vs.panX * dpr + shx,
-    oy = vs.panY * dpr + shy,
-    W = view.width,
-    H = view.height;
-  const und = an.filter((o) => STAMPS[o.type].under),
-    ovr = an.filter((o) => !STAMPS[o.type].under);
-  if (und.length) {
-    const M = vScratch('m', W, H),
-      mk = [W, H, ox, oy, s, TSIG].join('|');
-    // the mask: every stamp drawn over the water (the tiles' object layers), kept until the view or the tiles change
-    if (mk !== UMK.k) {
-      UMK.k = mk;
-      const mg = M.getContext('2d');
-      mg.setTransform(1, 0, 0, 1, 0, 0);
-      mg.clearRect(0, 0, W, H);
-      const putM = (t) => {
-        if (!t || t.stage < 3) return;
-        if (t.x + t.w < v.x || t.x > v.x + v.w || t.y + t.h < v.y || t.y > v.y + v.h) return;
-        const dx = (vs.panX + t.x * vs.zoom) * dpr + shx,
-          dy = (vs.panY + t.y * vs.zoom) * dpr + shy,
-          dw = t.w * s,
-          dh = t.h * s;
-        mg.clearRect(dx, dy, dw, dh);
-        if (t.objs) {
-          mg.imageSmoothingEnabled = true;
-          mg.drawImage(t.objs, TB, TB, t.cw - 2 * TB, t.ch - 2 * TB, dx, dy, dw, dh);
-        }
-      };
-      putM(VC.ov);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) putM(t);
-        for (const t of VC.tiles.values()) putM(t);
-      }
-    }
-    for (const o of und) animDraw(vg, o, s, ox, oy, now, still, M);
-  }
-  for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
-  sceneVars.ANIM_T = ANIM_STILL;
-  vg.setTransform(1, 0, 0, 1, 0, 0);
-  // the stamps only change 8–12 times a second, so they don't ask for faster redraws than that
-  if (AB.late) wantFrame(16);
-  else if (!still) wantFrame(Math.max(80, animDelay()));
-}
+
 // one redraw timer for everything that animates: the soonest request wins
 export const WF = { to: 0, at: 0 };
 export function wantFrame(ms) {
+  if (ms <= frameBeat()) return draw();
   const at = performance.now() + ms;
   if (WF.to && WF.at <= at) return;
   clearTimeout(WF.to);
