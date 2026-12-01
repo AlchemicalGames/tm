@@ -40,3 +40,24 @@ test('app code cannot import packages', async () => {
   assert.equal((await importProblems('core', 'lodash')).length, 1);
   assert.equal((await importProblems('apps', 'node:fs')).length, 1);
 });
+
+test('moved v63 code is imported through its index, which keeps the load order', async () => {
+  assert.equal((await importProblems('engine', '../stamps/art/core-set.js')).length, 1);
+  assert.equal((await importProblems('apps', '../engine/scene/objects.js')).length, 1);
+  assert.equal((await importProblems('engine', '../stamps/kit/draw.js')).length, 1);
+  assert.equal((await importProblems('engine', '../stamps/art/index.js')).length, 0);
+  assert.equal((await importProblems('apps', '../engine/scene/index.js')).length, 0);
+  // inside the moved folders the files import each other directly
+  assert.equal((await importProblems('stamps/art', '../kit/draw.js')).length, 0);
+  assert.equal((await importProblems('engine/scene', './objects.js')).length, 0);
+  // and the layer rule still holds there
+  assert.equal((await importProblems('stamps/art', '../../engine/camera.js')).length, 1);
+});
+
+test('only the frame scheduler may ask the browser for a frame', async () => {
+  const lint = async (filePath) => (await eslint.lintText('requestAnimationFrame(() => {});\nwindow.requestAnimationFrame(() => {});\n', { filePath }))[0]
+    .messages.filter((message) => message.ruleId.startsWith('no-restricted-')).length;
+  assert.equal(await lint('src/apps/example.js'), 2);
+  assert.equal(await lint('src/engine/map-view.js'), 2);
+  assert.equal(await lint('src/engine/scheduler.js'), 0);
+});

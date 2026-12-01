@@ -21,3 +21,8 @@ a.card:hover, a.card:focus-visible { border-color: var(--accent); }
 .result li { padding: 3px 0; }
 .result .bad { color: #ff9a8a; }
 .note { color: var(--muted); font-size: .92rem; }
+.preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.preview-bar button { padding: 6px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; cursor: pointer; }
+.preview-bar button:hover, .preview-bar button:focus-visible { border-color: var(--accent); }
+.preview-level { color: var(--muted); }
+.preview-canvas { display: block; width: 100%; height: min(62vh, 560px); background: #000; border-radius: 8px; touch-action: none; cursor: grab; }

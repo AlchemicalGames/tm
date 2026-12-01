@@ -11,9 +11,14 @@ const sharedRules = {
   'max-lines': ['error', { max: 800, skipBlankLines: false, skipComments: false }],
 };
 
+// Folders holding code moved from v63 (stamp and ground art, scene drawing). Everything else imports them
+// through their index.js, which loads the files in the order v63 ran them.
+const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene'];
+const movedGlobs = MOVED.map((folder) => `${folder}/**/*.js`);
+
 // One block per layer: no imports from layers it may not use, and no packages (the app has no
 // runtime dependencies; anything vendored lives in src/vendor/).
-const layerRules = Object.keys(LAYERS).map((layer) => {
+function importPatterns(layer, insideMoved) {
   const forbidden = forbiddenFor(layer);
   const patterns = [{
     regex: '^[^./]',
@@ -25,11 +30,44 @@ const layerRules = Object.keys(LAYERS).map((layer) => {
       message: `The "${layer}" layer may only import from: ${['itself', ...LAYERS[layer]].join(', ')}.`,
     });
   }
-  return {
+  if (!insideMoved) {
+    patterns.push({
+      regex: '/(stamps/(art|kit)|terrain/art|engine/scene)/(?!index\\.js$)',
+      message: 'Import moved v63 code through its index.js (stamps/art/index.js or engine/scene/index.js), which keeps the load order.',
+    });
+  }
+  return patterns;
+}
+const layerRules = Object.keys(LAYERS).flatMap((layer) => [
+  {
     files: [`src/${layer}/**/*.js`],
-    rules: { 'no-restricted-imports': ['error', { patterns }] },
-  };
-});
+    rules: { 'no-restricted-imports': ['error', { patterns: importPatterns(layer, false) }] },
+  },
+  {
+    files: movedGlobs.filter((glob) => glob.startsWith(`src/${layer}/`)),
+    rules: { 'no-restricted-imports': ['error', { patterns: importPatterns(layer, true) }] },
+  },
+]).filter((block) => block.files.length);
+
+// Moved code keeps v63's own style, so the style rules are off there. Undefined names, layer imports and
+// the file length limit still apply.
+const movedRules = {
+  files: movedGlobs,
+  rules: {
+    'no-shadow': 'off', 'no-unused-vars': 'off', 'prefer-const': 'off', eqeqeq: 'off', 'no-empty': 'off',
+    'no-useless-assignment': 'off',
+  },
+};
+
+// Only the frame scheduler may ask the browser for a frame, so that nothing draws when nothing moves.
+const oneScheduler = {
+  files: ['src/**/*.js'],
+  ignores: ['src/engine/scheduler.js'],
+  rules: {
+    'no-restricted-globals': ['error', { name: 'requestAnimationFrame', message: 'Use the frame scheduler (src/engine/scheduler.js).' }],
+    'no-restricted-properties': ['error', { property: 'requestAnimationFrame', message: 'Use the frame scheduler (src/engine/scheduler.js).' }],
+  },
+};
 
 export default [
   { ignores: ['dist/**', 'dist-single/**', 'node_modules/**', 'src/vendor/**', 'tests/golden/**'] },
@@ -40,6 +78,13 @@ export default [
     rules: sharedRules,
   },
   ...layerRules,
+  movedRules,
+  oneScheduler,
+  {
+    files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
+    rules: sharedRules,
+  },
   {
     files: ['tools/**/*.mjs', 'tests/**/*.mjs', '*.mjs'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },

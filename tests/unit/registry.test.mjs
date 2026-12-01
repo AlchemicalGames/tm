@@ -58,3 +58,35 @@ test('the retired "flames" stamp becomes the stamps that replaced it', () => {
   const untouched = { type: 'tree', v: 2 };
   assert.equal(migrateRetiredStamp(untouched), untouched);
 });
+
+test('stamps carry their art and the facts v63 kept on the stamp', async () => {
+  const tree = getStamp('tree');
+  assert.equal(typeof tree.art.draw, 'function');
+  assert.ok(tree.flags.seasonal && tree.flags.nat && !tree.flags.ever);
+  assert.ok(getStamp('pine').flags.ever);
+  assert.ok(getStamp('wall').flags.joined && getStamp('wall').flags.wall);
+  assert.ok(getStamp('campfire').flags.light);
+  assert.ok(getStamp('chest~open').flags.state && !getStamp('chest').flags.state);
+  assert.ok(stampsWithFlag('anim').every((stamp) => typeof (stamp.art.af || stamp.art.draw) === 'function'));
+  assert.equal(stampsWithFlag('state').length, 8);
+  const { linkDirection } = await import('../../src/stamps/registry.js');
+  assert.deepEqual([linkDirection('stairs'), linkDirection('ladder'), linkDirection('spiralstairs'), linkDirection('tree')], [-1, 1, 0, undefined]);
+});
+
+test('grounds carry their texture painter, flags and blend families', async () => {
+  const { getTerrain, groundsBlend, terrainsWithFlag } = await import('../../src/terrain/registry.js');
+  assert.equal(typeof getTerrain('grass').art.gen, 'function');
+  assert.ok(getTerrain('flagstone').flags.built && !getTerrain('grass').flags.built);
+  assert.ok(getTerrain('water').flags.wet && getTerrain('water').flags.openWater && !getTerrain('pool').flags.openWater);
+  assert.ok(getTerrain('solid').flags.solid && getTerrain('open').flags.open && getTerrain('lava').flags.glow);
+  assert.equal(terrainsWithFlag('built').length, 10);
+  // natural grounds blend within families; built floors, fields, the sand path, lava, void and solid never do
+  assert.ok(groundsBlend('grass', 'meadow') && groundsBlend('grass', 'patchy') && groundsBlend('patchy', 'dirt'));
+  assert.ok(groundsBlend('water', 'sludge') && !groundsBlend('grass', 'dirt') && !groundsBlend('grass', 'grass'));
+  for (const hard of ['flagstone', 'wood', 'tilled', 'pathsand', 'lava', 'void', 'solid']) {
+    for (const other of terrainKeys()) assert.equal(groundsBlend(hard, other), false, `${hard} / ${other}`);
+  }
+  // the same answer as the table the drawing code uses
+  const { blends } = await import('../../src/stamps/art/index.js');
+  for (const a of terrainKeys()) for (const b of terrainKeys()) assert.equal(groundsBlend(a, b), blends(a, b), `${a} / ${b}`);
+});
