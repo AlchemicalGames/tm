@@ -16,6 +16,7 @@ const CONTENT_TYPES = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 
 /**

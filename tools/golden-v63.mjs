@@ -5,6 +5,7 @@
 //
 //   node tools/golden-v63.mjs catalog   <v63.html>                 writes the stamp/terrain catalog the registry is tested against
 //   node tools/golden-v63.mjs pictures  <v63.html>                 writes v63's stamp sheets, ground textures and map pictures
+//   node tools/golden-v63.mjs editor    <v63.html>                 plays the scripted editing sessions into v63's editor and records the results
 //   node tools/golden-v63.mjs roundtrip <v63.html> <maps> <out>    v63 load -> save of every map in <maps>
 //   node tools/golden-v63.mjs reopen    <v63.html> <saves> <gold>  v63 opens TM1 saves; must match <gold>
 //
@@ -20,13 +21,14 @@ import {
   GROUND_CROP, GROUNDS_PER_ROW, MAP_CASES, MAP_PICTURE, SHEET_MAX_HEIGHT, SHEET_WIDTH, SPRITE_RES, applyChange, spriteCasesFor,
 } from '../tests/helpers/picture-cases.mjs';
 import { FONT_URL_PATH, USE_FIXED_FONT } from '../tests/helpers/fixed-font.mjs';
+import { SEEDED_RANDOM, SESSIONS, VIEWPORT, playSession } from '../tests/helpers/editor-sessions.mjs';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const EDITOR_HOOK_AT = 'function runEditor(){\n';
 const VIEWER_HOOK_AT = 'function runViewer(){\n';
 
 /** Open a hooked copy of the v63 page; `run(page)` gets a page whose editor (or viewer) can be driven. */
-async function withV63(v63Path, mode, run) {
+async function withV63(v63Path, mode, run, { viewport, initScript } = {}) {
   const source = await readFile(v63Path, 'utf8');
   if (!source.includes(EDITOR_HOOK_AT) || !source.includes(VIEWER_HOOK_AT)) {
     throw new Error('This does not look like the v63 page (hook points not found).');
@@ -39,7 +41,9 @@ async function withV63(v63Path, mode, run) {
   const server = await serveFolder(folder);
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext(viewport ? { viewport, deviceScaleFactor: 1 } : {});
+    if (initScript) await context.addInitScript(initScript);
+    const page = await context.newPage();
     const hook = mode === 'viewer' ? '__V' : '__E';
     await page.goto(server.url + (mode === 'viewer' ? '#viewer' : ''));
     await page.waitForFunction((name) => typeof window[name] === 'function', hook);
@@ -208,9 +212,37 @@ async function commandPictures(v63Path) {
   });
 }
 
+/** Play every scripted editing session into the v63 editor and record the map and the page after each act. */
+async function commandEditor(v63Path) {
+  const recorded = {};
+  for (const session of SESSIONS) {
+    recorded[session.name] = await withV63(v63Path, 'editor', async (page) => {
+      await page.waitForTimeout(500);
+      return playSession(page, session, {
+        mapText: () => page.evaluate(() => window.__E('mapJson()')),
+        camera: () => page.evaluate(() => {
+          const box = document.getElementById('view').getBoundingClientRect();
+          const [zoom, panX, panY] = window.__E('[zoom,panX,panY]');
+          return { left: box.left, top: box.top, zoom, panX, panY };
+        }),
+        settled: async () => {
+          await page.waitForTimeout(150);
+          await page.waitForFunction(() => document.getElementById('edBusy').hidden, null, { timeout: 30000 });
+          await page.waitForTimeout(80);
+        },
+      });
+    }, { viewport: VIEWPORT, initScript: SEEDED_RANDOM + "try{localStorage.setItem('tme-welcomed','1')}catch(e){}" });
+    console.log(`  ${session.name}: ${recorded[session.name].length} acts`);
+  }
+  const file = join(REPO, 'tests/golden/v63/editor-sessions.json');
+  await writeFile(file, JSON.stringify({ viewport: VIEWPORT, sessions: recorded }, null, 1) + '\n');
+  console.log('Wrote tests/golden/v63/editor-sessions.json');
+}
+
 const [command, v63Path, ...rest] = process.argv.slice(2);
 if (command === 'catalog' && v63Path) await commandCatalog(v63Path);
 else if (command === 'pictures' && v63Path) await commandPictures(v63Path);
+else if (command === 'editor' && v63Path) await commandEditor(v63Path);
 else if (command === 'roundtrip' && rest.length === 2) await commandRoundtrip(v63Path, rest[0], rest[1]);
 else if (command === 'reopen' && rest.length === 2) await commandReopen(v63Path, rest[0], rest[1]);
 else {

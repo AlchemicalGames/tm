@@ -71,6 +71,7 @@ function adopt(map, levelNumber, look) {
     cols: meta.cols, rows: meta.rows, season: meta.season, smooth: meta.smooth, shore: meta.shore,
     paper: meta.paper, grain: meta.grain, coffee: meta.coffee, roofs: meta.roofs,
     grid: { show: meta.grid.show, style: meta.grid.style },
+    windMax: meta.windMax, weather: meta.weather,
     bg: level.bg, mood: level.mood, objects: level.objects, fogOn: level.fogDefault,
     terrain: bundle.cells.terrain, elev: bundle.cells.elev, cur: levelNumber,
   }, look);
@@ -79,6 +80,8 @@ function adopt(map, levelNumber, look) {
   sceneVars.fogVer = bundle.fogVer;
   for (const name of CACHE_NAMES) sceneVars[name] = bundle[name];
   shown = bundle;
+  bundle.savedTerrVer = bundle.terrVer;
+  bundle.savedFogVer = bundle.fogVer;
   const at = recent.indexOf(bundle);
   if (at >= 0) recent.splice(at, 1);
   recent.push(bundle);
@@ -127,3 +130,96 @@ export function showLevel(map, levelNumber, look = {}) {
 
 /** The level a freshly opened map shows first: the one the editor was on, if it still exists. */
 export const startLevel = (map) => (map.levels.has(map.meta.editorLevel) ? map.meta.editorLevel : 0);
+
+// ---- Editing the level on the drawing board ------------------------------------------------------------
+// The editor's tools (moved from v63) change the board itself: the scene's ground cells, raised ground,
+// fog set, objects and look settings. While a change is in progress it tells the caches with touchGround()
+// or touchFog(); when the change is finished, saveBoard() writes the board back into the map, where the
+// undo history picks it up. Between showLevel() and saveBoard() the board may be ahead of the map, so
+// call saveBoard() before showing another level.
+
+/** The ground or raised ground on the board changed: pictures made from it are out of date. */
+export function touchGround() {
+  sceneVars.terrVer = ++stamp;
+  if (shown) shown.terrVer = sceneVars.terrVer;
+}
+
+/** The fog cells on the board changed. */
+export function touchFog() {
+  sceneVars.fogVer = ++stamp;
+  if (shown) shown.fogVer = sceneVars.fogVer;
+}
+
+const META_LOOK = ['season', 'smooth', 'shore', 'paper', 'grain', 'coffee', 'roofs', 'windMax', 'weather'];
+
+/**
+ * Write the level on the board back into `map`: look settings, base ground, mood, fog, objects, and the
+ * cells that differ. Returns { ground, fog }: whether any ground or fog cell changed.
+ */
+export function saveBoard(map) {
+  const level = map.levels.get(mapScene.cur);
+  if (!level || !shown) return { ground: false, fog: false };
+  const { meta } = map;
+  for (const key of META_LOOK) meta[key] = mapScene[key];
+  meta.grid.show = !!mapScene.grid.show;
+  meta.grid.style = mapScene.grid.style;
+  if (level.bg !== mapScene.bg) {
+    level.bg = mapScene.bg;
+    if (sceneVars.terrVer === shown.savedTerrVer) touchGround();
+  }
+  level.mood = mapScene.mood;
+  level.fogDefault = !!mapScene.fogOn;
+  level.objects = mapScene.objects;
+
+  const { cols, rows } = meta;
+  const codes = new Map(level.palette.map((type, code) => [type, code]));
+  const { terrain, elev } = mapScene;
+  let ground = false;
+  for (let row = 0, index = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++, index++) {
+      const key = col + ',' + row;
+      const type = terrain[key] || '';
+      let code = codes.get(type);
+      if (code === undefined) {
+        code = level.palette.push(type) - 1;
+        codes.set(type, code);
+      }
+      const height = +elev[key] || 0;
+      if (level.terrain[index] !== code || level.elev[index] !== height) {
+        level.terrain[index] = code;
+        level.elev[index] = height;
+        ground = true;
+      }
+    }
+  }
+  const fogCells = new Uint8Array(cols * rows);
+  for (const key of sceneVars.fogRev) {
+    const comma = key.indexOf(',');
+    const col = +key.slice(0, comma);
+    const row = +key.slice(comma + 1);
+    if (col >= 0 && row >= 0 && col < cols && row < rows) fogCells[row * cols + col] = 1;
+  }
+  let fog = false;
+  for (let index = 0; index < fogCells.length; index++) {
+    if (level.fog[index] !== fogCells[index]) {
+      level.fog[index] = fogCells[index];
+      fog = true;
+    }
+  }
+
+  // the board already shows these changes, so its caches stay; only tell them if no tool did
+  if (ground) {
+    level.rev = (level.rev || 0) + 1;
+    if (sceneVars.terrVer === shown.savedTerrVer) touchGround();
+  }
+  if (fog) {
+    level.fogRev = (level.fogRev || 0) + 1;
+    if (sceneVars.fogVer === shown.savedFogVer) touchFog();
+  }
+  shown.rev = level.rev || 0;
+  shown.fogRev = level.fogRev || 0;
+  shown.cells = { terrain, elev, fog: sceneVars.fogRev };
+  shown.savedTerrVer = sceneVars.terrVer;
+  shown.savedFogVer = sceneVars.fogVer;
+  return { ground, fog };
+}

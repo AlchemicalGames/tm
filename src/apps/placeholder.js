@@ -8,9 +8,10 @@ export async function mountPlaceholder({ role, title, arrives, description }) {
   const main = mountShell({ title, subtitle: `Arrives in ${arrives}` });
   main.append(
     el('p', { text: description }),
-    el('p', { class: 'note', text: `This build is the "${MILESTONE}" milestone: the structure, build, tests and map file handling. `
+    el('p', { class: 'note', text: `This build is the "${MILESTONE}" milestone: the map editor works, this screen is not built yet. `
       + 'The current app is unchanged and still the one to use for sessions.' }),
-    el('p', {}, [el('a', { text: '← Start page', attrs: { href: pageHref('index') } })]),
+    el('p', {}, [el('a', { text: '← Start page', attrs: { href: pageHref('index') } }), ' · ',
+      el('a', { text: 'Map editor', attrs: { href: pageHref('editor') }, data: { page: 'editor' } })]),
   );
   return bootPage(role);
 }

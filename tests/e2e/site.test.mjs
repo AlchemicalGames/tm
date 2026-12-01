@@ -48,8 +48,13 @@ for (const [file, role] of Object.entries(PAGES)) {
     const { context, page, problems } = await openPage(file);
     assert.equal(await page.getAttribute('body', 'data-ready'), role);
     assert.equal(await page.getAttribute('body', 'data-saving'), 'yes');
-    assert.equal(await page.textContent('#app-version'), APP_VERSION);
-    assert.equal(await page.textContent('#storage-status'), 'Saving works in this browser');
+    if (file === 'editor.html') { // the editor has v63's own page; the version is in the title's tooltip
+      await page.waitForSelector('body[data-editor="ready"]');
+      assert.equal(await page.getAttribute('.brand', 'title'), `Tabletop Map Editor ${APP_VERSION}`);
+    } else {
+      assert.equal(await page.textContent('#app-version'), APP_VERSION);
+      assert.equal(await page.textContent('#storage-status'), 'Saving works in this browser');
+    }
     assert.equal(await page.locator('#warning-bar').count(), 0);
     const scripts = await page.$$eval('script[src]', (tags) => tags.map((tag) => tag.getAttribute('src')));
     assert.ok(scripts.every((src) => /^\.\/assets\/[a-z]+-[A-Z0-9]{8}\.js$/.test(src)), 'script names carry a content hash');
@@ -93,29 +98,39 @@ test('browser data is kept apart from v63: database "tm1", and tme-* keys are ne
 });
 
 test('a storage failure is shown to the user, not hidden', async () => {
-  const { context, page } = await openPage('editor.html', {
-    setup: 'Object.defineProperty(window, "indexedDB", { value: { open() { throw new Error("blocked"); } } });',
-  });
-  assert.equal(await page.getAttribute('body', 'data-saving'), 'no');
-  assert.equal(await page.textContent('#storage-status'), 'Saving is not working in this browser');
-  const warning = page.locator('#warning-bar');
-  assert.equal(await warning.getAttribute('role'), 'alert');
-  assert.ok(await warning.isVisible());
-  assert.match(await warning.textContent(), /Saving isn’t working in this browser/);
-  await context.close();
+  const blocked = 'Object.defineProperty(window, "indexedDB", { value: { open() { throw new Error("blocked"); } } });';
+  for (const file of ['table.html', 'editor.html']) {
+    const { context, page } = await openPage(file, { setup: blocked });
+    assert.equal(await page.getAttribute('body', 'data-saving'), 'no');
+    if (file === 'table.html') assert.equal(await page.textContent('#storage-status'), 'Saving is not working in this browser');
+    else await page.waitForSelector('body[data-editor="ready"]'); // the editor still opens and works, with the warning on top
+    const warning = page.locator('#warning-bar');
+    assert.equal(await warning.getAttribute('role'), 'alert');
+    assert.ok(await warning.isVisible());
+    assert.match(await warning.textContent(), /Saving isn’t working in this browser/);
+    await context.close();
+  }
 });
 
 test('the start page links to the editor and DM table, and they link back', async () => {
   const { context, page, problems } = await openPage('');
   assert.equal(await page.getAttribute('body', 'data-ready'), 'start');
-  for (const [name, role] of [['editor', 'editor'], ['table', 'dm']]) {
-    await page.click(`a[data-page="${name}"]`);
-    await page.waitForSelector(`body[data-ready="${role}"]`);
-    assert.ok(page.url().endsWith(`/tm/${name}.html`));
-    await page.click('text=Start page');
-    await page.waitForSelector('body[data-ready="start"]');
-    assert.ok(page.url().endsWith('/tm/'));
-  }
+  await page.click('a[data-page="table"]');
+  await page.waitForSelector('body[data-ready="dm"]');
+  assert.ok(page.url().endsWith('/tm/table.html'));
+  await page.click('text=Start page');
+  await page.waitForSelector('body[data-ready="start"]');
+  assert.ok(page.url().endsWith('/tm/'));
+  // the editor is v63's own page, with no link out of it except Play
+  await page.click('a[data-page="editor"]');
+  await page.waitForSelector('body[data-editor="ready"]');
+  assert.ok(page.url().endsWith('/tm/editor.html'));
+  await page.click('#welcome [data-close]'); // the first-visit tips
+  await page.click('#toViewer');
+  await page.waitForSelector('body[data-ready="dm"]');
+  assert.match(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), /^\{"name":"Map","id":null,"text":"\{\\"tm\\":1/, 'Play hands the map to the DM table');
+  await page.click('a[data-page="editor"]');
+  await page.waitForSelector('body[data-editor="ready"]');
   assert.deepEqual(problems, []);
   await context.close();
 });
@@ -238,7 +253,10 @@ test('the single-file backup build holds every page in one file', async () => {
   await page.waitForSelector('body[data-ready="start"]');
   assert.equal(await page.locator('script[src], link[rel="stylesheet"]').count(), 0, 'nothing loaded from other files');
   await page.click('a[data-page="editor"]');
-  await page.waitForSelector('body[data-ready="editor"]');
+  await page.waitForSelector('body[data-editor="ready"]');
+  assert.equal(await page.textContent('#countLbl'), '83 objects · 32×18 cells', 'the editor works from the one file');
+  assert.equal(await page.evaluate(() => document.fonts.check('600 15px Cinzel')), true, 'its fonts are inside the file');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontSize), '13px', 'only the editor\'s own stylesheet applies');
   await page.evaluate(() => { location.hash = 'play'; });
   await page.waitForSelector('body[data-ready="player"]');
   assert.deepEqual(problems, []);

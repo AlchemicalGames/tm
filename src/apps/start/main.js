@@ -6,7 +6,7 @@ import { mountShell } from '../../ui/shell.js';
 import { bootPage, pageHref } from '../boot.js';
 
 const PAGES = [
-  { page: 'editor', title: 'Map editor', text: 'Build and edit maps. Arrives in TM0.3.' },
+  { page: 'editor', title: 'Map editor', text: 'Build and edit maps: stamps, walls, ground, levels and map settings.' },
   { page: 'table', title: 'DM table', text: 'Run a session and the players’ screen. Arrives in TM0.4.' },
 ];
 

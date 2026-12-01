@@ -3,6 +3,7 @@
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
 import './terrain-blend.js'; // load order: this file's code runs after the one before it, as in v63
+import { drawElevationTiles, hardTerrainTiles } from './tile-look.js';
 import { newCanvas } from '../../core/canvas.js';
 import { sceneVars } from './scene-vars.js';
 import { CELL } from '../../terrain/art/texture-kit.js';
@@ -274,6 +275,7 @@ export function edgeRuns(pl) {
   return runs;
 }
 export function hardTerrain(g) {
+  if (sceneVars.tileLook) return hardTerrainTiles(g); // TM1: tile view is a look option, not a patch over this function
   const by = {};
   for (const k in mapScene.terrain) (by[mapScene.terrain[k]] ??= []).push(k);
   for (const t in by) {
@@ -643,6 +645,7 @@ export function cliffFace(g, pl, seed) {
   }
 }
 export function drawElevation(g, s, ox, oy) {
+  if (sceneVars.tileLook) return drawElevationTiles(g);
   const lv = elevLevels();
   if (!lv.length) return;
   const vr = viewWorld(g, s, ox, oy);

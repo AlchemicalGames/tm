@@ -47,6 +47,11 @@ test('moved v63 code is imported through its index, which keeps the load order',
   assert.equal((await importProblems('engine', '../stamps/kit/draw.js')).length, 1);
   assert.equal((await importProblems('engine', '../stamps/art/index.js')).length, 0);
   assert.equal((await importProblems('apps', '../engine/scene/index.js')).length, 0);
+  // the editor's moved tools and panels have one door too
+  assert.equal((await importProblems('apps/editor', './v63/place.js')).length, 1);
+  assert.equal((await importProblems('apps/table', '../editor/v63/vars.js')).length, 1);
+  assert.equal((await importProblems('apps/editor', './v63/index.js')).length, 0);
+  assert.equal((await importProblems('apps/editor/v63', './place.js')).length, 0);
   // inside the moved folders the files import each other directly
   assert.equal((await importProblems('stamps/art', '../kit/draw.js')).length, 0);
   assert.equal((await importProblems('engine/scene', './objects.js')).length, 0);

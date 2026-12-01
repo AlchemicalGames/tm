@@ -533,7 +533,7 @@ export const objInView = (o, vr, pad) => {
   const R = objReach(o) + (pad || 0);
   return o.x + R >= vr.x0 && o.x - R <= vr.x1 && o.y + R >= vr.y0 && o.y - R <= vr.y1;
 };
-export function drawSceneBase(g, { s, ox, oy, grid, px }, skip, part) {
+export function drawSceneBase(g, { s, ox, oy, grid, px, ground }, skip, part) {
   part = part | 0;
   const W = mapScene.cols * CELL,
     H = mapScene.rows * CELL;
@@ -544,7 +544,9 @@ export function drawSceneBase(g, { s, ox, oy, grid, px }, skip, part) {
   g.clip();
   if (part === 2) {
   } else {
-    paintTerrain(g, s, ox, oy);
+    // TM1: a screen that keeps the ground in cached tiles (the editor) passes `ground` to paint it from them
+    if (ground) ground(g, s, ox, oy);
+    else paintTerrain(g, s, ox, oy);
     g.setTransform(s, 0, 0, s, ox, oy);
   }
   const ppc = s * CELL,

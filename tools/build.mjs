@@ -18,7 +18,7 @@ const TARGET = ['es2022'];
 // page file -> its script entry. `budgetKB` is the most the page may download (gzip), from the build plan.
 const PAGES = {
   'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
-  'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js' },
+  'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },
   'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600 },
   'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js' },
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350 },
@@ -73,6 +73,8 @@ async function buildSite() {
     outdir: 'dist/assets',
     entryNames: '[name]-[hash]',
     chunkNames: 'shared-[hash]',
+    loader: { '.woff2': 'file' }, // fonts are separate files beside the scripts
+    assetNames: '[name]-[hash]',
     metafile: true,
     legalComments: 'none',
     logLevel: 'warning',
@@ -99,7 +101,8 @@ async function buildSite() {
     const entryOutput = outputFor(scripts.metafile, page.source);
     let html = await readFile(join(REPO, pageFile), 'utf8');
     const scriptTag = `./${page.source}`;
-    if (!html.includes(scriptTag) || !html.includes(`./${STYLE_SOURCE}`)) {
+    // a page with its own stylesheet (the editor, whose look is moved from v63) does not load the shared one
+    if (!html.includes(scriptTag) || (!page.ownStyle && !html.includes(`./${STYLE_SOURCE}`))) {
       throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
     }
     html = html.replace(scriptTag, './' + toPosix(relative('dist', entryOutput))).replace(`./${STYLE_SOURCE}`, styleHref);
@@ -142,6 +145,8 @@ async function buildSingleFile() {
     entryPoints: ['src/apps/single.js'],
     format: 'iife',
     target: TARGET,
+    loader: { '.woff2': 'dataurl' }, // fonts are inside the one file
+    logOverride: { 'empty-import-meta': 'silent' }, // font addresses are whole "data:" addresses here
     define: { __TM_SINGLE__: 'true' },
   });
   const style = await build({ ...common, entryPoints: [STYLE_SOURCE] });

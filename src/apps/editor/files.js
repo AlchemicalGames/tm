@@ -1,0 +1,176 @@
+// Opening and saving maps from the editor: the map library (a GitHub repo), files on this computer, the
+// header's Open, Save and Play buttons, and Ctrl+S.
+//
+// The flow and the wording are v63's. Maps open through the model's loader, so a file that is not a map is
+// refused whole and anything left out (a stamp this version does not know) is counted in the message.
+import { saveBlob } from '../../library/files.js';
+import { createLibrary, libraryMessage } from '../../library/github.js';
+import { pageHref } from '../boot.js';
+import { createLibraryDialogs } from '../shared/library-dialogs.js';
+import { prefs, settings } from './prefs.js';
+import { flushAutosave, mapJson, openMapText } from './session.js';
+import { $, showModal, toast } from './v63/index.js';
+
+// Library settings and the versions last seen stay in this browser only ("tm1:gh", "tm1:gh-sha").
+const readConfig = () => settings.get('gh', {}) || {};
+const writeConfig = (config) => settings.set('gh', config);
+export const library = createLibrary({
+  readConfig,
+  readShas: () => settings.get('gh-sha', {}) || {},
+  writeShas: (shas) => settings.set('gh-sha', shas),
+});
+const dialogs = createLibraryDialogs({ library, readConfig, writeConfig });
+
+let libCur = null; // the library map this session came from: { id, name }
+try {
+  const saved = JSON.parse(prefs.getItem('lib-cur') || 'null');
+  if (saved && saved.id) libCur = { id: String(saved.id), name: String(saved.name || 'Map') };
+} catch {
+  // start with no library map
+}
+
+function showLibName() {
+  const label = $('libName');
+  label.textContent = libCur ? libCur.name : '';
+  label.hidden = !libCur;
+  label.title = libCur ? 'Open from the map library: ' + libCur.name : '';
+}
+
+export function setLibCur(current) {
+  libCur = current && current.id ? { id: current.id, name: current.name } : null;
+  prefs.setItem('lib-cur', JSON.stringify(libCur));
+  showLibName();
+}
+
+/** Save a file to the user's computer; `fallback()` runs if the browser will not take a download. */
+export async function offer(name, data, fallback) {
+  try {
+    saveBlob(name, data, typeof data === 'string' ? 'application/json' : undefined);
+    toast('Saved ' + name);
+  } catch {
+    fallback();
+  }
+}
+
+export function downloadMap() {
+  const json = mapJson();
+  const base = libCur ? libCur.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : '';
+  offer((base || 'tabletop-map') + '.json', json, () => {
+    const area = document.createElement('textarea');
+    area.value = json;
+    area.readOnly = true;
+    const row = showModal('Map file (JSON)', area, 'Copy this text into a .json file to keep it. Open map loads it back.');
+    const copy = document.createElement('button');
+    copy.className = 'primary';
+    copy.textContent = 'Copy JSON';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(json);
+        toast('Copied');
+      } catch {
+        area.select();
+        toast('Press Ctrl+C to copy');
+      }
+    };
+    row.prepend(copy);
+  });
+}
+
+export const saveDlg = (conflict) => dialogs.saveDialog({
+  conflict: conflict === true,
+  current: libCur,
+  getText: mapJson,
+  onSaved: (id, name) => {
+    setLibCur({ id, name });
+    toast('Saved “' + name + '” to the map library');
+  },
+  onDownload: downloadMap,
+});
+
+let quickBusy = false;
+/** Ctrl+S: save straight over the library map this session came from, or ask where to save. */
+export async function quickSave() {
+  if (!libCur) {
+    saveDlg();
+    return;
+  }
+  if (quickBusy) return;
+  quickBusy = true;
+  toast('Saving “' + libCur.name + '”…');
+  try {
+    const result = await library.save({ id: libCur.id, name: libCur.name, text: mapJson() });
+    setLibCur(result);
+    toast('Saved “' + result.name + '” to the map library');
+  } catch (error) {
+    toast(libraryMessage(error));
+    if (error.code === 'conflict') {
+      quickBusy = false;
+      saveDlg(true);
+      return;
+    }
+  }
+  quickBusy = false;
+}
+
+function leftOut(report) {
+  const count = (totals) => Object.values(totals).reduce((sum, value) => sum + value, 0);
+  const stamps = count(report.droppedObjects);
+  const cells = count(report.droppedTerrain);
+  const parts = [];
+  if (stamps) parts.push(`${stamps} object${stamps === 1 ? '' : 's'} this version doesn’t know`);
+  if (cells) parts.push(`${cells} cell${cells === 1 ? '' : 's'} of unknown ground`);
+  return parts.length ? ' · left out: ' + parts.join(', ') : '';
+}
+
+/** Open map text in the editor. Returns false (after telling the user) if it is not a map. */
+function openText(text, current, opened, refused) {
+  let report;
+  try {
+    report = openMapText(text);
+  } catch (error) {
+    toast(error && error.code === 'too-new' ? error.message : refused);
+    return false;
+  }
+  setLibCur(current);
+  toast(opened + leftOut(report));
+  return true;
+}
+
+/** Connect the header's file buttons. Call once the editor page is on screen. */
+export function wireFiles() {
+  $('saveBtn').onclick = () => saveDlg();
+  $('openBtn').onclick = () => dialogs.openDialog({
+    current: libCur && libCur.id,
+    onLocal: () => $('fileIn').click(),
+    onDeleted: (id) => {
+      if (libCur && libCur.id === id) setLibCur(null);
+    },
+    onOpen: (text, name, id) => {
+      openText(text, { id, name }, 'Opened “' + name + '” from the map library', 'That map couldn’t be read');
+    },
+  });
+  $('fileIn').onchange = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    let text = '';
+    try {
+      text = await file.text();
+    } catch {
+      // refused below
+    }
+    openText(text, null, 'Opened ' + file.name, 'That file isn’t a map saved by this editor');
+  };
+  for (const id of ['newMap', 'newCave']) $(id).addEventListener('click', () => setLibCur(null));
+  // Play: hand the map to the DM table (arrives in TM0.4; until then the table page says so)
+  $('toViewer').onclick = () => {
+    try {
+      sessionStorage.setItem('tm1:handoff', JSON.stringify({ name: libCur ? libCur.name : 'Map', id: libCur ? libCur.id : null, text: mapJson() }));
+    } catch {
+      // the table can still open the map from the library or a file
+    }
+    flushAutosave();
+    location.href = pageHref('table');
+  };
+  showLibName();
+}

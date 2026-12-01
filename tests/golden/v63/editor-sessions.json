@@ -1,0 +1,7918 @@
+{
+ "viewport": {
+  "width": 1600,
+  "height": 900
+ },
+ "sessions": {
+  "build": [
+   {
+    "act": "place barrels: snap, turn, next variant, Alt places freely",
+    "map": "c8ed76d99a84f1595263",
+    "ui": {
+     "count": "87 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [
+      "Barrel"
+     ],
+     "brush": "Barrel · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "place pines: random turn and natural offset",
+    "map": "5bd946b661fb02cd11b2",
+    "ui": {
+     "count": "90 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Natural stamps"
+     ],
+     "options": [
+      "stamp scatter",
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Pine · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "shelves snap to walls",
+    "map": "c63b394b0f0197627462",
+    "ui": {
+     "count": "92 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [
+      "Bookshelf",
+      "Barrel"
+     ],
+     "brush": "Bookshelf · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "a second Party start moves the first",
+    "map": "c63b394b0f0197627462",
+    "ui": {
+     "count": "92 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Map rules"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "7:1186769623:partystart caveentry#0 caveentry#1",
+     "libraryHeads": [
+      "Map rules · DM only, the players never see these"
+     ],
+     "recent": [
+      "Cave entrance · 5 squares wide",
+      "Party start (DM only)"
+     ],
+     "brush": "Cave entrance (DM only) · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "trap trigger and cave entrance",
+    "map": "722215df18a58e846a12",
+    "ui": {
+     "count": "94 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Map rules"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "7:1186769623:partystart caveentry#0 caveentry#1",
+     "libraryHeads": [
+      "Map rules · DM only, the players never see these"
+     ],
+     "recent": [
+      "Cave entrance · 1 square wide",
+      "Cave entrance · 5 squares wide",
+      "Party start (DM only)"
+     ],
+     "brush": "Cave entrance (DM only) · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "walls: line, 45 degrees, room, right-drag removes",
+    "map": "6efa0a60cf0e082cd1a4",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag along grid lines (45° works) · right-drag removes · doors are placed like stamps",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Walls"
+     ],
+     "options": [
+      "wall"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "27:1508066433:wall brickwall dungeonwall",
+     "libraryHeads": [
+      "Walls",
+      "Doors, windows & gates"
+     ],
+     "recent": [],
+     "brush": "Stone wall · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "doors and windows",
+    "map": "6efa0a60cf0e082cd1a4",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag along grid lines (45° works) · right-drag removes · doors are placed like stamps",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Walls"
+     ],
+     "options": [
+      "wall"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "27:1508066433:wall brickwall dungeonwall",
+     "libraryHeads": [
+      "Walls",
+      "Doors, windows & gates"
+     ],
+     "recent": [],
+     "brush": "Window · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "paint water",
+    "map": "61e73280d9995acffbc0",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Water · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "small brush, right-drag erases",
+    "map": "61e73280d9995acffbc0",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "S"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Cobblestone · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "fill stops at walls",
+    "map": "de4ebfec7b1b0c9ccb39",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Click to fill an area of the same ground (stops at walls) · right-click fills with the base ground",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Fill",
+      "S"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Filled 99 cells with Wood floor",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Wood floor · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "raise and lower ground",
+    "map": "5e3119bb32d2cbae8d60",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag to lower ground one level (each stroke steps down once) · right-drag raises it one level",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "cliff lower"
+     ],
+     "optionsOn": [
+      "Line",
+      "Lower",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Filled 99 cells with Wood floor",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "erase tool",
+    "map": "b3509fdc8222d8eaa027",
+    "ui": {
+     "count": "111 objects · 32×18 cells",
+     "hint": "Drag to return ground to the base ground",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower"
+     ],
+     "optionsOn": [
+      "Line",
+      "Erase",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Filled 99 cells with Wood floor",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "scatter brush",
+    "map": "0008f97aea02ee3458bd",
+    "ui": {
+     "count": "158 objects · 32×18 cells",
+     "hint": "Drag to scatter plants and rocks that suit the ground · right-drag removes them",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Natural stamps"
+     ],
+     "options": [
+      "stamp scatter",
+      "scatter"
+     ],
+     "optionsOn": [
+      "Scatter",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Filled 99 cells with Wood floor",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Scatter plants · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "fog: reveal, flood a room, hide",
+    "map": "f82969fee7c6dfbeabfa",
+    "ui": {
+     "count": "158 objects · 32×18 cells",
+     "hint": "Drag to reveal · right-drag hides · Shift+click reveals a whole room · P for Player view",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Fog of war"
+     ],
+     "options": [
+      "fog"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Fog of war is on. Everything starts hidden; reveal as the party explores.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "fog: reveal all, hide all, off",
+    "map": "0008f97aea02ee3458bd",
+    "ui": {
+     "count": "158 objects · 32×18 cells",
+     "hint": "Drag to reveal · right-drag hides · Shift+click reveals a whole room · P for Player view",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Fog of war"
+     ],
+     "options": [
+      "fog"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Fog of war is on. Everything starts hidden; reveal as the party explores.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo six steps",
+    "map": "0008f97aea02ee3458bd",
+    "ui": {
+     "count": "158 objects · 32×18 cells",
+     "hint": "Drag to reveal · right-drag hides · Shift+click reveals a whole room · P for Player view",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Fog of war"
+     ],
+     "options": [
+      "fog"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Fog of war is on. Everything starts hidden; reveal as the party explores.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo everything",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Drag to reveal · right-drag hides · Shift+click reveals a whole room · P for Player view",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Fog of war"
+     ],
+     "options": [
+      "fog"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": false,
+     "redo": true,
+     "toast": "Fog of war is on. Everything starts hidden; reveal as the party explores.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "redo everything",
+    "map": "0008f97aea02ee3458bd",
+    "ui": {
+     "count": "158 objects · 32×18 cells",
+     "hint": "Drag to reveal · right-drag hides · Shift+click reveals a whole room · P for Player view",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Fog of war"
+     ],
+     "options": [
+      "fog"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Fog of war is on. Everything starts hidden; reveal as the party explores.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Pine"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   }
+  ],
+  "select": [
+   {
+    "act": "select a chest: turn, variant, bigger, flip",
+    "map": "91672a99e0016fe564fb",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Chest",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow"
+     ],
+     "card": [
+      "90",
+      "1.2",
+      "2 / 5",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "drag it, duplicate, delete",
+    "map": "2ace665489e24421216c",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "card sliders, to back and front",
+    "map": "cb08d51096903ec8e1e8",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Table",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow"
+     ],
+     "card": [
+      "45",
+      "1.5",
+      "4 / 5",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "turn with the round handle",
+    "map": "c95683dd5f841ebddf71",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Brazier",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow",
+      "lrRow"
+     ],
+     "card": [
+      "90",
+      "1",
+      "1 / 3",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "box select, copy, paste, turn the group",
+    "map": "53db31f7007f1c9ef1dc",
+    "ui": {
+     "count": "85 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "2 objects selected",
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Pasted 2 objects",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "Shift+click two objects, move both, delete",
+    "map": "283d27a11db3945514c3",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Deleted 2 objects. Undo brings them back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "Alt+drag copies",
+    "map": "fe8ae18342f837168335",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Well",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow"
+     ],
+     "card": [
+      "0",
+      "1",
+      "2 / 3",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Deleted 2 objects. Undo brings them back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "select all, then Escape",
+    "map": "fe8ae18342f837168335",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "84 objects selected",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: copy everything",
+    "map": "d23a03857af98354e959",
+    "ui": {
+     "count": "91 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "7 objects selected",
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "84 objects selected",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: move objects",
+    "map": "05bdf77b8357d6f20103",
+    "ui": {
+     "count": "91 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Oak tree",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow"
+     ],
+     "card": [
+      "10",
+      "1",
+      "1 / 5",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "84 objects selected",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: move everything, cancelled with Escape",
+    "map": "05bdf77b8357d6f20103",
+    "ui": {
+     "count": "91 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "84 objects selected",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: copy objects twice with Shift+click",
+    "map": "31a15b371a670d888d4d",
+    "ui": {
+     "count": "93 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Placed a copy. Click again for another, Esc to stop.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: delete everything",
+    "map": "41f44f9d619543e388fb",
+    "ui": {
+     "count": "93 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Cleared the box (objects, walls and ground). Ctrl+Z brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "area box: Delete key removes objects",
+    "map": "41f44f9d619543e388fb",
+    "ui": {
+     "count": "93 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": "Area 3×3 · 0 objects/Click to place · Shift+click places and keeps copying · Esc or right-click cancels",
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "right-click menu: duplicate",
+    "map": "e27de916e456608af185",
+    "ui": {
+     "count": "94 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Table",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "secRow"
+     ],
+     "card": [
+      "45",
+      "1.5",
+      "4 / 5",
+      false
+     ],
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo four steps",
+    "map": "05bdf77b8357d6f20103",
+    "ui": {
+     "count": "91 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "redo two steps",
+    "map": "31a15b371a670d888d4d",
+    "ui": {
+     "count": "93 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo everything",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": false,
+     "redo": true,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "redo everything",
+    "map": "e27de916e456608af185",
+    "ui": {
+     "count": "94 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "There are no objects in the box. Use “All” to include ground and walls.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   }
+  ],
+  "levels": [
+   {
+    "act": "add a level below",
+    "map": "0a331d2c7100bd14d433",
+    "ui": {
+     "count": "0 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Level −1 · Basement added. It starts as solid rock: paint floors to dig rooms, and put stairs or a ladder where it joins the level above.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "dig a cave and place stairs up",
+    "map": "95682794d2386214c91b",
+    "ui": {
+     "count": "1 object · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Interactive objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Stairs up placed. To make it lead somewhere, select it and pick a level in Up leads and/or Down leads.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Stairs up"
+     ],
+     "brush": "Stairs up · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "select the stairs",
+    "map": "95682794d2386214c91b",
+    "ui": {
+     "count": "1 object · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Stairs up",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "lnkRow",
+      "lnkRow2",
+      "secRow"
+     ],
+     "card": [
+      "0",
+      "1",
+      "2 / 3",
+      false
+     ],
+     "leadsUp": "None|+1 · First floor (new level)|0 · Surface>",
+     "leadsDown": "None|−2 · Deep level 2 (new level)>",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Stairs up placed. To make it lead somewhere, select it and pick a level in Up leads and/or Down leads.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "link the stairs to the surface",
+    "map": "a3b20ac5d2ece6e1bac2",
+    "ui": {
+     "count": "1 object · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Stairs up",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "lnkRow",
+      "lnkRow2",
+      "secRow"
+     ],
+     "card": [
+      "0",
+      "1",
+      "2 / 3",
+      false
+     ],
+     "leadsUp": "None|+1 · First floor (new level)|0 · Surface>0",
+     "leadsDown": "None|−2 · Deep level 2 (new level)>",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Leads up to Level 0 · Surface. Matching stairs down added there.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "go up through the stairs",
+    "map": "e5e968f0c5a8020cef51",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Stairs down",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "lnkRow",
+      "lnkRow2",
+      "secRow"
+     ],
+     "card": [
+      "0",
+      "1",
+      "1 / 3",
+      false
+     ],
+     "leadsUp": "None|+1 · First floor (new level)>",
+     "leadsDown": "None|−1 · Basement|−2 · Deep level 2 (new level)>-1",
+     "levels": [
+      "0Surface*",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Level 0 · Surface (up)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "Page Down, Page Up, add a level above",
+    "map": "15b12a3afa21aa410f26",
+    "ui": {
+     "count": "0 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Level +1 · First floor added. Outside the building is open air (the level below shows through). Paint floors and draw walls over the rooms below.",
+     "area": null,
+     "emptyPrompt": true,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "upper floor: room, floor, ladder linked two levels down",
+    "map": "9cec79ab563912719bed",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": "Ladder",
+     "cardRows": [
+      "selOne",
+      "varRow",
+      "lnkRow",
+      "lnkRow2",
+      "secRow"
+     ],
+     "card": [
+      "0",
+      "1",
+      "1 / 3",
+      false
+     ],
+     "leadsUp": "None|+2 · Second floor (new level)>",
+     "leadsDown": "None|0 · Surface|−1 · Basement|−2 · Deep level 2 (new level)>-1",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Leads down to Level −1 · Basement. Matching ladder added there.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "secret ladder; double-click travels down",
+    "map": "b689cda9c084ac93894a",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Secret: hidden from players until found.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "back to the top level",
+    "map": "b689cda9c084ac93894a",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "This is the top level. Use “+ up” to add one above.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "rename the level",
+    "map": "c5c72e906b5c4b45856f",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1Attic*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "This is the top level. Use “+ up” to add one above.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "delete the top level",
+    "map": "b72d8352f46c26b234a8",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 1",
+    "map": "c5c72e906b5c4b45856f",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1Attic*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 2",
+    "map": "b689cda9c084ac93894a",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 3",
+    "map": "9cec79ab563912719bed",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 4",
+    "map": "0b97761e989ad44b9253",
+    "ui": {
+     "count": "39 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 5",
+    "map": "ff6e69609269fc1bff4a",
+    "ui": {
+     "count": "38 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo 6",
+    "map": "69ba37c50a4043ca2dfc",
+    "ui": {
+     "count": "38 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "+1First floor*",
+      "0Surface",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "open",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "redo everything",
+    "map": "b72d8352f46c26b234a8",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Level +1 deleted. Undo brings it back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "a new map removes the other levels",
+    "map": "77ea55a6b51c88a30a56",
+    "ui": {
+     "count": "1 object · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Started a blank map. Undo brings the old one back.",
+     "area": null,
+     "emptyPrompt": true,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo brings the levels back",
+    "map": "b72d8352f46c26b234a8",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*",
+      "−1Basement"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Started a blank map. Undo brings the old one back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "15:1350523232:stairs stairsup spiralstairs",
+     "libraryHeads": [
+      "Stairs & steps",
+      "Ladders & hatches",
+      "Chests (click to open in the viewer)"
+     ],
+     "recent": [
+      "Ladder",
+      "Stairs up"
+     ],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "a Party start placed on another level takes it off the surface",
+    "map": "9fa43c65c9168900c92f",
+    "ui": {
+     "count": "3 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Map rules"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "This is the bottom level. Use “+ down” to add one below.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "7:1186769623:partystart caveentry#0 caveentry#1",
+     "libraryHeads": [
+      "Map rules · DM only, the players never see these"
+     ],
+     "recent": [
+      "Party start (DM only)"
+     ],
+     "brush": "Party start (DM only) · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo puts it back",
+    "map": "56a35643420ccb6713bc",
+    "ui": {
+     "count": "2 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface",
+      "−1Basement*"
+     ],
+     "tool": [
+      "Map rules"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "This is the bottom level. Use “+ down” to add one below.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "7:1186769623:partystart caveentry#0 caveentry#1",
+     "libraryHeads": [
+      "Map rules · DM only, the players never see these"
+     ],
+     "recent": [
+      "Party start (DM only)"
+     ],
+     "brush": "Party start (DM only) · Click to show the library",
+     "search": ""
+    }
+   }
+  ],
+  "settings": [
+   {
+    "act": "open Map settings",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": false,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #bgSel to dirt",
+    "map": "198b99fece9edb1495bc",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #seasonSel to autumn",
+    "map": "c4ab49ef29f64ad0d9f5",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Autumn: trees turn orange, gold and red; grass goes yellow",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #edWindSel to 2",
+    "map": "69c581175b836f8eea4b",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Max wind 2: the viewer never blows harder than this here. Underground levels never get wind.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #edWxSel to 0",
+    "map": "4929ec28a3df75a1600e",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #edgeSel to 0",
+    "map": "e4be59a724232fea72ca",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #shoreChk to false",
+    "map": "f269a85fda8bae2fdff7",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #paperSel to old",
+    "map": "140eef344fe92519f554",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "old",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #grainChk to false",
+    "map": "1344cc77b3bbb8532d86",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #moodSel to night",
+    "map": "463b81b5fa38cd08c9f8",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #moodStr to 0.6",
+    "map": "2effa24c70fe92a10cb7",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #gridShow to false",
+    "map": "279e099731ff91708f31",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      false,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #gridStyle to dots",
+    "map": "32764d9bfbc3cff30b55",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      false,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #gridShow to true",
+    "map": "74ba07ad53eeeb722751",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "No weather on this map in the viewer.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "set #roofChk to false",
+    "map": "4afb0e6b0cc315a22343",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Roofs hidden (dashed outlines show where they are)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      false
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "resize bigger from the middle",
+    "map": "5c7773deb56c9cf91663",
+    "ui": {
+     "count": "83 objects · 40×22 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "61%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Map is now 40×22 cells",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      false
+     ],
+     "settings": [
+      "40",
+      "22",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "48 px per grid cell. Map is not 16:9, so the image gets black bars.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "resize smaller from the top-left corner",
+    "map": "69c38548a8b43c247e5a",
+    "ui": {
+     "count": "30 objects · 20×20 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "67%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Map is now 20×20 cells · 53 objects outside the new edge removed (Undo restores them)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      false
+     ],
+     "settings": [
+      "20",
+      "20",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "54 px per grid cell. Map is not 16:9, so the image gets black bars.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo both resizes",
+    "map": "4afb0e6b0cc315a22343",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "67%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Map is now 20×20 cells · 53 objects outside the new edge removed (Undo restores them)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      false
+     ],
+     "settings": [
+      "32",
+      "18",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo every setting",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "67%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": false,
+     "redo": true,
+     "toast": "Map is now 20×20 cells · 53 objects outside the new edge removed (Undo restores them)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "redo everything",
+    "map": "69c38548a8b43c247e5a",
+    "ui": {
+     "count": "30 objects · 20×20 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "67%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Map is now 20×20 cells · 53 objects outside the new edge removed (Undo restores them)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": true,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      false
+     ],
+     "settings": [
+      "20",
+      "20",
+      "dirt",
+      "autumn",
+      "2",
+      "0",
+      "0",
+      "custom",
+      "night",
+      "0.6",
+      "dots",
+      "1920x1080"
+     ],
+     "ticks": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "54 px per grid cell. Map is not 16:9, so the image gets black bars.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   }
+  ],
+  "view": [
+   {
+    "act": "tile view",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": false,
+     "redo": false,
+     "toast": "Tile view on: each cell shows its own terrain, no blending. Only in the editor; the viewer and exports stay natural. (T)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      true,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "tile view off, grid off, roofs off",
+    "map": "9017e223a0994262cfc4",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Roofs hidden (dashed outlines show where they are)",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      false,
+      false
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "player view",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "79%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Player view: fog is solid and editing is off. Esc returns to editing.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": true,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "0:7:",
+     "libraryHeads": [],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "zoom in",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "183%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Player view: fog is solid and editing is off. Esc returns to editing.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "pan with the middle button",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to select · drag on empty ground for area actions · Shift+drag box-selects · drag the round handle to turn · right-click for more",
+     "zoom": "183%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Select"
+     ],
+     "options": [
+      "select"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Player view: fog is solid and editing is off. Esc returns to editing.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [],
+     "brush": "Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "fit, then pick up a stamp with I",
+    "map": "a976e708922c772c46be",
+    "ui": {
+     "count": "83 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked: Table (variant 4). Click to place.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "193:907794406:deck jetty porch",
+     "libraryHeads": [
+      "Buildings & town",
+      "Animated objects",
+      "Furniture",
+      "Clutter & details",
+      "Floor details & paths",
+      "Yard & farm",
+      "Dungeon",
+      "Ruins & stonework",
+      "Travel & camp",
+      "Battle & siege",
+      "Water & coast"
+     ],
+     "recent": [
+      "Table"
+     ],
+     "brush": "Table · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "place it, then pick up ground with I",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Dirt path · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "help",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [
+      "helpDlg"
+     ],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Dirt path · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "export dialog",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [
+      "expDlg"
+     ],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Dirt path · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "search with a typo",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "43:31350120:fairyring glowshroom crystals",
+     "libraryHeads": [
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Buildings & town",
+      "Furniture",
+      "Clutter & details",
+      "Dungeon",
+      "Travel & camp",
+      "Battle & siege",
+      "Traps & puzzles · visible",
+      "Fire & light",
+      "Magic & glow",
+      "Bubbling pools",
+      "Stairs & steps"
+     ],
+     "recent": [],
+     "brush": "Dirt path · Click to show the library",
+     "search": "lihgt"
+    }
+   },
+   {
+    "act": "Enter takes the first match",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Natural stamps"
+     ],
+     "options": [
+      "stamp scatter",
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "90:911715442:tree pine bigtree",
+     "libraryHeads": [
+      "Trees",
+      "Plants, logs & flowers",
+      "Rocks, caves & lava",
+      "Water & shore",
+      "Ground details"
+     ],
+     "recent": [
+      "Fairy ring"
+     ],
+     "brush": "Fairy ring · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "star a stamp and list the starred",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "1:310519847:table",
+     "libraryHeads": [
+      "Furniture"
+     ],
+     "recent": [],
+     "brush": "Table · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "recent stamps",
+    "map": "a55a744eb80988b622a1",
+    "ui": {
+     "count": "84 objects · 32×18 cells",
+     "hint": "Click to place · R turns · X next variant · Alt places off the grid · I picks up a stamp under the mouse",
+     "zoom": "75%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Objects"
+     ],
+     "options": [
+      "stamp"
+     ],
+     "optionsOn": [
+      "Place",
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Picked ground: Dirt path",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "32",
+      "18",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "60 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "1:310519847:table",
+     "libraryHeads": [
+      "Furniture"
+     ],
+     "recent": [],
+     "brush": "Table · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "new underground map, 16×9",
+    "map": "73c92079b881a67db509",
+    "ui": {
+     "count": "1 object · 16×9 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "150%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Underground map started. Paint Cave floor to dig tunnels, or Dungeon tiles for cut-stone rooms.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "16",
+      "9",
+      "solid",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "underground",
+      "0.8",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "120 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Cave floor · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "new outdoor map",
+    "map": "a9495906b4075282f0bc",
+    "ui": {
+     "count": "1 object · 16×9 cells",
+     "hint": "Drag to paint · right-drag erases · I picks up the ground under the mouse",
+     "zoom": "150%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Paint ground"
+     ],
+     "options": [
+      "paint erase cliff lower fill",
+      "paint erase cliff lower",
+      "paint fill"
+     ],
+     "optionsOn": [
+      "Line",
+      "Paint",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Started a blank map. Undo brings the old one back.",
+     "area": null,
+     "emptyPrompt": true,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "16",
+      "9",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "underground",
+      "0.8",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "120 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "51:968342619:grass lush meadow",
+     "libraryHeads": [
+      "Grass & fields",
+      "Earth & sand",
+      "Water",
+      "Stone & built floors",
+      "Underground",
+      "Upper floors",
+      "Fire & lava",
+      "Snow & ice"
+     ],
+     "recent": [],
+     "brush": "Cave floor · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "empty-map prompt: draw walls",
+    "map": "a9495906b4075282f0bc",
+    "ui": {
+     "count": "1 object · 16×9 cells",
+     "hint": "Drag along grid lines (45° works) · right-drag removes · doors are placed like stamps",
+     "zoom": "150%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Walls"
+     ],
+     "options": [
+      "wall"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": false,
+     "toast": "Started a blank map. Undo brings the old one back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "16",
+      "9",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "underground",
+      "0.8",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "120 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "27:1508066433:wall brickwall dungeonwall",
+     "libraryHeads": [
+      "Walls",
+      "Doors, windows & gates"
+     ],
+     "recent": [],
+     "brush": "Stone wall · Click to show the library",
+     "search": ""
+    }
+   },
+   {
+    "act": "undo both new maps",
+    "map": "193dc80b01650b066e7b",
+    "ui": {
+     "count": "43 objects · 16×9 cells",
+     "hint": "Drag along grid lines (45° works) · right-drag removes · doors are placed like stamps",
+     "zoom": "150%",
+     "selected": null,
+     "cardRows": [],
+     "card": null,
+     "leadsUp": "",
+     "leadsDown": "",
+     "levels": [
+      "0Surface*"
+     ],
+     "tool": [
+      "Walls"
+     ],
+     "options": [
+      "wall"
+     ],
+     "optionsOn": [
+      "Line",
+      "L"
+     ],
+     "undo": true,
+     "redo": true,
+     "toast": "Started a blank map. Undo brings the old one back.",
+     "area": null,
+     "emptyPrompt": false,
+     "mapSettings": false,
+     "dialogs": [],
+     "menu": null,
+     "playerView": false,
+     "toggles": [
+      false,
+      true,
+      true
+     ],
+     "settings": [
+      "16",
+      "9",
+      "grass",
+      "summer",
+      "5",
+      "1",
+      "1",
+      "parch",
+      "none",
+      "1",
+      "lines",
+      "1920x1080"
+     ],
+     "ticks": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+     ],
+     "exportInfo": "120 px per grid cell. Map fills the frame exactly.",
+     "libraryTiles": "27:1508066433:wall brickwall dungeonwall",
+     "libraryHeads": [
+      "Walls",
+      "Doors, windows & gates"
+     ],
+     "recent": [],
+     "brush": "Stone wall · Click to show the library",
+     "search": ""
+    }
+   }
+  ]
+ }
+}

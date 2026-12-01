@@ -1,6 +1,6 @@
 {
   "name": "tm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Tabletop map editor, DM table, TV and player pages (TM1 rebuild)",
   "type": "module",
@@ -10,7 +10,7 @@
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "build": "node tools/build.mjs",
     "build:single": "node tools/build.mjs --single",
-    "test:e2e": "node --test --test-concurrency=1 --test-timeout=60000 \"tests/e2e/*.test.mjs\"",
+    "test:e2e": "node --test --test-concurrency=1 --test-timeout=300000 \"tests/e2e/*.test.mjs\"",
     "test": "npm run lint && npm run test:unit && npm run build && npm run test:e2e",
     "serve": "node tools/serve.mjs dist",
     "check:public": "node tools/check-public.mjs"
