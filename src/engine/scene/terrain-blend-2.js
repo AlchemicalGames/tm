@@ -654,8 +654,39 @@ export function drawElevation(g, s, ox, oy) {
     cw = g.canvas.width,
     ch = g.canvas.height;
   sceneVars.layerC = scratchC(cw, ch);
-  const lg = sceneVars.layerC.getContext('2d');
+  let lg = sceneVars.layerC.getContext('2d');
   for (const L of lv) {
+    // the DM table (v63 viewer) draws the cliff shadow at quarter size, which is much quicker; it sets sceneVars.quickShadow
+    if (sceneVars.quickShadow) {
+      const q = 4,
+        qw = Math.ceil(cw / q),
+        qh = Math.ceil(ch / q),
+        SQ = scratchC(qw, qh),
+        sq = SQ.getContext('2d'),
+        BIG = W + CELL * 8;
+      sq.setTransform(1, 0, 0, 1, 0, 0);
+      sq.clearRect(0, 0, qw, qh);
+      sq.setTransform(s / q, 0, 0, s / q, ox / q, oy / q);
+      sq.shadowColor = 'rgba(38,22,78,.62)';
+      sq.shadowBlur = (0.8 * CELL * s) / q;
+      sq.shadowOffsetX = ((0.55 * CELL + BIG) * s) / q;
+      sq.shadowOffsetY = (1.35 * CELL * s) / q;
+      sq.drawImage(L.mask, -BIG, 0, W, H);
+      sq.shadowColor = 'transparent';
+      sq.shadowBlur = 0;
+      sq.shadowOffsetX = sq.shadowOffsetY = 0;
+      sceneVars.layerC = scratchC(cw, ch);
+      lg = sceneVars.layerC.getContext('2d');
+      lg.globalCompositeOperation = 'source-over';
+      lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.clearRect(0, 0, cw, ch);
+      lg.imageSmoothingEnabled = true;
+      lg.drawImage(SQ, 0, 0, qw * q, qh * q);
+      lg.setTransform(s, 0, 0, s, ox, oy);
+      lg.globalCompositeOperation = 'destination-out';
+      lg.drawImage(L.mask, 0, 0, W, H);
+      lg.globalCompositeOperation = 'source-over';
+    } else {
     lg.globalCompositeOperation = 'source-over';
     lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.clearRect(0, 0, cw, ch);
@@ -671,6 +702,7 @@ export function drawElevation(g, s, ox, oy) {
     lg.globalCompositeOperation = 'destination-out';
     lg.drawImage(L.mask, 0, 0, W, H);
     lg.globalCompositeOperation = 'source-over';
+    }
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(sceneVars.layerC, 0, 0);

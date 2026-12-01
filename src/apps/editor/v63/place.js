@@ -12,11 +12,10 @@ import { roomSegs } from './flyout.js';
 import { edBusy } from './raise.js';
 import { drawScene, fogBrushRect, renderPlayer, vg, view } from './scene.js';
 import { toast } from './settings.js';
-import { floorClip, trapFX } from './trap-preview.js';
 import { curVar, gridPt, wallSegs } from './walls.js';
 import { notePendingCell } from '../../../engine/ground-tiles.js';
 import { pixelRatio } from '../../../engine/quality.js';
-import { mapScene, sceneVars, trapKind } from '../../../engine/scene/index.js';
+import { floorClip, mapScene, sceneVars, trapFX, trapKind } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, WET } from '../../../stamps/art/index.js';
 
 /* v21: Tile view (editor only, starts off, not saved in the map). Every painted cell is drawn as a plain square of its

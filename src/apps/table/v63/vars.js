@@ -1,0 +1,4 @@
+// The viewer's working state: the camera, hovers, the tool in hand, timers and the like.
+// These were top-level variables of the v63 viewer; here they are fields of one shared object.
+export const vs = {};
+// fields (set where v63 declared them): ANO, BROWN_BUF, DMS_WAS, DRAG, DTAG, FXCK, FXCM, FXD, HOVT, LIVE, LVL_WET, MPIC, NOISE_BUF, PARTY, PBC, PLACE, RG, RINGC, RINGSRC, ROLE, RQ, RULER, SCAR_ON, SFX_CTX, SFX_ON, SHL, SHLn, SHLsrc, SND, SND_BUS, SND_MASTER, SOWN, SOWNK, SRD, SRDN, SRDP, SWC, SWL, TILE_DL, TPLC, TPLHOV, TPLP, VERB_IR, VFT, WLR, WLW, WL_CLOUD, WPT, WSH, WUC, WWC, WXA, WXFT, WXPT, WXSF, WXT, ambWait, busyT, castN, dragN, fxTO, gridT, hoverChest, hoverDoor, hoverHid, hoverLink, hoverLinkT, hoverTok, hoverTrap, idleT, lastPing, libId, liveAt, liveT, menuTok, panX, panY, ptr, resetArm, resetT, saveT, scarTO, snapAnim, snapZT, toastT, tokSeq, tvGoing, tvPushT, tvViewAt, tvViewT, vGoing, vTool, zoom, zoomT

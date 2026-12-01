@@ -5,7 +5,7 @@
 import './place.js'; // load order: this file's code runs after the one before it, as in v63
 import { ed } from './vars.js';
 import { quickSave } from '../files.js';
-import { caveLen } from '../links.js';
+import { caveLen } from '../../shared/links.js';
 import { clearOtherPartyStarts, commit, redo, undo } from '../session.js';
 import {
   AREA,
@@ -43,7 +43,8 @@ import {
   toWorld,
 } from './place.js';
 import { elevAt, elevStep } from './raise.js';
-import { floodReveal, fogAt, setFog, view } from './scene.js';
+import { fogAt, setFog, view } from './scene.js';
+import { floodReveal } from '../../../engine/fog.js';
 import {
   cloneSet,
   duplicate,

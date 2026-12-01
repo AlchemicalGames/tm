@@ -4,7 +4,7 @@
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
 import './pointer.js'; // load order: this file's code runs after the one before it, as in v63
 import { ed } from './vars.js';
-import { caveLen } from '../links.js';
+import { caveLen } from '../../shared/links.js';
 import { commit } from '../session.js';
 import { AREA, areaClear } from './area.js';
 import { $ } from './basics.js';

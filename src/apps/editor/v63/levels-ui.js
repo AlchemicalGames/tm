@@ -4,7 +4,7 @@
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
 import './area.js'; // load order: this file's code runs after the one before it, as in v63
 import { ed } from './vars.js';
-import { lkAll, lkDn, lkSet, lkUp } from '../links.js';
+import { lkAll, lkDn, lkSet, lkUp } from '../../shared/links.js';
 import {
   LV_MAX,
   LV_MIN,

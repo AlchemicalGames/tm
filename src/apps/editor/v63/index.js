@@ -2,28 +2,12 @@
 // the order v63 ran them (they wire up the page as they load, so the editor's HTML must be on the page first).
 import './levels-ui.js';
 export { $, oneStart, startObj } from './basics.js';
-export {
-  SFX_ON,
-  floorClip,
-  fxBlade,
-  fxDart,
-  fxDust,
-  fxNet,
-  fxPitAfter,
-  fxRock,
-  fxSpike,
-  tClamp,
-  tEase,
-  trapFX,
-  trapShake,
-} from './trap-preview.js';
-export { V41_TAGS, trapSfx } from './trap-preview-2.js';
+export { SFX_ON, V41_TAGS, trapSfx } from './trap-preview-2.js';
 export {
   DIRS,
   DOWNOF,
   UPOF,
   applyWalls,
-  buildSample,
   curVar,
   findWall,
   gridPt,
@@ -37,7 +21,6 @@ export {
 export { edBusy, elevAt, elevStep } from './raise.js';
 export {
   drawScene,
-  floodReveal,
   fogAt,
   fogBrushRect,
   openPlayerWindow,

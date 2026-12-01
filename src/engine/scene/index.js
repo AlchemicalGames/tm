@@ -88,3 +88,4 @@ export {
   wallNet,
 } from './objects.js';
 export { sceneVars } from './scene-vars.js';
+export { fxBlade, fxDart, fxDust, fxNet, fxPitAfter, fxRock, fxSpike, floorClip, tClamp, tEase, trapFX, trapShake } from './trap-fx.js';

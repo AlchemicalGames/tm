@@ -7,7 +7,8 @@ import { bootPage, pageHref } from '../boot.js';
 
 const PAGES = [
   { page: 'editor', title: 'Map editor', text: 'Build and edit maps: stamps, walls, ground, levels and map settings.' },
-  { page: 'table', title: 'DM table', text: 'Run a session and the players’ screen. Arrives in TM0.4.' },
+  { page: 'table', title: 'DM table', text: 'Run a session: doors, dark rooms, traps, tokens, levels and the players’ screen.' },
+  { page: 'tv', title: 'Players’ screen', text: 'Open on the TV or second monitor; it follows the DM table in the same browser.' },
 ];
 
 function mapCheckSection() {

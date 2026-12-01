@@ -111,7 +111,18 @@ export function drawMood(g, s, ox, oy) {
     moodC.height = Math.max(ch, moodC.height);
   } // one shared scratch canvas
   const mg = moodC.getContext('2d');
-  for (const Ly of M.layers || []) {
+  // the DM table keeps the mood layers per view (v63 viewer): it sets sceneVars.MOOD_CACHE and sceneVars.moodLayers
+  if (sceneVars.MOOD_CACHE) {
+    const MLs = sceneVars.moodLayers(M, cw, ch, s, ox, oy, k, lights, tg);
+    (M.layers || []).forEach((Ly, i) => {
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = Ly.m;
+      g.globalAlpha = Math.min(1, Ly.a * k);
+      g.drawImage(MLs[i], 0, 0);
+      g.restore();
+    });
+  } else for (const Ly of M.layers || []) {
     mg.globalCompositeOperation = 'source-over';
     mg.setTransform(1, 0, 0, 1, 0, 0);
     mg.clearRect(0, 0, cw, ch);

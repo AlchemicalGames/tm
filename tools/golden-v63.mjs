@@ -6,6 +6,7 @@
 //   node tools/golden-v63.mjs catalog   <v63.html>                 writes the stamp/terrain catalog the registry is tested against
 //   node tools/golden-v63.mjs pictures  <v63.html>                 writes v63's stamp sheets, ground textures and map pictures
 //   node tools/golden-v63.mjs editor    <v63.html>                 plays the scripted editing sessions into v63's editor and records the results
+//   node tools/golden-v63.mjs table     <v63.html>                 plays the scripted DM-table sessions into v63's viewer and records the results
 //   node tools/golden-v63.mjs roundtrip <v63.html> <maps> <out>    v63 load -> save of every map in <maps>
 //   node tools/golden-v63.mjs reopen    <v63.html> <saves> <gold>  v63 opens TM1 saves; must match <gold>
 //
@@ -22,6 +23,7 @@ import {
 } from '../tests/helpers/picture-cases.mjs';
 import { FONT_URL_PATH, USE_FIXED_FONT } from '../tests/helpers/fixed-font.mjs';
 import { SEEDED_RANDOM, SESSIONS, VIEWPORT, playSession } from '../tests/helpers/editor-sessions.mjs';
+import * as TABLE from '../tests/helpers/table-sessions.mjs';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const EDITOR_HOOK_AT = 'function runEditor(){\n';
@@ -239,13 +241,43 @@ async function commandEditor(v63Path) {
   console.log('Wrote tests/golden/v63/editor-sessions.json');
 }
 
+/** Play every scripted DM-table session into the v63 viewer and record its state and the page after each act. */
+async function commandTable(v63Path) {
+  const mapText = await readFile(join(REPO, TABLE.TABLE_MAP), 'utf8');
+  const recorded = {};
+  for (const session of TABLE.SESSIONS) {
+    recorded[session.name] = await withV63(v63Path, 'viewer', async (page) => {
+      await page.waitForTimeout(500);
+      return TABLE.playSession(page, session, {
+        open: () => page.evaluate((text) => window.__V(`openMap(${JSON.stringify(text)},'table-test.json')`), mapText),
+        state: () => page.evaluate((expression) => window.__V(expression), TABLE.STATE_EXPR),
+        camera: () => page.evaluate(() => {
+          const box = document.getElementById('view').getBoundingClientRect();
+          const [zoom, panX, panY] = window.__V('[zoom,panX,panY]');
+          return { left: box.left, top: box.top, zoom, panX, panY };
+        }),
+        settled: async () => {
+          await page.waitForTimeout(250);
+          await page.waitForFunction(() => document.getElementById('busy').hidden, null, { timeout: 60000 });
+          await page.waitForTimeout(250);
+        },
+      });
+    }, { viewport: TABLE.VIEWPORT, initScript: TABLE.TABLE_INIT });
+    console.log(`  ${session.name}: ${recorded[session.name].length} acts`);
+  }
+  const file = join(REPO, 'tests/golden/v63/table-sessions.json');
+  await writeFile(file, JSON.stringify({ viewport: TABLE.VIEWPORT, sessions: recorded }, null, 1) + '\n');
+  console.log('Wrote tests/golden/v63/table-sessions.json');
+}
+
 const [command, v63Path, ...rest] = process.argv.slice(2);
 if (command === 'catalog' && v63Path) await commandCatalog(v63Path);
 else if (command === 'pictures' && v63Path) await commandPictures(v63Path);
 else if (command === 'editor' && v63Path) await commandEditor(v63Path);
+else if (command === 'table' && v63Path) await commandTable(v63Path);
 else if (command === 'roundtrip' && rest.length === 2) await commandRoundtrip(v63Path, rest[0], rest[1]);
 else if (command === 'reopen' && rest.length === 2) await commandReopen(v63Path, rest[0], rest[1]);
 else {
-  console.error('Usage: node tools/golden-v63.mjs catalog|pictures|roundtrip|reopen <v63.html> [...] (see the top of this file)');
+  console.error('Usage: node tools/golden-v63.mjs catalog|pictures|editor|table|roundtrip|reopen <v63.html> [...] (see the top of this file)');
   process.exitCode = 2;
 }

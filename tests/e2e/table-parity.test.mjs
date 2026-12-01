@@ -1,0 +1,51 @@
+// The DM table against its answer key. Scripted table sessions (tests/helpers/table-sessions.mjs) were played into
+// the frozen v63 viewer and recorded (node tools/golden-v63.mjs table <v63 page>). The same mouse and keyboard
+// input is played here into the TM1 table: after every act the viewer's state (doors, lit rooms, secrets, traps,
+// tokens, level, camera) and what the page shows (messages, panels, toolbar, token menu) must be the same.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { serveFolder } from '../../tools/serve.mjs';
+import { openTable } from '../helpers/table-page.mjs';
+import { SESSIONS, playSession } from '../helpers/table-sessions.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const GOLDEN = JSON.parse(readFileSync(REPO + 'tests/golden/v63/table-sessions.json', 'utf8'));
+
+let server;
+let browser;
+
+before(async () => {
+  assert.ok(existsSync(REPO + 'dist/version.json'), 'dist/ is missing: run "npm run build" first');
+  server = await serveFolder(REPO + 'dist', { basePath: '/tm/' });
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+for (const session of SESSIONS) {
+  test(`table session "${session.name}" gives the same state and page as v63 after each of its ${session.acts.length} acts`, async () => {
+    const golden = GOLDEN.sessions[session.name];
+    assert.ok(golden, 'no recording for this session: run tools/golden-v63.mjs table');
+    const { context, page, problems, app } = await openTable(browser, server.url, { viewport: GOLDEN.viewport });
+    const played = await playSession(page, session, app);
+    assert.equal(played.length, golden.length);
+    for (let index = 0; index < played.length; index++) {
+      const now = played[index];
+      const expected = golden[index];
+      assert.equal(now.act, expected.act);
+      for (const part of ['state', 'page']) {
+        const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(expected[part][key]) !== JSON.stringify(now[part][key]));
+        assert.deepEqual(Object.fromEntries(differing.map((key) => [key, now[part][key]])), Object.fromEntries(differing.map((key) => [key, expected[part][key]])),
+          `after "${now.act}" the ${part === 'state' ? 'viewer state' : 'page'} differs from v63`);
+      }
+    }
+    assert.deepEqual(problems, []);
+    await context.close();
+  });
+}

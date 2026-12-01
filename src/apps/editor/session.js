@@ -15,13 +15,15 @@ import { createHistory } from '../../model/history.js';
 import { createMap, loadMap, saveMap } from '../../model/map.js';
 import { mapCatalog } from '../../stamps/map-catalog.js';
 import { resetGround } from './frame.js';
-import { lkDn, lkHas, lkSet, lkUp } from './links.js';
+import { lkDn, lkHas, lkSet, lkUp, partnerOf } from '../shared/links.js';
+import { buildSample } from '../shared/sample-map.js';
 import {
-  DOWNOF, UPOF, buildSample, closeModal, ed, edBusy, fit, lvDefName, lvLabel, lvNum, oneStart, render, showModal, syncLvUI,
+  DOWNOF, UPOF, closeModal, ed, edBusy, fit, lvDefName, lvLabel, lvNum, oneStart, render, showModal, syncLvUI,
   syncSel, syncUI, toast, view,
 } from './v63/index.js';
 
 const AUTOSAVE_KEY = 'autosave';
+const HANDOFF_KEY = 'tm1:handoff'; // sessionStorage: { name, id, text } from the DM table's Edit button
 const AUTOSAVE_EVERY_MS = 1000;
 const NOT_UNDOABLE = ['editorLevel']; // which level is on screen is not part of a map's undo history
 
@@ -185,25 +187,7 @@ export function lvSwitch(levelNumber) {
 }
 
 /** Where stairs `object` come out on level `levelNumber`: the linked stairs there, or the nearest, or the same spot. */
-export function lvPartner(object, levelNumber) {
-  const objects = levelNumber === mapScene.cur ? mapScene.objects : (map.levels.get(levelNumber) || { objects: [] }).objects;
-  let best = null;
-  let bestDistance = 1e18;
-  let fallback = null;
-  let fallbackDistance = CELL * CELL * 9;
-  for (const candidate of objects) {
-    if (!isLink(candidate)) continue;
-    const distance = (candidate.x - object.x) ** 2 + (candidate.y - object.y) ** 2;
-    if (lkHas(candidate, mapScene.cur) && distance < bestDistance) {
-      bestDistance = distance;
-      best = candidate;
-    } else if (distance < fallbackDistance) {
-      fallbackDistance = distance;
-      fallback = candidate;
-    }
-  }
-  return best || fallback || { x: object.x, y: object.y };
-}
+export const lvPartner = (object, levelNumber) => partnerOf(map, object, levelNumber);
 
 /** Go to another level of the map; `at` (a map position) is brought to the middle of the screen. */
 export function edGo(levelNumber, at) {
@@ -360,7 +344,22 @@ export async function startSession({ storage: pageStorage }) {
     // reported by the storage layer; start from the sample map
   }
   let opened = null;
-  if (saved && typeof saved.text === 'string') {
+  // the DM table's Edit button hands its map over (as the editor's Play hands it to the table)
+  let handoff = null;
+  try {
+    handoff = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null');
+    sessionStorage.removeItem(HANDOFF_KEY);
+  } catch {
+    // open the autosaved map
+  }
+  if (handoff && typeof handoff.text === 'string') {
+    try {
+      opened = loadMap(handoff.text, mapCatalog).map;
+    } catch {
+      // fall back to the autosave
+    }
+  }
+  if (!opened && saved && typeof saved.text === 'string') {
     try {
       opened = loadMap(saved.text, mapCatalog).map;
     } catch {
@@ -371,6 +370,7 @@ export async function startSession({ storage: pageStorage }) {
   history = createHistory(map, { ignoreMeta: NOT_UNDOABLE });
   ed.edFirst = true;
   showBoard(startLevel(map));
+  if (handoff && opened) scheduleAutosave(); // the handed-over map is the one to come back to
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flushAutosave();
   });

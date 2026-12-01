@@ -19,8 +19,8 @@ const TARGET = ['es2022'];
 const PAGES = {
   'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
   'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },
-  'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600 },
-  'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js' },
+  'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true },
+  'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true },
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350 },
 };
 const STYLE_SOURCE = 'src/ui/base.css';
@@ -68,7 +68,7 @@ async function buildSite() {
     bundle: true,
     format: 'esm',
     splitting: true,
-    minify: true,
+    minify: !process.env.TM_NOMINIFY, // TM_NOMINIFY=1 keeps names readable when tracing a page error
     target: TARGET,
     outdir: 'dist/assets',
     entryNames: '[name]-[hash]',
@@ -101,7 +101,7 @@ async function buildSite() {
     const entryOutput = outputFor(scripts.metafile, page.source);
     let html = await readFile(join(REPO, pageFile), 'utf8');
     const scriptTag = `./${page.source}`;
-    // a page with its own stylesheet (the editor, whose look is moved from v63) does not load the shared one
+    // a page with its own stylesheet (the editor and the table, whose look is moved from v63) does not load the shared one
     if (!html.includes(scriptTag) || (!page.ownStyle && !html.includes(`./${STYLE_SOURCE}`))) {
       throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
     }

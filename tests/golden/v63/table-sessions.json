@@ -1,0 +1,6329 @@
+{
+ "viewport": {
+  "width": 1600,
+  "height": 900
+ },
+ "sessions": {
+  "rooms and doors": [
+   {
+    "act": "open the map (animations off, as the other sessions)",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the inner door",
+    "state": {
+     "cur": 0,
+     "open": [
+      41
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the window",
+    "state": {
+     "cur": 0,
+     "open": [
+      41,
+      42
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the chest",
+    "state": {
+     "cur": 0,
+     "open": [
+      41,
+      42,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Tip: right-click a room to reveal or hide it by hand (stairs, secret doors)."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "right-click a room joined by an open door",
+    "state": {
+     "cur": 0,
+     "open": [
+      41,
+      42,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "That area is joined to a lit room through an open door. Close the door first."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "close the door, then hide the room",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "That area is joined to a lit room through an open door. Close the door first."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "right-click it again to light it",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "That area is joined to a lit room through an open door. Close the door first."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "darkness off and on",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Dark rooms off: the whole map is visible.",
+      "Dark rooms on."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "find the secret door, then open it",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      43,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [
+      43
+     ],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Secret door found. The players can see it now; click it again to open it."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "find the hidden barrel",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      43,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [
+      43,
+      52
+     ],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Spotted: Barrel. The players can see it now (click it again to hide it)."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "hover the front door",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      43,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [
+      43,
+      52
+     ],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "R once",
+    "state": {
+     "cur": 0,
+     "open": [
+      42,
+      43,
+      53
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [
+      43,
+      52
+     ],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Press R or click Reset again to close every door and window, put the roofs back and darken the rooms."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "R twice resets",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "All doors and windows closed, traps re-armed, spell marks and blood cleared, roofs back on, unexplored rooms dark again. Monsters back on their prepared spots; place the party again from Tokens."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "traps": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "T shows the triggers",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": true,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Traps, secrets and hidden tokens shown (players can see these). Press T to hide."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": true,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "trapBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "spring a trap",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [
+      67
+     ],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": true,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": true,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "trapBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "spring the other",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [
+      67,
+      68
+     ],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": true,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": true,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "trapBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "re-arm the first",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [
+      68
+     ],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": true,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Spikes re-armed."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": true,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "trapBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "T hides them",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [
+      68
+     ],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "DM-only things hidden."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "R R",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Press R or click Reset again to close every door and window, put the roofs back and darken the rooms.",
+      "All doors and windows closed, traps re-armed, spell marks and blood cleared, roofs back on, unexplored rooms dark again. Monsters back on their prepared spots; place the party again from Tokens."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "tent, trunk and cave": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the tent curtain",
+    "state": {
+     "cur": 0,
+     "open": [
+      57
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the trunk",
+    "state": {
+     "cur": 0,
+     "open": [
+      57,
+      58
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "enter the cave",
+    "state": {
+     "cur": 0,
+     "open": [
+      57,
+      58,
+      69
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      3
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the chest in the cave",
+    "state": {
+     "cur": 0,
+     "open": [
+      57,
+      58,
+      69,
+      70
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      3
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "undo the cave entrance",
+    "state": {
+     "cur": 0,
+     "open": [
+      57,
+      58,
+      70
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      3
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Tip: right-click a room to reveal or hide it by hand (stairs, secret doors)."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "close the curtain",
+    "state": {
+     "cur": 0,
+     "open": [
+      57,
+      58,
+      70
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      3
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "levels": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the front door and the inner door",
+    "state": {
+     "cur": 0,
+     "open": [
+      40,
+      41
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "take the stairs down",
+    "state": {
+     "cur": -1,
+     "open": [],
+     "manual": [
+      0
+     ],
+     "seen": [
+      0
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [],
+     "vis": [
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 2,
+     "outside": [],
+     "buildings": 0,
+     "fog": [
+      "11,10",
+      "11,8",
+      "11,9",
+      "12,10",
+      "12,8",
+      "12,9",
+      "13,10",
+      "13,8",
+      "13,9",
+      "14,10",
+      "14,8",
+      "14,9"
+     ],
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "0"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Level −1 · Cellar",
+      "Tip: right-click a room to reveal or hide it by hand (stairs, secret doors)."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the iron door",
+    "state": {
+     "cur": -1,
+     "open": [
+      29
+     ],
+     "manual": [
+      0
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [],
+     "vis": [
+      1,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 2,
+     "outside": [],
+     "buildings": 0,
+     "fog": [
+      "11,10",
+      "11,8",
+      "11,9",
+      "12,10",
+      "12,8",
+      "12,9",
+      "13,10",
+      "13,8",
+      "13,9",
+      "14,10",
+      "14,8",
+      "14,9"
+     ],
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "0"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "reveal fog by clicking",
+    "state": {
+     "cur": -1,
+     "open": [
+      29
+     ],
+     "manual": [
+      0
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [],
+     "vis": [
+      1,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 2,
+     "outside": [],
+     "buildings": 0,
+     "fog": [
+      "11,10",
+      "11,8",
+      "11,9",
+      "12,10",
+      "12,8",
+      "12,9",
+      "13,10",
+      "13,8",
+      "13,9",
+      "14,10",
+      "14,8",
+      "14,9"
+     ],
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "0"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "PageUp back to the surface: its doors are as they were",
+    "state": {
+     "cur": 0,
+     "open": [
+      40,
+      41
+     ],
+     "manual": [
+      0,
+      1,
+      2
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "-1"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Level 0 · Surface"
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "PageDown: the iron door is still open",
+    "state": {
+     "cur": -1,
+     "open": [
+      29
+     ],
+     "manual": [
+      0
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [],
+     "vis": [
+      1,
+      1
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 2,
+     "outside": [],
+     "buildings": 0,
+     "fog": [
+      "11,10",
+      "11,8",
+      "11,9",
+      "12,10",
+      "12,8",
+      "12,9",
+      "13,10",
+      "13,8",
+      "13,9",
+      "14,10",
+      "14,8",
+      "14,9"
+     ],
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "0"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Level −1 · Cellar"
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "stairs up",
+    "state": {
+     "cur": 0,
+     "open": [
+      40,
+      41
+     ],
+     "manual": [
+      0,
+      1,
+      2
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "-1"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Level 0 · Surface"
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "PageUp at the top level",
+    "state": {
+     "cur": 0,
+     "open": [
+      40,
+      41
+     ],
+     "manual": [
+      0,
+      1,
+      2
+     ],
+     "seen": [
+      0,
+      1,
+      2
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [
+      "-1"
+     ],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "This is the top level."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "camera and grid": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "arrow keys move one square",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 75,
+     "panY": 37.5,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "Shift moves five",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 75,
+     "panY": -150,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "zoom in and out",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.75,
+     "panX": -90,
+     "panY": -270,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "wheel zoom",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 1.17623,
+     "panX": -635.17,
+     "panY": -705.74,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "drag to pan",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 1.17623,
+     "panX": -776.31,
+     "panY": -776.31,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "fit",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "grid off and on",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "grid darker",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.7,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Grid darkness 60%",
+      "Grid darkness 70%"
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "grid lighter",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.6,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Grid darkness 60%"
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "help",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.6,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": true,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "help closes",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.6,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "grid panel: width",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.6,
+      3
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": true,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "gridSetBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "grid panel: reset, close",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "tokens": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "tokens panel",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyNo party members yet. Add them below, or load a party file.TinySmall / MediumLargeHug",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "add two party members",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyAriaPlace×BranPlace×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew part",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "place the whole party",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [
+      "The party placed. Drag to move; right-click for conditions."
+     ],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyAriaon mapMove×Branon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole par",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "place two goblins",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [
+      "2 × Goblin placed. Drag to move; right-click for conditions."
+     ],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyAriaon mapMove×Branon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole par",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "close the panel",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "drag a party token",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "token menu on a goblin (double-click)",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": "×PartyMonsterNPCTinySmall / MediumLargeHugeGargantuanMonster stats · built-in SRD monstersStat cardCR 1/4 · AC 15 · 7 HP (2d6) · speed 30 ft.Picture… only this oneHit points · only you see these/−10−5",
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "menu closes",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "ruler",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": 2,
+     "tool": "ruler",
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "Ruler · drag to measure, or click square by square (click the last square again to finish) · right-click clears · Esc stops",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "rulerBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "ruler off",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "diagonals 5/10/5",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "alt",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": 2,
+     "tool": "ruler",
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "Ruler · drag to measure, or click square by square (click the last square again to finish) · right-click clears · Esc stops",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "rulerBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "tool off",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "alt",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 450,
+       "y": 570
+      },
+      {
+       "k": "p",
+       "nm": "Bran",
+       "sz": 1,
+       "col": "#2f7f8f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 330,
+       "y": 330
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1230,
+       "y": 570,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 1170,
+       "y": 510,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ],
+      [
+       "Bran",
+       "#2f7f8f",
+       1
+      ]
+     ]
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "panels and tools": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "players’ screen panel",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tvPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tvBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "two screens",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "two",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tvPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tvBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "mirror",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tvPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tvBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "lock the TV view",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": true,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "TV view locked: look around freely, the TV stays put (dashed box)."
+     ],
+     "panels": [
+      "tvPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tvBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "unlock, close",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "TV view follows this screen again."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "sound panel",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": true,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "sndBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "sound panel closes",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "options: rooms stay lit off, door icons off and on, quality",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": false,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Picture quality: 50% of full resolution on this screen (lighter on the computer).",
+      "Picture quality: 100% of full resolution on this screen."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "spell area: cast a fireball",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": false,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [
+      [
+       "sphere",
+       20,
+       990,
+       390,
+       "fire",
+       "Fireball"
+      ]
+     ],
+     "ruler": null,
+     "tool": "tpl",
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tplPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "Spell areas · click to place, drag to aim (Shift snaps to 45°) · hover marks to see a spell’s outline · right-click to remove it · Esc stops",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tplBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "tool off",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": false,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [
+      [
+       "sphere",
+       20,
+       990,
+       390,
+       "fire",
+       "Fireball"
+      ]
+     ],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "ping",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": false,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [
+      [
+       "sphere",
+       20,
+       990,
+       390,
+       "fire",
+       "Fireball"
+      ]
+     ],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "sounds off and on",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": false,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [
+      [
+       "sphere",
+       20,
+       990,
+       390,
+       "fire",
+       "Fireball"
+      ]
+     ],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": []
+    },
+    "page": {
+     "toasts": [
+      "Sounds off.",
+      "Sounds on."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ]
+ }
+}

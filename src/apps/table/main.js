@@ -1,8 +1,5 @@
-import { mountPlaceholder } from '../placeholder.js';
+// The DM table page.
+import { startTable } from './start.js';
 
-mountPlaceholder({
-  role: 'dm',
-  title: 'DM table',
-  arrives: 'TM0.4',
-  description: 'Run a session: doors, darkness, traps, tokens and the players’ screen.',
-});
+// For the browser tests and for looking around in the console; nothing in the app reads it.
+globalThis.tmTable = startTable('dm');

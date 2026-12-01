@@ -231,10 +231,16 @@ export function drawObj(g, o, alpha, pxPerCell) {
   g.save();
   g.globalAlpha = alpha;
   g.translate(o.x, o.y);
+  // the DM table's swaying trees (v63 viewer): the table sets sceneVars.SWAY_ON / SWAY_LIVE / SWAYK / SWAY_XF; elsewhere they are unset
+  const swk = (sceneVars.SWAY_ON || sceneVars.SWAY_LIVE) && sceneVars.SWAYK.has(o.type);
+  if (swk && sceneVars.SWAY_LIVE) {
+    g.translate(sceneVars.SWAY_XF.dx, sceneVars.SWAY_XF.dy);
+    g.rotate(sceneVars.SWAY_XF.r);
+  }
   const r = (o.rot * Math.PI) / 180,
     k = o.scale * CELL,
     bare = mapScene.season === 'winter' && d.seasonal && !d.ever;
-  if (d.sh !== 'none') {
+  if (d.sh !== 'none' && !(swk && sceneVars.SWAY_LIVE)) {
     g.save();
     if (bare) g.globalAlpha = alpha * 0.4;
     g.translate(CELL * 0.1 * o.scale, CELL * 0.13 * o.scale);
@@ -257,6 +263,10 @@ export function drawObj(g, o, alpha, pxPerCell) {
       g.fill();
     }
     g.restore();
+  }
+  if (swk && !sceneVars.SWAY_LIVE) {
+    g.restore();
+    return;
   }
   const jw = JOINW.has(o.type);
   g.rotate(r);

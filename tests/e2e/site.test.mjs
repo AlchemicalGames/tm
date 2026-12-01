@@ -51,6 +51,9 @@ for (const [file, role] of Object.entries(PAGES)) {
     if (file === 'editor.html') { // the editor has v63's own page; the version is in the title's tooltip
       await page.waitForSelector('body[data-editor="ready"]');
       assert.equal(await page.getAttribute('.brand', 'title'), `Tabletop Map Editor ${APP_VERSION}`);
+    } else if (file === 'table.html' || file === 'tv.html') { // v63's viewer page; the version is in the map name's tooltip
+      await page.waitForSelector('body[data-table="ready"]');
+      assert.equal(await page.getAttribute('#mapName', 'title'), `Tabletop Map Viewer ${APP_VERSION}`);
     } else {
       assert.equal(await page.textContent('#app-version'), APP_VERSION);
       assert.equal(await page.textContent('#storage-status'), 'Saving works in this browser');
@@ -102,8 +105,8 @@ test('a storage failure is shown to the user, not hidden', async () => {
   for (const file of ['table.html', 'editor.html']) {
     const { context, page } = await openPage(file, { setup: blocked });
     assert.equal(await page.getAttribute('body', 'data-saving'), 'no');
-    if (file === 'table.html') assert.equal(await page.textContent('#storage-status'), 'Saving is not working in this browser');
-    else await page.waitForSelector('body[data-editor="ready"]'); // the editor still opens and works, with the warning on top
+    // both pages still open and work, with the warning on top
+    await page.waitForSelector(file === 'table.html' ? 'body[data-table="ready"]' : 'body[data-editor="ready"]');
     const warning = page.locator('#warning-bar');
     assert.equal(await warning.getAttribute('role'), 'alert');
     assert.ok(await warning.isVisible());
@@ -116,9 +119,10 @@ test('the start page links to the editor and DM table, and they link back', asyn
   const { context, page, problems } = await openPage('');
   assert.equal(await page.getAttribute('body', 'data-ready'), 'start');
   await page.click('a[data-page="table"]');
-  await page.waitForSelector('body[data-ready="dm"]');
+  await page.waitForSelector('body[data-table="ready"]');
   assert.ok(page.url().endsWith('/tm/table.html'));
-  await page.click('text=Start page');
+  assert.ok(await page.isVisible('#startCard'), 'a first visit offers to open a map');
+  await page.goBack(); // the table is v63's viewer page, which has no link to the start page
   await page.waitForSelector('body[data-ready="start"]');
   assert.ok(page.url().endsWith('/tm/'));
   // the editor is v63's own page, with no link out of it except Play
@@ -127,9 +131,10 @@ test('the start page links to the editor and DM table, and they link back', asyn
   assert.ok(page.url().endsWith('/tm/editor.html'));
   await page.click('#welcome [data-close]'); // the first-visit tips
   await page.click('#toViewer');
-  await page.waitForSelector('body[data-ready="dm"]');
-  assert.match(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), /^\{"name":"Map","id":null,"text":"\{\\"tm\\":1/, 'Play hands the map to the DM table');
-  await page.click('a[data-page="editor"]');
+  await page.waitForSelector('body[data-table="ready"]');
+  assert.equal(await page.textContent('#mapName'), 'Map', 'Play hands the map to the DM table, which opens it');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), null, 'the hand-over is read once');
+  await page.click('#editBtn'); // and back to the editor
   await page.waitForSelector('body[data-editor="ready"]');
   assert.deepEqual(problems, []);
   await context.close();

@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM0.3';
-export const MILESTONE = 'Editor';
+export const APP_VERSION = 'TM0.4';
+export const MILESTONE = 'DM table and TV';

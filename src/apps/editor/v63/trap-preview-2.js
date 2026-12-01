@@ -2,10 +2,12 @@
 //
 // Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './trap-preview.js'; // load order: this file's code runs after the one before it, as in v63
+import './basics.js'; // load order: this file's code runs after the one before it, as in v63
 import { ed } from './vars.js';
-import { SFX_ON } from './trap-preview.js';
 
+/* ---------- Trap sounds (synthesised, no files) ---------- */
+ed.SFX_CTX = null;
+export const SFX_ON = true;
 export function trapSfx(k) {
   if (!SFX_ON) return;
   try {

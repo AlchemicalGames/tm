@@ -6,10 +6,12 @@ games. It runs in the browser from GitHub Pages; there is nothing to install.
 This repository is the TM1 rebuild. It is being built in milestones (TM0.1 to TM0.7) until it does
 everything the previous app does; that release is TM1.0.0.
 
-**Current milestone: TM0.3, Editor.** The map editor is here, with every tool, panel and setting of the
-previous app: stamps, walls, ground, raised ground, scatter, fog, selection and area actions, levels
-and stairs, map settings, image export, undo and redo, autosave, and the map library. It looks and
-works the same; the DM table and players' screens come next.
+**Current milestone: TM0.4, DM table and TV.** The map editor (TM0.3) and the DM table are here. The
+table runs a session the way the previous app's viewer did: doors, windows, curtains and chests,
+dark rooms, secret doors and hidden objects, traps, roofs, cave entrances, levels and stairs, fog,
+tokens for the party, monsters and NPCs, the ruler, pings, spell areas, sounds and ambience, wind,
+weather and wildlife, and the players' screen on a TV or second monitor. It looks and works the same.
+Remote players (joining from their own browser) come next.
 
 ## Pages
 
@@ -17,8 +19,8 @@ works the same; the DM table and players' screens come next.
 | --- | --- | --- |
 | `index.html` | Start page: check a map file and view it | TM0.1, TM0.2 |
 | `editor.html` | Map editor | TM0.3 (done) |
-| `table.html` | DM table | TM0.4 |
-| `tv.html` | Players' screen for a TV or second monitor | TM0.4 |
+| `table.html` | DM table | TM0.4 (done) |
+| `tv.html` | Players' screen for a TV or second monitor, driven by the DM table in the same browser | TM0.4 (done) |
 | `play.html` | Remote players, on a laptop, tablet or phone | TM0.5 |
 
 Each page loads only the code it needs.
@@ -63,6 +65,20 @@ hand-written modules beside it connect it to the rest of TM1:
 | `files.js` | Open, Save, Ctrl+S, the map library, files on the computer |
 | `prefs.js` | Stars, recent stamps, interface size and the like, under `tm1:` keys |
 
+### The DM table and the TV
+
+The previous app's viewer is moved the same way, by a script, into `src/apps/table/v63/` (its page and
+stylesheet into `template.js` and `style.js`). `tv.html` is the same page in its TV role, linked to the DM
+table over a BroadcastChannel; it survives a reload. The hand-written modules around the moved code:
+
+| File | Does |
+| --- | --- |
+| `session.js` | Opens a map through the TM1 model and puts one level at a time on the board for the moved code |
+| `frame.js` | Frames through the one scheduler; which role the page has (DM table or TV) |
+| `files.js` | The map library (the editor's settings and dialogs), the hand-over to and from the editor, the TV page |
+| `prefs.js` | Options and the session under `tm1:` keys; the session's map in IndexedDB |
+| `net-stub.js` | Stands in for the remote screens until TM0.5 |
+
 Maps live in the user's own GitHub repo (normally private), read and written from the browser with a
 token that stays in that browser's settings. `tests/helpers/fake-github.mjs` stands in for GitHub in tests.
 
@@ -83,6 +99,11 @@ The editor has an answer key too. `tests/helpers/editor-sessions.mjs` holds scri
 editor and recorded (`tests/golden/v63/editor-sessions.json`); the tests play them into this editor
 and require the same map file and the same page (tool, options, object card, levels, messages) after
 every act.
+
+So has the DM table: `tests/helpers/table-sessions.mjs` holds scripted table sessions (76 acts on
+`tests/fixtures/maps/table-test.json`: doors, rooms, secrets, traps, a tent, a cave, levels, the camera,
+tokens, the ruler, panels and tools), recorded from the previous app's viewer
+(`tests/golden/v63/table-sessions.json`). After every act the viewer's state and the page must match.
 
 ## Working on it
 
@@ -111,5 +132,5 @@ private repository.
 The interface fonts are Cinzel and IBM Plex Sans, both under the SIL Open Font License
 (`src/ui/fonts/LICENSES.txt`), served from this site.
 
-Monster statistics (from TM0.5) come from the System Reference Document 5.1 by Wizards of the
-Coast, licensed CC BY 4.0. Monster icons (from TM0.5) come from game-icons.net, licensed CC BY 3.0.
+Monster statistics come from the System Reference Document 5.1 by Wizards of the
+Coast, licensed CC BY 4.0. Monster icons come from game-icons.net, licensed CC BY 3.0.

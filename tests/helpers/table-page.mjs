@@ -1,0 +1,52 @@
+// Opening the built DM table (or the TV page) in a test browser, with the hooks the table tests share.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { STATE_EXPR, TABLE_INIT, TABLE_MAP, VIEWPORT } from './table-sessions.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+export const TEST_MAP_TEXT = readFileSync(REPO + TABLE_MAP, 'utf8');
+
+/** How long the viewer takes to react after an act: its level fade, picture rebuilds and door fades. */
+export async function tableSettled(page) {
+  await page.waitForTimeout(250);
+  await page.waitForFunction(() => document.getElementById('busy').hidden, null, { timeout: 60000 });
+  await page.waitForTimeout(250);
+}
+
+/**
+ * Open table.html (or tv.html with { page: 'tv' }) in a fresh browser profile, or in `context` if given.
+ * Resolves to { context, page, problems, app }. options: { seeded, setup (script run before the page loads), viewport, page }
+ */
+export async function openTable(browser, baseUrl, { seeded = true, setup = '', viewport = VIEWPORT, page: which = 'table', context = null } = {}) {
+  const ownContext = !context;
+  context ||= await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  if (ownContext) await context.addInitScript((seeded ? TABLE_INIT : '') + setup);
+  const page = await context.newPage();
+  const problems = [];
+  page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+  page.on('pageerror', (error) => problems.push(String(error)));
+  page.on('requestfailed', (request) => problems.push('request failed: ' + request.url()));
+  await page.goto(baseUrl + which + '.html');
+  await page.waitForSelector('body[data-table="ready"]');
+  return { context, page, problems, app: tableApp(page) };
+}
+
+export function tableApp(page) {
+  return {
+    /** Open the test map, as the start card's Open would. */
+    open: (text = TEST_MAP_TEXT, name = 'table-test.json') => page.evaluate(async ([t, n]) => (await window.tmTable).table.openMap(t, n), [text, name]),
+    /** The viewer's state (STATE_EXPR), with v63's names passed in. */
+    state: () => page.evaluate(async (expression) => {
+      const { table, scene } = await window.tmTable;
+      const { vs } = table;
+      const read = new Function('state', 'V', 'RG', 'fogRev', 'gridLook', 'zoom', 'panX', 'panY', 'RULER', 'vTool', 'PARTY', 'return ' + expression);
+      return read(scene.mapScene, table.V, vs.RG, scene.sceneVars.fogRev, scene.sceneVars.gridLook, vs.zoom, vs.panX, vs.panY, vs.RULER, vs.vTool, vs.PARTY);
+    }, STATE_EXPR),
+    camera: () => page.evaluate(async () => {
+      const { vs } = (await window.tmTable).table;
+      const box = document.getElementById('view').getBoundingClientRect();
+      return { left: box.left, top: box.top, zoom: vs.zoom, panX: vs.panX, panY: vs.panY };
+    }),
+    settled: () => tableSettled(page),
+  };
+}
