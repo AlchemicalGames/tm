@@ -1,0 +1,265 @@
+// Remote players (TM0.5): the DM table hosts, players join from play.html on their own laptop, tablet or phone.
+// Runs a local PeerServer (the `peer` package) so the test needs no internet; the pages are pointed at it through
+// `globalThis.tmPeer`, and their Content-Security-Policy is bypassed for it (the live site allows only the public
+// PeerJS server). The side-by-side checks of what a player's screen shows against v63's player page are in the
+// TM0.5 notes (they need the v63 page, which is not in this repo).
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+import { serveFolder } from '../../tools/serve.mjs';
+import { TEST_MAP_TEXT, tableSettled } from '../helpers/table-page.mjs';
+import { TABLE_GAME } from '../helpers/table-sessions.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
+
+let server;
+let browser;
+let peerServer;
+let peerInit;
+
+before(async () => {
+  assert.ok(existsSync(REPO + 'dist/version.json'), 'dist/ is missing: run "npm run build" first');
+  server = await serveFolder(REPO + 'dist', { basePath: '/tm/' });
+  peerServer = spawn(process.execPath, [REPO + 'tests/helpers/peer-server.mjs'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = await new Promise((resolve) => peerServer.stdout.once('data', (data) => resolve(Number(String(data).trim()))));
+  const options = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } };
+  peerInit = `globalThis.tmPeer = ${JSON.stringify(options)};`;
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  await server?.close();
+  peerServer?.kill();
+});
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function until(check, ms = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    try { if (await check()) return true; } catch { /* page still loading */ }
+    await sleep(150);
+  }
+  return false;
+}
+
+/** Run `body` in the page with the table's modules: T (all), t (the moved viewer code), S (the scene), V, L (net-link). */
+const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
+  const T = await window.tmTable;
+  return new Function('T', 't', 'S', 'V', 'L', 'arg', source)(T, T.table, T.scene.mapScene, T.table.V, T.link, a);
+}, [body, arg]);
+
+async function newPage(name, problems, { viewport = { width: 1280, height: 800 }, device = null } = {}) {
+  const context = await browser.newContext({ ...(device || { viewport }), bypassCSP: true });
+  await context.addInitScript(peerInit);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(`${name}: ${error}`));
+  page.on('console', (message) => { if (message.type() === 'error' && !IGNORED.test(message.text())) problems.push(`${name}: ${message.text()}`); });
+  return page;
+}
+
+/** The DM table with the test map open and Remote screens ticked. Resolves to { dm, link }. */
+async function hostTable(problems) {
+  const dm = await newPage('dm', problems);
+  await dm.goto(server.url + 'table.html');
+  await dm.waitForSelector('body[data-table="ready"]');
+  await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);
+  await tableSettled(dm);
+  await dm.click('#tvBtn');
+  await dm.check('#rsChk');
+  assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');
+  const link = await dm.inputValue('#rsLink');
+  assert.match(link, /\/tm\/play\.html#join=[a-z0-9]{14}$/);
+  return { dm, link };
+}
+
+/** A player opens the link and joins with a name. Resolves to { page, tok }. */
+async function joinAs(name, link, problems, options) {
+  const page = await newPage(name, problems, options);
+  await page.goto(link);
+  await page.waitForSelector('#rpName');
+  await page.fill('#rpName', name);
+  await page.click('#rpJoin');
+  assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok && V.tokens.length > 0')), `${name} joined and sees the map`);
+  return { page, tok: await run(page, 'return L.RPS.tok') };
+}
+
+const send = (page, m) => run(page, 'L.rpSend(arg)', m);
+const tokenAt = (page, id) => run(page, 'const k = V.tokens.find((q) => q.id === arg); return k ? [k.x, k.y, k.lv] : null', id);
+
+test('two players join (laptop and phone), move their own tokens, open doors within reach and take combat turns', async () => {
+  const problems = [];
+  const { dm, link } = await hostTable(problems);
+  const aria = await joinAs('Aria', link, problems);
+  const bran = await joinAs('Bran', link, problems, { device: devices['iPhone 13'] });
+  assert.equal(await run(dm, 'return [...L.RS.pl.values()].filter((p) => p.on).length'), 2);
+  assert.equal(await dm.locator('#rsList .rsP').count(), 2, 'both in the DM\'s list');
+  // the phone: no sideways scrolling, the toolbar fits on the screen
+  assert.equal(await bran.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+  const bar = await bran.page.locator('#rpBar').boundingBox();
+  assert.ok(bar.x >= 0 && bar.x + bar.width <= 390 && bar.y + bar.height <= 844, 'toolbar on screen: ' + JSON.stringify(bar));
+
+  // the players' copy of the map: no trap triggers, no hidden objects, the secret door is a wall
+  assert.equal(await run(aria.page, 'return S.objects.some((o) => o.type === "trap" || o.hid || o.type === "barrel")'), false);
+  assert.ok(await run(dm, 'return S.objects.some((o) => o.type === "trap") && S.objects.some((o) => o.hid)'));
+
+  // only their own token, and doors only within reach
+  await send(aria.page, { t: 'move', id: bran.tok, x: 120, y: 120 });
+  await sleep(500);
+  assert.notDeepEqual((await tokenAt(dm, bran.tok)).slice(0, 2), [120, 120], 'a player can\'t move someone else');
+  const door = await run(aria.page, 'return S.objects.findIndex((o) => o.type === "door" && o.y === 660)');
+  const dmDoor = await run(dm, 'return S.objects.findIndex((o) => o.type === "door" && !o.hid && o.y === 660)');
+  await send(aria.page, { t: 'use', i: door, x: 390, y: 660 });
+  await sleep(500);
+  assert.equal(await run(dm, 'return V.open.has(arg)', dmDoor), false, 'too far from the door');
+  await send(aria.page, { t: 'move', id: aria.tok, x: 390, y: 630 });
+  assert.ok(await until(async () => JSON.stringify(await tokenAt(bran.page, aria.tok)) === '[390,630,0]'), 'the other player sees the move');
+  await send(aria.page, { t: 'use', i: door, x: 390, y: 660 });
+  assert.ok(await until(() => run(dm, 'return V.open.has(arg)', dmDoor)), 'next to it: the door opens');
+  assert.ok(await until(() => run(bran.page, 'return V.open.size === 1')), 'everyone sees it open');
+
+  // monsters: one in sight with hit points, one hidden
+  await run(dm, `V.tokens.push({id:'g1',k:'m',nm:'Goblin',sz:1,col:null,cond:[],hide:false,lv:0,x:450,y:690,hp:7,hpMax:7,mon:'goblin'},
+    {id:'g2',k:'m',nm:'Lurker',sz:1,col:null,cond:[],hide:true,lv:0,x:510,y:690,hp:20,hpMax:20}); t.tokChanged()`);
+  assert.ok(await until(() => run(aria.page, 'return V.tokens.some((q) => q.id === "g1")')));
+  assert.equal(await run(aria.page, 'return V.tokens.some((q) => q.id === "g2")'), false, 'a hidden monster is never sent');
+  assert.deepEqual(await run(aria.page, 'const g = V.tokens.find((q) => q.id === "g1"); return ["hp" in g, "hpMax" in g, "mon" in g]'), [false, false, false], 'no hit points, no stat block');
+  await run(dm, 't.tokSetHp(t.tokById("g1"), 3)');
+  assert.ok(await until(() => run(aria.page, 'return V.tokens.find((q) => q.id === "g1").bl === 1')), 'bloodied, not its hit points');
+
+  // combat: both players are asked for initiative on their own screens
+  await run(dm, 't.cbStart()');
+  for (const player of [aria, bran]) assert.ok(await until(() => player.page.locator('#rpInit').isVisible()), 'asked to roll');
+  await aria.page.fill('#rpInit input', '18');
+  await aria.page.click('#rpInit button');
+  await bran.page.fill('#rpInit input', '2');
+  await bran.page.click('#rpInit button');
+  assert.ok(await until(() => run(dm, 'return t.CB.started')), 'combat starts when both rolls are in');
+  assert.ok(await until(() => run(bran.page, 'return !!t.CB.rx && t.CB.rx.q.length === 3')), 'the queue on the player\'s screen: two players and the goblin');
+  // whoever's turn it is: the DM moves on until it is Aria's; she ends it from her own screen
+  for (let i = 0; i < 3 && (await run(dm, 'return t.CB.ord[t.CB.pos].id')) !== aria.tok; i++) await run(dm, 't.cbNext()');
+  assert.ok(await until(() => aria.page.locator('#cbBar .cbBtn', { hasText: 'End turn' }).isVisible()), 'End turn on her screen');
+  await send(bran.page, { t: 'endturn' });
+  await sleep(400);
+  assert.equal(await run(dm, 'return t.CB.ord[t.CB.pos].id'), aria.tok, 'only the player whose turn it is can end it');
+  await aria.page.click('#cbBar .cbBtn');
+  assert.ok(await until(async () => (await run(dm, 'return t.CB.ord[t.CB.pos].id')) !== aria.tok), 'her turn ended');
+  await run(dm, 't.cbEndCombat()');
+
+  // a spell area from the player, then removed by them; the DM's own spell can't be removed by a player
+  await send(aria.page, { t: 'spell', T: { sh: 'sphere', x: 420, y: 780, ang: 0, ft: 10, w: 5, dmg: 'fire', nm: 'Fireball' } });
+  assert.ok(await until(() => run(bran.page, 'return V.tpls.some((T) => T.by === "Aria")')), 'everyone sees the spell area');
+  const spell = await run(dm, 'return V.tpls.find((T) => T.by === "Aria").id');
+  await send(bran.page, { t: 'spellDel', id: spell });
+  await sleep(400);
+  assert.ok(await run(dm, 'return V.tpls.some((T) => T.id === arg)', spell), 'Bran can\'t remove Aria\'s spell');
+  await send(aria.page, { t: 'spellDel', id: spell });
+  assert.ok(await until(() => run(dm, 'return !V.tpls.length')));
+
+  // stairs take only that player's token; the DM and the other player stay where they are
+  await run(dm, 't.toggleDoor(S.objects.findIndex((o) => o.type === "door" && o.x === 540))');
+  await send(aria.page, { t: 'move', id: aria.tok, x: 690, y: 570 });
+  await sleep(400);
+  await send(aria.page, { t: 'use', i: await run(aria.page, 'return S.objects.findIndex((o) => o.type === "stairs")'), x: 750, y: 570 });
+  assert.ok(await until(() => run(aria.page, 'return S.cur === -1')), 'Aria\'s screen shows the cellar');
+  assert.equal(await run(dm, 'return S.cur'), 0);
+  assert.equal(await run(bran.page, 'return S.cur'), 0);
+  assert.equal(await run(aria.page, 'return S.objects.some((o) => o.type === "trap")'), false, 'no trap trigger in the cellar either');
+  assert.ok(await dm.locator('#rsList', { hasText: 'Aria · level' }).isVisible(), 'the DM\'s list says she is on another level');
+
+  assert.deepEqual(problems, []);
+  for (const page of [dm, aria.page, bran.page]) await page.context().close();
+});
+
+test('after the first snapshot, players get small numbered patches; a missed patch brings a fresh snapshot', async () => {
+  const problems = [];
+  const { dm, link } = await hostTable(problems);
+  const aria = await joinAs('Aria', link, problems);
+  // note every message the table sends Aria
+  await run(dm, `const p = [...L.RS.pl.values()][0]; const send = p.conn.send.bind(p.conn); window.__sent = [];
+    p.conn.send = (m) => { window.__sent.push([m.t, JSON.stringify(m).length, m.seq]); send(m); };`);
+  await send(aria.page, { t: 'move', id: aria.tok, x: 390, y: 450 });
+  assert.ok(await until(async () => JSON.stringify(await tokenAt(aria.page, aria.tok)) === '[390,450,0]'));
+  await sleep(300);
+  const sent = await dm.evaluate(() => window.__sent);
+  const states = sent.filter((m) => m[0] === 'snap' || m[0] === 'patch' || m[0] === 'state');
+  assert.ok(states.length >= 1 && states.every((m) => m[0] === 'patch'), JSON.stringify(sent));
+  assert.ok(states.every((m) => m[1] < 2048), 'each patch under 2 KB: ' + JSON.stringify(states));
+  // Aria's page loses a patch: it asks again and gets a whole snapshot, and ends up right
+  await run(aria.page, `const take = L.RPS.rx.take; let once = true;
+    L.RPS.rx.take = (m) => { if (once && m.t === 'patch') { once = false; return take({ ...m, seq: m.seq + 10 }); } return take(m); };`);
+  await send(aria.page, { t: 'move', id: aria.tok, x: 390, y: 510 });
+  assert.ok(await until(() => dm.evaluate(() => window.__sent.some((m) => m[0] === 'snap'))), 'a fresh snapshot after the gap');
+  assert.ok(await until(async () => JSON.stringify(await tokenAt(aria.page, aria.tok)) === '[390,510,0]'));
+  assert.deepEqual(problems, []);
+  for (const page of [dm, aria.page]) await page.context().close();
+});
+
+test('a page from another version is told to reload; a reload rejoins as the same character; Remove and New link', async () => {
+  const problems = [];
+  const { dm, link } = await hostTable(problems);
+  // a join from another version of the app gets "version", not a seat at the table
+  const aria = await joinAs('Aria', link, problems);
+  const probe = await run(aria.page, `return new Promise((resolve) => {
+    const P = new globalThis.peerjs.Peer(globalThis.tmPeer);
+    P.on('open', () => { const c = P.connect('tm1-' + L.RP.code, { reliable: true });
+      c.on('open', () => c.send({ t: 'join', pid: 'abcdefghijklmnopqrst', name: 'Old page', pic: null, ver: 'TM0.0' }));
+      c.on('data', (m) => { if (m.t === 'end') { resolve(m.why); P.destroy(); } }); });
+    setTimeout(() => resolve('no answer'), 8000); });`);
+  assert.equal(probe, 'version');
+  assert.equal(await run(dm, 'return L.RS.pl.size'), 1, 'the old page got no seat');
+
+  // a reload: the same character comes back (the tab remembers who it was)
+  const tokensBefore = await run(dm, 'return V.tokens.length');
+  await aria.page.reload();
+  assert.ok(await until(() => run(aria.page, 'return V.loaded && L.RPS.tok === arg', aria.tok)), 'back as the same token');
+  assert.equal(await run(dm, 'return V.tokens.length'), tokensBefore, 'no second token');
+
+  // Remove: the DM takes them off the table
+  await dm.locator('#rsList .rsP button', { hasText: 'Remove' }).click();
+  await dm.locator('#rsList .rsP button').click();
+  assert.ok(await until(() => aria.page.locator('#rpStat', { hasText: 'removed you' }).isVisible()), 'told on their screen');
+  assert.equal(await run(dm, 'return !t.tokById(arg)', aria.tok), true, 'their token is taken off the map');
+
+  // New link: everyone is disconnected and the old link stops working
+  await aria.page.click('#rpAgain');
+  const bran = await joinAs('Bran', link, problems);
+  await dm.click('#rsNew');
+  await dm.click('#rsNew');
+  assert.ok(await until(() => bran.page.locator('#rpStat', { hasText: 'new link' }).isVisible()), 'told to ask for the new link');
+  assert.notEqual(await dm.inputValue('#rsLink'), link);
+  assert.deepEqual(problems, []);
+  for (const page of [dm, aria.page, bran.page]) await page.context().close();
+});
+
+test('a player picks their character from the DM\'s saved game', async () => {
+  const problems = [];
+  const { dm, link } = await hostTable(problems);
+  await run(dm, 't.gameLoad(arg, "table-test.game.json")', readFileSync(REPO + TABLE_GAME, 'utf8'));
+  await tableSettled(dm);
+  const page = await newPage('player', problems);
+  await page.goto(link);
+  await page.waitForSelector('#rpChars .rpCh');
+  assert.match(await page.textContent('#rpChars .rpCh'), /Aria/);
+  await page.click('#rpChars .rpCh');
+  assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok')));
+  const tok = await run(page, 'return L.RPS.tok');
+  assert.equal(await run(dm, 'return t.tokById(arg).nm', tok), 'Aria', 'playing the saved Aria, not a new token');
+  assert.equal(await run(dm, 'return V.tokens.filter((q) => q.k === "p").length'), 1);
+  assert.deepEqual(problems, []);
+  for (const p of [dm, page]) await p.context().close();
+});
+
+test('play.html without a join code says to ask the DM for the link', async () => {
+  const problems = [];
+  const page = await newPage('player', problems);
+  await page.goto(server.url + 'play.html');
+  await page.waitForSelector('body[data-table="ready"]');
+  assert.match(await page.textContent('#tvMsg'), /needs the link from your DM/);
+  assert.deepEqual(problems, []);
+  await page.context().close();
+});

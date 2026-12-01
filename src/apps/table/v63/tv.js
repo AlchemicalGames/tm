@@ -5,7 +5,7 @@
 import './speed-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { openTvPage } from '../files.js';
-import { RP, RS, rpTvSend, rsFwd } from '../net-stub.js';
+import { RP, RS, rpTvSend, rsFwd } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { lvHas, lvLabel, lvSwitch } from '../session.js';
 import { $, PICS, PRUL, view } from './basics.js';
@@ -25,12 +25,18 @@ import { wxFlash, wxPack, wxRecv } from './weather.js';
 import { wlRecv } from './wildlife-5.js';
 import { windPack, windRecv } from './wind.js';
 import { touchFog } from '../../../engine/level-scene.js';
+import { validate } from '../../../net/schema.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 
 /* ---------- sync between the DM window and the TV window ---------- */
 export function tvSend(m) {
   if (RP) return rpTvSend(m);
+  // TM0.5: the TV speaks the same message schema as remote players (src/net/schema.js); a message not in it is a bug
+  if (!validate(vs.ROLE === 'dm' ? 'down' : 'up', m)) {
+    console.error('Table message not in the schema:', m && m.t);
+    return;
+  }
   m.src = vs.ROLE;
   if (vs.ROLE === 'dm' && RS && RS.on)
     try {
@@ -57,6 +63,7 @@ export function tvSend(m) {
 }
 export function tvRecv(m) {
   if (!m || typeof m !== 'object' || m.src === vs.ROLE || !m.mid || TV.seen.has(m.mid)) return;
+  if (!validate(vs.ROLE === 'tv' ? 'down' : 'up', m)) return; // TM0.5: only messages the schema knows, checked
   TV.seen.add(m.mid);
   if (TV.seen.size > 400) TV.seen = new Set([m.mid]);
   try {

@@ -8,7 +8,7 @@ import { lkDn, lkUp } from '../../shared/links.js';
 import { buildSample } from '../../shared/sample-map.js';
 import { goEditor, library } from '../files.js';
 import { cancelFrame, nextFrame } from '../frame.js';
-import { RP } from '../net-stub.js';
+import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { load, lvData, lvHas, lvList, lvSwitch } from '../session.js';
 import { $, CHESTS, CLICK, OPENABLE, VKEY, WINDOWS, keepOpen, view } from './basics.js';

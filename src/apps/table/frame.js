@@ -3,11 +3,17 @@
 import { createScheduler } from '../../engine/scheduler.js';
 
 let role = 'dm';
-/** 'dm' on table.html, 'tv' on tv.html. Set once, before the viewer code loads (it reads it as it starts). */
+/**
+ * 'dm' on table.html, 'tv' on tv.html, 'player' on play.html. Set once, before the viewer code loads (it reads it as
+ * it starts). A remote player's page is the TV's page plus the player's own tools, as in v63.
+ */
 export const setRole = (which) => {
   role = which;
 };
-export const pageRole = () => role;
+/** The viewer code's ROLE: 'dm' or 'tv' (a remote player's page runs as a TV, as in v63). */
+export const pageRole = () => (role === 'player' ? 'tv' : role);
+/** True on play.html. */
+export const playerPage = () => role === 'player';
 
 const scheduler = createScheduler();
 export const frameStats = () => scheduler.stats();

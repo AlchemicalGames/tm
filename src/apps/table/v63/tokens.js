@@ -4,7 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './session-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { RP, RPS, RS } from '../net-stub.js';
+import { RP, RPS, RS } from '../net-link.js';
 import { lvData, lvList } from '../session.js';
 import { picImg } from './combat.js';
 import { bloodDraw, bloodSeen, tokBl, tokHpBar, tokWound } from './game.js';

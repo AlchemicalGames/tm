@@ -13,7 +13,7 @@ const sharedRules = {
 
 // Folders holding code moved from v63 (stamp and ground art, scene drawing, the editor's tools and panels). Everything else imports them
 // through their index.js, which loads the files in the order v63 ran them.
-const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene', 'src/apps/editor/v63', 'src/apps/table/v63'];
+const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene', 'src/apps/editor/v63', 'src/apps/table/v63', 'src/apps/table/remote'];
 const movedGlobs = MOVED.map((folder) => `${folder}/**/*.js`);
 
 // One block per layer: no imports from layers it may not use, and no packages (the app has no
@@ -55,7 +55,7 @@ const movedRules = {
   files: movedGlobs,
   rules: {
     'no-shadow': 'off', 'no-unused-vars': 'off', 'prefer-const': 'off', eqeqeq: 'off', 'no-empty': 'off',
-    'no-useless-assignment': 'off',
+    'no-useless-assignment': 'off', 'no-control-regex': 'off',
   },
 };
 

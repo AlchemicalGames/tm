@@ -128,6 +128,15 @@ export function showLevel(map, levelNumber, look = {}) {
   adopt(map, levelNumber, look);
 }
 
+/**
+ * A level's ground cells as the drawing code reads them (keyed "x,y"), without putting it on the board: for
+ * questions about another level (TM0.5: which rooms a remote player on another level can see). Don't change them.
+ */
+export function levelCells(map, levelNumber) {
+  const bundle = bundleFor(map, map.levels.get(levelNumber));
+  return { terrain: bundle.cells.terrain, elev: bundle.cells.elev, fog: bundle.cells.fog, terrVer: bundle.terrVer };
+}
+
 /** The level a freshly opened map shows first: the one the editor was on, if it still exists. */
 export const startLevel = (map) => (map.levels.has(map.meta.editorLevel) ? map.meta.editorLevel : 0);
 

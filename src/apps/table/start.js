@@ -8,7 +8,10 @@ import { bootPage } from '../boot.js';
 import { TABLE_CSS } from './style.js';
 import { TABLE_HTML } from './template.js';
 
-/** role: 'dm' (table.html) or 'tv' (tv.html). Resolves to the page's modules, for tests and the console. */
+/**
+ * role: 'dm' (table.html), 'tv' (tv.html) or 'player' (play.html, a remote player's page: the TV's page plus the
+ * player's own tools, as v63's #join= page). Resolves to the page's modules, for tests and the console.
+ */
 export async function startTable(role) {
   document.title = 'Tabletop Map Viewer';
   // the single-file backup build carries the other pages' stylesheet inline; this page uses only its own
@@ -21,13 +24,17 @@ export async function startTable(role) {
   fillIcons(document);
   if (role === 'tv') globalThis.tmTv = true; // the DM window reuses an open TV window instead of reloading it
 
-  const page = await bootPage(role === 'tv' ? 'tv' : 'dm');
-  const [prefs, frame] = await Promise.all([import('./prefs.js'), import('./frame.js')]);
+  const page = await bootPage(role === 'dm' ? 'dm' : role);
+  const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('./frame.js'), import('./net-link.js')]);
   await prefs.loadPrefs(page.storage);
   frame.setRole(role);
+  // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
+  if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });
   const [table, session, files, scene] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
   ]);
+  // TM0.5: remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
+  const remote = role === 'dm' ? await import('./remote/host-index.js') : role === 'player' ? await import('./remote/player-index.js') : null;
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   frame.startFrames(table.drawNow);
@@ -51,7 +58,10 @@ export async function startTable(role) {
   table.syncBtns();
   table.syncGridUI();
   const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
-  if (vs.ROLE === 'tv') table.tvBoot();
+  if (role === 'player') {
+    if (link.RP.code) await remote.rpBoot();
+    else noJoinCode($);
+  } else if (vs.ROLE === 'tv') table.tvBoot();
   else if (handoff) {
     table.restore(true);
     if (table.openMap(handoff.text, handoff.name)) vs.libId = handoff.id || null;
@@ -66,12 +76,26 @@ export async function startTable(role) {
   if (vs.ROLE === 'dm') {
     $('dmPill').hidden = !V.markers || V.screens === 'two';
     table.tvSend({ t: 'dmhello' });
+    remote.rsBootDm();
   }
   table.draw();
   table.wake();
   document.body.dataset.table = 'ready';
   $('mapName').title = `Tabletop Map Viewer ${APP_VERSION}`;
-  const modules = { table, session, files, frame, page, scene };
+  const modules = { table, session, files, frame, page, scene, remote, link };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
+}
+
+/** The join code in a player's link (play.html#join=<code>), or '' if the link has none. */
+function joinCode() {
+  const found = /^#join=([a-z0-9]{6,40})$/i.exec(location.hash);
+  return found ? found[1].toLowerCase() : '';
+}
+
+/** play.html opened without a join code: say what to do. */
+function noJoinCode($) {
+  document.body.classList.add('tv');
+  $('tvCard').hidden = false;
+  $('tvMsg').textContent = 'This page needs the link from your DM. Ask them for it (they find it under Players’ screen → Remote screens).';
 }

@@ -123,7 +123,6 @@ body.tv #view{cursor:none}
 body.tv #tvCard{cursor:default}`;
 
 const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="ready"]) .vpanel,body:not([data-table="ready"]) #startCard,body:not([data-table="ready"]) #tvCard,body:not([data-table="ready"]) #lvPill{visibility:hidden}
-label.check:has(#rsChk),#rsBox{display:none!important}
 .warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
 .warning-bar p{margin:2px 0}`;
 

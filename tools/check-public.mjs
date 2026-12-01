@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const SKIP = new Set(['node_modules', 'dist', 'dist-single', '.git', 'package-lock.json',
   // a third-party font used by the picture tests; its built-in licence text names the font's authors
-  'DejaVuSans.ttf']);
+  'DejaVuSans.ttf',
+  // PeerJS (MIT, vendored unchanged): its built-in package description lists its contributors
+  'peerjs.min.js']);
 const CHECKS = [
   ['an access token', /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
   ['an email address', /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/],

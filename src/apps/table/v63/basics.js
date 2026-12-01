@@ -3,7 +3,7 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { vs } from './vars.js';
-import { pageRole } from '../frame.js';
+import { pageRole, playerPage } from '../frame.js';
 import { sndBus, sndGain } from './sound.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { L, RR, STAMPS, WOOD, artVars, ddDraw, doorFrame, doorLeaf, fixed } from '../../../stamps/art/index.js';
@@ -149,7 +149,7 @@ export const vg = view.getContext('2d');
    v20: one joined roof per building (wings meet in valleys, not stacked
    roofs), and hovering a roof hides it while the mouse is over it.
    ====================================================================== */
-export const VKEY = 'viewer-session';
+export const VKEY = playerPage() ? 'remote-player' : 'viewer-session'; // TM0.5: a remote player's own settings (as v63)
 // v61: a remote player's own settings
 vs.ROLE = pageRole();
 // v32: 'tv' = the players' screen, driven by the DM window

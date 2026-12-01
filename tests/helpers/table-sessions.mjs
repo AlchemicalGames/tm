@@ -9,8 +9,11 @@
 //   ['seed', n]  ['key', 'Shift+ArrowDown']  ['ui', selector]  ['set', selector, value]  ['fill', selector, text]
 //   ['click', x, y, { button, mods }]  ['dblclick', x, y]  ['move', x, y]  ['drag', [[x, y], ...], { button, steps }]  ['wheel', x, y, amount]
 //   ['wait', ms]  ['open']  (open the test map, as the start card's Open does)
+//   ['call', expression]  (TM0.5: run an expression with v63's names in scope, e.g. saving and loading a game)
+//   ['loadgame']  (TM0.5: load tests/fixtures/games/table-test.game.json, a game saved by v63, as the start card's Load game does)
 export const VIEWPORT = { width: 1600, height: 900 };
 export const TABLE_MAP = 'tests/fixtures/maps/table-test.json';
+export const TABLE_GAME = 'tests/fixtures/games/table-test.game.json';
 const CELL = 60;
 
 /** Added to the page before it loads: Math.random becomes a seeded generator, and every message shown is noted. */
@@ -30,7 +33,9 @@ export const STATE_EXPR = `JSON.stringify({cur:state.cur,open:[...V.open].sort((
   dark:V.dark,markers:V.markers,screens:V.screens,lockTv:V.lockTv,diag:V.diag,sticky:V.sticky,nR:RG?RG.nR:-1,outside:RG?[...RG.outside].sort((a,b)=>a-b):null,buildings:RG?RG.buildings.length:-1,
   fog:state.fogOn?[...fogRev].sort():null,grid:!!state.grid.show,gridLook:[gridLook.opacity,gridLook.width],zoom:+zoom.toFixed(5),panX:+panX.toFixed(2),panY:+panY.toFixed(2),
   tokens:V.tokens.map(t=>{const o={...t};delete o.id;delete o.pid;return o}),tpls:V.tpls.map(t=>[t.sh,t.ft,t.x,t.y,t.dmg,t.nm]),ruler:RULER?(RULER.pts||[]).length:null,
-  tool:vTool||null,lvs:Object.keys(V.lvs||{}).sort(),name:V.name,party:PARTY.members.map(m=>[m.nm,m.col,m.sz])})`;
+  tool:vTool||null,lvs:Object.keys(V.lvs||{}).sort(),name:V.name,party:PARTY.members.map(m=>[m.nm,m.col,m.sz]),
+  cb:{on:CB.on,started:CB.started,round:CB.round,pos:CB.pos,ord:CB.ord.map(e=>[(tokById(e.id)||{}).nm,e.init]),wait:CB.wait.map(e=>[(tokById(e.id)||{}).nm,e.init]),need:[...CB.need.keys()].map(id=>(tokById(id)||{}).nm)},
+  gore:V.gore?[(V.gore.s||[]).length,(V.gore.f||[]).length]:null,scars:(V.scars||[]).length})`;
 
 /** What the page shows (runs in the page). */
 export function readPage() {
@@ -145,6 +150,35 @@ export const SESSIONS = [
     ['ping', [['key', 'p'], ['click', 20.5, 12.5], ['key', 'Escape']]],
     ['sounds off and on', [['key', 's'], ['key', 's']]],
   ] },
+  // TM0.5: the game layer (moved with the viewer in TM0.4) checked against v63
+  { name: 'combat, hit points and blood', acts: [
+    ['open', [...CALM, ['open']]],
+    ['a party member in the yard', [['ui', '#tokBtn'], ['fill', '#tokPanel input[placeholder^="New member"]', 'Aria'], ['key', 'Enter'],
+      ['seed', 41], ['ui', '#tokPanel button:text("Place whole party")']]],
+    ['two goblins with 7 HP', [['seed', 42], ['fill', '#tokPanel input[aria-label="Name"]', 'Goblin'], ['fill', '#tokPanel input[aria-label="How many"]', '2'],
+      ['fill', '#tokPanel input[aria-label="Max HP"]', '7'], ['ui', '#tokPanel button:text("Place on map")'], ['click', 11.5, 16.5]]],
+    // the button's own function, with the seed set in the same step (monsters roll their initiative at random; a frame
+    // drawn between a separate seed step and the click could take a number first)
+    ['start combat', [['call', 'window.__seed(43); cbStart()']]],
+    ['the table player types their roll', [['seed', 44], ['fill', 'input[aria-label="Initiative for Aria"]', '14'], ['key', 'Enter']]],
+    ['end turn', [['ui', '#cbBar .cbBtn']]],
+    ['end turn again', [['ui', '#cbBar .cbBtn']]],
+    ['close the panel', [['key', 'Escape']]],
+    ['5 damage leaves blood', [['seed', 45], ['dblclick', 11.5, 16.5], ['fill', '#tokMenu input[aria-label="Damage (or +heal)"]', '5'], ['key', 'Enter']]],
+    ['10 more: dead', [['seed', 46], ['ui', '#tokMenu button:text("\u221210")']]],
+    ['menu closes', [['key', 'Escape']]],
+    ['open the front door, drag the party token out round the wall (routed path)', [['click', 6.5, 11], ['seed', 47],
+      ['drag', [[6.5, 6.5], [7.5, 9], [8.5, 13.5]], { steps: 6 }]]],
+    ['save the game and load it back: combat goes on', [['call', "gameLoad(JSON.stringify(gameSnap('t')),'t.game.json')"], ['wait', 600]]],
+    ['end combat', [['ui', '#tokBtn'], ['ui', '#tokPanel button:text("End combat")'], ['key', 'Escape']]],
+  ] },
+  { name: 'a game saved by v63', acts: [
+    ['open', [...CALM, ['open']]],
+    ['load the game', [['loadgame'], ['wait', 600]]],
+    ['the dead goblin keeps its hit points', [['dblclick', 11.5, 16.5]]],
+    ['menu closes', [['key', 'Escape']]],
+    ['end turn: combat goes on from the save', [['ui', '#cbBar .cbBtn']]],
+  ] },
 ];
 
 /**
@@ -166,6 +200,14 @@ export async function playSession(page, session, app) {
     else if (kind === 'ui') await page.click(a);
     else if (kind === 'fill') await page.fill(a, b);
     else if (kind === 'wait') await page.waitForTimeout(a);
+    else if (kind === 'call') await app.call(a);
+    else if (kind === 'loadgame') {
+      const { readFile } = await import('node:fs/promises');
+      const text = await readFile(new URL('../../' + TABLE_GAME, import.meta.url), 'utf8');
+      await app.call(`gameLoad(${JSON.stringify(text)},'table-test.game.json')`);
+      await app.settled();
+      camera = await app.camera();
+    }
     else if (kind === 'open') {
       await app.open();
       await app.settled();

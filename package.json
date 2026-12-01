@@ -1,10 +1,12 @@
 {
   "name": "tm",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "description": "Tabletop map editor, DM table, TV and player pages (TM1 rebuild)",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "lint": "eslint .",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
@@ -20,6 +22,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "globals": "17.14.0",
+    "peer": "^1.0.2",
     "playwright": "1.63.0"
   }
 }

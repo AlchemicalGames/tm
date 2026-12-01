@@ -51,7 +51,7 @@ for (const [file, role] of Object.entries(PAGES)) {
     if (file === 'editor.html') { // the editor has v63's own page; the version is in the title's tooltip
       await page.waitForSelector('body[data-editor="ready"]');
       assert.equal(await page.getAttribute('.brand', 'title'), `Tabletop Map Editor ${APP_VERSION}`);
-    } else if (file === 'table.html' || file === 'tv.html') { // v63's viewer page; the version is in the map name's tooltip
+    } else if (file === 'table.html' || file === 'tv.html' || file === 'play.html') { // v63's viewer page (play.html: a remote player's); the version is in the map name's tooltip
       await page.waitForSelector('body[data-table="ready"]');
       assert.equal(await page.getAttribute('#mapName', 'title'), `Tabletop Map Viewer ${APP_VERSION}`);
     } else {
@@ -92,7 +92,9 @@ test('browser data is kept apart from v63: database "tm1", and tme-* keys are ne
     database.close();
     return { local, databases, stores, bootCheck };
   });
-  assert.deepEqual(state.local, v63Data, 'v63 keys unchanged and nothing else written');
+  // v63's keys unchanged; anything else is a tm1: setting (the editor notes its library pin as it starts, if it gets that far)
+  const v63Now = Object.fromEntries(Object.entries(state.local).filter(([key]) => !key.startsWith('tm1:')));
+  assert.deepEqual(v63Now, v63Data, 'v63 keys unchanged and nothing outside tm1: written');
   assert.deepEqual(state.databases, ['tm1']);
   assert.deepEqual(state.stores, ['games', 'maps', 'pictures', 'state']);
   assert.equal(state.bootCheck, APP_VERSION);

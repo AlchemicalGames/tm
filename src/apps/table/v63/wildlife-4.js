@@ -4,7 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './wildlife-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { RP } from '../net-stub.js';
+import { RP, rsWls } from '../net-link.js';
 import { V } from './rooms.js';
 import { sfxKit } from './sound.js';
 import { cellVisible } from './tokens.js';
@@ -50,6 +50,7 @@ export function wlRevealed(old, H) {
 }
 /* ---------- sounds (DM computer only, Wildlife slider) ---------- */
 export function wlSnd(kind, c, n) {
+  rsWls(kind, c, n); // TM0.5: v63 wrapped wlSnd to pass animal calls on to remote screens (the remote code's own limits apply)
   if (!kind || (vs.ROLE === 'tv' && !RP)) return;
   const now = performance.now();
   if (now - (WL.sndAt[kind] || 0) < 900) return;

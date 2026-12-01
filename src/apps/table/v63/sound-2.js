@@ -4,7 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './sound.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { RP } from '../net-stub.js';
+import { RP } from '../net-link.js';
 import { $, trapSfx } from './basics.js';
 import { V } from './rooms.js';
 import { saveOpts, showGridPanel, toast, wake } from './session.js';

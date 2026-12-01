@@ -7,6 +7,7 @@
 //   node tools/golden-v63.mjs pictures  <v63.html>                 writes v63's stamp sheets, ground textures and map pictures
 //   node tools/golden-v63.mjs editor    <v63.html>                 plays the scripted editing sessions into v63's editor and records the results
 //   node tools/golden-v63.mjs table     <v63.html>                 plays the scripted DM-table sessions into v63's viewer and records the results
+//   node tools/golden-v63.mjs game      <v63.html>                 TM0.5: saves a game in v63's viewer (tests/fixtures/games/table-test.game.json); run before "table"
 //   node tools/golden-v63.mjs roundtrip <v63.html> <maps> <out>    v63 load -> save of every map in <maps>
 //   node tools/golden-v63.mjs reopen    <v63.html> <saves> <gold>  v63 opens TM1 saves; must match <gold>
 //
@@ -241,6 +242,37 @@ async function commandEditor(v63Path) {
   console.log('Wrote tests/golden/v63/editor-sessions.json');
 }
 
+/**
+ * TM0.5: a game saved by v63 (tests/fixtures/games/table-test.game.json): the combat session played into v63's viewer
+ * up to its last two acts (combat still on), then saved as v63's Save game does (with a fixed save time).
+ */
+async function commandGame(v63Path) {
+  const mapText = await readFile(join(REPO, TABLE.TABLE_MAP), 'utf8');
+  const session = TABLE.SESSIONS.find((s) => s.name === 'combat, hit points and blood');
+  const text = await withV63(v63Path, 'viewer', async (page) => {
+    await page.waitForTimeout(500);
+    await TABLE.playSession(page, { ...session, acts: session.acts.slice(0, -2) }, {
+      open: () => page.evaluate((t) => window.__V(`openMap(${JSON.stringify(t)},'table-test.json')`), mapText),
+      state: () => page.evaluate((expression) => window.__V(expression), TABLE.STATE_EXPR),
+      call: (expression) => page.evaluate((source) => window.__V('(()=>{' + source + '})()'), expression),
+      camera: () => page.evaluate(() => {
+        const box = document.getElementById('view').getBoundingClientRect();
+        const [zoom, panX, panY] = window.__V('[zoom,panX,panY]');
+        return { left: box.left, top: box.top, zoom, panX, panY };
+      }),
+      settled: async () => {
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => document.getElementById('busy').hidden, null, { timeout: 60000 });
+        await page.waitForTimeout(250);
+      },
+    });
+    return page.evaluate(() => window.__V(`JSON.stringify({...gameSnap('Table test'),saved:'2026-12-01T00:00:00.000Z'})`));
+  }, { viewport: TABLE.VIEWPORT, initScript: TABLE.TABLE_INIT });
+  await mkdir(join(REPO, 'tests/fixtures/games'), { recursive: true });
+  await writeFile(join(REPO, TABLE.TABLE_GAME), text + '\n');
+  console.log('Wrote ' + TABLE.TABLE_GAME);
+}
+
 /** Play every scripted DM-table session into the v63 viewer and record its state and the page after each act. */
 async function commandTable(v63Path) {
   const mapText = await readFile(join(REPO, TABLE.TABLE_MAP), 'utf8');
@@ -251,6 +283,7 @@ async function commandTable(v63Path) {
       return TABLE.playSession(page, session, {
         open: () => page.evaluate((text) => window.__V(`openMap(${JSON.stringify(text)},'table-test.json')`), mapText),
         state: () => page.evaluate((expression) => window.__V(expression), TABLE.STATE_EXPR),
+        call: (expression) => page.evaluate((source) => window.__V('(()=>{' + source + '})()'), expression),
         camera: () => page.evaluate(() => {
           const box = document.getElementById('view').getBoundingClientRect();
           const [zoom, panX, panY] = window.__V('[zoom,panX,panY]');
@@ -275,6 +308,7 @@ if (command === 'catalog' && v63Path) await commandCatalog(v63Path);
 else if (command === 'pictures' && v63Path) await commandPictures(v63Path);
 else if (command === 'editor' && v63Path) await commandEditor(v63Path);
 else if (command === 'table' && v63Path) await commandTable(v63Path);
+else if (command === 'game' && v63Path) await commandGame(v63Path);
 else if (command === 'roundtrip' && rest.length === 2) await commandRoundtrip(v63Path, rest[0], rest[1]);
 else if (command === 'reopen' && rest.length === 2) await commandReopen(v63Path, rest[0], rest[1]);
 else {

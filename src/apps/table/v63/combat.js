@@ -5,7 +5,7 @@
 import './tv-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { nextFrame } from '../frame.js';
-import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-stub.js';
+import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
 import { $, PICS, view } from './basics.js';
 import { picKey } from './monsters.js';
 import { V, bldSeen, roofUp, stampRoofUp, stampSeen } from './rooms.js';

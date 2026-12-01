@@ -21,7 +21,7 @@ const PAGES = {
   'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },
   'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true },
   'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true },
-  'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350 },
+  'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true },
 };
 const STYLE_SOURCE = 'src/ui/base.css';
 

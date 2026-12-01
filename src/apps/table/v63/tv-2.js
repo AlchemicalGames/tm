@@ -4,7 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './tv.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { RS, rsSyncUI } from '../net-stub.js';
+import { RS, rsSyncUI } from '../net-link.js';
 import { $, view } from './basics.js';
 import { cbPanelRow } from './combat.js';
 import { gameRow } from './game-2.js';

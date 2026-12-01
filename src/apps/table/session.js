@@ -24,6 +24,8 @@ export const lvData = (levelNumber) => map.levels.get(levelNumber) || null;
 export { lvNum };
 export const lvName = (levelNumber) => map.meta.levelNames[levelNumber] || lvDefName(levelNumber);
 export const lvLabel = (levelNumber) => 'Level ' + lvNum(levelNumber) + ' · ' + lvName(levelNumber);
+/** The fog revealed so far on a level the table has left (null if none yet): TM0.5, for remote players there. */
+export const lvFogNow = (levelNumber) => fogNow.get(levelNumber) || null;
 export const lvPartner = (object, levelNumber) => partnerOf(map, object, levelNumber);
 
 /**

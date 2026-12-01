@@ -55,7 +55,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -134,7 +148,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -209,7 +237,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -285,7 +327,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -363,7 +419,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -440,7 +510,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -517,7 +601,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -594,7 +692,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -675,7 +787,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -756,7 +882,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -837,7 +977,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -916,7 +1070,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -989,7 +1157,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1064,7 +1246,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1140,7 +1336,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1216,7 +1426,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1291,7 +1515,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1365,7 +1603,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1441,7 +1693,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1514,7 +1780,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1590,7 +1870,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -1668,7 +1962,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1742,7 +2050,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1818,7 +2140,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1895,7 +2231,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -1971,7 +2321,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2049,7 +2413,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -2122,7 +2500,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2202,7 +2594,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -2280,7 +2686,21 @@
       "0"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2364,7 +2784,21 @@
       "0"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -2445,7 +2879,21 @@
       "0"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -2523,7 +2971,21 @@
       "-1"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2606,7 +3068,21 @@
       "0"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2686,7 +3162,21 @@
       "-1"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2766,7 +3256,21 @@
       "-1"
      ],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2841,7 +3345,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -2917,7 +3435,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -2988,7 +3520,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3059,7 +3605,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3130,7 +3690,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3201,7 +3775,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3272,7 +3860,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3343,7 +3945,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3414,7 +4030,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -3488,7 +4118,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -3561,7 +4205,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3632,7 +4290,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3703,7 +4375,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3775,7 +4461,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -3848,7 +4548,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -3924,7 +4638,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4009,7 +4737,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4117,7 +4859,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -4255,7 +5011,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -4393,7 +5163,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4526,7 +5310,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4659,7 +5457,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4792,7 +5604,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -4925,7 +5751,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5059,7 +5899,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5192,7 +6046,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5326,7 +6194,21 @@
        "#2f7f8f",
        1
       ]
-     ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5399,7 +6281,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -5475,7 +6371,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5549,7 +6459,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5623,7 +6547,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5697,7 +6635,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -5773,7 +6725,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -5846,7 +6812,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5918,7 +6898,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [],
@@ -5986,7 +6980,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
     },
     "page": {
      "toasts": [
@@ -6066,7 +7074,21 @@
      "tool": "tpl",
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 1
     },
     "page": {
      "toasts": [],
@@ -6146,7 +7168,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 1
     },
     "page": {
      "toasts": [],
@@ -6223,7 +7259,21 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 1
     },
     "page": {
      "toasts": [],
@@ -6300,13 +7350,2623 @@
      "tool": null,
      "lvs": [],
      "name": "table-test.json",
-     "party": []
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 1
     },
     "page": {
      "toasts": [
       "Sounds off.",
       "Sounds on."
      ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "combat, hit points and blood": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "a party member in the yard",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "The party placed. Drag to move; right-click for conditions."
+     ],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "two goblins with 7 HP",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "2 × Goblin placed. Drag to move; right-click for conditions."
+     ],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatStart combatEveryone rolls initiative; the turn order shows at the top of every screen.PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "start combat",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": [
+       "Aria"
+      ]
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Combat started. Waiting for initiative rolls; type the table players’ rolls in the box at the top."
+     ],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatEnd combatWaiting for initiative…PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad party file…Save party fileAdd monsters & NPCsMonsterN",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "the table player types their roll",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 0,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatEnd combatRound 1PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad party file…Save party fileAdd monsters & NPCsMonsterNPCTinySmall / Me",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "end turn",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatEnd combatRound 1PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad party file…Save party fileAdd monsters & NPCsMonsterNPCTinySmall / Me",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "end turn again",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 2,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [
+      "tokPanel"
+     ],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn",
+      "tokBtn"
+     ],
+     "tokPanel": "GameSave gameLoad game…Saves tokens (with monster HP and pictures), doors, chests, explored rooms, combat, spell effects and the map in one file. Load it before the players join: they can pick their character from it.CombatEnd combatRound 1PartyAriaon mapMove×TinySmall / MediumLargeHugeGargantuanAddPlace whole partyNew partyLoad party file…Save party fileAdd monsters & NPCsMonsterNPCTinySmall / Me",
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "close the panel",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 2,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "5 damage leaves blood",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 2,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 2,
+      "ord": [
+       [
+        "Goblin 1",
+        20
+       ],
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": "×PartyMonsterNPCTinySmall / MediumLargeHugeGargantuanMonster stats · built-in SRD monstersStat cardCR 1/4 · AC 15 · 7 HP (2d6) · speed 30 ft.Picture… only this oneHit points · only you see these/−10−5",
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "10 more: dead",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Goblin 1 is dead."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": "×PartyMonsterNPCTinySmall / MediumLargeHugeGargantuanMonster stats · built-in SRD monstersStat cardCR 1/4 · AC 15 · 7 HP (2d6) · speed 30 ft.Picture… only this oneHit points · only you see these/−10−5",
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "menu closes",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 390,
+       "y": 390
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "open the front door, drag the party token out round the wall (routed path)",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "save the game and load it back: combat goes on",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Game “t” loaded: 1 character, 2 monsters & NPCs · combat round 1. Players joining can pick their character.",
+      "Tip: right-click a room to reveal or hide it by hand (stairs, secret doors)."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "end combat",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Combat over."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   }
+  ],
+  "a game saved by v63": [
+   {
+    "act": "open",
+    "state": {
+     "cur": 0,
+     "open": [],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [],
+     "cb": {
+      "on": false,
+      "started": false,
+      "round": 1,
+      "pos": 0,
+      "ord": [],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      0,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Wildlife off.",
+      "Wind off: no sway, no blowing leaves.",
+      "Weather off.",
+      "3 doors · 2 dark rooms · 2 hidden trap triggers. Click a trap spot to spring it; press T to show where they are."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "load the game",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [
+      "Game “Table test” loaded: 1 character, 2 monsters & NPCs · combat round 1. Players joining can pick their character."
+     ],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "the dead goblin keeps its hit points",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": "×PartyMonsterNPCTinySmall / MediumLargeHugeGargantuanMonster stats · built-in SRD monstersStat cardCR 1/4 · AC 15 · 7 HP (2d6) · speed 30 ft.Picture… only this oneHit points · only you see these/−10−5",
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "menu closes",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 1,
+      "pos": 1,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
+     "panels": [],
+     "start": false,
+     "help": false,
+     "grid": false,
+     "sound": false,
+     "mapName": "table-test",
+     "tokMenu": null,
+     "dmPill": false,
+     "toolPill": "",
+     "on": [
+      "darkBtn",
+      "gridBtn"
+     ],
+     "tokPanel": null,
+     "tvStat": "No TV window yet"
+    }
+   },
+   {
+    "act": "end turn: combat goes on from the save",
+    "state": {
+     "cur": 0,
+     "open": [
+      40
+     ],
+     "manual": [
+      0,
+      1
+     ],
+     "seen": [
+      0,
+      1
+     ],
+     "found": [],
+     "sprung": [],
+     "entered": [
+      0
+     ],
+     "vis": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "dark": true,
+     "markers": false,
+     "screens": "one",
+     "lockTv": false,
+     "diag": "5",
+     "sticky": true,
+     "nR": 4,
+     "outside": [
+      0
+     ],
+     "buildings": 1,
+     "fog": null,
+     "grid": true,
+     "gridLook": [
+      0.5,
+      1.5
+     ],
+     "zoom": 0.625,
+     "panX": 112.5,
+     "panY": 0,
+     "tokens": [
+      {
+       "k": "p",
+       "nm": "Aria",
+       "sz": 1,
+       "col": "#3f8f4f",
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 510,
+       "y": 810
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 1",
+       "sz": 1,
+       "col": null,
+       "cond": [
+        "dead"
+       ],
+       "hide": false,
+       "lv": 0,
+       "x": 690,
+       "y": 990,
+       "hpMax": 7,
+       "hp": 0,
+       "mon": "goblin"
+      },
+      {
+       "k": "m",
+       "nm": "Goblin 2",
+       "sz": 1,
+       "col": null,
+       "cond": [],
+       "hide": false,
+       "lv": 0,
+       "x": 630,
+       "y": 930,
+       "hpMax": 7,
+       "hp": 7,
+       "mon": "goblin"
+      }
+     ],
+     "tpls": [],
+     "ruler": null,
+     "tool": null,
+     "lvs": [],
+     "name": "table-test.json",
+     "party": [
+      [
+       "Aria",
+       "#3f8f4f",
+       1
+      ]
+     ],
+     "cb": {
+      "on": true,
+      "started": true,
+      "round": 2,
+      "pos": 0,
+      "ord": [
+       [
+        "Aria",
+        14
+       ],
+       [
+        "Goblin 2",
+        11
+       ]
+      ],
+      "wait": [],
+      "need": []
+     },
+     "gore": [
+      1,
+      0
+     ],
+     "scars": 0
+    },
+    "page": {
+     "toasts": [],
      "panels": [],
      "start": false,
      "help": false,
