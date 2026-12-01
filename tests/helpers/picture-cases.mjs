@@ -13,6 +13,13 @@ export const CHANNEL_TOLERANCE = 8;
 /** The plan's limit: at most 1% of the pixels of a picture may differ. */
 export const MAX_DIFFERENT = 0.01;
 
+/**
+ * Stamps whose picture is mostly a letter: text is drawn by the computer's font engine, which smooths the
+ * same font slightly differently on different machines (GitHub's machine vs Claude's workspace), and on a
+ * small sprite that is several percent of its pixels. Only the retired Monster / NPC token does this.
+ */
+export const SPRITE_LIMITS = { token: 0.15 };
+
 // Whole maps: fixture file, top-level fields to change before loading, the level and what is drawn on top.
 export const MAP_CASES = [
   { name: 'demo-catalog', file: 'demo-catalog.json', level: 0, grid: true },

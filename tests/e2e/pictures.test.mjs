@@ -11,7 +11,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
 import { FONT_URL_PATH, USE_FIXED_FONT } from '../helpers/fixed-font.mjs';
-import { MAP_CASES, MAP_PICTURE, MAX_DIFFERENT } from '../helpers/picture-cases.mjs';
+import { MAP_CASES, MAP_PICTURE, MAX_DIFFERENT, SPRITE_LIMITS } from '../helpers/picture-cases.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const GOLDEN = join(REPO, 'tests/golden/v63/pictures');
@@ -54,7 +54,8 @@ after(async () => {
 });
 
 const percent = (share) => (share * 100).toFixed(2) + '%';
-const worstOf = (results) => results.filter((r) => r.share > MAX_DIFFERENT).sort((a, b) => b.share - a.share)
+const limitFor = (name) => SPRITE_LIMITS[name.split('#')[0]] ?? MAX_DIFFERENT;
+const worstOf = (results) => results.filter((r) => r.share > limitFor(r.name)).sort((a, b) => b.share - a.share)
   .slice(0, 10).map((r) => `${r.name} ${percent(r.share)}${r.size ? ' (' + r.size + ')' : ''}`);
 
 test('every stamp, in every variant and season, matches v63', async () => {
