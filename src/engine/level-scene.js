@@ -36,6 +36,27 @@ function cellsToKeyed(level, cols) {
   return { terrain, elev, fog };
 }
 
+// TM0.7: bundles are also found by the level's content, so reopening a map (or loading a game save of it) reuses its blend
+// masks and the other ground caches. v63 kept them across reopening an unchanged map; TM0.4 keyed them on the level object
+// only (demo catalog: 5.7 s to reopen against v63's 1.0 s). A bundle whose ground was edited since it was made
+// (terrVer moved on) is never reused.
+const byContent = new Map(); // content key -> bundle, most recent last
+const CONTENT_KEPT = 8;
+function contentKey(map, level) {
+  let a = 0x811c9dc5,
+    b = 0x9747b28c;
+  for (const cells of [level.terrain, level.elev]) {
+    for (let i = 0; i < cells.length; i++) {
+      a = Math.imul(a ^ cells[i], 0x01000193);
+      b = Math.imul(b ^ cells[i], 0x5bd1e995) ^ (b >>> 13);
+    }
+    a = Math.imul(a ^ 0x1ff, 0x01000193);
+  }
+  let number = null;
+  for (const [n, l] of map.levels) if (l === level) number = n;
+  return [map.meta.cols, map.meta.rows, number, JSON.stringify(level.palette), a >>> 0, b >>> 0].join('|');
+}
+
 /**
  * The cache bundle of a level. It is rebuilt when the level changes: code that edits a level adds one to
  * `level.rev` (ground, raised ground or size) or `level.fogRev` (fog cells).
@@ -46,7 +67,23 @@ function bundleFor(map, level) {
   const fogRev = level.fogRev || 0;
   let bundle = bundles.get(level);
   if (!bundle || bundle.rev !== rev || bundle.cols !== cols || bundle.rows !== rows) {
-    bundle = { rev, cols, rows, fogRev: -1, terrVer: ++stamp, cells: cellsToKeyed(level, cols), below: null, ...emptyCaches() };
+    const key = contentKey(map, level),
+      old = byContent.get(key);
+    if (old && old !== bundle && old.terrVer === old.keyVer && old.cols === cols && old.rows === rows) {
+      // TM0.7: the same ground as a level seen before: its caches again (fog and the picture of the level below afresh)
+      bundle = old;
+      bundle.rev = rev;
+      bundle.below = null;
+      bundle.cells = { ...bundle.cells, fog: cellsToKeyed(level, cols).fog };
+      bundle.fogRev = fogRev;
+      bundle.fogVer = ++stamp;
+    } else {
+      bundle = { rev, cols, rows, fogRev: -1, terrVer: ++stamp, cells: cellsToKeyed(level, cols), below: null, ...emptyCaches() };
+      bundle.keyVer = bundle.terrVer;
+    }
+    byContent.delete(key);
+    byContent.set(key, bundle);
+    while (byContent.size > CONTENT_KEPT) byContent.delete(byContent.keys().next().value);
     bundles.set(level, bundle);
   }
   if (bundle.fogRev !== fogRev) {

@@ -5,6 +5,7 @@
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
 import { bootPage } from '../boot.js';
+import * as camera from './camera.js';
 import { TABLE_CSS } from './style.js';
 import { TABLE_HTML } from './template.js';
 
@@ -58,7 +59,7 @@ export async function startTable(role) {
 
   // the order v63 started in
   if (vs.ROLE === 'dm') table.mpicLoad();
-  table.srdLoad();
+  if (vs.ROLE === 'dm') table.srdLoad(); // TM0.7: the TV and players fetch it when a monster is first drawn (monIcon)
   table.syncBtns();
   table.syncGridUI();
   const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
@@ -86,7 +87,7 @@ export async function startTable(role) {
   table.wake();
   document.body.dataset.table = 'ready';
   $('mapName').title = `Tabletop Map Viewer ${APP_VERSION}`;
-  const modules = { table, session, files, frame, page, scene, remote, link, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
+  const modules = { table, session, files, frame, page, scene, remote, link, camera, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
 }

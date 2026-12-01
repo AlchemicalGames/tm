@@ -325,6 +325,19 @@ export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint, noCache) {
   dst.setTransform(1, 0, 0, 1, 0, 0);
   dst.drawImage(B, dx, dy);
 }
+// TM0.7 (speed): the still crowns' lean follows the wind in v63's steps (1/20 of its strength, 2 degrees), but only moves
+// once the wind has moved two steps (strength) or three (direction) from where it was last drawn
+export const LEAN = { b: null, a: null };
+export function swayLean(ws) {
+  const x = ws * 20;
+  if (LEAN.b === null || Math.abs(x - LEAN.b) >= 2 || (x < 0.5) !== (LEAN.b < 0.5)) LEAN.b = Math.round(x);
+  return LEAN.b;
+}
+export function swayAim(a) {
+  const x = a * 30;
+  if (LEAN.a === null || Math.abs(x - LEAN.a) >= 3) LEAN.a = Math.round(x);
+  return LEAN.a;
+}
 // v56: split in three so the still crowns can go into the one still screen picture (scrDraw) and only the live ones are drawn each frame
 export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
   // TM0.4.1: `margin` (px) builds the still crowns for a picture that reaches that far past every side of the screen
@@ -335,7 +348,7 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
     ox = vs.panX * dpr + shx + margin,
     oy = vs.panY * dpr + shy + margin;
   const ws = WIND.s,
-    wb = Math.round(ws * 20),
+    wb = swayLean(ws),
     list = swayList(),
     ux = Math.cos(WIND.a),
     uy = Math.sin(WIND.a),
@@ -352,11 +365,21 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
     mood ? mapScene.mood.type + ':' + mapScene.mood.strength : '',
     mapScene.season || '',
     wb,
-    Math.round(WIND.a * 30),
+    swayAim(WIND.a),
     N,
     margin,
   ].join('|');
-  if (key === vs.SWC.k && vs.SWC.list === list && vs.SWC.vis === V.vis && vs.SWC.c) return vs.SWC;
+  if (key === vs.SWC.k && vs.SWC.list === list && vs.SWC.vis === V.vis && vs.SWC.c) {
+    vs.SWC.want = null;
+    return vs.SWC;
+  }
+  // TM0.7 (speed): at a new zoom the crowns' pictures are made first, a few ms a frame, while the last layer is shown moved
+  // and scaled (swayStillTo); v63 redrew the whole layer, mood light and all, every frame until they were made
+  if (vs.SWC.c && vs.SWC.list === list && vs.SWC.bs !== s && !swayWarm(list, s, margin)) {
+    vs.SWC.want = { s, ox, oy };
+    wantFrame(30);
+    return vs.SWC;
+  }
   sceneVars.SWAY_LIVE = true;
   const dl0 = sceneVars.spriteDeadline,
     df0 = sceneVars.spriteDeferred;
@@ -415,6 +438,10 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
     }
     vs.SWC = {
       k: key,
+      bs: s, // TM0.7: the camera it was drawn at (swayStillTo)
+      box: ox,
+      boy: oy,
+      want: null,
       c: C,
       live: cand.filter((T) => ls.has(T)),
       list,
@@ -438,7 +465,47 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
 }
 export function swayStillTo(g) {
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (vs.SWC.st) g.drawImage(vs.SWC.c, 0, 0);
+  if (!vs.SWC.st) return;
+  const w = vs.SWC.want; // TM0.7: while new crowns are being made, the last layer moved and scaled to where it belongs now
+  if (w) {
+    const r = w.s / vs.SWC.bs;
+    g.setTransform(r, 0, 0, r, w.ox - vs.SWC.box * r, w.oy - vs.SWC.boy * r);
+  }
+  g.drawImage(vs.SWC.c, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+// TM0.7: make the still crowns' pictures for zoom s (on and near the screen) for up to 12 ms; true once all are made
+export const WARM = { c: null };
+export function swayWarm(list, s, margin) {
+  if (!WARM.c) {
+    WARM.c = document.createElement('canvas');
+    WARM.c.width = WARM.c.height = 1;
+  }
+  const g = WARM.c.getContext('2d'),
+    v0 = viewRect(),
+    mw = margin / s,
+    v = { x: v0.x - mw, y: v0.y - mw, w: v0.w + 2 * mw, h: v0.h + 2 * mw },
+    dl0 = sceneVars.spriteDeadline,
+    df0 = sceneVars.spriteDeferred;
+  sceneVars.spriteDeadline = performance.now() + 12;
+  sceneVars.spriteDeferred = false;
+  sceneVars.SWAY_LIVE = true;
+  let done;
+  try {
+    g.setTransform(s, 0, 0, s, 0, 0);
+    for (const T of list) {
+      const o = T.o;
+      if (o.x + T.r < v.x || o.x - T.r > v.x + v.w || o.y + T.r < v.y || o.y - T.r > v.y + v.h) continue;
+      drawObj(g, o, 1, s * CELL);
+      if (sceneVars.spriteDeferred) break;
+    }
+  } finally {
+    done = !sceneVars.spriteDeferred;
+    sceneVars.SWAY_LIVE = false;
+    sceneVars.spriteDeadline = dl0;
+    sceneVars.spriteDeferred = df0;
+  }
+  return done;
 }
 // the swaying crowns are drawn into their own layer 15 times a second (they sway slowly) and that layer is laid on every frame;
 // with mood lighting only the box round them goes through the mood pass
@@ -515,13 +582,33 @@ export function swayLive(vg, s, dpr, shx, shy) {
       } else {
         // TM0.4.1 (speed): with mood lighting each swaying crown is a picture made once (crown + mood, at rest) and moved
         // with its sway; v63 laid the mood over the whole layer of swaying crowns 15 times a second
-        for (const T of L) {
-          const P = swayCrownPic(T, s);
-          swayPose(T, t, ws, ux, uy);
-          cg.setTransform(1, 0, 0, 1, T.o.x * s + ox - x0 + SWAY_XF.dx * s, T.o.y * s + oy - y0 + SWAY_XF.dy * s);
-          cg.rotate(SWAY_XF.r);
-          cg.drawImage(P, -P.width / 2, -P.height / 2);
+        // TM0.7 (speed): pictures are made at most CROWN_MS a frame (the lights listed once for all of them); a crown
+        // whose picture at this zoom isn't made yet uses its nearest one, scaled, or for a frame or two no mood light
+        const budget = performance.now() + CROWN_MS,
+          sb = crownScale(s);
+        let short = false;
+        sceneVars.moodKeep = {};
+        try {
+          for (const T of L) {
+            const P = swayCrownPic(T, s, budget);
+            swayPose(T, t, ws, ux, uy);
+            if (!P) {
+              short = true;
+              cg.setTransform(s, 0, 0, s, ox - x0, oy - y0);
+              drawObj(cg, T.o, 1, s * CELL);
+              continue;
+            }
+            if (P.s !== sb) short = true;
+            const f = s / P.s;
+            cg.setTransform(1, 0, 0, 1, T.o.x * s + ox - x0 + SWAY_XF.dx * s, T.o.y * s + oy - y0 + SWAY_XF.dy * s);
+            cg.rotate(SWAY_XF.r);
+            if (f !== 1) cg.scale(f, f);
+            cg.drawImage(P, -P.width / 2, -P.height / 2);
+          }
+        } finally {
+          sceneVars.moodKeep = null;
         }
+        if (short) SLY.k = '';
       }
     } finally {
       sceneVars.SWAY_LIVE = false;
@@ -536,15 +623,27 @@ export function swayLive(vg, s, dpr, shx, shy) {
   vg.drawImage(C, x0, y0);
 }
 // TM0.4.1: one swaying tree's crown with the mood lighting on it, at rest, kept until the zoom or the mood changes
+// TM0.7: made at the zoom rounded to a quarter octave (crownScale) and drawn scaled, so a wheel zoom doesn't make every
+// crown again at each step; two zooms kept per tree. Past `budget` (a time) no new picture is made: the nearest kept one
+// is returned (or null).
 export const SWCP = new WeakMap();
-export function swayCrownPic(T, s) {
-  const key = [s, mapScene.mood.type, mapScene.mood.strength, mapScene.season, mapScene.cur].join('|');
-  let P = SWCP.get(T.o);
-  if (P && P.key === key) return P;
+export const CROWN_MS = 6;
+export const crownScale = (s) => 2 ** (Math.round(Math.log2(s) * 4) / 4);
+export function swayCrownPic(T, s0, budget) {
+  const base = [mapScene.mood.type, mapScene.mood.strength, mapScene.season, mapScene.cur].join('|'),
+    s = crownScale(s0);
+  let E = SWCP.get(T.o);
+  if (!E || E.base !== base) SWCP.set(T.o, (E = { base, pics: new Map() }));
+  let P = E.pics.get(s);
+  if (P) return P;
+  if (budget && performance.now() > budget) {
+    for (const Q of E.pics.values()) if (!P || Math.abs(Math.log2(Q.s / s)) < Math.abs(Math.log2(P.s / s))) P = Q;
+    return P || null;
+  }
   const R = Math.ceil((T.r + CELL * 0.3) * s) + 1;
   P = document.createElement('canvas');
   P.width = P.height = 2 * R;
-  P.key = key;
+  P.s = s;
   const was = [SWAY_XF.dx, SWAY_XF.dy, SWAY_XF.r];
   SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
   try {
@@ -564,7 +663,8 @@ export function swayCrownPic(T, s) {
   } finally {
     [SWAY_XF.dx, SWAY_XF.dy, SWAY_XF.r] = was;
   }
-  SWCP.set(T.o, P);
+  E.pics.set(s, P);
+  if (E.pics.size > 2) E.pics.delete(E.pics.keys().next().value);
   return P;
 }
 // used while the darkness is fading (the still screen picture is skipped then): crowns between the tiles' picture and darkness

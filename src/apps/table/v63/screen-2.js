@@ -6,6 +6,7 @@ import { ask, drawLayer, emit } from '../../../plugins/host.js';
 import './screen.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { requestRender } from '../frame.js';
+import { CAM, camDraw, camDrawn, camMoving } from '../camera.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS, vg, view } from './basics.js';
 import { edgeMask } from './combat.js';
@@ -57,6 +58,17 @@ export function drawFrame() {
   vg.fillStyle = '#000';
   vg.fillRect(0, 0, view.width, view.height);
   if (!V.loaded || !VC.ov) return;
+  if (camMoving() && CAM.snap) {
+    // TM0.7: the camera is moving: the finished tiles (for edges a zoom out uncovers), then the last picture moved and scaled
+    const s = vs.zoom * dpr,
+      v = viewRect();
+    vg.imageSmoothingEnabled = true;
+    tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0);
+    if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0);
+    camDraw(vg, vs.zoom, vs.panX, vs.panY, dpr);
+    return;
+  }
+  camDrawn(VC.ov, vs.zoom, vs.panX, vs.panY, dpr);
   const now = performance.now();
   emit('frameStart', now); // TM0.6: the effects plug-ins move on (wind, weather)
   if (!!ask('swayOn') !== sceneVars.SWAY_ON) rebuildAll();

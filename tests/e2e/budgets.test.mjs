@@ -1,0 +1,61 @@
+// TM0.7: download budgets, measured in the browser: everything a page fetched from the site to get going (gzip, as GitHub
+// Pages sends it). The build's own count (tools/build.mjs) only sees the small entry script each page loads up front.
+// The remote player's page is measured in remote.test.mjs (it needs a table to join).
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { serveFolder } from '../../tools/serve.mjs';
+import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.mjs';
+import { TEST_MAP_TEXT, tableSettled } from '../helpers/table-page.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+// gzip KB; the table's 600 is the build plan's. The others are what TM0.7 needs plus a little room, so growth is noticed.
+const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 600, 'tv.html': 410 };
+
+let server;
+let browser;
+before(async () => {
+  assert.ok(existsSync(REPO + 'dist/version.json'), 'dist/ is missing: run "npm run build" first');
+  server = await serveFolder(REPO + 'dist', { basePath: '/tm/' });
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+async function measure(file, ready) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addInitScript(DOWNLOADS_INIT + "try{localStorage.setItem('tm1:welcomed','1')}catch(e){}");
+  const page = await context.newPage();
+  await page.goto(server.url + file);
+  await ready(page);
+  await page.waitForTimeout(500);
+  const result = await downloaded(page);
+  await context.close();
+  return result;
+}
+
+test('each page downloads no more than its budget', async () => {
+  const pages = {
+    'index.html': (page) => page.waitForLoadState('load'),
+    'editor.html': (page) => page.waitForSelector('body[data-editor="ready"]'),
+    'table.html': async (page) => {
+      await page.waitForSelector('body[data-table="ready"]');
+      await page.evaluate((text) => window.tmTableNow.table.openMap(text, 'table-test.json'), TEST_MAP_TEXT);
+      await tableSettled(page);
+    },
+    'tv.html': (page) => page.waitForSelector('body[data-table="ready"]'),
+  };
+  const report = [];
+  for (const [file, ready] of Object.entries(pages)) {
+    const { kb, files } = await measure(file, ready);
+    report.push(`${file} ${kb.toFixed(1)} KB (budget ${BUDGET[file]})`);
+    assert.ok(kb <= BUDGET[file], `${file} downloads ${kb.toFixed(1)} KB, budget ${BUDGET[file]} KB: ${JSON.stringify(files)}`);
+    const monsters = Object.keys(files).some(isMonsterData);
+    assert.equal(monsters, file === 'table.html', `${file}: the monster data is ${monsters ? '' : 'not '}downloaded`);
+  }
+  console.log(report.join('\n'));
+});

@@ -12,6 +12,11 @@ import { chromium, devices } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
 import { TEST_MAP_TEXT, tableSettled } from '../helpers/table-page.mjs';
 import { TABLE_GAME } from '../helpers/table-sessions.mjs';
+import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.mjs';
+
+// TM0.7: what a joined player's page downloads before any monster is on the map (gzip). The plan's target is 350 KB; the
+// DM-only half of the moved viewer code (about 50 KB) still comes with it (see tm1/tm0.7-notes.md).
+const PLAYER_KB = 440;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -55,7 +60,7 @@ const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
 
 async function newPage(name, problems, { viewport = { width: 1280, height: 800 }, device = null } = {}) {
   const context = await browser.newContext({ ...(device || { viewport }), bypassCSP: true });
-  await context.addInitScript(peerInit);
+  await context.addInitScript(peerInit + DOWNLOADS_INIT);
   const page = await context.newPage();
   page.on('pageerror', (error) => problems.push(`${name}: ${error}`));
   page.on('console', (message) => { if (message.type() === 'error' && !IGNORED.test(message.text())) problems.push(`${name}: ${message.text()}`); });
@@ -96,6 +101,10 @@ test('two players join (laptop and phone), move their own tokens, open doors wit
   const { dm, link } = await hostTable(problems);
   const aria = await joinAs('Aria', link, problems);
   const bran = await joinAs('Bran', link, problems, { device: devices['iPhone 13'] });
+  // TM0.7: the player's download, and the monster data only once a monster is on their screen
+  const first = await downloaded(aria.page);
+  assert.ok(first.kb <= PLAYER_KB, `a player downloads ${first.kb.toFixed(1)} KB (at most ${PLAYER_KB}): ${JSON.stringify(first.files)}`);
+  assert.equal(Object.keys(first.files).some(isMonsterData), false, 'no monster data before a monster is on the map');
   assert.equal(await run(dm, 'return [...L.RS.pl.values()].filter((p) => p.on).length'), 2);
   assert.equal(await dm.locator('#rsList .rsP').count(), 2, 'both in the DM\'s list');
   // the phone: no sideways scrolling, the toolbar fits on the screen
@@ -127,6 +136,8 @@ test('two players join (laptop and phone), move their own tokens, open doors wit
     {id:'g2',k:'m',nm:'Lurker',sz:1,col:null,cond:[],hide:true,lv:0,x:510,y:690,hp:20,hpMax:20}); t.tokChanged()`);
   assert.ok(await until(() => run(aria.page, 'return V.tokens.some((q) => q.id === "g1")')));
   assert.equal(await run(aria.page, 'return V.tokens.some((q) => q.id === "g2")'), false, 'a hidden monster is never sent');
+  assert.ok(await until(async () => Object.keys((await downloaded(aria.page)).files).some(isMonsterData)), 'the monster data comes once a monster is drawn');
+  assert.ok(await until(() => run(aria.page, 'return !!t.vs.SRD')), 'and is unpacked');
   assert.deepEqual(await run(aria.page, 'const g = V.tokens.find((q) => q.id === "g1"); return ["hp" in g, "hpMax" in g, "mon" in g]'), [false, false, false], 'no hit points, no stat block');
   await run(dm, 't.tokSetHp(t.tokById("g1"), 3)');
   assert.ok(await until(() => run(aria.page, 'return V.tokens.find((q) => q.id === "g1").bl === 1')), 'bloodied, not its hit points');

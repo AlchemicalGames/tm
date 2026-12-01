@@ -482,7 +482,6 @@ export {
   ICP,
   MC,
   MPIC_KEY,
-  SRD_GZ,
   SZN,
   SZW,
   goreClean,

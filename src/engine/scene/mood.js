@@ -97,10 +97,25 @@ export function drawMood(g, s, ox, oy) {
   const k = mapScene.mood.strength,
     W = mapScene.cols * CELL,
     H = mapScene.rows * CELL;
-  const lights = M.lights ? visibleObjects().map(lightOf).filter(Boolean) : [],
-    tg = M.lights ? terrainGlow() : null;
+  // TM0.7: a caller drawing many small pictures (the table's swaying crowns) sets sceneVars.moodKeep = {} so the lights are
+  // listed once for all of them; without the per-view cache only lights reaching the canvas are drawn (same pixels)
+  const keep = sceneVars.moodKeep;
+  if (keep && keep.M !== M) {
+    keep.M = M;
+    keep.lights = M.lights ? visibleObjects().map(lightOf).filter(Boolean) : [];
+    keep.tg = M.lights ? terrainGlow() : null;
+  }
   const cw = g.canvas.width,
     ch = g.canvas.height;
+  let lights = keep ? keep.lights : M.lights ? visibleObjects().map(lightOf).filter(Boolean) : [];
+  const tg = keep ? keep.tg : M.lights ? terrainGlow() : null;
+  if (!sceneVars.MOOD_CACHE) {
+    const x0 = -ox / s,
+      y0 = -oy / s,
+      x1 = (cw - ox) / s,
+      y1 = (ch - oy) / s;
+    lights = lights.filter((o) => o.x + o.r > x0 && o.x - o.r < x1 && o.y + o.r > y0 && o.y - o.r < y1);
+  }
   let moodC = moodCs.get(moodCs);
   if (!moodC) {
     moodC = newCanvas();

@@ -15,7 +15,8 @@ import { build } from 'esbuild';
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const TARGET = ['es2022'];
 
-// page file -> its script entry. `budgetKB` is the most the page may download (gzip), from the build plan.
+// page file -> its script entry. `budgetKB` is checked against the script each page loads up front; what a page downloads in
+// all to get going is measured in the browser against its budget by tests/e2e/budgets.test.mjs (TM0.7).
 const PAGES = {
   'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
   'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },

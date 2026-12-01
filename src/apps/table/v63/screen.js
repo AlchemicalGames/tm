@@ -5,6 +5,7 @@
 import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
 import { computeVisible, doorLit, doorShown, drawBuildingRoof, roofPath, shelterObj } from './rooms-2.js';
 import { V, bldAt, isTree, roofOn, stampRoofShown } from './rooms.js';
@@ -651,6 +652,7 @@ export async function rebuildAll() {
   busy(true);
   clearTimeout(VC.job);
   VC.job = 0;
+  camReset(); // TM0.7: no camera hold over a picture of another map or level
   const gen = ++VC.gen,
     alive = () => gen === VC.gen && V.loaded,
     t0 = performance.now();
@@ -718,6 +720,8 @@ vs.zoomT = 0;
 export const PAN_REST = 160;
 export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
 export function viewChanged() {
+  // TM0.7: a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
+  if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(view, VC.ov, vDpr(), draw);
   if (vs.panZ === vs.zoom) {
     vs.panT = performance.now();
     clearTimeout(vs.panRestT);

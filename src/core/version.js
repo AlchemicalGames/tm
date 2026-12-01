@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM0.6';
-export const MILESTONE = 'Effects plug-ins';
+export const APP_VERSION = 'TM0.7';
+export const MILESTONE = 'Speed and devices (first part: zoom, pan, reopening and downloads)';
