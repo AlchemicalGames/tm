@@ -19,6 +19,7 @@ import { canonicalMapText } from '../tests/helpers/canonical.mjs';
 import {
   GROUND_CROP, GROUNDS_PER_ROW, MAP_CASES, MAP_PICTURE, SHEET_MAX_HEIGHT, SHEET_WIDTH, SPRITE_RES, applyChange, spriteCasesFor,
 } from '../tests/helpers/picture-cases.mjs';
+import { FONT_URL_PATH, USE_FIXED_FONT } from '../tests/helpers/fixed-font.mjs';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const EDITOR_HOOK_AT = 'function runEditor(){\n';
@@ -181,6 +182,10 @@ async function commandPictures(v63Path) {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   await withV63(v63Path, 'editor', async (page) => {
+    await page.route('**' + FONT_URL_PATH, async (route) => {
+      await route.fulfill({ body: await readFile(join(REPO, 'tests/fonts/DejaVuSans.ttf')), contentType: 'font/ttf' });
+    });
+    await page.evaluate(USE_FIXED_FONT);
     const run = (code, argument) => page.evaluate(([c, a]) => window.__E(c)(a), [code, argument]);
     const stamps = await page.evaluate(() => window.__E(`Object.keys(STAMPS).map((key) => ({ key, variants: STAMPS[key].nv || 3, seasonal: !!STAMPS[key].seasonal, evergreen: !!STAMPS[key].ever, joined: JOINW.has(key), animated: !!STAMPS[key].anim }))`));
     const cases = stamps.flatMap(spriteCasesFor);

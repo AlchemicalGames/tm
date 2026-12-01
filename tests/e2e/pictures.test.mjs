@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
+import { FONT_URL_PATH, USE_FIXED_FONT } from '../helpers/fixed-font.mjs';
 import { MAP_CASES, MAP_PICTURE, MAX_DIFFERENT } from '../helpers/picture-cases.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
@@ -38,8 +39,12 @@ before(async () => {
     const name = new URL(route.request().url()).pathname.split('/').pop();
     await route.fulfill({ body: await readFile(join(GOLDEN, name)), contentType: 'image/webp' });
   });
+  await page.route('**' + FONT_URL_PATH, async (route) => {
+    await route.fulfill({ body: await readFile(join(REPO, 'tests/fonts/DejaVuSans.ttf')), contentType: 'font/ttf' });
+  });
   await page.goto(server.url);
   await page.waitForFunction(() => typeof window.TMTest === 'object');
+  await page.evaluate(USE_FIXED_FONT);
 });
 
 after(async () => {
@@ -76,6 +81,7 @@ for (const mapCase of MAP_CASES) {
     const text = await readFile(join(FIXTURES, mapCase.file), 'utf8');
     const result = await page.evaluate(([mapText, theCase, size, url]) => window.TMTest.compareMap(mapText, theCase, size, url),
       [text, mapCase, MAP_PICTURE, `./golden/map-${mapCase.name}.webp`]);
+    console.log(`# ${mapCase.name}: ${percent(result.share)} differ`);
     assert.ok(result.share <= MAX_DIFFERENT, `${percent(result.share)} of the pixels differ from v63 (limit 1%)`);
   });
 }
