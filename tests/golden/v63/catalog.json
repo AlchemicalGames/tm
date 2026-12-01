@@ -1,0 +1,4325 @@
+{
+ "stamps": [
+  {
+   "key": "tree",
+   "name": "Oak tree",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pine",
+   "name": "Pine",
+   "cat": "Trees & plants",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bush",
+   "name": "Bush",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rock",
+   "name": "Rock",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "log",
+   "name": "Fallen log",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mushrooms",
+   "name": "Mushrooms",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "campfire",
+   "name": "Campfire",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wall",
+   "name": "Stone wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.32,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "door",
+   "name": "Door",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.24,
+   "variants": 3,
+   "flags": [
+    "secretDoor"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "pillar",
+   "name": "Pillar",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stairs",
+   "name": "Stairs down",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "brazier",
+   "name": "Brazier",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bones",
+   "name": "Bones",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "well",
+   "name": "Well",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "table",
+   "name": "Table",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "chair",
+   "name": "Chair",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bed",
+   "name": "Bed",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 2,
+   "variants": 7,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "chest",
+   "name": "Chest",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "barrel",
+   "name": "Barrel",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "crate",
+   "name": "Crate",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bookshelf",
+   "name": "Bookshelf",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.5,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rug",
+   "name": "Rug",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 3,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "brickwall",
+   "name": "Brick wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.3,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "dungeonwall",
+   "name": "Dungeon wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.42,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "cavewall",
+   "name": "Cave wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "woodwall",
+   "name": "Wooden wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.24,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "palisade",
+   "name": "Palisade",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.3,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "fence",
+   "name": "Fence",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.16,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "hedge",
+   "name": "Hedge",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.46,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ironbars",
+   "name": "Iron bars",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.14,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ruinwall",
+   "name": "Ruined wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.32,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "windowwall",
+   "name": "Window",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.26,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "cliff",
+   "name": "Cliff edge",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.7,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "fallencolumn",
+   "name": "Fallen column",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "brokencolumn",
+   "name": "Broken column",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ruinblocks",
+   "name": "Ruin blocks",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "doubledoor",
+   "name": "Double door (2 wide)",
+   "cat": "Walls & doors",
+   "w": 2,
+   "h": 0.24,
+   "variants": 4,
+   "flags": [
+    "secretDoor"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "irondoor",
+   "name": "Iron door",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.24,
+   "variants": 3,
+   "flags": [
+    "secretDoor"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "archway",
+   "name": "Open archway",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.32,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "portcullis",
+   "name": "Portcullis",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.16,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "torch",
+   "name": "Wall torch",
+   "cat": "Dungeon",
+   "w": 0.5,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lantern",
+   "name": "Lantern",
+   "cat": "Travel & camp",
+   "w": 0.5,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "coffin",
+   "name": "Coffin",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sarcophagus",
+   "name": "Sarcophagus",
+   "cat": "Dungeon",
+   "w": 1.1,
+   "h": 2.1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cage",
+   "name": "Iron cage",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trapdoor",
+   "name": "Trapdoor",
+   "cat": "Traps & puzzles",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "pit",
+   "name": "Pit",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "spikes",
+   "name": "Spike trap",
+   "cat": "Traps & puzzles",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lever",
+   "name": "Lever",
+   "cat": "Traps & puzzles",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cobweb",
+   "name": "Cobweb",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "magiccircle",
+   "name": "Magic circle",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "treasure",
+   "name": "Treasure pile",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "statue",
+   "name": "Statue",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fountain",
+   "name": "Fountain",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "grate",
+   "name": "Drain grate",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "blood",
+   "name": "Blood stain",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "altar",
+   "name": "Altar",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bigtree",
+   "name": "Large tree",
+   "cat": "Trees & plants",
+   "w": 3,
+   "h": 3,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "darktree",
+   "name": "Dark oak",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "grove",
+   "name": "Tree cluster",
+   "cat": "Trees & plants",
+   "w": 3,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shrubs",
+   "name": "Shrubs",
+   "cat": "Trees & plants",
+   "w": 1.4,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "deadtree",
+   "name": "Dead tree",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "palm",
+   "name": "Palm tree",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "willow",
+   "name": "Willow",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stump",
+   "name": "Tree stump",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "reeds",
+   "name": "Reeds",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "flowers",
+   "name": "Flowers",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "boulders",
+   "name": "Boulders",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pebbles",
+   "name": "Small stones",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stalagmite",
+   "name": "Stalagmite",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "glowshroom",
+   "name": "Glowing fungi",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "crystals",
+   "name": "Crystals",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rubble",
+   "name": "Rubble",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roundtable",
+   "name": "Round table",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stool",
+   "name": "Stool",
+   "cat": "Furniture",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bench",
+   "name": "Bench",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "desk",
+   "name": "Desk",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wardrobe",
+   "name": "Wardrobe",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.75,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "throne",
+   "name": "Throne",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fireplace",
+   "name": "Fireplace",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "candelabra",
+   "name": "Candelabra",
+   "cat": "Furniture",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sack",
+   "name": "Sack",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "urn",
+   "name": "Clay pot",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cauldron",
+   "name": "Cauldron",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "weaponrack",
+   "name": "Weapon rack",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.9,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "anvil",
+   "name": "Anvil",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roundrug",
+   "name": "Round rug",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 2,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tent",
+   "name": "Tent",
+   "cat": "Travel & camp",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "shelter"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "bridge",
+   "name": "Wooden bridge",
+   "cat": "Travel & camp",
+   "w": 1.4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ropebridge",
+   "name": "Rope bridge",
+   "cat": "Travel & camp",
+   "w": 1.2,
+   "h": 4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stonebridge",
+   "name": "Stone bridge",
+   "cat": "Travel & camp",
+   "w": 2,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cart",
+   "name": "Cart",
+   "cat": "Travel & camp",
+   "w": 1.5,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wagon",
+   "name": "Covered wagon",
+   "cat": "Travel & camp",
+   "w": 1.6,
+   "h": 2.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "minecart",
+   "name": "Mine cart",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rails",
+   "name": "Mine rails",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wheelbarrow",
+   "name": "Wheelbarrow",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "boat",
+   "name": "Rowboat",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bunkbed",
+   "name": "Bunk bed",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 2,
+   "variants": 7,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stove",
+   "name": "Kitchen stove",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pantryshelf",
+   "name": "Pantry shelves",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "storeclutter",
+   "name": "Store clutter",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "alchemytable",
+   "name": "Alchemy table",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "deck",
+   "name": "Wooden deck",
+   "cat": "Buildings & town",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "jetty",
+   "name": "Jetty",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "porch",
+   "name": "Porch roof",
+   "cat": "Buildings & town",
+   "w": 3,
+   "h": 1.5,
+   "variants": 4,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "roofshingle",
+   "name": "Shingle roof",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "roofthatch",
+   "name": "Thatch roof",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "marketstall",
+   "name": "Market stall",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 1.6,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "signpost",
+   "name": "Signpost",
+   "cat": "Buildings & town",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "woodpile",
+   "name": "Woodpile",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "haystack",
+   "name": "Haystack",
+   "cat": "Buildings & town",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "spiralstairs",
+   "name": "Spiral stairs",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "gravestone",
+   "name": "Gravestone",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bedroll",
+   "name": "Bedroll",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 2,
+   "variants": 7,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roottree",
+   "name": "Ancient tree (roots)",
+   "cat": "Trees & plants",
+   "w": 3.2,
+   "h": 3.2,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lilypads",
+   "name": "Lily pads",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "standingstone",
+   "name": "Standing stone",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "floorboards",
+   "name": "Broken boards",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "floorhole",
+   "name": "Hole in floor",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "floorpatch",
+   "name": "Patched floor",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stain",
+   "name": "Floor stain",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "dust",
+   "name": "Dust drift",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "straw",
+   "name": "Scattered straw",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "leavesdoor",
+   "name": "Blown-in leaves",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "footprints",
+   "name": "Muddy footprints",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mould",
+   "name": "Rot & mould",
+   "cat": "Wear & decals",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trail",
+   "name": "Worn-grass trail",
+   "cat": "Wear & decals",
+   "w": 1.3,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "leaflitter",
+   "name": "Leaf litter",
+   "cat": "Wear & decals",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mudflat",
+   "name": "Mud flat",
+   "cat": "Wear & decals",
+   "w": 2,
+   "h": 1.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "clover",
+   "name": "Clover patch",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "plate",
+   "name": "Plate of food",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mug",
+   "name": "Mugs & cups",
+   "cat": "Clutter & details",
+   "w": 0.5,
+   "h": 0.5,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "jug",
+   "name": "Jug & bottle",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bread",
+   "name": "Bread",
+   "cat": "Clutter & details",
+   "w": 0.7,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cutlery",
+   "name": "Cutlery",
+   "cat": "Clutter & details",
+   "w": 0.5,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "openbook",
+   "name": "Book & quill",
+   "cat": "Clutter & details",
+   "w": 0.7,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "scroll",
+   "name": "Scroll & map",
+   "cat": "Clutter & details",
+   "w": 0.8,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cards",
+   "name": "Cards & dice",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cloakpeg",
+   "name": "Cloak on peg",
+   "cat": "Clutter & details",
+   "w": 0.8,
+   "h": 0.5,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "laundry",
+   "name": "Laundry pile",
+   "cat": "Clutter & details",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "draped",
+   "name": "Chair with blanket",
+   "cat": "Clutter & details",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "boots",
+   "name": "Boots",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "potpegs",
+   "name": "Hanging pots",
+   "cat": "Clutter & details",
+   "w": 1.2,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "herbs",
+   "name": "Drying herbs",
+   "cat": "Clutter & details",
+   "w": 1,
+   "h": 0.45,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trophy",
+   "name": "Mounted trophy",
+   "cat": "Clutter & details",
+   "w": 1,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lanternhook",
+   "name": "Lantern on hook",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "choppingboard",
+   "name": "Chopping board",
+   "cat": "Clutter & details",
+   "w": 0.8,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "potrack",
+   "name": "Hanging pot rack",
+   "cat": "Clutter & details",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bucket",
+   "name": "Water bucket",
+   "cat": "Clutter & details",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "washtub",
+   "name": "Washtub",
+   "cat": "Clutter & details",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "nightstand",
+   "name": "Nightstand",
+   "cat": "Furniture",
+   "w": 0.7,
+   "h": 0.7,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "chamberpot",
+   "name": "Chamber pot",
+   "cat": "Furniture",
+   "w": 0.5,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trunk",
+   "name": "Travel trunk",
+   "cat": "Furniture",
+   "w": 1.2,
+   "h": 0.7,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "hammock",
+   "name": "Hammock",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "nets",
+   "name": "Fishing nets",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rods",
+   "name": "Fishing rods",
+   "cat": "Travel & camp",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "gutting",
+   "name": "Fish-gutting table",
+   "cat": "Travel & camp",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fern",
+   "name": "Fern",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tallgrass",
+   "name": "Tall grass",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sapling",
+   "name": "Young sapling",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "leaningtree",
+   "name": "Leaning tree",
+   "cat": "Trees & plants",
+   "w": 2.4,
+   "h": 2,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "hollowtree",
+   "name": "Hollow tree",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "riverrock",
+   "name": "River rock",
+   "cat": "Rocks & caves",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sunkenlog",
+   "name": "Sunken log",
+   "cat": "Trees & plants",
+   "w": 2.2,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cattails",
+   "name": "Cattails",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "washingline",
+   "name": "Washing line",
+   "cat": "Yard & farm",
+   "w": 3,
+   "h": 0.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "coop",
+   "name": "Chicken coop",
+   "cat": "Yard & farm",
+   "w": 2,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "chickens",
+   "name": "Chicken feed",
+   "cat": "Yard & farm",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "vegpatch",
+   "name": "Vegetable patch",
+   "cat": "Yard & farm",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rainbarrel",
+   "name": "Rain barrel",
+   "cat": "Yard & farm",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cartwheel",
+   "name": "Broken cart wheel",
+   "cat": "Yard & farm",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "weepingwillow",
+   "name": "Weeping willow",
+   "cat": "Trees & plants",
+   "w": 3,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "deadsnag",
+   "name": "Dead snag",
+   "cat": "Trees & plants",
+   "w": 1.1,
+   "h": 1.1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fallentree",
+   "name": "Fallen tree",
+   "cat": "Trees & plants",
+   "w": 3.4,
+   "h": 1.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "berrybush",
+   "name": "Berry bush",
+   "cat": "Trees & plants",
+   "w": 1.1,
+   "h": 1.1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bramble",
+   "name": "Bramble thicket",
+   "cat": "Trees & plants",
+   "w": 1.6,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "flowerbush",
+   "name": "Flowering shrub",
+   "cat": "Trees & plants",
+   "w": 1.3,
+   "h": 1.3,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "firtree",
+   "name": "Fir tree",
+   "cat": "Trees & plants",
+   "w": 2.2,
+   "h": 2.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "birch",
+   "name": "Birch",
+   "cat": "Trees & plants",
+   "w": 1.7,
+   "h": 1.7,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "reedbed",
+   "name": "Reed bed",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "grassclump",
+   "name": "Long grass clump",
+   "cat": "Trees & plants",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pampas",
+   "name": "Plume grass",
+   "cat": "Trees & plants",
+   "w": 1.3,
+   "h": 1.3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wildgrass",
+   "name": "Wild grass sweep",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sticks",
+   "name": "Fallen sticks",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "branch",
+   "name": "Fallen branch",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 0.9,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bigstump",
+   "name": "Big stump",
+   "cat": "Trees & plants",
+   "w": 1.5,
+   "h": 1.5,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "logs",
+   "name": "Cut logs",
+   "cat": "Trees & plants",
+   "w": 1.6,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "boulder",
+   "name": "Large boulder",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rockcluster",
+   "name": "Rock cluster",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 1.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "smallrocks",
+   "name": "Small rocks",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "flatrock",
+   "name": "Flat rock slab",
+   "cat": "Rocks & caves",
+   "w": 1.6,
+   "h": 1.2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "jaggedrock",
+   "name": "Jagged rock",
+   "cat": "Rocks & caves",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pebblespread",
+   "name": "Pebble spread",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "steppingstones",
+   "name": "Stepping stones",
+   "cat": "Paths",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pavers",
+   "name": "Stone path tile",
+   "cat": "Paths",
+   "w": 1.1,
+   "h": 1.1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "edging",
+   "name": "Path edging",
+   "cat": "Paths",
+   "w": 1,
+   "h": 0.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "croprow",
+   "name": "Crop row",
+   "cat": "Yard & farm",
+   "w": 2,
+   "h": 0.8,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cornstalks",
+   "name": "Maize plants",
+   "cat": "Yard & farm",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pumpkins",
+   "name": "Pumpkin patch",
+   "cat": "Yard & farm",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sheaves",
+   "name": "Wheat sheaves",
+   "cat": "Yard & farm",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "scarecrow",
+   "name": "Scarecrow",
+   "cat": "Yard & farm",
+   "w": 1.3,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "foodcrate",
+   "name": "Crate of produce",
+   "cat": "Yard & farm",
+   "w": 1,
+   "h": 1,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "basket",
+   "name": "Basket of goods",
+   "cat": "Yard & farm",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "handcart",
+   "name": "Hand cart",
+   "cat": "Yard & farm",
+   "w": 1.2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "farmcart",
+   "name": "Market cart",
+   "cat": "Yard & farm",
+   "w": 2,
+   "h": 3.6,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "horse",
+   "name": "Horse",
+   "cat": "Yard & farm",
+   "w": 1,
+   "h": 2.2,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "trough",
+   "name": "Trough",
+   "cat": "Yard & farm",
+   "w": 1.6,
+   "h": 0.7,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "farmgate",
+   "name": "Farm gate",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.24,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "picketfence",
+   "name": "Picket fence",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.14,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "railfence",
+   "name": "Split-rail fence",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.22,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "wattlefence",
+   "name": "Wattle fence",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.18,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "drystone",
+   "name": "Dry-stone wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.38,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "brokenplank",
+   "name": "Wall: missing plank",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.24,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "saggingwall",
+   "name": "Wall: sagging",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.34,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ropefence",
+   "name": "Rope fence",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.16,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "arrows",
+   "name": "Arrows in ground",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "weapons",
+   "name": "Dropped weapon",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shields",
+   "name": "Fallen shield",
+   "cat": "Battle & siege",
+   "w": 0.9,
+   "h": 0.9,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "armour",
+   "name": "Helmet & armour",
+   "cat": "Battle & siege",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fallen",
+   "name": "Fallen soldier",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 1.8,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "banner",
+   "name": "Banner (animated)",
+   "cat": "Battle & siege",
+   "w": 3.2,
+   "h": 3.2,
+   "variants": 6,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "crows",
+   "name": "Carrion crows",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "scorch",
+   "name": "Scorch mark",
+   "cat": "Battle & siege",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "crater",
+   "name": "Impact crater",
+   "cat": "Battle & siege",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bloodtrail",
+   "name": "Blood trail",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fire",
+   "name": "Burning debris",
+   "cat": "Battle & siege",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "smoke",
+   "name": "Smoke plume",
+   "cat": "Battle & siege",
+   "w": 2.4,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "siegeladder",
+   "name": "Siege ladder",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 3.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ram",
+   "name": "Battering ram",
+   "cat": "Battle & siege",
+   "w": 2,
+   "h": 3.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "catapult",
+   "name": "Catapult",
+   "cat": "Battle & siege",
+   "w": 2.4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "barricade",
+   "name": "Stake barricade",
+   "cat": "Battle & siege",
+   "w": 2.4,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "brokengate",
+   "name": "Smashed gate",
+   "cat": "Battle & siege",
+   "w": 2,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "castlebreach",
+   "name": "Wall breach",
+   "cat": "Battle & siege",
+   "w": 2.6,
+   "h": 1.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tower",
+   "name": "Round tower",
+   "cat": "Buildings & town",
+   "w": 3,
+   "h": 3,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "castlewall",
+   "name": "Castle wall",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.72,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "skeleton",
+   "name": "Skeleton",
+   "cat": "Battle & siege",
+   "w": 1,
+   "h": 1.8,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "helmet",
+   "name": "Dropped helmet",
+   "cat": "Battle & siege",
+   "w": 0.7,
+   "h": 0.7,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shiphull",
+   "name": "Sailing ship",
+   "cat": "Ships & water",
+   "w": 4.4,
+   "h": 12,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "smallship",
+   "name": "Small sailing ship",
+   "cat": "Ships & water",
+   "w": 2.4,
+   "h": 6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mast",
+   "name": "Mast & yard",
+   "cat": "Ships & water",
+   "w": 4.6,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shipwheel",
+   "name": "Ship's wheel",
+   "cat": "Ships & water",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cargohatch",
+   "name": "Cargo hatch",
+   "cat": "Ships & water",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cannon",
+   "name": "Cannon",
+   "cat": "Ships & water",
+   "w": 1,
+   "h": 1.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shipanchor",
+   "name": "Anchor & rope",
+   "cat": "Ships & water",
+   "w": 1.4,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wreckage",
+   "name": "Floating wreckage",
+   "cat": "Ships & water",
+   "w": 1.8,
+   "h": 1.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "floatbarrel",
+   "name": "Floating barrel",
+   "cat": "Ships & water",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "foamring",
+   "name": "Foam ring",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wavecrest",
+   "name": "Wave crests",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wake",
+   "name": "Ship wake",
+   "cat": "Ships & water",
+   "w": 2.4,
+   "h": 4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "waterfall",
+   "name": "Waterfall",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 2.2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "rockislet",
+   "name": "Rocky islet",
+   "cat": "Ships & water",
+   "w": 3,
+   "h": 3,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "statuehead",
+   "name": "Giant statue head",
+   "cat": "Ships & water",
+   "w": 3,
+   "h": 3.2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "giantsword",
+   "name": "Giant sword",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 5.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "seashells",
+   "name": "Starfish & coral",
+   "cat": "Ships & water",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roofslate",
+   "name": "Slate roof",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "roofhip",
+   "name": "Hipped roof",
+   "cat": "Buildings & town",
+   "w": 3,
+   "h": 2,
+   "variants": 6,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "roofl",
+   "name": "L-shaped roof",
+   "cat": "Buildings & town",
+   "w": 3,
+   "h": 3,
+   "variants": 6,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "rooft",
+   "name": "T-shaped roof",
+   "cat": "Buildings & town",
+   "w": 4,
+   "h": 3,
+   "variants": 6,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "roofcone",
+   "name": "Cone roof",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "chimney",
+   "name": "Chimney",
+   "cat": "Buildings & town",
+   "w": 0.6,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "dormer",
+   "name": "Dormer window",
+   "cat": "Buildings & town",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "roof"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ruts",
+   "name": "Cart-track ruts",
+   "cat": "Paths",
+   "w": 1.4,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "awning",
+   "name": "Market awning",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 1.3,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roundhut",
+   "name": "Round hut",
+   "cat": "Buildings & town",
+   "w": 2.4,
+   "h": 2.4,
+   "variants": 4,
+   "flags": [
+    "shelter"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "lavaface",
+   "name": "Lava-spouting face",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rockbridge",
+   "name": "Natural rock bridge",
+   "cat": "Rocks & caves",
+   "w": 4,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "embers",
+   "name": "Floating embers",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fireorb",
+   "name": "Fire orb",
+   "cat": "Rocks & caves",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lavapool",
+   "name": "Lava pool",
+   "cat": "Rocks & caves",
+   "w": 3,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lavacrack",
+   "name": "Lava fissures",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "redcrystals",
+   "name": "Red crystals",
+   "cat": "Rocks & caves",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "spikepen",
+   "name": "Spiked pen",
+   "cat": "Rocks & caves",
+   "w": 3,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "basaltrock",
+   "name": "Basalt rocks",
+   "cat": "Rocks & caves",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pipeoutlet",
+   "name": "Sewer pipe outlet",
+   "cat": "Dungeon",
+   "w": 1.4,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "slime",
+   "name": "Slime puddle",
+   "cat": "Dungeon",
+   "w": 1.6,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "lumber",
+   "name": "Loose lumber",
+   "cat": "Clutter & details",
+   "w": 1.6,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cavein",
+   "name": "Cave-in rock pile",
+   "cat": "Rocks & caves",
+   "w": 3,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "butterflies",
+   "name": "Flower clump",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bigleaf",
+   "name": "Big-leaf plant",
+   "cat": "Trees & plants",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mossyboulder",
+   "name": "Mossy boulder",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 1.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "canopytree",
+   "name": "Canopy tree (tinted)",
+   "cat": "Trees & plants",
+   "w": 3,
+   "h": 3,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shadowpool",
+   "name": "Soft shadow",
+   "cat": "Wear & decals",
+   "w": 3,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cookspit",
+   "name": "Cooking spit / pot",
+   "cat": "Travel & camp",
+   "w": 1.4,
+   "h": 1.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "sinkhole",
+   "name": "Sinkhole / cave mouth",
+   "cat": "Rocks & caves",
+   "w": 4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wreckedwagon",
+   "name": "Wrecked wagon",
+   "cat": "Travel & camp",
+   "w": 2.4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "groundcracks",
+   "name": "Ground cracks",
+   "cat": "Wear & decals",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "wildflowers",
+   "name": "Wildflower speckle",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ridgetent",
+   "name": "Ridge tent (guy ropes)",
+   "cat": "Travel & camp",
+   "w": 2.2,
+   "h": 3,
+   "variants": 5,
+   "flags": [
+    "shelter"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "rockridge",
+   "name": "Rocky ridge / outcrop",
+   "cat": "Rocks & caves",
+   "w": 6,
+   "h": 1.6,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "plaza",
+   "name": "Round paved plaza",
+   "cat": "Paths",
+   "w": 5,
+   "h": 5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "glow",
+   "name": "Magic glow",
+   "cat": "Dungeon",
+   "w": 3,
+   "h": 3,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trap",
+   "name": "Trap trigger (DM only)",
+   "cat": "Traps & puzzles",
+   "w": 1,
+   "h": 1,
+   "variants": 10,
+   "flags": [
+    "dm"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "caveentry",
+   "name": "Cave entrance (DM only)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 0.4,
+   "variants": 5,
+   "flags": [
+    "dm"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "partystart",
+   "name": "Party start (DM only)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 1,
+   "flags": [
+    "dm"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "pressureplate",
+   "name": "Pressure plate",
+   "cat": "Traps & puzzles",
+   "w": 0.9,
+   "h": 0.9,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "darttrap",
+   "name": "Dart holes (wall)",
+   "cat": "Traps & puzzles",
+   "w": 1,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bladeslot",
+   "name": "Blade slot (floor)",
+   "cat": "Traps & puzzles",
+   "w": 3,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "firevent",
+   "name": "Floor vent",
+   "cat": "Traps & puzzles",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "runetile",
+   "name": "Rune tile",
+   "cat": "Traps & puzzles",
+   "w": 0.9,
+   "h": 0.9,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pedestal",
+   "name": "Puzzle pedestal",
+   "cat": "Traps & puzzles",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "kerb",
+   "name": "Channel kerb",
+   "cat": "Walls & doors",
+   "w": 1,
+   "h": 0.22,
+   "variants": 3,
+   "flags": [
+    "wall"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "stairsup",
+   "name": "Stairs up",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ladder",
+   "name": "Ladder",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "steam",
+   "name": "Steam & smoke (animated)",
+   "cat": "Clutter & details",
+   "w": 1.2,
+   "h": 2.6,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ripples",
+   "name": "Water ripples (animated)",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "tide",
+   "name": "Tide & surf (animated)",
+   "cat": "Ships & water",
+   "w": 4,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "flames",
+   "name": "Flames & lights (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 7,
+   "flags": [
+    "anim",
+    "legacy"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "gallows",
+   "name": "Gallows",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "stocks",
+   "name": "Stocks & pillory",
+   "cat": "Dungeon",
+   "w": 1.4,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shackles",
+   "name": "Wall shackles",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 0.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "rack",
+   "name": "Torture rack",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bigweb",
+   "name": "Giant spider web",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cocoon",
+   "name": "Spider cocoon",
+   "cat": "Dungeon",
+   "w": 0.8,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "nest",
+   "name": "Nest & eggs",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 8,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mimic",
+   "name": "Mimic chest",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "portalarch",
+   "name": "Arcane portal",
+   "cat": "Dungeon",
+   "w": 2.4,
+   "h": 2.4,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "carcass",
+   "name": "Gnawed carcass",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 1.2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "animalbones",
+   "name": "Animal bones",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "animalskull",
+   "name": "Animal skull",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "beartrap",
+   "name": "Bear trap",
+   "cat": "Traps & puzzles",
+   "w": 0.8,
+   "h": 0.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "caltrops",
+   "name": "Caltrops",
+   "cat": "Traps & puzzles",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "nettrap",
+   "name": "Net / cage trap",
+   "cat": "Traps & puzzles",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pendulum",
+   "name": "Pendulum blade slot",
+   "cat": "Traps & puzzles",
+   "w": 3,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "barcounter",
+   "name": "Bar counter (L-shaped) with kegs",
+   "cat": "Furniture",
+   "w": 4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "kegrack",
+   "name": "Keg rack",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.8,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "chandelier",
+   "name": "Chandelier",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "pews",
+   "name": "Temple pew",
+   "cat": "Furniture",
+   "w": 3,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "shrine",
+   "name": "Shrine & offerings",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "bathtub",
+   "name": "Bathtub",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "hottub",
+   "name": "Hot tub & bath pool",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "globe",
+   "name": "Globe & armillary",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "telescope",
+   "name": "Telescope",
+   "cat": "Furniture",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tapestry",
+   "name": "Tapestry",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 0.5,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tornrug",
+   "name": "Torn carpet",
+   "cat": "Furniture",
+   "w": 2,
+   "h": 3,
+   "variants": 6,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "forge",
+   "name": "Forge with bellows",
+   "cat": "Buildings & town",
+   "w": 3,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "grindstone",
+   "name": "Grindstone",
+   "cat": "Buildings & town",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "waterwheel",
+   "name": "Water wheel",
+   "cat": "Buildings & town",
+   "w": 1.4,
+   "h": 3,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "windmill",
+   "name": "Windmill",
+   "cat": "Buildings & town",
+   "w": 5,
+   "h": 5,
+   "variants": 6,
+   "flags": [
+    "top"
+   ],
+   "hideable": true
+  },
+  {
+   "key": "lamppost",
+   "name": "Street lamp",
+   "cat": "Buildings & town",
+   "w": 1,
+   "h": 0.7,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "mausoleum",
+   "name": "Mausoleum (crypt entrance)",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 3,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "opengrave",
+   "name": "Open grave",
+   "cat": "Buildings & town",
+   "w": 1.4,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "vines",
+   "name": "Hanging vines & roots",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "fairyring",
+   "name": "Fairy ring",
+   "cat": "Trees & plants",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "cactus",
+   "name": "Cactus",
+   "cat": "Trees & plants",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "snowdrift",
+   "name": "Snowdrift",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 1.5,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "icicles",
+   "name": "Icicles",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 0.4,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "frozenpuddle",
+   "name": "Frozen puddle",
+   "cat": "Rocks & caves",
+   "w": 1.2,
+   "h": 1,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "minesupport",
+   "name": "Timber mine supports",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 0.6,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "orevein",
+   "name": "Ore vein",
+   "cat": "Rocks & caves",
+   "w": 1.6,
+   "h": 1,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "torchfx",
+   "name": "Torches & lamps (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 8,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "candlefx",
+   "name": "Candles (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "campfirefx",
+   "name": "Campfires & bonfires (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "brazierfx",
+   "name": "Braziers & fire bowls (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "magicfx",
+   "name": "Magic flames (animated)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "flicker",
+   "name": "Firelight flicker (glow only)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 1,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "river",
+   "name": "River current (animated)",
+   "cat": "Ships & water",
+   "w": 4,
+   "h": 2,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "rivermist",
+   "name": "River mist (animated)",
+   "cat": "Ships & water",
+   "w": 4,
+   "h": 2,
+   "variants": 1,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "wfspray",
+   "name": "Waterfall spray (animated)",
+   "cat": "Ships & water",
+   "w": 2,
+   "h": 2.2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "bubbles",
+   "name": "Bubbling pool (animated)",
+   "cat": "Rocks & caves",
+   "w": 1.5,
+   "h": 1.5,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "portalfx",
+   "name": "Swirling portal & runes (animated)",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 6,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "groundfog",
+   "name": "Creeping ground fog (animated)",
+   "cat": "Clutter & details",
+   "w": 4,
+   "h": 3,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "glowmush",
+   "name": "Glowing mushrooms (animated)",
+   "cat": "Rocks & caves",
+   "w": 1,
+   "h": 1,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "glowworms",
+   "name": "Cave glow-worms (animated)",
+   "cat": "Rocks & caves",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "windmillsails",
+   "name": "Windmill (animated sails)",
+   "cat": "Buildings & town",
+   "w": 5,
+   "h": 5,
+   "variants": 5,
+   "flags": [
+    "anim",
+    "top"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "waterwheelanim",
+   "name": "Water wheel (animated)",
+   "cat": "Buildings & town",
+   "w": 1.4,
+   "h": 3,
+   "variants": 2,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "anthill",
+   "name": "Ant hill (animated)",
+   "cat": "Trees & plants",
+   "w": 1.5,
+   "h": 1.5,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "windsock",
+   "name": "Windsock (animated)",
+   "cat": "Travel & camp",
+   "w": 2.3,
+   "h": 2.3,
+   "variants": 4,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "weathervane",
+   "name": "Weathervane (animated)",
+   "cat": "Buildings & town",
+   "w": 1.2,
+   "h": 1.2,
+   "variants": 6,
+   "flags": [
+    "anim",
+    "top"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "flag",
+   "name": "Flag (animated)",
+   "cat": "Buildings & town",
+   "w": 2,
+   "h": 2,
+   "variants": 10,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "washline",
+   "name": "Washing line (animated)",
+   "cat": "Yard & farm",
+   "w": 3.3,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "flaptent",
+   "name": "Tent or awning, flapping (animated)",
+   "cat": "Travel & camp",
+   "w": 2.2,
+   "h": 2.7,
+   "variants": 6,
+   "flags": [
+    "anim"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "pathsteps",
+   "name": "Stone path steps (outdoor)",
+   "cat": "Dungeon",
+   "w": 1.6,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "logsteps",
+   "name": "Log & earth trail steps",
+   "cat": "Dungeon",
+   "w": 1.5,
+   "h": 2.4,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "cutsteps",
+   "name": "Rock-cut steps",
+   "cat": "Dungeon",
+   "w": 1.3,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "grandstairs",
+   "name": "Grand staircase",
+   "cat": "Dungeon",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "woodstairs",
+   "name": "Wooden staircase",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 2,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ropeladder",
+   "name": "Rope ladder",
+   "cat": "Dungeon",
+   "w": 0.9,
+   "h": 1.6,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "ironrungs",
+   "name": "Iron rungs (shaft)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "loftladder",
+   "name": "Leaning ladder (tall)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 2.2,
+   "variants": 3,
+   "flags": [
+    "link"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "chest~open",
+   "name": "Chest (open)",
+   "cat": "",
+   "w": 1,
+   "h": 1,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "trunk~open",
+   "name": "Travel trunk (open)",
+   "cat": "",
+   "w": 1.2,
+   "h": 0.7,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "token",
+   "name": "Monster / NPC token (DM only)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 2,
+   "flags": [
+    "dm",
+    "legacy"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "knownarea",
+   "name": "Known area · half dark (DM only)",
+   "cat": "Dungeon",
+   "w": 1,
+   "h": 1,
+   "variants": 1,
+   "flags": [
+    "dm"
+   ],
+   "hideable": false
+  },
+  {
+   "key": "tent~open",
+   "name": "Tent",
+   "cat": "Travel & camp",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "tent~dark",
+   "name": "Tent",
+   "cat": "Travel & camp",
+   "w": 2,
+   "h": 2,
+   "variants": 3,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ridgetent~open",
+   "name": "Ridge tent (guy ropes)",
+   "cat": "Travel & camp",
+   "w": 2.2,
+   "h": 3,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "ridgetent~dark",
+   "name": "Ridge tent (guy ropes)",
+   "cat": "Travel & camp",
+   "w": 2.2,
+   "h": 3,
+   "variants": 5,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roundhut~open",
+   "name": "Round hut",
+   "cat": "Buildings & town",
+   "w": 2.4,
+   "h": 2.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  },
+  {
+   "key": "roundhut~dark",
+   "name": "Round hut",
+   "cat": "Buildings & town",
+   "w": 2.4,
+   "h": 2.4,
+   "variants": 4,
+   "flags": [],
+   "hideable": true
+  }
+ ],
+ "terrains": [
+  {
+   "key": "grass",
+   "name": "Grass"
+  },
+  {
+   "key": "lush",
+   "name": "Lush grass"
+  },
+  {
+   "key": "meadow",
+   "name": "Meadow"
+  },
+  {
+   "key": "patchy",
+   "name": "Patchy grass (dirt + grass)"
+  },
+  {
+   "key": "stonygrass",
+   "name": "Stony grass"
+  },
+  {
+   "key": "dunegrass",
+   "name": "Dune grass (sand + grass)"
+  },
+  {
+   "key": "tilled",
+   "name": "Ploughed field"
+  },
+  {
+   "key": "cropfield",
+   "name": "Crop field (sprouting)"
+  },
+  {
+   "key": "wheatfield",
+   "name": "Wheat field"
+  },
+  {
+   "key": "dirt",
+   "name": "Dirt path"
+  },
+  {
+   "key": "dirtdark",
+   "name": "Dark earth path"
+  },
+  {
+   "key": "dirtred",
+   "name": "Red clay path"
+  },
+  {
+   "key": "dirtgrey",
+   "name": "Grey ash path"
+  },
+  {
+   "key": "cracked",
+   "name": "Dry cracked earth"
+  },
+  {
+   "key": "stonydirt",
+   "name": "Stony dirt"
+  },
+  {
+   "key": "sand",
+   "name": "Sand"
+  },
+  {
+   "key": "pathsand",
+   "name": "Pale sand path"
+  },
+  {
+   "key": "shore",
+   "name": "Riverbank"
+  },
+  {
+   "key": "sunken",
+   "name": "Sunken ruins"
+  },
+  {
+   "key": "shallows",
+   "name": "Shallow water"
+  },
+  {
+   "key": "water",
+   "name": "Water"
+  },
+  {
+   "key": "deepwater",
+   "name": "Deep water"
+  },
+  {
+   "key": "abyss",
+   "name": "Dark sea"
+  },
+  {
+   "key": "flagstone",
+   "name": "Flagstone"
+  },
+  {
+   "key": "mossflag",
+   "name": "Mossy flagstone"
+  },
+  {
+   "key": "dtiles",
+   "name": "Dungeon tiles"
+  },
+  {
+   "key": "cobble",
+   "name": "Cobblestone"
+  },
+  {
+   "key": "setts",
+   "name": "Granite setts"
+  },
+  {
+   "key": "stonepath",
+   "name": "Crazy paving"
+  },
+  {
+   "key": "brick",
+   "name": "Brick path"
+  },
+  {
+   "key": "wood",
+   "name": "Wood floor"
+  },
+  {
+   "key": "cave",
+   "name": "Cave floor"
+  },
+  {
+   "key": "damp",
+   "name": "Damp earth"
+  },
+  {
+   "key": "scree",
+   "name": "Rubble / scree"
+  },
+  {
+   "key": "fungus",
+   "name": "Glowing fungus"
+  },
+  {
+   "key": "pool",
+   "name": "Underground pool"
+  },
+  {
+   "key": "sludge",
+   "name": "Sewer sludge"
+  },
+  {
+   "key": "volcanic",
+   "name": "Volcanic rock"
+  },
+  {
+   "key": "basalt",
+   "name": "Basalt / obsidian"
+  },
+  {
+   "key": "lavacracks",
+   "name": "Lava-cracked rock"
+  },
+  {
+   "key": "lava",
+   "name": "Lava"
+  },
+  {
+   "key": "gravel",
+   "name": "Gravel"
+  },
+  {
+   "key": "patchysnow",
+   "name": "Patchy snow"
+  },
+  {
+   "key": "snow",
+   "name": "Snow"
+  },
+  {
+   "key": "ice",
+   "name": "Ice (frozen floor)"
+  },
+  {
+   "key": "forest",
+   "name": "Forest floor"
+  },
+  {
+   "key": "marble",
+   "name": "Marble tiles"
+  },
+  {
+   "key": "mud",
+   "name": "Mud / swamp"
+  },
+  {
+   "key": "void",
+   "name": "Pit / void"
+  },
+  {
+   "key": "solid",
+   "name": "Solid rock (unseen)"
+  },
+  {
+   "key": "open",
+   "name": "Open air (shows the level below)"
+  }
+ ],
+ "moods": [
+  "none",
+  "warm",
+  "golden",
+  "overcast",
+  "mist",
+  "night",
+  "moon",
+  "underground",
+  "torchlit",
+  "infernal",
+  "arcane",
+  "winter",
+  "parchment"
+ ],
+ "flameMigration": [
+  [
+   "torchfx",
+   0
+  ],
+  [
+   "candlefx",
+   0
+  ],
+  [
+   "campfirefx",
+   0
+  ],
+  [
+   "brazierfx",
+   0
+  ],
+  [
+   "magicfx",
+   0
+  ],
+  [
+   "magicfx",
+   1
+  ],
+  [
+   "flicker",
+   0
+  ]
+ ],
+ "levelRange": [
+  -5,
+  5
+ ]
+}

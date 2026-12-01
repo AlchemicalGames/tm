@@ -1,0 +1,25 @@
+{
+  "name": "tm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tabletop map editor, DM table, TV and player pages (TM1 rebuild)",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "lint": "eslint .",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "build": "node tools/build.mjs",
+    "build:single": "node tools/build.mjs --single",
+    "test:e2e": "node --test --test-concurrency=1 --test-timeout=60000 \"tests/e2e/*.test.mjs\"",
+    "test": "npm run lint && npm run test:unit && npm run build && npm run test:e2e",
+    "serve": "node tools/serve.mjs dist",
+    "check:public": "node tools/check-public.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "playwright": "1.63.0"
+  }
+}

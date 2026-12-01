@@ -1,0 +1,171 @@
+// Builds the site into dist/ (or one self-contained page into dist-single/ with --single).
+//
+//   node tools/build.mjs            pages + shared bundles with content-hashed names, version.json, size budgets
+//   node tools/build.mjs --single   dist-single/index.html: every page in one file (the backup copy)
+//
+// The build is deterministic: the same source always gives the same files and the same build id,
+// so the live site can be compared with a local build.
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { build } from 'esbuild';
+
+const REPO = resolve(fileURLToPath(import.meta.url), '../..');
+const TARGET = ['es2022'];
+
+// page file -> its script entry. `budgetKB` is the most the page may download (gzip), from the build plan.
+const PAGES = {
+  'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
+  'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js' },
+  'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600 },
+  'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js' },
+  'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350 },
+};
+const STYLE_SOURCE = 'src/ui/base.css';
+
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+const toPosix = (path) => path.split('\\').join('/');
+
+async function appVersion() {
+  const source = await readFile(join(REPO, 'src/core/version.js'), 'utf8');
+  return /APP_VERSION = '([^']+)'/.exec(source)[1];
+}
+
+async function listFiles(folder, base = folder) {
+  const found = [];
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) found.push(...await listFiles(path, base));
+    else found.push(toPosix(relative(base, path)));
+  }
+  return found.sort();
+}
+
+/** Everything a page's entry script loads up front: the entry plus the chunks it imports statically. */
+function staticDownloads(metafile, entryOutput) {
+  const seen = new Set();
+  const visit = (output) => {
+    if (seen.has(output)) return;
+    seen.add(output);
+    for (const imported of metafile.outputs[output].imports) {
+      if (imported.kind === 'import-statement') visit(imported.path);
+    }
+  };
+  visit(entryOutput);
+  return [...seen];
+}
+
+async function buildSite() {
+  const dist = join(REPO, 'dist');
+  await rm(dist, { recursive: true, force: true });
+  await mkdir(join(dist, 'assets'), { recursive: true });
+
+  const scripts = await build({
+    absWorkingDir: REPO,
+    entryPoints: Object.fromEntries(Object.values(PAGES).map((page) => [page.entry, page.source])),
+    bundle: true,
+    format: 'esm',
+    splitting: true,
+    minify: true,
+    target: TARGET,
+    outdir: 'dist/assets',
+    entryNames: '[name]-[hash]',
+    chunkNames: 'shared-[hash]',
+    metafile: true,
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
+  const styles = await build({
+    absWorkingDir: REPO,
+    entryPoints: { style: STYLE_SOURCE },
+    bundle: true,
+    minify: true,
+    outdir: 'dist/assets',
+    entryNames: '[name]-[hash]',
+    metafile: true,
+    logLevel: 'warning',
+  });
+
+  const outputFor = (metafile, source) => Object.keys(metafile.outputs)
+    .find((output) => metafile.outputs[output].entryPoint === source);
+  const styleOutput = outputFor(styles.metafile, STYLE_SOURCE);
+  const styleHref = './' + toPosix(relative('dist', styleOutput));
+
+  const sizes = [];
+  let overBudget = false;
+  for (const [pageFile, page] of Object.entries(PAGES)) {
+    const entryOutput = outputFor(scripts.metafile, page.source);
+    let html = await readFile(join(REPO, pageFile), 'utf8');
+    const scriptTag = `./${page.source}`;
+    if (!html.includes(scriptTag) || !html.includes(`./${STYLE_SOURCE}`)) {
+      throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
+    }
+    html = html.replace(scriptTag, './' + toPosix(relative('dist', entryOutput))).replace(`./${STYLE_SOURCE}`, styleHref);
+    await writeFile(join(dist, pageFile), html);
+
+    let gzipBytes = gzipSync(html).length;
+    for (const output of [...staticDownloads(scripts.metafile, entryOutput), styleOutput]) {
+      gzipBytes += gzipSync(await readFile(join(REPO, output))).length;
+    }
+    const kilobytes = gzipBytes / 1024;
+    const tooBig = page.budgetKB !== undefined && kilobytes > page.budgetKB;
+    overBudget ||= tooBig;
+    sizes.push({ page: pageFile, gzipBytes, budgetKB: page.budgetKB ?? null, ok: !tooBig });
+  }
+
+  await writeFile(join(dist, '.nojekyll'), '');
+  const files = {};
+  for (const file of await listFiles(dist)) files[file] = sha256(await readFile(join(dist, file)));
+  const version = { version: await appVersion(), build: sha256(JSON.stringify(files)).slice(0, 16), files, sizes };
+  await writeFile(join(dist, 'version.json'), JSON.stringify(version, null, 1) + '\n');
+
+  console.log(`Built ${version.version}, build ${version.build}`);
+  for (const size of sizes) {
+    const budget = size.budgetKB === null ? '' : `  (budget ${size.budgetKB} KB${size.ok ? '' : ' - OVER BUDGET'})`;
+    console.log(`  ${size.page.padEnd(12)} ${(size.gzipBytes / 1024).toFixed(1).padStart(7)} KB gzip${budget}`);
+  }
+  if (overBudget) {
+    console.error('Build failed: a page is over its download budget.');
+    process.exitCode = 1;
+  }
+}
+
+async function buildSingleFile() {
+  const outDir = join(REPO, 'dist-single');
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
+  const common = { absWorkingDir: REPO, bundle: true, minify: true, write: false, logLevel: 'warning', legalComments: 'none' };
+  const script = await build({
+    ...common,
+    entryPoints: ['src/apps/single.js'],
+    format: 'iife',
+    target: TARGET,
+    define: { __TM_SINGLE__: 'true' },
+  });
+  const style = await build({ ...common, entryPoints: [STYLE_SOURCE] });
+  const version = await appVersion();
+  const scriptText = script.outputFiles[0].text.replaceAll('</script', '<\\/script');
+  const html = [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>Tabletop Map Editor ${version}</title>`,
+    `<style>${style.outputFiles[0].text}</style>`,
+    '</head>',
+    '<body>',
+    '<noscript>This app needs JavaScript switched on.</noscript>',
+    `<script>${scriptText}</script>`,
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+  await writeFile(join(outDir, 'index.html'), html);
+  console.log(`Built single-file ${version}: dist-single/index.html, ${(html.length / 1024).toFixed(1)} KB, sha256 ${sha256(html).slice(0, 16)}`);
+}
+
+if (process.argv.includes('--single')) await buildSingleFile();
+else await buildSite();
