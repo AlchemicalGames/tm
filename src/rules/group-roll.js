@@ -7,7 +7,7 @@ export function newGroup(id, label, who) {
   return {
     id: String(id),
     label: String(label || 'Group roll').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Group roll',
-    who: who.slice(0, 12).map((w) => ({ id: String(w.id), nm: String(w.nm || '').slice(0, 40), col: w.col || null, k: w.k || 'p' })),
+    who: who.slice(0, 12).map((w) => ({ id: String(w.id), nm: String(w.nm || '').slice(0, 40), col: w.col || null, k: w.k || 'p', ...(w.pat ? { pat: String(w.pat).slice(0, 12) } : {}) })),
     r: {},
     out: {},
     rolling: {},

@@ -35,12 +35,21 @@ export function colourOf(t) {
   if (t.k === 'p') return t.pc || PLAYER_COLOURS[0][0];
   return t.k === 'n' ? '#7fa8c8' : ENEMY_COLOUR;
 }
+/** TM0.8.2: the dice pattern a creature's dice use ('plain' unless a player picked one). */
+export const patternOf = (t) => (t && t.k === 'p' && typeof t.pd === 'string' ? t.pd : 'plain');
+/** The interface size factor (the table's --ui: bigger on 4K screens). */
+export function uiK() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+}
 export const DM_WHO = { id: 'dm', nm: 'DM', k: 'dm', col: DM_COLOUR };
 /** {id, nm, k, col} for a token id (or the DM). */
 export function whoOf(id) {
   if (!id || id === 'dm') return DM_WHO;
   const t = TABLE.tokById(id);
-  return t ? { id: t.id, nm: String(t.nm || 'Someone'), k: t.k, col: colourOf(t) } : { id, nm: 'Someone', k: 'p', col: PLAYER_COLOURS[0][0] };
+  if (!t) return { id, nm: 'Someone', k: 'p', col: PLAYER_COLOURS[0][0] };
+  const w = { id: t.id, nm: String(t.nm || 'Someone'), k: t.k, col: colourOf(t) };
+  if (patternOf(t) !== 'plain') w.pat = patternOf(t);
+  return w;
 }
 export const myWho = () => whoOf(myId());
 

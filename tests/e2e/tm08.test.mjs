@@ -78,6 +78,8 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.ok(await until(() => bran.evaluate(() => document.querySelector('#rpColours [data-c="#f06a6a"]')?.disabled)), 'a colour another player has is greyed out');
   // TM0.8.1: the picker is styled on the join card (round swatches, the picked one ringed) and previews the dice
   await bran.click('#rpColours [data-c="#4fd0c8"]');
+  await bran.click('#rpPats [data-p="marble"]'); // TM0.8.2: a dice pattern too
+  assert.ok(await bran.evaluate(() => document.querySelector('#rpPats [data-p="marble"]').classList.contains('on')));
   assert.ok(await bran.evaluate(() => document.querySelector('#rpColours [data-c="#4fd0c8"]').classList.contains('on')));
   assert.equal(await bran.evaluate(() => getComputedStyle(document.querySelector('#rpColours button')).borderRadius), '50%');
   assert.equal(await bran.evaluate(() => document.querySelector('#rpDicePrev svg g').getAttribute('fill')), '#4fd0c8');
@@ -88,6 +90,7 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   const cols = await run(dm, 'return V.tokens.filter((t) => t.k === "p").map((t) => t.pc)');
   assert.equal(new Set(cols).size, 2, 'no two players share a colour: ' + cols);
   assert.ok(cols.includes('#f06a6a') && cols.includes('#4fd0c8'), 'each got the colour they picked');
+  assert.equal(await run(dm, 'return V.tokens.find((q) => q.id === arg).pd', branTok), 'marble', 'and the pattern');
   assert.equal(await aria.page.evaluate(() => document.querySelector('#plDice svg g').getAttribute('fill')), '#f06a6a', 'her dice are her colour');
   await sleep(1200);
   assert.equal(Object.keys((await downloaded(aria.page)).files).some(isRollStage), false, 'the dice animation is not downloaded before the first roll');

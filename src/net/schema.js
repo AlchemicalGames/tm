@@ -30,7 +30,8 @@ const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
 const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k));
-const who = (w) => obj(w) && str(64)(w.id) && str(64)(w.nm) && str(4)(w.k) && nul(colour)(w.col ?? null);
+const pattern = (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v);
+const who = (w) => obj(w) && str(64)(w.id) && str(64)(w.nm) && str(4)(w.k) && nul(colour)(w.col ?? null) && (w.pat === undefined || pattern(w.pat));
 const rollMsg = (r) => obj(r) && str(40)(r.id) && who(r.who) && dieList(r.dice) && arr(41, int(1, 100))(r.res) &&
   r.res.length === r.dice.length && str(80)(r.label) && bonusList(r.bonus) && int(-1, 40)(r.keep) && int(-1, 40)(r.drop) &&
   num(-1e4, 1e4)(r.natural) && num(-1e4, 1e4)(r.total) && str(40)(r.g || '');
@@ -109,7 +110,7 @@ export const UP = {
   noop: shape(),
   // remote players
   join: shape({ pid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), ver: str(40) },
-    { name: str(200), pic: nul(picture(180000)), claim: id, proto: int(0, 1000), col: colour }),
+    { name: str(200), pic: nul(picture(180000)), claim: id, proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
   roster: shape({}, { ver: str(40) }),
   hb: shape(),
   need: shape(),

@@ -43,7 +43,7 @@ const status = (ck) => (ck && ck.c ? 'Round ' + ck.r : 'Exploring');
 /** The chip's inside. */
 export function chipHTML(ck) {
   const p = periodAt(ck.s);
-  return `<span class="t"><span class="p">${p.k}</span><span class="h">${dayText(ck.s)}</span></span>${dial(ck.s)}<span class="r">${status(ck)}</span>`;
+  return `<span class="t"><span class="p">${p.k}</span><span class="h">${dayText(ck.s)}</span></span>${dial(ck.s, 46)}<span class="r">${status(ck)}</span>`;
 }
 
 function strip(sec) {

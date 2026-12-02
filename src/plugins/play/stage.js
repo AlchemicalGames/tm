@@ -5,7 +5,7 @@
 // number. Each roll gets its own row (lane), up to 3 at once; a 4th waits ("Bram is next to roll…"). Rolls never
 // overlap or cancel each other. Secret DM rolls play only on the DM's screen.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, esc, myId, myToken } from './state.js';
+import { PL, active, colourOf, esc, myId, myToken, patternOf, uiK } from './state.js';
 import { STAGE_CSS } from './stage-style.js';
 import { dieSVG } from './dice-art.js';
 import { blip } from './sound.js';
@@ -41,7 +41,8 @@ export function stageStart() {
 function laneTop(i) {
   const bottom = (el) => (el && !el.hidden && el.isConnected ? el.getBoundingClientRect().bottom : 0);
   const base = Math.max(bottom(boardEl) + 44, bottom(document.getElementById('cbBar')) + 60, Math.min(230, innerHeight * 0.22));
-  const step = Math.min(128, Math.max(96, (innerHeight - base - 160) / 3));
+  const K = uiK();
+  const step = Math.min(170 * K, Math.max(110 * K, (innerHeight - base - 180 * K) / 3));
   return base + i * step;
 }
 async function getLane(who) {
@@ -92,23 +93,27 @@ export function play(roll) {
 export function playMine(rid, req, result, g) {
   const dice = req.dice.slice();
   if (req.adv) dice.splice(dice.indexOf(20) + 1, 0, 20);
-  const who = { id: myId(), nm: (myToken() || {}).nm || 'You', col: colourOf(myToken()) };
+  const who = { id: myId(), nm: (myToken() || {}).nm || 'You', col: colourOf(myToken()), pat: patternOf(myToken()) };
   return animate({ id: rid, who, dice, label: req.label, bonus: req.bonus, g }, result);
 }
 
 async function animate(start, result) {
   const mine = start.who.id === myId();
   const col = /^#[0-9a-f]{6}$/i.test(start.who.col) ? start.who.col : '#c99a4b';
+  const pat = start.who.pat || 'plain';
   const group = start.g && PL.group && PL.group.id === start.g;
   PL.landing.add(start.id);
   const lane = await getLane(start.who.nm);
   let dice = start.dice.slice(0, 40);
   const W = innerWidth;
-  const sizeOf = (k) => (k > 10 ? 40 : k > 6 ? 52 : 72) * Math.min(1, W / 700);
+  const K = uiK();
+  stageEl.style.setProperty('--k', K);
+  // TM0.8.2: bigger dice, and bigger again on big screens (the table's interface size)
+  const sizeOf = (k) => (k > 10 ? 56 : k > 6 ? 76 : k > 3 ? 100 : 120) * K * Math.min(1, W / (760 * K));
   let size = sizeOf(dice.length);
   let gap = Math.round(size * 0.22);
   const top = laneTop(lane);
-  const y0 = top + 26;
+  const y0 = top + 36 * K;
   const rowW = (k) => k * size + (k - 1) * gap;
   const x0 = (k) => Math.round(W / 2 - rowW(k) / 2);
   const cap = document.createElement('div');
@@ -124,7 +129,7 @@ async function animate(start, result) {
     el.style.width = el.style.height = size + 'px';
     const s = srcRect(start, n);
     el.style.transform = `translate(${s.x}px,${s.y}px) scale(${s.s / size})`;
-    el.innerHTML = dieSVG(n, '', size, col);
+    el.innerHTML = dieSVG(n, '', size, col, pat);
     stageEl.append(el);
     el._to = [x0(k) + i * (size + gap), y0];
     return el;
@@ -137,7 +142,7 @@ async function animate(start, result) {
   await wait(20);
   fly(els);
   let tick = setInterval(() => els.forEach((el, i) => {
-    if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col);
+    if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col, pat);
   }), 70);
   const t0 = performance.now();
   let roll = start;
@@ -168,7 +173,7 @@ async function animate(start, result) {
       await wait(20);
       fly(els);
       tick = setInterval(() => els.forEach((el, i) => {
-        if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col);
+        if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col, pat);
       }), 70);
     }
   }
@@ -176,7 +181,7 @@ async function animate(start, result) {
   const res = roll.res;
   for (let i = 0; i < els.length; i++) {
     els[i].classList.remove('tumble');
-    els[i].innerHTML = dieSVG(dice[i], res[i], size, col);
+    els[i].innerHTML = dieSVG(dice[i], res[i], size, col, pat);
     blip(420 + i * 30, 0.08, 'square', 0.04);
     await wait(quick() ? 0 : dice.length > 6 ? 60 : 140);
   }
@@ -197,7 +202,7 @@ async function animate(start, result) {
   tot.className = 'plTotal';
   const right = x0(dice.length) + rowW(dice.length) + 18;
   tot.style.left = right + 'px';
-  tot.style.top = y0 + size / 2 - 24 + 'px';
+  tot.style.top = y0 + size / 2 - 30 * K + 'px';
   stageEl.append(tot);
   if (showSum) {
     await wait(250);
@@ -211,7 +216,7 @@ async function animate(start, result) {
     chip.className = 'plBonus';
     chip.textContent = bonusText(b);
     chip.style.left = right + 'px';
-    chip.style.top = y0 + size / 2 - 15 + 'px';
+    chip.style.top = y0 + size / 2 - 18 * K + 'px';
     stageEl.append(chip);
     await wait(600);
     const r = main.getBoundingClientRect();
@@ -225,9 +230,9 @@ async function animate(start, result) {
     main.classList.add('flash');
     blip(990, 0.22, 'triangle', 0.14);
     if (showSum) tot.textContent = '= ' + total;
-    else main.innerHTML = dieSVG(dice[mainI], total, size, col);
+    else main.innerHTML = dieSVG(dice[mainI], total, size, col, pat);
   }
-  await wait(quick() ? 300 : 1000);
+  await wait(quick() ? 300 : 3000); // TM0.8.2: the result stays up 2 s longer
   // put the dice away: a group roll's die goes into the roller's row on the board; otherwise back to the tray / token
   cap.style.opacity = 0;
   tot.style.opacity = 0;
@@ -240,7 +245,7 @@ async function animate(start, result) {
       t = { x: r.left + 2, y: r.top + 2, s: 36 };
       if (i !== mainI) el.style.opacity = 0;
     } else t = srcRect(roll, n);
-    el.innerHTML = dieSVG(n, res[i], size, col);
+    el.innerHTML = dieSVG(n, res[i], size, col, pat);
     el.style.transition = quick() ? 'opacity .2s' : 'transform .5s cubic-bezier(.6,0,.4,1),opacity .5s';
     el.style.transform = `translate(${t.x}px,${t.y}px) scale(${t.s / size})`;
     if (!mine && !slot) el.style.opacity = 0;
@@ -291,7 +296,7 @@ export function boardChanged() {
     document.body.append(boardEl);
   }
   const bar = document.getElementById('cbBar');
-  boardEl.style.top = (bar && !bar.hidden ? bar.getBoundingClientRect().bottom + 8 : 16) + 'px';
+  boardEl.style.top = (bar && !bar.hidden ? bar.getBoundingClientRect().bottom + 8 : 16) / uiK() + 'px'; // the board is zoomed (--ui)
   const dm = PL.role === 'dm';
   const me = myId();
   const shown = (w) => G.r[w.id] && !PL.landing.has(G.r[w.id].rid);
@@ -309,7 +314,7 @@ export function boardChanged() {
     const canMine = mineRow && canRoll(G, me) && !PL.landing.size;
     const sub = out ? 'Not included' : r ? `${r.nat} ${r.tot - r.nat >= 0 ? '+' : '−'} ${Math.abs(r.tot - r.nat)}` : G.rolling[w.id] || G.r[w.id] ? 'Rolling…' : 'Waiting to roll…';
     const slot = r
-      ? dieSVG(r.n || 20, r.nat, 36, w.col)
+      ? dieSVG(r.n || 20, r.nat, 40, w.col, w.pat)
       : out
         ? ''
         : canMine
@@ -350,8 +355,9 @@ function logPlace() {
   if (!logEl) return;
   const st = document.getElementById('plStack');
   const r = st && !st.hidden ? st.getBoundingClientRect() : { top: innerHeight - 14 };
-  logEl.style.bottom = Math.round(innerHeight - r.top + 10) + 'px';
-  logEl.style.maxHeight = Math.max(200, Math.round(r.top - 30)) + 'px';
+  const K = uiK(); // the log is zoomed (--ui): its own px are K screen px
+  logEl.style.bottom = Math.round((innerHeight - r.top + 10) / K) + 'px';
+  logEl.style.maxHeight = Math.max(200, Math.round((r.top - 30) / K)) + 'px';
 }
 export function toggleLog(force) {
   const open = force !== undefined ? force : !logEl;
@@ -446,7 +452,7 @@ export function groupDialog() {
 <div class="row"><button data-d="x">Cancel</button><button class="primary" data-d="ask">Ask</button></div>`;
   document.body.append(dlgEl);
   const st = document.getElementById('plStack');
-  dlgEl.style.bottom = Math.round(innerHeight - st.getBoundingClientRect().top + 10) + 'px';
+  dlgEl.style.bottom = Math.round((innerHeight - st.getBoundingClientRect().top + 10) / uiK()) + 'px';
   const kind = dlgEl.querySelector('#plGKind');
   kind.selectedIndex = 1; // Dexterity saving throw
   kind.onchange = () => {

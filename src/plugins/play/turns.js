@@ -2,7 +2,7 @@
 // turn"), "Round 3" at the start of each round, a big "Your turn" with a sound for the player whose turn it is, the
 // player's own icon ringed in their colour, "Bram is next" under the bar, and End turn flashing after 5 minutes.
 import { TABLE } from '../table-api.js';
-import { PL, colourOf, myToken } from './state.js';
+import { PL, colourOf, myToken, uiK } from './state.js';
 import { yourTurnSound } from './sound.js';
 
 export const LATE_MS = 5 * 60 * 1000;
@@ -14,7 +14,7 @@ function banner(text, round) {
   el.textContent = text;
   const bar = document.getElementById('cbBar');
   const top = bar && !bar.hidden ? bar.getBoundingClientRect().bottom + 8 : 70;
-  el.style.top = top + 'px';
+  el.style.top = top / uiK() + 'px'; // banners are zoomed (--ui)
   T.queue.push(el);
   if (T.queue.length === 1) showNext();
 }

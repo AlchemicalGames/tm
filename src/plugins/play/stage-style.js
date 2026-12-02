@@ -9,14 +9,14 @@ export const STAGE_CSS = `
 .plFly.flash svg{animation:plFlash .5s ease-out}
 @keyframes plFlash{0%{filter:drop-shadow(0 0 0 #fff) brightness(1)}30%{filter:drop-shadow(0 0 24px #fff6d0) brightness(1.8)}100%{filter:drop-shadow(0 8px 18px rgba(0,0,0,.6)) brightness(1)}}
 .plFly.loser{opacity:.35;transition:opacity .4s}
-.plBonus{position:absolute;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--accent);color:var(--hi);font:600 14px 'IBM Plex Sans',system-ui,sans-serif;white-space:nowrap;transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s}
-.plTotal{position:absolute;transform:scale(.6);opacity:0;font:700 34px Cinzel,Georgia,serif;color:#fff;text-shadow:0 0 18px var(--me,#c99a4b),0 2px 6px #000;transition:all .3s}
+.plBonus{position:absolute;padding:calc(5px * var(--k,1)) calc(13px * var(--k,1));border-radius:999px;background:var(--panel);border:1px solid var(--accent);color:var(--hi);font:600 calc(19px * var(--k,1)) 'IBM Plex Sans',system-ui,sans-serif;white-space:nowrap;transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s}
+.plTotal{position:absolute;transform:scale(.6);opacity:0;font:700 calc(46px * var(--k,1)) Cinzel,Georgia,serif;color:#fff;text-shadow:0 0 18px var(--me,#c99a4b),0 2px 6px #000;transition:all .3s}
 .plTotal.show{opacity:1;transform:scale(1)}
-.plCap{position:absolute;display:flex;align-items:center;gap:8px;font:600 14px Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em;text-shadow:0 2px 6px #000;white-space:nowrap;transform:translateX(-50%);transition:opacity .3s}
-.plCap .who{font:600 11.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:0;padding:2px 9px 2px 7px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;text-shadow:none;color:#fff}
-.plCap .who i{width:8px;height:8px;border-radius:50%}
-.plCap .sec{font:600 10.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9d998c;border:1px solid #3a404d;border-radius:999px;padding:0 7px;text-shadow:none}
-#plQueue{position:fixed;left:50%;transform:translateX(-50%);font-size:11.5px;color:#9d998c;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;z-index:31}
+.plCap{position:absolute;display:flex;align-items:center;gap:calc(10px * var(--k,1));font:600 calc(21px * var(--k,1)) Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em;text-shadow:0 2px 6px #000;white-space:nowrap;transform:translateX(-50%);transition:opacity .3s}
+.plCap .who{font:600 calc(16px * var(--k,1)) 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:0;padding:calc(3px * var(--k,1)) calc(12px * var(--k,1)) calc(3px * var(--k,1)) calc(9px * var(--k,1));border-radius:999px;display:inline-flex;align-items:center;gap:calc(7px * var(--k,1));text-shadow:none;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.plCap .who i{width:calc(10px * var(--k,1));height:calc(10px * var(--k,1));border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
+.plCap .sec{font:600 calc(12px * var(--k,1)) 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9d998c;border:1px solid #3a404d;border-radius:999px;padding:0 7px;text-shadow:none}
+#plQueue{position:fixed;left:50%;transform:translateX(-50%);font-size:calc(14px * var(--ui,1));color:#9d998c;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;z-index:31}
 #plPulse{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(circle at 50% 45%,rgba(243,220,171,.35),rgba(243,220,171,0) 60%);opacity:0;transition:opacity .25s}
 #plPulse.on{opacity:1}
 .plPanel{--panel:rgba(22,24,30,.92);--line:#3a404d;--text:#e6e2d6;--muted:#9d998c;--accent:#c99a4b;--accent-ink:#1a1408;--hi:#f3dcab;
@@ -25,7 +25,7 @@ export const STAGE_CSS = `
 .plPanel button:hover{border-color:#5c667f}
 .plPanel button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .plPanel button.on{border-color:var(--accent);background:#3a3222;color:var(--hi)}
-#plGroup{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 20px));padding:12px 14px;z-index:25}
+#plGroup{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(440px,calc((100vw - 20px) / var(--ui,1)));padding:12px 14px;z-index:25;zoom:var(--ui,1)}
 #plGroup .gh{display:flex;align-items:center;gap:8px;margin-bottom:2px}
 #plGroup .gt{font:600 15px Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em}
 #plGroup .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px}
@@ -47,7 +47,7 @@ export const STAGE_CSS = `
 #plGroup .gf{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 #plGroup .gf .msg{font-size:12px;color:var(--muted)}#plGroup .gf .msg+button{margin-left:auto}
 #plGroup.locked{border-color:var(--accent)}
-.plLog{position:fixed;left:14px;width:min(420px,calc(100vw - 28px));display:flex;flex-direction:column;z-index:15}
+.plLog{position:fixed;left:14px;width:min(420px,calc((100vw - 28px) / var(--ui,1)));display:flex;flex-direction:column;z-index:15;zoom:var(--ui,1)}
 .plLog .hd{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
 .plLog .hd .t{font:600 15px Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em}
 .plLog .hd .m{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,7 +72,7 @@ export const STAGE_CSS = `
 .plLog .e .res{font:600 16px Cinzel,Georgia,serif;color:var(--hi);text-align:right;grid-row:span 2;align-self:center}
 .plLog .e.secret .tx:after{content:" · secret";color:var(--muted);font-size:11px}
 .plLog .empty{color:var(--muted);text-align:center;padding:20px;font-size:12px}
-#plGroupDlg{position:fixed;left:14px;width:min(360px,calc(100vw - 28px));padding:12px 14px;z-index:16}
+#plGroupDlg{position:fixed;left:14px;width:min(360px,calc((100vw - 28px) / var(--ui,1)));padding:12px 14px;z-index:16;zoom:var(--ui,1)}
 #plGroupDlg h3{margin:0 0 8px;font:600 15px Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em}
 #plGroupDlg label{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px}
 #plGroupDlg select,#plGroupDlg input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#12141a;color:#fff;margin-bottom:8px}

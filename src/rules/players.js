@@ -30,3 +30,22 @@ export function initials(name) {
   if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
   return n[0].toUpperCase() + (n[1] || '').toLowerCase();
 }
+
+/** TM0.8.2: patterns a player can pick for their dice, besides their colour (several players may share one). */
+export const DICE_PATTERNS = [
+  ['plain', 'Plain'], ['gem', 'Gem'], ['marble', 'Marble'], ['stripes', 'Stripes'],
+  ['dots', 'Dots'], ['checks', 'Checks'], ['stars', 'Stars'], ['flames', 'Flames'],
+];
+export const isDicePattern = (p) => DICE_PATTERNS.some(([k]) => k === p);
+
+/** The number's colour on a die: dark on light colours, white on dark ones (WCAG relative luminance). */
+export function inkOn(hex) {
+  if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return '#ffffff';
+  const lin = (i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+  // contrast with white vs with near-black (#1a1408)
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0573) ? '#ffffff' : '#1a1408';
+}

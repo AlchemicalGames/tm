@@ -10,6 +10,7 @@ const lastVal = {};
 const lastCnt = {};
 let els = null;
 let colour = '#c99a4b';
+let pattern = 'plain';
 let handlers = null;
 
 /** The stack in the bottom-left corner: a row of chips (clock, wind) and the tray. Returns its parts. */
@@ -72,9 +73,10 @@ export function buildStack(h) {
 }
 
 /** The dice in the tray in this screen's colour. */
-export function setTrayColour(c) {
-  if (c === colour) return;
+export function setTrayColour(c, pat = 'plain') {
+  if (c === colour && pat === pattern) return;
   colour = c;
+  pattern = pat;
   drawTray();
 }
 export const trayColour = () => colour;
@@ -85,7 +87,7 @@ export function drawTray() {
   els.dice.innerHTML = SIDES.map((n) => {
     const c = pick[n] || 0;
     const has = lastVal[n] != null;
-    return `<div class="plDie${c ? ' picked' : ''}${has ? ' last' : ''}${any && !has ? ' dim' : ''}" data-n="${n}" title="d${n}"><span class="cnt">${c}</span>${dieSVG(n, has ? lastVal[n] : null, 40, colour)}${has && lastCnt[n] > 1 ? `<span class="many">×${lastCnt[n]}</span>` : ''}<span class="lbl">d${n}</span></div>`;
+    return `<div class="plDie${c ? ' picked' : ''}${has ? ' last' : ''}${any && !has ? ' dim' : ''}" data-n="${n}" title="d${n}"><span class="cnt">${c}</span>${dieSVG(n, has ? lastVal[n] : null, 50, colour, pattern)}${has && lastCnt[n] > 1 ? `<span class="many">×${lastCnt[n]}</span>` : ''}<span class="lbl">d${n}</span></div>`;
   }).join('');
   const total = Object.values(pick).reduce((a, b) => a + b, 0);
   const btn = els.stack.querySelector('#plRoll');
@@ -120,7 +122,8 @@ export function slotRect(n) {
   const d = els && els.dice.querySelector(`[data-n="${n}"]`);
   if (!d) return null;
   const r = d.getBoundingClientRect();
-  return { x: r.left + 6 * (r.width / 52), y: r.top + 3 * (r.height / 60), s: 40 * (r.width / 52) };
+  const k = r.width / 62; // the slot is 62 px wide (times the interface size)
+  return { x: r.left + 6 * k, y: r.top + 3 * k, s: 50 * k };
 }
 
 /** This screen's own roll has landed: the dice stay on their numbers, the Last roll box shows the total. */

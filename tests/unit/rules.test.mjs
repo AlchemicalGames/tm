@@ -9,7 +9,7 @@ import {
 import { breakdown, cleanRequest, d20Of, diceText, rollDice } from '../../src/rules/dice.js';
 import { LOG_MAX, addEntry, filterLog, forPlayers, groupByRound, makeEntry } from '../../src/rules/game-log.js';
 import { canRoll, groupResult, includedCount, leaveOut, lockGroup, markRolling, newGroup, rolledCount } from '../../src/rules/group-roll.js';
-import { PLAYER_COLOURS, firstFree, initials, isPlayerColour, shade } from '../../src/rules/players.js';
+import { DICE_PATTERNS, PLAYER_COLOURS, firstFree, initials, inkOn, isDicePattern, isPlayerColour, shade } from '../../src/rules/players.js';
 import { PROTOCOL, validate } from '../../src/net/schema.js';
 
 const at = (h, m = 0, day = 1) => (day - 1) * DAY + h * 3600 + m * 60;
@@ -182,4 +182,20 @@ test('schema: TM0.8 rolls and log messages are checked', () => {
   assert.ok(validate('up', { t: 'join', pid: 'abcdefghijklmnop', ver: 'TM0.8', col: '#5fd08a' }));
   assert.equal(validate('up', { t: 'join', pid: 'abcdefghijklmnop', ver: 'TM0.8', col: 'javascript:x' }), false);
   assert.ok(validate('down', { t: 'roster', list: [], taken: ['#5fd08a'] }));
+});
+
+test('dice numbers: dark on light colours, white on dark ones; dice patterns', () => {
+  for (const [c] of PLAYER_COLOURS) assert.equal(inkOn(c), '#1a1408', c + ' is light: a dark number');
+  assert.equal(inkOn('#cc3333'), '#ffffff');
+  assert.equal(inkOn('#1d2550'), '#ffffff');
+  assert.equal(inkOn('#ffffff'), '#1a1408');
+  assert.equal(inkOn('nope'), '#ffffff');
+  assert.ok(DICE_PATTERNS.length >= 6 && DICE_PATTERNS[0][0] === 'plain');
+  assert.ok(isDicePattern('marble'));
+  assert.equal(isDicePattern('<svg>'), false);
+  assert.ok(validate('up', { t: 'join', pid: 'abcdefghijklmnop', ver: 'TM0.8.2', col: '#5fd08a', pat: 'stars' }));
+  assert.equal(validate('up', { t: 'join', pid: 'abcdefghijklmnop', ver: 'TM0.8.2', pat: 'url(x)' }), false);
+  const r = { id: 'r1', who: { id: 'a', nm: 'A', k: 'p', col: '#9b7cf0', pat: 'gem' }, dice: [6], res: [3], keep: -1, drop: -1, natural: 3, total: 3, label: 'x', bonus: [], g: '' };
+  assert.ok(validate('down', { t: 'roll', r }));
+  assert.equal(validate('down', { t: 'roll', r: { ...r, who: { ...r.who, pat: '"><x' } } }), false);
 });

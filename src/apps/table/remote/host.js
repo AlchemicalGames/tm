@@ -39,7 +39,7 @@ import {
 } from '../v63/index.js';
 import { seedFromText } from '../../../core/random.js';
 import { ask, emit } from '../../../plugins/host.js';
-import { firstFree, isPlayerColour } from '../../../rules/players.js';
+import { firstFree, isDicePattern, isPlayerColour } from '../../../rules/players.js';
 import { APP_VERSION } from '../../../core/version.js';
 import { levelCells } from '../../../engine/level-scene.js';
 import { isSolidCell, isTrap, mapScene } from '../../../engine/scene/index.js';
@@ -382,6 +382,7 @@ export async function rsJoin(ctx, d) {
   p.last = Date.now();
   p.pic = pic;
   if (isPlayerColour(d.col)) p.pc = d.col; // TM0.8: the colour they picked (rsEnsure settles clashes)
+  if (isDicePattern(d.pat)) p.pd = d.pat; // TM0.8.2: and their dice pattern
   p.mapSig = '';
   ctx.pl = p;
   const ct = !back && typeof d.claim === 'string' && V.loaded ? tokById(d.claim) : null; // v62: a character picked from the saved game
@@ -458,10 +459,16 @@ export function rsColour(p, t) {
   if (!c && p.pc && !taken.includes(p.pc)) c = p.pc;
   if (!c) c = firstFree(taken) || t.pc || p.pc || null;
   p.pc = c;
+  let ch = false;
   if (c && t.pc !== c) {
     t.pc = c;
-    tokChanged();
+    ch = true;
   }
+  if (p.pd && !t.pd) {
+    t.pd = p.pd; // a saved character keeps its own pattern
+    ch = true;
+  }
+  if (ch) tokChanged();
 }
 export function rsSpot() {
   const P = V.tokens.filter((t) => t.k === 'p' && t.lv === mapScene.cur);

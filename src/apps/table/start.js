@@ -8,6 +8,7 @@ import { bootPage } from '../boot.js';
 import * as camera from './camera.js';
 import * as farm from './tile-farm.js';
 import { createFpsMeter } from '../../ui/fps-meter.js';
+import { createUiScale } from '../../ui/ui-scale.js';
 import { TABLE_CSS } from './style.js';
 import { TABLE_HTML } from './template.js';
 
@@ -30,6 +31,9 @@ export async function startTable(role) {
   const page = await bootPage(role === 'dm' ? 'dm' : role);
   const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('./frame.js'), import('./net-link.js')]);
   await prefs.loadPrefs(page.storage);
+  // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
+  // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
+  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice) });
   frame.setRole(role);
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
   if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });

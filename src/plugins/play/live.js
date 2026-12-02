@@ -1,7 +1,7 @@
 // The play plug-in's live part (TM0.8): everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, myToken, stage } from './state.js';
+import { PL, active, colourOf, myToken, patternOf, stage, uiK } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock, windText } from './clock-ui.js';
 import { buildStack, setTrayColour, syncSide } from './tray.js';
@@ -54,7 +54,7 @@ function tick() {
     }
   }
   if (!on) return;
-  setTrayColour(colourOf(myToken()));
+  setTrayColour(colourOf(myToken()), patternOf(myToken()));
   syncSide();
   showClock();
   if (PL.role === 'player') {
@@ -98,10 +98,10 @@ export function layout() {
   if (!bar || bar.hidden) return;
   bar.style.left = '';
   const b = bar.getBoundingClientRect();
-  const right = 14 + r.width * k + 12;
+  const right = 14 + r.width * k + 24;
   if (b.left >= right) return;
   const centre = right + b.width / 2;
   if (centre + b.width / 2 <= W - 8) bar.style.left = centre + 'px';
-  else s.style.bottom = Math.ceil(b.height + 24) + 'px';
+  else s.style.bottom = Math.ceil(b.height + 24) / uiK() + 'px'; // the stack is zoomed (--ui)
 }
 
