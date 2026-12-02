@@ -13,6 +13,8 @@ const ME = { c: null, st: null, got: false };
 let btn = null;
 let pane = null;
 let sheetUi = null;
+let latest = null;
+const pend = { at: 0, timer: 0 }; // TM1.0.1: { hp, thp } sent to the DM table and not yet seen in its answer
 let editing = false;
 
 export function playerStart(DN) {
@@ -32,9 +34,30 @@ export function message(m) {
   if (m.t === 'sheet') {
     ME.c = m.c;
     ME.st = { hp: 0, hpMax: 0, thp: 0, ...(m.st || {}), sh: sheetState(m.st && m.st.sh) };
+    // TM1.0.1: HP changed here and not yet answered by the DM table is kept over an older sheet still on its way, so
+    // the next change starts from it (damage straight after Temp HP once used the old temporary HP)
+    let kept = false;
+    for (const k of ['hp', 'thp']) {
+      if (!(k in pend)) continue;
+      if (ME.st[k] === pend[k] || Date.now() - pend.at > 3000) delete pend[k];
+      else {
+        ME.st[k] = pend[k];
+        kept = true;
+      }
+    }
+    latest = m;
+    if (kept) { // if the DM table really did change it, its value wins once the wait is over
+      clearTimeout(pend.timer);
+      pend.timer = setTimeout(() => message(latest), 3100);
+    }
     ME.got = true;
     if (btn) btn.classList.toggle('hot', !!ME.c && ME.st.hp <= 0);
-    if (!pane.hidden && !editing) draw();
+    // TM1.0.1: an open sheet is updated in place, not rebuilt, so an amount typed in the HP box (or an open section,
+    // or advantage picked for the next roll) is not lost when the DM table's answer arrives
+    if (!pane.hidden && !editing) {
+      if (sheetUi && ME.c) sheetUi.update(ME.c, ME.st);
+      else draw();
+    }
     return;
   }
   if (m.t === 'oa') oaPrompt(m);
@@ -65,8 +88,9 @@ function draw() {
       set: (patch) => {
         // shown at once; the DM table's answer follows
         if (patch.sh) ME.st.sh = sheetState({ ...ME.st.sh, ...patch.sh });
-        if (patch.hp !== undefined) ME.st.hp = patch.hp;
-        if (patch.thp !== undefined) ME.st.thp = patch.thp;
+        if (patch.hp !== undefined) ME.st.hp = pend.hp = patch.hp;
+        if (patch.thp !== undefined) ME.st.thp = pend.thp = patch.thp;
+        if (patch.hp !== undefined || patch.thp !== undefined) pend.at = Date.now();
         sheetUi.update(ME.c, ME.st);
         TABLE.rpSend({ t: 'chset', ...(patch.hp !== undefined ? { hp: patch.hp } : {}), ...(patch.thp !== undefined ? { thp: patch.thp } : {}), ...(patch.sh ? { sh: ME.st.sh } : {}) });
       },

@@ -2,7 +2,6 @@
 // editor page (carrying the map), and the TV page.
 import { createLibrary } from '../../library/github.js';
 import { pageHref } from '../boot.js';
-import { createLibraryDialogs } from '../shared/library-dialogs.js';
 import { settings } from './prefs.js';
 
 /** sessionStorage key the editor's Play and the table's Edit hand the map over in: { name, id, text }. */
@@ -17,8 +16,17 @@ export const github = createLibrary({ // TM0.9: lent to the dnd plug-in (charact
   writeShas: (shas) => settings.set('gh-sha', shas),
 });
 
-/** v63's TMELib: openDialog({ current, onLocal, onDeleted, onOpen }) and the other library dialogs. */
-export const library = createLibraryDialogs({ library: github, readConfig, writeConfig });
+// TM1.0.1: the dialogs are fetched the first time the library is opened (the table was over its 600 KB budget by 0.4 KB
+// on GitHub's machine; this takes about 3.5 KB off the first load).
+let dialogs = null;
+const loadDialogs = () => (dialogs ||= import('../shared/library-dialogs.js')
+  .then((m) => m.createLibraryDialogs({ library: github, readConfig, writeConfig })));
+const later = (name) => (...args) => loadDialogs().then((d) => d[name](...args)).catch((e) => {
+  dialogs = null; // try again next time (a dropped connection)
+  console.error(e);
+});
+/** v63's TMELib: openDialog({ current, onLocal, onDeleted, onOpen }) and the other library dialogs (loaded when first used). */
+export const library = { openDialog: later('openDialog'), saveDialog: later('saveDialog'), settingsDialog: later('settingsDialog'), close: () => dialogs && dialogs.then((d) => d.close()) };
 
 /** The map handed over by the editor's Play button, once (it is removed when read), or null. */
 export function takeHandoff() {

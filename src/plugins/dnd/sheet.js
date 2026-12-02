@@ -144,9 +144,14 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
   }
   function draw() {
     const y = root.scrollTop;
+    const typing = document.activeElement && document.activeElement.id === 'dnHpIn' && root.contains(document.activeElement);
     root.innerHTML = `<div class="dnSheet">${hdr()}${abilities()}${skills()}${attacks()}${spells()}${extra()}
 <div class="foot">${o.edit ? '<button data-f="edit">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save">Save as file</button>' : ''}</div></div>`;
     root.scrollTop = y;
+    if (typing) { // TM1.0.1: keep the cursor in the HP box when the sheet is redrawn while typing
+      const box = root.querySelector('#dnHpIn');
+      if (box) box.focus();
+    }
   }
 
   root.addEventListener('click', async (e) => {
