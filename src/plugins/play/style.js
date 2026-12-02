@@ -87,9 +87,5 @@ export const PLAY_CSS = `
 #cbBar .cbI.cur.me{box-shadow:0 0 0 2px #14110c,0 0 0 5px #f3c76a,0 0 0 8px var(--me),0 0 14px #f3c76a}
 #cbBar .cbBtn.late{animation:plLate 1s ease-in-out infinite}
 @keyframes plLate{50%{background:#f3dcab;border-color:#fff;box-shadow:0 0 14px #f3c76a}}
-#rpColours{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
-#rpColours button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #14110c;box-shadow:0 0 0 1px #3a4150;cursor:pointer}
-#rpColours button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px #f3dcab}
-#rpColours button:disabled{opacity:.25;cursor:not-allowed;background-image:linear-gradient(45deg,transparent 46%,#14110c 46%,#14110c 54%,transparent 54%)!important}
 .plInspRow{display:flex;align-items:center;gap:8px;margin:6px 0}
 `;

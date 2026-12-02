@@ -70,19 +70,25 @@ test('in person: the TV is just the map (no tokens, no initiative bar, no dice o
 
 test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the roll stage loaded only on the first roll', async () => {
   const { dm, link } = await R.host();
-  const aria = await R.join('Aria', link, { colour: '#9b7cf0', init: DOWNLOADS_INIT });
+  const aria = await R.join('Aria', link, { colour: '#f06a6a', init: DOWNLOADS_INIT });
   // Bran tries the colour Aria has: the picker greys it out; a forced request gets another colour
   const bran = await R.newPage('Bran', { init: DOWNLOADS_INIT });
   await bran.goto(link);
   await bran.waitForSelector('#rpName');
-  assert.ok(await until(() => bran.evaluate(() => document.querySelector('#rpColours [data-c="#9b7cf0"]')?.disabled)), 'a colour another player has is greyed out');
+  assert.ok(await until(() => bran.evaluate(() => document.querySelector('#rpColours [data-c="#f06a6a"]')?.disabled)), 'a colour another player has is greyed out');
+  // TM0.8.1: the picker is styled on the join card (round swatches, the picked one ringed) and previews the dice
+  await bran.click('#rpColours [data-c="#4fd0c8"]');
+  assert.ok(await bran.evaluate(() => document.querySelector('#rpColours [data-c="#4fd0c8"]').classList.contains('on')));
+  assert.equal(await bran.evaluate(() => getComputedStyle(document.querySelector('#rpColours button')).borderRadius), '50%');
+  assert.equal(await bran.evaluate(() => document.querySelector('#rpDicePrev svg g').getAttribute('fill')), '#4fd0c8');
   await bran.fill('#rpName', 'Bran');
   await bran.click('#rpJoin');
   assert.ok(await until(() => run(bran, 'return V.loaded && !!L.RPS.tok')));
   const branTok = await run(bran, 'return L.RPS.tok');
   const cols = await run(dm, 'return V.tokens.filter((t) => t.k === "p").map((t) => t.pc)');
   assert.equal(new Set(cols).size, 2, 'no two players share a colour: ' + cols);
-  assert.ok(cols.includes('#9b7cf0'));
+  assert.ok(cols.includes('#f06a6a') && cols.includes('#4fd0c8'), 'each got the colour they picked');
+  assert.equal(await aria.page.evaluate(() => document.querySelector('#plDice svg g').getAttribute('fill')), '#f06a6a', 'her dice are her colour');
   await sleep(1200);
   assert.equal(Object.keys((await downloaded(aria.page)).files).some(isRollStage), false, 'the dice animation is not downloaded before the first roll');
   assert.equal(await aria.page.locator('#plStack').isVisible(), true, 'the tray and clock are up');

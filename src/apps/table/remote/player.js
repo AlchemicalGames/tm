@@ -145,6 +145,13 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 #rpInit{top:50%;bottom:auto;transform:translate(-50%,-50%);text-align:center}#rpInit input{font-size:22px;width:110px;text-align:center}
 #rpChars .sub{margin-top:0}#rpChars .rpChL{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}#rpChars .hint{margin:12px 0 10px}
 #rpChars .rpCh{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border-radius:10px;font-weight:600}#rpChars .rpCh:hover,#rpChars .rpCh:focus-visible{border-color:#c99a4b;background:#2b2416}
+#rpCard .colRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#rpCard #rpColours{display:grid;grid-template-columns:repeat(5,34px);gap:8px;margin:2px 0 0}
+#rpCard #rpColours button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #14110c;box-shadow:0 0 0 1px #3a4150;cursor:pointer}
+#rpCard #rpColours button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px #f3dcab}
+#rpCard #rpColours button:disabled{opacity:.25;cursor:not-allowed;background-image:linear-gradient(45deg,transparent 46%,#14110c 46%,#14110c 54%,transparent 54%)}
+#rpCard #rpDicePrev{display:flex;align-items:center;gap:6px}#rpCard #rpDicePrev svg{display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+#rpCard #rpColName{font-size:12.5px;color:#9d998c;margin:6px 0 0}
 #rpChars .rpAv{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;box-shadow:0 0 0 2px #e8f5d8,0 0 0 3.5px #14110c}#rpChars .rpAv img{width:100%;height:100%;object-fit:cover}
 `;
   document.head.appendChild(st);
@@ -155,7 +162,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 <span class="sub">Character picture (optional)</span>
 <div class="picRow"><canvas id="rpPrev" width="220" height="220" aria-label="Token preview"></canvas><div class="acts"><button type="button" id="rpPick">Choose picture\u2026</button><button type="button" id="rpNoPic" hidden>No picture</button><p class="hint" id="rpPicHint">It shows inside your round token.</p></div></div>
 <input type="file" id="rpFile" accept="image/png,image/jpeg,image/webp" hidden>
-<span class="sub" id="rpColLbl">Your colour <small style="font-weight:400;color:#9d998c">(your ring and your dice)</small></span><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div>
+<span class="sub" id="rpColLbl">Your colour <small style="font-weight:400;color:#9d998c">(your ring and your dice)</small></span><div class="colRow"><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div><div id="rpDicePrev" aria-hidden="true"></div></div><p id="rpColName"></p>
 <button type="button" class="primary" id="rpJoin">Join</button></div>
 <p class="stat" id="rpStat"></p><div style="text-align:center"><button type="button" id="rpAgain" hidden>Join again</button></div></div>`;
   document.body.appendChild(card);
@@ -409,6 +416,18 @@ export function rpColours(taken) {
     };
     box.append(b);
   }
+  // a preview of their dice in the colour picked (the same flat dice as the tray)
+  const prev = $('rpDicePrev');
+  if (prev) prev.innerHTML = rpDie(20, 20, 54, RPS.col) + rpDie(6, 6, 50, RPS.col);
+  const nm = (PLAYER_COLOURS.find(([c]) => c === RPS.col) || ['', ''])[1];
+  if ($('rpColName')) $('rpColName').textContent = nm ? nm + ' dice' + (t.length ? ' · greyed-out colours are taken' : '') : '';
+}
+// TM0.8: one flat die for the colour preview (the tray's d20 and d6 shapes)
+function rpDie(n, v, size, col) {
+  const shape = n === 20
+    ? '<polygon points="50,3 92,27 92,73 50,97 8,73 8,27"/><polygon points="50,22 76,66 24,66" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2"/>'
+    : '<rect x="14" y="14" width="72" height="72" rx="10"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><g fill="${col}" stroke="rgba(0,0,0,.45)" stroke-width="3" stroke-linejoin="round">${shape}</g><text x="50" y="${n === 20 ? 56 : 58}" text-anchor="middle" dominant-baseline="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="${v > 9 ? 30 : 34}" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1">${v}</text></svg>`;
 }
 export function rpRoster(list, taken) {
   if (taken) rpColours(taken);
