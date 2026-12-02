@@ -405,6 +405,24 @@ export function wlBuild() {
   }
   // trees, bushes, flowers and the other things animals care about
   H.block = new Uint8Array(N);
+  // TM0.7.1: the height of raised (or lowered) ground on each square: a cliff between two heights is a wall to walking animals
+  H.el = new Int8Array(N);
+  for (const k in mapScene.elev || {}) {
+    const [x, y] = k.split(',').map(Number);
+    if (x >= 0 && y >= 0 && x < C && y < R) H.el[y * C + x] = +mapScene.elev[k] || 0;
+  }
+  // the cliff face is drawn out over the lower squares next to higher ground: nothing walks or stands there
+  H.face = new Uint8Array(N);
+  for (let y = 0; y < R; y++)
+    for (let x = 0; x < C; x++) {
+      const e = H.el[y * C + x];
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const X = x + dx,
+            Y = y + dy;
+          if ((dx || dy) && X >= 0 && Y >= 0 && X < C && Y < R && H.el[Y * C + X] > e) H.face[y * C + x] = 1;
+        }
+    }
   H.trees = [];
   H.bush = [];
   H.flow = [];
@@ -526,6 +544,7 @@ export function wlBuild() {
     return false;
   };
   for (let i = 0; i < N; i++) {
+    if (H.face[i]) continue; // TM0.7.1: nothing starts out on a cliff face
     const t = H.t[i];
     if (H.floor[i]) {
       const wallish = H.wallN[i] || nb(i, (k) => !H.floor[k] && !H.w[k]);
@@ -599,17 +618,17 @@ export function wlOk(c, x, y) {
   if (i < 0) return false;
   switch (c.hab) {
     case 'land':
-      return !!H.land[i] && !H.block[i];
+      return !!H.land[i] && !H.block[i] && !H.face[i];
     case 'floor':
-      return !!H.floor[i];
+      return !!H.floor[i] && !H.face[i];
     case 'water':
       return H.comp[i] === c.comp;
     case 'any':
       return true;
     case 'beach':
-      return !!H.land[i] && !H.block[i] && (WL_SAND.has(H.t[i]) || H.t[i] === 'shore' || H.t[i] === 'mud');
+      return !!H.land[i] && !H.block[i] && !H.face[i] && (WL_SAND.has(H.t[i]) || H.t[i] === 'shore' || H.t[i] === 'mud');
     default:
-      return !!H.land[i];
+      return !!H.land[i] && !H.face[i];
   }
 }
 // somewhere out of sight to (re)spawn: not near the mouse or a token, preferably off screen

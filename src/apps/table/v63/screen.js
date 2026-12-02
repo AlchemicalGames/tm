@@ -721,7 +721,7 @@ export const PAN_REST = 160;
 export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
 export function viewChanged() {
   // TM0.7: a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
-  if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(view, VC.ov, vDpr(), draw);
+  if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(VC.ov, draw);
   if (vs.panZ === vs.zoom) {
     vs.panT = performance.now();
     clearTimeout(vs.panRestT);

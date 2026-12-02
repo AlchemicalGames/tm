@@ -338,6 +338,32 @@ export function swayAim(a) {
   if (LEAN.a === null || Math.abs(x - LEAN.a) >= 3) LEAN.a = Math.round(x);
   return LEAN.a;
 }
+// TM0.7.1: a still crown that sits above a swaying one (later in the map's order and overlapping it, or overlapping one that
+// does) is drawn with the swaying crowns, at rest, so a tree never jumps from under its neighbour to on top of it as the
+// view moves and other trees start or stop swaying (v63 drew every swaying crown above every still one)
+export function swayOver(cand, live) {
+  const over = new Set();
+  if (!live.size) return over;
+  const at = new Map(cand.map((T, i) => [T, i])),
+    todo = [...live];
+  while (todo.length) {
+    const A = todo.pop();
+    for (let j = at.get(A) + 1; j < cand.length; j++) {
+      const B = cand[j];
+      if (live.has(B) || over.has(B)) continue;
+      if (Math.hypot(B.o.x - A.o.x, B.o.y - A.o.y) < (A.sz + B.sz) * CELL * 0.58) {
+        over.add(B);
+        todo.push(B);
+      }
+    }
+  }
+  return over;
+}
+// the pose of a crown on the swaying layer: swaying, or at rest for the still crowns lifted onto it (swayOver)
+export function swayPoseOf(T, t, ws, ux, uy) {
+  if (vs.SWC.rest && vs.SWC.rest.has(T)) swayRest(T, vs.SWC.wq, ux, uy);
+  else swayPose(T, t, ws, ux, uy);
+}
 // v56: split in three so the still crowns can go into the one still screen picture (scrDraw) and only the live ones are drawn each frame
 export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
   // TM0.4.1: `margin` (px) builds the still crowns for a picture that reaches that far past every side of the screen
@@ -408,7 +434,8 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
         .sort((a, b) => swayRank(a) - swayRank(b))
         .slice(0, N);
     const ls = new Set(el),
-      st = cand.filter((T) => !ls.has(T)),
+      over = swayOver(cand, ls),
+      st = cand.filter((T) => !ls.has(T) && !over.has(T)),
       wq = wb / 20;
     const C = vs.SWC.c || (vs.SWC.c = document.createElement('canvas'));
     if (C.width !== W || C.height !== H) {
@@ -443,7 +470,9 @@ export function swayPrep(s, dpr, shx, shy, chk, margin = 0) {
       boy: oy,
       want: null,
       c: C,
-      live: cand.filter((T) => ls.has(T)),
+      live: cand.filter((T) => ls.has(T) || over.has(T)), // TM0.7.1: in the map's order, with the still crowns above them
+      rest: over,
+      wq,
       list,
       vis: V.vis,
       st: st.length,
@@ -566,7 +595,7 @@ export function swayLive(vg, s, dpr, shx, shy) {
     cg.imageSmoothingQuality = 'low';
     const paint = (g) => {
       for (const T of L) {
-        swayPose(T, t, ws, ux, uy);
+        swayPoseOf(T, t, ws, ux, uy);
         drawObj(g, T.o, 1, s * CELL);
       }
     };
@@ -591,7 +620,7 @@ export function swayLive(vg, s, dpr, shx, shy) {
         try {
           for (const T of L) {
             const P = swayCrownPic(T, s, budget);
-            swayPose(T, t, ws, ux, uy);
+            swayPoseOf(T, t, ws, ux, uy);
             if (!P) {
               short = true;
               cg.setTransform(s, 0, 0, s, ox - x0, oy - y0);

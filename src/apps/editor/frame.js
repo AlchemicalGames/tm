@@ -65,12 +65,19 @@ export function resetGround() {
 export const groundBusy = () => showsOldGround;
 
 /** Start drawing frames. Call once, when the page and the map are ready. */
+let meter = null;
+/** TM0.7.1: the frame-rate meter (ui/fps-meter.js) told each frame's drawing time. */
+export const setFrameMeter = (m) => {
+  meter = m;
+};
 export function startFrames() {
   scheduler.onFrame(() => {
     working = false;
     showsOldGround = false;
     frames++;
+    const started = performance.now();
     renderFrame();
+    if (meter) meter.sample(performance.now() - started);
   });
   document.addEventListener('visibilitychange', () => scheduler.resume());
   requestRender();

@@ -6,7 +6,7 @@ import { ask, drawLayer, emit } from '../../../plugins/host.js';
 import './screen.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { requestRender } from '../frame.js';
-import { CAM, camDraw, camDrawn, camMoving } from '../camera.js';
+import { camCanHold, camMoving } from '../camera.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS, vg, view } from './basics.js';
 import { edgeMask } from './combat.js';
@@ -17,7 +17,7 @@ import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
 import { lkTwo, secretHid } from './session.js';
 import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
 import { SPARKS, drawSparks } from './sound.js';
-import { drawTable, scrDraw, tilePut, tileSig, vDpr } from './speed.js';
+import { drawTable, scrDraw, scrHeld, tilePut, tileSig, vDpr } from './speed.js';
 import { dmOn } from './tokens.js';
 
 import {
@@ -58,17 +58,6 @@ export function drawFrame() {
   vg.fillStyle = '#000';
   vg.fillRect(0, 0, view.width, view.height);
   if (!V.loaded || !VC.ov) return;
-  if (camMoving() && CAM.snap) {
-    // TM0.7: the camera is moving: the finished tiles (for edges a zoom out uncovers), then the last picture moved and scaled
-    const s = vs.zoom * dpr,
-      v = viewRect();
-    vg.imageSmoothingEnabled = true;
-    tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0);
-    if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0);
-    camDraw(vg, vs.zoom, vs.panX, vs.panY, dpr);
-    return;
-  }
-  camDrawn(VC.ov, vs.zoom, vs.panX, vs.panY, dpr);
   const now = performance.now();
   emit('frameStart', now); // TM0.6: the effects plug-ins move on (wind, weather)
   if (!!ask('swayOn') !== sceneVars.SWAY_ON) rebuildAll();
@@ -95,7 +84,11 @@ export function drawFrame() {
   // While the darkness fades or the screen shakes they're drawn tile by tile as before (v53: crowns between picture and darkness)
   const SW = !!VC.sway,
     TSIG = tileSig(v);
-  if (!fa && !shx && !shy) scrDraw(vg, s, dpr, v, SW, TSIG);
+  if (!fa && !shx && !shy) {
+    // TM0.7.1: while the camera moves the still picture is held (slid and scaled); what is drawn over it stays live
+    if (camMoving() && camCanHold(VC.ov)) scrHeld(vg, s, dpr, v, SW);
+    else scrDraw(vg, s, dpr, v, SW, TSIG);
+  }
   else {
     const split = SW ? (!useTiles() ? [VC.ov] : screenMissing() ? null : [...VC.tiles.values()]) : null;
     if (split) {

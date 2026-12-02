@@ -1,69 +1,57 @@
 // TM0.7 (speed): camera moves on the DM table, the TV and the player page.
 //
 // A wheel zoom (and a pan that follows it straight on, the camera settling on whole cells, the TV following the DM's view)
-// shows the last finished screen picture moved and scaled with the camera, over the cached tiles; nothing is drawn exactly
-// until the camera has rested CAM_REST ms. v63 redrew everything exactly at every wheel step (the still screen picture,
-// every tree crown with its mood light, the animated stamps' loops at the new size), so a few quick wheel steps queued up
-// seconds of drawing and a pan straight after froze until it was all done.
+// keeps the still screen picture (ground, stamps, still tree crowns and darkness) as it was last drawn exactly and slides
+// and scales it with the camera; it is drawn exactly again once the camera has rested CAM_REST ms. v63 redrew it exactly at
+// every wheel step (with every tree crown and its mood light), so a few quick wheel steps queued up seconds of drawing and
+// a pan straight after froze until it was all done.
+// TM0.7.1: only the still picture is held. Everything drawn over it (swaying trees, animated stamps such as flowing water,
+// weather, wildlife, tokens) goes on being drawn live, so nothing stops moving while the camera moves (TM0.7 held the
+// whole screen, so a river stopped flowing during a zoom and the pan after it).
 //
-// Plain functions: the table passes in what they need (its screen canvas, the current overview, its camera).
+// Plain functions: the table passes in what they need.
 export const CAM_REST = 280;
-export const CAM = { snap: null, ok: false, ov: null, z: 1, x: 0, y: 0, lz: 1, lx: 0, ly: 0, ldpr: 1, until: 0, t: 0 };
+export const CAM = { pic: null, lz: 1, until: 0, t: 0 };
 
-/** Is the camera moving (a held picture is being shown)? */
+/** Is the camera moving (the held still picture is being shown)? */
 export const camMoving = () => CAM.until > performance.now();
 
-/** The screen was just drawn exactly at this camera (and with this overview). */
-export function camDrawn(ov, zoom, panX, panY, dpr) {
-  CAM.ok = true;
-  CAM.ov = ov;
+/**
+ * The still picture was just drawn exactly: canvas `c` at device scale `s`, with world point (x, y) at canvas pixel
+ * (x * s + ox0, y * s + oy0); `ov` is the overview it was drawn with (a new map or level makes a new one); `zoom` the camera's.
+ */
+export function camPicture(c, s, ox0, oy0, ov, zoom) {
+  const P = CAM.pic || (CAM.pic = {});
+  Object.assign(P, { c, s, ox0, oy0, ov });
   CAM.lz = zoom;
-  CAM.lx = panX;
-  CAM.ly = panY;
-  CAM.ldpr = dpr;
 }
 
 /** A new map or level: nothing to hold until it has been drawn. */
 export function camReset() {
-  CAM.ok = false;
+  CAM.pic = null;
   CAM.until = 0;
 }
 
-/**
- * The camera moved. The first move of a gesture keeps a copy of the screen as it was last drawn exactly; every move
- * keeps the hold going for CAM_REST ms, then `redraw` draws exactly. Returns false if there is nothing to hold.
- */
-export function camHold(screen, ov, dpr, redraw) {
-  if (!camMoving()) {
-    if (!CAM.ok || !ov || CAM.ov !== ov || CAM.ldpr !== dpr || !screen.width || !screen.height) return false;
-    const S = CAM.snap || (CAM.snap = document.createElement('canvas'));
-    if (S.width !== screen.width || S.height !== screen.height) {
-      S.width = screen.width;
-      S.height = screen.height;
-    }
-    const g = S.getContext('2d');
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'copy';
-    g.drawImage(screen, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    CAM.z = CAM.lz;
-    CAM.x = CAM.lx;
-    CAM.y = CAM.ly;
-  }
+/** Can the still picture be held now (one drawn for this overview)? */
+export const camCanHold = (ov) => !!(CAM.pic && ov && CAM.pic.ov === ov);
+
+/** The camera moved: hold the still picture for CAM_REST ms more, then `redraw` draws exactly. False if it can't be held. */
+export function camHold(ov, redraw) {
+  if (!camMoving() && !camCanHold(ov)) return false;
   CAM.until = performance.now() + CAM_REST;
   clearTimeout(CAM.t);
   CAM.t = setTimeout(redraw, CAM_REST + 5);
   return true;
 }
 
-/** Lay the held picture on `g` (device pixels) where it belongs for the camera now. */
-export function camDraw(g, zoom, panX, panY, dpr) {
-  const r = zoom / CAM.z;
+/** Lay the held still picture on `g` where it belongs for the camera now (device scale s, world origin at ox, oy). */
+export function camDraw(g, s, ox, oy) {
+  const P = CAM.pic,
+    r = s / P.s;
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = r < 1 ? 'medium' : 'low';
-  g.setTransform(r, 0, 0, r, (panX - CAM.x * r) * dpr, (panY - CAM.y * r) * dpr);
+  g.setTransform(r, 0, 0, r, ox - P.ox0 * r, oy - P.oy0 * r);
   g.globalAlpha = 1;
-  g.drawImage(CAM.snap, 0, 0);
+  g.drawImage(P.c, 0, 0);
   g.setTransform(1, 0, 0, 1, 0, 0);
 }

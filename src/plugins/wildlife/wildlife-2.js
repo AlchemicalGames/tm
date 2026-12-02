@@ -654,7 +654,7 @@ export function wlSteer(c, tx, ty, spd, dt, turn) {
     const a = c.a + off,
       nx = c.x + Math.cos(a) * spd * dt,
       ny = c.y + Math.sin(a) * spd * dt;
-    if (wlOk(c, nx, ny) || (c.st === 'flee' && c.exit && wlIdx(WL.H, nx, ny) < 0)) {
+    if ((wlOk(c, nx, ny) && wlClimb(c, c.x, c.y, nx, ny)) || (c.st === 'flee' && c.exit && wlIdx(WL.H, nx, ny) < 0)) {
       c.x = nx;
       c.y = ny;
       if (off) c.a = a;
@@ -663,20 +663,37 @@ export function wlSteer(c, tx, ty, spd, dt, turn) {
   }
   return false;
 }
+// TM0.7.1: can a walking creature step from x0,y0 to x,y? Not up or down a cliff (raised ground of another height); flyers,
+// swimmers and anything off the map aren't limited (v63 let animals walk straight over cliffs)
+export function wlClimb(c, x0, y0, x, y) {
+  if (c.hab === 'water' || c.hab === 'any') return true;
+  const H = WL.H,
+    a = wlIdx(H, x0, y0),
+    b = wlIdx(H, x, y);
+  return a < 0 || b < 0 || a === b || !H.el || H.el[a] === H.el[b];
+}
+// TM0.7.1: a walking creature picks somewhere on its own height of ground (it can't climb a cliff to get there)
+export function wlSameGround(c, x, y) {
+  if (c.hab === 'water' || c.hab === 'any') return true;
+  const H = WL.H,
+    a = wlIdx(H, c.x, c.y),
+    b = wlIdx(H, x, y);
+  return a < 0 || b < 0 || !H.el || H.el[a] === H.el[b];
+}
 export function wlTarget(c, H, range) {
   for (let k = 0; k < 10; k++) {
     const a = wlR() * TAU,
       d = wlR() * range * CELL,
       x = c.hx + Math.cos(a) * d,
       y = c.hy + Math.sin(a) * d;
-    if (wlOk(c, x, y) && wlNear(x, y) > CELL * 1.5) return { x, y };
+    if (wlOk(c, x, y) && wlSameGround(c, x, y) && wlNear(x, y) > CELL * 1.5) return { x, y };
   }
   for (let k = 0; k < 6; k++) {
     const a = wlR() * TAU,
       d = wlR() * range * CELL,
       x = c.x + Math.cos(a) * d,
       y = c.y + Math.sin(a) * d;
-    if (wlOk(c, x, y)) return { x, y };
+    if (wlOk(c, x, y) && wlSameGround(c, x, y)) return { x, y };
   }
   return null;
 }

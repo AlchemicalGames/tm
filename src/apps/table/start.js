@@ -6,6 +6,7 @@ import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
 import { bootPage } from '../boot.js';
 import * as camera from './camera.js';
+import { createFpsMeter } from '../../ui/fps-meter.js';
 import { TABLE_CSS } from './style.js';
 import { TABLE_HTML } from './template.js';
 
@@ -42,7 +43,20 @@ export async function startTable(role) {
   plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
-  frame.startFrames(table.drawNow);
+  // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
+  const meter = createFpsMeter({ limit: frame.getMaxFps, extra: () => (camera.camMoving() ? 'camera moving' : '') });
+  frame.startFrames(() => {
+    const started = performance.now();
+    table.drawNow();
+    meter.sample(performance.now() - started);
+  });
+  const fpsShown = () => prefs.prefs.getItem('fpsShow') === '1';
+  meter.show(fpsShown());
+  $('fpsChk').checked = fpsShown();
+  $('fpsChk').onchange = (event) => {
+    prefs.prefs.setItem('fpsShow', event.target.checked ? '1' : '0');
+    meter.show(event.target.checked);
+  };
   // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting)
   const fps60 = () => prefs.prefs.getItem('fps60') === '1';
   frame.setMaxFps(fps60() ? 60 : 30);
@@ -52,6 +66,10 @@ export async function startTable(role) {
     frame.setMaxFps(event.target.checked ? 60 : 30);
   };
   globalThis.addEventListener('storage', (event) => {
+    if (event.key === 'tm1:fpsShow') {
+      meter.show(fpsShown());
+      $('fpsChk').checked = fpsShown();
+    }
     if (event.key !== 'tm1:fps60') return;
     frame.setMaxFps(fps60() ? 60 : 30);
     $('fps60Chk').checked = fps60();

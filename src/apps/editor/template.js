@@ -208,6 +208,7 @@ export const EDITOR_HTML = `<header>
     <section><h3>This screen</h3>
       <label class="check"><input type="checkbox" id="roofChk"> Show roofs</label>
       <label class="check"><input type="checkbox" id="animChk"> Animate steam and smoke</label>
+      <label class="check" title="For testing speed: a small box in the corner with the frames drawn each second, how long they took and the longest wait between two frames."><input type="checkbox" id="fpsChk"> Show frame rate (debug)</label>
       <div class="row"><label for="uiSel">Interface size</label><select id="uiSel"><option value="auto">Auto (fits the screen)</option><option value="1">Small</option><option value="1.25">Medium</option><option value="1.5">Large</option><option value="1.75">Extra large</option></select></div>
     </section>
   </aside>

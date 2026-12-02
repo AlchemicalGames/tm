@@ -41,6 +41,22 @@ async function startEditor() {
   if (!prefs.getItem('welcomed')) setTimeout(() => editor.showDlg('welcome'), WELCOME_AFTER_MS);
   new ResizeObserver(() => editor.render()).observe(editor.$('stage'));
   frame.startFrames();
+  // TM0.7.1: "Show frame rate (debug)" under This screen (setting tm1:fpsShow, shared with the table and the TV)
+  const { createFpsMeter } = await import('../../ui/fps-meter.js');
+  const meter = createFpsMeter({ extra: () => (frame.groundBusy() ? 'ground still drawing' : '') });
+  frame.setFrameMeter(meter);
+  const fpsShown = () => prefs.getItem('fpsShow') === '1';
+  meter.show(fpsShown());
+  editor.$('fpsChk').checked = fpsShown();
+  editor.$('fpsChk').onchange = (event) => {
+    prefs.setItem('fpsShow', event.target.checked ? '1' : '0');
+    meter.show(event.target.checked);
+  };
+  globalThis.addEventListener('storage', (event) => {
+    if (event.key !== 'tm1:fpsShow') return;
+    meter.show(fpsShown());
+    editor.$('fpsChk').checked = fpsShown();
+  });
   frame.nextFrame(editor.fit);
   document.body.dataset.editor = 'ready';
   return { editor, session, files, frame };

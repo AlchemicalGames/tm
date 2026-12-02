@@ -6,6 +6,7 @@ import { emit } from '../../../plugins/host.js';
 import './tokens-5.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { frameBeat } from '../frame.js';
+import { camDraw, camPicture } from '../camera.js';
 import { prefs } from '../prefs.js';
 import { $, PRUL, view } from './basics.js';
 import { drawGore } from './monsters-2.js';
@@ -220,6 +221,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
       scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
     (vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1));
     vg.drawImage(SCR.cm, ox - SCR.ox - SCR.m, oy - SCR.oy - SCR.m);
+    camPicture(SCR.cm, s, SCR.ox + SCR.m, SCR.oy + SCR.m, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
     if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
     return;
   }
@@ -260,6 +262,16 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
   vg.setTransform(1, 0, 0, 1, 0, 0);
   vg.globalAlpha = 1;
   vg.drawImage(C, 0, 0);
+  camPicture(C, s, ox, oy, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
+  if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
+}
+// TM0.7.1: while the camera moves (../camera.js): the finished tiles (for edges a zoom out uncovers), then the last still
+// picture slid and scaled, then the swaying crowns live
+export function scrHeld(vg, s, dpr, v, SW) {
+  vg.imageSmoothingEnabled = true;
+  tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0);
+  if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0);
+  camDraw(vg, s, vs.panX * dpr, vs.panY * dpr);
   if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
 }
 /* ---------- 3. animated stamps: never drawn from scratch every frame ----------

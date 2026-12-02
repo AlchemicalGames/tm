@@ -121,9 +121,10 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
   if (!still && !mask && ANIM_LOOP.has(o.type) && sz <= 320) {
     const wb = Math.round(WIND.s * 4) + ':' + Math.round(WIND.a / (Math.PI / 4)) + ':' + (WIND.at ? WIND.at(o) : 1);
     const key = [o.type, o.v || 0, o.rot, o.scale, o.flip ? 1 : 0, o.len || 1, s, mapScene.season || '', wb].join('|');
+    const k0 = [o.type, o.v || 0, o.rot, o.scale, o.flip ? 1 : 0, o.len || 1, mapScene.season || '', wb].join('|');
     let L = ALB.get(key);
     if (!L) {
-      L = { f: new Array(LOOP_F), ri, sz, used: 0 };
+      L = { f: new Array(LOOP_F), ri, sz, used: 0, s };
       ALB.set(key, L);
       if (ALB.size > 60) ALB.delete(ALB.keys().next().value);
     }
@@ -133,17 +134,30 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
       if (performance.now() > AB.dl) {
         AB.late = true;
         f = L.f.find(Boolean);
-        if (!f) return;
+        if (!f) {
+          // TM0.7.1: not made at this zoom yet: the same loop at the last zoom it was made at, scaled (v63 left it out)
+          const P = ALS.get(k0);
+          const g = P && (P.f[i] || P.f.find(Boolean));
+          if (!g) return;
+          const r = s / P.s;
+          G.drawImage(g, px - P.ri * r, py - P.ri * r, g.width * r, g.height * r);
+          return;
+        }
       } else {
         f = L.f[i] = animMk(sz);
         animRender(f, o, s, ri, 0, 0, 1e6 + i * LOOP_MS);
+        ALS.set(k0, L);
       }
     }
     G.drawImage(f, Math.round(px) - ri, Math.round(py) - ri);
     return;
   }
-  const fx = px - Math.floor(px),
-    fy = py - Math.floor(py),
+  // TM0.7.1: pictures are drawn on whole pixels (rounded) and keyed without the screen position, so a pan doesn't make every
+  // animated stamp draw itself again each frame (v63 keyed them on the sub-pixel offset, and water under other stamps on
+  // the whole view): during a pan most of them ran out of the frame's budget and stood still
+  const fx = 0,
+    fy = 0,
+    onScreen = px - ri >= 0 && py - ri >= 0 && px + ri <= G.canvas.width && py + ri <= G.canvas.height,
     iv = still ? 0 : rp < 16 ? 250 : animIv(o.type),
     b = iv ? Math.floor((now + ph * iv) / iv) : -1;
   const key =
@@ -167,7 +181,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     '|' +
     (mapScene.season || '') +
     '|' +
-    (mask ? UMK.k : '');
+    (mask ? (onScreen ? UMK.w : UMK.want) : '');
   let e = AFC.get(o);
   if (!e) {
     e = { c: animMk(sz), k: '', b: -2 };
@@ -191,16 +205,19 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     const g = animRender(e.c, o, s, ri, fx, fy, still ? ANIM_STILL : now);
     // water under the stamps: cut out where stamps sit, straight from the view's cached mask
     if (mask) {
+      if (UMK.k !== UMK.want) UMK.build();
       g.globalCompositeOperation = 'destination-out';
-      g.drawImage(mask, Math.floor(px) - ri, Math.floor(py) - ri, sz, sz, 0, 0, sz, sz);
+      g.drawImage(mask, Math.round(px) - ri, Math.round(py) - ri, sz, sz, 0, 0, sz, sz);
       g.globalCompositeOperation = 'source-over';
     }
     e.k = key;
     e.b = b;
   }
-  G.drawImage(e.c, Math.floor(px) - ri, Math.floor(py) - ri);
+  G.drawImage(e.c, Math.round(px) - ri, Math.round(py) - ri);
 }
-export const UMK = { k: '' };
+export const UMK = { k: '', want: '', w: '', build: null };
+// TM0.7.1: the last loop of each animated stamp kind made at any zoom (a stand-in while the loop is made at a new zoom)
+export const ALS = new Map();
 export const AB = { dl: 0, late: false };
 export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   const an = animObjs().filter((o) => o !== V.peekM && inRect(o, v) && animShown(o));
@@ -217,8 +234,11 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   if (und.length) {
     const M = vScratch('m', W, H),
       mk = [W, H, ox, oy, s, TSIG].join('|');
-    // the mask: every stamp drawn over the water (the tiles' object layers), kept until the view or the tiles change
-    if (mk !== UMK.k) {
+    // the mask: every stamp drawn over the water (the tiles' object layers), kept until the view or the tiles change.
+    // TM0.7.1: made only when a stamp's picture is redrawn (during a pan most aren't: see animDraw), not every frame
+    UMK.want = mk;
+    UMK.w = [s, TSIG].join('|');
+    UMK.build = () => {
       UMK.k = mk;
       const mg = M.getContext('2d');
       mg.setTransform(1, 0, 0, 1, 0, 0);
@@ -241,7 +261,7 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
         if (VC.prev) for (const t of VC.prev.values()) putM(t);
         for (const t of VC.tiles.values()) putM(t);
       }
-    }
+    };
     for (const o of und) animDraw(vg, o, s, ox, oy, now, still, M);
   }
   for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
