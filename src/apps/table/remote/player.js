@@ -36,6 +36,7 @@ import { createReceiver } from '../../../net/patch.js';
 import { hostId, loadPeer, newPlayerId, peerOptions, wrapConnection } from '../../../net/peer.js';
 import { PROTOCOL } from '../../../net/schema.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { PLAYER_COLOURS, firstFree, isPlayerColour } from '../../../rules/players.js';
 
 /* ----- player side (#join=<code>): the TV view plus a toolbar. Players move only their own token, open doors, windows
    and chests and use stairs when standing right next to them, cast spell areas, measure, ping, follow the DM's view,
@@ -110,6 +111,7 @@ export async function rpBoot() {
     RPS.pid = ss.pid;
     RPS.name = ss.name;
     RPS.pic = ss.pic || null;
+    if (isPlayerColour(ss.col)) RPS.col = ss.col; // TM0.8
     rpConnect();
   } else rpForm();
 }
@@ -153,6 +155,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 <span class="sub">Character picture (optional)</span>
 <div class="picRow"><canvas id="rpPrev" width="220" height="220" aria-label="Token preview"></canvas><div class="acts"><button type="button" id="rpPick">Choose picture\u2026</button><button type="button" id="rpNoPic" hidden>No picture</button><p class="hint" id="rpPicHint">It shows inside your round token.</p></div></div>
 <input type="file" id="rpFile" accept="image/png,image/jpeg,image/webp" hidden>
+<span class="sub" id="rpColLbl">Your colour <small style="font-weight:400;color:#9d998c">(your ring and your dice)</small></span><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div>
 <button type="button" class="primary" id="rpJoin">Join</button></div>
 <p class="stat" id="rpStat"></p><div style="text-align:center"><button type="button" id="rpAgain" hidden>Join again</button></div></div>`;
   document.body.appendChild(card);
@@ -366,13 +369,14 @@ export function rpForm() {
     RPS.pic = enc();
     RPS.claim = null;
     try {
-      sessionStorage.setItem('tm1:rp-' + RP.code, JSON.stringify({ pid: RPS.pid, name: RPS.name, pic: RPS.pic }));
+      sessionStorage.setItem('tm1:rp-' + RP.code, JSON.stringify({ pid: RPS.pid, name: RPS.name, pic: RPS.pic, col: RPS.col }));
     } catch (e) {}
     rpConnect();
   };
   nm.onkeydown = (e) => {
     if (e.key === 'Enter') $('rpJoin').click();
   };
+  rpColours();
   prev();
   setTimeout(() => nm.focus(), 50);
   RPS.claim = null;
@@ -381,7 +385,33 @@ export function rpForm() {
   rpLobby();
 }
 // v62: characters from the DM's saved game. Picking one joins straight away as that character.
-export function rpRoster(list) {
+// TM0.8: the colour picker. Colours other players already have are greyed out; one is picked to start with.
+export function rpColours(taken) {
+  if (Array.isArray(taken)) RPS.taken = taken.filter(isPlayerColour);
+  const box = $('rpColours');
+  if (!box) return;
+  const t = RPS.taken || [];
+  if (!RPS.col || t.includes(RPS.col)) RPS.col = firstFree(t) || PLAYER_COLOURS[0][0];
+  box.textContent = '';
+  for (const [c, name] of PLAYER_COLOURS) {
+    const b = mkEl('button', c === RPS.col ? 'on' : null);
+    b.type = 'button';
+    b.dataset.c = c;
+    b.style.background = c;
+    b.title = t.includes(c) ? name + ' (taken)' : name;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(c === RPS.col));
+    b.setAttribute('aria-label', b.title);
+    b.disabled = t.includes(c);
+    b.onclick = () => {
+      RPS.col = c;
+      rpColours();
+    };
+    box.append(b);
+  }
+}
+export function rpRoster(list, taken) {
+  if (taken) rpColours(taken);
   RPS.roster = Array.isArray(list) ? list.filter((q) => q && typeof q.id === 'string').slice(0, 40) : [];
   const box = $('rpChars');
   if (!box) return;
@@ -456,6 +486,7 @@ export function rpJoinSend(c) {
       ver: APP_VERSION,
       proto: PROTOCOL,
       ...(RPS.claim ? { claim: RPS.claim } : {}),
+      ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}), // TM0.8
     });
   } catch (e) {}
 }

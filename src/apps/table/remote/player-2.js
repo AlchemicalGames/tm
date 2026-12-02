@@ -75,7 +75,7 @@ export function rpRecv(m) {
       rpEnd(m.why);
       return;
     case 'roster':
-      if (RPS.lobby) rpRoster(m.list);
+      if (RPS.lobby) rpRoster(m.list, m.taken);
       return;
     case 'welcome':
       RPS.joined = true;

@@ -25,3 +25,6 @@ export async function downloaded(page) {
 
 /** Is this built file the SRD monster data (its own download since TM0.7)? */
 export const isMonsterData = (file) => file.endsWith('.js') && readFileSync(DIST + file, 'utf8').includes('H4sIAAAAAAAC/+y9WZPbxpYu');
+
+/** TM0.8: is this built file the roll stage (the dice animation, group board and log; loaded on the first roll)? */
+export const isRollStage = (file) => file.endsWith('.js') && readFileSync(DIST + file, 'utf8').includes('plGroupDlg');

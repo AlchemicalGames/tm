@@ -16,7 +16,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 
 // TM0.7: what a joined player's page downloads before any monster is on the map (gzip). The plan's target is 350 KB; the
 // DM-only half of the moved viewer code (about 50 KB) still comes with it (see tm1/tm0.7-notes.md).
-const PLAYER_KB = 440;
+// TM0.8: +16 KB for remote play's live part (dice tray, game clock, turn banners, player colours), which a player needs as
+// soon as they join (430 KB → 446 KB measured). The dice animation, group board and log (8 KB) still wait for the first roll.
+const PLAYER_KB = 455;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

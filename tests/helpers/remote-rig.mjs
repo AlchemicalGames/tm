@@ -1,0 +1,74 @@
+// A DM table with Remote screens on and remote players joined, for the TM0.8 tests (and for looking at the screens).
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { serveFolder } from '../../tools/serve.mjs';
+import { TEST_MAP_TEXT, tableSettled } from './table-page.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export async function until(check, ms = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    try { if (await check()) return true; } catch { /* page still loading */ }
+    await sleep(120);
+  }
+  return false;
+}
+/** Run `body` in the page: T (all modules), t (the table code), S (scene), V, L (net-link), arg. */
+export const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
+  const T = await window.tmTable;
+  const AsyncFunction = (async () => {}).constructor; // the body may use await
+  return new AsyncFunction('T', 't', 'S', 'V', 'L', 'arg', source)(T, T.table, T.scene.mapScene, T.table.V, T.link, a);
+}, [body, arg]);
+
+/** Starts the site server, a local PeerServer and a browser. */
+export async function startRig() {
+  const server = await serveFolder(REPO + 'dist', { basePath: '/tm/' });
+  const peerServer = spawn(process.execPath, [REPO + 'tests/helpers/peer-server.mjs'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = await new Promise((resolve) => peerServer.stdout.once('data', (data) => resolve(Number(String(data).trim()))));
+  const options = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } };
+  const peerInit = `globalThis.tmPeer = ${JSON.stringify(options)};`;
+  const browser = await chromium.launch();
+  const problems = [];
+  async function newPage(name, { viewport = { width: 1280, height: 800 }, device = null, init = '' } = {}) {
+    const context = await browser.newContext({ ...(device || { viewport }), bypassCSP: true });
+    await context.addInitScript(peerInit + init);
+    const page = await context.newPage();
+    page.on('pageerror', (error) => problems.push(`${name}: ${error}`));
+    page.on('console', (message) => { if (message.type() === 'error' && !IGNORED.test(message.text())) problems.push(`${name}: ${message.text()}`); });
+    return page;
+  }
+  async function host() {
+    const dm = await newPage('dm');
+    await dm.goto(server.url + 'table.html');
+    await dm.waitForSelector('body[data-table="ready"]');
+    await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);
+    await tableSettled(dm);
+    await dm.click('#tvBtn');
+    await dm.check('#rsChk');
+    assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');
+    const link = await dm.inputValue('#rsLink');
+    await dm.keyboard.press('Escape');
+    return { dm, link };
+  }
+  /** A player joins; `colour` picks a dice colour (the first free one if not given). */
+  async function join(name, link, opts = {}) {
+    const page = await newPage(name, opts);
+    await page.goto(link);
+    await page.waitForSelector('#rpName');
+    await page.fill('#rpName', name);
+    if (opts.colour) await page.click(`#rpColours [data-c="${opts.colour}"]`);
+    await page.click('#rpJoin');
+    assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok && V.tokens.length > 0')), `${name} joined`);
+    return { page, tok: await run(page, 'return L.RPS.tok') };
+  }
+  async function stop() {
+    await browser.close();
+    await server.close();
+    peerServer.kill();
+  }
+  return { server, browser, problems, newPage, host, join, stop };
+}

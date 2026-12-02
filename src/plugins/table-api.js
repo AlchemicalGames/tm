@@ -52,6 +52,8 @@ export let $,
   viewRect,
   vs,
   wantFrame;
+/** TM0.8: everything the table lends, by name (the play plug-in reads what it needs from here). */
+export let TABLE = {};
 /** The names the table lends. */
 export const LENT = [
   '$',
@@ -110,6 +112,7 @@ export const LENT = [
 export function bindTable(table) {
   const missing = LENT.filter((n) => table[n] === undefined);
   if (missing.length) throw new Error('The table did not lend the plug-ins: ' + missing.join(', '));
+  TABLE = table;
   ({
     $,
     AMB_KINDS,

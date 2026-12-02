@@ -41,7 +41,7 @@ export async function startTable(role) {
   // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat }, role, plugins.START_ORDER);
+  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)

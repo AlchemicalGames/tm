@@ -1,0 +1,104 @@
+// The play plug-in (TM0.8): turns, the game clock, shared 2D dice, group rolls and the game log — remote play only.
+// The DM table and each remote player's page run it; the in-person TV never does (it shows just the map). Locked
+// designs: tm1/mockups/clock-mockup.html and tm1/mockups/dice-tray-mockup.html.
+//
+// This file is always loaded and stays small: it keeps the game clock and log in the session and game saves. Everything
+// else (live.js: the DM's authority, the tray, the clock chip, turn banners) is fetched once remote play starts, and the
+// roll stage (stage.js) on the first roll, so in-person play downloads none of it.
+import { TABLE } from '../table-api.js';
+import { PL, active } from './state.js';
+import { clockFrom } from '../../rules/clock.js';
+
+export { PL, stage } from './state.js';
+
+let live = null;
+let dm = null;
+let loading = null;
+const waiting = [];
+/** The live part (and on the DM table its own part, dm.js, which players never download): fetched once. */
+export function loadLive() {
+  if (!loading)
+    loading = Promise.all([import('./live.js'), PL.role === 'dm' ? import('./dm.js') : null]).then(([m, d]) => {
+      dm = d;
+      PL.dm = d;
+      live = m;
+      m.liveStart();
+      for (const fn of waiting.splice(0)) fn();
+      return { ...m, ...(d ? { dm: d } : {}) };
+    });
+  return loading;
+}
+const later = (fn) => {
+  if (live) fn();
+  else {
+    waiting.push(fn);
+    loadLive();
+  }
+};
+/** For tests and the console: the live part's functions (null until remote play starts). */
+export const liveModule = () => live;
+// the DM's live part comes when Remote screens is ticked; a player's once they have joined
+setInterval(() => {
+  if (!live && PL.role && active()) loadLive();
+}, 1000);
+
+export const plugin = {
+  name: 'play',
+  roles: ['dm', 'player'],
+  loads: 'its live part when remote play starts (Remote screens ticked, or a player joined); the roll stage on the first roll',
+  start() {
+    PL.role = TABLE.RP ? 'player' : 'dm';
+  },
+  hooks: {
+    // the game clock and log travel in the session and game saves, remote play or not
+    open: (session) => {
+      if (PL.role !== 'dm') return;
+      PL.clock = clockFrom(session && session.clock);
+      PL.log = Array.isArray(session && session.log) ? session.log.filter((e) => e && e.who && Array.isArray(e.text)).slice(-200) : [];
+      PL.group = null;
+      PL.tplSeen = {};
+      if (dm) dm.dmReset();
+    },
+    session: () => (PL.role === 'dm' && PL.clock ? { clock: { s: PL.clock.s }, log: PL.log.slice(-200) } : {}),
+    tvPack: () => {
+      if (PL.role !== 'dm' || !PL.clock) return {};
+      if (dm) return dm.dmPack();
+      if (active()) loadLive();
+      return {};
+    },
+    tvApply: (S) => {
+      if (PL.role !== 'player') return;
+      PL.lastS = S;
+      later(() => {
+        if (PL.lastS !== S) return; // a newer one is queued
+        live.playerApply(S);
+        live.showClock();
+        live.drawTray();
+      });
+    },
+    tvMessage: (m) => {
+      if (PL.role !== 'player' || (m.t !== 'roll' && m.t !== 'log')) return false;
+      later(() => live.playerMessage(m));
+      return true;
+    },
+    remoteUp: (p, d) => {
+      if (PL.role !== 'dm') return false;
+      if (d.t === 'roll') {
+        later(() => dm.dmRemoteUp(p, d));
+        return true;
+      }
+      return dm ? dm.dmRemoteUp(p, d) : false;
+    },
+    remoteWelcome: (send) => {
+      if (PL.role === 'dm') later(() => dm.dmWelcome(send));
+    },
+    cbRendered: (P, bar) => {
+      if (live) live.onCombatBar(P, bar);
+      else if (PL.role === 'player' && P) later(() => live.onCombatBar(P, bar));
+    },
+    tokMenu: (t, menu) => {
+      if (PL.role === 'dm' && dm) dm.dmTokMenu(t, menu);
+    },
+  },
+  layers: {},
+};

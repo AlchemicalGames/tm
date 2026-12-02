@@ -427,7 +427,12 @@ export function tokHits(tpls) {
   }
   return hit;
 }
+/** TM0.8: the in-person TV (tv.html, the laptop's second screen): just the map. Players use physical minis and dice, so
+ * no tokens, no initiative bar, no token paths; spell areas, pings and the ruler still show. A remote player's page is
+ * not this (it runs in the TV role too, with RP set). */
+export const tvPlain = () => vs.ROLE === 'tv' && !RP;
 export function drawTokens(g, s, drag, tpls) {
+  if (tvPlain()) return; // TM0.8
   const L = V.tokens.filter((t) => t.lv === mapScene.cur);
   if (!L.length) return;
   const dead = (t) => ((t.cond || []).includes('dead') ? 1 : 0);

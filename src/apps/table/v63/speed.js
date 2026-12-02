@@ -29,6 +29,7 @@ import {
   tokById,
   tokPlayers,
   tplVisible,
+  tvPlain,
 } from './tokens.js';
 import { tvSend } from './tv.js';
 
@@ -510,7 +511,8 @@ export function drawTable(g, s) {
   if (vs.ROLE === 'dm' && vs.vTool === 'tpl' && !vs.TPLP && !vs.FXD && vs.TPLHOV && vs.TPLC.sh !== 'emanation')
     drawTpl(g, s, { ...vs.TPLC, lv: mapScene.cur, x: vs.TPLHOV[0], y: vs.TPLHOV[1] }, false, true);
   drawTokens(g, s, L.drag, live ? tpls.concat([live]) : tpls);
-  if (L.drag) {
+  if (L.drag && !tvPlain()) {
+    // TM0.8: no token paths on the in-person TV
     const t = tokById(L.drag.id),
       P = L.drag.path;
     if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1])))

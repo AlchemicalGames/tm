@@ -20,8 +20,9 @@ function sourceFiles(folder) {
 }
 
 test('schema: every message type sent anywhere in the code has a schema entry', () => {
-  // the senders: to the TV / from the TV (tvSend), to remote players (rsTo, rsAll, rsToLv, rsMsg), from them (rpSend, c.send)
-  const SEND = /\b(tvSend|rsTo|rsAll|rsToLv|rpSend|send)\(\s*(?:[a-zA-Z.]+,\s*)?\{\s*t:\s*'([a-zA-Z]+)'/g;
+  // the senders: to the TV / from the TV (tvSend), to remote players (rsTo, rsAll, rsToLv, rsMsg), from them (rpSend, c.send);
+  // TM0.8's play plug-in: toPlayers (DM to every remote screen) and toDm (a player to the DM)
+  const SEND = /\b(tvSend|rsTo|rsAll|rsToLv|rpSend|send|toPlayers|toDm)\(\s*(?:[a-zA-Z.]+,\s*)?\{\s*t:\s*'([a-zA-Z]+)'/g;
   const found = { down: new Set(), up: new Set() };
   for (const file of sourceFiles(SRC)) {
     const text = readFileSync(file, 'utf8');
@@ -29,7 +30,7 @@ test('schema: every message type sent anywhere in the code has a schema entry', 
       const [, sender, type] = match;
       const player = file.includes('remote/player');
       const tv = sender === 'tvSend' && ['hello', 'size', 'bye'].includes(type);
-      found[player || tv || sender === 'rpSend' ? 'up' : 'down'].add(type);
+      found[player || tv || sender === 'rpSend' || sender === 'toDm' ? 'up' : 'down'].add(type);
     }
   }
   assert.ok(found.down.size > 15 && found.up.size > 10, 'the scan finds the senders');

@@ -4,6 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './tv.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { emit } from '../../../plugins/host.js';
 import { RS, rsSyncUI } from '../net-link.js';
 import { $, view } from './basics.js';
 import { cbPanelRow } from './combat.js';
@@ -424,6 +425,7 @@ export function showTokMenu(t, cx, cy) {
   };
   ar.append(du, rb);
   M.append(ar);
+  emit('tokMenu', t, M); // TM0.8: inspiration (play plug-in, remote play)
   M.hidden = false;
   const r = M.getBoundingClientRect(),
     W = innerWidth,

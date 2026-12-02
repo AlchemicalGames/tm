@@ -1,0 +1,69 @@
+// Dice (TM0.8): flat 2D dice d4–d100. The result is decided first (by the DM table, the one authority), then every
+// screen animates onto it. Pure functions; `random` is any function giving numbers in [0, 1).
+
+export const SIDES = [4, 6, 8, 10, 12, 20, 100];
+export const MAX_DICE = 40;
+export const MAX_BONUS = 6;
+
+const isSide = (n) => SIDES.includes(n);
+
+/** A roll request, cleaned: at most MAX_DICE known dice, bonuses as {v, k}, advantage 1 / disadvantage -1 / 0. */
+export function cleanRequest(q) {
+  const dice = (Array.isArray(q && q.dice) ? q.dice : []).map(Number).filter(isSide).slice(0, MAX_DICE);
+  const bonus = (Array.isArray(q && q.bonus) ? q.bonus : [])
+    .filter((b) => b && Number.isFinite(+b.v))
+    .slice(0, MAX_BONUS)
+    .map((b) => ({ v: Math.max(-99, Math.min(99, Math.round(+b.v))), k: String(b.k || '').slice(0, 30) }));
+  const adv = q && (q.adv === 1 || q.adv === -1) ? q.adv : 0;
+  const label = String((q && q.label) || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Roll';
+  // advantage and disadvantage need one d20 to double
+  if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label };
+  return { dice, bonus, adv, label };
+}
+
+/**
+ * Roll it. Advantage/disadvantage: the first d20 is rolled twice; `keep` names the one that counts (the other is
+ * `drop`). Returns { dice, res, keep, drop, natural, total } where `dice` has the extra d20 right after the first.
+ */
+export function rollDice(request, random = Math.random) {
+  const q = cleanRequest(request);
+  const dice = q.dice.slice();
+  let drop = -1;
+  let keep = -1;
+  if (q.adv) {
+    const i = dice.indexOf(20);
+    dice.splice(i + 1, 0, 20);
+    keep = i;
+  }
+  const res = dice.map((n) => 1 + Math.floor(random() * n));
+  if (q.adv) {
+    const i = keep;
+    const better = q.adv === 1 ? res[i + 1] > res[i] : res[i + 1] < res[i];
+    keep = better ? i + 1 : i;
+    drop = better ? i : i + 1;
+  }
+  const natural = res.reduce((sum, v, i) => (i === drop ? sum : sum + v), 0);
+  const total = natural + q.bonus.reduce((sum, b) => sum + b.v, 0);
+  return { ...q, dice, res, keep, drop, natural, total };
+}
+
+/** The main d20 of a roll (for nat 20 / nat 1), or null. */
+export function d20Of(roll) {
+  const i = roll.keep >= 0 ? roll.keep : roll.dice.indexOf(20);
+  return i >= 0 ? roll.res[i] : null;
+}
+
+/** "2d6 + d20" from a list of dice. */
+export function diceText(dice) {
+  const n = {};
+  for (const d of dice) n[d] = (n[d] || 0) + 1;
+  return SIDES.filter((s) => n[s]).map((s) => (n[s] > 1 ? n[s] : '') + 'd' + s).join(' + ');
+}
+const sign = (v) => (v >= 0 ? '+' : '') + v;
+export const bonusText = (b) => sign(b.v) + (b.k ? ' ' + b.k : '');
+
+/** "Athletics: d20 18, +3 Athletics = 21" (the Last roll box's hover). */
+export function breakdown(roll) {
+  const parts = roll.dice.map((n, i) => `d${n} ${roll.res[i]}${i === roll.drop ? ' (dropped)' : ''}`);
+  return `${roll.label}: ${parts.concat(roll.bonus.map(bonusText)).join(', ')} = ${roll.total}`;
+}

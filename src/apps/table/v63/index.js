@@ -289,6 +289,7 @@ export {
   tokId,
   tokInitials,
   tokPlayers,
+  tvPlain,
   tokR,
   tplCells,
   tplIn,

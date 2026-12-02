@@ -38,6 +38,8 @@ import {
   vs,
 } from '../v63/index.js';
 import { seedFromText } from '../../../core/random.js';
+import { ask, emit } from '../../../plugins/host.js';
+import { firstFree, isPlayerColour } from '../../../rules/players.js';
 import { APP_VERSION } from '../../../core/version.js';
 import { levelCells } from '../../../engine/level-scene.js';
 import { isSolidCell, isTrap, mapScene } from '../../../engine/scene/index.js';
@@ -286,6 +288,8 @@ export function rsData(ctx, d) {
     rsWelcome(p);
     return;
   }
+  // TM0.8: rolls go to the play plug-in (it also notes doors and spells for the game clock and the log)
+  if (ask('remoteUp', p, d)) return;
   if (d.t === 'move' || d.t === 'drag') {
     const t = tokById(p.tok);
     if (!t || d.id !== t.id || !V.loaded || !isFinite(d.x) || !isFinite(d.y)) return; // only their own token
@@ -377,6 +381,7 @@ export async function rsJoin(ctx, d) {
   p.on = true;
   p.last = Date.now();
   p.pic = pic;
+  if (isPlayerColour(d.col)) p.pc = d.col; // TM0.8: the colour they picked (rsEnsure settles clashes)
   p.mapSig = '';
   ctx.pl = p;
   const ct = !back && typeof d.claim === 'string' && V.loaded ? tokById(d.claim) : null; // v62: a character picked from the saved game
@@ -423,6 +428,7 @@ export function rsEnsure(p) {
     t.nm = p.name;
     tokChanged();
   }
+  rsColour(p, t);
   if (p.pic) {
     if (PICS.get(t.id) !== p.pic) {
       picSet(t.id, p.pic);
@@ -434,6 +440,28 @@ export function rsEnsure(p) {
     }
   }
   return t;
+}
+// TM0.8: no two connected players share a colour. A saved character keeps its own (t.pc); a new one gets the colour the
+// player picked, or the first free one.
+export function rsTaken(skip) {
+  const out = [];
+  for (const q of RS.pl.values()) {
+    if (q === skip || !q.on || !q.tok) continue;
+    const t = tokById(q.tok);
+    if (t && t.pc) out.push(t.pc);
+  }
+  return out;
+}
+export function rsColour(p, t) {
+  const taken = rsTaken(p);
+  let c = t.pc && !taken.includes(t.pc) ? t.pc : null;
+  if (!c && p.pc && !taken.includes(p.pc)) c = p.pc;
+  if (!c) c = firstFree(taken) || t.pc || p.pc || null;
+  p.pc = c;
+  if (c && t.pc !== c) {
+    t.pc = c;
+    tokChanged();
+  }
 }
 export function rsSpot() {
   const P = V.tokens.filter((t) => t.k === 'p' && t.lv === mapScene.cur);
@@ -466,6 +494,7 @@ export function rsWelcome(p) {
   rsPush(p, rsLvState(rsLvOf(p), tvSnap()));
   rsTo(p, { t: 'goto', r: TV.view || viewRect(), lv: mapScene.cur });
   mpSend((m) => rsTo(p, m));
+  emit('remoteWelcome', (m) => rsTo(p, m), p); // TM0.8: the game log so far (play plug-in)
 }
 // v63's later wrapper folded in: the DM's own monster pictures
 export function rsMapsOut() {
@@ -556,6 +585,8 @@ export function rsFwd(m) {
     case 'wxf':
     case 'nomap':
     case 'pic':
+    case 'roll': // TM0.8: rolls shown to the players (secret DM rolls are never sent) and the players' game log
+    case 'log':
       rsAll(m);
       return;
   }
@@ -725,10 +756,11 @@ export function rsRoster(ctx, d) {
   ctx.lob = ctx.lob || Date.now();
   RS.lob.add(ctx);
   const L = rsRosterList(),
-    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.pic ? q.pic.length : 0)).join('|');
+    taken = rsTaken(null),
+    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.pic ? q.pic.length : 0)).join('|') + '#' + taken.join(',');
   if (ctx.rsig === sig && !d) return;
   ctx.rsig = sig;
   try {
-    ctx.c.send({ t: 'roster', list: L });
+    ctx.c.send({ t: 'roster', list: L, taken });
   } catch (e) {}
 }

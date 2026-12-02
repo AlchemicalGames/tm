@@ -12,9 +12,10 @@ import { V } from './rooms.js';
 import { draw } from './screen-2.js';
 
 import { toast } from './session.js';
-import { KIND, mkEl, tokById, tokInitials, tokPlayers } from './tokens.js';
+import { KIND, mkEl, tokById, tokInitials, tokPlayers, tvPlain } from './tokens.js';
 import { renderTokPanel } from './tv-2.js';
 import { tvPush } from './tv.js';
+import { emit } from '../../../plugins/host.js';
 
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
@@ -259,13 +260,15 @@ export function cbRender() {
     B.id = 'cbBar';
     document.body.appendChild(B);
   }
-  const show = !!(P && (P.st || dm));
+  // TM0.8: the in-person TV is just the map (physical minis and dice): no initiative bar
+  const show = !!(P && (P.st || dm)) && !tvPlain();
   B.hidden = !show;
   document.body.classList.toggle('cbOn', show);
   if (RP) rpInitPrompt(P);
   if (!show) {
     B.textContent = '';
     if (dm) cbDlg(null);
+    emit('cbRendered', null, B); // TM0.8: turn banners (play plug-in)
     return;
   }
   const before = new Map();
@@ -320,6 +323,7 @@ export function cbRender() {
     B.append(row);
   }
   if (dm) cbDlg(P);
+  emit('cbRendered', P, B); // TM0.8: turn banners, the player's own ring, who is next (play plug-in)
   if (before.size && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     for (const el of B.querySelectorAll('.cbI')) {
       const x0 = before.get(el.dataset.id);
