@@ -569,7 +569,7 @@ export const endPtr = (e) => {
         Array.isArray(DP.path.pts) &&
         DP.path.pts.length > 1 &&
         !/no clear path/.test(DP.path.txt || '')
-          ? DP.path.pts
+          ? DP.path.pts.concat(Array.isArray(DP.path.over) ? DP.path.over.slice(1) : []) // TM0.9.1: the part past its speed too
           : [P.t0, [sx, sy]];
       goreMove(t, pp);
       liveSend();

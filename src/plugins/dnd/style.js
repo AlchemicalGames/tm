@@ -29,10 +29,12 @@ export const DND_CSS = `
 .dnSheet .move{flex:1;min-width:120px;font-size:12.5px;color:#9d998c}.dnSheet .move .bar{height:6px;background:#2c313c;border-radius:3px;overflow:hidden;margin-top:3px}.dnSheet .move .bar i{display:block;height:100%;background:#c99a4b}
 .dnSheet .advRow{display:flex;gap:4px;align-items:center;margin:8px 0 0;font-size:12.5px;color:#9d998c}
 .dnSheet .abil{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
-.dnSheet .ab{background:#14161c;border:1px solid #2c313c;border-radius:8px;text-align:center;padding:4px 2px;cursor:pointer}
-.dnSheet .ab:hover{border-color:#c99a4b}.dnSheet .ab small{display:block;color:#9d998c;font-size:10.5px;letter-spacing:.06em}
+.dnSheet .ab{background:#14161c;border:1px solid #2c313c;border-radius:8px;text-align:center;overflow:hidden;display:flex;flex-direction:column}
+.dnSheet .abT{padding:4px 2px 3px;cursor:pointer;flex:1}.dnSheet .abT:hover,.dnSheet .abT:focus-visible{background:#2b2416;box-shadow:inset 0 0 0 1px #c99a4b;outline:none}
+.dnSheet .ab small{display:block;color:#9d998c;font-size:10.5px;letter-spacing:.06em}
 .dnSheet .ab b{display:block;font:600 17px Cinzel,Georgia,serif;color:#f3dcab}.dnSheet .ab span{font-size:11.5px;color:#cfc8b6}
-.dnSheet .ab .sv{display:block;margin-top:3px;border-top:1px solid #2c313c;padding-top:2px;font-size:11px;color:#9d998c}.dnSheet .ab .sv.p{color:#f3dcab}
+.dnSheet .ab .sv{display:block;border-top:1px solid #2c313c;padding:3px 0;font-size:11px;color:#9d998c;cursor:pointer;background:#181a21}.dnSheet .ab .sv.p{color:#f3dcab}
+.dnSheet .ab .sv:hover,.dnSheet .ab .sv:focus-visible{background:#2b2416;color:#f3dcab;box-shadow:inset 0 0 0 1px #c99a4b;outline:none}
 .dnSheet .list{display:flex;flex-direction:column;gap:2px}
 .dnSheet .li{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;cursor:pointer}
 .dnSheet .li:hover{background:#252a33}.dnSheet .li .n{flex:1;min-width:0}.dnSheet .li .v{font-weight:600;color:#f3dcab;min-width:30px;text-align:right}
@@ -69,6 +71,7 @@ export const DND_CSS = `
 #monCard.pin .mcAb td,#monCard.pin .dnRoll{cursor:pointer}#monCard.pin .mcAb td:hover,#monCard.pin .dnRoll:hover{background:rgba(122,26,16,.12)}
 #monCard .dnHint{font-size:10.5px;color:#8a7460;margin:6px 0 0}
 #dnApply{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1c1f26;border:1px solid #c99a4b;border-radius:10px;padding:7px 10px;color:#e6e2d6;font:13.5px 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--ui,1)}
+#dnApply .dnQ{min-width:22px;height:22px;border-radius:11px;background:#e06050;color:#fff;font:700 12.5px 'IBM Plex Sans',system-ui,sans-serif;display:inline-grid;place-items:center;padding:0 5px}#dnApply .dnV{color:#f3dcab;font-weight:600}
 #dnApply b{color:#f3dcab;font:600 17px Cinzel,Georgia,serif}#dnApply select{font:inherit;background:#12141a;color:#fff;border:1px solid #3a4150;border-radius:6px;padding:4px}
 #dnApply button{font:inherit;padding:4px 10px;border-radius:7px;border:1px solid #3a4150;background:#252a33;color:#e6e2d6;cursor:pointer}#dnApply button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408;font-weight:600}
 #rulesPanel{width:400px}

@@ -145,3 +145,19 @@ test('the SRD library data: conditions, spells, rules split into parts, items', 
   assert.ok(lib.magic.length > 200);
   assert.deepEqual(splitSections('## A\nx\n### B\ny\n#### C\nz\n### D\nw').map((p) => [p.n, p.md]), [['B', '### B\ny\n#### C\nz'], ['C', '#### C\nz'], ['D', '### D\nw']]);
 });
+
+test('TM0.9.1: a move path splits at the movement left this turn (difficult terrain counted)', async () => {
+  const { movementLeft, speedOf, splitAt } = await import('../../src/apps/table/move-limit.js');
+  const cells = [[0, 0], [60, 0], [120, 0], [180, 0], [240, 0], [300, 0]];
+  assert.equal(splitAt(cells, [0, 5, 10, 15, 20, 25], 30), null, 'it fits');
+  const cut = splitAt(cells, [0, 5, 15, 25, 35, 45], 30); // difficult terrain from the second square
+  assert.deepEqual(cut.within, [[0, 0], [180, 0]]);
+  assert.deepEqual(cut.beyond, [[180, 0], [300, 0]]);
+  assert.equal(cut.over, 15);
+  const srd = { m: { goblin: { sp: '30 ft.' }, eagle: { sp: '10 ft., fly 60 ft.' } } };
+  assert.equal(speedOf({ mon: 'eagle' }, srd), 10);
+  assert.equal(speedOf({ spd: 25, mon: 'goblin' }, srd), 25);
+  const CB = { on: true, started: true, ord: [{ id: 'a' }], pos: 0 };
+  assert.equal(movementLeft({ id: 'a', spd: 30, sh: { ft: 20 } }, srd, CB), 10, 'what they moved this turn counts');
+  assert.equal(movementLeft({ id: 'b', spd: 30, sh: { ft: 20 } }, srd, CB), 30, 'not their turn: the whole speed');
+});

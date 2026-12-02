@@ -286,6 +286,7 @@ function syncToken(t, fresh) {
   if (!c) return;
   const was = t.hpMax;
   t.hpMax = c.hp;
+  t.spd = c.speed; // TM0.9.1: its move path turns red past this (minus what it has moved this turn)
   if (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax) t.hp = c.hp;
   if (!t.pc && c.pc) t.pc = c.pc;
   if (!t.pd && c.pd) t.pd = c.pd;
@@ -463,44 +464,74 @@ async function dmRoll(req) {
   const live = await loadLive();
   return live.dm ? live.dm.dmRoll(req) : null;
 }
+// TM0.9.1: every attack and damage roll waits in a queue until the DM deals with it (no time limit); a badge counts them
 let applyBar = null;
+const queue = [];
+let lastTarget = '';
 function onRoll(roll) {
-  if (!/damage/i.test(roll.label) || !(roll.total > 0)) return;
-  setTimeout(() => showApply(roll), 2600); // once the dice have landed
+  const dmg = /damage/i.test(roll.label) && roll.total > 0;
+  const atk = !dmg && /attack/i.test(roll.label) && roll.dice.includes(20);
+  if (!dmg && !atk) return;
+  setTimeout(() => {
+    queue.push({ roll, kind: dmg ? 'dmg' : 'atk' });
+    showQueue();
+  }, 2600); // once the dice have landed
 }
-function showApply(roll) {
-  const { V } = TABLE;
+const AC = (t) => {
+  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  if (m) return parseInt(m.ac, 10) || null;
+  const c = t.ch && CH.get(t.ch);
+  return c ? c.ac : null;
+};
+function showQueue() {
   if (!applyBar) {
     applyBar = document.createElement('div');
     applyBar.id = 'dnApply';
     document.body.append(applyBar);
   }
-  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
-  const here = V.tokens.filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
-  if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
-  if (!here.length) return;
-  const target = (applyBar.dataset.last && here.find((t) => t.id === applyBar.dataset.last)) || here[0];
-  applyBar.innerHTML = `<span>${esc(roll.label)}:</span> <b>${roll.total}</b> <span>to</span>
-<select aria-label="Target">${here.map((t) => `<option value="${esc(t.id)}"${t === target ? ' selected' : ''}>${esc(t.nm || 'Token')}${t.k === 'p' ? '' : ` (${t.hp}/${t.hpMax})`}</option>`).join('')}</select>
-<button class="primary" data-k="1">Apply</button><button data-k="0.5" title="Half damage (a successful save, resistance)">Half</button><button data-k="2" title="Double (vulnerable)">Double</button><button data-k="0">Dismiss</button>`;
-  applyBar.hidden = false;
-  clearTimeout(applyBar.t);
-  applyBar.t = setTimeout(() => {
+  const item = queue[0];
+  if (!item) {
     applyBar.hidden = true;
-  }, 20000);
+    return;
+  }
+  const { roll, kind } = item;
+  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  const here = TABLE.V.tokens.filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
+  if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+  const target = here.find((t) => t.id === lastTarget) || here.find((t) => from && (t.k === 'p') !== (from.k === 'p')) || here[0];
+  const opt = (t) => {
+    const ac = AC(t);
+    return `<option value="${esc(t.id)}"${t === target ? ' selected' : ''}>${esc(t.nm || 'Token')}${kind === 'atk' && ac ? ` (AC ${ac})` : t.k === 'p' ? '' : ` (${t.hp}/${t.hpMax})`}</option>`;
+  };
+  const count = queue.length > 1 ? `<span class="dnQ" title="Rolls waiting for you">${queue.length}</span>` : '';
+  const sel = here.length ? `<select aria-label="Target">${here.map(opt).join('')}</select>` : '';
+  const verdict = () => {
+    const t = TABLE.tokById(applyBar.querySelector('select') ? applyBar.querySelector('select').value : '');
+    const ac = t && AC(t);
+    const v = applyBar.querySelector('.dnV');
+    if (v) v.textContent = ac ? (roll.total >= ac ? '\u2192 hits' : '\u2192 misses') : '';
+  };
+  applyBar.innerHTML = kind === 'dmg'
+    ? `${count}<span>${esc(roll.who ? roll.who.nm + ' \u00b7 ' : '')}${esc(roll.label)}:</span> <b>${roll.total}</b>${sel ? ' <span>to</span> ' + sel : ''}
+${sel ? '<button class="primary" data-k="1">Apply</button><button data-k="0.5" title="Half damage (a successful save, resistance)">Half</button><button data-k="2" title="Double (vulnerable)">Double</button>' : ''}<button data-k="0">Dismiss</button>`
+    : `${count}<span>${esc(roll.who ? roll.who.nm + ' \u00b7 ' : '')}${esc(roll.label)}:</span> <b>${roll.total}</b>${sel ? ' <span>against</span> ' + sel + ' <span class="dnV"></span>' : ''}
+<button class="primary" data-k="0" data-hit="1" title="Note the target for the damage roll">OK</button>`;
+  applyBar.hidden = false;
+  verdict();
+  const s = applyBar.querySelector('select');
+  if (s) s.onchange = verdict;
   applyBar.onclick = (e) => {
     const b = e.target.closest('[data-k]');
     if (!b) return;
-    applyBar.hidden = true;
+    const t = s ? TABLE.tokById(s.value) : null;
+    if (t) lastTarget = t.id;
+    queue.shift();
     const k = +b.dataset.k;
-    if (!k) return;
-    const t = TABLE.tokById(applyBar.querySelector('select').value);
-    if (!t) return;
-    applyBar.dataset.last = t.id;
-    const dmg = Math.floor(roll.total * k);
-    damage(t, dmg, roll);
+    if (k && t) damage(t, Math.floor(roll.total * k), roll);
+    showQueue();
   };
 }
+export const queued = () => queue.length;
 /** Damage to a token: a party character keeps temporary HP and death saves; a monster goes through the table's own HP
  *  (blood, dead at 0). Monsters' numbers stay out of the players' log. */
 function damage(t, dmg, roll) {

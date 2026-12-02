@@ -515,15 +515,12 @@ export function drawTable(g, s) {
     // TM0.8: no token paths on the in-person TV
     const t = tokById(L.drag.id),
       P = L.drag.path;
-    if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1])))
-      drawMeasure(
-        g,
-        s,
-        P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to],
-        '#ffd66e',
-        false,
-        P && typeof P.txt === 'string' ? P.txt.slice(0, 60) : null,
-      );
+    if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1]))) {
+      const over = P && Array.isArray(P.over) && P.over.length > 1 ? P.over : null; // TM0.9.1: beyond its speed, in red
+      const txt = P && typeof P.txt === 'string' ? P.txt.slice(0, 70) : null;
+      drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], '#ffd66e', false, txt, over ? { label: false, endAt: 'start' } : null);
+      if (over) drawMeasure(g, s, over, '#ff6a50', false, txt, { endAt: 'end' });
+    }
   }
   if (L.ruler) drawMeasure(g, s, rulerPts(L.ruler), '#ffd66e');
   for (const R of PRUL.values()) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, '#9fd27a'); // v61: players' rulers

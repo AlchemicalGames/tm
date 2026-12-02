@@ -15,6 +15,7 @@ import { feetOf, fxCostMap, fxSeed } from './tokens-3.js';
 import { SDOOR, mkEl, tokCells, tokChanged, tokPlayers, tokR } from './tokens.js';
 import { showTokMenu } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { movementLeft, splitAt } from '../move-limit.js';
 import { CELL, SOLID, STAMPS, TAU, mulberry } from '../../../stamps/art/index.js';
 
 /* ---------- v62: movement paths. Dragging a token shows the shortest legal way to where it's dropped (5 ft squares, the
@@ -450,11 +451,14 @@ export function pbFind(t, from, to) {
   }
   if (goal < 0) return null;
   const cells = [];
+  const cft = []; // TM0.9.1: feet spent reaching each square (for the speed limit on the path)
   for (let k = goal; k >= 0; k = came[k]) {
     const c = k % W;
     cells.push([c % C, (c / C) | 0]);
+    cft.push(ft[k]);
   }
   cells.reverse();
+  cft.reverse();
   const ctr = (c) => [(c[0] + n / 2) * CELL, (c[1] + n / 2) * CELL];
   // only the corners are kept for drawing; the ends are the token's own snapped spots
   const pts = [from];
@@ -465,11 +469,14 @@ export function pbFind(t, from, to) {
     if (b[0] - a[0] !== d[0] - b[0] || b[1] - a[1] !== d[1] - b[1]) pts.push(ctr(b));
   }
   pts.push(to);
-  return { pts, ft: ft[goal], dt: !!dtf[goal] };
+  const each = cells.map(ctr);
+  each[0] = from;
+  each[each.length - 1] = to;
+  return { pts, ft: ft[goal], dt: !!dtf[goal], each, cft };
 }
 // the drag's path, worked out again only when the drop square changes
 export function pbFor(t, from, to) {
-  const k = t.id + '|' + from + '|' + to + '|' + V.diag;
+  const k = t.id + '|' + from + '|' + to + '|' + V.diag + '|' + movementLeft(t, vs.SRD, CB);
   if (pbFor.k === k) return pbFor.v;
   let v = null;
   try {
@@ -477,6 +484,13 @@ export function pbFor(t, from, to) {
     v = r
       ? { pts: r.pts, txt: r.ft + ' ft' + (r.dt ? ' \u00b7 difficult terrain' : '') }
       : { pts: [from, to], txt: feetOf([from, to]) + ' ft \u00b7 no clear path' };
+    // TM0.9.1: past the creature's movement this turn, the rest of the path is red (a hint, never a stop)
+    const cut = r && splitAt(r.each, r.cft, movementLeft(t, vs.SRD, CB));
+    if (cut) {
+      v.pts = cut.within;
+      v.over = cut.beyond;
+      v.txt += ' \u00b7 ' + cut.over + ' ft too far';
+    }
   } catch (e) {
     console.error(e);
   }

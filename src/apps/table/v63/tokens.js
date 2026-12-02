@@ -469,12 +469,14 @@ export function drawTokens(g, s, drag, tpls) {
 }
 /* ---------- measuring: 5 ft squares; diagonals 5 ft each (standard) or 5/10/5 (variant) ---------- */
 export const snapC = (p) => [(Math.floor(p.x / CELL) + 0.5) * CELL, (Math.floor(p.y / CELL) + 0.5) * CELL];
-export function drawMeasure(g, s, pts, col, plain, TXT) {
+export function drawMeasure(g, s, pts, col, plain, TXT, part) {
   if (pts.length < 2) return;
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  for (const p of [pts[0], pts[pts.length - 1]]) {
+  // TM0.9.1: a path drawn in two parts (within / beyond the speed) shades only its own end square and labels once
+  const ends = !part ? [pts[0], pts[pts.length - 1]] : part.endAt === 'start' ? [pts[0]] : [pts[pts.length - 1]];
+  for (const p of ends) {
     g.fillStyle = 'rgba(255,214,110,.16)';
     g.fillRect(p[0] - CELL / 2, p[1] - CELL / 2, CELL, CELL);
   }
@@ -497,6 +499,10 @@ export function drawMeasure(g, s, pts, col, plain, TXT) {
     g.beginPath();
     g.arc(p[0], p[1], 4.5 / s, 0, TAU);
     g.fill();
+  }
+  if (part && part.label === false) {
+    g.restore();
+    return;
   }
   const e = pts[pts.length - 1],
     txt = TXT || measureTxt(pts, plain);

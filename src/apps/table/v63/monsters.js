@@ -409,6 +409,7 @@ export function monPanelHook(mn, ks, ms, hpI, kr, P) {
       : vs.SRD
         ? 'Type a monster from the SRD (e.g. Goblin, Owlbear, Young Red Dragon) to fill in its size and HP, or any name of your own.'
         : '';
+    if (m && !fill && !hpI.value) hpI.value = m.hp; // TM0.9.1: a monster's name already in the box gets its HP too
     if (m && fill) {
       ms.value = String(SZN[m.z] || 1);
       hpI.value = m.hp;
@@ -425,6 +426,7 @@ export function monPlaceItem(d, base) {
   const k = vs.SRD ? monFind(base) : null;
   if (!k) return d;
   d.mon = k;
+  if (!(d.hp > 0)) d.hp = vs.SRD.m[k].hp; // TM0.9.1: HP left blank: the monster's own (average) HP
   if (renderTokPanel.roll) {
     const r = rollDice(vs.SRD.m[k].hd);
     if (r) d.hp = r;

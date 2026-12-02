@@ -74,7 +74,7 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   // Bran tries the colour Aria has: the picker greys it out; a forced request gets another colour
   const bran = await R.newPage('Bran', { init: DOWNLOADS_INIT });
   await bran.goto(link);
-  await bran.waitForSelector('#rpName');
+  await bran.click('#rpWho [data-who="name"]'); // TM0.9.1: first who they're playing
   assert.ok(await until(() => bran.evaluate(() => document.querySelector('#rpColours [data-c="#f06a6a"]')?.disabled)), 'a colour another player has is greyed out');
   // TM0.8.1: the picker is styled on the join card (round swatches, the picked one ringed) and previews the dice
   await bran.click('#rpColours [data-c="#4fd0c8"]');

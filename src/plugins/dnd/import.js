@@ -23,6 +23,11 @@ export async function readCharacterFile(file) {
   return { ...c, src: 'file' };
 }
 
+/** A D&D Beyond PDF's bytes (fetched from its Export PDF link) as a cleaned character. */
+export async function readCharacterBytes(bytes) {
+  return fromDdbFields(await readPdfFields(bytes));
+}
+
 /** A character as a file the player or DM can keep. */
 export function characterFileText(c) {
   return JSON.stringify({ app: 'tabletop-map-editor', kind: 'character', character: c }, null, 1) + '\n';

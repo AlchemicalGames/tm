@@ -121,6 +121,7 @@ export function rpRecv(m) {
       }
       return;
     case 'prul':
+      if (m.k === RPS.tok) return; // TM0.9.1: their own ruler comes back from the DM a moment late: it's drawn here already
       if (m.pts) PRUL.set(m.k, { pts: m.pts, lv: m.lv });
       else PRUL.delete(m.k);
       draw();
@@ -288,7 +289,7 @@ export function rpMode(m) {
   rpDmvSync();
   if (m === 'ping') toast('Tap a spot to ping it for everyone.', true);
   else if (m === 'ruler') toast('Drag to measure.', true);
-  else if (m === 'spell') toast('Pick a spell, then tap the map to place it and drag to aim.', true);
+  else if (m === 'spell') toast(matchMedia('(hover: hover)').matches ? 'Pick a spell: it follows your mouse. Click to cast, right-click to cancel.' : 'Pick a spell, then tap the map to place it and drag to aim.', true);
   draw();
 }
 // small pop-ups above the toolbar: spells, and the Cast / Cancel bar while aiming
@@ -378,13 +379,17 @@ export function rpSpellPanel() {
     mkEl(
       'p',
       'hint',
-      S.sh === 'cone' || S.sh === 'line'
-        ? 'It starts at your token: tap the map and drag to aim.'
-        : S.sh === 'emanation'
-          ? 'It spreads out from your token: tap the map to cast it.'
-          : 'Tap where it goes (anywhere you can see), drag to aim, then Cast.',
+      // TM0.9.1: with a mouse the area follows the pointer; a click casts it, a right-click cancels
+      matchMedia('(hover: hover)').matches ? (S.sh === 'emanation' ? 'It spreads out from your token: click the map to cast it.' : 'It follows your mouse' + (S.sh === 'cone' || S.sh === 'line' ? ' from your token' : '') + ': click to cast.') + ' Right-click or Cancel to stop.'
+        : S.sh === 'cone' || S.sh === 'line' ? 'It starts at your token: tap the map and drag to aim.' : S.sh === 'emanation' ? 'It spreads out from your token: tap the map to cast it.' : 'Tap where it goes (anywhere you can see), drag to aim, then Cast.',
     ),
   );
+  const rc = mkEl('div', 'row'),
+    cx = mkEl('button', null, 'Cancel spell');
+  cx.id = 'rpSpellCancel';
+  cx.onclick = () => rpSpellCancel();
+  rc.append(cx);
+  P.append(rc);
   const L = mkEl('div');
   L.id = 'rpMine';
   P.append(L);
@@ -405,6 +410,21 @@ export function rpSpellList() {
     L.append(r);
   }
 }
+/** Cast the aimed spell area (TM0.9.1: also straight from a mouse click). */
+export function rpCastNow() {
+  const T = RPS.aim;
+  if (!T) return;
+  rpSend({
+    t: 'spell',
+    T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null },
+  });
+  RPS.aim = null;
+  if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
+  rpMode('move');
+}
+/** TM0.9.1: stop casting (the Cancel spell button, a right-click, Esc); rpMode drops the aimed area. */
+export const rpSpellCancel = () => rpMode('move');
+const spellAtTok = () => ['cone', 'line', 'emanation'].includes(RPS.spell && RPS.spell.sh);
 export function rpCastBar() {
   let P = $('rpCastP');
   if (!P) {
@@ -418,17 +438,7 @@ export function rpCastBar() {
     c = mkEl('button', 'primary', 'Cast'),
     x = mkEl('button', null, 'Cancel');
   c.style.flex = x.style.flex = '1';
-  c.onclick = () => {
-    const T = RPS.aim;
-    if (!T) return;
-    rpSend({
-      t: 'spell',
-      T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null },
-    });
-    RPS.aim = null;
-    if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
-    rpMode('move');
-  };
+  c.onclick = () => rpCastNow();
   x.onclick = () => {
     RPS.aim = null;
     if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
@@ -472,50 +482,6 @@ export function rpAimAt(p, first) {
   vs.LIVE = { ...(vs.LIVE || {}), tpl: T };
   draw();
   return true;
-}
-// initiative: the DM started combat and wants this player's roll
-export function rpInitPrompt(P) {
-  const need = !!(P && P.need && RPS.tok && P.need.includes(RPS.tok));
-  let D = $('rpInit');
-  if (!need) {
-    RPS.initSent = false;
-    if (D) D.hidden = true;
-    return;
-  }
-  if (RPS.initSent) {
-    if (D) D.hidden = true;
-    return;
-  }
-  if (!D) {
-    D = mkEl('div', 'rpPop');
-    D.id = 'rpInit';
-    document.body.appendChild(D);
-  }
-  if (!D.hidden && D.firstChild) return;
-  D.hidden = false;
-  D.textContent = '';
-  const inp = mkEl('input');
-  inp.type = 'number';
-  inp.min = -10;
-  inp.max = 60;
-  inp.setAttribute('aria-label', 'Your initiative');
-  const ok = mkEl('button', 'primary', 'Done');
-  const go = () => {
-    if (inp.value === '') return;
-    rpSend({ t: 'init', v: +inp.value });
-    RPS.initSent = true;
-    D.hidden = true;
-    toast('Initiative sent.', true);
-  };
-  ok.onclick = go;
-  inp.onkeydown = (e) => {
-    if (e.key === 'Enter') go();
-  };
-  const r = mkEl('div', 'row');
-  r.style.justifyContent = 'center';
-  r.append(inp, ok);
-  D.append(mkEl('h3', null, 'Roll initiative'), mkEl('p', 'hint', 'Roll your initiative and type the total.'), r);
-  setTimeout(() => inp.focus(), 50);
 }
 export function rpPointer() {
   const pts = new Map();
@@ -572,6 +538,17 @@ export function rpPointer() {
       return;
     }
     if (pts.size > 2) return;
+    // TM0.9.1: with a mouse, the spell area already follows the pointer: a click casts it there, a right-click cancels
+    if (RPS.mode === 'spell' && e.pointerType === 'mouse') {
+      pts.delete(e.pointerId);
+      if (e.button === 2) {
+        rpSpellCancel();
+        return;
+      }
+      if (e.button !== 0) return;
+      if (rpAimAt(p, !RPS.aim || !spellAtTok())) rpCastNow();
+      return;
+    }
     const t = tokAt(p),
       mine = RPS.mode === 'move' && t && t.id === RPS.tok ? t : null;
     const P = (RPS.ptr = {
@@ -619,6 +596,11 @@ export function rpPointer() {
     }
     const P = RPS.ptr;
     if (!P || P.id !== e.pointerId) {
+      if (e.pointerType === 'mouse' && RPS.mode === 'spell' && RPS.spell && RPS.spell.sh && RPS.tok) {
+        const t = tokById(RPS.tok);
+        if (t && t.lv === mapScene.cur) rpAimAt(p, !RPS.aim || !spellAtTok()); // TM0.9.1: the area follows the mouse
+        return;
+      }
       if (e.pointerType === 'mouse') setHover(p);
       return;
     }
@@ -731,8 +713,12 @@ export function rpPointer() {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!$('sndPanel').hidden) showSndPanel(false);
+      else if (RPS.mode === 'spell') rpSpellCancel();
       else if (RPS.mode !== 'move') rpMode('move');
     }
+  });
+  view.addEventListener('contextmenu', (e) => {
+    if (RPS.mode === 'spell') e.preventDefault(); // TM0.9.1: a right-click cancels the spell instead
   });
   let vw = view.clientWidth,
     vh = view.clientHeight; // phone turned / window resized: keep the same spot in the middle
@@ -760,4 +746,4 @@ export function rpPointer() {
     { passive: false },
   );
 }
-linkRemote({ rps: RPS, rpTvSend, rpSend, rpInitPrompt });
+linkRemote({ rps: RPS, rpTvSend, rpSend }); // TM0.9.1: rpInitPrompt is in player-3.js

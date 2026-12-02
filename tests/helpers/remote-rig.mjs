@@ -58,7 +58,7 @@ export async function startRig() {
   async function join(name, link, opts = {}) {
     const page = await newPage(name, opts);
     await page.goto(link);
-    await page.waitForSelector('#rpName');
+    await page.click('#rpWho [data-who="name"]'); // TM0.9.1: first who they're playing
     await page.fill('#rpName', name);
     if (opts.colour) await page.click(`#rpColours [data-c="${opts.colour}"]`);
     await page.click('#rpJoin');

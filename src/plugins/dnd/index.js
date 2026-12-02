@@ -9,7 +9,7 @@
 // This file is always loaded and stays small. The DM table's part (dm.js), the rules library (library.js) and a
 // player's part (player.js) are fetched when first needed; the join card's PDF reader (import.js) when a file is chosen.
 import { TABLE } from '../table-api.js';
-import { joinCard } from './join.js';
+import { loadLive } from '../play/index.js';
 
 export const DN = {
   role: '', // 'dm' or 'player'
@@ -58,7 +58,7 @@ export const plugin = {
   loads: 'the DM part when the Rules button, a token menu, a stat card or a player’s character needs it; a player’s part once they have joined',
   start() {
     DN.role = TABLE.RP ? 'player' : 'dm';
-    if (DN.role === 'player') joinCard(DN);
+    if (DN.role === 'player') import('./join.js').then((m) => m.joinCard(DN)); // players only: the DM table never downloads it
     else {
       const b = document.getElementById('rulesBtn');
       if (b) b.onclick = () => dmNow((m) => m.togglePanel());
@@ -123,6 +123,14 @@ export const plugin = {
         TABLE.rpSend({ t: 'char', c: DN.pending });
         DN.pending = null;
       }
+    },
+    // TM0.9.1: the initiative pop-up's Roll button: the shared dice with the character's initiative bonus
+    initBonus: () => (DN.role === 'player' && DN.sheet && DN.sheet.c ? { v: DN.sheet.c.init } : null),
+    rollInit: () => {
+      if (DN.role !== 'player') return null;
+      const c = DN.sheet && DN.sheet.c;
+      const v = c ? c.init : 0;
+      return loadLive().then((live) => live.playerRoll({ dice: [20], bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
     },
     tvMessage: (m) => {
       if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;

@@ -88,7 +88,7 @@ async function hostTable(problems) {
 async function joinAs(name, link, problems, options) {
   const page = await newPage(name, problems, options);
   await page.goto(link);
-  await page.waitForSelector('#rpName');
+  await page.click('#rpWho [data-who="name"]'); // TM0.9.1: first who they're playing
   await page.fill('#rpName', name);
   await page.click('#rpJoin');
   assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok && V.tokens.length > 0')), `${name} joined and sees the map`);
@@ -256,6 +256,7 @@ test('a player picks their character from the DM\'s saved game', async () => {
   await tableSettled(dm);
   const page = await newPage('player', problems);
   await page.goto(link);
+  await page.click('#rpWho [data-who="saved"]:not([disabled])'); // TM0.9.1: "A character from before"
   await page.waitForSelector('#rpChars .rpCh');
   assert.match(await page.textContent('#rpChars .rpCh'), /Aria/);
   await page.click('#rpChars .rpCh');

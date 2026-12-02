@@ -32,7 +32,8 @@ const party = (dm) => run(dm, 'const k = V.tokens.find((q) => q.k === "p"); retu
 async function joinWithPdf(link, name = 'Vex') {
   const page = await R.newPage(name);
   await page.goto(link);
-  await page.waitForSelector('#dnFile', { state: 'attached' });
+  await page.click('#rpWho [data-who="ddb"]'); // TM0.9.1: the join card asks who they're playing first
+  assert.equal(await page.isVisible('#rpColours'), false, 'the look and dice come after the character');
   await page.setInputFiles('#dnFile', PDF);
   assert.ok(await until(() => page.evaluate(() => !!document.querySelector('#dnRes .dnOk'))), 'the PDF is read on the join card');
   assert.match(await page.textContent('#dnRes'), /Vex Ironvale.*Fighter 3 \/ Wizard 2.*AC 18.*HP 44/);
@@ -142,6 +143,7 @@ test('a saved character is offered on the join card next time, and picking it br
   await run(dm, 'L.RS.pl.clear(); L.RS.away.clear(); V.tokens.splice(0); t.tokChanged(); return 1');
   const again = await R.newPage('Vex again');
   await again.goto(link);
+  await again.click('#rpWho [data-who="saved"]:not([disabled])');
   assert.ok(await until(() => again.evaluate(() => /Vex Ironvale\s*Fighter 3/.test(document.getElementById('rpChars').textContent))), 'offered with a class line');
   await again.click('#rpChars .rpCh');
   assert.ok(await until(async () => { const p = await party(dm); return p && p.ch && p.nm === 'Vex Ironvale' && p.hpMax === 44; }), 'the token gets the character');
@@ -164,7 +166,13 @@ test('monster cards roll with the monster’s bonuses; the DM applies the damage
   // the DM's own roll on a player's sheet is not needed here; damage to the goblin from Vex's roll
   await vex.click('#dnSheetB');
   await vex.click('#dnSheetP [data-r="dmg"][data-i="0"]');
-  assert.ok(await until(() => dm.evaluate(() => { const a = document.getElementById('dnApply'); return a && !a.hidden; }), 15000), 'the DM gets an "apply damage" bar');
+  // TM0.9.1: the goblin's attack and Vex's damage wait in a queue (a badge counts them) until the DM deals with each
+  assert.ok(await until(() => dm.evaluate(() => { const a = document.getElementById('dnApply'); return a && !a.hidden && a.querySelector('.dnQ')?.textContent === '2'; }), 15000), 'two rolls queued');
+  assert.match(await dm.textContent('#dnApply'), /Scimitar: attack[\s\S]*against[\s\S]*AC 18/, 'the attack first, against Vex\'s AC');
+  await sleep(21000);
+  assert.equal(await dm.evaluate(() => document.getElementById('dnApply').hidden), false, 'it stays until the DM deals with it');
+  await dm.click('#dnApply [data-hit]');
+  assert.ok(await until(() => dm.evaluate(() => /Warhammer: damage/.test(document.getElementById('dnApply').textContent) && !document.querySelector('#dnApply .dnQ'))), 'then the damage, nothing else waiting');
   const total = await dm.evaluate(() => +document.querySelector('#dnApply b').textContent);
   await dm.selectOption('#dnApply select', 'g1');
   await dm.click('#dnApply [data-k="1"]');
@@ -200,5 +208,108 @@ test('the rules library finds rules, conditions, spells, monsters and items; rul
   await dm.hover('#rulesPanel .dnDoc .dnRule[data-rule="disengage"] >> nth=0');
   assert.ok(await until(() => dm.evaluate(() => { const t = document.getElementById('dnTip'); return t && !t.hidden && /Disengage/.test(t.textContent); })));
   assert.deepEqual(R.problems, []);
+  await dm.context().close();
+});
+
+// ---- TM0.9.1
+const pickFireball = (page) => page.evaluate(() => {
+  const sel = document.querySelector('#rpSpellP select');
+  sel.value = [...sel.options].find((o) => /^Fireball/.test(o.textContent)).value;
+  sel.dispatchEvent(new Event('change'));
+});
+test('TM0.9.1: a D&D Beyond "Export PDF" link loads the character; a link the browser may not read says what to do instead', async () => {
+  const { dm, link } = await R.host();
+  const page = await R.newPage('Vex link');
+  let asked = '';
+  await page.route('https://www.dndbeyond.com/sheet-pdfs/**', (route) => {
+    asked = route.request().url();
+    if (/Blocked/.test(asked)) return route.abort('accessdenied'); // as a browser sees a response without a CORS header
+    return route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' }, body: makePdf(SHEET) });
+  });
+  await page.goto(link);
+  await page.click('#rpWho [data-who="ddb"]');
+  assert.match(await page.textContent('#rpWhoDdb'), /MANAGE[\s\S]*Export to PDF[\s\S]*copy/, 'step-by-step instructions');
+  await page.fill('#dnLink', 'www.dndbeyond.com/sheet-pdfs/Blocked_1.pdf');
+  await page.click('#dnLoad');
+  assert.ok(await until(() => page.evaluate(() => /wasn.t allowed[\s\S]*Open the PDF link/.test(document.getElementById('dnRes').textContent))), 'falls back to download-and-upload: ' + await page.textContent('#dnRes'));
+  assert.equal(await page.isVisible('#rpColours'), false);
+  await page.fill('#dnLink', 'https://www.dndbeyond.com/sheet-pdfs/Someone_136891621.pdf');
+  await page.click('#dnLoad');
+  assert.ok(await until(() => page.evaluate(() => !!document.querySelector('#dnRes .dnOk'))), 'read from the link');
+  assert.match(asked, /\/sheet-pdfs\/Someone_136891621\.pdf\?t=\d+$/, 'a fresh copy is asked for');
+  assert.equal(await page.inputValue('#rpName'), 'Vex Ironvale');
+  assert.equal(await page.isVisible('#rpColours'), true, 'then the look and dice');
+  await page.click('#rpJoin');
+  assert.ok(await until(async () => (await party(dm))?.ch && (await party(dm)).hpMax === 44));
+  // the initiative pop-up rolls with the character's bonus
+  const me = (await party(dm)).id;
+  await run(dm, 't.cbStart(); return 1');
+  assert.ok(await until(() => page.evaluate(() => /\+1\)/.test(document.getElementById('rpInitRoll')?.textContent || ''))), 'Roll initiative (+1)');
+  await page.click('#rpInitRoll');
+  assert.ok(await until(() => run(dm, 'return t.CB.ord.some((e) => e.id === arg)', me)), 'their rolled initiative reached the table');
+  assert.ok(await PL(dm, 'return P.PL.log.some((e) => /Initiative/.test(e.text.map((x) => x[0]).join("")) && e.roll.bonus.some((b) => b.v === 1))'));
+  assert.deepEqual(R.problems, []);
+  await page.context().close();
+  await dm.context().close();
+});
+
+test('TM0.9.1: a move path turns red past the creature\'s movement this turn; new monsters get their SRD HP; checks and saves highlight apart', async () => {
+  const { dm, link } = await R.host();
+  const vex = await joinWithPdf(link);
+  assert.ok(await until(async () => (await party(dm))?.ch));
+  const me = (await party(dm)).id;
+  // Vex (25 ft) dragged 7 squares: 25 ft in yellow, the rest red
+  const path = await run(dm, `const k = t.tokById(arg); await t.srdLoad();
+    for (let row = 1; row < S.rows - 1; row++) for (let col = 1; col + 8 < S.cols; col += 2) {
+      const x = col * 60 + 30, y = row * 60 + 30;
+      const p = t.pbFor(k, [x, y], [x + 7 * 60, y]);
+      if (p && /^35 ft/.test(p.txt)) {
+        const q = t.pbFor(k, [x, y], [x + 3 * 60, y]);
+        return { over: p.over && p.over.length, txt: p.txt, fits: q.over || null };
+      }
+    }
+    return null`, me);
+  assert.ok(path, 'an open straight line on the test map');
+  assert.ok(path.over >= 2, 'a red part');
+  assert.match(path.txt, /35 ft.*10 ft too far/);
+  assert.equal(path.fits, null, 'a move it can make is all yellow');
+  // a goblin from the Tokens panel with HP left blank
+  const hp = await run(dm, 'const d = t.monPlaceItem({ k: "m", nm: "Goblin 1", sz: 1, hide: false, hp: 0 }, "Goblin"); return d.hp');
+  assert.equal(hp, 7);
+  // the sheet's check (top) and save (bottom) are separate buttons
+  await vex.click('#dnSheetB');
+  await vex.waitForSelector('#dnSheetP .abT');
+  const box = await vex.evaluate(() => { const a = document.querySelector('#dnSheetP .abT'); const b = document.querySelector('#dnSheetP .sv'); return [a.dataset.r, b.dataset.r, a.contains(b)]; });
+  assert.deepEqual(box, ['check', 'save', false]);
+  assert.deepEqual(R.problems, []);
+  await vex.context().close();
+  await dm.context().close();
+});
+
+test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area follows the pointer, a click casts and a right-click cancels', async () => {
+  const { dm, link } = await R.host();
+  const { page } = await R.join('Aria', link);
+  // the DM echoes the player's ruler to everyone: the player keeps only their own instant copy
+  const tok = await run(page, 'return L.RPS.tok');
+  await run(page, 'T.table.PRUL.set("me", { pts: [[100, 100], [400, 100]], lv: T.scene.mapScene.cur }); return 1');
+  await run(dm, 'const m = { t: "prul", k: arg, pts: [[100, 100], [340, 100]], lv: S.cur }; t.tvSend(m); return 1', tok);
+  await sleep(600);
+  assert.deepEqual(await run(page, 'return [...T.table.PRUL.keys()]'), ['me']);
+  // spells: pick Fireball, hover the map, click to cast
+  await page.click('#rpSpellB');
+  await pickFireball(page);
+  const box = await page.locator('#view').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40);
+  await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60);
+  assert.ok(await until(() => run(page, 'return !!(T.table.vs.LIVE && T.table.vs.LIVE.tpl && T.table.vs.LIVE.tpl.nm === "Fireball")')), 'the area follows the mouse before any click');
+  await page.mouse.click(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60, { button: 'right' });
+  assert.ok(await until(() => run(page, 'return L.RPS.mode === "move" && !(T.table.vs.LIVE && T.table.vs.LIVE.tpl)')), 'a right-click cancels');
+  await page.click('#rpSpellB');
+  await pickFireball(page);
+  await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);
+  await page.mouse.click(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);
+  assert.ok(await until(() => run(dm, 'return V.tpls.some((T) => T.nm === "Fireball")')), 'a click casts it');
+  assert.deepEqual(R.problems, []);
+  await page.context().close();
   await dm.context().close();
 });

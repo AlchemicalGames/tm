@@ -86,8 +86,8 @@ ${st.hp <= 0 ? death() : ''}
   }
   function abilities() {
     return `<h4>Abilities <span class="sp"></span><small style="text-transform:none;letter-spacing:0">click: check · bottom: save</small></h4><div class="abil">${ABILITIES.map((a) =>
-      `<div class="ab" data-r="check" data-a="${a}" title="${ABILITY_NAMES[a]} check"><small>${a.toUpperCase()}</small><b>${signed(mod(c.ab[a]))}</b><span>${c.ab[a]}</span>
-<span class="sv${c.svp.includes(a) ? ' p' : ''}" data-r="save" data-a="${a}" title="${ABILITY_NAMES[a]} saving throw${c.svp.includes(a) ? ' (proficient)' : ''}">Save ${signed(c.sv[a])}</span></div>`).join('')}</div>`;
+      `<div class="ab"><div class="abT" data-r="check" data-a="${a}" title="${ABILITY_NAMES[a]} check" role="button" tabindex="0"><small>${a.toUpperCase()}</small><b>${signed(mod(c.ab[a]))}</b><span>${c.ab[a]}</span></div>
+<div class="sv${c.svp.includes(a) ? ' p' : ''}" data-r="save" data-a="${a}" title="${ABILITY_NAMES[a]} saving throw${c.svp.includes(a) ? ' (proficient)' : ''}" role="button" tabindex="0">Save ${signed(c.sv[a])}</div></div>`).join('')}</div>`;
   }
   function skills() {
     return `<h4>Skills</h4><div class="skills">${SKILLS.map(([k, n]) =>
@@ -222,6 +222,12 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
     if (d.f === 'edit') o.edit();
     if (d.f === 'upload') o.upload();
     if (d.f === 'save') o.save();
+  });
+  root.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') {
+      e.preventDefault();
+      e.target.click();
+    }
   });
   root.addEventListener('contextmenu', (e) => {
     // right-click a dice button: roll it with advantage (rules help: a quick way, never forced)

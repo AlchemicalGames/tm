@@ -155,6 +155,10 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 #rpCard #rpDicePrev{display:flex;align-items:center;gap:6px}#rpCard #rpDicePrev svg{display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 #rpCard #rpColName{font-size:12.5px;color:#9d998c;margin:6px 0 0}
 #rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard #rpPats svg{display:block}
+#rpCard .rpStep{color:#f3dcab;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 8px}#rpLook .rpStep{margin-top:18px}
+#rpWho{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}#rpCard .rpWhoB{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:9px 12px}
+#rpCard .rpWhoB small{font-size:12.5px;color:#9d998c}#rpCard .rpWhoB[aria-checked="true"]{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}
+#rpNameBox{margin-top:10px}
 #rpChars .rpChN{display:flex;flex-direction:column}#rpChars .rpChN small{font-weight:400;color:#9d998c;font-size:12.5px}
 #rpChars .rpAv{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;box-shadow:0 0 0 2px #e8f5d8,0 0 0 3.5px #14110c}#rpChars .rpAv img{width:100%;height:100%;object-fit:cover}
 `;
@@ -162,13 +166,22 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
   const card = mkEl('div');
   card.id = 'rpCard';
   card.innerHTML = `<div class="rpBox"><h1>Join the table</h1>
-<div id="rpForm"><div id="rpChars" hidden><span class="sub">Play a character from last time</span><div class="rpChL"></div><p class="hint">Or make a new character:</p></div><label for="rpName">Character name</label><input type="text" id="rpName" maxlength="24" autocomplete="off" spellcheck="false" placeholder="e.g. Aria">
+<div id="rpForm"><span class="sub rpStep">1 \u00b7 Who are you playing?</span>
+<div id="rpWho" role="radiogroup" aria-label="Your character">
+<button type="button" class="rpWhoB" data-who="ddb" role="radio" aria-checked="false"><b>D&amp;D Beyond character</b><small>Bring your stats, attacks and spells</small></button>
+<button type="button" class="rpWhoB" data-who="saved" role="radio" aria-checked="false"><b>A character from before</b><small id="rpSavedSub">One the DM has saved</small></button>
+<button type="button" class="rpWhoB" data-who="name" role="radio" aria-checked="false"><b>Just a name</b><small>No stats: add your own modifiers to your rolls</small></button>
+</div>
+<div id="rpWhoDdb" hidden></div>
+<div id="rpChars" hidden><div class="rpChL"></div><p class="hint">Picking one joins straight away, with its own colour and dice.</p></div>
+<div id="rpNameBox" hidden><label for="rpName">Character name</label><input type="text" id="rpName" maxlength="24" autocomplete="off" spellcheck="false" placeholder="e.g. Aria"></div>
+<div id="rpLook" hidden><span class="sub rpStep">2 \u00b7 Your look and your dice</span>
 <span class="sub">Character picture (optional)</span>
 <div class="picRow"><canvas id="rpPrev" width="220" height="220" aria-label="Token preview"></canvas><div class="acts"><button type="button" id="rpPick">Choose picture\u2026</button><button type="button" id="rpNoPic" hidden>No picture</button><p class="hint" id="rpPicHint">It shows inside your round token.</p></div></div>
 <input type="file" id="rpFile" accept="image/png,image/jpeg,image/webp" hidden>
 <span class="sub" id="rpColLbl">Your colour <small style="font-weight:400;color:#9d998c">(your ring and your dice)</small></span><div class="colRow"><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div><div id="rpDicePrev" aria-hidden="true"></div></div>
 <span class="sub" id="rpPatLbl">Dice pattern</span><div id="rpPats" role="radiogroup" aria-labelledby="rpPatLbl"></div><p id="rpColName"></p>
-<button type="button" class="primary" id="rpJoin">Join</button></div>
+<button type="button" class="primary" id="rpJoin">Join</button></div></div>
 <p class="stat" id="rpStat"></p><div style="text-align:center"><button type="button" id="rpAgain" hidden>Join again</button></div></div>`;
   document.body.appendChild(card);
   const bar = mkEl('div');
@@ -390,11 +403,26 @@ export function rpForm() {
   };
   rpColours();
   prev();
-  setTimeout(() => nm.focus(), 50);
+  // TM0.9.1: first who they're playing (a D&D Beyond character, one from before, or just a name), then their look and dice
+  for (const b of document.querySelectorAll('#rpWho [data-who]')) b.onclick = () => rpWho(b.dataset.who);
+  rpWho(RPS.who || '');
   RPS.claim = null;
   RPS.ended = false;
   rpRoster(RPS.roster);
   rpLobby();
+}
+/** TM0.9.1: the join card's first step. 'ddb' (the dnd plug-in fills #rpWhoDdb and shows the rest once a character is
+ *  read), 'saved' (the list; picking one joins), 'name' (just a name, then the look and dice), or '' (nothing picked). */
+export function rpWho(choice) {
+  RPS.who = choice;
+  for (const b of document.querySelectorAll('#rpWho [data-who]')) b.setAttribute('aria-checked', String(b.dataset.who === choice));
+  $('rpWhoDdb').hidden = choice !== 'ddb';
+  $('rpChars').hidden = choice !== 'saved' || !RPS.roster.length;
+  const named = choice === 'name' || (choice === 'ddb' && !!RPS.ddbReady);
+  $('rpNameBox').hidden = !named;
+  $('rpLook').hidden = !named;
+  if (choice === 'name') setTimeout(() => $('rpName').focus(), 50);
+  document.dispatchEvent(new CustomEvent('rp:who', { detail: choice }));
 }
 // v62: characters from the DM's saved game. Picking one joins straight away as that character.
 // TM0.8: the colour picker. Colours other players already have are greyed out; one is picked to start with.
@@ -458,7 +486,14 @@ export function rpRoster(list, taken) {
   if (!box) return;
   const L = box.querySelector('.rpChL');
   L.textContent = '';
-  box.hidden = !RPS.roster.length;
+  // TM0.9.1: the list shows when "A character from before" is picked; with none saved that choice is greyed out
+  const saved = document.querySelector('#rpWho [data-who="saved"]');
+  if (saved) {
+    saved.disabled = !RPS.roster.length;
+    $('rpSavedSub').textContent = RPS.roster.length ? `${RPS.roster.length} saved by the DM` : 'None saved yet';
+    if (!RPS.roster.length && RPS.who === 'saved') rpWho('');
+  }
+  box.hidden = RPS.who !== 'saved' || !RPS.roster.length;
   for (const q of RPS.roster) {
     const b = mkEl('button', 'rpCh'),
       av = mkEl('span', 'rpAv');
