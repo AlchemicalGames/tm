@@ -40,10 +40,11 @@ export function dial(sec, size = 40) {
 
 const status = (ck) => (ck && ck.c ? 'Round ' + ck.r : 'Exploring');
 
-/** The chip's inside. */
+/** The chip's inside. TM1.0 (locked layout): just the period word and the sky dial; the exact time, the day and the
+ *  round are in the card (and the round in the initiative bar). The wind sits after it in the same bar (hud.js). */
 export function chipHTML(ck) {
   const p = periodAt(ck.s);
-  return `<span class="t"><span class="p">${p.k}</span><span class="h">${dayText(ck.s)}</span></span>${dial(ck.s, 46)}<span class="r">${status(ck)}</span>`;
+  return `<span class="p">${p.k}</span>${dial(ck.s, 42)}`;
 }
 
 function strip(sec) {

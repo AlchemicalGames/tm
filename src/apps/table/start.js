@@ -33,7 +33,9 @@ export async function startTable(role) {
   await prefs.loadPrefs(page.storage);
   // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
-  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice) });
+  // TM1.0: in remote play the screen layout needs about 1280 px across at size 1 (the phone layout has its own sizes)
+  const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1280 : null);
+  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap });
   frame.setRole(role);
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
   if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });
@@ -45,7 +47,7 @@ export async function startTable(role) {
   // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, github: files.github }, role, plugins.START_ORDER);
+  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: files.github }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)

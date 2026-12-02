@@ -16,9 +16,13 @@ export function cleanRequest(q) {
     .map((b) => ({ v: Math.max(-99, Math.min(99, Math.round(+b.v))), k: String(b.k || '').slice(0, 30) }));
   const adv = q && (q.adv === 1 || q.adv === -1) ? q.adv : 0;
   const label = String((q && q.label) || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Roll';
+  // TM1.0: who the roll is aimed at (a token id: the DM's apply bar picks it) and the save it answers (a save's id)
+  const extra = {};
+  if (q && typeof q.to === 'string' && /^[\w:-]{1,64}$/.test(q.to)) extra.to = q.to;
+  if (q && typeof q.sid === 'string' && /^[a-z0-9]{1,24}$/i.test(q.sid)) extra.sid = q.sid;
   // advantage and disadvantage need one d20 to double
-  if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label };
-  return { dice, bonus, adv, label };
+  if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label, ...extra };
+  return { dice, bonus, adv, label, ...extra };
 }
 
 /**

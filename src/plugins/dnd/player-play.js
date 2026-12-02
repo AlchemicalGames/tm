@@ -1,0 +1,122 @@
+// TM1.0, a remote player's side of play: the Action bar for their character, the Sheet and Rules buttons' right-hand
+// panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
+// (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
+import { TABLE } from '../table-api.js';
+import { hudPanel } from '../play/index.js';
+import { startBar, savePrompt, saveEnd } from './action-bar.js';
+import { addStyle } from './style.js';
+import { SPEED_ZERO } from '../../rules/actions.js';
+import { sheetState } from '../../rules/character.js';
+import { pulse } from './pulse.js';
+
+let DNs = null;
+let rules = null;
+const seen = new Map();
+
+export function playerPlayStart(DN, loadPlayer) {
+  DNs = DN;
+  addStyle();
+  const sheet = () => DN.sheet || null;
+  startBar('player', { sheetOf: sheet, toDm: (m) => TABLE.rpSend(m) });
+  hudPanel('sheet', {
+    open: () => loadPlayer().then((m) => m.toggle(true)),
+    close: () => loadPlayer().then((m) => m.toggle(false)),
+    isOpen: () => {
+      const p = document.getElementById('dnSheetP');
+      return !!(p && !p.hidden);
+    },
+  });
+  hudPanel('rules', {
+    open() {
+      if (!rules) {
+        rules = document.createElement('div');
+        rules.id = 'hudRules';
+        rules.className = 'hudPanel';
+        rules.setAttribute('role', 'dialog');
+        rules.setAttribute('aria-label', 'Game rules');
+        rules.innerHTML = '<div class="hd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5C5 3 8 3 10 4.5 12 3 15 3 17 4.5v11c-2-1.5-5-1.5-7 0-2-1.5-5-1.5-7 0z M10 4.5v11"/></svg><span>Game rules</span><button class="x" aria-label="Close" title="Close">×</button></div><div class="dnRulesBody"></div>';
+        rules.querySelector('.x').onclick = () => (rules.hidden = true);
+        document.body.append(rules);
+        import('./library.js').then((m) => m.libraryView(rules.querySelector('.dnRulesBody')));
+      }
+      rules.hidden = false;
+    },
+    close: () => rules && (rules.hidden = true),
+    isOpen: () => !!(rules && !rules.hidden),
+  });
+  lockMoves();
+}
+
+/** Messages from the DM table: a save to roll, or a save that's over. */
+export function message(m) {
+  if (m.t === 'save') savePrompt(m, () => DNs.sheet);
+  if (m.t === 'saveEnd') saveEnd(m);
+}
+
+/** The table's state arrived: a condition that just landed on a token we can see pulses. */
+export function stateSeen() {
+  for (const t of TABLE.V.tokens) {
+    const cur = t.cond || [];
+    const was = seen.get(t.id);
+    if (was) {
+      const added = cur.find((c) => !was.includes(c) && c !== 'dead' && c !== 'bloodied');
+      if (added && TABLE.CONDMAP[added]) pulse(t, TABLE.CONDMAP[added][3]);
+    }
+    seen.set(t.id, cur.slice());
+  }
+}
+
+// a character whose speed is 0 (grappled, restrained…) or who is prone asks before it moves
+let allowUntil = 0;
+function lockMoves() {
+  const view = TABLE.view;
+  view.addEventListener('pointerdown', (e) => {
+    const RPS = TABLE.RPS;
+    if (!RPS || RPS.mode !== 'move' || e.button !== 0 || Date.now() < allowUntil) return;
+    const t = TABLE.tokAt(TABLE.toWorldPt(e));
+    if (!t || t.id !== RPS.tok) return;
+    const cond = t.cond || [];
+    const stuck = cond.find((c) => SPEED_ZERO.includes(c));
+    const prone = cond.includes('prone');
+    if (!stuck && !prone) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    ask(t, stuck, prone);
+  }, true);
+}
+function ask(t, stuck, prone) {
+  let el = document.getElementById('dnLock');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dnLock';
+    el.className = 'dnSaveP';
+    document.body.append(el);
+  }
+  const sh = DNs.sheet && DNs.sheet.c;
+  const spd = (sh && sh.speed) || t.spd || 30;
+  const name = stuck ? TABLE.CONDMAP[stuck][1] : 'Prone';
+  el.innerHTML = stuck
+    ? `<h3>${name} — speed 0</h3><p>Your speed is 0 while you’re ${name.toLowerCase()}. Move anyway?</p><div class="row"><button type="button" class="primary" data-l="move">Move anyway</button><button type="button" data-l="no">Stay</button></div>`
+    : `<h3>You’re prone</h3><p>Standing up costs half your speed (${Math.floor(spd / 2)} ft). Or crawl: every foot costs 2.</p><div class="row"><button type="button" class="primary" data-l="up">Get up</button><button type="button" data-l="move">Crawl / move anyway</button><button type="button" data-l="no">Cancel</button></div>`;
+  el.style.top = 'calc((var(--hudTop,12px) + 120px) * var(--ui,1))';
+  el.hidden = false;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-l]');
+    if (!b) return;
+    el.hidden = true;
+    if (b.dataset.l === 'move') {
+      allowUntil = Date.now() + 15000;
+      TABLE.toast('Drag your token now.', true);
+    }
+    if (b.dataset.l === 'up') {
+      TABLE.rpSend({ t: 'act', k: 'cond', id: t.id, c: 'prone', on: 0 });
+      if (DNs.sheet && DNs.sheet.st) {
+        const s = sheetState(DNs.sheet.st.sh);
+        s.ft = (s.ft || 0) + Math.floor(spd / 2);
+        DNs.sheet.st.sh = s;
+        TABLE.rpSend({ t: 'chset', sh: s });
+      }
+      allowUntil = Date.now() + 15000;
+    }
+  };
+}

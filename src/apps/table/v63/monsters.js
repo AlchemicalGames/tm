@@ -652,6 +652,7 @@ export function goreClean(G) {
   return {
     s: G && Array.isArray(G.s) ? G.s.filter(ok).slice(0, 6000) : [],
     f: G && Array.isArray(G.f) ? G.f.filter(ok).slice(0, 12000) : [],
+    g: G && Array.isArray(G.g) ? G.g.filter(ok).slice(0, 8000) : [], // TM1.0: ash and scorch (ground statuses)
   };
 }
 export function goreLoad(S) {
@@ -660,7 +661,7 @@ export function goreLoad(S) {
   GORE.ready = false;
 }
 export function goreReset() {
-  V.gore = { s: [], f: [] };
+  V.gore = { s: [], f: [], g: [] };
   GORE.seen.clear();
   GORE.ready = false;
 }

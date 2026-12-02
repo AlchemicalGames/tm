@@ -54,8 +54,8 @@ test('a player brings a D&D Beyond PDF: the DM keeps the character, the token ge
   const kept = await run(dm, 'return JSON.parse((await T.page.storage.get("state", "table:characters")) || "{}")');
   assert.equal(Object.values(kept)[0]?.nm, 'Vex Ironvale', 'saved in this browser apart from the map');
   // the player's Sheet
-  assert.ok(await until(() => vex.evaluate(() => !document.getElementById('dnSheetB').hidden)));
-  await vex.click('#dnSheetB');
+  assert.ok(await until(() => vex.isVisible('#hudBtns [data-p="sheet"]'))); // TM1.0: the Sheet button is bottom-right
+  await vex.click('#hudBtns [data-p="sheet"]');
   assert.ok(await until(() => vex.evaluate(() => /Vex Ironvale/.test(document.getElementById('dnSheetP').textContent))));
   assert.match(await vex.textContent('#dnSheetP .hpNum'), /44\s*\/ 44 HP/);
   // a skill roll carries the bonus; the DM decides it; everyone's log shows it
@@ -93,7 +93,7 @@ test('turns: action, bonus, reaction and movement come back each turn; an enemy 
   // they move 2 squares on their turn: 10 ft of 25 used
   await run(dm, 'const k = t.tokById(arg); k.y += 2 * 60; t.tokChanged(); return 1', me);
   assert.ok(await until(async () => (await party(dm)).sh.ft === 10));
-  await vex.click('#dnSheetB');
+  await vex.click('#hudBtns [data-p="sheet"]');
   assert.ok(await until(() => vex.evaluate(() => /Movement 15 \/ 25 ft/.test(document.getElementById('dnSheetP').textContent))));
   // back next to the goblin; then the goblin walks away
   await run(dm, 'const k = t.tokById(arg); k.y -= 2 * 60; t.tokChanged(); return 1', me);
@@ -119,7 +119,7 @@ test('0 HP: unconscious, not dead; death saves; a long rest brings HP, slots and
   const { dm, link } = await R.host();
   const vex = await joinWithPdf(link);
   assert.ok(await until(async () => (await party(dm))?.ch));
-  await vex.click('#dnSheetB');
+  await vex.click('#hudBtns [data-p="sheet"]');
   await vex.fill('#dnSheetP #dnHpIn', '60');
   await vex.click('#dnSheetP [data-hp="dmg"]');
   assert.ok(await until(async () => { const p = await party(dm); return p.hp === 0 && p.cond.includes('unconscious') && !p.cond.includes('dead'); }));
@@ -147,7 +147,7 @@ test('a saved character is offered on the join card next time, and picking it br
   assert.ok(await until(() => again.evaluate(() => /Vex Ironvale\s*Fighter 3/.test(document.getElementById('rpChars').textContent))), 'offered with a class line');
   await again.click('#rpChars .rpCh');
   assert.ok(await until(async () => { const p = await party(dm); return p && p.ch && p.nm === 'Vex Ironvale' && p.hpMax === 44; }), 'the token gets the character');
-  await again.click('#dnSheetB');
+  await again.click('#hudBtns [data-p="sheet"]');
   assert.ok(await until(() => again.evaluate(() => /Vex Ironvale/.test(document.getElementById('dnSheetP').textContent))));
   assert.deepEqual(R.problems, []);
   await again.context().close();
@@ -164,7 +164,7 @@ test('monster cards roll with the monster’s bonuses; the DM applies the damage
   await dm.click('#monCard .dnRb:text("Attack +4") >> nth=0');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.who.id === "g1" && /Scimitar: attack/.test(e.text.map((x) => x[0]).join("")) && e.secret)')), 'the roll is the goblin’s, secret by default');
   // the DM's own roll on a player's sheet is not needed here; damage to the goblin from Vex's roll
-  await vex.click('#dnSheetB');
+  await vex.click('#hudBtns [data-p="sheet"]');
   await vex.click('#dnSheetP [data-r="dmg"][data-i="0"]');
   // TM0.9.1: the goblin's attack and Vex's damage wait in a queue (a badge counts them) until the DM deals with each
   assert.ok(await until(() => dm.evaluate(() => { const a = document.getElementById('dnApply'); return a && !a.hidden && a.querySelector('.dnQ')?.textContent === '2'; }), 15000), 'two rolls queued');
@@ -217,26 +217,16 @@ const pickFireball = (page) => page.evaluate(() => {
   sel.value = [...sel.options].find((o) => /^Fireball/.test(o.textContent)).value;
   sel.dispatchEvent(new Event('change'));
 });
-test('TM0.9.1: a D&D Beyond "Export PDF" link loads the character; a link the browser may not read says what to do instead', async () => {
+test('TM1.0: D&D Beyond characters come in by uploading the PDF (the link option is gone: D&D Beyond blocks other sites)', async () => {
   const { dm, link } = await R.host();
   const page = await R.newPage('Vex link');
-  let asked = '';
-  await page.route('https://www.dndbeyond.com/sheet-pdfs/**', (route) => {
-    asked = route.request().url();
-    if (/Blocked/.test(asked)) return route.abort('accessdenied'); // as a browser sees a response without a CORS header
-    return route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' }, body: makePdf(SHEET) });
-  });
   await page.goto(link);
   await page.click('#rpWho [data-who="ddb"]');
-  assert.match(await page.textContent('#rpWhoDdb'), /MANAGE[\s\S]*Export to PDF[\s\S]*copy/, 'step-by-step instructions');
-  await page.fill('#dnLink', 'www.dndbeyond.com/sheet-pdfs/Blocked_1.pdf');
-  await page.click('#dnLoad');
-  assert.ok(await until(() => page.evaluate(() => /wasn.t allowed[\s\S]*Open the PDF link/.test(document.getElementById('dnRes').textContent))), 'falls back to download-and-upload: ' + await page.textContent('#dnRes'));
-  assert.equal(await page.isVisible('#rpColours'), false);
-  await page.fill('#dnLink', 'https://www.dndbeyond.com/sheet-pdfs/Someone_136891621.pdf');
-  await page.click('#dnLoad');
-  assert.ok(await until(() => page.evaluate(() => !!document.querySelector('#dnRes .dnOk'))), 'read from the link');
-  assert.match(asked, /\/sheet-pdfs\/Someone_136891621\.pdf\?t=\d+$/, 'a fresh copy is asked for');
+  assert.match(await page.textContent('#rpWhoDdb'), /MANAGE[\s\S]*Export to PDF[\s\S]*download[\s\S]*Upload/, 'step-by-step instructions');
+  assert.equal(await page.locator('#dnLink').count(), 0, 'no link box');
+  assert.ok(await page.evaluate(() => /join-bg/.test(getComputedStyle(document.getElementById('rpCard')).backgroundImage)), 'the camp picture behind the card');
+  await page.setInputFiles('#dnFile', PDF);
+  assert.ok(await until(() => page.evaluate(() => !!document.querySelector('#dnRes .dnOk'))), 'read from the file');
   assert.equal(await page.inputValue('#rpName'), 'Vex Ironvale');
   assert.equal(await page.isVisible('#rpColours'), true, 'then the look and dice');
   await page.click('#rpJoin');
@@ -277,7 +267,7 @@ test('TM0.9.1: a move path turns red past the creature\'s movement this turn; ne
   const hp = await run(dm, 'const d = t.monPlaceItem({ k: "m", nm: "Goblin 1", sz: 1, hide: false, hp: 0 }, "Goblin"); return d.hp');
   assert.equal(hp, 7);
   // the sheet's check (top) and save (bottom) are separate buttons
-  await vex.click('#dnSheetB');
+  await vex.click('#hudBtns [data-p="sheet"]');
   await vex.waitForSelector('#dnSheetP .abT');
   const box = await vex.evaluate(() => { const a = document.querySelector('#dnSheetP .abT'); const b = document.querySelector('#dnSheetP .sv'); return [a.dataset.r, b.dataset.r, a.contains(b)]; });
   assert.deepEqual(box, ['check', 'save', false]);
@@ -296,7 +286,7 @@ test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area 
   await sleep(600);
   assert.deepEqual(await run(page, 'return [...T.table.PRUL.keys()]'), ['me']);
   // spells: pick Fireball, hover the map, click to cast
-  await page.click('#rpSpellB');
+  await page.evaluate(() => document.getElementById('rpSpellB').click()); // TM1.0: the old toolbar is hidden (the Action bar casts too)
   await pickFireball(page);
   const box = await page.locator('#view').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40);
@@ -304,7 +294,7 @@ test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area 
   assert.ok(await until(() => run(page, 'return !!(T.table.vs.LIVE && T.table.vs.LIVE.tpl && T.table.vs.LIVE.tpl.nm === "Fireball")')), 'the area follows the mouse before any click');
   await page.mouse.click(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60, { button: 'right' });
   assert.ok(await until(() => run(page, 'return L.RPS.mode === "move" && !(T.table.vs.LIVE && T.table.vs.LIVE.tpl)')), 'a right-click cancels');
-  await page.click('#rpSpellB');
+  await page.evaluate(() => document.getElementById('rpSpellB').click()); // TM1.0: the old toolbar is hidden (the Action bar casts too)
   await pickFireball(page);
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);
   await page.mouse.click(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);

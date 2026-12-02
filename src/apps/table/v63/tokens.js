@@ -67,6 +67,13 @@ export const CONDS = [
   ['stunned', 'Stunned', 'St', '#ffd36e'],
   ['unconscious', 'Unconscious', 'Un', '#a0a6b8'],
   ['concentrating', 'Concentrating', 'Co', '#6fc8ff'],
+  // TM1.0: markers from actions and spells (rules help: the DM can add or remove any of them)
+  ['dodging', 'Dodging', 'Do', '#e6c84a'],
+  ['raging', 'Raging', 'Ra', '#ff7a4a'],
+  ['blessed', 'Blessed', 'Bs', '#ffe9a8'],
+  ['marked', 'Hunter’s Mark', 'HM', '#7fe08a'],
+  ['hexed', 'Hexed', 'Hx', '#c890ff'],
+  ['inspired', 'Inspired', 'Is', '#a0d0ff'],
   ['bloodied', 'Bloodied', 'Bd', '#ff5a48'],
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];

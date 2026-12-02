@@ -121,7 +121,7 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.ok(await until(() => PL(aria.page, 'return P.PL.log.some((e) => e.text.some((x) => x[0] === "Rockfall"))')), 'shown DM rolls reach players');
 
   // the log panel: entries newest first, filters
-  await aria.page.click('#plLogB');
+  await aria.page.click('#hudBtns [data-p="log"]'); // TM1.0: the Log button is bottom-right
   await aria.page.waitForSelector('#plLog .e');
   assert.match(await aria.page.textContent('#plLog .e'), /DM rolled Rockfall/);
   await aria.page.click('#plLog [data-w="me"]');
@@ -190,7 +190,7 @@ test('remote: turns, the game clock and its light, inspiration', async () => {
   assert.ok(await until(() => bran.page.evaluate(() => [...document.querySelectorAll('.plBanner')].some((b) => /Round 1|Aria’s turn/.test(b.textContent)))), 'Bran: a banner');
   assert.equal(await bran.page.textContent('#cbBar .cbDeck'), 'You’re next');
   assert.equal(await bran.page.evaluate((id) => document.querySelector(`#cbBar .cbI[data-id="${id}"]`).classList.contains('me'), bran.tok), true, 'his own icon is ringed');
-  assert.match(await aria.page.textContent('#plClock'), /Round 1/);
+  assert.match(await aria.page.textContent('#cbBar'), /Round\s*1/); // TM1.0: the round is on the initiative bar
   const s1 = await PL(dm, 'return P.PL.clock.s');
   await run(dm, 't.cbNext(); t.cbNext()');
   assert.ok(await until(async () => (await PL(dm, 'return P.PL.clock.s')) === s1 + 6), 'a new round: 6 s');
@@ -203,7 +203,7 @@ test('remote: turns, the game clock and its light, inspiration', async () => {
   assert.ok(await until(() => run(aria.page, 'return S.mood.type === "night" && S.mood.tod === 1')), 'night on the player\'s screen');
   assert.equal(await run(dm, 'return S.mood.type'), 'night');
   assert.match(await aria.page.textContent('#plClock'), /Night/);
-  assert.match(await aria.page.textContent('#plClock'), /Exploring/);
+  assert.ok(await until(() => aria.page.isVisible('#hudExplore')), 'TM1.0: "Exploring" in the top-centre bar out of combat');
   // inspiration: the DM gives it; the player spends it for advantage
   await run(dm, 'V.tokens.find((q) => q.id === arg).insp = 1; t.tokChanged()', aria.tok);
   assert.ok(await until(() => aria.page.locator('#plInsp').isVisible()), 'the Inspiration button appears');

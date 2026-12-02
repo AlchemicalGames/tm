@@ -720,7 +720,9 @@ export function rsState(S) {
   const G = S.gore || V.gore || {},
     gore = {
       s: (G.s || []).filter((q) => q[0] === mapScene.cur && cellVisible((q[1] + 0.5) * CELL, (q[2] + 0.5) * CELL)),
-      f: (G.f || []).filter((q) => q[0] === mapScene.cur && cellVisible(q[1], q[2])),
+      // TM1.0: players always see footprints, even in undiscovered areas (a trail into the dark is a clue)
+      f: (G.f || []).filter((q) => q[0] === mapScene.cur && (q.length >= 10 || cellVisible(q[1], q[2]))),
+      g: (G.g || []).filter((q) => q[0] === mapScene.cur && cellVisible((q[1] + 0.5) * CELL, (q[2] + 0.5) * CELL)),
     };
   return playerView(S, { index: ix, level: mapScene.cur, tokensSeen: toks, tplsSeen: tpls, bloodied: bl, looks, gore });
 }

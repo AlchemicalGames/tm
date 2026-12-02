@@ -121,6 +121,8 @@ function drawPanel() {
   else if (open) drawSheet(body);
   else drawCharacters(body);
 }
+/** TM1.0: a party token's character (or null). */
+export const charOf = (t) => (t && t.k === 'p' && t.ch && CH.get(t.ch)) || null;
 const tokOf = (id) => TABLE.V.tokens.find((t) => t.k === 'p' && t.ch === id) || null;
 function drawCharacters(body) {
   const list = [...CH.values()].sort((a, b) => a.nm.localeCompare(b.nm));
@@ -295,7 +297,7 @@ function syncToken(t, fresh) {
   sendSheet(t);
 }
 /** HP for a party character: 0 HP makes them unconscious (death saves), not dead. */
-function setCharHp(t, hp, thp) {
+export function setCharHp(t, hp, thp) {
   const before = t.hp;
   t.hp = Math.max(0, Math.min(t.hpMax || hp, Math.round(hp)));
   if (thp !== undefined) t.thp = Math.max(0, Math.round(thp));
@@ -314,7 +316,7 @@ function applyPatch(t, patch, byDm) {
   if (byDm) refreshSheet();
 }
 /** Send a player their own sheet (the player whose token it is). */
-function sendSheet(t) {
+export function sendSheet(t) {
   const { RS, rsTo } = TABLE;
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
@@ -383,7 +385,7 @@ export function fromPlayer(p, d) {
   }
 }
 
-function log(t, text, secret = false) {
+export function log(t, text, secret = false) {
   if (!PL.dm || !PL.dm.logEntry) return;
   PL.dm.addLog(PL.dm.logEntry({ kind: 'other', who: whoOf(t.id), text, secret }));
 }
@@ -411,6 +413,7 @@ export function tick() {
       sendSheet(t);
       refreshSheet();
     }
+    for (const fn of hooks.turn) fn(t);
   }
   const before = new Map(seen.pos);
   for (const t of V.tokens) seen.pos.set(t.id, { x: t.x, y: t.y, lv: t.lv });
@@ -468,7 +471,11 @@ async function dmRoll(req) {
 let applyBar = null;
 const queue = [];
 let lastTarget = '';
+// TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
+export const hooks = { roll: [], damage: [], turn: [] };
 function onRoll(roll) {
+  if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
+  for (const fn of hooks.roll) if (fn(roll)) return; // a save round took it (a save, or a spell's damage for one)
   const dmg = /damage/i.test(roll.label) && roll.total > 0;
   const atk = !dmg && /attack/i.test(roll.label) && roll.dice.includes(20);
   if (!dmg && !atk) return;
@@ -534,10 +541,16 @@ ${sel ? '<button class="primary" data-k="1">Apply</button><button data-k="0.5" t
 export const queued = () => queue.length;
 /** Damage to a token: a party character keeps temporary HP and death saves; a monster goes through the table's own HP
  *  (blood, dead at 0). Monsters' numbers stay out of the players' log. */
-function damage(t, dmg, roll) {
+export function damage(t, dmg, roll) {
+  for (const fn of hooks.damage) fn(t, dmg);
+  damageNow(t, dmg, roll);
+}
+function damageNow(t, dmg, roll) {
   if (t.k === 'p' && t.ch) {
+    const before = t.hp;
     const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
     setCharHp(t, r.hp, r.thp);
+    if (TABLE.goreHit) TABLE.goreHit(t, before - t.hp, before); // TM1.0: a blood flag on the character's feet
     TABLE.tokChanged();
     sendSheet(t);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]]);

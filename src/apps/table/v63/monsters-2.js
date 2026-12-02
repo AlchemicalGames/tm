@@ -11,15 +11,33 @@ import { gameSnap0, tokBl, tokSetHp0 } from './game.js';
 import { GORE, GORE_WET, goreKind, goreSplat, mpSend } from './monsters.js';
 import { V } from './rooms.js';
 import { dmStill, wantFrame } from './speed.js';
-import { cellVisible, dmOn, tokChanged } from './tokens.js';
+import { cellVisible, dmOn, tokChanged, tplCells } from './tokens.js';
 import { tvSend } from './tv.js';
 import { isSolidCell, mapScene } from '../../../engine/scene/index.js';
 import { CELL, SOLID, TAU, mulberry } from '../../../stamps/art/index.js';
 
-// footprints along the way a bleeding creature moved (pts = the drawn path, or just from \u2192 to)
+// footprints along the way a bleeding creature moved (pts = the drawn path, or just from → to)
+/* TM1.0 (remote play, when the game clock runs: vs.clockS): flag prints, tile imprints that fade, ash and scorch — in
+   ../prints.js, fetched the first time it's needed (it keeps the DM table's first download inside its budget). */
+let PR = null;
+let prP = null;
+const prCtx = () => ({ V, vs, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown });
+function prints(fn) {
+  if (PR) return fn(PR);
+  if (!prP) prP = import('../prints.js').then((m) => (PR = m)).then(() => wantFrame(16));
+  prP.then(() => fn(PR));
+  return undefined;
+}
+export const goreFlag = (t, k, turns) => prints((m) => m.goreFlag(prCtx(), t, k, turns));
+export const goreHit = (t, dmg, before) => prints((m) => m.goreHit(prCtx(), t, dmg, before));
+export const goreAsh = (T) => prints((m) => m.goreAsh(prCtx(), T));
+export const goreFade = () => (PR ? PR.goreFade(prCtx()) : false);
+export const FLAG = { blood: 0, oil: 1, mud: 2, snow: 3, sludge: 4, ash: 5, water: 6, leaves: 7 };
 export function goreMove(t, pts) {
-  if (!V.loaded || !t || (t.cond || []).includes('dead') || !(tokBl(t) || (t.cond || []).includes('bloodied'))) return;
+  if (!V.loaded || !t || (t.cond || []).includes('dead')) return;
   if (!pts || pts.length < 2) return;
+  if (vs.clockS !== undefined) return prints((m) => m.printsTm1(prCtx(), t, pts));
+  if (!(tokBl(t) || (t.cond || []).includes('bloodied'))) return;
   const kind = goreKind(t);
   if (kind < 0) return;
   const sz = Math.max(0.6, Math.sqrt(t.sz || 1)),
@@ -89,6 +107,7 @@ export function goreShown(x, y) {
 }
 export function drawGore(g, s) {
   const G = V.gore;
+  if (G && G.g && G.g.length) prints((m) => m.drawGround(prCtx(), g));
   if (!G || (!G.s.length && !G.f.length)) return;
   const now = performance.now(),
     cur = mapScene.cur,
@@ -99,10 +118,21 @@ export function drawGore(g, s) {
     if (q[0] !== cur) continue;
     const x = q[1],
       y = q[2];
-    if (isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL)) || !goreShown(x, y)) continue;
-    const c = goreFootC(q[4], q[7], s, q[6] % 3);
+    const tm1 = q.length >= 10; // TM1.0 prints: everyone sees them, even in undiscovered areas, and they fade
+    if (isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL)) || (!tm1 && !goreShown(x, y))) continue;
+    let fade = 1;
+    let col = '';
+    if (tm1) {
+      if (!PR) {
+        prints(() => {});
+        continue;
+      }
+      [fade, col] = PR.printLook(vs, q);
+      if (fade <= 0.01) continue;
+    }
+    const c = goreFootC(q[4], q[7], s, q[6] % 3, col);
     g.save();
-    g.globalAlpha = (0.5 + (q[6] % 100) / 400) * (fadeDm(x, y) ? 0.5 : 1);
+    g.globalAlpha = (tm1 ? (q[8] === -1 ? 0.42 : 0.72) * fade : 0.5 + (q[6] % 100) / 400) * (fadeDm(x, y) ? 0.5 : 1);
     g.translate(x, y);
     g.rotate(q[3] + Math.PI / 2);
     if (q[5]) g.scale(-1, 1);
@@ -210,9 +240,9 @@ export function goreSplatArt(g, big, seed, sc, k) {
   g.restore();
 }
 // one footprint picture per kind / size / zoom: 0 boot, 1 paw, 2 claw (drawn pointing up)
-export function goreFootC(kind, sz, s, v) {
+export function goreFootC(kind, sz, s, v, col = '') {
   const px = Math.max(6, Math.min(160, Math.round(CELL * s * 0.34 * sz))),
-    key = kind + '|' + v + '|' + px;
+    key = kind + '|' + v + '|' + px + '|' + col;
   let c = GORE.fc.get(key);
   if (c) return c;
   if (GORE.fc.size > 200) GORE.fc.clear();
@@ -221,7 +251,7 @@ export function goreFootC(kind, sz, s, v) {
   const g = c.getContext('2d');
   g.translate(px / 2, px / 2);
   g.scale(px, px);
-  g.fillStyle = 'rgba(110,10,7,1)';
+  g.fillStyle = col ? `rgba(${col},1)` : 'rgba(110,10,7,1)';
   const el = (x, y, rx, ry, a) => {
     g.beginPath();
     g.ellipse(x, y, rx, ry, a || 0, 0, TAU);
@@ -246,7 +276,7 @@ export function goreFootC(kind, sz, s, v) {
     el(0, 0.22, 0.13, 0.11);
     g.lineCap = 'round';
     g.lineWidth = 0.07;
-    g.strokeStyle = 'rgba(110,10,7,1)';
+    g.strokeStyle = col ? `rgba(${col},1)` : 'rgba(110,10,7,1)';
     for (const a of [-0.45, 0, 0.45]) {
       g.beginPath();
       g.moveTo(Math.sin(a) * 0.08, 0.12);
@@ -264,6 +294,7 @@ export function tokSetHp(t, hp) {
     const was = t.hp,
       raw = t.hpMax > 0 && isFinite(was) ? was - Math.round(hp) : 0;
     tokSetHp0(t, hp);
+    if (vs.ROLE === 'dm' && raw > 0 && vs.clockS !== undefined) goreHit(t, raw, was); // TM1.0: the blood flag
     if (vs.ROLE === 'dm' && raw >= 5 && t.k !== 'p') {
       goreSplat(t, raw >= 10);
       tokChanged();

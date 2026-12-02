@@ -35,6 +35,14 @@ const later = (fn) => {
     loadLive();
   }
 };
+/** TM1.0: another plug-in's right-hand panel (Sheet, Rules) for the screen layout's buttons: { open, close, isOpen }. */
+export function hudPanel(name, panel) {
+  later(() => live.setPanel(name, panel));
+}
+/** TM1.0: open one of the right-hand panels by name (the layout's buttons and shortcut keys do the same). */
+export function hudOpen(name) {
+  later(() => live.openPanel(name));
+}
 /** For tests and the console: the live part's functions (null until remote play starts). */
 export const liveModule = () => live;
 // the DM's live part comes when Remote screens is ticked; a player's once they have joined

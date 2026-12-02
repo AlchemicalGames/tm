@@ -14,8 +14,10 @@ export function speedOf(t, srd) {
 export function movementLeft(t, srd, combat) {
   const sp = speedOf(t, srd);
   if (!sp) return 0;
-  const used = combat && combat.on && combat.started && combat.ord[combat.pos] && combat.ord[combat.pos].id === t.id && t.sh ? +t.sh.ft || 0 : 0;
-  return Math.max(0, sp - used);
+  const mine = combat && combat.on && combat.started && combat.ord[combat.pos] && combat.ord[combat.pos].id === t.id;
+  const used = mine && t.sh ? +t.sh.ft || 0 : 0;
+  const dash = mine && t.sh ? +t.sh.dsh || 0 : 0; // TM1.0: each Dash adds the speed again
+  return Math.max(0, sp * (1 + dash) - used);
 }
 
 const corners = (pts) => pts.filter((p, i) => {

@@ -13,28 +13,30 @@ let colour = '#c99a4b';
 let pattern = 'plain';
 let handlers = null;
 
-/** The stack in the bottom-left corner: a row of chips (clock, wind) and the tray. Returns its parts. */
+/**
+ * The dice bar in the bottom-left corner (TM1.0, locked design tm1/mockups/hud-1.0-mockup.html): the seven dice in two
+ * rows with Inspiration (the DM: Secret/Shown and Group roll) in the eighth cell, a narrow Last roll box beside them, and
+ * a Roll pill that floats above the bar once a die is picked. The game log moved to the Log button (hud.js).
+ */
 export function buildStack(h) {
   if (els) return els;
   handlers = h;
   const stack = document.createElement('div');
   stack.id = 'plStack';
   stack.hidden = true;
-  stack.innerHTML = `<div class="chips" id="plChips"></div>
-<div id="plTray" role="group" aria-label="Dice tray">
-  <div id="plDice"></div><div class="sep"></div>
-  <div id="plLast"><span class="k">Last roll</span><span class="v" id="plLastV">—</span><span class="w" id="plLastW">&nbsp;</span></div>
-  <div class="sep"></div>
-  <button class="primary" id="plRoll" disabled title="Pick dice first">Roll</button>
+  stack.innerHTML = `<div id="plRollPop" hidden><span id="plRollTxt"></span><button id="plClear" title="Put the dice back">Clear</button><button class="primary" id="plRoll" disabled title="Pick dice first">Roll</button></div>
+<div id="plTray" class="hudBar" role="group" aria-label="Dice">
+  <button id="plDiceB" type="button" title="The dice">${dieSVG(20, null, 22, '#e8e1cf', 'plain')}<span>Dice</span></button>
+  <div id="plDice"></div>
   <div class="side">
-    <button class="iconBtn" id="plLogB" title="Game log"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h10M3 6.5h10M3 10h7M3 13.5h5"/></svg>Log</button>
+    <button id="plInsp" hidden title="Spend inspiration: your next d20 rolls with advantage"><svg viewBox="0 0 16 16"><path d="M8 1.5l2 4.3 4.6.5-3.4 3.1.9 4.6L8 11.7 3.9 14l.9-4.6L1.4 6.3 6 5.8z" fill="currentColor"/></svg><span>Inspire</span></button>
     <button id="plSecret" hidden title="Secret rolls play only on your screen. Shown rolls play on every player's screen.">Secret</button>
-    <button id="plGroupB" hidden title="Ask players for a group roll">Group roll</button>
-    <button id="plInsp" hidden title="Spend inspiration: your next d20 rolls with advantage">Inspiration</button>
+    <button id="plGroupB" hidden title="Ask players for a group roll">Group</button>
   </div>
+  <div id="plLast"><span class="k">Last roll</span><span class="v" id="plLastV">—</span><span class="w" id="plLastW">&nbsp;</span></div>
 </div>`;
   document.body.append(stack);
-  els = { stack, chips: stack.querySelector('#plChips'), tray: stack.querySelector('#plTray'), dice: stack.querySelector('#plDice') };
+  els = { stack, tray: stack.querySelector('#plTray'), dice: stack.querySelector('#plDice') };
   els.dice.addEventListener('click', (e) => {
     const d = e.target.closest('.plDie');
     if (!d) return;
@@ -58,7 +60,12 @@ export function buildStack(h) {
     drawTray();
     if (dice.length) handlers.roll({ dice, label: diceText(dice) });
   };
-  stack.querySelector('#plLogB').onclick = () => handlers.log();
+  // TM1.0, on a phone: the dice fold away behind a Dice button in the bottom row
+  stack.querySelector('#plDiceB').onclick = () => stack.classList.toggle('open');
+  stack.querySelector('#plClear').onclick = () => {
+    for (const k in pick) delete pick[k];
+    drawTray();
+  };
   stack.querySelector('#plSecret').onclick = () => {
     PL.secret = !PL.secret;
     syncSide();
@@ -87,7 +94,7 @@ export function drawTray() {
   els.dice.innerHTML = SIDES.map((n) => {
     const c = pick[n] || 0;
     const has = lastVal[n] != null;
-    return `<div class="plDie${c ? ' picked' : ''}${has ? ' last' : ''}${any && !has ? ' dim' : ''}" data-n="${n}" title="d${n}"><span class="cnt">${c}</span>${dieSVG(n, has ? lastVal[n] : null, 50, colour, pattern)}${has && lastCnt[n] > 1 ? `<span class="many">×${lastCnt[n]}</span>` : ''}<span class="lbl">d${n}</span></div>`;
+    return `<div class="plDie${c ? ' picked' : ''}${has ? ' last' : ''}${any && !has ? ' dim' : ''}" data-n="${n}" title="d${n}"><span class="cnt">${c}</span>${dieSVG(n, has ? lastVal[n] : null, 34, colour, pattern)}${has && lastCnt[n] > 1 ? `<span class="many">×${lastCnt[n]}</span>` : ''}<span class="lbl">d${n}</span></div>`;
   }).join('');
   const total = Object.values(pick).reduce((a, b) => a + b, 0);
   const btn = els.stack.querySelector('#plRoll');
@@ -95,6 +102,9 @@ export function drawTray() {
   const list = [];
   for (const n of SIDES) for (let i = 0; i < (pick[n] || 0); i++) list.push(n);
   btn.title = total ? diceText(list) : 'Pick dice first';
+  // TM1.0: the Roll pill shows above the dice bar only while dice are picked
+  els.stack.querySelector('#plRollPop').hidden = !total;
+  els.stack.querySelector('#plRollTxt').textContent = total ? 'Roll ' + diceText(list) : '';
   syncSide();
 }
 
@@ -122,8 +132,8 @@ export function slotRect(n) {
   const d = els && els.dice.querySelector(`[data-n="${n}"]`);
   if (!d) return null;
   const r = d.getBoundingClientRect();
-  const k = r.width / 62; // the slot is 62 px wide (times the interface size)
-  return { x: r.left + 6 * k, y: r.top + 3 * k, s: 50 * k };
+  const k = r.width / 48; // TM1.0: the slot is 48 px wide (times the interface size), the die 34
+  return { x: r.left + 7 * k, y: r.top + 2 * k, s: 34 * k };
 }
 
 /** This screen's own roll has landed: the dice stay on their numbers, the Last roll box shows the total. */

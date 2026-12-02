@@ -6,7 +6,7 @@
 // (a unit test fails for a type sent anywhere in the code without an entry).
 
 /** Bumped when the messages change in a way older pages can't follow. The version handshake also compares APP_VERSION. */
-export const PROTOCOL = 3; // TM0.8: rolls, the game log, player colours; TM0.9: character sheets
+export const PROTOCOL = 4; // TM0.8: rolls, the game log, player colours; TM0.9: character sheets; TM1.0: actions and saves
 
 // ---- checks (each returns true when the value is acceptable)
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -107,6 +107,9 @@ export const DOWN = {
   // make an opportunity attack against a creature leaving their reach
   sheet: shape({ c: nul(character) }, { st: sheetSt }),
   oa: shape({ id, nm: str(64) }),
+  // TM1.0: roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
+  save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }),
+  saveEnd: shape({ sid: str(24) }),
 };
 
 export const UP = {
@@ -133,11 +136,16 @@ export const UP = {
   endturn: shape(),
   // TM0.8: a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
-    { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag }),
+    { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24) }),
   // TM0.9: a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }),
   chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt }),
+  // TM1.0: what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
+  // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
+  // prone), healing, a plain action for the log, or "I don't roll that save"
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave'].includes(v) },
+    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(24), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40) }),
 };
 
 const TABLES = { down: DOWN, up: UP };

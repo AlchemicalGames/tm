@@ -1,0 +1,242 @@
+// TM1.0: the screen layout in remote play (LOCKED design: tm1/mockups/hud-1.0-mockup.html). One bar style everywhere:
+//   top-left     the clock bar: period word, sky dial, a divider, "Wind 3" and an arrow pointing where it blows
+//   top-centre   the initiative bar (the table's #cbBar, restyled), or "Exploring" out of combat
+//   bottom-left  the dice bar (tray.js: two rows of dice, a narrow Last roll box, the Roll pill floating above)
+//   bottom-mid   the Action bar (dnd plug-in)
+//   bottom-right four equal buttons, Sheet · Rules / Tools · Log, each opening the one right-hand panel
+// Also the interface size step-down so the bottom row always fits (--ui), and the phone layout on narrow screens.
+import { TABLE } from '../table-api.js';
+import { PL, active, uiK } from './state.js';
+import { WD, windEff, windUnder } from '../wind/index.js';
+import { stage } from './state.js';
+
+const ICON = {
+  sheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="2.6"/><path d="M8 17c.6-2.2 2.1-3.2 4-3.2s3.4 1 4 3.2"/></svg>',
+  rules: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5C5 3 8 3 10 4.5 12 3 15 3 17 4.5v11c-2-1.5-5-1.5-7 0-2-1.5-5-1.5-7 0z M10 4.5v11"/></svg>',
+  tools: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 1 5-5l-2.5 2.5.5 2 2 .5z"/></svg>',
+  log: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4h12M4 8h12M4 12h8M4 16h5"/></svg>',
+};
+const TOOL_ICON = {
+  measure: '<path d="M3 14 14 3l3 3L6 17z M7 10l2 2M10 7l2 2"/>',
+  ping: '<circle cx="10" cy="10" r="2.5"/><circle cx="10" cy="10" r="6.5" opacity=".6"/>',
+  find: '<circle cx="10" cy="10" r="6"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/>',
+  dmview: '<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6S15 16 10 16 1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.5"/>',
+  sound: '<path d="M3 8v4h3l4 3.5V4.5L6 8z M13.5 7.5a3.5 3.5 0 0 1 0 5"/>',
+  zin: '<circle cx="9" cy="9" r="6"/><path d="M9 6v6M6 9h6M14 14l4 4"/>',
+  zout: '<circle cx="9" cy="9" r="6"/><path d="M6 9h6M14 14l4 4"/>',
+  full: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>',
+  area: '<circle cx="10" cy="10" r="7"/><path d="M10 3v14M3 10h14" opacity=".5"/>',
+  clear: '<path d="M4 16h12M6 16l1-9h6l1 9M8 7V4h4v3"/>',
+  tokens: '<circle cx="7" cy="8" r="3"/><circle cx="14" cy="11" r="3"/><path d="M2 17c1-3 3-4 5-4M10 18c1-2 2.5-3 4-3s3 1 4 3"/>',
+};
+
+const H = { built: false, open: '', panels: {}, wind: '', phone: false, cb: null };
+/** Where other plug-ins add a right-hand panel: { open(), close(), isOpen() } by name (sheet, rules, tools, log). */
+export function setPanel(name, p) {
+  H.panels[name] = p;
+}
+
+export function buildHud() {
+  if (H.built) return;
+  H.built = true;
+  document.body.classList.add('hud' + (PL.role === 'dm' ? 'Dm' : 'Pl'));
+  // the clock bar: the clock chip (clock-ui.js puts it in here), a divider and the wind
+  const clock = document.createElement('div');
+  clock.id = 'hudClock';
+  clock.className = 'hudBar';
+  clock.hidden = true;
+  clock.innerHTML = '<div id="hudClockIn"></div><span class="hudSplit"></span><span id="hudWind" title=""></span>';
+  document.body.append(clock);
+  const ex = document.createElement('div');
+  ex.id = 'hudExplore';
+  ex.className = 'hudBar';
+  ex.hidden = true;
+  ex.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#f3dcab" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z" fill="#f3dcab33"/></svg>Exploring';
+  document.body.append(ex);
+  const btns = document.createElement('div');
+  btns.id = 'hudBtns';
+  btns.className = 'hudBar';
+  btns.hidden = true;
+  btns.innerHTML = [['sheet', 'Sheet', 'Character sheet (S)'], ['rules', 'Rules', 'Game rules (C)'], ['tools', 'Tools', 'Tools: measure, ping, find me, sound, zoom'], ['log', 'Log', 'Game log (L)']]
+    .map(([k, n, t]) => `<button type="button" class="hudBig" data-p="${k}" title="${t}">${ICON[k]}<span>${n}</span></button>`).join('');
+  btns.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-p]');
+    if (b) openPanel(b.dataset.p);
+  });
+  document.body.append(btns);
+  setPanel('tools', toolsPanel());
+  setPanel('log', {
+    open: () => stage().then((s) => s.toggleLog(true)),
+    close: () => PL.stage && PL.stage.toggleLog(false),
+    isOpen: () => !!document.getElementById('plLog'),
+  });
+  if (PL.role === 'dm') {
+    setPanel('rules', domPanel('rulesPanel', () => TABLE.$('rulesBtn') && TABLE.$('rulesBtn').click()));
+  }
+  addEventListener('keydown', (e) => {
+    if (!document.body.classList.contains('hudOn') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (PL.role === 'player' && (e.key === 's' || e.key === 'S')) openPanel('sheet');
+    else if (PL.role === 'player' && (e.key === 'c' || e.key === 'C')) openPanel('rules');
+    else if (e.key === 'l' || e.key === 'L') {
+      if (PL.role === 'dm') return; // L is the DM table's TV lock
+      openPanel('log');
+    } else if (e.key === 'Escape' && H.open) closeAll();
+  });
+  addEventListener('resize', fit);
+}
+
+/** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
+function domPanel(id, open) {
+  return {
+    open,
+    close: () => {
+      const el = TABLE.$(id);
+      if (el && !el.hidden) open();
+    },
+    isOpen: () => {
+      const el = TABLE.$(id);
+      return !!(el && !el.hidden);
+    },
+  };
+}
+
+/** Open one right-hand panel (the same button again closes it); any other right-hand panel closes first. */
+export function openPanel(name) {
+  const p = H.panels[name];
+  const wasOpen = p && p.isOpen();
+  closeAll();
+  if (PL.role === 'dm' && TABLE.closePanels) TABLE.closePanels(); // the DM table's own right-hand panels
+  if (!p || wasOpen) return syncBtns();
+  H.open = name;
+  Promise.resolve(p.open()).then(syncBtns);
+  syncBtns();
+}
+export function closeAll() {
+  for (const k in H.panels) {
+    const p = H.panels[k];
+    try {
+      if (p.isOpen()) p.close();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  H.open = '';
+  syncBtns();
+}
+function syncBtns() {
+  for (const b of document.querySelectorAll('#hudBtns [data-p]')) {
+    const p = H.panels[b.dataset.p];
+    b.classList.toggle('on', !!(p && p.isOpen()));
+  }
+}
+
+function toolsPanel() {
+  let el = null;
+  const dm = () => PL.role === 'dm';
+  const items = () => (dm()
+    ? [['measure', 'Measure', 'M', () => TABLE.$('rulerBtn').click()], ['area', 'Spell areas', 'A', () => TABLE.$('tplBtn').click()],
+      ['ping', 'Ping', 'P', () => TABLE.$('pingBtn').click()], ['tokens', 'Tokens', 'K', () => TABLE.$('tokBtn').click()],
+      ['sound', 'Sound', '', () => TABLE.$('sndBtn').click()], ['full', 'Full screen', 'F', () => TABLE.$('fsBtn').click()],
+      // TM1.0: ground statuses and footprints stay until the DM clears them
+      ['clear', 'Clear blood, ash and prints', '', () => {
+        if (TABLE.goreReset) TABLE.goreReset();
+        TABLE.tokChanged();
+        TABLE.draw();
+        TABLE.toast('The ground is clean again.', true);
+      }]]
+    : [['measure', 'Measure', 'R', () => TABLE.rpMode(TABLE.RPS.mode === 'ruler' ? 'move' : 'ruler')], ['ping', 'Ping', 'P', () => TABLE.rpMode(TABLE.RPS.mode === 'ping' ? 'move' : 'ping')],
+      ['find', 'Find me', 'F', () => TABLE.rpCentre(false)], ['dmview', 'Go to DM’s view', '', () => TABLE.RPS.dm && TABLE.rpGlide(TABLE.RPS.dm.r)],
+      ['sound', 'Sound', '', () => { TABLE.showSndPanel(TABLE.$('sndPanel').hidden); TABLE.sfxCtx(); }],
+      ['zin', 'Zoom in', '+', () => TABLE.setZoom(TABLE.vs.zoom * 1.25)], ['zout', 'Zoom out', '−', () => TABLE.setZoom(TABLE.vs.zoom / 1.25)],
+      ['full', 'Full screen', '', () => TABLE.toggleFull()]]);
+  return {
+    open() {
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'hudTools';
+        el.className = 'hudPanel';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-label', 'Tools');
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.x')) return openPanel('tools');
+          const b = e.target.closest('[data-i]');
+          if (!b) return;
+          const it = items()[+b.dataset.i];
+          if (!it) return;
+          // the measure / ping / spell-area modes need the map: the panel steps out of the way
+          if (['measure', 'ping', 'area', 'tokens', 'sound'].includes(it[0])) closeAll();
+          it[3]();
+        });
+        document.body.append(el);
+      }
+      el.innerHTML = `<div class="hd">${ICON.tools}<span>Tools</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
+        items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('');
+      el.hidden = false;
+    },
+    close() {
+      if (el) el.hidden = true;
+    },
+    isOpen: () => !!(el && !el.hidden),
+  };
+}
+
+/** Once a second (live.js tick): show or hide the layout, the wind, "Exploring", the phone layout. */
+export function hudTick(on) {
+  if (!H.built) return;
+  if (document.body.classList.contains('hudOn') !== on) {
+    document.body.classList.toggle('hudOn', on);
+    dispatchEvent(new Event('tm1:ui')); // the interface size steps down when the layout needs it (ui-scale.js)
+  }
+  for (const id of ['hudClock', 'hudBtns']) document.getElementById(id).hidden = !on;
+  const cb = document.getElementById('cbBar');
+  const fighting = !!(cb && !cb.hidden && cb.querySelector('.cbI'));
+  document.getElementById('hudExplore').hidden = !on || fighting || !!(cb && !cb.hidden);
+  if (!on) {
+    if (H.open) closeAll();
+    return;
+  }
+  const w = windHTML();
+  if (w !== H.wind) {
+    H.wind = w;
+    const el = document.getElementById('hudWind');
+    el.innerHTML = w;
+    el.title = windTitle();
+  }
+  syncBtns();
+  fit();
+}
+
+function windHTML() {
+  if (!WD.on || windUnder()) return '<span class="w0">No wind</span>';
+  const e = windEff();
+  if (!e) return 'Wind <b>0</b>';
+  const deg = ((WD.ta * 180) / Math.PI + 90).toFixed(0); // the arrow points where the wind blows (towards)
+  return `Wind <b>${e}</b><svg class="arr" viewBox="0 0 20 20" style="transform:rotate(${deg}deg)"><path d="M10 3v13M5 8l5-5 5 5" fill="none" stroke="#f3dcab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function windTitle() {
+  if (!WD.on) return 'No wind';
+  if (windUnder()) return 'No wind here (indoors or underground)';
+  const e = windEff();
+  const NAME = ['calm', 'very light', 'light', 'medium', 'strong', 'gale'];
+  const DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+  const from = DIRS[((Math.round((WD.ta + Math.PI) / (Math.PI / 4)) % 8) + 8) % 8];
+  return e ? `Wind ${e} (${NAME[e]}) from the ${from}` : 'Calm';
+}
+
+/**
+ * The interface size steps down so the bottom row (dice, the centred Action bar, the buttons) fits: the layout needs
+ * about 1280 px at size 1. Phones and portrait tablets get the phone layout instead.
+ */
+export function fit() {
+  const phone = innerWidth < 760 || (innerWidth < 900 && innerHeight > innerWidth);
+  if (phone !== H.phone) {
+    H.phone = phone;
+    document.body.classList.toggle('hudPhone', phone);
+    dispatchEvent(new Event('tm1:ui'));
+  }
+  const k = uiK();
+  document.documentElement.style.setProperty('--hudK', String(k));
+}
+export const hudState = () => ({ open: H.open, phone: H.phone, panels: Object.keys(H.panels) });
+export { active };

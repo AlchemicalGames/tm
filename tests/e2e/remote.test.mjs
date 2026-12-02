@@ -18,7 +18,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // DM-only half of the moved viewer code (about 50 KB) still comes with it (see tm1/tm0.7-notes.md).
 // TM0.8: +16 KB for remote play's live part (dice tray, game clock, turn banners, player colours), which a player needs as
 // soon as they join (430 KB → 446 KB measured). The dice animation, group board and log (8 KB) still wait for the first roll.
-const PLAYER_KB = 455;
+// TM1.0: +40 KB for the screen layout and the Action bar (its tiles, the target picker, the rules it uses), which a player
+// needs as soon as they join (446 KB → 486 KB measured). The SRD spell list (85 KB) loads only for a character with spells.
+const PLAYER_KB = 495;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -111,8 +113,12 @@ test('two players join (laptop and phone), move their own tokens, open doors wit
   assert.equal(await dm.locator('#rsList .rsP').count(), 2, 'both in the DM\'s list');
   // the phone: no sideways scrolling, the toolbar fits on the screen
   assert.equal(await bran.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
-  const bar = await bran.page.locator('#rpBar').boundingBox();
-  assert.ok(bar.x >= 0 && bar.x + bar.width <= 390 && bar.y + bar.height <= 844, 'toolbar on screen: ' + JSON.stringify(bar));
+  // TM1.0: the phone layout — the Action bar and the bottom row's buttons fit on the screen
+  for (const sel of ['#dnBar', '#hudBtns', '#plStack']) {
+    assert.ok(await until(() => bran.page.isVisible(sel)), sel + ' shows');
+    const bar = await bran.page.locator(sel).boundingBox();
+    assert.ok(bar.x >= 0 && bar.x + bar.width <= 390 && bar.y + bar.height <= 844, sel + ' on screen: ' + JSON.stringify(bar));
+  }
 
   // the players' copy of the map: no trap triggers, no hidden objects, the secret door is a wall
   assert.equal(await run(aria.page, 'return S.objects.some((o) => o.type === "trap" || o.hid || o.type === "barrel")'), false);

@@ -3,7 +3,8 @@
 import { TABLE } from '../table-api.js';
 import { PL, active, colourOf, myToken, patternOf, stage, uiK } from './state.js';
 import { PLAY_CSS } from './style.js';
-import { buildClock, showClock, windText } from './clock-ui.js';
+import { buildClock, showClock } from './clock-ui.js';
+import { buildHud, hudTick } from './hud.js';
 import { buildStack, setTrayColour, syncSide } from './tray.js';
 import { lateCheck } from './turns.js';
 import { applyLight } from './light.js';
@@ -13,9 +14,9 @@ export { playerApply, playerMessage, playerRoll } from './screen.js';
 export { onCombatBar, turnBegan, turnState } from './turns.js';
 export { showClock } from './clock-ui.js';
 export { drawTray } from './tray.js';
+export { setPanel, openPanel, closeAll, hudState } from './hud.js';
 
 let ui = null;
-let windHome = null;
 
 /** Called once when the live part arrives. */
 export function liveStart() {
@@ -28,13 +29,8 @@ export function liveStart() {
     log: () => stage().then((s) => s.toggleLog()),
     group: () => stage().then((s) => s.groupDialog()),
   });
-  buildClock(parts.chips, (a) => PL.dm && PL.dm.dmClock(a));
-  if (PL.role === 'player') {
-    const w = document.createElement('div');
-    w.className = 'plChip';
-    w.id = 'plWind';
-    parts.chips.append(w);
-  }
+  buildHud(); // TM1.0: the screen layout (hud.js); the clock goes in its top-left bar
+  buildClock(document.getElementById('hudClockIn'), (a) => PL.dm && PL.dm.dmClock(a));
   ui = parts;
   setInterval(tick, 1000);
   addEventListener('resize', layout);
@@ -47,61 +43,38 @@ function tick() {
   if (on !== PL.shown) {
     PL.shown = on;
     ui.stack.hidden = !on;
-    if (PL.role === 'dm') moveWindChip(on);
     if (!on) {
       applyLight(null);
       if (PL.stage) PL.stage.hideAll();
     }
   }
+  hudTick(on);
+  clockForPrints(on);
   if (!on) return;
   setTrayColour(colourOf(myToken()), patternOf(myToken()));
   syncSide();
   showClock();
-  if (PL.role === 'player') {
-    const w = document.getElementById('plWind');
-    const txt = windText();
-    if (w.dataset.t !== txt) {
-      w.dataset.t = txt;
-      w.innerHTML = '<span>' + txt + '</span>';
-    }
-  } else if (PL.ck) applyLight(PL.ck.s);
+  if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);
   lateCheck();
   layout();
 }
 
-/** The DM's wind chip joins the clock in the corner during remote play, and goes back after. */
-function moveWindChip(on) {
-  const w = document.getElementById('windChip');
-  if (!w) return;
-  if (on) {
-    windHome = windHome || { parent: w.parentNode, next: w.nextSibling };
-    ui.chips.append(w);
-  } else if (windHome) {
-    windHome.parent.insertBefore(w, windHome.next);
-  }
+// TM1.0: footprints fade with the game clock (v63/monsters-2.js reads vs.clockS; unset in person, where prints behave
+// as in v63); every 6 s of game time the prints that are over go and the map redraws
+let printTurn = -1;
+function clockForPrints(on) {
+  const s = PL.role === 'dm' ? PL.clock && PL.clock.s : PL.ck && PL.ck.s;
+  TABLE.vs.clockS = on && Number.isFinite(s) ? s : undefined;
+  if (!on || !Number.isFinite(s)) return;
+  const k = Math.floor(s / 6);
+  if (k === printTurn) return;
+  printTurn = k;
+  if (PL.role === 'dm' && TABLE.goreFade && TABLE.goreFade()) TABLE.tokChanged();
+  TABLE.draw();
 }
 
 /**
- * Where the stack goes: bottom-left. On a player's screen the toolbar sits bottom-middle: it moves right to make room
- * when it fits beside the tray, otherwise the tray goes above it; on a phone the stack is scaled down to fit.
+ * TM1.0: the bars have fixed places (hud.js and the styles); on a phone the dice bar folds into the bottom row's Dice
+ * button. Nothing to measure any more; kept for the old callers.
  */
-export function layout() {
-  if (!ui || ui.stack.hidden) return;
-  const s = ui.stack;
-  s.style.transform = '';
-  s.style.bottom = '';
-  const W = innerWidth;
-  const r = s.getBoundingClientRect();
-  const k = Math.min(1, (W - 20) / r.width);
-  if (k < 1) s.style.transform = `scale(${k})`;
-  const bar = PL.role === 'player' ? document.getElementById('rpBar') : null;
-  if (!bar || bar.hidden) return;
-  bar.style.left = '';
-  const b = bar.getBoundingClientRect();
-  const right = 14 + r.width * k + 24;
-  if (b.left >= right) return;
-  const centre = right + b.width / 2;
-  if (centre + b.width / 2 <= W - 8) bar.style.left = centre + 'px';
-  else s.style.bottom = Math.ceil(b.height + 24) / uiK() + 'px'; // the stack is zoomed (--ui)
-}
-
+export function layout() {}

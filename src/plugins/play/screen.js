@@ -54,7 +54,7 @@ export function playerRoll(request, g = '') {
       }
     }, 8000);
   });
-  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}) });
+  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
   return result; // TM0.9: the roll as the DM decided it (or null), e.g. for a death saving throw
 }

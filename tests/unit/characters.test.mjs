@@ -109,7 +109,7 @@ test('death saves, temporary HP, rests and a new turn (2014 rules)', () => {
   assert.deepEqual(long.sh.sl, {});
   assert.deepEqual(long.sh.ds, [0, 0]);
   assert.equal(long.sh.hd, 2, 'half the hit dice come back');
-  assert.deepEqual(newTurn({ a: 1, b: 1, r: 1, ft: 25, ps: 1 }), { a: 0, b: 0, r: 0, ft: 0, sl: {}, ps: 1, ds: [0, 0], hd: 0 });
+  assert.deepEqual(newTurn({ a: 1, b: 1, r: 1, ft: 25, ps: 1, x: 1, dsh: 1, rs: { ki: 2 } }), { a: 0, b: 0, r: 0, ft: 0, sl: {}, ps: 1, ds: [0, 0], hd: 0, rs: { ki: 2 }, x: 0, dsh: 0 }); // TM1.0: ki is spent until a rest
   assert.deepEqual(sheetState({ a: 'x', ft: -4, sl: { 1: 99 } }).sl, { 1: 9 });
 });
 

@@ -10,17 +10,22 @@ const autoScale = (width, height) => {
 };
 
 /**
- * createUiScale({ read, save })
+ * createUiScale({ read, save, cap })
  * `read()` returns the saved choice ('auto', '1', '1.25', '1.5' or '1.75'); `save(choice)` keeps it.
+ * TM1.0: `cap()` may return the largest factor the page's layout fits at now (or null): the remote-play screen layout
+ * needs about 1280 px across at size 1, so a smaller window steps the interface down. A 'tm1:ui' event re-checks it.
  */
-export function createUiScale({ read, save }) {
+export function createUiScale({ read, save, cap = () => null }) {
   let choice = read() || 'auto';
   let factor = 1;
   function apply() {
     factor = choice === 'auto' ? autoScale(globalThis.innerWidth, globalThis.innerHeight) : (+choice || 1);
+    const most = cap();
+    if (most && most < factor) factor = Math.max(0.6, Math.round(most * 100) / 100);
     document.documentElement.style.setProperty('--ui', factor);
   }
   globalThis.addEventListener('resize', apply);
+  globalThis.addEventListener('tm1:ui', apply);
   apply();
   return {
     /** The scale in use now. */

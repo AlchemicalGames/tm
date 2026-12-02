@@ -3,6 +3,7 @@
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import { emit } from '../../../plugins/host.js';
+import CAMP_PICTURE from './join-bg.webp'; // TM1.0: the home page's camp picture behind the join card (small and soft: it's blurred anyway)
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { rpCentre, rpDmvSync, rpGlide, rpMode, rpPointer, rpPop, rpRecv } from './player-2.js';
@@ -122,7 +123,10 @@ export function rpUI() {
   st.textContent = `
 body.rp #view{cursor:grab}body.rp #view.door{cursor:pointer}body.rp #view.grab{cursor:grabbing}body.rp.rpAim #view{cursor:crosshair}
 body.tv.rp #sndPanel:not([hidden]){display:block!important;position:fixed;top:auto;bottom:calc((var(--rpBarH,60px) + 18px) / var(--ui,1));right:50%;left:auto;transform:translateX(50%);width:min(360px,calc((100vw - 16px) / var(--ui,1)));box-sizing:border-box;max-height:calc((100vh - var(--rpBarH,60px) - 40px) / var(--ui,1));overflow:auto;z-index:12}
-#rpCard{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#232733,#0e0f13);padding:16px;overflow:auto}
+#rpCard{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(14,15,19,0),rgba(14,15,19,.7)),linear-gradient(rgba(30,32,38,.58),rgba(30,32,38,.58)),var(--rp-camp,none) center/cover no-repeat,#0e0f13;filter:none;padding:16px;overflow:auto}
+#rpCard .rpBox{backdrop-filter:blur(4px)}
+body.hudOn{--rpBarH:calc(var(--hudB) * var(--ui,1) + 12px)}
+body.hudOn #rpBar{display:none!important}
 #rpCard .rpBox{width:min(420px,100%);background:#1c1f26;border:1px solid #323845;border-radius:14px;padding:22px 22px 18px;color:#e6e2d6;font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #rpCard h1{font:600 24px Cinzel,Georgia,serif;color:#f3dcab;margin:0 0 14px;text-align:center}
 #rpCard label{display:block;font-weight:600;margin:0 0 4px}#rpCard .sub{font-weight:600;display:block;margin:14px 0 6px}
@@ -184,6 +188,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 <button type="button" class="primary" id="rpJoin">Join</button></div></div>
 <p class="stat" id="rpStat"></p><div style="text-align:center"><button type="button" id="rpAgain" hidden>Join again</button></div></div>`;
   document.body.appendChild(card);
+  card.style.setProperty('--rp-camp', `url("${new URL(CAMP_PICTURE, import.meta.url).href}")`);
   const bar = mkEl('div');
   bar.id = 'rpBar';
   bar.hidden = true;

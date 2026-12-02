@@ -52,6 +52,17 @@ function yourTurn() {
 
 /** Called after the table draws the initiative bar (hook cbRendered): P is what the bar shows. */
 export function onCombatBar(P, bar) {
+  if (PL.role === 'dm' && bar && P) {
+    // TM1.0: the DM sees monsters' health under their round tokens; players never do (their state has no HP for them)
+    for (const el of bar.querySelectorAll('.cbI')) {
+      const t = TABLE.tokById(el.dataset.id);
+      if (!t || t.k === 'p' || !(t.hpMax > 0)) continue;
+      const hp = document.createElement('span');
+      hp.className = 'cbHp';
+      hp.innerHTML = `<i style="width:${Math.max(0, Math.min(100, (t.hp / t.hpMax) * 100))}%"></i>`;
+      el.append(hp);
+    }
+  }
   if (PL.role !== 'player' || !bar) return;
   const me = TABLE.RPS && TABLE.RPS.tok;
   const mine = myToken();

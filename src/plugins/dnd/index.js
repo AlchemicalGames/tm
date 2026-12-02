@@ -16,19 +16,27 @@ export const DN = {
   pending: null, // a player: the character read on the join card, sent once they have joined
   sent: '', // a player: the join (token) it was sent for
   sheet: null, // a player: the latest 'sheet' message (kept until the sheet part is loaded)
-  btn: null, // a player: the Sheet button on their toolbar
+  btn: null, // a player: unused since TM1.0 (the Sheet button is the screen layout's)
 };
-function sheetButton() {
-  if (DN.btn) return;
-  const bar = document.getElementById('rpBar');
-  if (!bar) return;
-  const b = document.createElement('button');
-  b.id = 'dnSheetB';
-  b.textContent = 'Sheet';
-  b.title = 'Your character sheet: HP, stats, attacks, spells';
-  b.onclick = () => loadPlayer().then((m) => m.toggle());
-  bar.insertBefore(b, document.getElementById('rpSpellB') || bar.children[1] || null);
-  DN.btn = b;
+// TM1.0: the Sheet button is the screen layout's (play plug-in, bottom-right); its right-hand panel is the sheet. The
+// Action bar, save pop-ups and the movement lock are player-play.js (a player) and dm-play.js (the DM table).
+let playPart = null;
+function startPlay() {
+  playPart ||= import('./player-play.js').then((m) => {
+    m.playerPlayStart(DN, loadPlayer);
+    return m;
+  });
+  return playPart;
+}
+let dmPlay = null;
+let dmPlayReady = null;
+function startDmPlay() {
+  dmPlay ||= loadDm().then(() => import('./dm-play.js')).then((m) => {
+    m.dmPlayStart();
+    dmPlayReady = m;
+    return m;
+  });
+  return dmPlay;
 }
 let dmPart = null;
 let dmReady = null;
@@ -65,6 +73,7 @@ export const plugin = {
       // the DM's characters need the DM part once remote play is on (turns, opportunity attacks, players' sheets)
       setInterval(() => {
         if (!dmPart && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) loadDm();
+        if (!dmPlay && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) startDmPlay();
       }, 1500);
     }
   },
@@ -75,6 +84,7 @@ export const plugin = {
       return true;
     },
     tokMenu: (t, menu) => {
+      if (DN.role === 'dm' && dmPlayReady) dmPlayReady.tokMenu(t, menu);
       if (DN.role !== 'dm' || t.k !== 'p') return;
       const row = document.createElement('div');
       row.className = 'row dnTokRow';
@@ -90,6 +100,10 @@ export const plugin = {
       if (DN.role === 'dm') dmNow((d) => d.decorateCard(C, m, t, pin));
     },
     remoteUp: (p, d) => {
+      if (DN.role === 'dm' && d.t === 'act') {
+        startDmPlay().then((m) => m.fromPlayer(p, d));
+        return true;
+      }
       if (DN.role !== 'dm' || (d.t !== 'char' && d.t !== 'chset')) return false;
       dmNow((m) => m.fromPlayer(p, d));
       return true;
@@ -117,7 +131,7 @@ export const plugin = {
       if (DN.role !== 'player') return;
       const { RPS } = TABLE;
       if (!RPS || !RPS.joined || !RPS.tok) return;
-      sheetButton();
+      startPlay().then((m) => m.stateSeen());
       if (DN.pending && DN.sent !== RPS.tok) {
         DN.sent = RPS.tok;
         TABLE.rpSend({ t: 'char', c: DN.pending });
@@ -133,10 +147,15 @@ export const plugin = {
       return loadLive().then((live) => live.playerRoll({ dice: [20], bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
     },
     tvMessage: (m) => {
+      if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd')) {
+        startPlay().then((p) => p.message(m));
+        return true;
+      }
       if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;
       if (m.t === 'sheet') {
         DN.sheet = m;
-        if (DN.btn) DN.btn.classList.toggle('hot', !!m.c && !!m.st && m.st.hp <= 0);
+        const b = document.querySelector('#hudBtns [data-p="sheet"]');
+        if (b) b.classList.toggle('hot', !!m.c && !!m.st && m.st.hp <= 0);
       }
       if (m.t === 'oa' || playerPart) loadPlayer().then((p) => p.message(m));
       return true;

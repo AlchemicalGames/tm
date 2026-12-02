@@ -353,6 +353,12 @@ function boardClick(e) {
 const F = { kind: 'all', who: 'all' };
 function logPlace() {
   if (!logEl) return;
+  if (document.body.classList.contains('hudOn')) {
+    // TM1.0: the log is the right-hand panel (hud.js styles place it)
+    logEl.style.bottom = '';
+    logEl.style.maxHeight = '';
+    return;
+  }
   const st = document.getElementById('plStack');
   const r = st && !st.hidden ? st.getBoundingClientRect() : { top: innerHeight - 14 };
   const K = uiK(); // the log is zoomed (--ui): its own px are K screen px
@@ -361,7 +367,7 @@ function logPlace() {
 }
 export function toggleLog(force) {
   const open = force !== undefined ? force : !logEl;
-  const btn = document.getElementById('plLogB');
+  const btn = document.querySelector('#hudBtns [data-p="log"]');
   if (!open) {
     if (logEl) logEl.remove();
     logEl = null;

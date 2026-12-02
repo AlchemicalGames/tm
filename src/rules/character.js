@@ -302,7 +302,8 @@ export function rollRequest(c, what) {
 // ---- what changes in play (kept on the party token as `sh`; HP on the token as hp / hpMax, temporary HP as thp)
 
 /** The per-game sheet state, cleaned: { a, b, r: action/bonus/reaction used, ft: feet moved this turn, sl: { level: spent },
- *  ps: pact slots spent, ds: [successes, failures], hd: hit dice spent }. */
+ *  ps: pact slots spent, ds: [successes, failures], hd: hit dice spent, rs: { counter: used } (TM1.0: ki, rage…),
+ *  x: attacks made in this turn's Attack action (TM1.0: Extra Attack), dsh: Dashes this turn (TM1.0) }. */
 export function sheetState(s) {
   const o = s && typeof s === 'object' ? s : {};
   const sl = {};
@@ -311,11 +312,16 @@ export function sheetState(s) {
     if (n) sl[L] = n;
   }
   const ds = Array.isArray(o.ds) ? [clampInt(o.ds[0], 0, 3, 0), clampInt(o.ds[1], 0, 3, 0)] : [0, 0];
-  return { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0) };
+  const rs = {};
+  if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 8)) if (/^[a-z]{1,8}$/.test(k)) {
+    const n = clampInt(o.rs[k], 0, 40, 0);
+    if (n) rs[k] = n;
+  }
+  return { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
 }
 
 /** A new turn: the action, bonus action, reaction and movement come back. */
-export const newTurn = (s) => ({ ...sheetState(s), a: 0, b: 0, r: 0, ft: 0 });
+export const newTurn = (s) => ({ ...sheetState(s), a: 0, b: 0, r: 0, ft: 0, x: 0, dsh: 0 });
 
 /**
  * A death saving throw's d20 (2014): 10 or more succeeds, 1 counts as two failures, 20 brings the creature back with 1 HP.
@@ -340,8 +346,18 @@ export function deathSave(ds, d20) {
  */
 export function rest(c, { hp, thp, sh }, kind) {
   const s = sheetState(sh);
-  if (kind === 'short') return { hp, thp, sh: { ...s, ps: 0 } };
-  return { hp: c.hp, thp: 0, sh: { ...s, sl: {}, ps: 0, ds: [0, 0], hd: Math.max(0, s.hd - Math.max(1, Math.floor(c.hdn / 2))) } };
+  // TM1.0: class counters come back too (ki, Channel Divinity… on a short rest; everything on a long one)
+  const shortOnes = new Set(resourcesOfShort(c));
+  if (kind === 'short') return { hp, thp, sh: { ...s, ps: 0, rs: Object.fromEntries(Object.entries(s.rs).filter(([k]) => !shortOnes.has(k))) } };
+  return { hp: c.hp, thp: 0, sh: { ...s, sl: {}, ps: 0, ds: [0, 0], rs: {}, hd: Math.max(0, s.hd - Math.max(1, Math.floor(c.hdn / 2))) } };
+}
+
+// the class counters a short rest gives back (rules/actions.js resourcesOf lists them all; kept apart so this file has
+// no import cycle)
+function resourcesOfShort(c) {
+  const k = classKeyOf(c && c.cls);
+  const L = (c && c.lvl) || 1;
+  return { monk: ['ki'], cleric: ['cd'], paladin: ['cd'], druid: ['ws'], fighter: ['sw', 'as'], bard: L >= 5 ? ['bi'] : [] }[k] || [];
 }
 
 /** Slots left at each level: [{ lvl, n, used, pact }]. */
