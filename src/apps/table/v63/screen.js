@@ -5,11 +5,13 @@
 import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+// TM0.7.2: the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
+import { TB, baseSteps, inRect, objR, tCan, tRect, tXf } from '../../../engine/tile-base.js';
 import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
 import { computeVisible, doorLit, doorShown, drawBuildingRoof, roofPath, shelterObj } from './rooms-2.js';
 import { V, bldAt, isTree, roofOn, stampRoofShown } from './rooms.js';
-import { draw } from './screen-2.js';
+import { REDO_MS, buildFrame, draw, farmIt, farmStart, redoSome } from './screen-2.js';
 import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
 import { elevStepsG, paintTerrainG, vDpr } from './speed.js';
@@ -41,7 +43,6 @@ import { CELL, JOINW, STAMPS } from '../../../stamps/art/index.js';
    freezes. A small overview of the whole map is built first and shows under tiles that aren't ready yet; after a zoom,
    the old tiles keep showing (scaled) until the sharp ones arrive. Panning and zooming just scale finished images. */
 export const TS = 512;
-export const TB = 2;
 export const TILE_MAX = 72;
 export const OV_CAP = 4e6;
 export const KMAX = 4;
@@ -61,14 +62,7 @@ export function viewRect() {
     H = view.clientHeight;
   return { x: -vs.panX / vs.zoom, y: -vs.panY / vs.zoom, w: W / vs.zoom, h: H / vs.zoom };
 }
-export const objR = (o) => {
-  const d = STAMPS[o.type];
-  return ((Math.max(d.w * (o.len || 1), d.h) / 2) * 1.45 + (d.light ? 1.8 : 0.6)) * o.scale * CELL;
-};
-export const inRect = (o, r, pad) => {
-  const R = objR(o) + (pad || 0);
-  return o.x + R >= r.x && o.x - R <= r.x + r.w && o.y + R >= r.y && o.y - R <= r.y + r.h;
-};
+export { TB, baseSteps, inRect, objR, tCan, tRect, tXf };
 // a tile: world origin x,y and size w,h; canvases cw×ch with a TB-pixel bleed all round (so scaled tiles meet without seams)
 export function newTile(k, x, y, w, h) {
   return {
@@ -86,108 +80,8 @@ export function newTile(k, x, y, w, h) {
     old: null,
   };
 }
-export const tXf = (t) => ({ s: t.k, ox: -t.x * t.k + TB, oy: -t.y * t.k + TB });
-export const tRect = (t) => {
-  const p = TB / t.k;
-  return { x: t.x - p, y: t.y - p, w: t.w + 2 * p, h: t.h + 2 * p };
-};
-export const tCan = (t, n) => {
-  let c = t[n];
-  if (!c || c.width !== t.cw || c.height !== t.ch) {
-    c = t[n] = mk(t.cw, t.ch);
-  }
-  return c;
-};
-// in steps: the ground, then the stamps ~60 at a time (pump() and rebuildAll() run the steps a few ms at a time)
-export function* baseSteps(t) {
-  const g = tCan(t, 'base').getContext('2d'),
-    { s, ox, oy } = tXf(t),
-    R = tRect(t),
-    W = mapScene.cols * CELL,
-    H = mapScene.rows * CELL,
-    ppc = s * CELL;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, t.cw, t.ch);
-  g.fillStyle = '#000';
-  g.fillRect(0, 0, t.cw, t.ch);
-  g.setTransform(s, 0, 0, s, ox, oy);
-  g.save();
-  g.beginPath();
-  g.rect(0, 0, W, H);
-  g.clip();
-  yield* paintTerrainG(g, s, ox, oy);
-  g.setTransform(s, 0, 0, s, ox, oy);
-  g.restore();
-  yield;
-  const objs = mapScene.objects.filter(
-    (o) =>
-      !o.hid &&
-      !OPENABLE.has(o.type) &&
-      !CHESTS.has(o.type) &&
-      !STAMPS[o.type].top &&
-      !STAMPS[o.type].roof &&
-      !STAMPS[o.type].shelter &&
-      !STAMPS[o.type].dm &&
-      !STAMPS[o.type].anim,
-  );
-  let G = g;
-  const step = () => {
-    G.setTransform(s, 0, 0, s, ox, oy);
-    G.save();
-    G.beginPath();
-    G.rect(0, 0, W, H);
-    G.clip();
-  };
-  let n = 0;
-  step();
-  for (const o of objs)
-    if (STAMPS[o.type].decal && inRect(o, R)) {
-      drawObj(G, o, 1, ppc);
-      if (++n % 60 === 0 || performance.now() > vs.TILE_DL) {
-        G.restore();
-        yield;
-        step();
-      }
-    }
-  // v27: with water anims on the map, grid + stamps go on their own layer so ripples can sit under them
-  if (mapScene.objects.some((o) => STAMPS[o.type].under)) {
-    G.restore();
-    G = tCan(t, 'objs').getContext('2d');
-    G.setTransform(1, 0, 0, 1, 0, 0);
-    G.clearRect(0, 0, t.cw, t.ch);
-    step();
-  } else t.objs = null;
-  if (mapScene.grid.show) drawGrid(G, s, vDpr()); // grid on the ground, under every stamp
-  const jws = objs.filter((o) => JOINW.has(o.type) && inRect(o, R, CELL * 2));
-  let jDone = false;
-  for (const o of objs) {
-    const d = STAMPS[o.type];
-    if (d.decal) continue;
-    if (JOINW.has(o.type)) {
-      if (!jDone) {
-        drawWallNet(G, jws, ppc);
-        jDone = true;
-      }
-      continue;
-    }
-    if (inRect(o, R)) {
-      drawObj(G, o, 1, ppc);
-      if (++n % 60 === 0 || performance.now() > vs.TILE_DL) {
-        G.restore();
-        yield;
-        step();
-      }
-    }
-  }
-  G.restore();
-  if (G !== g) {
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(t.objs, 0, 0);
-  }
-  t.stage = 1;
-}
 export function buildBase(t) {
-  const it = baseSteps(t);
+  const it = baseSteps(t, vDpr());
   while (!it.next().done);
 }
 export function doorObj(o, i) {
@@ -213,14 +107,18 @@ export function winInside(o, i) {
     sg = vs.RG.winFlip.get(i) ? 1 : -1;
   return { x: o.x - Math.sin(a) * CELL * 0.5 * sg, y: o.y + Math.cos(a) * CELL * 0.5 * sg };
 }
-export function buildFrame(t) {
+// TM0.7.2: the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame() (screen-2.js) all at once
+export function* frameSteps(t) {
   t.v = (t.v || 0) + 1;
   const { s, ox, oy } = tXf(t),
     R = tRect(t),
     W = mapScene.cols * CELL,
     H = mapScene.rows * CELL,
     ppc = s * CELL,
-    g = tCan(t, 'frame').getContext('2d');
+    g = tCan(t, 'frame').getContext('2d'),
+    objs = mapScene.objects;
+  let n = 0;
+  const late = () => ++n % 40 === 0 || performance.now() > sceneVars.TILE_DL;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
@@ -231,24 +129,31 @@ export function buildFrame(t) {
   g.beginPath();
   g.rect(0, 0, W, H);
   g.clip();
-  mapScene.objects.forEach((o, i) => {
-    if (!CHESTS.has(o.type) || (o.hid && !V.found.has(i)) || !inRect(o, R)) return;
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i];
+    if (!CHESTS.has(o.type) || (o.hid && !V.found.has(i)) || !inRect(o, R)) continue;
     drawObj(g, chestObj(o, i), 1, ppc);
-  }); // v47: chests, open or shut
-  mapScene.objects.forEach((o, i) => {
-    if (o.hid && V.found.has(i) && !OPENABLE.has(o.type) && !CHESTS.has(o.type) && !STAMPS[o.type].top && inRect(o, R))
+    if (late()) yield;
+  } // v47: chests, open or shut
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i];
+    if (o.hid && V.found.has(i) && !OPENABLE.has(o.type) && !CHESTS.has(o.type) && !STAMPS[o.type].top && inRect(o, R)) {
       drawObj(g, o, 1, ppc);
-  });
+      if (late()) yield;
+    }
+  }
   // roofs: stamps outside buildings, then each building still closed up (its own roof stamps, or a drawn roof)
-  for (const o of mapScene.objects)
-    if (STAMPS[o.type].roof && bldAt(o) < 0 && stampRoofShown(o) && inRect(o, R)) drawObj(g, o, 1, ppc);
-  vs.RG.buildings.forEach((b, bi) => {
-    if (!roofOn(bi)) return;
-    if (b.manual.length)
-      b.manual.forEach((i) => {
-        if (inRect(mapScene.objects[i], R)) drawObj(g, mapScene.objects[i], 1, ppc);
-      });
-    else if (
+  for (const o of objs)
+    if (STAMPS[o.type].roof && bldAt(o) < 0 && stampRoofShown(o) && inRect(o, R)) {
+      drawObj(g, o, 1, ppc);
+      if (late()) yield;
+    }
+  for (let bi = 0; bi < vs.RG.buildings.length; bi++) {
+    const b = vs.RG.buildings[bi];
+    if (!roofOn(bi)) continue;
+    if (b.manual.length) {
+      for (const i of b.manual) if (inRect(objs[i], R)) drawObj(g, objs[i], 1, ppc);
+    } else if (
       b.rects.some(
         (r) =>
           (r.x + r.w + 1) * CELL >= R.x &&
@@ -258,51 +163,63 @@ export function buildFrame(t) {
       )
     )
       drawBuildingRoof(g, b, bi);
-  });
+    if (late()) yield;
+  }
   // v33: tents and huts: roof (closed), dark inside (closed, hovered) or walls with the curtain tied back (open)
-  mapScene.objects.forEach((o, i) => {
-    if (STAMPS[o.type].shelter && inRect(o, R)) drawObj(g, shelterObj(o, i), 1, ppc);
-  });
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i];
+    if (STAMPS[o.type].shelter && inRect(o, R)) {
+      drawObj(g, shelterObj(o, i), 1, ppc);
+      if (late()) yield;
+    }
+  }
   // trees stand over roofs: redraw them clipped to the roofs
   g.save();
   if (roofPath(g, 1)) {
     g.clip();
-    for (const o of mapScene.objects)
+    for (const o of objs)
       if (isTree(o.type) && !(sceneVars.SWAY_ON && sceneVars.SWAYK.has(o.type)) && inRect(o, R)) drawObj(g, o, 1, ppc);
   }
   g.restore();
+  yield;
   // doors, then windows on roof edges, then open windows
-  mapScene.objects.forEach((o, i) => {
-    if (!OPENABLE.has(o.type) || !inRect(o, R)) return;
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i];
+    if (!OPENABLE.has(o.type) || !inRect(o, R)) continue;
     if (secretHid(i)) {
       const D = vs.RG.disg && vs.RG.disg.get(i);
       if (D) {
         if (JOINW.has(D.o.type)) drawWallNet(g, [D.o, ...D.nb], ppc);
         else drawObj(g, D.o, 1, ppc);
       }
-      return;
+      continue;
     }
     if (doorShown(i)) drawObj(g, doorObj(o, i), 1, ppc);
-  });
-  mapScene.objects.forEach((o, i) => {
-    if (!WINDOWS.has(o.type) || !doorShown(i) || !inRect(o, R)) return;
+    if (late()) yield;
+  }
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i];
+    if (!WINDOWS.has(o.type) || !doorShown(i) || !inRect(o, R)) continue;
     const bi = vs.RG.winFlip.has(i) ? bldAt(winInside(o, i)) : -1;
     if (bi >= 0 && roofOn(bi)) wallLayer(g, o, 'c', ppc);
     if (V.open.has(i)) drawObj(g, winOpenObj(o, i), 1, ppc);
-  });
+    if (late()) yield;
+  }
   // v44: windmills over everything (roofs included); the one under the DM's mouse is left out
-  mapScene.objects.forEach((o, i) => {
-    const d = STAMPS[o.type];
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i],
+      d = STAMPS[o.type];
     if (d.top && !d.anim && !d.dm && o !== V.peekM && (!o.hid || V.found.has(i)) && inRect(o, R)) drawObj(g, o, 1, ppc);
-  });
+  }
   // sprung traps: their aftermath (spikes up, open pit, rubble, net...) under the paper and lighting like the scenery
   g.save();
   floorClip(g);
   for (const i of V.sprung) {
-    const o = mapScene.objects[i];
+    const o = objs[i];
     if (o && isTrap(o) && inRect(o, R, CELL * 6)) trapFX(g, o, 1, V.seed.get(i) || 0);
   }
   g.restore();
+  yield;
   drawPaper(g);
   drawMood(g, s, ox, oy);
   g.setTransform(s, 0, 0, s, ox, oy);
@@ -545,9 +462,12 @@ export function buildDark(t, keepOld) {
 }
 export function stepTile(t) {
   if (t.stage === 0) {
-    if (!t.it) t.it = baseSteps(t);
+    if (!t.it) t.it = baseSteps(t, vDpr());
     if (t.it.next().done) t.it = null;
-  } else if (t.stage === 1) buildFrame(t);
+  } else if (t.stage === 1) {
+    if (!t.fit) t.fit = frameSteps(t);
+    if (t.fit.next().done) t.fit = null;
+  }
   else if (t.stage === 2) buildDark(t);
 }
 /* which tiles the screen needs at scale k: the view plus one tile of margin, nearest the middle first */
@@ -595,20 +515,27 @@ export function pump() {
   VC.job = 0;
   if (!V.loaded || !VC.ov) return;
   const t0 = performance.now();
-  vs.TILE_DL = t0 + 12;
-  let more = false;
+  vs.TILE_DL = sceneVars.TILE_DL = t0 + 12;
+  let more = redoSome(t0);
   if (screenMissing()) busy(true);
   if (useTiles()) {
     const need = neededTiles(VC.k);
+    let pend = false;
     for (const n of need) {
       const t = tileFor(n);
+      // TM0.7.2: the ground picture from the tile worker when it can (its answer schedules the next pump)
+      if (t.stage === 0 && farmIt(t)) {
+        pend = true;
+        continue;
+      }
       while (t.stage < 3 && performance.now() - t0 < 12) stepTile(t);
       if (t.stage < 3) {
         more = true;
         break;
       }
     }
-    if (!more) {
+    if (pend && !more) busy(screenMissing());
+    if (!more && !pend) {
       if (VC.prev) {
         VC.prev = null;
       }
@@ -670,6 +597,7 @@ export async function rebuildAll() {
   buildFrame(ov);
   buildDark(ov);
   VC.ov = ov;
+  farmStart(); // TM0.7.2: the tile worker gets the level now
   VC.sway = swb;
   VC.ovLv = mapScene.cur;
   VC.tiles = new Map();
@@ -692,17 +620,22 @@ export function refreshState(fade) {
 export function refreshFrames(fade) {
   fade = fade && V.dark && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   VC.prev = null; // old-zoom tiles would show the old state
-  const all = [VC.ov, ...VC.tiles.values()],
-    need = new Set(
-      useTiles()
-        ? neededTiles(VC.k)
-            .filter((n) => n.inV)
-            .map((n) => n.key)
-        : [],
-    );
-  for (const t of all) {
+  const order = useTiles() ? neededTiles(VC.k).filter((n) => n.inV).map((n) => n.key) : [],
+    need = new Set(order),
+    all = [...order.map((k) => VC.tiles.get(k)).filter(Boolean), VC.ov, ...VC.tiles.values()],
+    t0 = performance.now();
+  // TM0.7.2: the tiles on screen are redone nearest the middle first for up to REDO_MS (the overview last when tiles
+  // cover the screen); the rest keep showing until their new pictures are made in the background (pump), then swap in,
+  // joining the fade. v63 redid every one at once, a long pause on big screens.
+  VC.redo = new Set();
+  for (const t of new Set(all)) {
     if (t.stage < 1) continue;
+    t.re = null;
     if (t === VC.ov || need.has(t.key)) {
+      if (performance.now() - t0 > REDO_MS && t.stage === 3 && (t !== VC.ov || !screenMissing())) {
+        VC.redo.add(t);
+        continue;
+      }
       buildFrame(t);
       buildDark(t, fade);
       if (!fade) t.old = null;

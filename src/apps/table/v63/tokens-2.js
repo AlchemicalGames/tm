@@ -464,6 +464,7 @@ export function scarLive(g, S, t, set, shown) {
           f2 = Math.sin(t / (70 + (i % 7) * 9) + i * 3) * 0.5 + 0.5,
           hgt = (0.24 + sh42(i, S.sd + 44) * 0.16) * (0.8 + 0.35 * f);
         g.globalCompositeOperation = 'lighter';
+        sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
         fxPuff(g, px, py - 0.05, 0.55, 0.2 + 0.1 * f2, '255,120,30');
         g.globalCompositeOperation = 'source-over';
         for (const [k, col, w] of [
@@ -589,6 +590,7 @@ export function scarLive(g, S, t, set, shown) {
           px = x + (sh42(i, S.sd + 43) - 0.5) * 0.6 + Math.sin(e * 6 + i) * 0.05,
           py = y - e * 0.5;
         g.globalCompositeOperation = 'lighter';
+        sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
         fxPuff(g, px, py, 0.09, 0.7 * Math.sin(Math.PI * e), '255,230,150');
         g.globalCompositeOperation = 'source-over';
       });

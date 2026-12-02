@@ -50,7 +50,7 @@ const calm = (page) => page.evaluate(() => {
 });
 /** A fingerprint of the main canvas, and how much of it is lit. */
 const canvasPrint = (page) => page.evaluate(() => {
-  const canvas = document.getElementById('view');
+  const canvas = window.tmTableNow.table.screenPicture(); // TM0.7.2: the screen's three canvases together
   const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
   let sum = 0;
   let lit = 0;

@@ -6,7 +6,7 @@ import { emit } from '../../../plugins/host.js';
 import './tokens-5.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { frameBeat } from '../frame.js';
-import { camDraw, camPicture } from '../camera.js';
+import { CAM, camDraw, camPicture } from '../camera.js';
 import { prefs } from '../prefs.js';
 import { $, PRUL, view } from './basics.js';
 import { drawGore } from './monsters-2.js';
@@ -217,12 +217,16 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
   // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
   if (panning()) {
     const kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? 1 : 0, split ? 1 : 0].join('|');
-    if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m))
+    if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) {
       scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
-    (vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1));
-    vg.drawImage(SCR.cm, ox - SCR.ox - SCR.m, oy - SCR.oy - SCR.m);
+      SCR.mv = (SCR.mv || 0) + 1;
+    }
     camPicture(SCR.cm, s, SCR.ox + SCR.m, SCR.oy + SCR.m, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
-    if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
+    // TM0.7.2: vg is the still picture's own canvas: copied onto it only when it changed (swaying crowns: drawFrame)
+    if (scrBlit('m|' + SCR.mv + '|' + (ox - SCR.ox) + '|' + (oy - SCR.oy))) {
+      (vg.setTransform(1, 0, 0, 1, 0, 0), (vg.globalAlpha = 1));
+      vg.drawImage(SCR.cm, ox - SCR.ox - SCR.m, oy - SCR.oy - SCR.m);
+    }
     return;
   }
   if (SW) emit('crownsPrep', s, dpr, 0, 0, !split);
@@ -258,21 +262,31 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
       if (SW) emit('crownsStill', g);
     }
     SCR.k = k;
+    SCR.cv = (SCR.cv || 0) + 1;
   }
+  camPicture(C, s, ox, oy, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
+  if (!scrBlit('c|' + SCR.cv)) return; // TM0.7.2: unchanged since it was last copied
   vg.setTransform(1, 0, 0, 1, 0, 0);
   vg.globalAlpha = 1;
   vg.drawImage(C, 0, 0);
-  camPicture(C, s, ox, oy, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
-  if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
+}
+// TM0.7.2: is this picture (key) different from what the still picture's canvas holds? ('' after it was cleared or resized)
+export function scrBlit(key) {
+  if (SCR.blit === key) return false;
+  SCR.blit = key;
+  return true;
 }
 // TM0.7.1: while the camera moves (../camera.js): the finished tiles (for edges a zoom out uncovers), then the last still
 // picture slid and scaled, then the swaying crowns live
-export function scrHeld(vg, s, dpr, v, SW) {
+export function scrHeld(vg, s, dpr, v, TSIG) {
+  if (!scrBlit(['h', s, vs.panX, vs.panY, TSIG, CAM.pic && CAM.pic.c.width].join('|'))) return;
+  vg.setTransform(1, 0, 0, 1, 0, 0);
+  vg.fillStyle = '#000';
+  vg.fillRect(0, 0, view.width, view.height);
   vg.imageSmoothingEnabled = true;
   tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0);
   if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0);
   camDraw(vg, s, vs.panX * dpr, vs.panY * dpr);
-  if (SW) emit('crownsLive', vg, s, dpr, 0, 0);
 }
 /* ---------- 3. animated stamps: never drawn from scratch every frame ----------
    Fire and glow stamps (candles, torches, campfires, braziers, magic flames, glow, bubbles) play a pre-recorded 12-frame
@@ -351,81 +365,7 @@ export function moodLayers(M, cw, ch, s, ox, oy, k, lights, tg) {
   return L;
 }
 /* ---------- 7. tiles build in small steps: terrain painting yields between terrain layers, stamps every ~12 ms ---------- */
-vs.TILE_DL = 0;
-export function* paintTerrainG(g, s, ox, oy) {
-  const W = mapScene.cols * CELL,
-    H = mapScene.rows * CELL,
-    dl = () => performance.now() > vs.TILE_DL;
-  g.setTransform(s, 0, 0, s, ox, oy);
-  g.fillStyle = pat(g, mapScene.bg);
-  g.fillRect(0, 0, W, H);
-  if (!mapScene.smooth) {
-    hardTerrain(g);
-    drawDiagHalves(g);
-    drawElevation(g, s, ox, oy);
-    drawCarve(g, s, ox, oy);
-    drawBelow(g, s, ox, oy);
-    return;
-  }
-  const cw = g.canvas.width,
-    ch = g.canvas.height,
-    vr = viewWorld(g, s, ox, oy),
-    getLg = () => {
-      sceneVars.layerC = scratchC(cw, ch);
-      const lg = sceneVars.layerC.getContext('2d');
-      lg.imageSmoothingEnabled = true;
-      lg.imageSmoothingQuality = 'high';
-      return lg;
-    };
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = 'high';
-  const masks = terrainMasks(),
-    anyShore = masks.some((x) => x.shore),
-    PAD = CELL * 1.2;
-  for (const m of masks) {
-    const lg = getLg();
-    g.setTransform(s, 0, 0, s, ox, oy);
-    g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = 'high';
-    if (m.shore && mapScene.shore) {
-      maskPaint(g, lg, m.shore, 'shore', s, ox, oy, vr);
-      m.shore.polys.forEach((pl, i) => {
-        if (plIn(pl, vr, PAD)) bankEdge(g, pl, i * 5 + 3);
-      });
-    }
-    maskPaint(g, lg, m, m.t, s, ox, oy, vr);
-    for (const c of m.comps) {
-      const d = devCells(c.cx, c.cy, c.cw, c.ch, s, ox, oy, cw, ch);
-      if (!d) continue;
-      g.save();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.beginPath();
-      g.rect(d.x, d.y, d.w, d.h);
-      g.clip();
-      g.setTransform(s, 0, 0, s, ox, oy);
-      g.drawImage(c.edge, c.x * CELL, c.y * CELL, c.w * CELL, c.h * CELL);
-      g.restore();
-    }
-    const tuft = NATURAL_EDGE[m.t] && !(SHORE_WET.has(m.t) && anyShore && mapScene.shore) && !UNDER_BG[mapScene.bg];
-    m.polys.forEach((pl, i) => {
-      if (!plIn(pl, vr, PAD)) return;
-      edgeRuns(pl).forEach((run, j) =>
-        liquidRuns(run, true).forEach((r2, k2) => inkEdge(g, r2, tuft, i * 7 + j * 3 + k2 * 5 + m.t.length)),
-      );
-    });
-    if (dl()) yield;
-  }
-  g.setTransform(s, 0, 0, s, ox, oy);
-  drawFx(g, getLg(), masks.fx, s, ox, oy, vr);
-  if (dl()) yield;
-  g.setTransform(s, 0, 0, s, ox, oy);
-  drawDiagHalves(g);
-  drawElevation(g, s, ox, oy);
-  if (dl()) yield;
-  g.setTransform(s, 0, 0, s, ox, oy);
-  drawCarve(g, s, ox, oy);
-  drawBelow(g, s, ox, oy);
-}
+export { paintTerrainG } from '../../../engine/tile-base.js'; // TM0.7.2: moved there (tile worker)
 // raised ground outlines worked out a few ms at a time while a map opens (was one long freeze on maps with raised ground)
 export function* elevStepsG() {
   const key = JSON.stringify([mapScene.cols, mapScene.rows, sceneVars.terrVer]);

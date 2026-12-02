@@ -438,6 +438,7 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
   if (by.f.length) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
     vg.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     for (const c of by.f) wlFirefly(vg, c, now);
     vg.globalCompositeOperation = 'source-over';
     vg.setTransform(1, 0, 0, 1, 0, 0);

@@ -9,7 +9,7 @@ import { openTvPage } from '../files.js';
 import { RP, RS, rpTvSend, rsFwd } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { lvHas, lvLabel, lvSwitch } from '../session.js';
-import { $, PICS, PRUL, view } from './basics.js';
+import { $, PICS, PRUL, view, viewOpacity } from './basics.js';
 import { cbPub, cbRecv, cbRender, cbSync, picSet } from './combat.js';
 import { goreClean } from './monsters.js';
 import { computeVisible } from './rooms-2.js';
@@ -324,7 +324,7 @@ export function tvApply(S) {
 export async function tvLevel(S) {
   vs.tvGoing = true;
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  view.style.opacity = '0';
+  viewOpacity('0');
   await new Promise((r) => setTimeout(r, rm ? 0 : 200));
   try {
     lvSwitch(S.lvl);
@@ -345,7 +345,7 @@ export async function tvLevel(S) {
   } catch (e) {
     console.error(e);
   } finally {
-    view.style.opacity = '1';
+    viewOpacity('1');
     vs.tvGoing = false;
   }
   if (TV.pend) {

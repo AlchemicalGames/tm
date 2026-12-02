@@ -69,6 +69,7 @@ export const FXLIVE = {
   grease(g, c) {
     const t = c.t;
     g.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     fxEach(c, (x, y, i) => {
       if (fr(i, c, 20) > 0.7) return;
       const h = ((t / 45 + i * 47 + fr(i, c, 21) * 360) % 360) | 0,
@@ -342,6 +343,7 @@ export const FXLIVE = {
       L = T.ft / 5,
       pul = 0.75 + 0.25 * Math.sin(t / 300);
     g.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     if (T.sh === 'ring') {
       const gr = g.createRadialGradient(O.x, O.y, Math.max(0, L - 2.5), O.x, O.y, L);
       gr.addColorStop(0, 'rgba(255,110,30,0)');
@@ -438,6 +440,7 @@ export const FXLIVE = {
       L = Math.max(0.5, c.T.ft / 5),
       pul = 0.85 + 0.15 * Math.sin(t / 500);
     g.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     const gr = g.createRadialGradient(O.x, O.y, 0, O.x, O.y, L * 1.15);
     gr.addColorStop(0, `rgba(235,242,255,${(0.62 * pul).toFixed(3)})`);
     gr.addColorStop(0.7, `rgba(160,190,255,${(0.3 * pul).toFixed(3)})`);
@@ -479,6 +482,7 @@ export const FXLIVE = {
       r = 0.36 * k,
       pul = 0.85 + 0.15 * Math.sin(t / 180);
     g.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     fxPuff(g, O.x, O.y, 1.45 * k, 0.32 * pul, '255,120,30');
     fxPuff(g, O.x, O.y, 0.8 * k, 0.35, '255,170,60');
     g.globalCompositeOperation = 'source-over';
@@ -541,6 +545,7 @@ export const FXLIVE = {
       by = Math.sin(t / 700) * 0.05,
       a = fr(0, c, 1) * TAU + Math.sin(t / 1600) * 0.6;
     g.globalCompositeOperation = 'lighter';
+    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
     fxPuff(g, O.x, O.y + by, 0.75 * k, 0.35, '130,160,255');
     g.globalCompositeOperation = 'source-over';
     const sword = (ang, al) => {
@@ -627,6 +632,7 @@ export const FXLIVE = {
     const p = Math.sin(t / 240);
     if (p > 0.8) {
       g.globalCompositeOperation = 'lighter';
+      sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
       fxPuff(
         g,
         O.x + Math.cos(t / 100) * 0.2 * k,

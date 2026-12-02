@@ -637,13 +637,19 @@ export function swayLive(vg, s, dpr, shx, shy) {
         } finally {
           sceneVars.moodKeep = null;
         }
-        if (short) SLY.k = '';
+        if (short) {
+          SLY.k = '';
+          sceneVars.layerAgain = 1; // TM0.7.2: the table draws its slow layer again next frame
+        }
       }
     } finally {
       sceneVars.SWAY_LIVE = false;
       SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
       cg.setTransform(1, 0, 0, 1, 0, 0);
-      if (sceneVars.spriteDeferred) SLY.k = '';
+      if (sceneVars.spriteDeferred) {
+        SLY.k = '';
+        sceneVars.layerAgain = 1;
+      }
       sceneVars.spriteDeadline = dl0;
       sceneVars.spriteDeferred = df0;
     }

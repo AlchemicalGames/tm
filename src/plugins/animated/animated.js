@@ -268,7 +268,10 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   sceneVars.ANIM_T = ANIM_STILL;
   vg.setTransform(1, 0, 0, 1, 0, 0);
   // the stamps only change 8–12 times a second, so they don't ask for faster redraws than that
-  if (AB.late) wantFrame(16);
+  if (AB.late) {
+    sceneVars.layerAgain = 1; // TM0.7.2: the table draws its slow layer again next frame
+    wantFrame(16);
+  }
   else if (!still) wantFrame(Math.max(80, animDelay()));
 }
 

@@ -3,7 +3,7 @@
 // Moved from the frozen v63 app (its tplViewer template), unchanged apart from one hint: the TV is now its own
 // page (tv.html) rather than the viewer's address with #tv added. The look and wording are v63's.
 // Added in TM0.4.1: the "Smoother motion (60 frames a second)" tick in Options (the table draws at most 30 by default).
-export const TABLE_HTML = `<canvas id="view" tabindex="0" aria-label="Map"></canvas>
+export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"></canvas><canvas id="laySlow" class="lay" aria-hidden="true"></canvas><canvas id="view" tabindex="0" aria-label="Map"></canvas>
 <div id="mapName" hidden></div>
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
 <div id="lvPill" hidden role="group" aria-label="Level"><button id="lvUpBtn" data-icon="front" data-size="16" title="Up a level (Page Up)" aria-label="Up a level"></button><span id="lvLbl"></span><button id="lvDnBtn" data-icon="back" data-size="16" title="Down a level (Page Down)" aria-label="Down a level"></button></div>

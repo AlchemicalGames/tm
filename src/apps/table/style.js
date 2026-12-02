@@ -10,7 +10,7 @@ const V63_VIEWER_CSS = `:root{--panel:rgba(22,24,30,.92);--line:#3a404d;--text:#
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;background:#000;overflow:hidden;color:var(--text);font:14px/1.45 var(--font-body)}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.lay{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;transition:opacity .2s}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 body.idle,body.idle #view{cursor:none}
 #view.door{cursor:pointer}
 #view.grab{cursor:grabbing}

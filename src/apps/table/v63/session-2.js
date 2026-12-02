@@ -8,7 +8,7 @@ import { vs } from './vars.js';
 import { lkDn, lkHas, lkUp } from '../../shared/links.js';
 import { cancelFrame } from '../frame.js';
 import { lvData, lvHas, lvLabel, lvList, lvName, lvNum, lvPartner, lvSwitch } from '../session.js';
-import { $, OPENABLE, WINDOWS, keepOpen, view } from './basics.js';
+import { $, OPENABLE, WINDOWS, keepOpen, view, viewOpacity } from './basics.js';
 import { pbFor } from './game.js';
 import { goreMove } from './monsters-2.js';
 import { computeVisible, doorShown, millPeek, roofAt, setPeek } from './rooms-2.js';
@@ -343,7 +343,7 @@ export async function vGo(n, at) {
   const keep = V.lvs || {};
   keep[mapScene.cur] = vLvGet();
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  view.style.opacity = '0';
+  viewOpacity('0');
   busy(true);
   await new Promise((r) => setTimeout(r, rm ? 0 : 210));
   try {
@@ -382,7 +382,7 @@ export async function vGo(n, at) {
   } catch (e) {
     console.error(e);
   } finally {
-    view.style.opacity = '1';
+    viewOpacity('1');
     vs.vGoing = false;
   }
   saveSession();

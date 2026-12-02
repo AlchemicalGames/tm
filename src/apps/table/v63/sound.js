@@ -15,7 +15,7 @@ import { linkShown } from './session-2.js';
 import { sparkleSfx } from './sound-2.js';
 import { dmOn } from './tokens.js';
 import { tvSend } from './tv.js';
-import { mapScene } from '../../../engine/scene/index.js';
+import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
 
 /* ---------- Traps (DM): click an invisible trap trigger to play its animation; click again to re-arm it ---------- */
@@ -72,6 +72,7 @@ export function drawSparks(g, now, s) {
   if (!SPARKS.length) return;
   g.save();
   g.globalCompositeOperation = 'lighter';
+  sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
   for (const sp of SPARKS) {
     if (now < sp.t0 || (!dmOn() && !linkShown(sp))) continue;
     if (sp.small) {

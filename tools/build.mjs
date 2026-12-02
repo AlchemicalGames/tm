@@ -20,11 +20,12 @@ const TARGET = ['es2022'];
 const PAGES = {
   'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
   'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },
-  'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true },
-  'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true },
-  'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true },
+  'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true, tileWorker: true },
+  'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true, tileWorker: true },
+  'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true, tileWorker: true },
 };
 const STYLE_SOURCE = 'src/ui/base.css';
+const TILE_WORKER = 'src/apps/table/tile-worker.js';
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const toPosix = (path) => path.split('\\').join('/');
@@ -65,7 +66,8 @@ async function buildSite() {
 
   const scripts = await build({
     absWorkingDir: REPO,
-    entryPoints: Object.fromEntries(Object.values(PAGES).map((page) => [page.entry, page.source])),
+    // TM0.7.2: the tile worker is its own entry (pages that use it find its file name in a meta tag)
+    entryPoints: { ...Object.fromEntries(Object.values(PAGES).map((page) => [page.entry, page.source])), 'tile-worker': TILE_WORKER },
     bundle: true,
     format: 'esm',
     splitting: true,
@@ -107,6 +109,10 @@ async function buildSite() {
       throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
     }
     html = html.replace(scriptTag, './' + toPosix(relative('dist', entryOutput))).replace(`./${STYLE_SOURCE}`, styleHref);
+    if (page.tileWorker) {
+      const worker = './' + toPosix(relative('dist', outputFor(scripts.metafile, TILE_WORKER)));
+      html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tm-tile-worker" content="${worker}">`);
+    }
     await writeFile(join(dist, pageFile), html);
 
     let gzipBytes = gzipSync(html).length;

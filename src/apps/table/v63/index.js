@@ -97,7 +97,6 @@ export {
   baseSteps,
   buildBase,
   buildDark,
-  buildFrame,
   busy,
   chestNat,
   chestObj,
@@ -132,7 +131,7 @@ export {
   winOpenObj,
   panning,
 } from './screen.js';
-export { draw, drawFrame, drawNow, hoverBadge } from './screen-2.js';
+export { LAY, buildFrame, draw, drawFrame, drawNow, hoverBadge, redoSome, screenPicture } from './screen-2.js';
 export {
   AMB_KINDS,
   GLINT_MS,
