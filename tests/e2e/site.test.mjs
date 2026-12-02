@@ -10,7 +10,6 @@ import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
-const FIXTURES = fileURLToPath(new URL('../fixtures/maps/', import.meta.url));
 const APP_VERSION = /APP_VERSION = '([^']+)'/.exec(readFileSync(REPO + 'src/core/version.js', 'utf8'))[1];
 const PAGES = { 'index.html': 'start', 'editor.html': 'editor', 'table.html': 'dm', 'tv.html': 'tv', 'play.html': 'player' };
 
@@ -142,89 +141,20 @@ test('the start page links to the editor and DM table, and they link back', asyn
   await context.close();
 });
 
-test('the map file check opens a real v63 map and reports that it saves back unchanged', async () => {
+test('TM0.9: the start page sits on a fixed picture of the camp map under a dimmed overlay, with no map check', async () => {
   const { context, page, problems } = await openPage('index.html');
-  await page.setInputFiles('#map-check-file', FIXTURES + 'demo-catalog.json');
-  await page.waitForSelector('#map-check-result[data-ok="yes"]');
-  const report = await page.textContent('#map-check-result');
-  assert.match(report, /Opened: 149×90 squares, 1,136 objects, one level\./);
-  assert.match(report, /Nothing was left out\./);
-  assert.match(report, /exactly the same file/);
-  assert.match(report, /saving again changes nothing/);
-
-  await page.setInputFiles('#map-check-file', FIXTURES + 'old-format.json');
-  await page.waitForFunction(() => document.querySelector('#map-check-result').textContent.includes('old-format.json'));
-  const oldReport = await page.textContent('#map-check-result');
-  assert.match(oldReport, /Left out, unknown objects: dragon-that-does-not-exist ×1/);
-  assert.match(oldReport, /Left out, unknown ground: made-up ×1/);
-  assert.match(oldReport, /size was outside 4 to 200/);
-
-  await page.setInputFiles('#map-check-file', { name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
-  await page.waitForSelector('#map-check-result[data-ok="no"]');
-  assert.match(await page.textContent('#map-check-result'), /That map couldn’t be read\./);
-  assert.deepEqual(problems, []);
-  await context.close();
-});
-
-test('a checked map is drawn by the engine: tiles fill in, levels switch, zoom and pan work, a picture can be saved', async () => {
-  const { context, page, problems } = await openPage('index.html', { viewport: { width: 1000, height: 900 } });
-  const started = Date.now();
-  await page.setInputFiles('#map-check-file', FIXTURES + 'levels.json');
-  await page.waitForSelector('#map-preview-holder[data-preview="ready"]');
-  assert.ok(Date.now() - started < 10000, 'the map is on screen within seconds');
-  const holder = page.locator('#map-preview-holder');
-  assert.equal(await holder.getAttribute('data-level'), '-1', 'opens on the level the map was saved on');
-  assert.ok(+await holder.getAttribute('data-tiles') >= 1);
-
-  // the canvas is not blank, and what it shows changes with the level
-  const fingerprint = () => page.evaluate(() => {
-    const canvas = document.querySelector('#map-preview');
-    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let sum = 0;
-    let lit = 0;
-    for (let i = 0; i < data.length; i += 4) { sum = (sum + data[i] * 3 + data[i + 1] * 5 + data[i + 2] * 7) % 1000000007; if (data[i] + data[i + 1] + data[i + 2] > 60) lit++; }
-    return { sum, lit: lit / (data.length / 4) };
+  const picture = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage);
+  assert.match(picture, /camp-bg-[A-Z0-9]+\.webp/, 'the picture is its own file in the build, not a map');
+  const shade = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.match(shade, /rgba\(22, 24, 29, 0\.58\)/, 'a half-transparent grey over it');
+  assert.equal(await page.locator('#map-check-file').count(), 0, 'the map file check is gone');
+  assert.equal(await page.locator('a.card').count(), 3);
+  const sizes = await page.evaluate(async () => {
+    const entry = performance.getEntriesByType('resource').find((e) => e.name.includes('camp-bg-'));
+    return entry ? entry.transferSize || entry.encodedBodySize : 0;
   });
-  const cellar = await fingerprint();
-  assert.ok(cellar.lit > 0.05, 'the map is drawn');
-  await page.click('#preview-up');
-  await page.waitForFunction(() => document.querySelector('#map-preview-holder').dataset.level === '0');
-  await page.waitForSelector('#map-preview-holder[data-preview="ready"]');
-  await page.waitForTimeout(100);
-  const ground = await fingerprint();
-  assert.notEqual(ground.sum, cellar.sum);
-  assert.equal(await page.textContent('#preview-level'), 'Level 0');
-
-  // zoom in with the wheel, then drag: more tiles are built and the picture moves
-  const tilesBefore = +await holder.getAttribute('data-tiles');
-  await page.locator('#map-preview').scrollIntoViewIfNeeded();
-  const box = await page.locator('#map-preview').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, -500);
-  await page.waitForTimeout(400);
-  await page.waitForSelector('#map-preview-holder[data-preview="ready"]');
-  assert.ok(+await holder.getAttribute('data-tiles') > tilesBefore, 'sharp tiles were built for the new zoom');
-  const zoomed = await fingerprint();
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 60, { steps: 4 });
-  await page.mouse.up();
-  await page.waitForTimeout(150);
-  assert.notEqual((await fingerprint()).sum, zoomed.sum);
-
-  const download = page.waitForEvent('download');
-  await page.click('#preview-save');
-  assert.equal((await download).suggestedFilename(), 'levels-12x8.png');
+  assert.ok(sizes > 0 && sizes < 300 * 1024, `the picture downloads and stays small (${sizes} bytes)`);
   assert.deepEqual(problems, []);
-  await context.close();
-});
-
-test('the start page does not download the stamp art until a map is chosen', async () => {
-  const { context, page } = await openPage('index.html');
-  const loaded = async () => (await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name))).filter((name) => name.endsWith('.js')).length;
-  const scriptsAtStart = await loaded();
-  await page.setInputFiles('#map-check-file', FIXTURES + 'old-format.json');
-  await page.waitForSelector('#map-preview-holder[data-preview="ready"]');
-  assert.ok(await loaded() > scriptsAtStart, 'the engine arrives on demand');
   await context.close();
 });
 

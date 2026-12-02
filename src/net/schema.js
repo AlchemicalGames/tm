@@ -6,7 +6,7 @@
 // (a unit test fails for a type sent anywhere in the code without an entry).
 
 /** Bumped when the messages change in a way older pages can't follow. The version handshake also compares APP_VERSION. */
-export const PROTOCOL = 2; // TM0.8: rolls, the game log, player colours
+export const PROTOCOL = 3; // TM0.8: rolls, the game log, player colours; TM0.9: character sheets
 
 // ---- checks (each returns true when the value is acceptable)
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -27,6 +27,9 @@ const PICTURE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const picture = (max) => (v) => typeof v === 'string' && v.length <= max && PICTURE.test(v);
 const MB = 1024 * 1024;
 const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+// TM0.9: a character (rules/character.js cleans it fully on the DM table; here only its size and shape are checked)
+const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
+const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
 const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k));
@@ -93,13 +96,17 @@ export const DOWN = {
   dmhello: shape(),
   // remote players only
   welcome: shape({ ver: str(40) }, { tok: nul(id), name: str(64), proto: int(0, 1000) }),
-  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour) }),
+  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour) }),
   msg: shape({ m: str(300) }),
   end: shape({ why: str(20) }),
   hb: shape(),
   // TM0.8: a roll every remote screen plays (the DM decided it), and the game log (all of it, or new entries)
   roll: shape({ r: rollMsg }),
   log: shape({}, { all: arr(300, logEntry), add: arr(20, logEntry) }),
+  // TM0.9: a player's own character sheet and its state in this game (HP, temporary HP, slots, this turn); a prompt to
+  // make an opportunity attack against a creature leaving their reach
+  sheet: shape({ c: nul(character) }, { st: sheetSt }),
+  oa: shape({ id, nm: str(64) }),
 };
 
 export const UP = {
@@ -127,6 +134,10 @@ export const UP = {
   // TM0.8: a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
     { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag }),
+  // TM0.9: a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
+  // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
+  char: shape({ c: character }),
+  chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt }),
 };
 
 const TABLES = { down: DOWN, up: UP };

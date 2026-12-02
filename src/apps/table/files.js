@@ -11,7 +11,7 @@ export const HANDOFF_KEY = 'tm1:handoff';
 // Library settings and the versions last seen are the editor's ("tm1:gh", "tm1:gh-sha"): one library per browser.
 const readConfig = () => settings.get('gh', {}) || {};
 const writeConfig = (config) => settings.set('gh', config);
-const github = createLibrary({
+export const github = createLibrary({ // TM0.9: lent to the dnd plug-in (characters/ in the same repo)
   readConfig,
   readShas: () => settings.get('gh-sha', {}) || {},
   writeShas: (shas) => settings.set('gh-sha', shas),

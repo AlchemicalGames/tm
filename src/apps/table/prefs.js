@@ -13,7 +13,7 @@ const SAVE_WARNING = 'Settings can’t be saved in this browser, so the session 
 export const settings = createSettings({ onError: () => showWarning(SAVE_WARNING) });
 
 // keys whose values are kept in IndexedDB (big); everything else is a small setting
-const BIG = new Set(['viewer-session-map']);
+const BIG = new Set(['viewer-session-map', 'characters']); // TM0.9: the DM's saved characters
 const big = new Map();
 let storage = null;
 

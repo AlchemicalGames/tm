@@ -23,6 +23,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sep"></div>
   <span class="grp" title="Table play">TABLE</span>
   <button class="ib" id="tokBtn" data-icon="token" title="Tokens: your party, monsters and NPCs" aria-label="Tokens"></button>
+  <button class="ib" id="rulesBtn" data-icon="book" title="Rules and characters: search the SRD rules, spells, monsters and items; your players' characters (C)" aria-label="Rules and characters"></button>
   <button class="ib" id="rulerBtn" data-icon="ruler" title="Ruler: measure in feet (M)" aria-label="Ruler" aria-pressed="false"></button>
   <button class="ib" id="tplBtn" data-icon="aoe" title="Spell areas: cone, sphere, cube, line… (A)" aria-label="Spell areas" aria-pressed="false"></button>
   <button class="ib" id="pingBtn" data-icon="ping" title="Ping a spot on the players’ screen (P, or Alt+click)" aria-label="Ping" aria-pressed="false"></button>
@@ -42,6 +43,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 </div>
 <div id="tokPanel" class="vpanel" hidden role="dialog" aria-label="Tokens"></div>
 <div id="tplPanel" class="vpanel" hidden role="dialog" aria-label="Spell areas"></div>
+<div id="rulesPanel" class="vpanel" hidden role="dialog" aria-label="Rules and characters"></div>
 <div id="tvPanel" class="vpanel" hidden role="dialog" aria-label="Players’ screen">
   <h2>Players’ screen (TV)</h2>
   <div class="row"><button class="primary sm" id="tvOpen">Open TV window</button><span id="tvStat" class="stat">No TV window yet</span></div>

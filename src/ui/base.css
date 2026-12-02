@@ -26,3 +26,12 @@ a.card:hover, a.card:focus-visible { border-color: var(--accent); }
 .preview-bar button:hover, .preview-bar button:focus-visible { border-color: var(--accent); }
 .preview-level { color: var(--muted); }
 .preview-canvas { display: block; width: 100%; height: min(62vh, 560px); background: #000; border-radius: 8px; touch-action: none; cursor: grab; }
+/* TM0.9: the start page sits on a dimmed picture of the camp map */
+html.home { background: var(--bg) var(--home-picture) center / cover no-repeat fixed; }
+html.home body { background: rgba(22, 24, 29, .58); min-height: 100vh; }
+html.home .shell { padding-top: 12vh; }
+html.home .shell-header h1 { font-size: 2.2rem; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+html.home .shell-subtitle { color: #c9ced8; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+html.home .card { background: rgba(32, 36, 44, .86); backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+html.home .card p { color: #b4bccb; }
+html.home .shell-footer { border-top-color: rgba(255, 255, 255, .18); color: #c2c8d3; }

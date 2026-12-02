@@ -1,0 +1,590 @@
+// The dnd plug-in's DM table part (TM0.9): the DM's characters (kept apart from maps and game saves: in this browser,
+// and in the maps repo's characters/ folder when the library is set up), the Rules and characters panel, character
+// sheets for party tokens, roll buttons on monster stat cards with one-click damage, and in remote play each player's
+// own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
+import { TABLE } from '../table-api.js';
+import { PL, loadLive, whoOf } from '../play/index.js';
+import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { CELL } from '../../stamps/art/index.js';
+import { mapScene } from '../../engine/scene/index.js';
+import { addStyle } from './style.js';
+import { attachTips, markRules } from './tips.js';
+import { esc, mountSheet } from './sheet.js';
+import { mountEditor } from './sheet-edit.js';
+import { libraryView } from './library.js';
+import { characterFileText, readCharacterFile } from './import.js';
+
+const CH = new Map(); // id -> character
+const KEY = 'characters';
+let panel = null;
+let tab = 'lib';
+let lib = null;
+let open = null; // the sheet shown in the panel: { id, tok }
+let sheetUi = null;
+const seen = { turn: null, pos: new Map(), sig: new Map() };
+let n = 0;
+const newId = () => 'c' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
+
+export function dmStart() {
+  addStyle();
+  attachTips();
+  try {
+    const raw = JSON.parse(TABLE.prefs.getItem(KEY) || '{}');
+    for (const k in raw) {
+      const c = cleanCharacter(raw[k]);
+      if (c) CH.set(c.id || k, { ...c, id: c.id || k });
+    }
+  } catch (e) {
+    console.error('characters', e);
+  }
+  panel = document.getElementById('rulesPanel');
+  if (panel && !TABLE.PANELS.includes('rulesPanel')) TABLE.PANELS.push('rulesPanel'); // Esc and the other panels close it
+  PL.restHooks.push(onRest);
+  PL.rollHooks.push(onRoll);
+  syncRepo();
+}
+
+// ---- keeping characters: this browser, and the repo's characters/ folder when the map library is set up
+let saveT = 0;
+const dirty = new Set();
+function store(c) {
+  c.at = Date.now();
+  CH.set(c.id, c);
+  TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
+  dirty.add(c.id);
+  clearTimeout(saveT);
+  saveT = setTimeout(pushRepo, 1500);
+}
+async function pushRepo() {
+  const gh = TABLE.github;
+  if (!gh || !gh.connected() || !gh.saveDoc) return;
+  for (const id of [...dirty]) {
+    dirty.delete(id);
+    const c = CH.get(id);
+    try {
+      if (c) await gh.saveDoc(`characters/${id}.json`, characterFileText(c), `Character: ${c.nm}`);
+      else await gh.removeDoc(`characters/${id}.json`, `Delete character ${id}`);
+    } catch (e) {
+      console.error('characters: library', e);
+      TABLE.toast('A character couldn’t be saved to the library: ' + (e.message || e.code || 'error'));
+    }
+  }
+}
+/** Read the characters folder once: a character newer in the repo replaces this browser's copy. */
+async function syncRepo() {
+  const gh = TABLE.github;
+  if (!gh || !gh.connected() || !gh.listDocs) return;
+  try {
+    for (const f of await gh.listDocs('characters')) {
+      if (!/\.json$/.test(f.name)) continue;
+      const id = f.name.replace(/\.json$/, '');
+      try {
+        const data = JSON.parse(await gh.loadDoc(f.path));
+        const c = cleanCharacter(data && data.character);
+        if (c && (!CH.has(id) || (CH.get(id).at || 0) < (c.at || 0))) CH.set(id, { ...c, id });
+      } catch {
+        // one unreadable file: skip it
+      }
+    }
+    TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
+    if (panel && !panel.hidden && tab === 'chars') drawPanel();
+  } catch (e) {
+    if (e && e.code !== 'missing') console.error('characters: library', e);
+  }
+}
+
+// ---- the panel: Rules | Characters
+export function togglePanel(force) {
+  if (!panel) return;
+  const show = force === undefined ? panel.hidden : force;
+  if (show) {
+    TABLE.closePanels();
+    if (!TABLE.$('gridPanel').hidden) TABLE.showGridPanel(false);
+    panel.hidden = false;
+    drawPanel();
+  } else panel.hidden = true;
+  TABLE.$('rulesBtn').classList.toggle('on', !panel.hidden);
+}
+function drawPanel() {
+  panel.innerHTML = `<div class="dnTabs"><button class="sm${tab === 'lib' ? ' on' : ''}" data-tab="lib">Rules (SRD)</button><button class="sm${tab === 'chars' ? ' on' : ''}" data-tab="chars">Characters (${CH.size})</button></div><div id="dnBody"></div>`;
+  panel.onclick = (e) => {
+    const t = e.target.closest('[data-tab]');
+    if (!t) return;
+    tab = t.dataset.tab;
+    open = null;
+    drawPanel();
+  };
+  const body = panel.querySelector('#dnBody');
+  lib = null;
+  sheetUi = null;
+  if (tab === 'lib') lib = libraryView(body);
+  else if (open) drawSheet(body);
+  else drawCharacters(body);
+}
+const tokOf = (id) => TABLE.V.tokens.find((t) => t.k === 'p' && t.ch === id) || null;
+function drawCharacters(body) {
+  const list = [...CH.values()].sort((a, b) => a.nm.localeCompare(b.nm));
+  const gh = TABLE.github;
+  body.innerHTML = `<div class="row"><button class="sm primary" data-c="new">New character</button><button class="sm" data-c="import">Import PDF or file…</button></div>
+<input type="file" id="dnImp" accept="application/pdf,.pdf,application/json,.json" hidden>
+${list.length ? '' : '<p class="hint">No characters yet. Players bring theirs when they join (a D&D Beyond PDF), or make one here.</p>'}
+${list.map((c) => {
+    const t = tokOf(c.id);
+    return `<div class="dnChar" data-id="${esc(c.id)}"><span class="dnCharAv" style="background:${esc(c.pc || '#c99a4b')}">${esc(c.nm.slice(0, 2).toUpperCase())}</span>
+<span class="n">${esc(c.nm)}<small>${esc(summaryLine(c))}${t ? ' · on this map' : ''}</small></span>
+<button class="sm" data-c="open">Sheet</button><button class="sm" data-c="file" title="Save as a file">⤓</button><button class="sm" data-c="del" title="Delete (click twice)">✕</button></div>`;
+  }).join('')}
+<p class="hint">Characters are kept apart from maps and game saves, so a character plays any map. ${gh && gh.connected() ? 'They are also saved in your map library’s <b>characters</b> folder.' : 'Set up the map library (Open → Library) to keep them in your repo too.'} A player who joins as one of them gets their sheet.</p>`;
+  const file = body.querySelector('#dnImp');
+  file.onchange = async () => {
+    const f = file.files[0];
+    file.value = '';
+    if (!f) return;
+    try {
+      const c = await readCharacterFile(f);
+      const same = [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
+      const id = same ? same.id : newId();
+      store({ ...c, id, pc: (same && same.pc) || c.pc });
+      TABLE.toast(`${c.nm} ${same ? 'updated' : 'added'}.`);
+      drawPanel();
+    } catch (e) {
+      TABLE.toast(e.message || 'That file couldn’t be read.');
+    }
+  };
+  body.onclick = (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    const id = b.closest('[data-id]') && b.closest('[data-id]').dataset.id;
+    const what = b.dataset.c;
+    if (what === 'import') file.click();
+    if (what === 'new') {
+      open = { id: null, editing: true };
+      drawPanel();
+    }
+    if (what === 'open') {
+      open = { id };
+      drawPanel();
+    }
+    if (what === 'file') download(CH.get(id));
+    if (what === 'del') {
+      if (b.dataset.sure) {
+        CH.delete(id);
+        TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
+        dirty.add(id);
+        pushRepo();
+        for (const t of TABLE.V.tokens) if (t.ch === id) delete t.ch;
+        drawPanel();
+      } else {
+        b.dataset.sure = 1;
+        b.textContent = 'Delete?';
+      }
+    }
+  };
+}
+const fileName = (c) => c.nm.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.character.json';
+function download(c) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([characterFileText(c)], { type: 'application/json' }));
+  a.download = fileName(c);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** The state shown on a sheet: the token's HP and sheet state, or the character's own when it isn't on the map. */
+function stOf(c, t) {
+  if (t) return { hp: t.hpMax > 0 ? t.hp : c.hp, hpMax: t.hpMax > 0 ? t.hpMax : c.hp, thp: t.thp || 0, sh: sheetState(t.sh) };
+  return { hp: c.hp, hpMax: c.hp, thp: 0, sh: sheetState(null) };
+}
+function drawSheet(body) {
+  const back = '<button class="sm dnBack" data-back="1">← Characters</button>';
+  const c = open.id ? CH.get(open.id) : null;
+  if (open.editing) {
+    body.innerHTML = back + '<div id="dnEd"></div>';
+    mountEditor(body.querySelector('#dnEd'), c || cleanCharacter({ nm: 'New character', src: 'sheet' }), {
+      save: (nc) => {
+        const id = open.id || newId();
+        store({ ...nc, id, pc: c ? c.pc : '' });
+        const t = tokOf(id);
+        if (t) syncToken(t, true);
+        open = { id };
+        drawPanel();
+      },
+      cancel: () => {
+        open = open.id ? { id: open.id } : null;
+        drawPanel();
+      },
+    });
+  } else {
+    if (!c) {
+      open = null;
+      drawPanel();
+      return;
+    }
+    const t = open.tok ? TABLE.tokById(open.tok) : tokOf(c.id);
+    body.innerHTML = back + '<div id="dnSh"></div>';
+    sheetUi = mountSheet(body.querySelector('#dnSh'), {
+      c, st: stOf(c, t), who: 'dm', colour: (t && t.pc) || c.pc,
+      roll: (req) => dmRoll({ ...req, who: t ? t.id : undefined }),
+      set: (patch) => {
+        if (t) applyPatch(t, patch, true);
+        else TABLE.toast('Put this character on the map to track HP and slots.');
+      },
+      edit: () => {
+        open = { id: c.id, editing: true };
+        drawPanel();
+      },
+      save: () => download(c),
+      note: (txt) => txt && TABLE.toast(txt),
+    });
+  }
+  body.querySelector('[data-back]').onclick = () => {
+    open = null;
+    drawPanel();
+  };
+}
+function refreshSheet() {
+  if (!sheetUi || !open || !open.id || panel.hidden) return;
+  const c = CH.get(open.id);
+  const t = open.tok ? TABLE.tokById(open.tok) : tokOf(open.id);
+  if (c) sheetUi.update(c, stOf(c, t), t && t.pc);
+}
+
+/** The token menu's button: this party token's sheet, or link one of the saved characters to it. */
+export function tokenSheet(t) {
+  TABLE.hideTokMenu();
+  if (t.ch && CH.has(t.ch)) {
+    tab = 'chars';
+    open = { id: t.ch, tok: t.id };
+    togglePanel(true);
+    return;
+  }
+  tab = 'chars';
+  open = null;
+  togglePanel(true);
+  const body = panel.querySelector('#dnBody');
+  const list = [...CH.values()];
+  const pick = document.createElement('div');
+  pick.className = 'row';
+  pick.innerHTML = list.length
+    ? `<b style="flex-basis:100%">Link a character to ${esc(t.nm)}:</b>${list.map((c) => `<button class="sm" data-link="${esc(c.id)}">${esc(c.nm)}</button>`).join('')}`
+    : `<span class="hint">No saved characters yet: import one below, then link it to ${esc(t.nm)}.</span>`;
+  body.prepend(pick);
+  pick.onclick = (e) => {
+    const b = e.target.closest('[data-link]');
+    if (!b) return;
+    t.ch = b.dataset.link;
+    syncToken(t, true);
+    open = { id: t.ch, tok: t.id };
+    drawPanel();
+  };
+}
+
+// ---- tokens and their characters
+/** A party token takes its character's max HP (keeping its current HP), colour and dice pattern. */
+function syncToken(t, fresh) {
+  const c = CH.get(t.ch);
+  if (!c) return;
+  const was = t.hpMax;
+  t.hpMax = c.hp;
+  if (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax) t.hp = c.hp;
+  if (!t.pc && c.pc) t.pc = c.pc;
+  if (!t.pd && c.pd) t.pd = c.pd;
+  t.sh = sheetState(t.sh);
+  TABLE.tokChanged();
+  sendSheet(t);
+}
+/** HP for a party character: 0 HP makes them unconscious (death saves), not dead. */
+function setCharHp(t, hp, thp) {
+  const before = t.hp;
+  t.hp = Math.max(0, Math.min(t.hpMax || hp, Math.round(hp)));
+  if (thp !== undefined) t.thp = Math.max(0, Math.round(thp));
+  t.cond = (t.cond || []).filter((c) => c !== 'dead');
+  if (t.hp <= 0 && !t.cond.includes('unconscious')) t.cond.push('unconscious');
+  if (t.hp > 0 && before <= 0) {
+    t.cond = t.cond.filter((c) => c !== 'unconscious');
+    t.sh = { ...sheetState(t.sh), ds: [0, 0] };
+  }
+}
+function applyPatch(t, patch, byDm) {
+  if (patch.sh) t.sh = sheetState({ ...sheetState(t.sh), ...patch.sh });
+  if (patch.hp !== undefined || patch.thp !== undefined) setCharHp(t, patch.hp !== undefined ? patch.hp : t.hp, patch.thp);
+  TABLE.tokChanged();
+  sendSheet(t);
+  if (byDm) refreshSheet();
+}
+/** Send a player their own sheet (the player whose token it is). */
+function sendSheet(t) {
+  const { RS, rsTo } = TABLE;
+  if (!RS || !RS.on || !rsTo) return;
+  const c = CH.get(t.ch) || null;
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, st: stOf(c || { hp: t.hpMax || 1 }, t) });
+  seen.sig.set(t.id, sigOf(t));
+}
+const sigOf = (t) => [t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');
+
+/** A player joined or came back (hook remoteWelcome): their sheet. */
+export function welcome(p) {
+  const t = TABLE.tokById(p.tok);
+  if (t && t.ch) sendSheet(t);
+  else if (t) TABLE.rsTo(p, { t: 'sheet', c: null, st: stOf({ hp: t.hpMax || 1 }, t) });
+}
+/** A player picked one of the saved characters on the join card (hook remoteClaim). */
+export function claimed(p) {
+  const c = CH.get(p.chClaim);
+  if (c) p.name = c.nm.slice(0, 24);
+}
+/** Their token is ready (hook remoteToken): it gets the character they picked, or the saved one with its name. */
+export function linkToken(p, t) {
+  let id = p.chClaim && CH.has(p.chClaim) ? p.chClaim : null;
+  if (!id && !t.ch) {
+    const same = [...CH.values()].find((c) => c.nm.toLowerCase() === String(t.nm || '').toLowerCase());
+    if (same && !TABLE.V.tokens.some((q) => q !== t && q.ch === same.id)) id = same.id;
+  }
+  if (id && t.ch !== id) {
+    t.ch = id;
+    syncToken(t, true);
+  }
+}
+/** The join card's list: saved characters that aren't on this map (hook rosterMore). */
+export function roster() {
+  const on = new Set(TABLE.V.tokens.filter((t) => t.ch).map((t) => t.ch));
+  return [...CH.values()].filter((c) => !on.has(c.id)).slice(0, 30).map((c) => ({ id: 'c:' + c.id, nm: c.nm.slice(0, 32), col: c.pc || null, sub: summaryLine(c).slice(0, 80) }));
+}
+
+/** A player's character (from their join card or their sheet) or a change to their sheet (hook remoteUp). */
+export function fromPlayer(p, d) {
+  const t = p.tok && TABLE.tokById(p.tok);
+  if (!t) return;
+  if (d.t === 'char') {
+    const c = cleanCharacter(d.c);
+    if (!c) return;
+    const old = (t.ch && CH.get(t.ch)) || [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
+    const id = old ? old.id : newId();
+    store({ ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd });
+    t.ch = id;
+    syncToken(t, !old);
+    TABLE.toast(`${c.nm}’s character sheet ${old ? 'was updated' : 'arrived'}.`);
+    if (panel && !panel.hidden && tab === 'chars') drawPanel();
+    return;
+  }
+  if (d.t === 'chset') {
+    const patch = {};
+    if (d.hp !== undefined) patch.hp = d.hp;
+    if (d.thp !== undefined) patch.thp = d.thp;
+    if (d.sh) patch.sh = d.sh;
+    if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
+      // damage counts what temporary HP soaked up too
+      const diff = patch.hp + (patch.thp !== undefined ? patch.thp : t.thp || 0) - t.hp - (t.thp || 0);
+      if (diff) log(t, diff < 0 ? [[t.nm, 1], [` took ${-diff} damage`]] : [[t.nm, 1], [` healed ${diff} HP`]]);
+    }
+    applyPatch(t, patch, false);
+    refreshSheet();
+  }
+}
+
+function log(t, text, secret = false) {
+  if (!PL.dm || !PL.dm.logEntry) return;
+  PL.dm.addLog(PL.dm.logEntry({ kind: 'other', who: whoOf(t.id), text, secret }));
+}
+
+// ---- turns, movement and opportunity attacks (called each time the table's state goes out)
+const reach = (a, b) => {
+  // within 5 ft: the tokens' squares touch (sizes count)
+  const ra = (a.sz || 1) * CELL / 2;
+  const rb = (b.sz || 1) * CELL / 2;
+  const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
+  const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
+  return Math.max(dx, dy) < CELL * 0.5;
+};
+export function tick() {
+  const { V, CB, RS } = TABLE;
+  if (!V.loaded) return;
+  const fighting = !!(CB.on && CB.started);
+  const cur = fighting && CB.ord[CB.pos] ? CB.ord[CB.pos].id : null;
+  // a new turn: that character's action, bonus action, reaction and movement come back
+  if (cur !== seen.turn) {
+    seen.turn = cur;
+    const t = cur && TABLE.tokById(cur);
+    if (t && t.k === 'p') {
+      t.sh = newTurn(t.sh);
+      sendSheet(t);
+      refreshSheet();
+    }
+  }
+  const before = new Map(seen.pos);
+  for (const t of V.tokens) seen.pos.set(t.id, { x: t.x, y: t.y, lv: t.lv });
+  for (const t of V.tokens) {
+    const was = before.get(t.id);
+    if (!was || was.lv !== t.lv || (was.x === t.x && was.y === t.y)) continue;
+    // movement this turn (on their own turn in combat)
+    if (t.k === 'p' && t.ch && fighting && cur === t.id) {
+      const cells = Math.round(Math.max(Math.abs(t.x - was.x), Math.abs(t.y - was.y)) / CELL);
+      const s = sheetState(t.sh);
+      s.ft += cells * 5;
+      t.sh = s;
+    }
+    // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free)
+    if (fighting && t.k !== 'p' && !(t.cond || []).includes('dead') && RS && RS.on) {
+      const from = { ...t, x: was.x, y: was.y };
+      for (const p of RS.pl.values()) {
+        const pt = p.on && p.tok && TABLE.tokById(p.tok);
+        if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || sheetState(pt.sh).r) continue;
+        if (reach(from, pt) && !reach(t, pt)) TABLE.rsTo(p, { t: 'oa', id: t.id, nm: TABLE.tokPlayers(t) ? String(t.nm || 'A creature').slice(0, 64) : 'A creature' });
+      }
+    }
+  }
+  // anything changed on a player's token goes to them
+  for (const t of V.tokens) if (t.k === 'p' && seen.sig.get(t.id) !== sigOf(t)) sendSheet(t);
+  if (panel && !panel.hidden && open && open.id) {
+    const t = open.tok ? TABLE.tokById(open.tok) : tokOf(open.id);
+    if (t && seen.sig.get('panel') !== sigOf(t)) {
+      seen.sig.set('panel', sigOf(t));
+      refreshSheet();
+    }
+  }
+}
+
+/** The DM's short and long rests (play plug-in's clock): characters on the map get HP, slots and hit dice back. */
+function onRest(kind) {
+  for (const t of TABLE.V.tokens) {
+    const c = t.k === 'p' && t.ch && CH.get(t.ch);
+    if (!c) continue;
+    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind);
+    t.sh = r.sh;
+    setCharHp(t, r.hp, r.thp);
+    sendSheet(t);
+  }
+  TABLE.tokChanged();
+  refreshSheet();
+}
+
+// ---- rolls: the DM's own (monster cards, sheets) and "apply damage" after any damage roll
+async function dmRoll(req) {
+  const live = await loadLive();
+  return live.dm ? live.dm.dmRoll(req) : null;
+}
+let applyBar = null;
+function onRoll(roll) {
+  if (!/damage/i.test(roll.label) || !(roll.total > 0)) return;
+  setTimeout(() => showApply(roll), 2600); // once the dice have landed
+}
+function showApply(roll) {
+  const { V } = TABLE;
+  if (!applyBar) {
+    applyBar = document.createElement('div');
+    applyBar.id = 'dnApply';
+    document.body.append(applyBar);
+  }
+  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  const here = V.tokens.filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
+  if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+  if (!here.length) return;
+  const target = (applyBar.dataset.last && here.find((t) => t.id === applyBar.dataset.last)) || here[0];
+  applyBar.innerHTML = `<span>${esc(roll.label)}:</span> <b>${roll.total}</b> <span>to</span>
+<select aria-label="Target">${here.map((t) => `<option value="${esc(t.id)}"${t === target ? ' selected' : ''}>${esc(t.nm || 'Token')}${t.k === 'p' ? '' : ` (${t.hp}/${t.hpMax})`}</option>`).join('')}</select>
+<button class="primary" data-k="1">Apply</button><button data-k="0.5" title="Half damage (a successful save, resistance)">Half</button><button data-k="2" title="Double (vulnerable)">Double</button><button data-k="0">Dismiss</button>`;
+  applyBar.hidden = false;
+  clearTimeout(applyBar.t);
+  applyBar.t = setTimeout(() => {
+    applyBar.hidden = true;
+  }, 20000);
+  applyBar.onclick = (e) => {
+    const b = e.target.closest('[data-k]');
+    if (!b) return;
+    applyBar.hidden = true;
+    const k = +b.dataset.k;
+    if (!k) return;
+    const t = TABLE.tokById(applyBar.querySelector('select').value);
+    if (!t) return;
+    applyBar.dataset.last = t.id;
+    const dmg = Math.floor(roll.total * k);
+    damage(t, dmg, roll);
+  };
+}
+/** Damage to a token: a party character keeps temporary HP and death saves; a monster goes through the table's own HP
+ *  (blood, dead at 0). Monsters' numbers stay out of the players' log. */
+function damage(t, dmg, roll) {
+  if (t.k === 'p' && t.ch) {
+    const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
+    setCharHp(t, r.hp, r.thp);
+    TABLE.tokChanged();
+    sendSheet(t);
+    log(t, [[t.nm, 1], [` took ${dmg} damage`]]);
+  } else {
+    TABLE.tokSetHp(t, t.hp - dmg);
+    log(t, [[t.nm, 1], [` took ${dmg} damage`]], true);
+    if (TABLE.tokPlayers(t) && !t.hide) log(t, [[t.nm, 1], [roll && roll.who && roll.who.id !== 'dm' ? ` was hit by ${roll.who.nm}` : ' was hit']]);
+  }
+  refreshSheet();
+}
+
+// ---- monster stat cards: roll buttons (to hit, damage, saves, checks, skills) when the card is pinned
+export function decorateCard(C, m, t, pin) {
+  for (const p of C.querySelectorAll('p')) p.innerHTML = markRules(p.innerHTML);
+  if (!pin) {
+    const h = document.createElement('p');
+    h.className = 'dnHint';
+    h.textContent = 'Token menu → Stat card pins this card with roll buttons.';
+    C.append(h);
+    return;
+  }
+  const who = t.id;
+  const roll = (req) => dmRoll({ ...req, who });
+  // actions with "+N to hit" and damage dice
+  for (const p of C.querySelectorAll('p')) {
+    const name = (p.querySelector('b') || {}).textContent || '';
+    const text = p.textContent;
+    const hit = toHitOf(text);
+    const dmgs = monsterDamage(text);
+    if (hit === null && !dmgs.length) continue;
+    const bar = document.createElement('span');
+    const nm = name.replace(/\.$/, '');
+    if (hit !== null) bar.append(btn(`Attack ${hit >= 0 ? '+' : ''}${hit}`, () => roll({ dice: [20], bonus: [{ v: hit, k: 'to hit' }], label: `${nm}: attack` })));
+    if (dmgs.length) {
+      const all = { dice: dmgs.flatMap((d) => d.dice), bonus: dmgs.filter((d) => d.bonus).map((d) => ({ v: d.bonus, k: d.type ? d.type.replace(/^./, (x) => x.toUpperCase()) : 'damage' })) };
+      bar.append(btn('Damage', () => roll({ ...all, label: `${nm}: damage` })));
+      bar.append(btn('Crit', () => roll({ ...all, dice: all.dice.concat(all.dice), label: `${nm}: critical damage` })));
+    }
+    p.append(document.createElement('br'), bar);
+  }
+  // ability checks (the ability table), saving throws and skills
+  const ABS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  const NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+  C.querySelectorAll('.mcAb td').forEach((td, i) => {
+    const a = ABS[i];
+    const v = Math.floor((m.ab[i] - 10) / 2);
+    td.title = `${NAMES[a]} check`;
+    td.onclick = () => roll({ dice: [20], bonus: v ? [{ v, k: a.replace(/^./, (x) => x.toUpperCase()) }] : [], label: `${NAMES[a]} check` });
+  });
+  for (const line of C.querySelectorAll('.mcL')) {
+    const head = (line.querySelector('b') || {}).textContent || '';
+    if (head !== 'Saving throws' && head !== 'Skills') continue;
+    const rest = line.textContent.slice(head.length);
+    line.innerHTML = `<b>${esc(head)}</b> ` + rest.split(',').map((part) => {
+      const mm = /^\s*([A-Za-z ]+?)\s*([+-]\d+)\s*$/.exec(part.replace(/−/g, '-'));
+      return mm ? `<span class="dnRoll" data-n="${esc(mm[1])}" data-v="${mm[2]}">${esc(part.trim())}</span>` : esc(part.trim());
+    }).join(', ');
+    line.onclick = (e) => {
+      const s = e.target.closest('.dnRoll');
+      if (!s) return;
+      const v = +s.dataset.v;
+      const label = head === 'Saving throws' ? `${({ Str: 'Strength', Dex: 'Dexterity', Con: 'Constitution', Int: 'Intelligence', Wis: 'Wisdom', Cha: 'Charisma' })[s.dataset.n] || s.dataset.n} saving throw` : `${s.dataset.n} check`;
+      roll({ dice: [20], bonus: [{ v, k: head === 'Saving throws' ? 'Save' : s.dataset.n }], label });
+    };
+  }
+  const h = document.createElement('p');
+  h.className = 'dnHint';
+  h.textContent = 'Rolls are secret unless the dice tray says Shown. After a damage roll, pick who it hits.';
+  C.append(h);
+}
+function btn(text, fn) {
+  const b = document.createElement('button');
+  b.className = 'dnRb';
+  b.type = 'button';
+  b.textContent = text;
+  b.onclick = (e) => {
+    e.stopPropagation();
+    fn();
+  };
+  return b;
+}

@@ -395,7 +395,7 @@ export async function rsJoin(ctx, d) {
     p.tok = ct.id;
     p.name = ct.nm || name;
     p.pic = PICS.get(ct.id) || pic;
-  }
+  } else if (!back && typeof d.claim === 'string' && V.loaded) ask('remoteClaim', p, d.claim); // TM0.9: a saved character (dnd plug-in)
   rsWelcome(p);
   if (p.tok) RS.away.delete(p.tok);
   rsSave();
@@ -430,6 +430,7 @@ export function rsEnsure(p) {
     tokChanged();
   }
   rsColour(p, t);
+  emit('remoteToken', p, t); // TM0.9: the player's saved character goes with their token (dnd plug-in)
   if (p.pic) {
     if (PICS.get(t.id) !== p.pic) {
       picSet(t.id, p.pic);
@@ -751,7 +752,9 @@ export function rsRosterList() {
   if (!V.loaded) return [];
   return V.tokens
     .filter((t) => t.k === 'p' && !rsOwned(t.id))
-    .map((t) => ({ id: t.id, nm: String(t.nm || '').slice(0, 32), col: t.col || null, pic: PICS.get(t.id) || null }));
+    .map((t) => ({ id: t.id, nm: String(t.nm || '').slice(0, 32), col: t.col || null, pic: PICS.get(t.id) || null }))
+    .concat(ask('rosterMore') || []) // TM0.9: saved characters not on this map yet (dnd plug-in)
+    .slice(0, 40);
 }
 export function rsRoster(ctx, d) {
   if (d && d.ver !== undefined && String(d.ver) !== APP_VERSION) {
@@ -764,7 +767,7 @@ export function rsRoster(ctx, d) {
   RS.lob.add(ctx);
   const L = rsRosterList(),
     taken = rsTaken(null),
-    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.pic ? q.pic.length : 0)).join('|') + '#' + taken.join(',');
+    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.sub || '') + ':' + (q.pic ? q.pic.length : 0)).join('|') + '#' + taken.join(',');
   if (ctx.rsig === sig && !d) return;
   ctx.rsig = sig;
   try {

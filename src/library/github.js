@@ -300,5 +300,28 @@ export function createLibrary({ readConfig, readShas, writeShas, apiBase = () =>
     return { files, bad };
   }
 
-  return { connected: () => !!config(), list, load, save, remove, testConnection, readAll, forgetShas: () => writeShas({}) };
+  // TM0.9: other files beside the maps (the DM's characters/ folder): last write wins, the DM is the only writer
+  /** Files in a folder of the repo: [{ name, path }] (empty if the folder isn't there yet). */
+  async function listDocs(folder) {
+    const cfg = need();
+    try {
+      const found = await request(cfg, 'GET', contentsUrl(cfg, folder, true));
+      return (Array.isArray(found) ? found : []).filter((f) => f.type === 'file').map((f) => ({ name: f.name, path: f.path }));
+    } catch (error) {
+      if (error.code === 'missing') return [];
+      throw error;
+    }
+  }
+  const loadDoc = (path) => readText(need(), path);
+  async function saveDoc(path, text, message) {
+    const cfg = need();
+    await writeFile(cfg, path, text, await remoteSha(cfg, path), message);
+  }
+  async function removeDoc(path, message) {
+    const cfg = need();
+    const sha = await remoteSha(cfg, path);
+    if (sha) await request(cfg, 'DELETE', contentsUrl(cfg, path), { body: { message, sha, branch: cfg.branch } });
+  }
+
+  return { connected: () => !!config(), list, load, save, remove, testConnection, readAll, forgetShas: () => writeShas({}), listDocs, loadDoc, saveDoc, removeDoc };
 }

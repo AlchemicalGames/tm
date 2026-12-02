@@ -184,12 +184,17 @@ function playerRoll(p, d) {
   const rid = typeof d.rid === 'string' && /^[a-z0-9]{4,24}$/.test(d.rid) ? d.rid : nextId('r');
   publish({ ...rollDice(req), id: rid, who: whoOf(t.id), g }, false);
 }
+/** TM0.9: other plug-ins add log entries through this (an entry made with the log's own fields). */
+export const logEntry = entry;
 
 /** The DM's own roll from the tray: secret unless "Shown" is picked. */
 export function dmRoll(request) {
   const req = cleanRequest(request);
-  if (!req.dice.length) return;
-  publish({ ...rollDice(req), id: nextId('r'), who: DM_WHO, g: '' }, PL.secret);
+  if (!req.dice.length) return null;
+  // TM0.9: a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
+  const roll = { ...rollDice(req), id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
+  publish(roll, request.secret === undefined ? PL.secret : !!request.secret);
+  return roll;
 }
 
 function publish(roll, secret) {
@@ -201,6 +206,7 @@ function publish(roll, secret) {
     if (groupResult(G, roll.who.id, 20, i >= 0 ? roll.res[i] : roll.natural, roll.total)) G.r[roll.who.id].rid = roll.id;
   }
   stage().then((s) => s.play(roll));
+  for (const fn of PL.rollHooks) fn(roll, secret); // TM0.9: e.g. the DM's "apply damage" bar (dnd plug-in)
   const label = roll.label;
   addLog(entry({
     kind: /attack/i.test(label) ? 'attack' : 'roll',
@@ -258,6 +264,7 @@ export function dmClock(a) {
     const sec = +a.slice(5);
     passTime(c, sec);
     addLog(entry({ kind: 'other', who: DM_WHO, text: [['The party took a '], [sec >= 28800 ? 'long rest' : 'short rest', 1]], sub: spanText(sec) }));
+    for (const fn of PL.restHooks) fn(sec >= 28800 ? 'long' : 'short'); // TM0.9: characters get HP, slots and hit dice back
   } else return;
   pushState();
   TABLE.saveSession();

@@ -2,3 +2,4 @@
 // the names to the moved viewer code through net-link.js, so it must run after the first).
 import './host-2.js';
 export { rsBootDm } from './host-2.js';
+export { rsTo } from './host.js'; // TM0.9: the dnd plug-in sends a player their own character sheet

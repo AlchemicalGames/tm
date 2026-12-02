@@ -9,7 +9,7 @@ import { TABLE } from '../table-api.js';
 import { PL, active } from './state.js';
 import { clockFrom } from '../../rules/clock.js';
 
-export { PL, stage } from './state.js';
+export { PL, stage, whoOf } from './state.js';
 
 let live = null;
 let dm = null;

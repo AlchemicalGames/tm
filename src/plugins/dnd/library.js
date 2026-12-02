@@ -1,0 +1,139 @@
+// The rules library (TM0.9, DM table): search the SRD 5.1 rules, conditions, spells, monsters and items in one box.
+// Its data is fetched the first time the panel opens (spells and the rest are two downloads; monsters are the table's own).
+import { TABLE } from '../table-api.js';
+import { CONDITIONS } from '../../rules/srd/conditions.js';
+import { loadLibrary, loadSpells } from '../../rules/srd/load.js';
+import { esc } from './sheet.js';
+import { markRules } from './tips.js';
+
+const CATS = [['all', 'All'], ['rules', 'Rules'], ['cond', 'Conditions'], ['spell', 'Spells'], ['mon', 'Monsters'], ['item', 'Items']];
+const ORD = ['cantrip', '1st-level', '2nd-level', '3rd-level', '4th-level', '5th-level', '6th-level', '7th-level', '8th-level', '9th-level'];
+let index = null;
+
+/** Everything searchable: [{ cat, n, sub, open() -> html }]. */
+async function buildIndex() {
+  const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), TABLE.srdLoad()]);
+  const out = [];
+  for (const r of lib.rules) {
+    out.push({ cat: 'rules', n: r.n, sub: 'Rules', md: r.md });
+    for (const p of r.parts) out.push({ cat: 'rules', n: p.n, sub: r.n, md: p.md });
+  }
+  for (const k in CONDITIONS) out.push({ cat: 'cond', n: CONDITIONS[k][0], sub: 'Condition', md: CONDITIONS[k][1] });
+  for (const s of spells)
+    out.push({ cat: 'spell', n: s.n, sub: s.lvl ? `${ORD[s.lvl]} ${s.school.toLowerCase()}` : `${s.school} cantrip`, spell: s });
+  const SRD = TABLE.vs.SRD;
+  if (SRD) for (const k in SRD.m) out.push({ cat: 'mon', n: SRD.m[k].n, sub: `CR ${SRD.m[k].cr} ${SRD.m[k].t}`, mon: k });
+  for (const i of lib.items) out.push({ cat: 'item', n: i.n, sub: i.cat, md: i.text });
+  for (const m of lib.magic) out.push({ cat: 'item', n: m.n, sub: `Magic item${m.rarity ? ', ' + m.rarity.toLowerCase() : ''}`, md: m.text });
+  for (const e of out) e.key = e.n.toLowerCase();
+  return out;
+}
+
+/** A small, safe markdown: headings, bold/italic, lists, tables and paragraphs. */
+export function mdHtml(md) {
+  const lines = String(md || '').split('\n');
+  let h = '';
+  let table = null;
+  const inline = (t) => markRules(esc(t)).replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>');
+  const flush = () => {
+    if (table) h += '<table>' + table.map((r, i) => '<tr>' + r.map((c) => (i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`)).join('') + '</tr>').join('') + '</table>';
+    table = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (/^\|/.test(line)) {
+      if (/^\|[\s|:-]+\|$/.test(line)) continue;
+      (table ||= []).push(line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+      continue;
+    }
+    flush();
+    const m = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (m) h += `<h${Math.min(6, m[1].length + 2)}>${inline(m[2])}</h${Math.min(6, m[1].length + 2)}>`;
+    else if (/^\s*[-*•]\s+/.test(line)) h += `<p>• ${inline(line.replace(/^\s*[-*•]\s+/, ''))}</p>`;
+    else if (line.trim()) h += `<p>${inline(line)}</p>`;
+  }
+  flush();
+  return h;
+}
+
+export function libraryView(box) {
+  const ui = { q: '', cat: 'all', doc: null };
+  box.innerHTML = `<input class="dnSearch" type="search" placeholder="Search rules, spells, monsters, items…" aria-label="Search the rules">
+<div class="dnCats">${CATS.map(([k, n]) => `<button class="sm${k === 'all' ? ' on' : ''}" data-cat="${k}">${n}</button>`).join('')}</div><div class="dnRes" role="list"><p class="hint">Loading the SRD…</p></div>`;
+  const input = box.querySelector('.dnSearch');
+  const res = box.querySelector('.dnRes');
+  const draw = () => {
+    if (!index) return;
+    if (ui.doc) {
+      res.innerHTML = `<button class="sm dnBack">← Back to results</button><div class="dnDoc">${docHtml(ui.doc)}</div>`;
+      res.scrollTop = 0;
+      return;
+    }
+    const q = ui.q.trim().toLowerCase();
+    let hits = index.filter((e) => ui.cat === 'all' || e.cat === ui.cat);
+    if (q) {
+      const score = (e) => (e.key === q ? 0 : e.key.startsWith(q) ? 1 : e.key.includes(q) ? 2 : (e.md || '').toLowerCase().includes(q) ? 3 : 9);
+      hits = hits.map((e) => [score(e), e]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n)).map(([, e]) => e);
+    } else hits = hits.slice().sort((a, b) => a.n.localeCompare(b.n));
+    res.innerHTML = hits.length
+      ? hits.slice(0, 80).map((e) => `<button class="dnHit" data-i="${index.indexOf(e)}"><span>${esc(e.n)}</span><small>${esc(e.sub)}</small></button>`).join('') + (hits.length > 80 ? `<p class="hint">${hits.length - 80} more: type more of the name.</p>` : '')
+      : '<p class="hint">Nothing found in the SRD 5.1.</p>';
+  };
+  input.addEventListener('input', () => {
+    ui.q = input.value;
+    ui.doc = null;
+    draw();
+  });
+  box.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-cat]');
+    if (c) {
+      ui.cat = c.dataset.cat;
+      ui.doc = null;
+      for (const b of box.querySelectorAll('[data-cat]')) b.classList.toggle('on', b === c);
+      draw();
+      return;
+    }
+    const h = e.target.closest('.dnHit');
+    if (h) {
+      ui.doc = index[+h.dataset.i];
+      draw();
+      return;
+    }
+    if (e.target.closest('.dnBack')) {
+      ui.doc = null;
+      draw();
+    }
+  });
+  if (!index) buildIndex().then((i) => {
+    index = i;
+    draw();
+  }).catch((err) => {
+    console.error(err);
+    res.innerHTML = '<p class="hint">The rules couldn’t be loaded. Check the connection and open the panel again.</p>';
+  });
+  else draw();
+  setTimeout(() => input.focus(), 30);
+  return {
+    search(q, cat = 'all') {
+      ui.q = q;
+      ui.cat = cat;
+      input.value = q;
+      ui.doc = null;
+      draw();
+    },
+  };
+}
+
+function docHtml(e) {
+  if (e.spell) {
+    const s = e.spell;
+    return `<h3>${esc(s.n)}</h3><div class="meta">${esc(e.sub)}${s.ritual ? ' (ritual)' : ''}</div>
+<p><b>Casting time:</b> ${esc(s.time)}<br><b>Range:</b> ${esc(s.range)}<br><b>Components:</b> ${esc(s.comp)}<br><b>Duration:</b> ${s.conc ? 'Concentration, ' : ''}${esc(s.dur)}</p>
+${mdHtml(s.text)}${s.higher ? `<p><b><i>At higher levels.</i></b> ${markRules(esc(s.higher))}</p>` : ''}<p class="meta">Classes: ${esc(s.cls.join(', '))}</p>`;
+  }
+  if (e.mon) {
+    const m = TABLE.vs.SRD.m[e.mon];
+    return `<div class="dnMon">${TABLE.monCardHtml(m, { nm: m.n, cond: [] }, false)}</div>`;
+  }
+  return `<h3>${esc(e.n)}</h3><div class="meta">${esc(e.sub)}</div>${mdHtml(e.md.replace(/^#{1,6}\s.*\n?/, ''))}<p class="meta">SRD 5.1 · CC BY 4.0</p>`;
+}

@@ -41,7 +41,7 @@ let n = 0;
 /** This player rolls: the request goes to the DM; the dice start tumbling now. `g`: a group roll's id. */
 export function playerRoll(request, g = '') {
   const req = cleanRequest(request);
-  if (!req.dice.length) return;
+  if (!req.dice.length) return Promise.resolve(null);
   const rid = 'p' + Math.random().toString(36).slice(2, 8) + (n++).toString(36);
   const insp = PL.useInsp && req.dice.includes(20) ? 1 : 0;
   if (insp) PL.useInsp = false;
@@ -56,4 +56,5 @@ export function playerRoll(request, g = '') {
   });
   toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
+  return result; // TM0.9: the roll as the DM decided it (or null), e.g. for a death saving throw
 }

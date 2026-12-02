@@ -155,6 +155,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 #rpCard #rpDicePrev{display:flex;align-items:center;gap:6px}#rpCard #rpDicePrev svg{display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 #rpCard #rpColName{font-size:12.5px;color:#9d998c;margin:6px 0 0}
 #rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard #rpPats svg{display:block}
+#rpChars .rpChN{display:flex;flex-direction:column}#rpChars .rpChN small{font-weight:400;color:#9d998c;font-size:12.5px}
 #rpChars .rpAv{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;box-shadow:0 0 0 2px #e8f5d8,0 0 0 3.5px #14110c}#rpChars .rpAv img{width:100%;height:100%;object-fit:cover}
 `;
   document.head.appendChild(st);
@@ -468,7 +469,9 @@ export function rpRoster(list, taken) {
       im.alt = '';
       av.append(im);
     } else av.textContent = tokInitials(q.nm);
-    b.append(av, mkEl('span', null, q.nm || 'Character'));
+    const nmEl = mkEl('span', 'rpChN', q.nm || 'Character');
+    if (typeof q.sub === 'string' && q.sub) nmEl.append(mkEl('small', null, q.sub)); // TM0.9: "Warlock 4" for a saved character
+    b.append(av, nmEl);
     b.title = 'Play as ' + q.nm;
     b.onclick = () => {
       sfxCtx();

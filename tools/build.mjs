@@ -76,7 +76,7 @@ async function buildSite() {
     outdir: 'dist/assets',
     entryNames: '[name]-[hash]',
     chunkNames: 'shared-[hash]',
-    loader: { '.woff2': 'file' }, // fonts are separate files beside the scripts
+    loader: { '.woff2': 'file', '.webp': 'file' }, // fonts (and the start page's picture, TM0.9) are separate files beside the scripts
     assetNames: '[name]-[hash]',
     metafile: true,
     legalComments: 'none',
@@ -152,7 +152,7 @@ async function buildSingleFile() {
     entryPoints: ['src/apps/single.js'],
     format: 'iife',
     target: TARGET,
-    loader: { '.woff2': 'dataurl' }, // fonts are inside the one file
+    loader: { '.woff2': 'dataurl', '.webp': 'dataurl' }, // fonts and pictures are inside the one file
     logOverride: { 'empty-import-meta': 'silent' }, // font addresses are whole "data:" addresses here
     define: { __TM_SINGLE__: 'true' },
   });

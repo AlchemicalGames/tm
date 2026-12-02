@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM0.8.2';
-export const MILESTONE = 'Speed and devices (layers, tiles in steps and in a worker)';
+export const APP_VERSION = 'TM0.9';
+export const MILESTONE = 'Rules library, monster cards and player characters';

@@ -14,6 +14,7 @@ import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tok
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { emit } from '../../../plugins/host.js';
 
 /* ---------- v63: built-in monster data. Monster statistics: System Reference Document 5.1 by Wizards of the Coast LLC,
    CC BY 4.0 (creativecommons.org/licenses/by/4.0). Monster silhouettes: game-icons.net (Lorc, Delapouite and contributors),
@@ -554,6 +555,7 @@ export function monCardShow(t, cx, cy, pin) {
     if (x) x.onclick = () => monCardHide(true);
     C.scrollTop = 0;
   }
+  emit('monCard', C, m, t, !!pin); // TM0.9: roll buttons on a pinned card, rule tooltips (dnd plug-in)
   const z = parseFloat(getComputedStyle(C).zoom) || 1,
     r = C.getBoundingClientRect(),
     W = innerWidth,

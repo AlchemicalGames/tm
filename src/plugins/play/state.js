@@ -17,6 +17,8 @@ export const PL = {
   stageP: null,
   shown: false, // the tray and clock are up
   dm: null, // the DM table's own part (dm.js), loaded with the live part on the DM table only
+  rollHooks: [], // TM0.9: told of every roll the DM table publishes: fn(roll, secret)
+  restHooks: [], // TM0.9: told of the DM's short and long rests: fn('short' | 'long')
 };
 
 /** True when this screen is in remote play (DM: Remote screens ticked; a player: joined, with the map open). */

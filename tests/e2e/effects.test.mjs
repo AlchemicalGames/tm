@@ -26,7 +26,7 @@ after(async () => {
   await server?.close();
 });
 
-test('the effects are plug-ins: all five on the DM table and a player\'s page (and TM0.8\'s play), no ambience on the TV (it never plays sound)', async () => {
+test('the effects are plug-ins: all five on the DM table and a player\'s page (and TM0.8\'s play, TM0.9\'s dnd), no ambience on the TV (it never plays sound)', async () => {
   const names = {};
   for (const which of ['table', 'tv', 'play']) {
     const { context, page, problems } = await openTable(browser, server.url, { page: which });
@@ -35,9 +35,10 @@ test('the effects are plug-ins: all five on the DM table and a player\'s page (a
     await context.close();
   }
   // TM0.8: play (turns, clock, dice, log) runs on the DM table and players' pages, never on the in-person TV
-  assert.deepEqual(names.table, ['wind', 'weather', 'wildlife', 'animated', 'ambience', 'play']);
+  // TM0.9: dnd (rules library, monster card rolls, characters) likewise: the DM table and players' pages only
+  assert.deepEqual(names.table, ['wind', 'weather', 'wildlife', 'animated', 'ambience', 'play', 'dnd']);
   assert.deepEqual(names.tv, ['wind', 'weather', 'wildlife', 'animated']);
-  assert.deepEqual(names.play, ['wind', 'weather', 'wildlife', 'animated', 'ambience', 'play']);
+  assert.deepEqual(names.play, ['wind', 'weather', 'wildlife', 'animated', 'ambience', 'play', 'dnd']);
 });
 
 for (const cfg of EFFECTS_CONFIGS) {
