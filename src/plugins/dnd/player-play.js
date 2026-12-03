@@ -3,7 +3,7 @@
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { TABLE } from '../table-api.js';
 import { hudPanel } from '../play/index.js';
-import { startBar, savePrompt, saveEnd } from './action-bar.js';
+import { startBar, savePrompt, saveEnd, prompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
 import { sheetState } from '../../rules/character.js';
@@ -51,10 +51,18 @@ export function playerPlayStart(DN, loadPlayer) {
 export function message(m) {
   if (m.t === 'save') savePrompt(m, () => DNs.sheet);
   if (m.t === 'saveEnd') saveEnd(m);
+  if (m.t === 'prompt') prompt(m); // TM1.0.1: Riposte, Sentinel, Parry, Commander's Strike
 }
 
 /** The table's state arrived: a condition that just landed on a token we can see pulses. */
+let picSent = '';
 export function stateSeen() {
+  // TM1.0.1: the dice picture picked on the join card goes to the DM table once
+  const R = TABLE.RPS;
+  if (R && R.dpic && R.tok && picSent !== R.tok + R.dpic.length) {
+    picSent = R.tok + R.dpic.length;
+    TABLE.rpSend({ t: 'dicepic', d: R.dpic });
+  }
   for (const t of TABLE.V.tokens) {
     const cur = t.cond || [];
     const was = seen.get(t.id);

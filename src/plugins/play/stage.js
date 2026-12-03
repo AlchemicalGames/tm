@@ -5,7 +5,7 @@
 // number. Each roll gets its own row (lane), up to 3 at once; a 4th waits ("Bram is next to roll…"). Rolls never
 // overlap or cancel each other. Secret DM rolls play only on the DM's screen.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, esc, myId, myToken, patternOf, uiK } from './state.js';
+import { PL, active, colourOf, esc, myId, myToken, patternOf, uiK, diePat, hold, release, fx } from './state.js';
 import { STAGE_CSS } from './stage-style.js';
 import { dieSVG } from './dice-art.js';
 import { blip } from './sound.js';
@@ -94,13 +94,13 @@ export function playMine(rid, req, result, g) {
   const dice = req.dice.slice();
   if (req.adv) dice.splice(dice.indexOf(20) + 1, 0, 20);
   const who = { id: myId(), nm: (myToken() || {}).nm || 'You', col: colourOf(myToken()), pat: patternOf(myToken()) };
-  return animate({ id: rid, who, dice, label: req.label, bonus: req.bonus, g }, result);
+  return animate({ id: rid, who, dice, label: req.label, bonus: req.bonus, g, pend: req.pend, fx: req.fx, to: req.to }, result);
 }
 
 async function animate(start, result) {
   const mine = start.who.id === myId();
   const col = /^#[0-9a-f]{6}$/i.test(start.who.col) ? start.who.col : '#c99a4b';
-  const pat = start.who.pat || 'plain';
+  const pat = diePat(start.who); // TM1.0.1: a pattern, or the player's own picture
   const group = start.g && PL.group && PL.group.id === start.g;
   PL.landing.add(start.id);
   const lane = await getLane(start.who.nm);
@@ -123,6 +123,8 @@ async function animate(start, result) {
   cap.innerHTML = `<span class="who" style="background:${shade(col)}"><i style="background:${col}"></i>${esc(start.who.nm)}</span>${esc(start.label)}${start.sh === 0 ? '<span class="sec">secret</span>' : ''}`;
   stageEl.append(cap);
   stageEl.style.setProperty('--me', col);
+  // TM1.0.1: an attack or spell with a target plays its animation on the map as the dice fly
+  if (start.fx && start.to && active()) fx().then((f) => f.attack({ from: start.who.id, to: start.to, fx: start.fx, rid: start.id }));
   const make = (n, i, k) => {
     const el = document.createElement('div');
     el.className = 'plFly tumble';
@@ -232,7 +234,23 @@ async function animate(start, result) {
     if (showSum) tot.textContent = '= ' + total;
     else main.innerHTML = dieSVG(dice[mainI], total, size, col, pat);
   }
-  await wait(quick() ? 300 : 3000); // TM0.8.2: the result stays up 2 s longer
+  // TM1.0.1: a roll that waits for the DM (your attack or damage; the DM's own private roll) stays up until he answers
+  const waitFor = (mine && start.pend && PL.role !== 'dm') || (roll.hold && PL.role === 'dm') ? roll.id : '';
+  if (waitFor) {
+    const line = document.createElement('div');
+    line.className = 'plWait';
+    line.style.left = W / 2 + 'px';
+    line.style.top = y0 + size + 10 * K + 'px';
+    line.innerHTML = `<span>${roll.hold ? 'Only you see this roll' : `${esc(roll.label)}: <b>${roll.total}</b> — waiting on the DM`}</span><button type="button" class="x" title="Hide it on this screen" aria-label="Hide">×</button>`;
+    line.querySelector('.x').onclick = () => release(waitFor, roll.hold ? 'hide' : '');
+    stageEl.append(line);
+    const said = await hold(waitFor);
+    if (said) {
+      line.innerHTML = `<span><b>${esc(said)}</b></span>`;
+      await wait(quick() ? 300 : 1500);
+    }
+    line.remove();
+  } else await wait(quick() ? 300 : 3000); // TM0.8.2: the result stays up 2 s longer
   // put the dice away: a group roll's die goes into the roller's row on the board; otherwise back to the tray / token
   cap.style.opacity = 0;
   tot.style.opacity = 0;

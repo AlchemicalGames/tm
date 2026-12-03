@@ -3,7 +3,7 @@
 // concentration checks, conditions with durations on the game clock, Dodge until the next turn, and a small pulse and
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { TABLE } from '../table-api.js';
-import { PL, loadLive, whoOf, hudPanel } from '../play/index.js';
+import { PL, loadLive, whoOf, hudPanel, fx } from '../play/index.js';
 import { ABILITY_NAMES, applyHp } from '../../rules/character.js';
 import { DURATIONS } from '../../rules/actions.js';
 import { loadSpells } from '../../rules/srd/load.js';
@@ -11,6 +11,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet } from './dm.js';
 import { startBar, setDmApi } from './action-bar.js';
 import { pulse } from './pulse.js';
+import { verdictStart, healed, commander, addTo } from './dm-verdict.js';
 
 const R = new Map(); // save rounds by id
 let panel = null;
@@ -29,7 +30,9 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS;
   document.head.append(st);
   startBar('dm');
-  setDmApi({ setCond, healTok, logUse, startSave });
+  setDmApi({ setCond, healTok, logUse, startSave, announce });
+  verdictStart({ setCond }); // TM1.0.1: the DM decides hits and damage
+  hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
   hooks.damage.push(onDamage);
   hooks.turn.push(onTurn);
@@ -104,10 +107,19 @@ export function healTok(t, amount, by) {
     sendSheet(t);
   } else TABLE.tokSetHp(t, Math.min(t.hpMax || t.hp + amount, t.hp + amount));
   log(t, [[t.nm || 'Someone', 1], [` regained ${amount} HP`], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p');
+  healed(t, amount, by); // TM1.0.1: players see "+8"
   TABLE.tokChanged();
 }
-export function logUse(t, what, tgt) {
-  log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], !TABLE.tokPlayers(t) || !!t.hide);
+export function logUse(t, what, tgt, ic = '') {
+  const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
+  log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
+  if (!hidden) announce(t, what, ic);
+}
+/** TM1.0.1 (A6): an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
+export function announce(t, what, ic = '') {
+  const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
+  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'ann', ...m });
+  fx().then((f) => f.announce(m));
 }
 
 // ---- what a player did from their bar (hook remoteUp, 'act')
@@ -126,7 +138,13 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.k === 'use') {
-    logUse(me, String(d.txt || 'an action'), tgt);
+    logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
+    return;
+  }
+  // TM1.0.1: Commander's Strike — the ally gets "attack with your reaction"
+  if (d.k === 'cmd') {
+    if (tgt) commander(me, tgt);
+    logUse(me, String(d.txt || 'Commander’s Strike'), tgt);
     return;
   }
   if (d.k === 'nosave') {
@@ -169,6 +187,12 @@ function cast(me, d, tgt) {
   }
   if (d.tpl) {
     const T = TABLE.V.tpls.find((q) => q.id === d.tpl);
+    // TM1.0.1 (A7): the area pulses on every remote screen and here
+    if (T && Number.isFinite(T.x) && Number.isFinite(T.y)) {
+      const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg: String(T.dmg || 'other').slice(0, 20) };
+      if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m });
+      fx().then((f) => f.message({ t: 'fx', ...m }));
+    }
     if (T) {
       const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
       targets = TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && cells.has(Math.floor(t.x / CELL) + ',' + Math.floor(t.y / CELL))).map((t) => t.id);
@@ -255,7 +279,7 @@ async function rollFor(r) {
     const t = TABLE.tokById(row.id);
     if (!t) continue;
     const v = monsterSave(t, r.a);
-    live.dm.dmRoll({ dice: [20], bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})`.slice(0, 80), who: t.id, sid: r.sid });
+    live.dm.dmRoll({ dice: [20], bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})`.slice(0, 80), who: t.id, sid: r.sid, batch: 'b' + r.sid });
   }
 }
 function applyDamage(r) {

@@ -110,14 +110,20 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.equal(await aria.page.textContent('#plLastV'), String(dmEntry.res));
   assert.ok(Object.keys((await downloaded(aria.page)).files).some(isRollStage), 'the roll stage came with the first roll');
 
-  // the DM's rolls are secret unless "Shown"
+  // the DM's rolls are private (TM1.0.1, changed on purpose: no Secret/Shown toggle; every DM roll plays on his screen
+  // first, with Show players / Modify and show / Hide)
+  assert.equal(await dm.isVisible('#plSecret'), false, 'the Secret/Shown toggle is gone (that cell is Group only)');
   await PL(dm, 'P.dm.dmRoll({ dice: [20], label: "Hidden thing" })');
+  await dm.waitForSelector('#plReveal .plConfirm');
+  await dm.click('#plReveal .plConfirm:last-child [data-go="hide"]');
   await sleep(600);
   assert.ok(await PL(dm, 'return P.PL.log.some((e) => e.secret && e.text.some((x) => x[0] === "Hidden thing"))'));
-  assert.equal(await PL(aria.page, 'return P.PL.log.some((e) => e.text.some((x) => x[0] === "Hidden thing"))'), false, 'secret DM rolls never reach players');
-  await dm.click('#plSecret');
-  assert.equal(await dm.textContent('#plSecret'), 'Shown');
+  assert.equal(await PL(aria.page, 'return P.PL.log.some((e) => e.text.some((x) => x[0] === "Hidden thing"))'), false, 'hidden DM rolls never reach players');
   await PL(dm, 'P.dm.dmRoll({ dice: [10, 10], label: "Rockfall" })');
+  await dm.waitForSelector('#plReveal .plConfirm');
+  await sleep(800);
+  assert.equal(await PL(aria.page, 'return P.PL.log.some((e) => e.text.some((x) => x[0] === "Rockfall"))'), false, 'nothing reaches players before the DM picks');
+  await dm.click('#plReveal .plConfirm:last-child [data-go="show"]');
   assert.ok(await until(() => PL(aria.page, 'return P.PL.log.some((e) => e.text.some((x) => x[0] === "Rockfall"))')), 'shown DM rolls reach players');
 
   // the log panel: entries newest first, filters

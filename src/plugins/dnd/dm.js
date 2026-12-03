@@ -5,6 +5,8 @@
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf } from '../play/index.js';
 import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { resourcesOf } from '../../rules/actions.js';
+import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { addStyle } from './style.js';
@@ -453,7 +455,7 @@ function onRest(kind) {
   for (const t of TABLE.V.tokens) {
     const c = t.k === 'p' && t.ch && CH.get(t.ch);
     if (!c) continue;
-    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind);
+    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id));
     t.sh = r.sh;
     setCharHp(t, r.hp, r.thp);
     sendSheet(t);
@@ -472,10 +474,15 @@ let applyBar = null;
 const queue = [];
 let lastTarget = '';
 // TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
-export const hooks = { roll: [], damage: [], turn: [] };
+// TM1.0.1: confirm (the DM decides a player's hit or damage: dm-verdict.js), addTo (Precision Attack, a luck point),
+// landed (damage reached a token: players see it)
+export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [] };
 function onRoll(roll) {
   if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
+  if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;
   for (const fn of hooks.roll) if (fn(roll)) return; // a save round took it (a save, or a spell's damage for one)
+  if (roll.hold) return; // TM1.0.1: the DM's private roll: its own pop-up has the buttons (play plug-in reveal.js)
+  if (hooks.confirm.some((fn) => fn(roll))) return; // TM1.0.1: a player's attack or damage waits for the DM's verdict
   const dmg = /damage/i.test(roll.label) && roll.total > 0;
   const atk = !dmg && /attack/i.test(roll.label) && roll.dice.includes(20);
   if (!dmg && !atk) return;
@@ -488,7 +495,7 @@ const AC = (t) => {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
   if (m) return parseInt(m.ac, 10) || null;
   const c = t.ch && CH.get(t.ch);
-  return c ? c.ac : null;
+  return c ? acNow(c, sheetState(t.sh)).ac : null; // TM1.0.1: from what they have equipped
 };
 function showQueue() {
   if (!applyBar) {
@@ -559,6 +566,7 @@ function damageNow(t, dmg, roll) {
     log(t, [[t.nm, 1], [` took ${dmg} damage`]], true);
     if (TABLE.tokPlayers(t) && !t.hide) log(t, [[t.nm, 1], [roll && roll.who && roll.who.id !== 'dm' ? ` was hit by ${roll.who.nm}` : ' was hit']]);
   }
+  for (const fn of hooks.landed) fn(t, dmg, roll); // TM1.0.1: the hit player sees it; everyone else a floating number
   refreshSheet();
 }
 

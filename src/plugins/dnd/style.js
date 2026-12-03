@@ -42,6 +42,9 @@ export const DND_CSS = `
 .dnSheet .skills{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .dnSheet .atk{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 6px;align-items:center}
 .dnSheet .atk .n small{display:block;color:#9d998c;font-size:11.5px}
+.dnSheet .gear{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto}.dnSheet .gi{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 0}
+.dnSheet .gi .n{flex:1}.dnSheet .gi small{color:#9d998c;font-size:11px}.dnSheet .gi.armour .n,.dnSheet .gi.shield .n{color:#f3dcab}.dnSheet .gi button{padding:0 6px}
+.dnSheet .dpPrev{display:inline-flex;gap:4px;align-items:center}
 .dnSheet .slots{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
 .dnSheet .slot{display:flex;align-items:center;gap:4px;font-size:12px;color:#9d998c}
 .dnSheet .pip{width:14px;height:14px;border-radius:50%;border:1.5px solid #c99a4b;background:#c99a4b;padding:0;cursor:pointer}.dnSheet .pip.used{background:transparent}

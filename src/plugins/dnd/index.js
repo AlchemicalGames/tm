@@ -147,7 +147,7 @@ export const plugin = {
       return loadLive().then((live) => live.playerRoll({ dice: [20], bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
     },
     tvMessage: (m) => {
-      if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd')) {
+      if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd' || m.t === 'prompt')) {
         startPlay().then((p) => p.message(m));
         return true;
       }

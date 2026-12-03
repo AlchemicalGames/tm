@@ -21,6 +21,8 @@ let uid = 0;
 
 /** What each pattern lays over the die's colour (in the die's 0–100 box, clipped to its shape). */
 function overlay(pat, id) {
+  // TM1.0.1: the player's own picture (a small data URL) fills the die
+  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(pat)) return `<image href="${pat}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`;
   switch (pat) {
     case 'gem':
       return `<defs><radialGradient id="g${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs><rect width="100" height="100" fill="url(#g${id})"/>`;
@@ -63,11 +65,13 @@ export function dieSVG(n, val, size, col, pat = 'plain') {
   const id = 'pd' + uid++;
   const over = overlay(pat, id);
   const ink = inkOn(c);
-  const halo = ink === '#ffffff' ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)';
+  const pic = /^data:/.test(pat);
+  // a number on a picture gets a heavier outline so it reads on anything
+  const halo = ink === '#ffffff' || pic ? 'rgba(0,0,0,.75)' : 'rgba(255,255,255,.7)';
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">` +
     (over ? `<defs><clipPath id="c${id}">${shape(n)}</clipPath></defs>` : '') +
     `<g fill="${c}">${shape(n)}</g>` +
     (over ? `<g clip-path="url(#c${id})">${over}</g>` : '') +
     `<g fill="none" stroke="rgba(0,0,0,.45)" stroke-width="3" stroke-linejoin="round">${shape(n)}</g>${n === 20 ? D20_INNER : ''}` +
-    `<text class="num" x="50" y="${numY(n)}" text-anchor="middle" dominant-baseline="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="${fs}" fill="${ink}" stroke="${halo}" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${v}</text></svg>`;
+    `<text class="num" x="50" y="${numY(n)}" text-anchor="middle" dominant-baseline="middle" font-family="Cinzel,Georgia,serif" font-weight="700"  font-size="${fs}" fill="${pic ? '#ffffff' : ink}" stroke="${halo}" stroke-width="${pic ? 8 : 5}" stroke-linejoin="round" paint-order="stroke">${v}</text></svg>`;
 }

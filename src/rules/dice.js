@@ -20,6 +20,11 @@ export function cleanRequest(q) {
   const extra = {};
   if (q && typeof q.to === 'string' && /^[\w:-]{1,64}$/.test(q.to)) extra.to = q.to;
   if (q && typeof q.sid === 'string' && /^[a-z0-9]{1,24}$/i.test(q.sid)) extra.sid = q.sid;
+  // TM1.0.1: a roll that waits for the DM's verdict (an attack or damage with a target); its animation (`fx`: m melee,
+  // r ranged, t thrown, s spell, with a damage type after a colon); a roll that adds to another (`of`: Precision, Lucky)
+  if (q && q.pend) extra.pend = 1;
+  if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?$/.test(q.fx)) extra.fx = q.fx;
+  if (q && typeof q.of === 'string' && /^[a-z0-9]{1,24}$/i.test(q.of)) extra.of = q.of;
   // advantage and disadvantage need one d20 to double
   if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label, ...extra };
   return { dice, bonus, adv, label, ...extra };
@@ -70,4 +75,30 @@ export const bonusText = (b) => sign(b.v) + (b.k ? ' ' + b.k : '');
 export function breakdown(roll) {
   const parts = roll.dice.map((n, i) => `d${n} ${roll.res[i]}${i === roll.drop ? ' (dropped)' : ''}`);
   return `${roll.label}: ${parts.concat(roll.bonus.map(bonusText)).join(', ')} = ${roll.total}`;
+}
+
+/**
+ * TM1.0.1: the same roll with dice faces that add up to a new total (the DM's "Modify and show"): the bonuses stay, the
+ * dice that count change as little as they can, each within its sides. If no faces can make it, the nearest total.
+ */
+export function forceTotal(roll, total) {
+  const res = roll.res.slice();
+  const counts = res.map((_, i) => i !== roll.drop);
+  const bonus = (roll.bonus || []).reduce((s, b) => s + b.v, 0);
+  let need = Math.round(total) - bonus - res.reduce((s, v, i) => (counts[i] ? s + v : s), 0);
+  for (let pass = 0; pass < 2 && need; pass++)
+    for (let i = 0; i < res.length && need; i++) {
+      if (!counts[i]) continue;
+      const to = Math.max(1, Math.min(roll.dice[i], res[i] + need));
+      need -= to - res[i];
+      res[i] = to;
+    }
+  // advantage: the kept d20 must stay the better (worse) one
+  if (roll.drop >= 0 && roll.keep >= 0) {
+    const better = (roll.dice[roll.keep] && res[roll.keep] >= res[roll.drop]) || roll.adv === -1;
+    if (!better && roll.adv !== -1) res[roll.drop] = Math.min(res[roll.drop], res[roll.keep]);
+    if (roll.adv === -1) res[roll.drop] = Math.max(res[roll.drop], res[roll.keep]);
+  }
+  const natural = res.reduce((s, v, i) => (counts[i] ? s + v : s), 0);
+  return { ...roll, res, natural, total: natural + bonus };
 }

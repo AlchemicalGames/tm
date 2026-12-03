@@ -113,7 +113,7 @@ export function syncSide() {
   if (!els) return;
   const dm = PL.role === 'dm';
   const sec = els.stack.querySelector('#plSecret');
-  sec.hidden = !dm;
+  sec.hidden = true; // TM1.0.1: every DM roll is private first, then Show / Modify and show / Hide (reveal.js)
   sec.textContent = PL.secret ? 'Secret' : 'Shown';
   sec.classList.toggle('on', !PL.secret);
   sec.setAttribute('aria-pressed', String(!PL.secret));

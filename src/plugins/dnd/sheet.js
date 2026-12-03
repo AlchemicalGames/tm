@@ -6,6 +6,7 @@ import { ABILITIES, ABILITY_NAMES, SKILLS, applyHp, classKeyOf, deathSave, mod, 
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
+import { acNow, itemsOf } from '../../rules/gear.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
@@ -63,7 +64,7 @@ export function mountSheet(root, o) {
     const tPct = st.hpMax ? Math.min(100 - hpPct, (100 * (st.thp || 0)) / st.hpMax) : 0;
     return `<div class="hdr"><div class="av" style="background:${esc(o.colour || '#c99a4b')}">${esc(initials(c.nm))}</div>
 <div><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div></div>
-<div class="top" style="margin-top:10px"><div class="stat"><b>${c.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative"><b>${signed(c.init)}</b><small>Initiative</small></div>
+<div class="top" style="margin-top:10px"><div class="stat" title="${esc(acNow(c, s).how)} (Gear below)"><b${acNow(c, s).lower ? ' style="color:#ff8a6a"' : ''}>${acNow(c, s).ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative"><b>${signed(c.init)}</b><small>Initiative</small></div>
 <div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Proficiency</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
 <span style="font-size:12px;color:#9d998c">Hit dice ${Math.max(0, c.hdn - s.hd)}/${c.hdn} d${c.hdie}</span></div>
@@ -134,6 +135,20 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
     }
     return h;
   }
+  // TM1.0.1 (B5): gear — the Equipment list from the PDF plus anything added here, each with an Equipped switch; AC,
+  // speed and the bar follow what's on (saved in the sheet state, so the DM sees it too)
+  function gear() {
+    const items = itemsOf(c, sh());
+    const g = acNow(c, sh());
+    const on = new Set(g.eq);
+    const warn = [g.slow ? 'Heavy armour without the Strength: −10 ft speed.' : '', g.stealth ? 'Disadvantage on Stealth in this armour.' : '',
+      g.heavy && (c.feats || '').match(/\brage\b/i) ? 'Rage doesn’t work in heavy armour.' : ''].filter(Boolean);
+    return `<h4>Gear<span class="sp"></span><small style="text-transform:none;letter-spacing:0">AC ${g.ac} · ${esc(g.how)}</small></h4>
+<div class="gear">${items.map((it) => `<label class="gi ${it.kind}"><input type="checkbox" data-eq="${it.i}"${on.has(it.i) ? ' checked' : ''}> <span class="n">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''}</span><small>${it.kind === 'item' ? '' : it.kind}</small>${it.added ? `<button data-gdel="${it.i}" title="Remove">✕</button>` : ''}</label>`).join('') || '<div class="note">No equipment on this sheet.</div>'}</div>
+<div class="hpRow"><input type="text" id="dnGearIn" maxlength="40" placeholder="Add an item (e.g. Shield)"><button data-gadd="1">Add</button></div>
+${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note">Other bonuses from your sheet: ${g.other > 0 ? '+' : ''}${g.other} (counted while your armour is ${g.armour ? 'on' : 'off'}).</div>` : ''}
+${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}`;
+  }
   function extra() {
     let h = '';
     if (c.def) h += `<div class="note">${markRules(esc(c.def))}</div>`;
@@ -145,7 +160,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
   function draw() {
     const y = root.scrollTop;
     const typing = document.activeElement && document.activeElement.id === 'dnHpIn' && root.contains(document.activeElement);
-    root.innerHTML = `<div class="dnSheet">${hdr()}${abilities()}${skills()}${attacks()}${spells()}${extra()}
+    root.innerHTML = `<div class="dnSheet">${hdr()}${abilities()}${skills()}${attacks()}${spells()}${gear()}${extra()}
 <div class="foot">${o.edit ? '<button data-f="edit">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save">Save as file</button>' : ''}</div></div>`;
     root.scrollTop = y;
     if (typing) { // TM1.0.1: keep the cursor in the HP box when the sheet is redrawn while typing
@@ -155,7 +170,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
   }
 
   root.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-r],[data-hp],[data-use],[data-adv],[data-slot],[data-cast],[data-open],[data-f],[data-ds]');
+    const t = e.target.closest('[data-r],[data-hp],[data-use],[data-adv],[data-slot],[data-cast],[data-open],[data-f],[data-ds],[data-eq],[data-gadd],[data-gdel],[data-pic]');
     if (!t || t.disabled) return;
     e.stopPropagation();
     const d = t.dataset;
@@ -224,6 +239,33 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
       draw();
       return;
     }
+    if (d.eq !== undefined) {
+      // only one suit of armour at a time; the switch shows what was asked, the DM table's answer follows
+      const items = itemsOf(c, sh());
+      const eq = new Set(acNow(c, sh()).eq);
+      const it = items[+d.eq];
+      if (eq.has(it.i)) eq.delete(it.i);
+      else {
+        if (it.kind === 'armour') for (const x of items) if (x.kind === 'armour') eq.delete(x.i);
+        eq.add(it.i);
+      }
+      o.set({ sh: { ...sh(), eq: [...eq] } });
+      return;
+    }
+    if (d.gadd) {
+      const v = String(root.querySelector('#dnGearIn').value || '').trim().slice(0, 40);
+      if (v) o.set({ sh: { ...sh(), gx: [...(sh().gx || []), v].slice(0, 12) } });
+      return;
+    }
+    if (d.gdel !== undefined) {
+      const base = (c.gear || []).length;
+      const s2 = sh();
+      const k = +d.gdel - base;
+      const eq = (s2.eq || acNow(c, s2).eq).filter((i) => i !== +d.gdel).map((i) => (i > +d.gdel ? i - 1 : i));
+      o.set({ sh: { ...s2, gx: (s2.gx || []).filter((_, i) => i !== k), eq } });
+      return;
+    }
+    if (d.pic && o.dicePic) return o.dicePic.set(d.pic === 'up');
     if (d.f === 'edit') o.edit();
     if (d.f === 'upload') o.upload();
     if (d.f === 'save') o.save();

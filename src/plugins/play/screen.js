@@ -1,6 +1,6 @@
 // A remote player's side of remote play (TM0.8): the clock, the group board and the log come from the DM table; a roll
 // goes to the DM, who decides the result; the dice start tumbling here at once and land on it when it comes back.
-import { PL, stage, toDm } from './state.js';
+import { PL, stage, toDm, release, fx, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { LOG_MAX, addEntry } from '../../rules/game-log.js';
 import { cleanRequest } from '../../rules/dice.js';
@@ -26,6 +26,27 @@ export function playerMessage(m) {
       PL.pend.delete(r.id);
       wait(r);
     } else stage().then((s) => s.play(r));
+    return true;
+  }
+  // TM1.0.1: a DM's roll shown (or changed and shown) after he rolled it in private; a verdict on a roll that waited
+  if (m.t === 'reveal') {
+    const r = m.r;
+    if (r && Array.isArray(r.dice) && Array.isArray(r.res) && r.dice.length === r.res.length) stage().then((s) => s.play(r));
+    return true;
+  }
+  if (m.t === 'verdict') {
+    release(m.rid, m.v);
+    dispatchEvent(new CustomEvent('tm1:verdict', { detail: m }));
+    if (m.from || m.to) fx().then((f) => f.verdict(m));
+    return true;
+  }
+  // TM1.0.1: damage or healing that landed, an action without a roll, an animation, a dice picture
+  if (m.t === 'hit' || m.t === 'ann' || m.t === 'fx') {
+    fx().then((f) => f.message(m));
+    return true;
+  }
+  if (m.t === 'dicepic') {
+    setDicePic(m.id, m.d);
     return true;
   }
   if (m.t === 'log') {
@@ -54,7 +75,8 @@ export function playerRoll(request, g = '') {
       }
     }, 8000);
   });
-  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}) });
+  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
+    ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
   return result; // TM0.9: the roll as the DM decided it (or null), e.g. for a death saving throw
 }

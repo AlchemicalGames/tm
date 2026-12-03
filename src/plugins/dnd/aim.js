@@ -35,6 +35,13 @@ function wire() {
   ban.hidden = true;
   ban.addEventListener('click', (e) => {
     if (e.target.closest('.x')) cancelAim();
+    const pw = e.target.closest('[data-pw]');
+    if (pw && A && A.power) {
+      A.power.on = !A.power.on;
+      A.power.set(A.power.on);
+      banner();
+      return;
+    }
     const m = e.target.closest('[data-adv]');
     if (m && A) {
       A.force = +m.dataset.adv;
@@ -62,7 +69,7 @@ function wire() {
       return;
     }
     const pick = A.pick;
-    const res = { t, ft: v.ft, adv: v.adv, why: v.why2 };
+    const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on) };
     endAim();
     pick(res);
   }, true);
@@ -113,6 +120,7 @@ function banner() {
   ban.style.setProperty('--kc', A.colour);
   ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.tile.n)}</b>: ${what}</span>` +
     (atk ? `<span class="adv">${[[0, 'Normal'], [1, 'Advantage'], [-1, 'Disadvantage']].map(([v, n]) => `<button data-adv="${v}" class="${A.forced && A.force === v ? 'on' : ''}" title="Roll this way whatever the rules say">${n}</button>`).join('')}</span>` : '') +
+    (A.power ? `<button data-pw="1" class="pw${A.power.on ? ' on' : ''}" title="${esc(A.power.title)}">${esc(A.power.label)}</button>` : '') +
     '<small>Right-click or Esc to cancel</small><button class="x" type="button">Cancel</button>';
   ban.hidden = false;
 }
@@ -201,4 +209,5 @@ body.dnAiming canvas{cursor:crosshair!important}
 #dnAimBan small{color:#9d998c}
 #dnAimBan button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:5px 10px;cursor:pointer}
 #dnAimBan .adv{display:flex;gap:3px}#dnAimBan .adv button{padding:3px 7px;font-size:11px;font-weight:500}#dnAimBan .adv button.on{border-color:#c99a4b;color:#f3dcab;background:#3a3222}
+#dnAimBan .pw{padding:3px 8px;font-size:11px}#dnAimBan .pw.on{border-color:#ef5a50;color:#ffb4a8;background:#3a2222}
 `;

@@ -79,4 +79,7 @@ export const STAGE_CSS = `
 #plGroupDlg .who{max-height:200px;overflow:auto;margin-bottom:8px}
 #plGroupDlg .row{display:flex;gap:6px;justify-content:flex-end}
 #plGroupDlg .hint{font-size:11.5px;color:var(--muted);margin:0 0 8px}
+.plWait{position:absolute;transform:translateX(-50%) scale(var(--k,1));transform-origin:50% 0;z-index:31;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:10px;background:rgba(22,24,30,.92);border:1px solid #3a404d;
+  font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.plWait b{color:#f3dcab}.plWait .x{all:unset;cursor:pointer;width:20px;height:20px;border-radius:6px;text-align:center;line-height:20px;color:#9d998c}.plWait .x:hover{background:#2a2f3a;color:#e6e2d6}
 `;

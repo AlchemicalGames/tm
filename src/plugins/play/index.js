@@ -9,7 +9,7 @@ import { TABLE } from '../table-api.js';
 import { PL, active } from './state.js';
 import { clockFrom } from '../../rules/clock.js';
 
-export { PL, stage, whoOf } from './state.js';
+export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
 
 let live = null;
 let dm = null;
@@ -43,6 +43,8 @@ export function hudPanel(name, panel) {
 export function hudOpen(name) {
   later(() => live.openPanel(name));
 }
+/** TM1.0.1 (DM): the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
+export const loadReveal = () => import('./reveal.js');
 /** For tests and the console: the live part's functions (null until remote play starts). */
 export const liveModule = () => live;
 // the DM's live part comes when Remote screens is ticked; a player's once they have joined
@@ -85,7 +87,9 @@ export const plugin = {
       });
     },
     tvMessage: (m) => {
-      if (PL.role !== 'player' || (m.t !== 'roll' && m.t !== 'log')) return false;
+      // TM1.0.1: a DM's roll shown after the fact, verdicts, damage and healing landing, announcements, animations,
+      // dice pictures
+      if (PL.role !== 'player' || !['roll', 'log', 'reveal', 'verdict', 'hit', 'ann', 'fx', 'dicepic'].includes(m.t)) return false;
       later(() => live.playerMessage(m));
       return true;
     },

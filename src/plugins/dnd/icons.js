@@ -35,4 +35,17 @@ export const ICONS = {
   paw: S('<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.5" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M8 16c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z"/>'),
   multi: S('<path d="M5 19 15 9M9 19 19 9M13 5h6v6"/>'),
   abil: S('<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'),
+  // TM1.0.1 (locked: tm1/mockups/actionbar-1.0.1-mockup.html)
+  ripo: S('<path d="M5 19 15 9M15 9l1-5 4 4-5 1M19 15c-2 3-5 4-8 3"/>'),
+  cmd: S('<path d="M5 21V4M5 4h11l-3 4 3 4H5"/>'),
+  prec: S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+  trip: S('<path d="M4 18h16M7 18c0-4 2-7 5-9M12 9l4-3M14 14l3 4"/>'),
+  sent: S('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6zM9 12l2 2 4-4"/>'),
+  eye: S('<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/>'),
+  book: S('<path d="M4 5c3-2 6-2 8 0 2-2 5-2 8 0v14c-3-2-6-2-8 0-2-2-5-2-8 0z M12 5v14"/>'),
+  scare: S('<path d="M12 3a7 7 0 0 0-7 7v10l2.5-2 2 2 2.5-2 2.5 2 2-2 2.5 2V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/>'),
+  disarm: S('<path d="M14 4l6 6M17 7 7 17M5 15l4 4M4 20l2-2M15 15l5 5M20 15l-5 5"/>'),
+  curse: S('<circle cx="12" cy="12" r="8"/><path d="M8 8l8 8M16 8l-8 8"/>'),
+  mind: S('<path d="M12 4c-4 0-7 3-7 6.5 0 2 1 3.5 2 4.5v4h5M12 4c4 0 7 3 7 6.5 0 2-1 3.5-2 4.5v4h-5M12 4v16"/>'),
+  spark: S('<path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/>'),
 };

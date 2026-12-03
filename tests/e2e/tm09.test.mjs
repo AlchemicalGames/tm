@@ -162,17 +162,20 @@ test('monster cards roll with the monster’s bonuses; the DM applies the damage
   await run(dm, `const k = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 1', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: k.x + 60, y: k.y, hp: 7, hpMax: 7 }); t.tokChanged(); await t.srdLoad(); t.monCardShow(t.tokById('g1'), 300, 200, true); return 1`, me);
   assert.ok(await until(() => dm.evaluate(() => document.querySelectorAll('#monCard .dnRb').length === 6)), 'attack, damage and crit for the scimitar and the shortbow');
   await dm.click('#monCard .dnRb:text("Attack +4") >> nth=0');
-  assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.who.id === "g1" && /Scimitar: attack/.test(e.text.map((x) => x[0]).join("")) && e.secret)')), 'the roll is the goblin’s, secret by default');
-  // the DM's own roll on a player's sheet is not needed here; damage to the goblin from Vex's roll
+  assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.who.id === "g1" && /Scimitar: attack/.test(e.text.map((x) => x[0]).join("")) && e.secret)')), 'the roll is the goblin’s, private');
+  // TM1.0.1 (changed on purpose): the DM's roll is private first; its pop-up shows Vex's card (AC 18) and Hit / Critical /
+  // Missed, the suggestion in yellow; the players see nothing until the DM picks
+  assert.ok(await until(() => dm.isVisible('#plReveal .plConfirm')), 'the private roll’s pop-up');
+  assert.ok(await until(async () => /Scimitar: attack[\s\S]*Vex[\s\S]*AC 18/.test(await dm.textContent('#plReveal .plConfirm'))), 'Vex’s card: ' + await dm.textContent('#plReveal .plConfirm'));
+  assert.equal(await dm.locator('#plReveal .plConfirm [data-v].sug').count(), 1, 'one suggestion');
+  await sleep(800);
+  assert.equal(await PL(vex, 'return P.PL.log.some((e) => /Scimitar/.test(e.text.map((x) => x[0]).join("")))'), false, 'not shown yet');
+  await dm.click('#plReveal .plConfirm [data-v="miss"]');
+  assert.ok(await until(() => PL(vex, 'return P.PL.log.some((e) => /Scimitar/.test(e.text.map((x) => x[0]).join("")))')), 'shown once the DM picks');
+  // Vex's damage from his sheet (no target picked): the apply bar, as before
   await vex.click('#hudBtns [data-p="sheet"]');
   await vex.click('#dnSheetP [data-r="dmg"][data-i="0"]');
-  // TM0.9.1: the goblin's attack and Vex's damage wait in a queue (a badge counts them) until the DM deals with each
-  assert.ok(await until(() => dm.evaluate(() => { const a = document.getElementById('dnApply'); return a && !a.hidden && a.querySelector('.dnQ')?.textContent === '2'; }), 15000), 'two rolls queued');
-  assert.match(await dm.textContent('#dnApply'), /Scimitar: attack[\s\S]*against[\s\S]*AC 18/, 'the attack first, against Vex\'s AC');
-  await sleep(21000);
-  assert.equal(await dm.evaluate(() => document.getElementById('dnApply').hidden), false, 'it stays until the DM deals with it');
-  await dm.click('#dnApply [data-hit]');
-  assert.ok(await until(() => dm.evaluate(() => /Warhammer: damage/.test(document.getElementById('dnApply').textContent) && !document.querySelector('#dnApply .dnQ'))), 'then the damage, nothing else waiting');
+  assert.ok(await until(() => dm.evaluate(() => /Warhammer: damage/.test(document.getElementById('dnApply')?.textContent || '') && !document.getElementById('dnApply').hidden), 15000), 'the damage waits for the DM');
   const total = await dm.evaluate(() => +document.querySelector('#dnApply b').textContent);
   await dm.selectOption('#dnApply select', 'g1');
   await dm.click('#dnApply [data-k="1"]');

@@ -1,7 +1,7 @@
 // The DM table's side of remote play (TM0.8): the one authority. It keeps the game clock, rolls every die (the result
 // is decided here first, then every screen animates onto it), runs group rolls and writes the game log.
 import { TABLE } from '../table-api.js';
-import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf } from './state.js';
+import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
 import { cleanRequest, rollDice } from '../../rules/dice.js';
@@ -155,6 +155,17 @@ export function dmRemoteUp(p, d) {
     playerRoll(p, d);
     return true;
   }
+  // TM1.0.1: a picture for this player's dice: kept here, sent once to every screen, the token's pattern says 'pic'
+  if (d.t === 'dicepic') {
+    const t = TABLE.tokById(p.tok);
+    if (!t) return true;
+    setDicePic(t.id, d.d || null);
+    t.pd = d.d ? 'pic' : t.pd === 'pic' ? '' : t.pd;
+    TABLE.tokChanged();
+    toPlayers({ t: 'dicepic', id: t.id, d: PL.pics.get(t.id) || null });
+    pushState();
+    return true;
+  }
   // a player's own action out of combat: one action = 6 s (a door, a chest, stairs, a spell)
   if ((d.t === 'use' || d.t === 'spell') && PL.clock && active()) {
     if (d.t === 'use') seen.uses.set(d.i, p.tok);
@@ -187,18 +198,25 @@ function playerRoll(p, d) {
 /** TM0.9: other plug-ins add log entries through this (an entry made with the log's own fields). */
 export const logEntry = entry;
 
-/** The DM's own roll from the tray: secret unless "Shown" is picked. */
+/**
+ * The DM's own roll (the dice bar, a monster card, the DM's Action bar, saves he rolls). TM1.0.1: private first — it plays
+ * on the DM's screen only and its dice stay up with a pop-up: Show players / Modify and show / Hide (reveal.js). Nothing
+ * reaches players until he picks. `secret: true` keeps a roll hidden without asking (a rider's damage rolled up front);
+ * `batch` shares one pop-up between rolls made together (monster saves).
+ */
 export function dmRoll(request) {
   const req = cleanRequest(request);
   if (!req.dice.length) return null;
   // TM0.9: a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
   const roll = { ...rollDice(req), id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
-  publish(roll, request.secret === undefined ? PL.secret : !!request.secret);
+  if (request.secret === true || !active()) publish(roll, true);
+  else publish(roll, true, { batch: typeof request.batch === 'string' ? request.batch : '' });
   return roll;
 }
 
-function publish(roll, secret) {
+function publish(roll, secret, ask = null) {
   roll.sh = secret ? 0 : 1;
+  if (ask) roll.hold = 1; // its dice stay up on the DM's screen until he decides (reveal.js)
   if (!secret && active()) toPlayers({ t: 'roll', r: roll }); // before the state, so the board's die lands with the roll
   const G = PL.group;
   if (roll.g && G && G.id === roll.g) {
@@ -208,14 +226,16 @@ function publish(roll, secret) {
   stage().then((s) => s.play(roll));
   for (const fn of PL.rollHooks) fn(roll, secret); // TM0.9: e.g. the DM's "apply damage" bar (dnd plug-in)
   const label = roll.label;
-  addLog(entry({
+  const e = entry({
     kind: /attack/i.test(label) ? 'attack' : 'roll',
     who: roll.who,
     text: [[roll.who.nm, 1], [secret ? ' rolled (secret) ' : ' rolled '], [label]],
     roll: { dice: roll.dice, res: roll.res, drop: roll.drop, bonus: roll.bonus },
     res: roll.total,
     secret,
-  }));
+  });
+  addLog(e);
+  if (ask) import('./reveal.js').then((m) => m.ask(roll, { ...ask, entry: e }));
   pushState();
 }
 
@@ -274,6 +294,7 @@ export function dmClock(a) {
 /** A player joined or came back: the log so far (hook remoteWelcome). */
 export function dmWelcome(send) {
   send({ t: 'log', all: forPlayers(PL.log).slice(-LOG_SEND) });
+  for (const [id, d] of PL.pics) send({ t: 'dicepic', id, d }); // TM1.0.1: the players' dice pictures
 }
 
 /** The token menu (DM): give or take back inspiration for a party token. */

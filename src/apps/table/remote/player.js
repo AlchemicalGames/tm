@@ -456,7 +456,8 @@ export function rpColours(taken) {
   }
   // a preview of their dice in the colour picked (the same flat dice as the tray)
   const prev = $('rpDicePrev');
-  if (prev) prev.innerHTML = dieSVG(20, 20, 64, RPS.col, RPS.pat) + dieSVG(6, 6, 56, RPS.col, RPS.pat);
+  const look = RPS.pat === 'pic' && RPS.dpic ? RPS.dpic : RPS.pat; // TM1.0.1: their own picture
+  if (prev) prev.innerHTML = dieSVG(20, 20, 64, RPS.col, look) + dieSVG(6, 6, 56, RPS.col, look);
   rpPatterns();
   const nm = (PLAYER_COLOURS.find(([c]) => c === RPS.col) || ['', ''])[1];
   const pn = RPS.pat && RPS.pat !== 'plain' ? ' ' + (DICE_PATTERNS.find(([k]) => k === RPS.pat) || ['', ''])[1].toLowerCase() : '';
@@ -466,7 +467,7 @@ export function rpColours(taken) {
 export function rpPatterns() {
   const box = $('rpPats');
   if (!box) return;
-  if (!isDicePattern(RPS.pat)) RPS.pat = 'plain';
+  if (!isDicePattern(RPS.pat) && !(RPS.pat === 'pic' && RPS.dpic)) RPS.pat = 'plain';
   box.textContent = '';
   for (const [k, name] of DICE_PATTERNS) {
     const b = mkEl('button', k === RPS.pat ? 'on' : null);
@@ -483,6 +484,27 @@ export function rpPatterns() {
     };
     box.append(b);
   }
+  // TM1.0.1: or a picture of their own (it goes to the DM table once they've joined)
+  const up = mkEl('button', RPS.pat === 'pic' ? 'on' : null);
+  up.type = 'button';
+  up.title = 'Upload a picture for your dice';
+  up.setAttribute('aria-label', 'Upload a picture for your dice');
+  up.innerHTML = RPS.dpic ? dieSVG(6, null, 34, RPS.col, RPS.dpic) : '<span style="font-size:11px;line-height:1.1">Your picture…</span>';
+  up.onclick = () => {
+    const f = document.createElement('input');
+    f.type = 'file';
+    f.accept = 'image/*';
+    f.onchange = async () => {
+      const { shrinkDicePic } = await import('../../../ui/dice-pic.js');
+      const d = await shrinkDicePic(f.files[0]);
+      if (!d) return rpStat('That picture couldn’t be read.', true);
+      RPS.dpic = d;
+      RPS.pat = 'pic';
+      rpColours();
+    };
+    f.click();
+  };
+  box.append(up);
 }
 export function rpRoster(list, taken) {
   if (taken) rpColours(taken);
@@ -570,7 +592,7 @@ export function rpJoinSend(c) {
       proto: PROTOCOL,
       ...(RPS.claim ? { claim: RPS.claim } : {}),
       ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}), // TM0.8
-      ...(RPS.pat && RPS.pat !== 'plain' && !RPS.claim ? { pat: RPS.pat } : {}), // TM0.8.2
+      ...(RPS.pat && RPS.pat !== 'plain' && RPS.pat !== 'pic' && !RPS.claim ? { pat: RPS.pat } : {}), // TM0.8.2
     });
   } catch (e) {}
 }

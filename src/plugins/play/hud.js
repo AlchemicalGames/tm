@@ -226,7 +226,7 @@ function windTitle() {
 
 /**
  * The interface size steps down so the bottom row (dice, the centred Action bar, the buttons) fits: the layout needs
- * about 1280 px at size 1. Phones and portrait tablets get the phone layout instead.
+ * about 1400 px at size 1 (TM1.0.1). Phones and portrait tablets get the phone layout instead.
  */
 export function fit() {
   const phone = innerWidth < 760 || (innerWidth < 900 && innerHeight > innerWidth);

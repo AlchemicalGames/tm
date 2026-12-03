@@ -74,6 +74,7 @@ export const CONDS = [
   ['marked', 'Hunter’s Mark', 'HM', '#7fe08a'],
   ['hexed', 'Hexed', 'Hx', '#c890ff'],
   ['inspired', 'Inspired', 'Is', '#a0d0ff'],
+  ['stopped', 'Speed 0', 'S0', '#ff9a5a'], // TM1.0.1: Sentinel
   ['bloodied', 'Bloodied', 'Bd', '#ff5a48'],
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];
@@ -379,6 +380,25 @@ export function drawTok(g, s, t, x, y, o) {
     g.arc(0, 0, R * 1.28, 0, TAU);
     g.stroke();
   }
+  if (o.turn) {
+    // TM1.0.1: whose turn it is, on the map too (remote play; under the condition markers)
+    g.save();
+    g.shadowColor = 'rgba(243,200,90,.9)';
+    g.shadowBlur = 10 / s;
+    g.strokeStyle = 'rgba(240,184,74,.95)';
+    g.lineWidth = Math.max(R * 0.09, 2.5 / s);
+    g.beginPath();
+    g.arc(0, 0, R * 1.34, 0, TAU);
+    g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(243,220,171,.5)';
+    g.lineWidth = Math.max(R * 0.04, 1 / s);
+    g.setLineDash([R * 0.25, R * 0.18]);
+    g.beginPath();
+    g.arc(0, 0, R * 1.5, 0, TAU);
+    g.stroke();
+    g.setLineDash([]);
+  }
   const cs = (t.cond || []).filter((c) => c !== 'dead' && CONDMAP[c]);
   if (cs.length) {
     const br = Math.max(R * 0.27, 6.5 / s),
@@ -472,6 +492,7 @@ export function drawTokens(g, s, drag, tpls) {
       hit: hits.get(t.id),
       label: vs.ROLE === 'dm' || t.k === 'p',
       hp: vs.ROLE === 'dm' && dmOn() && t.k !== 'p',
+      turn: !!vs.turnRing && vs.turnRing === t.id, // TM1.0.1: set by the play plug-in in remote play only
     });
 }
 /* ---------- measuring: 5 ft squares; diagonals 5 ft each (standard) or 5/10/5 (variant) ---------- */

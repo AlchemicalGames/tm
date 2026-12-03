@@ -38,7 +38,11 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   const dice = await box(page, '#plTray');
   const act = await box(page, '#dnBar');
   const btns = await box(page, '#hudBtns');
-  assert.ok(Math.abs(dice.height - act.height) < 1.5 && Math.abs(act.height - btns.height) < 1.5, 'bottom bars the same height');
+  // TM1.0.1 (changed on purpose): the Action bar is the locked 740 × 108 (tm1/mockups/actionbar-1.0.1-mockup.html); the dice bar
+  // and the buttons stay 112; all three sit on the same bottom line
+  const k = act.width / 740;
+  assert.ok(Math.abs(dice.height - btns.height) < 1.5 && Math.abs(act.height - 108 * k) < 1.5, 'bottom bars: ' + JSON.stringify([dice, act, btns]));
+  assert.ok(Math.abs(dice.y + dice.height - (act.y + act.height)) < 1.5 && Math.abs(act.y + act.height - (btns.y + btns.height)) < 1.5, 'on one bottom line');
   assert.ok(Math.abs(act.x + act.width / 2 - 640) < 1.5, 'Action bar centred: ' + JSON.stringify(act));
   assert.ok(dice.x < 20 && btns.x + btns.width > 1260, 'dice bottom-left, buttons bottom-right');
   assert.match(await page.textContent('#hudClock'), /Wind|No wind/);
@@ -56,9 +60,9 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   assert.equal(await page.isVisible('#hudTools'), false, 'opening Log closed Tools');
   await page.click('#hudBtns [data-p="log"]');
   assert.ok(await until(async () => !(await page.isVisible('#plLog'))), 'the same button closes it');
-  // the Action bar: tabs, HP, movement and ki orbs; every SRD option is a tile
-  assert.match(await page.textContent('#dnStat'), /38\/38[\s\S]*40 ft/);
-  assert.equal(await page.locator('#dnStat .orb.ki').count(), 5, 'five ki');
+  // the Action bar: tabs, HP, movement and AC on top; ki in the Resources column (TM1.0.1); every SRD option is a tile
+  assert.match(await page.textContent('#dnStat'), /38\/38[\s\S]*40 ft[\s\S]*AC\s*17/);
+  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g').count(), 5, 'five ki');
   const names = await page.evaluate(() => [...document.querySelectorAll('#dnTiles .tile')].map((t) => t.getAttribute('aria-label')));
   for (const n of ['Unarmed Strike', 'Cure Wounds', 'Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object', 'Stunning Strike']) assert.ok(names.includes(n), n + ' is on the bar');
   await page.click('#dnBar .tab[data-k="b"]');
@@ -84,21 +88,24 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await page.isVisible('#dnAimBan'));
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#dnAimBan'), false);
-  assert.deepEqual(await tabs(page), ['on', '', '']);
+  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.0.1: four tabs (Traits)
   // arm again: hovering the prone goblin next to her says advantage; a click rolls
   await page.click('#dnTiles .tile[aria-label="Unarmed Strike"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   assert.ok(await until(() => page.evaluate(() => /Goblin[\s\S]*5 ft[\s\S]*\+7 to hit[\s\S]*advantage/.test(document.getElementById('dnAimLbl').textContent))), 'hover note');
   await page.mouse.click(gx, gy);
-  assert.ok(await until(() => page.isVisible('#dnNext')), 'Roll damage / Critical / Missed');
-  assert.match(await page.textContent('#dnNext'), /Unarmed Strike vs Goblin/);
+  // TM1.0.1 (changed on purpose): the DM decides the hit; the player waits
+  assert.ok(await until(() => page.isVisible('#dnNext')), 'waiting on the DM');
+  assert.match(await page.textContent('#dnNext'), /Unarmed Strike vs Goblin[\s\S]*waiting on the DM/);
+  assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the DM’s "Did it hit?"');
   // Extra Attack: one of two attacks made, the Action is still lit
-  assert.deepEqual(await tabs(page), ['on', '', '']);
+  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.0.1: four tabs (Traits)
   assert.ok(await until(() => run(dm, 'return t.tokById(arg).sh.x === 1', tok)), 'one attack counted: ' + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)));
   const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.id || e.className || e.tagName); }, [gx, gy]);
   assert.equal(hit, 'view', 'nothing over the goblin: ' + hit);
-  await page.click('#dnNext button:has-text("Missed")');
+  await dm.click('#dnConfirm [data-v="miss"]');
+  assert.ok(await until(async () => /Missed/.test((await page.textContent('#dnNext').catch(() => '')) || '')), 'the player hears the DM’s verdict');
   await page.click('#dnTiles .tile[aria-label="Unarmed Strike"]');
   await page.mouse.click(gx, gy);
   assert.ok(await until(async () => (await tabs(page))[0] === 'on used'), 'after the second attack the Action greys: ' + JSON.stringify(await tabs(page)) + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)) + await page.textContent('#dnAimBan').catch(() => ''));
@@ -113,7 +120,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   await page.click('#dnBar .tab[data-k="b"]');
   await page.click('#dnTiles .tile[aria-label="Patient Defense"]');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).ki === 1 && t.tokById(arg).cond.includes("dodging")', tok)), 'one ki spent, Dodging');
-  assert.equal(await page.locator('#dnStat .orb.ki.e').count(), 1);
+  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g.e').count(), 1);
   assert.deepEqual(R.problems, []);
 });
 
@@ -125,7 +132,7 @@ test('TM1.0: a monster\'s turn on the DM\'s bar; its bite asks the player for a 
   // monsters roll their own initiative: pass turns until it's the wolf's
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== "w1") t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === "w1"'))), 'the wolf\'s turn');
   assert.ok(await until(() => dm.isVisible('#dnTiles .tile[aria-label="Bite"]')), 'the wolf\'s turn: its Bite is on the DM\'s bar');
-  assert.match(await dm.textContent('#dnStat'), /Wolf[\s\S]*AC 13[\s\S]*11\/11/);
+  assert.match(await dm.textContent('#dnStat'), /Wolf[\s\S]*11\/11[\s\S]*AC\s*13/);
   assert.equal(await dm.locator('#cbBar .cbI .cbHp').count(), 1, 'the DM sees the wolf\'s health in the initiative bar');
   assert.equal(await page.locator('#cbBar .cbHp').count(), 0, 'players never do');
   assert.ok(await until(async () => (await tabs(page))[2] === 'on'), 'the player\'s bar shows Reaction on the wolf\'s turn');
@@ -133,7 +140,10 @@ test('TM1.0: a monster\'s turn on the DM\'s bar; its bite asks the player for a 
   await dm.click('#dnTiles .tile[aria-label="Bite"]');
   const [ax, ay] = await onScreen(dm, tok);
   await dm.mouse.click(ax, ay);
-  assert.ok(await until(() => dm.isVisible('#dnNext')));
+  // TM1.0.1: the DM's roll is private first; its pop-up also asks Hit / Critical / Missed
+  assert.ok(await until(() => dm.isVisible('#plReveal .plConfirm')));
+  await dm.click('#plReveal .plConfirm:last-child [data-v="hit"]');
+  assert.ok(await until(() => dm.isVisible('#dnNext button:has-text("Roll damage")')));
   await dm.click('#dnNext button:has-text("Roll damage")');
   // the save: a pop-up for the player, the DC stays on the DM table
   assert.ok(await until(() => page.isVisible('.dnSaveP')), 'the save pop-up');
@@ -180,7 +190,7 @@ test('TM1.0: the interface steps down on a smaller window; a phone gets the phon
   const small = await R.join('Bram', link, { viewport: { width: 1100, height: 760 } });
   assert.ok(await until(() => small.page.isVisible('#dnBar')));
   const k = await small.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')));
-  assert.ok(Math.abs(k - 1100 / 1280) < 0.02, 'interface size ' + k);
+  assert.ok(Math.abs(k - 1100 / 1400) < 0.02, 'interface size ' + k); // TM1.0.1 (changed on purpose): the 740 px bar needs 1400 px
   const dice = await box(small.page, '#plTray');
   const act = await box(small.page, '#dnBar');
   const btns = await box(small.page, '#hudBtns');

@@ -6,7 +6,7 @@
 // (a unit test fails for a type sent anywhere in the code without an entry).
 
 /** Bumped when the messages change in a way older pages can't follow. The version handshake also compares APP_VERSION. */
-export const PROTOCOL = 4; // TM0.8: rolls, the game log, player colours; TM0.9: character sheets; TM1.0: actions and saves
+export const PROTOCOL = 5; // TM0.8: rolls, the game log, player colours; TM0.9: character sheets; TM1.0: actions and saves; TM1.0.1: the DM's verdicts, private DM rolls, hits, announcements, animations, dice pictures
 
 // ---- checks (each returns true when the value is acceptable)
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -110,6 +110,16 @@ export const DOWN = {
   // TM1.0: roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
   save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }),
   saveEnd: shape({ sid: str(24) }),
+  // TM1.0.1: the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
+  // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
+  // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
+  verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(20) }),
+  hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag }),
+  ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
+  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(20), rid: str(40), x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20) }),
+  reveal: shape({ r: rollMsg }),
+  prompt: shape({ kind: (v) => ['riposte', 'sentinel', 'commander', 'parry'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999) }),
+  dicepic: shape({ id }, { d: nul(picture(60000)) }),
 };
 
 export const UP = {
@@ -136,7 +146,8 @@ export const UP = {
   endturn: shape(),
   // TM0.8: a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
-    { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24) }),
+    { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
+      pend: flag, fx: str(20), of: str(24) }), // TM1.0.1: waits for the DM's verdict; its animation; adds to another roll
   // TM0.9: a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }),
@@ -144,8 +155,10 @@ export const UP = {
   // TM1.0: what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave'].includes(v) },
-    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(24), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40) }),
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd'].includes(v) },
+    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(24), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40) }),
+  // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
+  dicepic: shape({}, { d: nul(picture(60000)) }),
 };
 
 const TABLES = { down: DOWN, up: UP };

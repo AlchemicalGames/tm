@@ -33,8 +33,8 @@ export async function startTable(role) {
   await prefs.loadPrefs(page.storage);
   // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
-  // TM1.0: in remote play the screen layout needs about 1280 px across at size 1 (the phone layout has its own sizes)
-  const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1280 : null);
+  // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
+  const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1400 : null);
   createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap });
   frame.setRole(role);
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads

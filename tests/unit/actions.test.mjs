@@ -32,7 +32,7 @@ test('TM1.0: a character\'s tiles — weapons, spells by casting time, class fea
   assert.ok(plain.a.some((t) => t.n === 'Dash') && !plain.a.some((t) => t.k === 'spell'), '"Just a name": the standard actions');
 });
 
-test('TM1.0: class counters, paying for tiles, and the Shield Master shove', () => {
+test('TM1.0: class counters, paying for tiles, and Shove as a bonus action (TM1.0.1: for everyone)', () => {
   const monk = cleanCharacter({ nm: 'Kai', cls: 'Monk 5', lvl: 5, ab: { wis: 16 } });
   assert.deepEqual(resourcesOf(monk).map((r) => [r.id, r.max]), [['ki', 5]]);
   const T = characterTiles(monk, []);
@@ -43,9 +43,12 @@ test('TM1.0: class counters, paying for tiles, and the Shield Master shove', () 
   const spell = characterTiles(ranger, SRD).a.find((t) => t.n === 'Cure Wounds');
   assert.equal(canPay(spell, { slots: [{ lvl: 1, n: 4, used: 4 }] }).ok, false, 'no slots left');
   assert.deepEqual(canPay(spell, { slots: [{ lvl: 1, n: 4, used: 4 }, { lvl: 2, n: 2, used: 0 }] }), { ok: true, lvl: 2, pact: false }, 'a higher slot does');
-  const sm = cleanCharacter({ nm: 'S', cls: 'Fighter 4', lvl: 4, feats: 'Shield Master' });
-  assert.ok(characterTiles(sm, []).b.some((t) => t.n === 'Shove (Shield Master)'));
-  assert.equal(resourcesOf(cleanCharacter({ nm: 'B', cls: 'Barbarian 20', lvl: 20 }))[0].max, 9, 'unlimited rages show as nine');
+  // changed on purpose in TM1.0.1: Shove is in Bonus for every character (the DM's table rule), not only Shield Master
+  const anyone = cleanCharacter({ nm: 'S', cls: 'Wizard 4', lvl: 4 });
+  const shove = characterTiles(anyone, []).b.find((t) => t.n === 'Shove');
+  assert.ok(shove && /Shield Master; at this table everyone can/.test(shove.f));
+  // changed on purpose in TM1.0.1: the Resources column shows a big count as "n/max" instead of capping it at nine orbs
+  assert.ok(resourcesOf(cleanCharacter({ nm: 'B', cls: 'Barbarian 20', lvl: 20 }))[0].max >= 20, 'unlimited rages');
 });
 
 test('TM1.0: monsters — SRD attacks, save riders, bonus actions from traits', () => {

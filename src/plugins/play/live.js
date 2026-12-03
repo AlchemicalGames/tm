@@ -1,7 +1,7 @@
 // The play plug-in's live part (TM0.8): everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, myToken, patternOf, stage, uiK } from './state.js';
+import { PL, active, colourOf, myId, myToken, patternOf, stage, uiK, diePat } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock } from './clock-ui.js';
 import { buildHud, hudTick } from './hud.js';
@@ -50,8 +50,9 @@ function tick() {
   }
   hudTick(on);
   clockForPrints(on);
+  turnRing(on);
   if (!on) return;
-  setTrayColour(colourOf(myToken()), patternOf(myToken()));
+  setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
   syncSide();
   showClock();
   if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);
@@ -71,6 +72,24 @@ function clockForPrints(on) {
   printTurn = k;
   if (PL.role === 'dm' && TABLE.goreFade && TABLE.goreFade()) TABLE.tokChanged();
   TABLE.draw();
+}
+
+// TM1.0.1: the gold ring the current combatant has in the initiative bar goes round their token on the map too (DM's
+// screen and players'; never the in-person TV, which doesn't run this plug-in). Hidden monsters: the players' map
+// doesn't have them, so only the DM sees their ring.
+let ringWas = '';
+function turnRing(on) {
+  const { CB, vs } = TABLE;
+  let id = '';
+  if (on && CB) {
+    if (PL.role === 'dm') id = CB.on && CB.started && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
+    else id = CB.rx && CB.rx.st && CB.rx.q && CB.rx.q[0] ? CB.rx.q[0].id : '';
+  }
+  vs.turnRing = id || undefined;
+  if (id !== ringWas) {
+    ringWas = id;
+    TABLE.draw();
+  }
 }
 
 /**

@@ -595,6 +595,12 @@ export function rsFwd(m) {
     case 'pic':
     case 'roll': // TM0.8: rolls shown to the players (secret DM rolls are never sent) and the players' game log
     case 'log':
+    case 'reveal': // TM1.0.1: a DM roll he chose to show, verdicts, hits, announcements, animations, dice pictures
+    case 'verdict':
+    case 'hit':
+    case 'ann':
+    case 'fx':
+    case 'dicepic':
       rsAll(m);
       return;
   }

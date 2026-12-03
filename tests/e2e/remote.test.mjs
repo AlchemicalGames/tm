@@ -20,7 +20,10 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // soon as they join (430 KB → 446 KB measured). The dice animation, group board and log (8 KB) still wait for the first roll.
 // TM1.0: +40 KB for the screen layout and the Action bar (its tiles, the target picker, the rules it uses), which a player
 // needs as soon as they join (446 KB → 486 KB measured). The SRD spell list (85 KB) loads only for a character with spells.
-const PLAYER_KB = 495;
+// TM1.0.1: +3 KB for what the sheet really has (the Features & Traits reader, gear and AC, the four-tab bar with its
+// Resources column), which the Action bar needs as soon as a player joins (486 KB → 498 KB measured). The animations and
+// sounds, the reactions' pop-ups' rules and the dice picture's code load later. Raised on purpose: 495 → 505.
+const PLAYER_KB = 505;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

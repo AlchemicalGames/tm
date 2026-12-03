@@ -3,7 +3,8 @@
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; save riders in monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
-import { mod, parseDamage, toHitOf, classKeyOf } from './character.js';
+import { mod, parseDamage, toHitOf, classesOf } from './character.js';
+import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
 
 /** Tile kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
@@ -13,9 +14,10 @@ export const KINDS = {
   abil: { n: 'Ability', c: '#f39a3d' },
   int: { n: 'Interaction', c: '#5cc970' },
   mech: { n: 'Combat move', c: '#e6c84a' },
+  trait: { n: 'Trait', c: '#d8d2c2' },
 };
-export const TABS = ['a', 'b', 'r'];
-export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction' };
+export const TABS = ['a', 'b', 'r', 't'];
+export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction', t: 'Traits' };
 
 // The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). `chk` rolls a check at once.
 const STANDARD = [
@@ -35,43 +37,77 @@ const OPPORTUNITY = { id: 'opportunity', i: 'opp', k: 'atk', n: 'Opportunity att
 const READIED = { id: 'readied', i: 'ready', k: 'mech', n: 'Readied action', m: 'When the trigger you picked with Ready happens, do the readied action.' };
 const LIGHT = /\b(dagger|shortsword|short sword|handaxe|scimitar|light hammer|sickle|club)\b|\blight\b/i;
 
-/** Attacks one Attack action makes (Extra Attack, 2014). */
+/** Attacks one Attack action makes (Extra Attack, 2014). TM1.0.1: each class by its own level (multiclass). */
 export function attacksPerAction(c) {
-  const k = classKeyOf(c && c.cls);
-  const L = (c && c.lvl) || 1;
-  // a multiclass sheet ("Fighter 5 / Rogue 2"): the first class's level is what counts for Extra Attack
-  const m = /([A-Za-z]+)\s+(\d+)/.exec(String((c && c.cls) || ''));
-  const lvl = m ? +m[2] : L;
-  if (k === 'fighter') return lvl >= 20 ? 4 : lvl >= 11 ? 3 : lvl >= 5 ? 2 : 1;
-  if (['barbarian', 'monk', 'paladin', 'ranger'].includes(k) && lvl >= 5) return 2;
-  return 1;
+  let n = 1;
+  for (const { k, lvl } of classesOf(c && c.cls, c && c.lvl)) {
+    if (k === 'fighter') n = Math.max(n, lvl >= 20 ? 4 : lvl >= 11 ? 3 : lvl >= 5 ? 2 : 1);
+    if (['barbarian', 'monk', 'paladin', 'ranger'].includes(k) && lvl >= 5) n = Math.max(n, 2);
+  }
+  return n;
 }
 
-/** Class counters shown as orbs beside the spell slots: [{ id, n, max, per: 'short'|'long' }]. */
+/**
+ * Counters shown in the Resources column: [{ id, n, max, per: 'short' | 'long', kind: 'g' (gold counter) | 'rd' (red
+ * limited use), dice: [sides] (superiority dice), die }]. TM1.0.1: from every class by its own level (multiclass), then
+ * what the sheet itself says (its numbers win; counters only the sheet knows are added).
+ */
 export function resourcesOf(c) {
-  const k = classKeyOf(c && c.cls);
-  const L = (c && c.lvl) || 1;
-  const out = [];
-  if (k === 'monk' && L >= 2) out.push({ id: 'ki', n: 'Ki', max: L, per: 'short' });
-  if (k === 'barbarian') out.push({ id: 'rage', n: 'Rage', max: L >= 20 ? 99 : L >= 17 ? 6 : L >= 12 ? 5 : L >= 6 ? 4 : L >= 3 ? 3 : 2, per: 'long' });
-  if (k === 'sorcerer' && L >= 2) out.push({ id: 'sp', n: 'Sorcery', max: L, per: 'long' });
-  if (k === 'bard') out.push({ id: 'bi', n: 'Inspiration', max: Math.max(1, mod((c.ab && c.ab.cha) || 10)), per: L >= 5 ? 'short' : 'long' });
-  if (k === 'cleric' && L >= 2) out.push({ id: 'cd', n: 'Channel', max: L >= 18 ? 3 : L >= 6 ? 2 : 1, per: 'short' });
-  if (k === 'paladin' && L >= 3) out.push({ id: 'cd', n: 'Channel', max: 1, per: 'short' });
-  if (k === 'druid' && L >= 2) out.push({ id: 'ws', n: 'Wild Shape', max: 2, per: 'short' });
-  if (k === 'fighter') {
-    out.push({ id: 'sw', n: 'Second Wind', max: 1, per: 'short' });
-    if (L >= 2) out.push({ id: 'as', n: 'Action Surge', max: L >= 17 ? 2 : 1, per: 'short' });
+  const out = new Map();
+  const put = (r) => out.set(r.id, { kind: 'g', dice: [], ...r });
+  for (const { k, lvl: L } of classesOf(c && c.cls, c && c.lvl)) {
+    if (k === 'monk' && L >= 2) put({ id: 'ki', n: 'Ki', max: L, per: 'short' });
+    if (k === 'barbarian') put({ id: 'rage', n: 'Rage', max: L >= 20 ? 99 : L >= 17 ? 6 : L >= 12 ? 5 : L >= 6 ? 4 : L >= 3 ? 3 : 2, per: 'long', kind: 'rd' });
+    if (k === 'sorcerer' && L >= 2) put({ id: 'sp', n: 'Sorcery', max: L, per: 'long' });
+    if (k === 'bard') put({ id: 'bi', n: 'Inspiration', max: Math.max(1, mod((c.ab && c.ab.cha) || 10)), per: L >= 5 ? 'short' : 'long' });
+    if (k === 'cleric' && L >= 2) put({ id: 'cd', n: 'Channel', max: L >= 18 ? 3 : L >= 6 ? 2 : 1, per: 'short' });
+    if (k === 'paladin' && L >= 3) put({ id: 'cd', n: 'Channel', max: 1, per: 'short' });
+    if (k === 'druid' && L >= 2) put({ id: 'ws', n: 'Wild Shape', max: 2, per: 'short', kind: 'rd' });
+    if (k === 'wizard') put({ id: 'ar', n: 'Arcane Rec.', max: 1, per: 'long' });
+    if (k === 'fighter') {
+      put({ id: 'sw', n: 'Second Wind', max: 1, per: 'short', kind: 'rd' });
+      if (L >= 2) put({ id: 'as', n: 'Action Surge', max: L >= 17 ? 2 : 1, per: 'short', kind: 'rd' });
+      // a Battle Master the sheet names but doesn't count dice for
+      if (/battle master|combat superiority/i.test((c && c.feats) || '') && L >= 3) {
+        const s = superiority(L);
+        put({ id: 'sup', n: 'Superiority', max: s.n, per: 'short', dice: Array(s.n).fill(s.die) });
+      }
+    }
   }
-  // the bar has room for three counters of at most nine orbs (a level 20 barbarian's unlimited rages show as nine)
-  return out.slice(0, 3).map((r) => ({ ...r, max: Math.min(9, r.max) }));
+  // spells a feat lets them cast once a day without a slot ("1/LR" in the spell's notes)
+  for (const [i, sp] of ((c && c.spells) || []).entries()) if (/\b1\s*\/\s*LR\b/i.test(sp.notes || '')) put({ id: 'fr' + i, n: sp.n.replace(/^zzz_\s*/i, ''), max: 1, per: 'long', kind: 'rd', free: 1 });
+  for (const r of sheetOf(c).res) {
+    const was = out.get(r.id);
+    out.set(r.id, { ...(was || {}), ...r, n: was ? was.n : r.n, kind: was ? was.kind : r.kind, dice: r.dice.length ? r.dice : (was && was.dice) || [] });
+  }
+  return [...out.values()].map((r) => ({ ...r, max: Math.min(40, r.max), die: r.dice && r.dice.length ? r.dice[0] : 0 }));
 }
+/** The superiority die to roll next (the bigger ones go first), from how many are spent: sides or 0. */
+export function supDie(c, used) {
+  const r = resourcesOf(c).find((x) => x.id === 'sup');
+  if (!r || !r.dice.length) return 0;
+  const left = r.dice.slice().sort((a, b) => b - a).slice(used || 0);
+  return left[0] || r.dice[r.dice.length - 1];
+}
+/** Maneuver save DC: 8 + proficiency + Strength or Dexterity (the higher). */
+export const maneuverDC = (c) => 8 + ((c && c.prof) || 2) + Math.max(mod((c && c.ab && c.ab.str) || 10), mod((c && c.ab && c.ab.dex) || 10));
+
+// the sheet, read once per character text (the bar asks many times a second)
+let sheetMemo = { key: '', v: null };
+function sheetOf(c) {
+  const key = c ? (c.feats || '') + '\u0000' + (c.acts || '') : '';
+  if (sheetMemo.key !== key) sheetMemo = { key, v: c ? sheetFeatures(c) : { res: [], acts: [], traits: [], feats: [] } };
+  return sheetMemo.v;
+}
+export { sheetOf as readSheet };
 
 // class features that are tiles of their own (2014 PHB / SRD wording, one line each)
 function classTiles(c) {
-  const k = classKeyOf(c && c.cls);
-  const L = (c && c.lvl) || 1;
   const T = { a: [], b: [], r: [] };
+  for (const { k, lvl } of classesOf(c && c.cls, c && c.lvl)) oneClass(T, c, k, lvl);
+  return T;
+}
+function oneClass(T, c, k, L) {
   const add = (tab, t) => T[tab].push({ k: 'abil', ...t });
   if (k === 'monk') {
     add('b', { id: 'martial', i: 'fist', k: 'atk', n: 'Martial Arts', m: 'After you take the Attack action with an unarmed strike or a monk weapon: one unarmed strike.', aim: 'foe', rng: 5, unarmed: 1 });
@@ -85,10 +121,10 @@ function classTiles(c) {
     if (L >= 4) add('r', { id: 'slowfall', i: 'fall', n: 'Slow Fall', m: 'When you fall: reduce the falling damage by five times your monk level.' });
   }
   if (k === 'fighter') {
-    add('b', { id: 'secondwind', i: 'heal', n: 'Second Wind', m: 'Regain 1d10 + your fighter level HP. Once per short rest.', cost: { sw: 1 }, heal: [10, L] });
-    if (L >= 2) add('a', { id: 'surge', i: 'surge', n: 'Action Surge', m: 'Take one more action this turn. Once per short rest.', cost: { as: 1 }, free: 1, surge: 1 });
+    add('b', { id: 'secondwind', i: 'heal', n: 'Second Wind', m: 'Regain 1d10 + your fighter level HP. Once per short rest.', cost: { sw: 1 }, heal: [10, L], ann: 1 });
+    if (L >= 2) add('a', { id: 'surge', i: 'surge', n: 'Action Surge', m: 'Take one more action this turn. Once per short rest.', cost: { as: 1 }, free: 1, surge: 1, ann: 1 });
   }
-  if (k === 'barbarian') add('b', { id: 'rage', i: 'rage', n: 'Rage', m: 'Advantage on Strength checks and saves, bonus melee damage, resistance to bludgeoning, piercing and slashing. 1 minute.', cost: { rage: 1 }, self: 'raging' });
+  if (k === 'barbarian') add('b', { id: 'rage', i: 'rage', n: 'Rage', m: 'Advantage on Strength checks and saves, bonus melee damage, resistance to bludgeoning, piercing and slashing. 1 minute.', cost: { rage: 1 }, self: 'raging', ann: 1 });
   if (k === 'rogue' && L >= 2) {
     add('b', { id: 'cunning-dash', i: 'dash', n: 'Cunning Action: Dash', m: 'Dash as a bonus action.', dash: 1 });
     add('b', { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.' });
@@ -100,7 +136,6 @@ function classTiles(c) {
   if (k === 'paladin') add('a', { id: 'layon', i: 'heal', n: 'Lay on Hands', m: 'Touch a creature and restore HP from your pool (5 × paladin level).', aim: 'ally', rng: 5 });
   if (k === 'druid' && L >= 2) add('a', { id: 'wild', i: 'paw', n: 'Wild Shape', m: 'Turn into a beast you have seen.', cost: { ws: 1 } });
   if (k === 'ranger' && L >= 3) add('a', { id: 'primeval', i: 'aware', n: 'Primeval Awareness', m: 'Spend a spell slot: for 1 minute per slot level, sense certain creature types within 1 mile.', cost: { slot: 1 } });
-  return T;
 }
 
 /** "Range (80/320)" or "80/320 ft." in a weapon's notes or a monster's attack → { rng, lng }; melee → reach. */
@@ -207,23 +242,74 @@ export function spellTile(s, srd, c) {
 const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 
 /**
- * Every tile a player character has: { a: [...], b: [...], r: [...] } in the order they show. `srdSpells` is the SRD
- * spell list (or [] while it loads); `bon` a check's bonus: (skill) => number.
+ * Every tile a player character has: { a: [...], b: [...], r: [...], t: [...traits] } in the order they show. `srdSpells`
+ * is the SRD spell list (or [] while it loads). TM1.0.1: what the character's own sheet says comes in too (features,
+ * feats, maneuvers: `fromSheet` tiles, whose hover card shows the player's own words), Shove is a bonus action for
+ * everyone (the table's rule), and the Traits tab lists what is always on.
  */
 export function characterTiles(c, srdSpells = []) {
-  const T = { a: [], b: [], r: [] };
+  const T = { a: [], b: [], r: [], t: [] };
+  const SHOVE_B = { ...STANDARD.find((s) => s.id === 'shove'), id: 'shove-b', m: 'Push a creature 5 ft away or knock it prone: Athletics against its Athletics or Acrobatics.', atk: 0,
+    f: 'Normally needs Shield Master; at this table everyone can.', ann: 1 };
   if (!c) {
     for (const s of STANDARD) T.a.push(s);
+    T.b.push(SHOVE_B);
     T.r.push(OPPORTUNITY, READIED);
     return T;
   }
-  const weapons = (c.atk || []).map((w, i) => weaponTile(w, i, c));
-  T.a.push(...weapons);
+  const sheet = sheetOf(c);
+  const act = new Map(sheet.acts.map((a) => [norm(a.n), a]));
+  const done = new Set(); // (the sheet's reading is shared between calls: never mark it)
+  // the sheet's attack rows (the same row twice counts once); a row named like one of the sheet's bonus actions or
+  // reactions ("Flurry of Blows", "Deflect Missiles Attack") goes in that tab, with that feature's cost
+  const rows = [];
+  for (const [i, w] of (c.atk || []).entries()) if (!rows.some(([, x]) => x.n === w.n && x.hit === w.hit && x.dmg === w.dmg)) rows.push([i, w]);
+  const weapons = [];
+  const moved = { b: [], r: [] };
+  for (const [i, w] of rows) {
+    const tile = weaponTile(w, i, c);
+    const a = act.get(norm(w.n));
+    if (a && (a.tab === 'b' || a.tab === 'r') && !/^unarmed strike/i.test(w.n)) {
+      moved[a.tab].push({ ...tile, cost: a.cost, pdf: a.txt, fromSheet: 1, atk: 0 });
+      done.add(a);
+    } else weapons.push(tile);
+  }
+  const known = new Set();
+  const push = (tab, t) => {
+    const k = norm(t.n);
+    if (known.has(tab + k)) return;
+    known.add(tab + k);
+    T[tab].push(t);
+  };
+  for (const w of weapons) push('a', w);
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
-  const spells = (c.spells || []).map((s) => spellTile(s, byName.get(s.n.toLowerCase()), c)).filter(Boolean);
-  for (const s of spells) T[s.tab].push(s);
+  const spells = (c.spells || []).map((s, i) => {
+    const name = s.n.replace(/^zzz_\s*/i, '').trim(); // D&D Beyond lists some swapped spells with a "zzz_" in front
+    const t = spellTile({ ...s, n: name }, byName.get(name.toLowerCase()), c);
+    // a spell a feat lets them cast once without a slot ("1/LR" in its notes: Shadow Touched…)
+    if (t && /\b1\s*\/\s*LR\b/i.test(s.notes || '')) t.alt = { ['fr' + i]: 1 };
+    return t;
+  }).filter(Boolean);
+  const rowNames = new Set(rows.map(([, w]) => norm(w.n)));
+  for (const s of spells) if (!rowNames.has(norm(s.n))) push(s.tab, s); // a cantrip with its own attack row (Fire Bolt) shows once
   const ct = classTiles(c);
-  T.a.push(...ct.a);
+  // a built-in class tile the sheet also names keeps its rules, and shows the player's words
+  const fromPdf = (t) => {
+    const a = act.get(norm(t.n));
+    if (!a) return t;
+    done.add(a);
+    return { ...t, pdf: a.txt, cost: t.cost || (a.use ? { [a.use]: 1 } : null), fromSheet: 1 };
+  };
+  const unarmed = rows.map(([, w]) => w).filter((w) => /^unarmed strike/i.test(w.n)).sort((x, y) => (y.hit || 0) - (x.hit || 0))[0];
+  for (const t of ct.a) push('a', fromPdf(t));
+  // what only the sheet knows: maneuvers, features, feats' actions
+  const extra = { a: [], b: [], r: [] };
+  for (const a of sheet.acts) {
+    if (done.has(a) || !extra[a.tab]) continue;
+    if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts tile is it
+    extra[a.tab].push(sheetTile(a, c));
+  }
+  for (const t of extra.a) push('a', t);
   T.a.push(...STANDARD.map((s) => ({ ...s, bon: s.chk ? (c.sk && c.sk[s.chk]) || 0 : undefined })));
   // two-weapon fighting: a bonus-action attack with the other light weapon
   const light = weapons.filter((w) => w.light && !w.ranged);
@@ -233,12 +319,70 @@ export function characterTiles(c, srdSpells = []) {
     T.b.unshift({ ...w, id: 'offhand', n: 'Off-hand ' + w.n, m: 'Two-weapon fighting: after you attack with a light melee weapon, attack with the other one. No ability bonus to damage unless it’s negative.', atk: 0, offhand: 1,
       r: [['To hit', w.r[0][1]], ['Damage', d.dice.length ? d.dice.map((x) => 'd' + x).join('+').replace(/^d/, '1d') + (d.type ? ' ' + d.type : '') : w.dmg]] });
   }
-  T.b.push(...ct.b);
-  // Shield Master: a shove as a bonus action
-  if (/shield master/i.test(c.feats || '')) T.b.push({ ...STANDARD.find((s) => s.id === 'shove'), id: 'sm-shove', n: 'Shove (Shield Master)', m: 'Shield Master: after you take the Attack action, shove with your shield as a bonus action.', atk: 0, bon: (c.sk && c.sk.athletics) || 0 });
-  T.r.unshift(OPPORTUNITY);
-  T.r.push(...ct.r, READIED);
+  for (const t of moved.b) push('b', t);
+  for (const t of ct.b) {
+    const m = t.id === 'martial' && unarmed ? { ...t, hit: unarmed.hit, dmg: unarmed.dmg, r: [['To hit', (unarmed.hit >= 0 ? '+' : '') + unarmed.hit], ['Damage', unarmed.dmg]] } : t;
+    push('b', fromPdf(m));
+  }
+  for (const t of extra.b) push('b', t);
+  // feats the app knows: Polearm Master's butt-end attack
+  const feats = new Set(sheet.feats.map((f) => norm(f).replace(/ (strength|dexterity|constitution|intelligence|wisdom|charisma)$/, '')));
+  if (/polearm master/i.test(c.feats || '')) feats.add('polearm master');
+  if (/\bsentinel\b/i.test(c.feats || '')) feats.add('sentinel');
+  if (feats.has('polearm master')) {
+    const pole = weapons.find((w) => /glaive|halberd|quarterstaff|spear|pike/i.test(w.n)) || weapons[0];
+    if (pole) push('b', { ...pole, id: 'butt', n: 'Butt end', m: 'Polearm Master: after you attack with a glaive, halberd, quarterstaff or spear, a bonus-action attack with the other end (d4 bludgeoning).', dmg: '1d4 bludgeoning', atk: 0, i: 'sword' });
+  }
+  // Shove: a bonus action for everyone (the DM's table rule)
+  push('b', { ...SHOVE_B, bon: (c.sk && c.sk.athletics) || 0 });
+  push('r', OPPORTUNITY);
+  for (const t of moved.r) push('r', t);
+  for (const t of ct.r) push('r', fromPdf(t));
+  for (const t of extra.r) push('r', t);
+  if (feats.has('sentinel') && !T.r.some((t) => /sentinel/i.test(t.n))) {
+    const melee = weapons.find((w) => !w.ranged);
+    push('r', { ...(melee || {}), id: 'sentinel', i: 'sent', k: melee ? 'atk' : 'abil', n: 'Sentinel strike', m: 'Sentinel: when a creature within 5 ft attacks someone else, attack it.', aim: 'foe', rng: 5, atk: 0 });
+  }
+  push('r', READIED);
+  // the Traits tab: what is always on (their own words on hover), and the maneuver DC
+  for (const t of sheet.traits) T.t.push({ id: 't:' + norm(t.n), i: traitIcon(t), k: 'trait', n: t.n, sub: t.sub, m: FEATS[t.feat] ? FEATS[t.feat].m : '', pdf: t.txt, fromSheet: 1 });
+  if (resourcesOf(c).some((r) => r.id === 'sup')) T.t.push({ id: 't:mdc', i: 'eye', k: 'trait', n: `Maneuver DC ${maneuverDC(c)}`, sub: 'battle master', m: '8 + proficiency + Strength or Dexterity: what targets save against (in play only the DM sees it).' });
   return T;
+}
+const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
+
+// a tile for something the sheet names that the app doesn't know by name (or a maneuver it does)
+function sheetTile(a, c) {
+  const man = a.man ? MANEUVERS[a.man] : null;
+  const ab = (k) => mod((c.ab && c.ab[k]) || 10);
+  const t = {
+    id: 'x:' + a.id, i: a.i || 'star', k: 'abil', n: a.n, m: man ? man.m : '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
+    r: [...(a.cost && a.cost.sup ? [['Costs', '1 superiority die']] : []), ...(a.die && !a.cost ? [['Rolls', 'd' + a.die]] : [])], ann: 1,
+  };
+  if (a.free) t.free = 1;
+  if (man) {
+    t.man = a.man;
+    t.when = man.when;
+    t.supDie = 1;
+    if (man.save) t.save = man.save;
+    if (man.cond) t.cond = man.cond;
+    if (man.dur) t.dur = man.dur;
+    if (man.ally) Object.assign(t, { aim: 'ally', rng: 60 });
+    if (man.alsoB) t.alsoB = 1;
+    if (man.when === 'hit' || man.when === 'atk') t.r.push(['Offered', man.when === 'hit' ? 'after the DM says Hit' : 'while the DM decides']);
+    if (man.when === 'missed' || man.when === 'dmg') t.r.push(['Offered', man.when === 'missed' ? 'when a melee attack on you misses' : 'when you take melee damage']);
+    return t;
+  }
+  // a save in the sheet's words: the DC comes from the sheet (Stunning Strike's "DC 13") and goes to the DM, hidden
+  if (a.save) Object.assign(t, { save: a.save.a, dc: a.save.dc });
+  if (a.rng) Object.assign(t, { aim: 'foe', rng: a.rng });
+  if (a.onHit) Object.assign(t, { aim: 'foe', rng: 5 });
+  if (/stunned/i.test(a.txt)) t.cond = 'stunned';
+  // a heal it rolls ("regain 1d10 + 3 HP")
+  const heal = /regain\s+(\d*)d(\d+)\s*\+?\s*(\d+)?/i.exec(a.txt);
+  if (heal) t.heal = [+heal[2], +(heal[3] || 0), +(heal[1] || 1)];
+  void ab;
+  return t;
 }
 
 /** An SRD monster's tiles (its attacks and abilities from its stat block, then the standard actions). */

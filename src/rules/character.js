@@ -6,6 +6,8 @@
 // changes during play (HP, temporary HP, slots spent, death saves, hit dice spent, this turn's action/bonus/reaction)
 // lives on the party token in the game (`sheetState`), not in the character.
 
+import { joinBoxes } from './features.js';
+
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABILITY_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const SKILLS = [
@@ -34,7 +36,7 @@ const num = (text) => {
   const m = /[+−-]?\s*\d+/.exec(String(text || '').replace('−', '-'));
   return m ? parseInt(m[0].replace(/\s+/g, ''), 10) : NaN;
 };
-const LIMITS = { atk: 24, spells: 120, feats: 24000, text: 4000 };
+const LIMITS = { atk: 24, spells: 120, feats: 24000, text: 4000, gear: 80 };
 
 /** Total level from "Warlock 4" or "Fighter 3 / Wizard 2". */
 export function levelOf(classText) {
@@ -42,6 +44,39 @@ export function levelOf(classText) {
   for (const m of String(classText || '').matchAll(/(\d+)/g)) total += +m[1];
   return Math.max(1, Math.min(20, total || 1));
 }
+/**
+ * TM1.0.1: every class with its level, from "Fighter 3 / Barbarian 1" (or "Fighter 3 (Battle Master) / Barbarian 1"):
+ * [{ k: 'fighter', lvl: 3 }, { k: 'barbarian', lvl: 1 }]. A text with one class and no level ("Wizard") is that class at
+ * the character's level. Unknown class names are kept with k = '' so their levels still count.
+ */
+export function classesOf(classText, total = 0) {
+  const out = [];
+  for (const part of String(classText || '').split(/[/,;&+]|\band\b/i)) {
+    const name = (/[a-z]+/i.exec(part) || [''])[0].toLowerCase();
+    const lv = (/(\d+)/.exec(part) || [])[1];
+    if (!name && !lv) continue;
+    out.push({ k: CLASSES.includes(name) ? name : '', lvl: lv ? Math.max(1, Math.min(20, +lv)) : 0 });
+  }
+  if (out.length === 1 && !out[0].lvl) out[0].lvl = Math.max(1, Math.min(20, total || 1));
+  return out.filter((c) => c.lvl > 0);
+}
+/** A class's level in a character ("Fighter 3 / Barbarian 1", 'barbarian' → 1), 0 when they have none. */
+export const classLevel = (c, k) => classesOf(c && c.cls, c && c.lvl).filter((x) => x.k === k).reduce((s, x) => s + x.lvl, 0);
+
+// multiclass spell slots (2014 PHB p.165): full casters count their levels, half casters half (rounded down), the
+// Eldritch Knight and Arcane Trickster a third; warlocks keep their own pact magic
+const SLOT_TABLE = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]];
+/** Spell slots for a list of classes (classesOf): { 1: 4, 2: 3, … }. One full caster gets its own table too. */
+export function multiclassSlots(classes, thirds = []) {
+  let L = 0;
+  const casters = classes.filter((c) => ['bard', 'cleric', 'druid', 'sorcerer', 'wizard', 'paladin', 'ranger'].includes(c.k) || thirds.includes(c.k));
+  for (const c of casters) L += ['paladin', 'ranger'].includes(c.k) ? (casters.length > 1 ? Math.floor(c.lvl / 2) : c.lvl >= 2 ? Math.ceil(c.lvl / 2) : 0) : thirds.includes(c.k) ? Math.floor(c.lvl / 3) : c.lvl;
+  const row = SLOT_TABLE[Math.max(0, Math.min(20, L))] || [];
+  return Object.fromEntries(row.map((n, i) => [i + 1, n]));
+}
+
 /** The first class's key ("Warlock 4 / Fighter 1" → "warlock"), or ''. */
 export function classKeyOf(classText) {
   const m = /[a-z]+/i.exec(String(classText || ''));
@@ -136,9 +171,17 @@ export function fromDdbFields({ get, fields }) {
     spells.push({ n: clip(value, 80), lvl: level, src: f('spellSource'), save: f('spellSaveHit'), time: f('spellCastingTime'), range: f('spellRange'),
       comp: f('spellComponents'), dur: f('spellDuration'), notes: f('spellNotes') });
   }
-  const feats = ['FeaturesTraits1', 'FeaturesTraits2', 'FeaturesTraits3', 'FeaturesTraits4', 'FeaturesTraits5', 'FeaturesTraits6']
-    .map((n) => String(get(n) || '').replace(/^None$/, '')).join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  const acts = ['Actions1', 'Actions2', 'Actions3'].map((n) => String(get(n) || '').replace(/^None$/, '')).join('\n').replace(/[ \t]+\n/g, '\n').trim();
+  // TM1.0.1: D&D Beyond cuts long text over several boxes anywhere (mid-word, mid-line): joinBoxes puts it back together
+  const feats = joinBoxes(['FeaturesTraits1', 'FeaturesTraits2', 'FeaturesTraits3', 'FeaturesTraits4', 'FeaturesTraits5', 'FeaturesTraits6'].map((n) => get(n)));
+  const acts = joinBoxes(['Actions1', 'Actions2', 'Actions3'].map((n) => get(n)));
+  // TM1.0.1: the Equipment list (name and quantity; the same item listed twice, as the extra page does, counts once)
+  const gear = [];
+  for (let i = 0; i < 120 && gear.length < LIMITS.gear; i++) {
+    const n = clip(get('Eq Name' + i), 60);
+    if (!n || n === 'None' || gear.some((g) => g.n === n)) continue;
+    const q = num(get('Eq Qty' + i));
+    gear.push({ n, q: Number.isFinite(q) && q > 0 ? q : 1 });
+  }
   const hd = clip(get('Total'), 20);
   const hdm = /(\d+)\s*d\s*(\d+)/i.exec(hd); // the first class's die; a multiclass sheet says "3d10 + 2d6"
   const hdAll = [...hd.matchAll(/(\d+)\s*d\s*\d+/gi)].reduce((sum, m) => sum + +m[1], 0);
@@ -154,7 +197,7 @@ export function fromDdbFields({ get, fields }) {
     pas: { per: num(get('Passive1')), ins: num(get('Passive2')), inv: num(get('Passive3')) },
     senses: clip(get('AdditionalSenses'), 200), def: clip(get('Defenses'), 300), profs: clip(get('ProficienciesLang'), 1500),
     atk, sc: Number.isFinite(sc.dc) || Number.isFinite(sc.atk) ? sc : null, spells, slots, pact,
-    feats, acts, src: 'ddb-pdf',
+    feats, acts, gear, src: 'ddb-pdf',
   });
 }
 
@@ -206,6 +249,7 @@ export function cleanCharacter(c) {
     pas, senses: clip(c.senses, 200), def: clip(c.def, 300), profs: clip(c.profs, 1500),
     atk, sc: sc && (sc.dc || sc.atk) ? sc : null, spells, slots, pact: pact && pact.n ? pact : null,
     feats: clip(c.feats, LIMITS.feats), acts: clip(c.acts, LIMITS.text),
+    gear: (Array.isArray(c.gear) ? c.gear : []).slice(0, LIMITS.gear).map((g) => ({ n: clip(g && g.n, 60), q: clampInt(g && g.q, 1, 9999, 1) })).filter((g) => g.n),
     src: ['ddb-pdf', 'sheet', 'file'].includes(c.src) ? c.src : 'sheet',
     pc: typeof c.pc === 'string' && /^#[0-9a-f]{6}$/i.test(c.pc) ? c.pc.toLowerCase() : '',
     pd: typeof c.pd === 'string' && /^[a-z]{1,12}$/.test(c.pd) ? c.pd : '',
@@ -313,11 +357,17 @@ export function sheetState(s) {
   }
   const ds = Array.isArray(o.ds) ? [clampInt(o.ds[0], 0, 3, 0), clampInt(o.ds[1], 0, 3, 0)] : [0, 0];
   const rs = {};
-  if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 8)) if (/^[a-z]{1,8}$/.test(k)) {
+  // TM1.0.1: more counters (features read from the sheet have ids like "f3k9"), up to 24
+  if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 24)) if (/^[a-z0-9]{1,8}$/.test(k)) {
     const n = clampInt(o.rs[k], 0, 40, 0);
     if (n) rs[k] = n;
   }
-  return { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
+  const out = { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
+  // TM1.0.1 (gear): which of the character's items are equipped (indexes into its gear, then the added ones); unset =
+  // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
+  if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].slice(0, 100);
+  if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 12);
+  return out;
 }
 
 /** A new turn: the action, bonus action, reaction and movement come back. */
@@ -344,10 +394,11 @@ export function deathSave(ds, d20) {
  * A rest (2014). Short: pact magic slots come back. Long: HP to full, temporary HP gone, every slot back, death saves
  * cleared, and half the character's hit dice (at least one) back. Returns { hp, thp, sh }.
  */
-export function rest(c, { hp, thp, sh }, kind) {
+export function rest(c, { hp, thp, sh }, kind, shortIds = null) {
   const s = sheetState(sh);
-  // TM1.0: class counters come back too (ki, Channel Divinity… on a short rest; everything on a long one)
-  const shortOnes = new Set(resourcesOfShort(c));
+  // TM1.0: class counters come back too (ki, Channel Divinity… on a short rest; everything on a long one). TM1.0.1: the
+  // caller passes the counters a short rest gives back (rules/actions.js resourcesOf knows the ones read from the sheet)
+  const shortOnes = new Set(shortIds || resourcesOfShort(c));
   if (kind === 'short') return { hp, thp, sh: { ...s, ps: 0, rs: Object.fromEntries(Object.entries(s.rs).filter(([k]) => !shortOnes.has(k))) } };
   return { hp: c.hp, thp: 0, sh: { ...s, sl: {}, ps: 0, ds: [0, 0], rs: {}, hd: Math.max(0, s.hd - Math.max(1, Math.floor(c.hdn / 2))) } };
 }
