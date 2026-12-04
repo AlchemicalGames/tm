@@ -10,6 +10,7 @@ import { PL, active } from './state.js';
 import { clockFrom } from '../../rules/clock.js';
 
 export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
+export { dock } from './dock.js'; // TM1.0.5 (item 22)
 
 let live = null;
 let dm = null;

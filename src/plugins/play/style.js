@@ -9,6 +9,7 @@ export const PLAY_CSS = `
 .hudBar[hidden],.hudPanel[hidden]{display:none!important}
 body{--hudTop:12px;--hudT:52px;--hudB:108px} /* TM1.0.2 (item 1): the dice bar and the buttons are the Action bar's 108 px too */
 body.hudDm{--hudTop:64px}
+body.hudDm #hudClock{top:12px} /* TM1.0.5: no map name pill above it now; the clock takes the top-left corner */
 #hudClock{position:fixed;left:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;padding:0 14px 0 6px;z-index:8;zoom:var(--ui,1)}
 #hudClock .hudSplit{width:1px;align-self:stretch;margin:10px 12px;background:var(--line)}
 #hudWind{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:default}#hudWind b{color:var(--hi);font-weight:600}
@@ -51,7 +52,10 @@ body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules
 #plStack #plRollPop button{background:transparent;border:0;color:var(--accent-ink);font:600 12px var(--fb);padding:6px 10px}
 #plStack #plRollPop #plRoll{background:var(--accent-ink);color:var(--hi);font-size:14px;padding:7px 16px;border-radius:8px}
 @keyframes plUp{from{transform:translateY(8px);opacity:0}}
+#hudTools .uiRow{display:grid;grid-template-columns:auto 1fr 44px auto;align-items:center;gap:8px;padding:6px 4px 10px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:13px}#hudTools .uiRow b{color:var(--hi);font-weight:600;text-align:right}#hudTools .uiRow input{width:100%;accent-color:#c99a4b}#hudTools .uiRow button{font:600 12px var(--fb);color:var(--text);background:#262b34;border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer}#hudTools .uiRow button.on{border-color:var(--accent);color:var(--hi)}
 #plClockWrap{position:relative}
+/* TM1.0.5: (dial) word, a fixed width so the wind beside it never moves as the word changes */
+.plChip{display:flex;align-items:center;gap:8px;width:118px;cursor:pointer;font-size:14px;color:var(--hi);white-space:nowrap}.plChip .dial{flex:none;display:block}.plChip .p{flex:1;min-width:0}
 #plPop{position:absolute;left:0;top:calc(100% + 10px);width:330px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;z-index:2;max-height:calc(100vh - 140px);overflow:auto}
 #plClockWrap:hover #plPop,#plClockWrap.pin #plPop{display:block}
 #plPop:before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
@@ -118,7 +122,7 @@ body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules
    Action bar (dnd plug-in), then a row with the Dice button, last roll and the four buttons as icons */
 body.hudPhone{--hudT:44px}
 body.hudPhone #hudClock{left:8px;top:8px;zoom:1;padding:0 10px 0 2px}
-body.hudPhone #hudClock .plChip .p{min-width:0;font-size:13px}
+body.hudPhone #hudClock .plChip .p{min-width:0;font-size:13px}body.hudPhone #hudClock .plChip{width:auto}
 body.hudPhone #cbBar{top:60px!important;transform:translateX(-50%)!important;max-width:calc(100vw - 16px)}
 body.hudPhone #hudExplore{top:60px;transform:translateX(-50%)}
 body.hudPhone #plStack{left:8px;bottom:8px;zoom:1}

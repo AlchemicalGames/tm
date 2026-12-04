@@ -62,7 +62,8 @@ const P = {
   screen:
     'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3 M9 9h6v6H9z',
   chev: 'M9 6l6 6-6 6',
-  tree: 'M12 22v-8 M12 14a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z M9 19l3-2 3 2',
+  // TM1.0.5: a leaf (the old round crown on a stem read as the female sign); World, nature and wildlife
+  tree: 'M5 19C5 10.5 10.5 4 20 4c0 9.5-6.5 15-15 15z M5 19l8.5-8.5 M10 14h4.5 M10 14V9.5',
   box: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
   cart: 'M2 7h14l-1 8H3z M16 10h4l2 5h-6 M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   window: 'M3 4h18v14H3z M8 22h8 M12 18v4',

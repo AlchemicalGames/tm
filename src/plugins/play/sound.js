@@ -10,7 +10,7 @@ export function blip(f = 660, d = 0.12, type = 'triangle', g = 0.12) {
     const v = ctx.createGain();
     o.type = type;
     o.frequency.value = f;
-    v.gain.value = g;
+    v.gain.value = g * (TABLE.sndWave ? TABLE.sndWave('dice') : 1); // TM1.0.5: Rise and fall
     v.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d);
     o.connect(v).connect(ctx.destination);
     o.start();

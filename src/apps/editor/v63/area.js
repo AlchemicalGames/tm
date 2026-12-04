@@ -435,7 +435,25 @@ $('exportTop').onclick = () => {
   updateExpInfo();
   showDlg('expDlg');
 };
-$('newBtn').onclick = () => showDlg('newDlg');
+/** The New map dialog as an ordinary New (the toolbar) or as the empty start's New / Open prompt (TM1.0.5). */
+function newDlgMode(start) {
+  $('newT').textContent = start ? 'Start a map' : 'New map';
+  $('newOpenMap').hidden = !start;
+  $('newDlg').querySelector('[data-new="blank"]').hidden = start;
+  $('newHint').hidden = start;
+}
+$('newBtn').onclick = () => {
+  newDlgMode(false);
+  showDlg('newDlg');
+};
+export function showStartDlg() {
+  newDlgMode(true);
+  showDlg('newDlg');
+}
+$('newOpenMap').onclick = () => {
+  closeDlgs();
+  $('openBtn').click();
+};
 document.querySelectorAll('[data-new]').forEach(
   (b) =>
     (b.onclick = () => {

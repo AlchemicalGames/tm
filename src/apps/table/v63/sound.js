@@ -204,20 +204,55 @@ export const AMB_KINDS = [
 export const SND_DEF = () => {
   const d = { master: { on: true, v: 1 }, amb: { on: true, v: 1 } };
   for (const [k] of [...SND_KINDS, ...AMB_KINDS]) d[k] = { on: true, v: 1 };
+  // TM1.0.5 (item 12): quieter background (the constant river was too loud), from the owner's own settings
   d.doors.v = 1.1;
-  d.wind.v = 0.25;
-  d.water.v = 0.4;
-  d.fire.v = 0.4;
   d.weather.on = false;
-  d.weather.v = 0.7;
+  d.weather.v = 0.1;
+  d.wildlife.v = 0.8;
+  d.wind.v = 0.25;
+  d.water.v = 0.2;
+  d.fire.v = 0.1;
+  d.cave.v = 0.9;
+  d.wave = { on: true, v: 1 }; // TM1.0.5 (item 13): Rise and fall, on by default
   return d;
 };
 // v40: chosen defaults
 vs.SND = SND_DEF();
+/* TM1.0.5 (item 13): Rise and fall. Each channel swells and fades on its own slow wave (two curves, 20–60 s each, picked
+   per channel for this page), between 50% and 100% of its slider: the slider is the most it ever plays. One-shot sounds
+   play at their channel's level of the moment; the dice and turn calls have a wave of their own ('dice'). */
+const WAVE = {};
+const WAVE_SEED = Date.now() % 100000; // not Math.random: the tests pin it on the DM page
+const wHash = (str, n) => {
+  let h = (WAVE_SEED * 2654435761 + n * 40503) | 0;
+  for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 2246822519);
+  h ^= h >>> 13;
+  return ((Math.imul(h, 3266489917) ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+export function sndWaveAt(k, t) {
+  if (!vs.SND.wave || !vs.SND.wave.on) return 1;
+  let w = WAVE[k];
+  if (!w)
+    w = WAVE[k] = {
+      p1: 20 + 40 * wHash(k, 1),
+      p2: 20 + 40 * wHash(k, 2),
+      f1: 6.2832 * wHash(k, 3),
+      f2: 6.2832 * wHash(k, 4),
+    };
+  const u = 0.7 * ((1 - Math.cos((6.2832 * t) / w.p1 + w.f1)) / 2) + 0.3 * ((1 - Math.cos((6.2832 * t) / w.p2 + w.f2)) / 2);
+  return 1 - 0.5 * u;
+}
+/** This channel's wave now (1 with Rise and fall off). */
+export const sndWave = (k) => sndWaveAt(k, performance.now() / 1000);
+const WAVED = new Set([...SND_KINDS, ...AMB_KINDS].map((a) => a[0]));
 export const sndGain = (k) => {
   const s = vs.SND[k];
-  return s && s.on ? s.v : 0;
+  return s && s.on ? s.v * (WAVED.has(k) ? sndWave(k) : 1) : 0;
 };
+// the wave moves the buses a little every quarter second (sndApply glides each change)
+setInterval(() => {
+  if (vs.SND.wave && vs.SND.wave.on && vs.SFX_ON && vs.SFX_CTX && vs.SND_MASTER && vs.SFX_CTX.state === 'running') sndApply();
+}, 250);
 vs.SND_BUS = {};
 vs.SND_MASTER = null;
 export function sndBus(k) {
@@ -242,7 +277,7 @@ export function sndApply() {
   const t = A.currentTime,
     set = (g, v) => {
       g.gain.cancelScheduledValues(t);
-      g.gain.setTargetAtTime(v, t, 0.04);
+      g.gain.setTargetAtTime(v, t, 0.08);
     };
   set(vs.SND_MASTER, vs.SND.master.v);
   for (const k in vs.SND_BUS) set(vs.SND_BUS[k], sndGain(k));

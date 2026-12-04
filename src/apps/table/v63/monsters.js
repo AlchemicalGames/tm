@@ -373,55 +373,7 @@ export function monMenu(M, t, cx, cy) {
   M.append(pr);
 }
 // Tokens panel: typing a monster's name fills in its size and HP
-export function monPanelHook(mn, ks, ms, hpI, kr, P) {
-  mn.setAttribute('list', 'srdList');
-  mn.maxLength = 40;
-  const info = mkEl('p', 'hint mInfo'),
-    rl = mkEl('label', 'check'),
-    rc = mkEl('input');
-  rc.type = 'checkbox';
-  rc.checked = !!renderTokPanel.roll;
-  rl.append(rc, document.createTextNode(' Roll HP'));
-  rl.title = 'Each one rolls its hit dice (otherwise everyone gets the average)';
-  rc.onchange = () => {
-    renderTokPanel.roll = rc.checked;
-  };
-  kr.append(rl);
-  const sync = (fill) => {
-    const k = vs.SRD ? monFind(mn.value) : null,
-      m = k ? vs.SRD.m[k] : null;
-    rl.hidden = !m;
-    info.textContent = m
-      ? m.n +
-        ': ' +
-        SZW[m.z] +
-        ' ' +
-        m.t +
-        ' \u00b7 CR ' +
-        m.cr +
-        ' \u00b7 AC ' +
-        m.ac.split(' (')[0] +
-        ' \u00b7 ' +
-        m.hp +
-        ' HP (' +
-        m.hd +
-        ')'
-      : vs.SRD
-        ? 'Type a monster from the SRD (e.g. Goblin, Owlbear, Young Red Dragon) to fill in its size and HP, or any name of your own.'
-        : '';
-    if (m && !fill && !hpI.value) hpI.value = m.hp; // TM0.9.1: a monster's name already in the box gets its HP too
-    if (m && fill) {
-      ms.value = String(SZN[m.z] || 1);
-      hpI.value = m.hp;
-      if (ks.value === 'p') ks.value = 'm';
-    }
-  };
-  mn.addEventListener('input', () => sync(true));
-  mn.addEventListener('change', () => sync(true));
-  P.append(info);
-  if (!vs.SRD) srdLoad().then(() => sync(false));
-  else sync(false);
-}
+// TM1.0.5: the monster search and its info line are in creatures.js now (monPanelHook went with the old panel)
 export function monPlaceItem(d, base) {
   const k = vs.SRD ? monFind(base) : null;
   if (!k) return d;

@@ -132,9 +132,12 @@ function oneClass(T, c, k, L) {
   if (k === 'barbarian' && L >= 2) add('a', { id: 'reckless', i: 'rage', n: 'Reckless Attack', m: 'Your Strength melee attacks this turn have advantage; attacks against you have advantage until your next turn.', free: 1, self: 'reckless' });
   if (k === 'rogue') add('a', { id: 'sneak', i: 'dagger', n: 'Sneak Attack', m: `Once per turn, after a hit with a finesse or ranged weapon when you have advantage or an ally is next to the target: +${sneakDice(c)}d6.`, when: 'hit', sneak: sneakDice(c), free: 1 });
   if (k === 'rogue' && L >= 2) {
-    add('b', { id: 'cunning-dash', i: 'dash', n: 'Cunning Action: Dash', m: 'Dash as a bonus action.', dash: 1 });
-    add('b', { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.', dis: 1 });
-    add('b', { id: 'cunning-hide', i: 'hide', n: 'Cunning Action: Hide', m: 'Hide as a bonus action.', chk: 'stealth', self: 'hidden' });
+    // TM1.0.5 (item 17): one tile with the three choices (Dash, Disengage or Hide as a bonus action)
+    add('b', { id: 'cunning', i: 'dash', n: 'Cunning Action', m: 'Dash, Disengage or Hide as a bonus action.', pick3: [
+      { id: 'cunning-dash', i: 'dash', n: 'Cunning Action: Dash', m: 'Dash as a bonus action.', dash: 1 },
+      { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.', dis: 1 },
+      { id: 'cunning-hide', i: 'hide', n: 'Cunning Action: Hide', m: 'Hide as a bonus action.', chk: 'stealth', self: 'hidden' },
+    ] });
   }
   if (k === 'rogue' && L >= 5) add('r', { id: 'uncanny', i: 'dodge', n: 'Uncanny Dodge', m: 'When an attacker you can see hits you: halve the damage.', halve: 1 });
   if (k === 'bard') add('b', { id: 'binsp', i: 'star', n: 'Bardic Inspiration', m: `A creature within 60 ft that can hear you gets a d${inspirationDie(c)} to add to one roll in the next 10 minutes.`, cost: { bi: 1 }, aim: 'ally', rng: 60, give: 'inspired', die: inspirationDie(c) });

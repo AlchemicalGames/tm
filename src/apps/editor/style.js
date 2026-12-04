@@ -42,7 +42,8 @@ button.link:hover{color:var(--hi)}
 .tb:hover{background:var(--panel2);border-color:var(--line)}
 .tb.primary{background:var(--accent);border-color:var(--accent);padding:5px 14px;margin-left:4px}
 .zoom{font-variant-numeric:tabular-nums;min-width:42px;text-align:center;color:var(--muted);font-size:12px}
-#libName{color:var(--muted);font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}
+/* TM1.0.5: the map's name heads the Map settings panel (no name in the header) */
+.mptitle{min-width:0;display:flex;flex-direction:column}#libName{font-family:var(--font-display,Georgia,serif);color:#f3dcab;font-size:15px;letter-spacing:.04em;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#libName[hidden]{display:none}
 svg.ic{flex:none;display:block}
 input,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 input[type=number]{width:60px;font-variant-numeric:tabular-nums}

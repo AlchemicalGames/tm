@@ -34,6 +34,7 @@ export function withMods(A, req, kind, ab = '', target = null) {
   }
   const adv = req.adv === 1 || req.adv === -1 ? req.adv : m.adv.length && !m.dis.length ? 1 : m.dis.length && !m.adv.length ? -1 : 0;
   const tags = m.dice.map((d) => d.k).concat(m.adv.length ? [] : []);
+  for (const d of m.dice) if (d.use) cond(A, A.t, d.use, 0); // TM1.0.5: Guidance / Resistance are used up by this roll
   return { ...req, dice, ...(neg.length ? { neg } : {}), bonus: [...(req.bonus || []), ...m.bonus].slice(0, 6), adv, label: tags.length ? `${req.label} + ${tags.join(', ')}`.slice(0, 80) : req.label };
 }
 export const isFoe = (A) => (t) => (A.kind === 'pc' ? t.k !== 'p' : t.k === 'p');
@@ -56,6 +57,8 @@ const ally = (A, t) => t && (A.kind === 'pc' ? t.k === 'p' : t.k !== 'p');
 export function use(A, t, tab, slot = 0) {
   hideNext();
   // a choice first: Step of the Wind (Dash or Disengage), Search (Perception or Investigation)
+  // TM1.0.5 (item 17): Cunning Action — one tile, three choices
+  if (t.pick3) return showNext(A, `${esc(t.n)}:`, t.pick3.map((o, i) => [o.n.replace(/^.*: /, ''), i === 0, () => use(A, o, tab)]));
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o]) => [n, true, () => act(A, { ...t, ...o, choose: null }, tab, null)]));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
   if (t.multi && t.id === 'multi' && t.chain && t.chain.length) return multiattack(A, t);
@@ -150,7 +153,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     }
     if (tgt && (tgt.cond || []).includes('distracted')) cond(A, tgt, 'distracted', 0); // Distracting Strike's advantage is used up
     const r = await roll(A, req);
-    if (t.k === 'spell') cast(A, t, tgt, { slot: extra.slot });
+    if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot }); // TM1.0.5: a Spiritual Weapon's later attacks cast nothing
     if (r) waitVerdict(A, t, tgt, r, { ...extra, power });
     // Flurry of Blows: the second unarmed strike follows once this one is settled
     if (t.flurry === 2 && !extra.second) B.queue.unshift(() => act(A, { ...t, flurry: 1 }, tab, pick, { ...extra, free: 1, second: 1, label: `${t.n} (2nd strike) vs ${nm(tgt)}` }));
@@ -249,7 +252,9 @@ async function spell(A, t, tab, tgt, slot) {
   // a one-target save spell with damage: Roll damage, tied to the save (half on a success where the spell says so)
   if (I.save && I.dmg && tgt) {
     const d = scaledDamage(I, at, lvl);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid })], ['Done', false, () => {}]]);
+    // TM1.0.5 (item 17): Toll the Dead rolls d12s against a creature missing any HP (the DM table says which)
+    const toll = () => (/^toll the dead$/i.test(t.n) ? (B.role === 'dm' ? (tgt.hpMax > 0 && tgt.hp < tgt.hpMax ? 12 : 8) : B.toll && B.toll.sid === sid ? B.toll.d : 8) : 0);
+    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => roll(A, { dice: toll() ? d.dice.map(() => toll()) : d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid })], ['Done', false, () => {}]]);
   }
   if (!I.heal && !I.temp && !I.dmg && !I.cond && !I.buff && !I.save && !tgt) log(A, t, null, true);
 }
@@ -335,11 +340,21 @@ function riders() {
   B.smite = null;
   return { smiteSpell: s };
 }
+// TM1.0.5 (item 17): Spiritual Weapon adds the spellcasting modifier; Agonizing Blast adds Charisma to each Eldritch
+// Blast beam (when the sheet has the invocation)
+export function spellRider(A, t) {
+  const c = A && A.c;
+  if (!c || !c.ab) return 0;
+  const m = (k) => Math.floor(((c.ab[k] || 10) - 10) / 2);
+  if (/^spiritual weapon/i.test(t.n) && c.sc) return m(String(c.sc.ab || 'wis').toLowerCase());
+  if (/^eldritch blast$/i.test(t.n) && /agonizing blast/i.test(String(c.feats || '') + ' ' + String(c.notes || ''))) return m('cha');
+  return 0;
+}
 // a spell attack's damage at this character's level (cantrips) or the slot it was cast with
 function spellDice(A, t) {
   if (t.info && t.info.dmg) {
     const d = scaledDamage(t.info, t.castAt || t.lv, A.c ? A.c.lvl || 1 : 1);
-    return { dice: d.dice, bonus: d.bonus, type: d.type };
+    return { dice: d.dice, bonus: d.bonus + spellRider(A, t), type: d.type };
   }
   const d = parseDamage(t.dmg || t.dmgText || '');
   if (t.k === 'spell' && !t.lv && d.dice.length && /increases|cantrip/i.test(t.f || '')) d.dice = Array(cantripTier(A.c ? A.c.lvl : 1)).fill(0).flatMap(() => d.dice);
@@ -410,7 +425,7 @@ export function cast(A, t, tgt, o = {}) {
     B.toDm({ t: 'act', k: 'cast', sp: t.n, ...tg, ...(o.slot ? { slot: o.slot } : {}), ...(o.sid ? { sid: o.sid } : {}), ...(o.tpl ? { tpl: o.tpl } : {}) });
     return;
   }
-  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', tile: t });
+  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', tile: t, byDm: 1 }); // TM1.0.5: the DM's own bar
   else if (t.conc) cond(A, A.t, 'concentrating', 1);
 }
 export function cond(A, tok, c, on, more = null) {

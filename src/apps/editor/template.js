@@ -16,7 +16,6 @@ export const EDITOR_HTML = `<header>
   <button class="ib" id="tileBtn" data-icon="tiles" title="Tile view: each cell shows its own terrain as a plain square, no blending (T). Editor only." aria-label="Tile view" aria-pressed="false"></button>
   <button class="ib" id="roofBtn" data-icon="roof" title="Show roofs (Shift+H)" aria-label="Show roofs" aria-pressed="true"></button>
   <div class="spacer"></div>
-  <span id="libName" hidden></span>
   <button class="ib" id="newBtn" data-icon="new" title="Start a new map" aria-label="New map"></button>
   <button class="ib" id="openBtn" data-icon="open" title="Open from your map library or your computer (Ctrl+O)" aria-label="Open"></button>
   <button class="ib" id="saveBtn" data-icon="save" title="Save to your map library or your computer (Ctrl+S)" aria-label="Save"></button>
@@ -174,7 +173,7 @@ export const EDITOR_HTML = `<header>
   </div>
 
   <aside id="mapPanel" hidden aria-label="Map settings">
-    <div class="mphead"><h2>Map settings</h2><button class="ib sm" id="mapClose" data-icon="x" data-size="16" title="Close (Esc)" aria-label="Close map settings"></button></div>
+    <div class="mphead"><div class="mptitle"><span id="libName" hidden></span><h2>Map settings</h2></div><button class="ib sm" id="mapClose" data-icon="x" data-size="16" title="Close (Esc)" aria-label="Close map settings"></button></div>
     <section><h3>Look</h3>
       <div class="row"><label for="bgSel">Base ground</label><select id="bgSel"></select></div>
       <div class="row"><label for="seasonSel">Season</label><select id="seasonSel"><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></div>
@@ -222,9 +221,10 @@ export const EDITOR_HTML = `<header>
     <button data-new="outdoor"><b>Outdoor</b><span>Grass to paint on</span></button>
     <button data-new="under"><b>Underground</b><span>Solid rock to carve caves and dungeons from</span></button>
     <button data-new="blank"><b>Clear this map</b><span>Keep the base ground, remove everything</span></button>
+    <button id="newOpenMap" hidden><b>Open a map</b><span>From your map library or this computer</span></button>
   </div>
   <div class="row"><label for="newSize">Size</label><select id="newSize"><option value="">Keep current size</option><option value="16x9">16×9 small</option><option value="32x18">32×18 standard</option><option value="48x27">48×27 large</option><option value="64x36">64×36 huge</option><option value="20x20">20×20 square</option></select></div>
-  <p class="hint">Undo brings the old map back.</p>
+  <p class="hint" id="newHint">Undo brings the old map back.</p>
   <div class="btnrow end"><button data-close>Cancel</button></div>
   <button id="newMap" hidden></button><button id="newCave" hidden></button>
 </div></div>

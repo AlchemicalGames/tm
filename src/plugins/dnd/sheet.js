@@ -34,6 +34,14 @@ export function mountSheet(root, o) {
 
   async function roll(what, extra = {}) {
     const req = { ...rollRequest(c, what), ...extra };
+    // TM1.0.5 (item 17): Guidance on an ability check, Resistance on a save: a d4 added, then the marker is used up
+    const t = o.tok && o.tok();
+    const use = t && (what.k === 'check' || what.k === 'skill' ? 'guided' : what.k === 'save' ? 'resisted' : '');
+    if (use && (t.cond || []).includes(use)) {
+      req.dice = [...req.dice, 4];
+      req.label = `${req.label} + ${use === 'guided' ? 'Guidance' : 'Resistance'}`.slice(0, 80);
+      if (o.setCond) o.setCond(use, false);
+    }
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
       req.adv = ui.adv;
       ui.adv = 0;
@@ -66,9 +74,13 @@ export function mountSheet(root, o) {
 
   // TM1.0.4 (review, mockup 7): the top stays put — who, AC / initiative / speed / proficiency, HP with damage, heal,
   // temporary HP and hit die as icons, resources in the Action bar's colours and the next d20; then five tabs.
+  const mageOn = () => { // TM1.0.5 (item 17): Mage Armor on the token sets the base AC
+    const t = o.tok && o.tok();
+    return !!(t && (t.cond || []).includes('marmor'));
+  };
   function hdr() {
     const s = sh();
-    const ac = acNow(c, s);
+    const ac = acNow(c, s, mageOn());
     const tot = Math.max(1, st.hpMax + (st.thp || 0));
     const hpPct = Math.max(0, Math.min(100, (100 * st.hp) / tot));
     const tPct = Math.min(100 - hpPct, (100 * (st.thp || 0)) / tot);
@@ -88,9 +100,26 @@ ${o.edit ? `<button class="ic" data-f="edit" title="Edit sheet" aria-label="Edit
 <div class="hpBar"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>
 <div class="hpRow"><input type="number" min="0" max="999" id="dnHpIn" placeholder="0" value="${esc(ui.hpIn)}" aria-label="Amount"><button class="ic dmg" data-hp="dmg" title="Take this much damage (temporary HP goes first)" aria-label="Damage">${I.minus}</button><button class="ic heal" data-hp="heal" title="Heal this much" aria-label="Heal">${I.plus}</button><button class="ic tmp" data-hp="temp" title="Set temporary hit points to this" aria-label="Temp HP">${I.shield}</button>
 <button class="ic" data-r="hd" title="Spend a Hit Die: roll it (plus Constitution) and heal that much" aria-label="Hit Die"${c.hdn - s.hd > 0 ? '' : ' disabled'}>${I.die}</button></div></div>
-${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}
+${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}${conds()}
 ${st.hp <= 0 ? death() : ''}
 <div class="advRow" title="The next d20 you roll from this sheet">Next d20 <button data-adv="0" class="${ui.adv === 0 ? 'on' : ''}">Normal</button><button data-adv="1" class="${ui.adv === 1 ? 'on' : ''}" title="Advantage: roll two d20s, keep the higher">${I.up} Adv.</button><button data-adv="-1" class="${ui.adv === -1 ? 'on' : ''}" title="Disadvantage: roll two d20s, keep the lower">${I.down} Dis.</button></div>`;
+  }
+  // TM1.0.5 (item 15): conditions on the token as chips (add / remove, turns left), and Inspiration (spend it for advantage
+  // on the next d20: the dice glow); the same as the token menu, through the DM table
+  function conds() {
+    const t = o.tok && o.tok();
+    const M = o.condMap && o.condMap();
+    if (!t || !M) return '';
+    const now = o.now ? o.now() : 0;
+    const chips = (t.cond || []).filter((k) => M[k] && k !== 'dead').map((k) => {
+      const end = t.cdu && t.cdu[k];
+      const left = end && now ? Math.max(1, Math.ceil((end - now) / 6)) : 0;
+      return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(M[k][1])}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}"><i></i>${esc(M[k][1])}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}">×</button></span>`;
+    }).join('');
+    const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => !(t.cond || []).includes(x[0]) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>`;
+    const I2 = o.insp ? o.insp() : null;
+    const insp = I2 ? `<button class="insp${I2.armed ? ' on' : ''}" data-insp="1" ${I2.has ? '' : 'disabled'} title="${I2.has ? (I2.armed ? 'Inspiration will be spent on your next d20 (advantage). Click to keep it.' : I2.dm ? 'Inspiration: click to take it back' : 'Spend inspiration: your next d20 rolls with advantage') : I2.dm ? 'Give inspiration' : 'No inspiration (the DM gives it)'}">★ Inspiration</button>` : '';
+    return `<div class="cndRow">${insp}${chips}${add}</div>`;
   }
   function death() {
     const [s, f] = sh().ds;
@@ -156,7 +185,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
   // speed and the bar follow what's on (saved in the sheet state, so the DM sees it too)
   function gear() {
     const items = itemsOf(c, sh());
-    const g = acNow(c, sh());
+    const g = acNow(c, sh(), mageOn());
     const on = new Set(g.eq);
     const warn = [g.slow ? 'Heavy armour without the Strength: −10 ft speed.' : '', g.stealth ? 'Disadvantage on Stealth in this armour.' : '',
       g.heavy && (c.feats || '').match(/\brage\b/i) ? 'Rage doesn’t work in heavy armour.' : ''].filter(Boolean);
@@ -215,6 +244,14 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       ui.tab = tb.dataset.tab;
       draw();
       root.scrollTop = 0;
+      return;
+    }
+    const cb = e.target.closest('[data-cnd],[data-insp]');
+    if (cb) {
+      e.stopPropagation();
+      if (cb.dataset.cnd && o.setCond) o.setCond(cb.dataset.cnd, false);
+      if (cb.dataset.insp && o.insp) o.insp().toggle();
+      setTimeout(draw, 60);
       return;
     }
     const t = e.target.closest('[data-r],[data-hp],[data-use],[data-adv],[data-slot],[data-cast],[data-open],[data-f],[data-ds],[data-eq],[data-gadd],[data-gdel],[data-pic]');
@@ -332,6 +369,11 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     t.click();
   });
   root.addEventListener('change', (e) => {
+    if (e.target.matches('[data-cadd]') && e.target.value && o.setCond) {
+      o.setCond(e.target.value, true);
+      setTimeout(draw, 60);
+      return;
+    }
     if (e.target.id === 'dnAll') {
       ui.all = e.target.checked;
       if (ui.all && !ui.srd)
@@ -352,6 +394,19 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     else ui.open.delete(k);
   }, true);
   draw();
+  // TM1.0.5: the conditions and inspiration live on the token: redraw when they change (not while a list is open)
+  let csig = '';
+  const watch = setInterval(() => {
+    if (!root.isConnected) return clearInterval(watch);
+    const t = o.tok && o.tok();
+    const I2 = o.insp ? o.insp() : null;
+    const sig = t ? (t.cond || []).join(',') + '|' + JSON.stringify(t.cdu || {}) + '|' + (I2 ? +I2.has + '' + +I2.armed : '') + '|' + Math.floor((o.now ? o.now() : 0) / 6) : '';
+    if (sig !== csig && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-cadd]'))) {
+      const first = !csig;
+      csig = sig;
+      if (!first) draw();
+    }
+  }, 700);
   return {
     update(nc, nst, colour) {
       c = nc;

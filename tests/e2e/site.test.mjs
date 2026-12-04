@@ -130,7 +130,8 @@ test('the start page links to the editor and DM table, and they link back', asyn
   await page.click('a[data-page="editor"]');
   await page.waitForSelector('body[data-editor="ready"]');
   assert.ok(page.url().endsWith('/tm/editor.html'));
-  await page.click('#welcome [data-close]'); // the first-visit tips
+  // TM1.0.5 (on purpose, item 1): the plain Map editor card opens with no map, on the New / Open prompt
+  await page.click('#newDlg [data-close]');
   await page.click('#toViewer');
   await page.waitForSelector('body[data-table="ready"]');
   assert.equal(await page.textContent('#mapName'), 'Map', 'Play hands the map to the DM table, which opens it');
@@ -192,7 +193,9 @@ test('the single-file backup build holds every page in one file', async () => {
   assert.equal(await page.locator('script[src], link[rel="stylesheet"]').count(), 0, 'nothing loaded from other files');
   await page.click('a[data-page="editor"]');
   await page.waitForSelector('body[data-editor="ready"]');
-  assert.equal(await page.textContent('#countLbl'), '83 objects · 32×18 cells', 'the editor works from the one file');
+  // TM1.0.5 (on purpose, item 1): the plain card opens the editor empty (the party start only), on its New / Open prompt
+  assert.match(await page.textContent('#countLbl'), /^1 object.* · 32×18 cells$/, 'the editor works from the one file');
+  assert.ok(await page.isVisible('#newDlg'), 'the New / Open prompt');
   assert.equal(await page.evaluate(() => document.fonts.check('600 15px Cinzel')), true, 'its fonts are inside the file');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontSize), '13px', 'only the editor\'s own stylesheet applies');
   await page.evaluate(() => { location.hash = 'play'; });

@@ -3,9 +3,10 @@
 // Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
 // tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
 // code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
-import { drawObj, mapScene, sceneVars } from '../../engine/scene/index.js';
-import { ANIM_STILL, CELL, STAMPS, WIND, hash2 } from '../../stamps/art/index.js';
+import { drawMood, drawObj, fogMask, mapScene, sceneVars } from '../../engine/scene/index.js';
+import { ANIM_STILL, CELL, MOODS, STAMPS, WIND, hash2 } from '../../stamps/art/index.js';
 import {
+  TABLE,
   TB,
   V,
   VC,
@@ -263,8 +264,10 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
     oy = vs.panY * dpr + shy;
   const und = an.filter((o) => STAMPS[o.type].under),
     ovr = an.filter((o) => !STAMPS[o.type].under);
-  for (const o of und) animDraw(vg, o, s, ox, oy, now, still, true);
-  for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
+  if (!litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still)) {
+    for (const o of und) animDraw(vg, o, s, ox, oy, now, still, true);
+    for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
+  }
   sceneVars.ANIM_T = ANIM_STILL;
   vg.setTransform(1, 0, 0, 1, 0, 0);
   // the stamps only change 8–12 times a second, so they don't ask for faster redraws than that
@@ -273,6 +276,98 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
     wantFrame(16);
   }
   else if (!still) wantFrame(Math.max(80, animDelay()));
+}
+
+/* TM1.0.5 (item 9): animated stamps (flapping tents, flags, windmills, water, steam…) sit on the slow layer, over the
+   still picture's mood light, darkness and fog of war, so at night a tent flapping in the wind was drawn in daylight and a
+   stamp reaching past its cell poked out of the fog. With a mood, dark rooms or fog on, they are drawn into a scratch
+   picture first: the mood light goes on everything but light sources (flames, glows), then the darkness and the fog of the
+   cells under them (the same pictures as the ground's), so a stamp is cut along the cell edges like the ground under it. */
+const BK = 128; // scratch sizes on 128-pixel steps, so the picture isn't made again for every small change
+function litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still) {
+  const M = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'],
+    mood = !!M && M !== MOODS.none && mapScene.mood.strength > 0,
+    dark = V.dark && !!vs.RG,
+    fog = !!mapScene.fogOn;
+  if (!mood && !dark && !fog) return false;
+  // the screen box the stamps cover
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9;
+  for (const o of und.concat(ovr)) {
+    const r = animR(o) * s + 2,
+      px = o.x * s + ox,
+      py = o.y * s + oy;
+    x0 = Math.min(x0, px - r);
+    y0 = Math.min(y0, py - r);
+    x1 = Math.max(x1, px + r);
+    y1 = Math.max(y1, py + r);
+  }
+  x0 = Math.max(0, Math.floor(x0));
+  y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(view.width, Math.ceil(x1));
+  y1 = Math.min(view.height, Math.ceil(y1));
+  if (x1 <= x0 || y1 <= y0) return true;
+  const w = Math.ceil((x1 - x0) / BK) * BK,
+    h = Math.ceil((y1 - y0) / BK) * BK,
+    bx = ox - x0,
+    by = oy - y0;
+  const prep = (name) => {
+    const c = vScratch(name, w, h),
+      g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
+    return g;
+  };
+  const lightOf = (o) => !!STAMPS[o.type].light;
+  const S = prep('anLit');
+  let any = false;
+  // 1. everything but light sources, then the mood on just their pixels
+  for (const o of und) if (!lightOf(o)) (animDraw(S, o, s, bx, by, now, still, true), (any = true));
+  for (const o of ovr) if (!lightOf(o)) (animDraw(S, o, s, bx, by, now, still, null), (any = true));
+  S.setTransform(1, 0, 0, 1, 0, 0);
+  if (any && mood) {
+    const A = prep('anShape');
+    A.drawImage(S.canvas, 0, 0);
+    const mc = sceneVars.MOOD_CACHE;
+    sceneVars.MOOD_CACHE = 1; // the table's mood layers kept by world area (the crowns' pictures use them the same way)
+    try {
+      drawMood(S, s, bx, by);
+    } finally {
+      sceneVars.MOOD_CACHE = mc;
+    }
+    S.setTransform(1, 0, 0, 1, 0, 0);
+    S.globalAlpha = 1;
+    S.globalCompositeOperation = 'destination-in';
+    S.drawImage(A.canvas, 0, 0);
+    S.globalCompositeOperation = 'source-over';
+  }
+  // 2. light sources over them, as they are
+  for (const o of und) if (lightOf(o)) animDraw(S, o, s, bx, by, now, still, true);
+  for (const o of ovr) if (lightOf(o)) animDraw(S, o, s, bx, by, now, still, null);
+  // 3. the darkness and the fog of the cells under them, only where they drew
+  S.setTransform(1, 0, 0, 1, 0, 0);
+  S.globalCompositeOperation = 'source-atop';
+  if (dark) {
+    const put = (t) => t && TABLE.tilePut(S, t, 2, s, dpr, v, shx - x0, shy - y0, 0);
+    if (useTiles()) {
+      if (VC.prev) for (const t of VC.prev.values()) put(t);
+      for (const t of VC.tiles.values()) put(t);
+    } else put(VC.ov);
+  }
+  if (fog) {
+    S.setTransform(s, 0, 0, s, bx, by);
+    S.imageSmoothingEnabled = true;
+    S.drawImage(fogMask(), 0, 0, mapScene.cols * CELL, mapScene.rows * CELL);
+  }
+  S.setTransform(1, 0, 0, 1, 0, 0);
+  S.globalCompositeOperation = 'source-over';
+  vg.setTransform(1, 0, 0, 1, 0, 0);
+  vg.drawImage(S.canvas, x0, y0);
+  return true;
 }
 
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */

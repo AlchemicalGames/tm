@@ -192,7 +192,8 @@ test('TM1.0: the interface steps down on a smaller window; a phone gets the phon
   assert.ok(await until(() => small.page.isVisible('#dnBar')));
   const k = await small.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')));
   // TM1.0.2 (item 2, changed on purpose): the size follows the window smoothly (1 at 1920 × 1080), never above what fits
-  assert.ok(Math.abs(k - Math.max(0.6, Math.min(1100 / 1920, 760 / 1080, 1100 / 1400))) < 0.02, 'interface size ' + k);
+  // TM1.0.5 (item 18, changed on purpose): about 1.35 times bigger — the reference window is 1440 × 800 now
+  assert.ok(Math.abs(k - Math.max(0.6, Math.min(1100 / 1440, 760 / 800, 1100 / 1400))) < 0.02, 'interface size ' + k);
   const dice = await box(small.page, '#plTray');
   const act = await box(small.page, '#dnBar');
   const btns = await box(small.page, '#hudBtns');

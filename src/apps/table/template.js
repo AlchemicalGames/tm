@@ -4,12 +4,12 @@
 // page (tv.html) rather than the viewer's address with #tv added. The look and wording are v63's.
 // Added in TM0.4.1: the "Smoother motion (60 frames a second)" tick in Options (the table draws at most 30 by default).
 export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"></canvas><canvas id="laySlow" class="lay" aria-hidden="true"></canvas><canvas id="view" tabindex="0" aria-label="Map"></canvas>
-<div id="mapName" hidden></div>
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
 <div id="lvPill" hidden role="group" aria-label="Level"><button id="lvUpBtn" data-icon="front" data-size="16" title="Up a level (Page Up)" aria-label="Up a level"></button><span id="lvLbl"></span><button id="lvDnBtn" data-icon="back" data-size="16" title="Down a level (Page Down)" aria-label="Down a level"></button></div>
 <div id="bar" role="toolbar" aria-label="Viewer controls">
   <div class="mapM"><button class="ib wide" id="mapMenuBtn" data-icon="map" title="Map: open, editor, fit, full screen, reset (O)" aria-label="Map menu" aria-haspopup="menu" aria-expanded="false"><svg class="chevD" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div id="mapMenu" role="menu" aria-label="Map" hidden>
+    <div id="mapName" class="mhead" hidden></div>
     <button class="mi" id="openBtn" data-icon="open" role="menuitem" title="Open a map (O)" aria-label="Open a map"><span>Open a map</span><kbd>O</kbd></button>
     <button class="mi" id="editBtn" data-icon="edit" role="menuitem" title="Back to the map editor" aria-label="Map editor"><span>Back to the editor</span></button>
     <button class="mi" id="loadGameBtn" data-icon="open" role="menuitem" title="Load a saved game: tokens, doors, combat and the map" aria-label="Load game"><span>Load game…</span></button>
@@ -22,7 +22,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sep"></div>
   <button class="ib" id="gridBtn" data-icon="grid" title="Grid on/off (G)" aria-label="Grid"></button>
   <button class="ib" id="darkBtn" data-icon="moon" title="Dark rooms and roofs on/off (D)" aria-label="Dark rooms"></button>
-  <button class="ib" id="trapBtn" data-icon="trap" title="Show where the trap triggers are (T). Players can see them while shown." aria-label="Show trap triggers" aria-pressed="false"></button>
+  <button class="ib" id="trapBtn" data-icon="trap" title="Traps, secrets and hidden tokens on this screen (T). Never on the TV or players’ screens." aria-label="Show trap triggers" aria-pressed="false"></button>
   <div class="sep"></div>
   <button class="ib" id="cbBtn" data-icon="swords" title="Start combat: everyone rolls initiative; the turn order shows at the top of every screen (I)" aria-label="Start combat"></button>
   <button class="ib" id="saveGameBtn" data-icon="save" title="Save game: tokens, monster HP, doors, combat and the map in one file you can load next session (Ctrl+S)" aria-label="Save game"></button>
@@ -38,7 +38,6 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="ib" id="gridSetBtn" data-icon="gear" title="Settings: look, world, sound and speed (,)" aria-label="Settings" aria-expanded="false" aria-controls="gridPanel"></button>
   <button class="ib" id="helpBtn" data-icon="help" title="Controls: tap ? for the list, hold ? to see every key (H)" aria-label="Controls"></button>
 </div>
-<div id="dmPill" hidden role="status">Traps, secrets, hidden objects and hidden tokens are visible to the players · press T to hide</div>
 <div id="toolPill" hidden role="status"></div>
 <div id="tvCard" class="card" hidden>
   <h1>Players’ screen</h1>
@@ -79,7 +78,9 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 <div id="gridPanel" hidden role="dialog" aria-label="Settings">
   <div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button></div>
   <section data-gs="look">
-  <h2>Grid lines</h2>
+  <h2>Interface size</h2>
+  <div class="sl" style="grid-template-columns:78px 1fr 44px auto"><label for="uiRange">Size</label><input type="range" id="uiRange" min="70" max="200" step="5"><span class="v" id="uiRangeV"></span><button id="uiAuto" title="Back to the size that fits this window">Auto</button></div>
+  <h2 style="margin-top:12px">Grid lines</h2>
   <div class="sl"><label for="gDark">Darkness</label><input type="range" id="gDark" min="0.1" max="1" step="0.05"><span class="v" id="gDarkV"></span></div>
   <div class="sl"><label for="gWidth">Thickness</label><input type="range" id="gWidth" min="0.5" max="5" step="0.5"><span class="v" id="gWidthV"></span></div>
   <div class="row" style="justify-content:flex-end"><button id="gReset">Default grid</button></div>

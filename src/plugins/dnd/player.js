@@ -4,7 +4,7 @@
 import { TABLE } from '../table-api.js';
 import { opportunity } from './action-bar.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
-import { loadLive } from '../play/index.js';
+import { loadLive, dock, PL } from '../play/index.js';
 import { blankCharacter, rollRequest, sheetState } from '../../rules/character.js';
 import { addStyle } from './style.js';
 import { attachTips } from './tips.js';
@@ -86,6 +86,16 @@ function draw() {
     const t = mine();
     sheetUi = mountSheet(pane.querySelector('#dnMine'), {
       c: ME.c, st: ME.st, who: 'player', colour: t && t.pc,
+      // TM1.0.5 (item 15): conditions and inspiration on the sheet's header
+      tok: mine, condMap: () => TABLE.CONDMAP, now: () => (PL.ck ? PL.ck.s : 0),
+      setCond: (k, on) => {
+        const me = mine();
+        if (me) TABLE.rpSend({ t: 'act', k: 'cond', id: me.id, c: k, on: on ? 1 : 0 });
+      },
+      insp: () => {
+        const me = mine();
+        return { has: !!(me && me.insp), armed: !!PL.useInsp, toggle: () => document.getElementById('plInsp') && document.getElementById('plInsp').click() };
+      },
       roll: async (req) => (await loadLive()).playerRoll(req),
       set: (patch) => {
         // shown at once; the DM table's answer follows
@@ -185,6 +195,7 @@ function oaPrompt(m) {
     oaEl.id = 'dnOa';
     document.body.append(oaEl);
   }
+  dock(oaEl); // TM1.0.5 (item 22)
   oaEl.innerHTML = `<h3>${esc(m.nm)} is leaving your reach</h3><div>Make an <span class="dnRule" data-rule="opportunity attack">opportunity attack</span>? It uses your reaction.</div>
 <div class="row">${melee ? `<button class="primary" data-oa="1">Attack with ${esc(melee.n)}</button>` : ''}<button data-oa="0">Let it go</button></div>`;
   oaEl.hidden = false;

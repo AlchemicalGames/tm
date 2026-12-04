@@ -5,7 +5,7 @@
 import { ask } from '../../../plugins/host.js';
 import './session-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { cancelFrame } from '../frame.js';
+import { cancelFrame, playerPage } from '../frame.js';
 import { $, view } from './basics.js';
 import { V } from './rooms.js';
 import { draw } from './screen-2.js';
@@ -38,7 +38,8 @@ import { CELL } from '../../../stamps/art/index.js';
 
 window.addEventListener('keydown', (e) => {
   if (vs.ROLE === 'tv') {
-    if (e.key === 'f' || e.key === 'F') toggleFull();
+    // TM1.0.5 (item 16): on a remote player's page F is "Find me" (the Tools panel's key); the TV keeps F for full screen
+    if ((e.key === 'f' || e.key === 'F') && !playerPage()) toggleFull();
     return;
   }
   const tg = e.target.tagName;

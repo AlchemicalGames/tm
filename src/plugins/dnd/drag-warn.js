@@ -12,6 +12,18 @@ import { B, esc } from './bar-state.js';
 
 let svg = null;
 let note = null;
+// TM1.0.5 (item 21): creatures whose opportunity attack is on offer (the DM's Attack / Skip, a player's prompt): their reach
+// stays drawn until it is taken or skipped. id -> { until, aim (cleared when this screen's aim for it ends), aimed }
+const OA = new Map();
+export function oaShow(id, aim = false) {
+  if (!id) return;
+  OA.set(id, { until: performance.now() + 30000, aim, aimed: false });
+}
+export function oaClear(id) {
+  OA.delete(id);
+}
+/** The reach (ft) of a creature for its opportunity attacks. */
+const reachOf = (t) => (t.k === 'p' ? 5 : reachOfMonster(monOf(t)));
 export function dragWarnStart() {
   if (svg) return;
   svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -38,27 +50,59 @@ export function dragLeaves() {
   if (!fighting) return { D, out: [] };
   const enemies = TABLE.V.tokens.filter((t) => t.lv === mover.lv && (t.k === 'p') !== (mover.k === 'p') && !(t.cond || []).includes('dead') && !t.hide)
     .filter((t) => canReact(t, t.k !== 'p' && B.role === 'dm' ? (B.mon.get(t.id) || {}).r : t.k === 'p' && t.sh ? t.sh.r : 0))
-    .map((t) => ({ t, reach: t.k === 'p' ? 5 : reachOfMonster(monOf(t)), canSee: !(t.cond || []).includes('blinded') }));
+    .map((t) => ({ t, reach: reachOf(t), canSee: !(t.cond || []).includes('blinded') }));
   return { D, out: leavesReach(mover, path, enemies, CELL) };
+}
+/** Squares (5 ft) of the drag that go through Spike Growth. */
+function spikes(D) {
+  const a = pt(D.from);
+  const b = pt(D.to);
+  const mover = TABLE.tokById(D.id);
+  if (!a || !b || !mover) return 0;
+  let k = 0;
+  for (const T of TABLE.V.tpls || []) {
+    if (!/^spike growth$/i.test(T.nm || '') || T.lv !== mover.lv) continue;
+    const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
+    const x0 = Math.floor(a.x / CELL), y0 = Math.floor(a.y / CELL), x1 = Math.floor(b.x / CELL), y1 = Math.floor(b.y / CELL);
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 1; i <= n; i++) if (cells.has(Math.round(x0 + ((x1 - x0) * i) / n) + ',' + Math.round(y0 + ((y1 - y0) * i) / n))) k++;
+  }
+  return k;
 }
 function tick() {
   const { D, out } = dragLeaves();
-  if (!D || !out.length) {
-    if (svg.innerHTML) svg.innerHTML = '';
-    note.hidden = true;
-    return;
+  const now = performance.now();
+  const aimNow = document.body.classList.contains('dnAiming');
+  for (const [id, e] of OA) {
+    if (e.aim && aimNow) e.aimed = true;
+    if (now > e.until || (e.aim && e.aimed && !aimNow) || !TABLE.tokById(id)) OA.delete(id);
   }
   const { vs, view } = TABLE;
   const b = view.getBoundingClientRect();
   const S = (o) => [b.left + vs.panX + o.x * vs.zoom, b.top + vs.panY + o.y * vs.zoom];
-  let html = '';
-  for (const t of out) {
-    if (t.lv !== mapScene.cur) continue;
+  // TM1.0.5 (item 21): a dashed red circle of the attacker's real reach (5 ft, 10 ft with reach) round it, plus its ring
+  const ring = (t) => {
+    if (t.lv !== mapScene.cur) return '';
     const [x, y] = S(t);
-    const r = Math.max(14, ((t.sz || 1) * CELL * vs.zoom) / 2) + 6;
-    html += `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff6a5022" stroke="#ff6a50" stroke-width="3"/>`;
+    const half = ((t.sz || 1) * CELL * vs.zoom) / 2;
+    const r = Math.max(14, half) + 6;
+    const R = (reachOf(t) / 5) * CELL * vs.zoom + half;
+    return `<circle class="oaR" cx="${x}" cy="${y}" r="${R}" fill="#ff6a500d" stroke="#ff6a50" stroke-width="2" stroke-dasharray="8 6"/>` +
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff6a5022" stroke="#ff6a50" stroke-width="3"/>`;
+  };
+  let html = '';
+  const drawn = new Set();
+  for (const t of out) {
+    html += ring(t);
+    drawn.add(t.id);
   }
+  for (const id of OA.keys()) if (!drawn.has(id)) html += ring(TABLE.tokById(id));
   if (svg.innerHTML !== html) svg.innerHTML = html;
+  const sp = D ? spikes(D) : 0;
+  if (!D || (!out.length && !sp)) {
+    note.hidden = true;
+    return;
+  }
   const to = pt(D.to);
   if (!to) return;
   const [x, y] = S(to);
@@ -66,6 +110,8 @@ function tick() {
   note.style.left = (x + 22) / k + 'px';
   note.style.top = (y - 34) / k + 'px';
   const names = out.map((t) => (t.k === 'p' || TABLE.tokPlayers(t) || B.role === 'dm' ? t.nm || 'A creature' : 'A creature'));
-  note.innerHTML = names.length === 1 ? `Leaving ${esc(names[0])}’s reach — it can make an opportunity attack` : `Leaving the reach of ${esc(names.join(', '))} — they can make opportunity attacks`;
+  const oa = !names.length ? '' : names.length === 1 ? `Leaving ${esc(names[0])}’s reach — it can make an opportunity attack` : `Leaving the reach of ${esc(names.join(', '))} — they can make opportunity attacks`;
+  // TM1.0.5 (item 17): Spike Growth along the way — 2d4 piercing for every 5 ft
+  note.innerHTML = [oa, sp ? `Spike Growth: ${sp * 5} ft through thorns — ${sp * 2}d4 piercing` : ''].filter(Boolean).join('<br>');
   note.hidden = false;
 }

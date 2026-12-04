@@ -12,6 +12,19 @@ const SAVE_WARNING = 'Saving isn’t working in this browser, so changes may be 
   + 'Check that the browser isn’t in a private window and has free disk space.';
 
 /** Address of another page of the app. The single-file backup build keeps every page in one file. */
+/** sessionStorage: the start page's plain card asked this page ('editor' / 'table') to open with no map (TM1.0.5). */
+export const FRESH_KEY = 'tm1:fresh';
+/** True (once) when the start page asked `page` to open empty. */
+export function takeFresh(page) {
+  try {
+    const asked = sessionStorage.getItem(FRESH_KEY);
+    sessionStorage.removeItem(FRESH_KEY);
+    return asked === page;
+  } catch {
+    return false;
+  }
+}
+
 export function pageHref(page) {
   if (typeof __TM_SINGLE__ !== 'undefined') return page === 'index' ? '#' : '#' + page;
   return page === 'index' ? './' : `./${page}.html`;

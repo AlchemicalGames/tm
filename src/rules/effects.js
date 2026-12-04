@@ -32,6 +32,10 @@ export function rollMods(roller, kind, ab = '', target = null) {
   const out = { dice: [], adv: [], dis: [] };
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
   if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
+  // TM1.0.5 (item 17): Guidance (a d4 on one ability check) and Resistance (a d4 on one save), used up by that roll
+  if (has(roller, 'guided') && kind === 'check') out.dice.push({ n: 4, k: 'Guidance', sign: 1, use: 'guided' });
+  if (has(roller, 'resisted') && kind === 'save') out.dice.push({ n: 4, k: 'Resistance', sign: 1, use: 'resisted' });
+  if (kind === 'atk' && has(roller, 'heated')) out.dis.push('heat metal'); // holding the red-hot object
   if (has(roller, 'raging') && ab === 'str' && kind !== 'atk') out.adv.push('rage');
   if (has(roller, 'dodging') && kind === 'save' && ab === 'dex') out.adv.push('dodging');
   if (has(roller, 'hasted') && kind === 'save' && ab === 'dex') out.adv.push('haste');

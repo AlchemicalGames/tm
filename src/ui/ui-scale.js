@@ -14,7 +14,9 @@ const autoScale = (width, height) => {
  * and dice keep the same share of the screen at any size: 1 on a 1920 × 1080 window, 2 on a 4K one, 0.75 on 1440 × 810.
  * Below 900 px across the phone layout takes over at size 1 (it has its own sizes).
  */
-export const smoothScale = (width, height) => (width < 900 ? 1 : Math.max(0.6, Math.min(3, Math.round(Math.min(width / 1920, height / 1080) * 100) / 100)));
+// TM1.0.5 (item 18): about 1.35 times bigger than that (the owner found it too small to read): 1.33 on a 1920 × 1080 window
+export const UI_REF = [1440, 800];
+export const smoothScale = (width, height) => (width < 900 ? 1 : Math.max(0.6, Math.min(4, Math.round(Math.min(width / UI_REF[0], height / UI_REF[1]) * 100) / 100)));
 
 /**
  * createUiScale({ read, save, cap, smooth })
@@ -27,7 +29,7 @@ export function createUiScale({ read, save, cap = () => null, smooth = false }) 
   let factor = 1;
   function apply() {
     factor = choice === 'auto' ? (smooth ? smoothScale : autoScale)(globalThis.innerWidth, globalThis.innerHeight) : (+choice || 1);
-    const most = cap();
+    const most = choice === 'auto' ? cap() : null; // TM1.0.5: a size picked on the slider is what the user gets
     if (most && most < factor) factor = Math.max(0.6, Math.round(most * 100) / 100);
     document.documentElement.style.setProperty('--ui', factor);
   }
@@ -38,6 +40,12 @@ export function createUiScale({ read, save, cap = () => null, smooth = false }) 
     /** The scale in use now. */
     get f() {
       return factor;
+    },
+    /** TM1.0.5 (item 19): the size the window's own rule gives (what Auto goes back to). */
+    get auto() {
+      const f = (smooth ? smoothScale : autoScale)(globalThis.innerWidth, globalThis.innerHeight);
+      const most = cap();
+      return most && most < f ? Math.max(0.6, Math.round(most * 100) / 100) : f;
     },
     /** The saved choice. */
     get pref() {

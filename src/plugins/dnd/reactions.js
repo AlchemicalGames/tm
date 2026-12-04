@@ -4,13 +4,14 @@
 // TM1.0.2: saves add Bless / Bane dice and take advantage from Dodge, Haste or Rage (item 13); a contest asks which
 // skill to use (item 18); Shield, Uncanny Dodge and Deflect Missiles are offered when they apply, and a shove's winner
 // picks prone or a 5-ft push.
-import { loadLive } from '../play/index.js';
+import { loadLive, dock } from '../play/index.js';
 import { TABLE } from '../table-api.js';
 import { attackMods, KINDS } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft } from '../../rules/character.js';
 import { startAim } from './aim.js';
 import { B, BAR, esc, nm } from './bar-state.js';
 import { act, withMods, isFoe, withNear, spend, cond, heal, roll } from './bar-flow.js';
+import { oaShow } from './drag-warn.js';
 
 const toDm = (m) => TABLE.rpSend(m);
 
@@ -45,7 +46,7 @@ export function savePrompt(m, sheet) {
     const live = await loadLive();
     live.playerRoll(req);
   });
-  document.body.append(el);
+  dock(el); // TM1.0.5 (item 22)
   prompts.set(m.sid, el);
   const k = [...prompts.values()].indexOf(el);
   el.style.top = `calc((var(--hudTop,12px) + 120px + ${k * 120}px) * var(--ui,1))`;
@@ -75,7 +76,7 @@ export function contestPrompt(m) {
     const live = await loadLive();
     live.playerRoll(req);
   });
-  document.body.append(el);
+  dock(el);
   setTimeout(() => el.isConnected && el.remove(), 60000);
 }
 
@@ -104,6 +105,7 @@ const T = (m, who, die) => ({
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
 }[m.kind]);
 export function prompt(m) {
+  if (m.kind === 'toll') return void (B.toll = { sid: m.id, d: m.d === 12 ? 12 : 8 }); // TM1.0.5: Toll the Dead's die
   const A = BAR.actor();
   if (!A || !A.c) return;
   let el = document.getElementById('dnPrompt');
@@ -111,8 +113,9 @@ export function prompt(m) {
     el = document.createElement('div');
     el.id = 'dnPrompt';
     el.className = 'dnSaveP';
-    document.body.append(el);
+    dock(el);
   }
+  dock(el);
   const who = esc(m.nm || 'A creature');
   const die = m.d ? `d${m.d}` : 'the die';
   const W = T(m, who, die);
@@ -168,6 +171,8 @@ export function prompt(m) {
 }
 /** An enemy is leaving this player's reach: an opportunity attack (the DM decides the hit, as for any attack). */
 export function opportunity(m) {
+  const me = BAR.actor();
+  if (me && me.t) oaShow(me.t.id, true); // TM1.0.5 (item 21): this player's reach while they aim the attack
   return reactAttack(m.id, { label: 'opportunity attack', nm: m.nm });
 }
 void B;

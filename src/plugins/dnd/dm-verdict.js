@@ -10,7 +10,7 @@
 // miss fly past), and when damage lands `hit` (the hit player sees it, everyone else a floating number; monsters' HP
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
 import { TABLE } from '../table-api.js';
-import { PL, fx, loadReveal } from '../play/index.js';
+import { PL, fx, loadReveal, dock } from '../play/index.js';
 import { sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
@@ -47,7 +47,7 @@ export function acOf(t) {
   if (!t) return null;
   const c = charOf(t);
   const plus = acMods(t).v; // TM1.0.2: Shield, Shield of Faith, Haste, Slow
-  if (c) return acNow(c, sheetState(t.sh)).ac + plus;
+  if (c) return acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac + plus; // TM1.0.5: Mage Armor
   const m = monOf(t);
   const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
   return base === null ? null : base + plus;
@@ -85,7 +85,7 @@ function cardHTML(t) {
   const m = monOf(t);
   const saves = m ? m.sv || '' : c ? Object.entries(c.sv || {}).map(([k, v]) => `${k.toUpperCase()} ${v >= 0 ? '+' : ''}${v}`).join(' ') : '';
   const line = (k, v, cls = '') => (v ? `<div class="ln ${cls}"><b>${k}</b> ${esc(v)}</div>` : '');
-  const g = c ? acNow(c, sheetState(t.sh)) : null;
+  const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null;
   return `<div class="tc"><div class="top"><span class="nm">${esc(t.nm || 'Creature')}</span><span class="ac" title="${g ? esc(g.how) : 'Armour Class'}">AC <b>${ac ?? '?'}</b>${g && g.lower ? ' <i>(gear off)</i>' : ''}</span>` +
     `<span class="hp">HP <b>${t.hp ?? '?'}</b>/${t.hpMax ?? '?'}${t.thp ? ` <em>+${t.thp}</em>` : ''}</span></div>` +
     (conds.length ? `<div class="ln cond">${esc(conds.join(' · '))}</div>` : '') +
@@ -149,6 +149,7 @@ function open(roll, kind) {
     host.id = 'dnConfirm';
     document.body.append(host);
   }
+  dock(host); // TM1.0.5 (item 22): the attack verdicts in the dock above the Action bar
   const box = { roll, kind, el: document.createElement('div'), tgt: pickTarget(roll), extra: 0 };
   box.el.className = 'plConfirm';
   box.el.addEventListener('click', (e) => {

@@ -36,6 +36,12 @@ function showLibName() {
   label.title = libCur ? 'Open from the map library: ' + libCur.name : '';
 }
 
+/** TM1.0.5: the empty start has no library map; the stored one stays for the Continue card until a save. */
+export function forgetLibCur() {
+  libCur = null;
+  showLibName();
+}
+
 export function setLibCur(current) {
   libCur = current && current.id ? { id: current.id, name: current.name } : null;
   prefs.setItem('lib-cur', JSON.stringify(libCur));

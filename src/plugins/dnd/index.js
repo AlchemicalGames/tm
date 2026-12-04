@@ -38,6 +38,8 @@ function startDmPlay() {
   });
   return dmPlay;
 }
+/** TM1.0.5: the DM's play part once remote play has started it (tests and the console). */
+export const dmPlayNow = () => dmPlay;
 let dmPart = null;
 let dmReady = null;
 let playerPart = null;

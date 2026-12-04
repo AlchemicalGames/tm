@@ -27,6 +27,8 @@ export const DND_CSS = `
 .dnSheet .hpNum{font:600 20px Cinzel,Georgia,serif;color:#f3dcab}.dnSheet .hpNum small{font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#9d998c}
 .dnSheet .turn{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .dnSheet .move{flex:1;min-width:120px;font-size:12.5px;color:#9d998c}.dnSheet .move .bar{height:6px;background:#2c313c;border-radius:3px;overflow:hidden;margin-top:3px}.dnSheet .move .bar i{display:block;height:100%;background:#c99a4b}
+.dnSheet .cndRow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0 0}.dnSheet .cnd{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 2px 0 7px;border-radius:11px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-size:11.5px;color:#e6e2d6}.dnSheet .cnd i{width:7px;height:7px;border-radius:50%;background:var(--c)}.dnSheet .cnd em{font-style:normal;font-weight:600;color:var(--c)}.dnSheet .cnd button{border:0;background:transparent;color:#9d998c;padding:0 4px;font-size:13px;cursor:pointer}
+.dnSheet .cndRow select{height:22px;font-size:11.5px;border-radius:11px;padding:0 6px;background:#11131a;color:#9d998c;border:1px dashed #3a404d}.dnSheet .cndRow .insp{height:22px;padding:0 9px;border-radius:11px;font-size:11.5px}.dnSheet .cndRow .insp.on{border-color:#f3dcab;color:#1a1408;background:#f3dcab;box-shadow:0 0 10px #f3dcab88}.dnSheet .cndRow .insp:disabled{opacity:.45}
 .dnSheet .advRow{display:flex;gap:4px;align-items:center;margin:8px 0 0;font-size:12.5px;color:#9d998c}
 .dnSheet .abil{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .dnSheet .ab{background:#14161c;border:1px solid #2c313c;border-radius:8px;text-align:center;overflow:hidden;display:flex;flex-direction:column}

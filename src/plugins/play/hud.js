@@ -79,6 +79,14 @@ export function buildHud() {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (PL.role === 'player' && (e.key === 's' || e.key === 'S')) openPanel('sheet');
     else if (PL.role === 'player' && (e.key === 'c' || e.key === 'C')) openPanel('rules');
+    // TM1.0.5 (item 16): the keys the players' Tools panel shows now work (R measure, P ping, F find me, + and − zoom)
+    else if (PL.role === 'player' && /^[rpf+=_-]$/i.test(e.key)) {
+      const k = e.key.toLowerCase();
+      if (k === 'r') TABLE.rpMode(TABLE.RPS.mode === 'ruler' ? 'move' : 'ruler');
+      else if (k === 'p') TABLE.rpMode(TABLE.RPS.mode === 'ping' ? 'move' : 'ping');
+      else if (k === 'f') TABLE.rpCentre(false);
+      else TABLE.setZoom(k === '+' || k === '=' ? TABLE.vs.zoom * 1.25 : TABLE.vs.zoom / 1.25);
+    }
     else if (e.key === 'l' || e.key === 'L') {
       if (PL.role === 'dm') return; // L is the DM table's TV lock
       openPanel('log');
@@ -172,8 +180,18 @@ function toolsPanel() {
         el.className = 'hudPanel';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', 'Tools');
+        // TM1.0.5 (item 19): the interface size, live while dragging; saved on this screen only (tm1:ui)
+        el.addEventListener('input', (e) => {
+          if (!e.target.matches('#hudUi') || !TABLE.uiScale) return;
+          TABLE.uiScale.set(+e.target.value / 100);
+          uiSync(el);
+        });
         el.addEventListener('click', (e) => {
           if (e.target.closest('.x')) return openPanel('tools');
+          if (e.target.closest('#hudUiAuto') && TABLE.uiScale) {
+            TABLE.uiScale.set('auto');
+            return uiSync(el);
+          }
           const b = e.target.closest('[data-i]');
           if (!b) return;
           const it = items()[+b.dataset.i];
@@ -185,14 +203,26 @@ function toolsPanel() {
         document.body.append(el);
       }
       el.innerHTML = `<div class="hd">${ICON.tools}<span>Tools</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
+        (TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="200" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('');
       el.hidden = false;
+      uiSync(el);
     },
     close() {
       if (el) el.hidden = true;
     },
     isOpen: () => !!(el && !el.hidden),
   };
+}
+
+function uiSync(el) {
+  const S = TABLE.uiScale;
+  const r = el && el.querySelector('#hudUi');
+  if (!S || !r) return;
+  const auto = S.pref === 'auto';
+  if (document.activeElement !== r) r.value = String(Math.round((auto ? S.auto : S.f) * 100));
+  el.querySelector('#hudUiV').textContent = Math.round(S.f * 100) + '%';
+  el.querySelector('#hudUiAuto').classList.toggle('on', auto);
 }
 
 /** Once a second (live.js tick): show or hide the layout, the wind, "Exploring", the phone layout. */

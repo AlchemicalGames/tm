@@ -4,7 +4,7 @@
 // page as it loads; then the session starts with the autosaved map and the first frame is drawn.
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
-import { bootPage } from '../boot.js';
+import { bootPage, takeFresh } from '../boot.js';
 import { EDITOR_CSS } from './style.js';
 import { EDITOR_HTML } from './template.js';
 
@@ -29,7 +29,8 @@ async function startEditor() {
   const [editor, session, files, frame] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('./frame.js'),
   ]);
-  await session.startSession({ storage: page.storage });
+  const fresh = takeFresh('editor'); // TM1.0.5
+  await session.startSession({ storage: page.storage, fresh });
 
   // the order v63 started in
   editor.syncUI();
@@ -38,7 +39,10 @@ async function startEditor() {
   editor.syncOpts();
   files.wireFiles();
   editor.syncLvUI();
-  if (!prefs.getItem('welcomed')) setTimeout(() => editor.showDlg('welcome'), WELCOME_AFTER_MS);
+  if (fresh) {
+    files.forgetLibCur();
+    editor.showStartDlg();
+  } else if (!prefs.getItem('welcomed')) setTimeout(() => editor.showDlg('welcome'), WELCOME_AFTER_MS);
   new ResizeObserver(() => editor.render()).observe(editor.$('stage'));
   frame.startFrames();
   // TM0.7.1: "Show frame rate (debug)" under This screen (setting tm1:fpsShow, shared with the table and the TV)

@@ -122,7 +122,7 @@ export function tempOf(text) {
 // conditions a spell gives with no save (the audit's #28)
 export const NOSAVE_COND = { invisibility: 'invisible', 'greater invisibility': 'invisible', sleep: 'unconscious', 'color spray': 'blinded', 'power word stun': 'stunned', 'power word kill': 'dead' };
 // buffs that change rolls or AC (item 13): the marker they put on the creature
-export const BUFFS = { bless: 'blessed', bane: 'baned', "hunter's mark": 'marked', hex: 'hexed', 'shield of faith': 'sfaith', 'mage armor': 'marmor', haste: 'hasted', slow: 'slowed', 'faerie fire': 'outlined', shield: 'shielded', heroism: 'heroic', sanctuary: 'sanct', aid: 'aided', 'protection from evil and good': 'warded', barkskin: 'bark', 'death ward': 'dward' };
+export const BUFFS = { bless: 'blessed', bane: 'baned', "hunter's mark": 'marked', hex: 'hexed', 'shield of faith': 'sfaith', 'mage armor': 'marmor', haste: 'hasted', slow: 'slowed', 'faerie fire': 'outlined', shield: 'shielded', heroism: 'heroic', sanctuary: 'sanct', aid: 'aided', 'protection from evil and good': 'warded', barkskin: 'bark', 'death ward': 'dward', guidance: 'guided', resistance: 'resisted' };
 // spells a creature can be the willing target of, or that help it (aim 'ally'); some can target anyone ('any')
 const ALLY = /^(beacon of hope|goodberry|jump|longstrider|magic weapon|revivify|raise dead|spare the dying|tongues|aid|heroism|death ward|freedom of movement|protection from energy|protection from poison|warding bond|water breathing|water walk|see invisibility|darkvision|enhance ability|barkskin|stoneskin|resistance|guidance|true seeing|foresight|holy aura|mass healing word|prayer of healing|healing word|cure wounds|lesser restoration|greater restoration|remove curse)$/i;
 const POINT = /^(animal messenger|arcane lock|arcane sword|faithful hound|find traps|floating disk|gate|gentle repose|giant insect|guardian of faith|light|message|passwall|rope trick|spiritual weapon|conjure animals|conjure woodland beings|conjure elemental|conjure minor elementals|conjure fey|conjure celestial|unseen servant|secret chest|arcane eye|create food and water|dancing lights|mage hand|knock|mending|magic mouth|alarm|glyph of warding|animate objects|animate dead|create undead|find steed|find familiar|prestidigitation|thaumaturgy)$/i;
@@ -227,6 +227,7 @@ export function spellInfo(sheet, srd, row, presets = [], c = null) {
   if (n === 'regenerate') heal = { dice: [8, 8, 8, 8], bonus: 15, mod: 0 };
   if (n === 'aid') heal = null;
   if (n === 'vampiric touch') atk = 'm';
+  if (n === 'spiritual weapon') { atk = 'm'; dmg = { n: 1, dice: [8], bonus: 0, type: 'force' }; } // TM1.0.5: + the spellcasting modifier on the bar
   if (n === 'hunter\'s mark' || n === 'hex' || n === 'divine favor' || n === 'branding smite') dmg = null;
   if (row && row.target === 'weapon') dmg = null; // a smite adds to the next hit (item 19 step 5)
   let aim = row && !srd ? aimFromRow(row.target, effect) : aimFromText(name, text, range, area, heal);
@@ -240,7 +241,7 @@ export function spellInfo(sheet, srd, row, presets = [], c = null) {
   if (onHit && row) dmg = null;
   if (aim === 'area' && heal && !area) aim = 'ally';
   const multi = area ? null : row && /^(allies|several):(\d+)/.exec(row.target || '') ? { n: +/:(\d+)/.exec(row.target)[1], again: 0 } : multiOf(name, text, lvl, charLevel);
-  const cond = NOSAVE_COND[n] || (save ? condAfter(text, save) || condFromRow(effect) : '');
+  const cond = (n === 'hold monster' ? 'paralyzed' : '') || NOSAVE_COND[n] || (save ? condAfter(text, save) || condFromRow(effect) : '');
   const rng = rangeFt(range) || (/^self/i.test(range) ? 0 : 5);
   const up = srd ? upcastOf(srd.higher, lvl) : row && row.scale === 'u' ? { dice: dmg ? dmg.dice.slice(0, 1) : heal ? heal.dice.slice(0, 1) : [], per: heal ? 'heal' : dmg ? 'dmg' : 'targets', from: lvl, guess: 1 } : null;
   const scale = lvl === 0 && (dmg || n === 'eldritch blast') && (/increases by|when you reach 5th level|more than one beam/i.test(text) || (row && row.scale === 'c') || n === 'eldritch blast') ? 'c' : '';
@@ -283,7 +284,8 @@ export function scaledDamage(info, slot, level) {
   if (info.scale === 'c' && info.n.toLowerCase() !== 'eldritch blast') dice = Array(cantripTier(level)).fill(0).flatMap(() => info.dmg.dice);
   const above = Math.max(0, (slot || info.lvl) - info.lvl);
   if (info.up && above) {
-    if (info.up.per === 'dmg' && info.up.dice.length) for (let i = 0; i < above; i++) dice = dice.concat(info.up.dice);
+    // TM1.0.5: "for every two slot levels" (Spiritual Weapon, Shadow Blade…) adds once per two levels
+    if (info.up.per === 'dmg' && info.up.dice.length) for (let i = 0; i < Math.floor(above / (info.up.every || 1)); i++) dice = dice.concat(info.up.dice);
     if (info.up.per === 'darts') darts += above;
   }
   return { dice: dice.slice(0, 40), bonus: info.dmg.bonus + (info.up && info.up.per === 'dmg' && info.up.add ? info.up.add * above : 0), type: info.dmg.type, darts };

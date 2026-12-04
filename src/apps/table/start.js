@@ -4,7 +4,7 @@
 // the page as it loads; then the map handed over by the editor (or the last session) opens and the page shows.
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
-import { bootPage } from '../boot.js';
+import { bootPage, takeFresh } from '../boot.js';
 import * as camera from './camera.js';
 import * as farm from './tile-farm.js';
 import * as parts from './frame-parts.js';
@@ -38,8 +38,21 @@ export async function startTable(role) {
   // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
   const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1400 : null);
   // TM1.0.2 (item 2): the DM's screen and the players' scale smoothly with the window (not the in-person TV)
-  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
+  const uiScale = createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
   frame.setRole(role);
+  // TM1.0.5 (item 19): the size slider (Settings · Look; the players' Tools panel has the same), saved on this screen only
+  const uiRow = () => {
+    const r = document.getElementById('uiRange');
+    if (!r) return;
+    if (document.activeElement !== r) r.value = String(Math.round((uiScale.pref === 'auto' ? uiScale.auto : uiScale.f) * 100));
+    document.getElementById('uiRangeV').textContent = Math.round(uiScale.f * 100) + '%';
+    document.getElementById('uiAuto').classList.toggle('on', uiScale.pref === 'auto');
+  };
+  document.getElementById('uiRange').oninput = (e) => (uiScale.set(+e.target.value / 100), uiRow());
+  document.getElementById('uiAuto').onclick = () => (uiScale.set('auto'), uiRow());
+  addEventListener('resize', uiRow);
+  addEventListener('tm1:ui', uiRow);
+  uiRow();
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
   if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });
   const [table, session, files, scene] = await Promise.all([
@@ -50,7 +63,7 @@ export async function startTable(role) {
   // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  plugins.startPlugins({ ...table, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: files.github }, role, plugins.START_ORDER);
+  plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: files.github }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
@@ -98,6 +111,7 @@ export async function startTable(role) {
   table.syncBtns();
   table.syncGridUI();
   const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
+  const fresh = vs.ROLE === 'dm' && !handoff && takeFresh('table');
   if (role === 'player') {
     if (link.RP.code) await remote.rpBoot();
     else noJoinCode($);
@@ -109,6 +123,11 @@ export async function startTable(role) {
       $('startCard').hidden = false;
       $('startOpen').focus();
     }
+  } else if (fresh) {
+    // TM1.0.5: the start page's plain DM table card: options yes, the last map no (only Continue brings it back)
+    table.restore(true);
+    $('startCard').hidden = false;
+    $('startOpen').focus();
   } else if (!table.restore()) {
     $('startCard').hidden = false;
     $('startOpen').focus();
@@ -120,7 +139,7 @@ export async function startTable(role) {
       extra: [['Fit the map', '0'], ['Full screen', 'F'], ['Reset (twice)', 'R R'], ['All sound on/off', 'S'], ['Wildlife · Wind · Weather', 'W · N · Y'],
         ['Lock the TV view', 'L'], ['Level up / down', 'PgUp · PgDn'], ['Settings', ','], ['Close a panel', 'Esc']],
     });
-    $('dmPill').hidden = !V.markers || V.screens === 'two';
+    table.setMarkers(table.markersDefault()); // TM1.0.5: on for the DM's own screen from the start (item 2)
     table.tvSend({ t: 'dmhello' });
     remote.rsBootDm();
   }

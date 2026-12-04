@@ -5,8 +5,9 @@
 // pushes; Turn Undead; monsters' opportunity attacks when a player walks away (item 4); and which creature the DM acts
 // as (item 17: a ring only the DM sees, the name above his bar).
 import { TABLE } from '../table-api.js';
-import { PL, loadLive, fx } from '../play/index.js';
+import { PL, loadLive, fx, dock } from '../play/index.js';
 import { spellTile } from '../../rules/actions.js';
+import { scaledDamage } from '../../rules/targeting.js';
 import { monsterTiles } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, pushStep } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -15,6 +16,8 @@ import { charOf, log, hooks } from './dm.js';
 import { B } from './bar-state.js';
 import { actAs } from './action-bar.js';
 import { reactAttack } from './reactions.js';
+import { oaShow, oaClear } from './drag-warn.js';
+import { aiming } from './aim.js';
 
 let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
 let srd = [];
@@ -61,6 +64,16 @@ const inTpl = (tplId) => {
  * A spell was cast: d = { sp, to, tgts: [ids], tpl, sid, slot, a, dc, c, man } (a player's message, or the DM's own).
  * Saves, markers, conditions and the area's pulse; damage comes later from the caster's Roll damage (the save's id).
  */
+// TM1.0.5 (item 24): spells whose failed save pushes the creature away from the caster (squares of 5 ft)
+const PUSHES = { thunderwave: 2 };
+// a monster's caster level for cantrips (its challenge rating, at least 1)
+const monLevel = (m) => {
+  const M = monOf(m);
+  const cr = M ? +String(M.cr || '1').split('/').reduce((a, b) => a / b) : 1;
+  return Math.max(1, Math.round(cr) || 1);
+};
+/** TM1.0.5 (item 17): dm-spells.js, set by dm-play.js */
+export const SP = {};
 export function castFor(me, d) {
   const t = tileFor(me, d.sp, d.tile);
   const I = (t && t.info) || {};
@@ -115,10 +128,19 @@ export function castFor(me, d) {
   }
   // conditions with no save: Invisibility, Power Word Stun/Kill; Sleep and Color Spray work through a pool of hit points
   if (I.cond && !I.save) noSave(me, t, I, targets, d.slot || t.lv);
+  // TM1.0.5 (item 17): Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast
+  if (SP.AURAS && SP.AURAS[sp.toLowerCase()]) return void SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv);
   if (I.save && targets.length) {
     const cond = I.buff && I.save ? I.buff : I.cond || '';
-    api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg });
-  }
+    // TM1.0.5 (item 24): cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
+    // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
+    const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {}; // TM1.0.5 (item 17)
+    const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me)) : null);
+    const pushSq = PUSHES[sp.toLowerCase()] || 0;
+    const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
+    api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg,
+      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always });
+  } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
 }
 async function noSave(me, t, I, targets, slot) {
   const n = t.n.toLowerCase();
@@ -295,7 +317,7 @@ function panel() {
     box.id = 'dnActs';
     document.body.append(box);
   }
-  return box;
+  return dock(box); // TM1.0.5 (item 22): on top of the dock
 }
 function draw() {
   const b = panel();
@@ -329,10 +351,12 @@ function offerOA(m, t) {
   const el = document.createElement('div');
   el.className = 'round oa';
   el.innerHTML = `<h4>Opportunity attack</h4><div class="sub">${esc(m.nm || 'A monster')} can make an opportunity attack on ${esc(t.nm || 'them')}.</div><div class="row"><button class="primary" data-o="1">Attack</button><button data-o="0">Skip</button></div>`;
+  oaShow(m.id); // TM1.0.5 (item 21): its reach stays drawn while the offer waits
   el.onclick = (e) => {
     const x = e.target.closest('[data-o]');
     if (!x) return;
     el.remove();
+    oaClear(m.id);
     if (x.dataset.o !== '1') return;
     const ms = B.mon.get(m.id) || { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: m.x, py: m.y, rs: {} };
     ms.r = 1;
@@ -341,7 +365,10 @@ function offerOA(m, t) {
     setTimeout(() => reactAttack(t.id, { label: 'opportunity attack' }), 50);
   };
   b.append(el);
-  setTimeout(() => el.isConnected && el.remove(), 30000);
+  setTimeout(() => {
+    if (el.isConnected) el.remove();
+    oaClear(m.id);
+  }, 30000);
 }
 export const oaOffers = () => [...panel().querySelectorAll('.round.oa')].map((e) => e.textContent);
 
@@ -351,7 +378,10 @@ let ring = null;
 function selectWire() {
   const view = TABLE.view;
   view.addEventListener('pointerdown', (e) => {
-    down = e.button === 0 && document.body.classList.contains('hudOn') ? { x: e.clientX, y: e.clientY, at: performance.now(), t: TABLE.tokAt(TABLE.toWorldPt(e)) } : null;
+    // TM1.0.5 (item 23): a click while an action waits for a target (one, several, an area, a push direction…) only picks
+    // the target: the aim ends on this same click, so whether it was aiming is read here, before the aim takes it
+    const busy = document.body.classList.contains('dnAiming') || aiming();
+    down = e.button === 0 && !busy && document.body.classList.contains('hudOn') ? { x: e.clientX, y: e.clientY, at: performance.now(), t: TABLE.tokAt(TABLE.toWorldPt(e)) } : null;
   }, true);
   view.addEventListener('pointerup', (e) => {
     const D = down;

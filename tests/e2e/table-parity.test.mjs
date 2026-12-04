@@ -43,8 +43,13 @@ for (const session of SESSIONS) {
         // TM1.0.3 (on purpose): the camera sits on whole device pixels (the pages run at device scale 1), so v63's camera is
         // compared rounded the same way (apps/table/v63/screen.js devPx)
         const cam = (key, v) => (part === 'state' && (key === 'panX' || key === 'panY') && typeof v === 'number' ? Math.round(v) : v);
-        const want = (key) => cam(key, expected[part][key]);
-        const got = (key) => cam(key, now[part][key]);
+        // TM1.0.5 (on purpose): T's messages say the markers are on this screen only (they never reach the players)
+        const T_WORDS = { 'Traps, secrets and hidden tokens shown (players can see these). Press T to hide.': 'Traps, secrets and hidden tokens shown on this screen only. Press T to hide.',
+          'DM-only things hidden.': 'DM-only things hidden on this screen.' };
+        // TM1.0.5 (on purpose): the Creatures panel was redesigned (item 14): only whether it shows is compared
+        const words = (key, v) => (key === 'toasts' && Array.isArray(v) ? v.map((t) => T_WORDS[t] || t) : key === 'tokPanel' && v !== null ? 'shown' : v);
+        const want = (key) => words(key, cam(key, expected[part][key]));
+        const got = (key) => words(key, cam(key, now[part][key]));
         const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(want(key)) !== JSON.stringify(got(key)));
         assert.deepEqual(Object.fromEntries(differing.map((key) => [key, got(key)])), Object.fromEntries(differing.map((key) => [key, want(key)])),
           `after "${now.act}" the ${part === 'state' ? 'viewer state' : 'page'} differs from v63`);

@@ -180,6 +180,7 @@ export {
   plural,
   showCtx,
   showDlg,
+  showStartDlg,
   showMap,
   syncEmpty,
 } from './area.js';

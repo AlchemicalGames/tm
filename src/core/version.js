@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM1.0.4';
-export const MILESTONE = 'The UI/UX review: a tidier DM toolbar, Settings in tabs, quick tooltips and key hints, a smaller Action bar strip, the editor rail, the start page and a new character sheet';
+export const APP_VERSION = 'TM1.0.5';
+export const MILESTONE = 'Empty starts, the map name in the Map menu, rendering fixes at night, Rise and fall, a bigger interface with a size slider, one decisions dock, the Creatures panel and real mechanics for common spells';

@@ -432,7 +432,6 @@ export function openTvWindow() {
 export function setScreens(m) {
   V.screens = m;
   saveOpts();
-  $('dmPill').hidden = !V.markers || m === 'two';
   if (V.loaded && VC.ov) refreshFrames(false);
   syncTvUI();
   draw();

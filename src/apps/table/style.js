@@ -22,8 +22,9 @@ button.primary:hover{background:#d7aa5c}
 button.on{border-color:var(--accent);background:#3a3222;color:#f3dcab}
 #bar{position:fixed;top:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:5;transition:opacity .35s}
 #bar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
-body.idle #bar,body.idle #mapName,body.idle #lvPill{opacity:0;pointer-events:none}
-#mapName{position:fixed;top:12px;left:12px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-family:var(--font-display);color:#f3dcab;letter-spacing:.04em;z-index:5;transition:opacity .35s;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.idle #bar,body.idle #lvPill{opacity:0;pointer-events:none}
+/* TM1.0.5: the map's name is the Map menu's header row, not a pill top-left */
+#mapName{padding:6px 10px 8px;margin-bottom:4px;border-bottom:1px solid var(--line);font-family:var(--font-display);font-size:14px;color:#f3dcab;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mapName[hidden]{display:none}
 /* loading wheel: spun by the compositor (transform-only CSS animation), so it keeps turning even while a big render step runs */
 #windChip{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;gap:6px;padding:5px 11px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:#f3dcab;font-size:12px;z-index:5;cursor:pointer;zoom:var(--ui,1)}#windChip[hidden]{display:none}#windChip span{color:var(--muted)}#windChip i{font-style:normal;display:inline-block;transition:transform .8s,opacity .8s;font-size:14px}#windChip em{font-style:normal;color:var(--muted)}#windChip u{text-decoration:none;color:#cfe0f0}#windChip u:empty{display:none}#wxBtns button{min-width:30px}#wxBtns button.on{outline:1px solid var(--accent);color:#f3dcab}#windBtns button{min-width:30px}#windBtns button.on{outline:1px solid var(--accent);color:#f3dcab}
 #busy{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:#e6e2d6;font-size:12px;z-index:6;pointer-events:none}
@@ -54,6 +55,7 @@ body.idle #bar,body.idle #mapName,body.idle #lvPill{opacity:0;pointer-events:non
 body.idle #gridPanel{opacity:0;pointer-events:none}
 #sndPanel{position:fixed;top:62px;right:12px;width:360px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:6;transition:opacity .35s;max-height:calc(100vh - 80px);overflow:auto;zoom:var(--ui,1)}
 #sndPanel h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 6px}
+#sndPanel .sWave{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:13px;padding-top:10px;border-top:1px solid var(--line)}
 #sndPanel .srow{display:grid;grid-template-columns:18px 1fr 104px 40px 24px;gap:6px;align-items:center;margin:5px 0;font-size:13px}
 #sndPanel .srow.sub{padding-left:14px;grid-template-columns:18px 1fr 104px 40px 24px}
 #sndPanel input[type=range]{width:100%;accent-color:var(--accent)}#sndPanel input[type=range]:disabled{opacity:.35}
@@ -62,7 +64,7 @@ body.idle #gridPanel{opacity:0;pointer-events:none}
 #sndPanel .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}#sndPanel .hint{color:var(--muted);font-size:12px;margin:0}
 body.idle #sndPanel{opacity:0;pointer-events:none}body.tv #sndPanel{display:none!important}
 #drop{position:fixed;inset:12px;border:3px dashed var(--accent);border-radius:16px;background:rgba(201,154,75,.08);z-index:9;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:24px;color:#f3dcab;pointer-events:none}
-@media (prefers-reduced-motion:reduce){#bar,#mapName,#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){#bar,#toast{transition:none}}
 svg.ic{display:block;flex:none}
 #bar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #bar .ib{width:36px;height:34px;padding:0;background:transparent;border-color:transparent}
@@ -71,10 +73,9 @@ svg.ic{display:block;flex:none}
 #bar .grp{font-size:10px;letter-spacing:.1em;color:var(--muted);margin:0 2px 0 4px}
 #resetBtn.armed{width:auto!important;padding:0 10px!important;background:#5a2018!important;border-color:#ff6a55!important;color:#ffd4cc}
 #resetBtn.armed::after{content:'Click again to reset';font-size:12px}
-#dmPill{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(90,20,14,.92);border:1px solid #ff6a55;color:#ffe2d8;padding:5px 12px;border-radius:999px;font-size:12px;z-index:6;pointer-events:none}
 #gridPanel .check{font-size:13px}
 #gridPanel{max-height:calc(100vh - 80px);overflow:auto}
-#bar,#mapName,#gridPanel,.card,#toast,#dmPill,#busy,#libCard,#lvPill{zoom:var(--ui,1)}
+#bar,#gridPanel,.card,#toast,#busy,#libCard,#lvPill{zoom:var(--ui,1)}
 #lvPill{position:fixed;top:60px;left:12px;display:flex;align-items:center;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:5;transition:opacity .35s;color:#f3dcab;font-size:13px}
 #lvPill button{width:30px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:inherit;background:transparent;border:1px solid transparent;border-radius:7px;cursor:pointer}
 #lvPill button:hover:not(:disabled){background:#262b34;border-color:var(--line)}
@@ -118,7 +119,7 @@ button.x{width:26px;padding:3px 0!important}
 .stat.ok{color:#9fd27a}
 #tvBtn.linked{color:#9fd27a}
 #tvBtn.linked:not(.on){border-color:rgba(159,210,122,.45)}
-body.tv #bar,body.tv #mapName,body.tv #lvPill,body.tv #dmPill,body.tv #toolPill,body.tv .vpanel,body.tv .vpop,body.tv #startCard,body.tv #helpCard,body.tv #gridPanel,body.tv #busy:not(.first){display:none!important}
+body.tv #bar,body.tv #lvPill,body.tv #toolPill,body.tv .vpanel,body.tv .vpop,body.tv #startCard,body.tv #helpCard,body.tv #gridPanel,body.tv #busy:not(.first){display:none!important}
 body.tv #view{cursor:none}
 body.tv #tvCard{cursor:default}`;
 
@@ -142,6 +143,12 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 .sTabs button:hover{color:var(--text)}.sTabs button.on{color:#f3dcab;border-bottom-color:var(--accent);background:#2b261833}
 #gridPanel{width:360px}#gridPanel h2{display:flex;align-items:center}#gridPanel .sl select{width:100%;min-width:0}#gridPanel h2 kbd{margin-left:8px}
 #sndPanel .sTabs{margin:-12px -14px 10px}
+/* TM1.0.5 (item 14): the Creatures panel's switch, search list, size chips, icon toggles and HP bars */
+.ctSw{display:flex;gap:2px;padding:3px;margin:0 0 10px;background:#11131a;border:1px solid var(--line);border-radius:9px}.ctSw button{flex:1;border:0;background:transparent;padding:6px 8px;font-size:13px;border-radius:7px;color:var(--muted)}.ctSw button.on{background:#3a3222;color:#f3dcab}
+.ctRes{display:flex;flex-direction:column;gap:2px;margin:-2px 0 6px}.ctRes:empty{display:none}.ctHit{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:5px 8px!important;font-size:12.5px;background:#11131a;border:1px solid var(--line);border-radius:6px}.ctHit:hover{border-color:var(--accent)}.ctHit span{color:var(--muted);white-space:nowrap}
+.ctSz{display:inline-flex;gap:2px}.ctSz .chip{width:24px;height:26px;padding:0;font:600 12px var(--font-body);border-radius:5px}.ctSz .chip.on,.ctOpts .ic.on{border-color:var(--accent);background:#3a3222;color:#f3dcab}
+.ctOpts .ic{width:30px;height:28px;padding:0;display:inline-grid;place-items:center}.ctOpts .ic[hidden]{display:none}
+.hpb{flex:0 0 54px;height:5px;border-radius:3px;background:#000a;overflow:hidden}.hpb i{display:block;height:100%}.ctHere .mem.dead{opacity:.5}.ctHere .st{color:var(--muted);font-size:11.5px;margin-left:auto}
 #tokPanel .moved{display:none}#tokPanel .moved+h2{margin-top:0}#tokPanel::before{content:'Creatures';display:block;font:600 16px var(--font-display);color:#f3dcab;letter-spacing:.04em;margin-bottom:10px}
 #tvPanel .tvH{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:12px 0 8px}
 .scrCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}

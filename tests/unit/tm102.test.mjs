@@ -212,10 +212,11 @@ test('TM1.0.2 item 13: class features with real mechanics (Flurry rolls, Lay on 
   assert.deepEqual(characterTiles(null).a.find((t) => t.id === 'search').chk2, 'investigation');
 });
 
-test('TM1.0.2 item 2: the interface size follows the window smoothly', () => {
-  assert.equal(smoothScale(1920, 1080), 1);
-  assert.equal(smoothScale(3840, 2160), 2);
-  assert.equal(smoothScale(1440, 900), 0.75);
-  assert.equal(smoothScale(2560, 1080), 1, 'a wide window goes by its height');
+test('TM1.0.2 item 2: the interface size follows the window smoothly (TM1.0.5 item 18: about 1.35 times bigger)', () => {
+  // TM1.0.5 (on purpose): the reference window is 1440 × 800 now, so a 1920 × 1080 window gets 1.33 (it was 1)
+  assert.equal(smoothScale(1920, 1080), 1.33);
+  assert.equal(smoothScale(3840, 2160), 2.67);
+  assert.equal(smoothScale(1440, 900), 1);
+  assert.equal(smoothScale(2560, 1080), 1.35, 'a wide window goes by its height');
   assert.equal(smoothScale(800, 1200), 1, 'the phone layout keeps its own sizes');
 });

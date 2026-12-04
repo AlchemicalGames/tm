@@ -6,7 +6,7 @@ import { iconSvg } from '../../ui/icons.js';
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
-import { bootPage, pageHref } from '../boot.js';
+import { FRESH_KEY, bootPage, pageHref } from '../boot.js';
 import CAMP_PICTURE from './camp-bg.webp';
 
 const PAGES = [
@@ -47,4 +47,15 @@ main.append(
   el('div', { class: 'card-row' }, PAGES.map(({ page, icon: name, title, text }) =>
     el('a', { class: 'card', attrs: { href: pageHref(page) }, data: { page } }, [icon(name, 28), el('h2', { text: title }), el('p', { text })]))),
 );
+// TM1.0.5: the plain Map editor and DM table cards open with no map (the editor's New / Open prompt, the table's
+// Open a map / Load game card); only the Continue card's buttons bring the last map back. The page reads (and
+// clears) this one-time note, so a reload of that page still gets its own remembered map.
+main.querySelectorAll('.card[data-page="editor"], .card[data-page="table"]').forEach((card) =>
+  card.addEventListener('click', () => {
+    try {
+      sessionStorage.setItem(FRESH_KEY, card.dataset.page);
+    } catch {
+      // the page opens as before
+    }
+  }));
 bootPage('start');

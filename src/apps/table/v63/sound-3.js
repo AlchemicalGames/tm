@@ -4,6 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './sound-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { prefs } from '../prefs.js';
 import { lvHas } from '../session.js';
 import { $, OPENABLE, trapSfx, view } from './basics.js';
 import { V, regionAt } from './rooms.js';
@@ -190,17 +191,31 @@ export function toggleMarkers() {
     );
     return;
   }
-  V.markers = !V.markers;
-  $('dmPill').hidden = !V.markers;
+  setMarkers(!V.markers, true);
+  draw();
+  toast(V.markers ? 'Traps, secrets and hidden tokens shown on this screen only. Press T to hide.' : 'DM-only things hidden on this screen.');
+}
+/** TM1.0.5: traps, secrets, hidden objects and tokens show on the DM's own screen from the start (T toggles, and the
+ * choice is remembered on this screen). They never reach the TV or the players' screens: those draw without them. */
+export function setMarkers(on, remember) {
+  V.markers = !!on;
+  syncMarkers();
+  if (remember)
+    try {
+      prefs.setItem('dmMarks', V.markers ? '1' : '0');
+    } catch (e) {}
+}
+export function syncMarkers() {
   $('trapBtn').classList.toggle('on', V.markers);
   $('trapBtn').setAttribute('aria-pressed', V.markers);
-  draw();
-  toast(
-    V.markers
-      ? 'Traps, secrets and hidden tokens shown (players can see these). Press T to hide.'
-      : 'DM-only things hidden.',
-  );
 }
+export const markersDefault = () => {
+  try {
+    return prefs.getItem('dmMarks') !== '0';
+  } catch (e) {
+    return true;
+  }
+};
 export function setSound(on) {
   vs.SFX_ON = on;
   sndSync();

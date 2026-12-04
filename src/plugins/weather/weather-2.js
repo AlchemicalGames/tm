@@ -71,12 +71,10 @@ export function wxAir(vg, s, dpr, shx, shy, now) {
     wantS = Math.round((55 * C.snow + 150 * C.blizzard) * A * K);
   if (wantR || wantH || wantS || WXP.length || WXI.length || WXS.length || WXH.length || WXSt.length) wxMask();
   else return;
-  // fall direction: down the screen, pushed along by the wind
-  let fx = ux * ws * 1.3,
-    fy = 0.6 + uy * ws * 1.3;
-  const fl = Math.hypot(fx, fy) || 1;
-  fx /= fl;
-  fy /= fl;
+  // TM1.0.5 (the DM): rain and hail fall straight down the screen whatever the wind; the wind still moves the clouds,
+  // snow, leaves, smoke and trees
+  const fx = 0,
+    fy = 1;
   const spawn = (arr, want, mk) => {
     let n = 0;
     while (arr.length < want && n < 12) {

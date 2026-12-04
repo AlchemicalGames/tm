@@ -178,6 +178,10 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
     ox = vs.panX * dpr + shx,
     oy = vs.panY * dpr + shy,
     now = performance.now();
+  // TM1.0.5 (item 7): a held picture made under another light (the clock moved the time of day) is not slid: it would show
+  // the crowns in the old light until the camera rests
+  const mk = (mapScene.mood && mapScene.mood.type) + '|' + (mapScene.mood && mapScene.mood.strength) + '|' + mapScene.cur;
+  if (SLY.mk !== mk) SLY.drawn = null;
   if (moving) SLY.held = !!(SLY.c && SLY.drawn);
   else if (SLY.held) {
     SLY.held = false;
@@ -222,8 +226,12 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
     bh = y1 - y0,
     key = SC.ver + '|' + [x0, y0, bw, bh, ox, oy, s].join('|');
   const C = vScratch('swL', bw, bh);
-  if (key !== SLY.k || now - SLY.t >= 66) {
-    Object.assign(SLY, { c: C, ver: SC.ver, s, x0, y0, ox, oy, drawn: new Set(L) });
+  // TM1.0.5 (item 10): with no wind (and no ease back running) every crown is at rest, so the picture is only made again
+  // when the view or the set changes: re-making it every 66 ms let a crown flip between its exact sprite and a stand-in at
+  // another size (sprites made over several frames), so still trees seemed to grow and shrink
+  const calm = WIND.s <= 0.001 && bl >= 1;
+  if (key !== SLY.k || (!calm && now - SLY.t >= 66)) {
+    Object.assign(SLY, { c: C, ver: SC.ver, s, x0, y0, ox, oy, drawn: new Set(L), mk });
     SLY.k = key;
     SLY.t = now;
     const ws = WIND.s,

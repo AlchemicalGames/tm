@@ -26,7 +26,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.0.2: the targeting reader, contests, several targets, heals, smites and the drag warning are needed on joining
 // (monsters' code stays on the DM table; the token looks load when first needed). Raised on purpose: 505 → 520 (measured 516.6).
 // TM1.0.4 (on purpose): 520 → 525 (measured 522.4): the quick tooltips every page has, the Action bar's strip of small actions.
-const PLAYER_KB = 525;
+// TM1.0.5 (on purpose): 525 → 528 (measured 525.4): the sheet's conditions and Inspiration, the decisions dock, the size
+// slider in Tools, Cunning Action's choices, the spells' bonus-action tiles and the attacker's reach circle.
+const PLAYER_KB = 528;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

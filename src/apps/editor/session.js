@@ -331,15 +331,21 @@ export function lvLink(object, target) {
 
 // ---- starting up
 
+/** TM1.0.5: an empty grass map with only the party start, behind the New / Open prompt. */
+const blankMap = () => ({
+  cols: 32, rows: 18, bg: 'grass', terrain: {}, elev: {}, grid: { show: true, style: 'lines' },
+  objects: [{ type: 'partystart', x: Math.round(16.5 * CELL), y: Math.round(9.5 * CELL), rot: 0, scale: 1, flip: false }],
+});
+
 /**
  * Start the session: the map autosaved in this browser, or the sample map on a first visit.
  * Resolves to true when an autosaved map was restored.
  */
-export async function startSession({ storage: pageStorage }) {
+export async function startSession({ storage: pageStorage, fresh = false }) {
   storage = pageStorage;
   let saved = null;
   try {
-    saved = await storage.get('maps', AUTOSAVE_KEY);
+    if (!fresh) saved = await storage.get('maps', AUTOSAVE_KEY); // TM1.0.5: the start page's plain card opens empty
   } catch {
     // reported by the storage layer; start from the sample map
   }
@@ -366,7 +372,8 @@ export async function startSession({ storage: pageStorage }) {
       // the autosave is unreadable: start from the sample map
     }
   }
-  map = opened || loadMap(JSON.stringify(buildSample()), mapCatalog).map;
+  if (fresh) opened = null; // a handoff is never waiting here, but never let it slip in either
+  map = opened || loadMap(JSON.stringify(fresh ? blankMap() : buildSample()), mapCatalog).map;
   history = createHistory(map, { ignoreMeta: NOT_UNDOABLE });
   ed.edFirst = true;
   showBoard(startLevel(map));

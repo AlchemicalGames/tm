@@ -3,7 +3,7 @@
 // sheets for party tokens, roll buttons on monster stat cards with one-click damage, and in remote play each player's
 // own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
 import { TABLE } from '../table-api.js';
-import { PL, loadLive, whoOf } from '../play/index.js';
+import { PL, loadLive, whoOf, dock } from '../play/index.js';
 import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { resourcesOf } from '../../rules/actions.js';
 import { acNow } from '../../rules/gear.js';
@@ -15,6 +15,7 @@ import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { characterFileText, readCharacterFile } from './import.js';
+import { DM } from './bar-state.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
@@ -265,6 +266,19 @@ function drawSheet(body) {
     body.innerHTML = back + '<div id="dnSh"></div>';
     sheetUi = mountSheet(body.querySelector('#dnSh'), {
       c, st: stOf(c, t), who: 'dm', colour: (t && t.pc) || c.pc,
+      // TM1.0.5 (item 15): conditions and inspiration on the sheet's header (the DM gives or takes back inspiration)
+      tok: () => t, condMap: () => TABLE.CONDMAP, now: () => (PL.clock ? PL.clock.s : 0),
+      setCond: (k, on) => {
+        if (!t) return;
+        if (DM.setCond) return DM.setCond(t, k, on, null);
+        t.cond = on ? [...new Set([...(t.cond || []), k])] : (t.cond || []).filter((x) => x !== k);
+        TABLE.tokChanged();
+      },
+      insp: () => ({ has: true, dm: true, armed: !!(t && t.insp), toggle: () => {
+        if (!t) return;
+        t.insp = t.insp ? 0 : 1;
+        TABLE.tokChanged();
+      } }),
       roll: (req) => dmRoll({ ...req, who: t ? t.id : undefined }),
       set: (patch) => {
         if (t) applyPatch(t, patch, true);
@@ -551,19 +565,20 @@ const AC = (t) => {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
   if (m) return parseInt(m.ac, 10) || null;
   const c = t.ch && CH.get(t.ch);
-  return c ? acNow(c, sheetState(t.sh)).ac : null; // TM1.0.1: from what they have equipped
+  return c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac : null; // TM1.0.1: from what they have equipped (TM1.0.5: Mage Armor)
 };
 function showQueue() {
   if (!applyBar) {
     applyBar = document.createElement('div');
     applyBar.id = 'dnApply';
-    document.body.append(applyBar);
+    dock(applyBar); // TM1.0.5 (item 22)
   }
   const item = queue[0];
   if (!item) {
     applyBar.hidden = true;
     return;
   }
+  dock(applyBar);
   const { roll, kind } = item;
   const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
   const here = TABLE.V.tokens.filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));

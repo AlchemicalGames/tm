@@ -129,14 +129,15 @@ const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null 
 /** A player's character as the bar shows it: theirs on their page, or (item 17) on the DM table through its token. */
 function pcActor(t, c, stIn, F) {
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
-  const ac0 = c ? acNow(c, st.sh) : null;
+  const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // TM1.0.5: Mage Armor
   const am = acMods(t);
   const ac = ac0 ? { ...ac0, ac: ac0.ac + am.v, how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
   const dragging = TABLE.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled'));
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
-  return { kind: 'pc', t, c, st, tiles: characterTiles(c, B.srd, opts()), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  if (inGuardians(t)) spd = Math.floor(spd / 2); // TM1.0.5: an enemy's Spirit Guardians halve the speed
+  return { kind: 'pc', t, c, st, tiles: summoned(t, characterTiles(c, B.srd, opts())), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
@@ -144,8 +145,34 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, tiles: { t: [], l: [], ...(DM.monsterTiles ? DM.monsterTiles(m, B.srd, B.presets) : {}) }, mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: monSpeed(t, m),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, tiles: summoned(t, { t: [], l: [], ...(DM.monsterTiles ? DM.monsterTiles(m, B.srd, B.presets) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
+}
+/* TM1.0.5 (item 17): spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
+   attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
+   save for holding on). Both are copies of the spell's own tile, at the slot it was cast with, costing no slot. */
+function summoned(t, tiles) {
+  const all = [].concat(...Object.values(tiles).filter(Array.isArray));
+  const find = (re) => all.find((x) => x.k === 'spell' && re.test(String(x.n)));
+  const add = [];
+  const sw = TABLE.V.tokens.find((x) => x.sw === t.id);
+  const swT = sw && find(/^spiritual weapon$/i);
+  if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 60 });
+  const hot = t.hmT && TABLE.tokById(t.hmT);
+  const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
+  if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
+  if (!add.length) return tiles;
+  return { ...tiles, b: [...add, ...(tiles.b || [])] };
+}
+/** Is this creature inside an enemy's Spirit Guardians? */
+function inGuardians(t) {
+  for (const T of TABLE.V.tpls || []) {
+    if (!/^spirit guardians$/i.test(T.nm || '') || T.lv !== t.lv || T.tok === t.id) continue;
+    const caster = TABLE.tokById(T.tok || T.own);
+    if (caster && (caster.k === 'p') === (t.k === 'p')) continue;
+    if (TABLE.tplCells(T).some(([x, y]) => x === Math.floor(t.x / CELL) && y === Math.floor(t.y / CELL))) return true;
+  }
+  return false;
 }
 /** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), tiles, mine (their turn), ac } or null. */
 function actor() {

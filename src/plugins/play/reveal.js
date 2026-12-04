@@ -10,6 +10,7 @@
 import { TABLE } from '../table-api.js';
 import { PL, esc, release, toPlayers } from './state.js';
 import { forceTotal } from '../../rules/dice.js';
+import { dock } from './dock.js';
 
 const st = document.createElement('style');
 st.textContent = `
@@ -51,6 +52,7 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
     host.id = 'plReveal';
     document.body.append(host);
   }
+  dock(host); // TM1.0.5 (item 22): the DM's decisions in one place, the newest on top
   box.el = document.createElement('div');
   box.el.className = 'plConfirm';
   box.el.addEventListener('click', (e) => click(box, e));

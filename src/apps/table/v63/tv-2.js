@@ -7,10 +7,8 @@ import { vs } from './vars.js';
 import { emit } from '../../../plugins/host.js';
 import { RS, rsSyncUI } from '../net-link.js';
 import { $, view } from './basics.js';
-import { cbPanelRow } from './combat.js';
-import { gameRow } from './game-2.js';
 import { hpMenu } from './game.js';
-import { monMenu, monPanelHook, monPlaceItem } from './monsters.js';
+import { monMenu } from './monsters.js';
 import { V } from './rooms.js';
 import { draw } from './screen-2.js';
 import { readFile, saveOpts, toast, toggleFull, wake } from './session.js';
@@ -37,219 +35,22 @@ import {
   loadPartyText,
   numbered,
   openTvWindow,
-  partyFile,
-  partyTok,
-  placeParty,
-  saveFileOut,
   saveParty,
   setLock,
   setScreens,
   setTool,
   showPanel,
-  startPlace,
 } from './tv.js';
 import { mapScene } from '../../../engine/scene/index.js';
 
+// TM1.0.5 (item 14): the Creatures panel is creatures.js, fetched the first time the panel opens
+let CRE = null;
 export function renderTokPanel() {
-  const P = $('tokPanel');
-  P.textContent = '';
-  gameRow(P);
-  cbPanelRow(P);
-  // TM1.0.4: Save / Load game and Start combat are on the toolbar now; their rows stay here out of sight (same words)
-  const moved = mkEl('div', 'moved');
-  moved.append(...P.childNodes);
-  P.append(moved);
-  P.append(mkEl('h2', null, 'Party'));
-  const nr = mkEl('div', 'row'),
-    ni = mkEl('input');
-  ni.type = 'text';
-  ni.value = vs.PARTY.name;
-  ni.maxLength = 40;
-  ni.style.flex = '1';
-  ni.setAttribute('aria-label', 'Party name');
-  ni.onchange = () => {
-    vs.PARTY.name = ni.value.trim() || 'My party';
-    saveParty();
-  };
-  nr.append(ni);
-  P.append(nr);
-  const list = mkEl('div', 'mems');
-  if (!vs.PARTY.members.length)
-    list.append(mkEl('p', 'hint', 'No party members yet. Add them below, or load a party file.'));
-  vs.PARTY.members.forEach((m) => {
-    const r = mkEl('div', 'mem'),
-      dot = mkEl('button', 'dot');
-    dot.style.background = m.col;
-    dot.title = 'Change colour';
-    dot.setAttribute('aria-label', 'Colour for ' + m.nm);
-    dot.onclick = () => {
-      const i = TOK_COLS.indexOf(m.col);
-      m.col = TOK_COLS[(i + 1) % TOK_COLS.length];
-      const t = partyTok(m);
-      if (t) {
-        t.col = m.col;
-        tokChanged();
-      }
-      saveParty();
-      renderTokPanel();
-    };
-    const nm = mkEl('span', 'nm', m.nm),
-      t = partyTok(m),
-      st = mkEl('span', 'st', t ? (t.lv === mapScene.cur ? 'on map' : 'other level') : '');
-    const pl = mkEl('button', 'sm', t ? 'Move' : 'Place');
-    pl.onclick = () => startPlace([{ k: 'p', nm: m.nm, sz: m.sz, col: m.col, pid: m.id }], m.nm);
-    const rm = mkEl('button', 'sm x', '×');
-    rm.title = 'Remove from the party';
-    rm.setAttribute('aria-label', 'Remove ' + m.nm);
-    rm.onclick = () => {
-      vs.PARTY.members = vs.PARTY.members.filter((q) => q !== m);
-      V.tokens = V.tokens.filter((q) => q.pid !== m.id);
-      saveParty();
-      tokChanged();
-      renderTokPanel();
-    };
-    r.append(dot, nm, st, pl, rm);
-    list.append(r);
+  if (CRE) return CRE.render();
+  import('./creatures.js').then((m) => {
+    CRE = m;
+    if (!$('tokPanel').hidden) m.render();
   });
-  P.append(list);
-  const ar = mkEl('div', 'row'),
-    ai = mkEl('input');
-  ai.type = 'text';
-  ai.placeholder = 'New member, e.g. Aria';
-  ai.maxLength = 32;
-  ai.style.flex = '1';
-  const asz = szSelect(1),
-    ab = mkEl('button', 'sm', 'Add');
-  const add = () => {
-    const v = ai.value.trim();
-    if (!v) return;
-    vs.PARTY.members.push({
-      id: tokId(),
-      nm: v,
-      col: TOK_COLS[vs.PARTY.members.length % TOK_COLS.length],
-      sz: +asz.value,
-    });
-    saveParty();
-    renderTokPanel();
-    const n = $('tokPanel').querySelector('input[placeholder^="New member"]');
-    if (n) n.focus();
-  };
-  ab.onclick = add;
-  ai.onkeydown = (e) => {
-    if (e.key === 'Enter') add();
-  };
-  ar.append(ai, asz, ab);
-  P.append(ar);
-  const br = mkEl('div', 'row'),
-    pp = mkEl('button', 'primary sm', 'Place whole party');
-  pp.onclick = placeParty;
-  br.append(pp);
-  P.append(br);
-  const fr = mkEl('div', 'row'),
-    nw = mkEl('button', 'sm', 'New party'),
-    ld = mkEl('button', 'sm', 'Load party file…'),
-    sv = mkEl('button', 'sm', 'Save party file');
-  nw.onclick = () => {
-    if (vs.PARTY.members.length && !confirmTwice(nw, 'Click again: start an empty party')) return;
-    V.tokens = V.tokens.filter((t) => t.k !== 'p');
-    vs.PARTY = { name: 'New party', members: [] };
-    saveParty();
-    tokChanged();
-    renderTokPanel();
-  };
-  ld.onclick = () => $('partyIn').click();
-  sv.onclick = () =>
-    saveFileOut(
-      (vs.PARTY.name || 'party')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') + '.party.json',
-      partyFile(),
-    );
-  fr.append(nw, ld, sv);
-  P.append(fr);
-  P.append(mkEl('h2', null, 'Add monsters & NPCs'));
-  const mr = mkEl('div', 'row'),
-    mn = mkEl('input');
-  mn.type = 'text';
-  mn.value = renderTokPanel.last || 'Goblin';
-  mn.maxLength = 28;
-  mn.style.flex = '1';
-  mn.setAttribute('aria-label', 'Name');
-  const cnt = mkEl('input');
-  cnt.type = 'number';
-  cnt.min = 1;
-  cnt.max = 20;
-  cnt.value = 1;
-  cnt.style.width = '56px';
-  cnt.title = 'How many';
-  cnt.setAttribute('aria-label', 'How many');
-  mr.append(mn, cnt);
-  P.append(mr);
-  const kr = mkEl('div', 'row'),
-    ks = mkEl('select');
-  [
-    ['m', 'Monster'],
-    ['n', 'NPC'],
-  ].forEach(([v, l]) => {
-    const o = mkEl('option', null, l);
-    o.value = v;
-    ks.append(o);
-  });
-  ks.setAttribute('aria-label', 'Kind');
-  const ms = szSelect(1),
-    hid = mkEl('label', 'check'),
-    hc = mkEl('input');
-  hc.type = 'checkbox';
-  hid.append(hc, document.createTextNode(' Hidden'));
-  hid.title = 'Hidden from the players even in a lit room (sneaking, invisible). Toggle it later on the token.';
-  const hpI = mkEl('input');
-  hpI.type = 'number';
-  hpI.min = 1;
-  hpI.max = 9999;
-  hpI.placeholder = 'HP';
-  hpI.style.width = '64px';
-  hpI.title = 'Max HP (optional): each one starts at full HP';
-  hpI.setAttribute('aria-label', 'Max HP');
-  if (renderTokPanel.hp) hpI.value = renderTokPanel.hp;
-  kr.append(ks, ms, hpI, hid);
-  P.append(kr);
-  monPanelHook(mn, ks, ms, hpI, kr, P);
-  const pr = mkEl('div', 'row'),
-    pb = mkEl('button', 'primary sm', 'Place on map');
-  pb.onclick = () => {
-    const base = mn.value.trim() || 'Monster',
-      n = Math.max(1, Math.min(20, +cnt.value || 1));
-    renderTokPanel.last = base;
-    const names = numbered(base, n),
-      hp = Math.max(0, Math.min(9999, Math.round(+hpI.value || 0)));
-    renderTokPanel.hp = hp || '';
-    startPlace(
-      names.map((nm) => monPlaceItem({ k: ks.value, nm, sz: +ms.value, hide: hc.checked, hp }, base)),
-      n > 1 ? n + ' × ' + base : base,
-    );
-  };
-  pr.append(pb);
-  P.append(pr);
-  const onLv = V.tokens.filter((t) => t.lv === mapScene.cur && t.k !== 'p').length;
-  const cr = mkEl('div', 'row'),
-    cl = mkEl('button', 'sm', 'Remove monsters & NPCs on this level');
-  cl.disabled = !onLv;
-  cl.onclick = () => {
-    if (!confirmTwice(cl, 'Click again to remove ' + onLv)) return;
-    V.tokens = V.tokens.filter((t) => !(t.lv === mapScene.cur && t.k !== 'p'));
-    tokChanged();
-    renderTokPanel();
-  };
-  cr.append(cl);
-  P.append(cr);
-  P.append(
-    mkEl(
-      'p',
-      'hint',
-      'Drag a token to move it; right-click or double-click it for HP, conditions, size, picture, hiding and more. With DM things showing (two screens, or T), hover a monster for its stat card; on a shared screen hold Shift. Monster stats: SRD 5.1, CC BY 4.0. Silhouettes: game-icons.net, CC BY 3.0.',
-    ),
-  );
 }
 export function szSelect(v) {
   const s = mkEl('select');

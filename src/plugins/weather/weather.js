@@ -659,7 +659,10 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
   vg.imageSmoothingEnabled = true;
   const iq = vg.imageSmoothingQuality;
   vg.imageSmoothingQuality = 'low';
-  vg.drawImage(S, (WXK.ox - ox1 - mg) * 3, (WXK.oy - oy1 - mg) * 3, w * 3, h * 3);
+  // TM1.0.5 (item 8): the slid sky moves WITH the map. It was built for the camera at WXK.ox (in 1/3 pixels); the camera is
+  // now at ox1, so the picture goes (ox1 - WXK.ox) across. TM1.0.3 had the sign the wrong way round: while panning the
+  // sky (gloom, wet darkening, fog haze) slid against the map, so it seemed fixed to the screen and left lighter patches.
+  vg.drawImage(S, (ox1 - WXK.ox - mg) * 3, (oy1 - WXK.oy - mg) * 3, w * 3, h * 3);
   vg.imageSmoothingQuality = iq;
   vg.globalAlpha = 1;
 }

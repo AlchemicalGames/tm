@@ -400,7 +400,11 @@ export const SOUND = {
     blip(90, 0.22, 'square', 0.1);
     noise(0.1, 300, 0.12);
   },
-  miss: () => noise(0.35, 1400, 0.06, 400),
+  // TM1.0.5 (item 20): a miss sounds unlike a hit: a light whoosh and a glancing tink (no thud)
+  miss: () => {
+    noise(0.3, 1700, 0.05, 500);
+    setTimeout(() => blip(1250, 0.09, 'triangle', 0.035), 140);
+  },
   heal: () => {
     blip(523, 0.25, 'sine', 0.06);
     setTimeout(() => blip(784, 0.35, 'sine', 0.06), 120);
@@ -442,6 +446,7 @@ export function verdict(m) {
   if (m.v === 'miss') {
     if (k === 'r' || k === 't') add({ kind: 'shot', from: s.from, to: s.to, dur: 600, past: 1, spin: k === 't' });
     else if (k === 's') add({ kind: 'mote', from: s.from, to: s.to, col, dur: 600, past: 1 });
+    add({ kind: 'impact', to: s.to, col: MISS, dur: 500, t0: performance.now() + (k === 'm' ? 150 : 300) }); // TM1.0.5: a blue ping, never red
     SOUND.miss();
     return;
   }
@@ -484,10 +489,17 @@ function landed(m) {
   addEventListener('tm1:rollEnd', go);
   setTimeout(go, 6000); // this screen never finishes that roll (it missed it): show it anyway
 }
+const MISS = '#5aa8ff'; // TM1.0.5 (item 20): the colour of a miss
 function land(m) {
   const heal = m.n < 0 || m.heal;
   const n = Math.abs(m.n || 0);
   const mine = m.to === myId();
+  // TM1.0.5 (item 20): no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
+  if (!heal && !n) {
+    add({ kind: 'flash', to: m.to, col: MISS, dur: 500 });
+    SOUND.miss();
+    return;
+  }
   if (n || m.mon) {
     add({ kind: 'flash', to: m.to, col: heal ? (m.temp ? '#6fc8ff' : '#5cc970') : '#ff4a3a', dur: 500 });
     if (heal) add({ kind: 'plus', to: m.to, col: m.temp ? '#8fd0ff' : '#5cc970', dur: 1100 });

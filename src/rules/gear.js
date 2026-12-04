@@ -92,7 +92,19 @@ export function startSet(c, items) {
  * The AC now: { ac, base (AC with everything the sheet started with), other (the "other bonuses" counted now), armour,
  * shield, how, slow (heavy armour without the Strength: −10 ft), stealth (disadvantage), lower (lower than the start) }.
  */
-export function acNow(c, sh) {
+/**
+ * The AC now. TM1.0.5 (item 17): `mageArmor` (the creature has Mage Armor on): while no armour is worn its base AC is
+ * 13 + DEX (a shield still adds; never lower than what it had without the spell).
+ */
+export function acNow(c, sh, mageArmor = false) {
+  const r = acBase(c, sh);
+  if (!mageArmor || r.armour) return r;
+  const dex = Math.floor((((c && c.ab && c.ab.dex) || 10) - 10) / 2);
+  const ma = 13 + dex + (r.shield ? 2 : 0);
+  if (ma <= r.ac) return r;
+  return { ...r, ac: ma, lower: false, how: `Mage Armor 13 ${dex < 0 ? '−' : '+'} ${Math.abs(dex)}${r.shield ? ' + 2 shield' : ''}`, mage: true };
+}
+function acBase(c, sh) {
   const items = itemsOf(c, sh);
   const first = startSet(c, items);
   const eq = sh && Array.isArray(sh.eq) ? sh.eq : first;

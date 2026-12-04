@@ -170,7 +170,9 @@ export function sndBuild() {
     SND_KINDS.map(([k, l, t]) => sndRow(k, l, t)).join('') +
     '<h2 style="margin-top:12px">Background ambience</h2>' +
     sndRow('amb', 'Ambience (B)', 'All background sound. The tick is the same as pressing B.') +
-    AMB_KINDS.map(([k, l, t]) => sndRow(k, l, t, 1)).join('');
+    AMB_KINDS.map(([k, l, t]) => sndRow(k, l, t, 1)).join('') +
+    // TM1.0.5 (item 13): one tick for every sound
+    `<label class="check sWave" title="Every sound slowly swells and fades, each on its own timing, between half and all of its volume above (never louder)."><input type="checkbox" data-k="wave" id="sndWave"> Rise and fall</label>`;
   p.querySelectorAll('input[type=checkbox]').forEach(
     (el) =>
       (el.onchange = () => {

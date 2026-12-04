@@ -2,7 +2,7 @@
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { TABLE } from '../table-api.js';
-import { hudPanel } from '../play/index.js';
+import { hudPanel, dock } from '../play/index.js';
 import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
@@ -111,8 +111,9 @@ function ask(t, stuck, prone) {
     el = document.createElement('div');
     el.id = 'dnLock';
     el.className = 'dnSaveP';
-    document.body.append(el);
+    dock(el); // TM1.0.5 (item 22)
   }
+  dock(el);
   const sh = DNs.sheet && DNs.sheet.c;
   const spd = (sh && sh.speed) || t.spd || 30;
   const name = stuck ? TABLE.CONDMAP[stuck][1] : 'Prone';

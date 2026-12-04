@@ -20,7 +20,7 @@ const CELL = 60;
 export const TABLE_INIT = `(() => { let s = 1; window.__seed = (n) => { s = n | 0; };
   Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  window.__toasts = [];
+  window.__toasts = []; try { localStorage.setItem('tm1:dmMarks', '0'); } catch {} // TM1.0.5: v63 started with markers off
   addEventListener('DOMContentLoaded', () => { const watch = () => { const t = document.getElementById('toast'); if (!t) return setTimeout(watch, 50);
     new MutationObserver(() => { if (t.textContent) window.__toasts.push(t.textContent); }).observe(t, { childList: true, characterData: true, subtree: true }); }; watch(); }); })();`;
 
@@ -38,6 +38,7 @@ export const STATE_EXPR = `JSON.stringify({cur:state.cur,open:[...V.open].sort((
   gore:V.gore?[(V.gore.s||[]).length,(V.gore.f||[]).length]:null,scars:(V.scars||[]).length})`;
 
 /** What the page shows (runs in the page). */
+// TM1.0.5: TM1 has no red banner for T (dmPill): the T button being on stands for it
 export function readPage() {
   const q = (s) => document.querySelector(s);
   const shown = (e) => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
@@ -47,7 +48,7 @@ export function readPage() {
     panels: [...document.querySelectorAll('.vpanel')].filter(shown).map((e) => e.id),
     start: shown(q('#startCard')), help: shown(q('#helpCard')), grid: shown(q('#gridPanel')), sound: shown(q('#sndPanel')),
     mapName: q('#mapName').textContent, tokMenu: shown(q('#tokMenu')) ? q('#tokMenu').textContent.slice(0, 200) : null,
-    dmPill: shown(q('#dmPill')), toolPill: shown(q('#toolPill')) ? q('#toolPill').textContent : '',
+    dmPill: q('#dmPill') ? shown(q('#dmPill')) : !!q('#trapBtn.on'), toolPill: shown(q('#toolPill')) ? q('#toolPill').textContent : '',
     on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).sort(),
     tokPanel: shown(q('#tokPanel')) ? q('#tokPanel').textContent.slice(0, 400) : null,
     tvStat: q('#tvStat').textContent,
@@ -187,6 +188,24 @@ export const SESSIONS = [
  * Play a session. `app` gives: open() (open the test map), state() (STATE_EXPR's result), camera(), settled().
  * Returns [{ act, state, page }] after each act.
  */
+// TM1.0.5 (on purpose): the Creatures panel has a Party | Monsters & NPCs switch and a "Place 2 goblins" button. In TM1
+// the panel's acts first open the half of the panel that holds what they act on (v63 shows both halves at once).
+const PANEL_ALIAS = { '#tokPanel button:text("Place on map")': '#ctPlace' };
+async function panelSel(page, a) {
+  if (!a.startsWith('#tokPanel')) return a;
+  const tm1 = await page.locator('#tokPanel').count() && await page.waitForFunction(() => {
+    const P = document.getElementById('tokPanel');
+    return !P || P.hidden || P.childElementCount > 0;
+  }).then(() => page.locator('#tokPanel [data-ct]').count());
+  if (!tm1) return a;
+  const sel = PANEL_ALIAS[a] || a;
+  for (const tab of ['party', 'mon']) {
+    if (await page.locator(sel).first().isVisible()) break;
+    await page.click(`#tokPanel [data-ct="${tab}"]`);
+  }
+  return sel;
+}
+
 export async function playSession(page, session, app) {
   let camera = await app.camera();
   const at = (x, y) => [camera.left + camera.panX + x * CELL * camera.zoom, camera.top + camera.panY + y * CELL * camera.zoom];
@@ -199,8 +218,8 @@ export async function playSession(page, session, app) {
     const [kind, a, b, c] = step;
     if (kind === 'seed') await page.evaluate((seed) => window.__seed(seed), a);
     else if (kind === 'key') await page.keyboard.press(a);
-    else if (kind === 'ui') await page.click(a);
-    else if (kind === 'fill') await page.fill(a, b);
+    else if (kind === 'ui') await page.click(await panelSel(page, a));
+    else if (kind === 'fill') await page.fill(await panelSel(page, a), b);
     else if (kind === 'wait') await page.waitForTimeout(a);
     else if (kind === 'call') await app.call(a);
     else if (kind === 'loadgame') {

@@ -58,7 +58,9 @@ for (const cfg of EFFECTS_CONFIGS) {
     states.forEach((state, i) => {
       if (state === expected[i]) return;
       const a = JSON.parse(expected[i]), b = JSON.parse(state);
-      const keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+      // TM1.0.5 (on purpose, item 11): rain falls straight down whatever the wind, so where drops land (and splash) differs
+      const keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]) && !(k === 'particles' && /rain/.test(cfg.name)));
+      if (!keys.length) return;
       assert.fail(`frame ${i + 1}: ${keys.join(', ')} differ from v63\n v63 ${JSON.stringify(keys.map((k) => a[k])).slice(0, 400)}\n tm1 ${JSON.stringify(keys.map((k) => b[k])).slice(0, 400)}`);
     });
     const last = JSON.parse(states.at(-1));

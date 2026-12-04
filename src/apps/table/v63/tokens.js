@@ -88,6 +88,9 @@ export const CONDS = [
   ['disengaged', 'Disengaged', 'Di', '#e6c84a'],
   ['reckless', 'Reckless', 'Rk', '#ff7a4a'],
   ['turned', 'Turned', 'Tu', '#ffe9a8'],
+  ['guided', 'Guidance', 'Gd', '#9fe0c0'], // TM1.0.5 (item 17)
+  ['resisted', 'Resistance', 'Rz', '#c0d0ff'],
+  ['heated', 'Heat Metal', 'Ht', '#ff8a4a'],
   ['goaded', 'Goaded', 'Go', '#ff8a70'],
   ['distracted', 'Distracted', 'Ds', '#f3dcab'],
   ['feinting', 'Feinting', 'Fe', '#e6c84a'],
