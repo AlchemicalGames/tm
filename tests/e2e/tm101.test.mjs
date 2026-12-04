@@ -166,6 +166,9 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   await fight(dm, tok);
+  // TM1.0.5 fix: wait for the bar and the sheet's own tiles before measuring (the CI runner can be slower than the setup)
+  assert.ok(await until(() => page.isVisible('#dnBar')), 'the Action bar shows');
+  assert.ok(await until(async () => (await page.locator('#dnTiles .tile[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s tiles arrive');
   const bar = await page.locator('#dnBar').boundingBox();
   const k = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
   assert.ok(Math.abs(bar.width - 740 * k) < 2 && Math.abs(bar.height - 108 * k) < 2, 'the locked size: ' + JSON.stringify(bar));
