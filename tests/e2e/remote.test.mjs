@@ -25,7 +25,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // sounds, the reactions' pop-ups' rules and the dice picture's code load later. Raised on purpose: 495 → 505.
 // TM1.0.2: the targeting reader, contests, several targets, heals, smites and the drag warning are needed on joining
 // (monsters' code stays on the DM table; the token looks load when first needed). Raised on purpose: 505 → 520 (measured 516.6).
-const PLAYER_KB = 520;
+// TM1.0.4 (on purpose): 520 → 525 (measured 522.4): the quick tooltips every page has, the Action bar's strip of small actions.
+const PLAYER_KB = 525;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -284,7 +285,10 @@ test('play.html without a join code says to ask the DM for the link', async () =
   const page = await newPage('player', problems);
   await page.goto(server.url + 'play.html');
   await page.waitForSelector('body[data-table="ready"]');
-  assert.match(await page.textContent('#tvMsg'), /needs the link from your DM/);
+  // TM1.0.4 (on purpose): a "Join the table" card with a box for the link, and nothing about TVs
+  assert.match(await page.textContent('#tvCard'), /Join the table[\s\S]*Ask your DM for the game link/);
+  assert.equal(await page.isVisible('#joinIn'), true);
+  assert.doesNotMatch(await page.textContent('#tvCard'), /TV/);
   assert.deepEqual(problems, []);
   await page.context().close();
 });

@@ -63,6 +63,7 @@ test('a player brings a D&D Beyond PDF: the DM keeps the character, the token ge
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Athletics check/.test(e.text.map((x) => x[0]).join("")) && e.roll.bonus.some((b) => b.v === 6))')), 'Athletics +6');
   // advantage for the next d20 (rules help: chosen by the player)
   await vex.click('#dnSheetP [data-adv="1"]');
+  await vex.click('#dnSheetP [data-tab="combat"]'); // TM1.0.4: the sheet's tabs
   await vex.click('#dnSheetP [data-r="atk"][data-i="0"]');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Warhammer: attack/.test(e.text.map((x) => x[0]).join("")) && e.roll.dice.length === 2 && e.roll.drop >= 0)')), 'rolled with advantage');
   // damage on the sheet: temporary HP first
@@ -75,6 +76,7 @@ test('a player brings a D&D Beyond PDF: the DM keeps the character, the token ge
   assert.ok(await until(() => vex.evaluate(() => /41\s*\/ 44 HP/.test(document.querySelector('#dnSheetP .hpNum').textContent))), 'the DM’s answer comes back');
   assert.ok(await until(() => PL(vex, 'return P.PL.log.some((e) => /took 8 damage/.test(e.text.map((x) => x[0]).join("")))')), 'the log says so');
   // a spell slot: casting Burning Hands spends a 1st-level slot
+  await vex.click('#dnSheetP [data-tab="spells"]');
   await vex.click('#dnSheetP [data-cast="Burning Hands"]');
   assert.ok(await until(async () => (await party(dm)).sh?.sl?.[1] === 1));
   assert.deepEqual(R.problems, []);
@@ -93,8 +95,8 @@ test('turns: action, bonus, reaction and movement come back each turn; an enemy 
   // they move 2 squares on their turn: 10 ft of 25 used
   await run(dm, 'const k = t.tokById(arg); k.y += 2 * 60; t.tokChanged(); return 1', me);
   assert.ok(await until(async () => (await party(dm)).sh.ft === 10));
-  await vex.click('#hudBtns [data-p="sheet"]');
-  assert.ok(await until(() => vex.evaluate(() => /Movement 15 \/ 25 ft/.test(document.getElementById('dnSheetP').textContent))));
+  // TM1.0.4 (on purpose): movement left is on the Action bar only (the sheet no longer repeats it)
+  assert.ok(await until(() => vex.evaluate(() => /15 ft/.test(document.querySelector('#dnStat .mv')?.textContent || ''))));
   // back next to the goblin; then the goblin walks away
   await run(dm, 'const k = t.tokById(arg); k.y -= 2 * 60; t.tokChanged(); return 1', me);
   await sleep(400);
@@ -174,6 +176,7 @@ test('monster cards roll with the monster’s bonuses; the DM applies the damage
   assert.ok(await until(() => PL(vex, 'return P.PL.log.some((e) => /Scimitar/.test(e.text.map((x) => x[0]).join("")))')), 'shown once the DM picks');
   // Vex's damage from his sheet (no target picked): the apply bar, as before
   await vex.click('#hudBtns [data-p="sheet"]');
+  await vex.click('#dnSheetP [data-tab="combat"]');
   await vex.click('#dnSheetP [data-r="dmg"][data-i="0"]');
   assert.ok(await until(() => dm.evaluate(() => /Warhammer: damage/.test(document.getElementById('dnApply')?.textContent || '') && !document.getElementById('dnApply').hidden), 15000), 'the damage waits for the DM');
   const total = await dm.evaluate(() => +document.querySelector('#dnApply b').textContent);

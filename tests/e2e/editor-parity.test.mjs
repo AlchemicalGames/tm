@@ -35,11 +35,16 @@ for (const session of SESSIONS) {
     const { context, page, problems, app } = await openEditor(browser, server.url, { seeded: true, viewport: GOLDEN.viewport });
     const played = await playSession(page, session, app);
     assert.equal(played.length, golden.length);
+    let skip = [];
     for (let index = 0; index < played.length; index++) {
       const now = played[index];
       const expected = golden[index];
       assert.equal(now.act, expected.act);
-      const differing = Object.keys(expected.ui).filter((key) => JSON.stringify(expected.ui[key]) !== JSON.stringify(now.ui[key]));
+      // TM1.0.4 (on purpose): the library has a new row of stamp-kind chips above Recent. In v63's recording the
+      // Party start pick left the brush and Recent row on the Cave entrance; here the pick lands on the Party start.
+      // The maps stay identical; only those two read-outs are left out from that act on.
+      if (session.name === 'build' && now.act === 'a second Party start moves the first') skip = ['brush', 'recent'];
+      const differing = Object.keys(expected.ui).filter((key) => !skip.includes(key) && JSON.stringify(expected.ui[key]) !== JSON.stringify(now.ui[key]));
       assert.deepEqual(Object.fromEntries(differing.map((key) => [key, now.ui[key]])), Object.fromEntries(differing.map((key) => [key, expected.ui[key]])),
         `after "${now.act}" the page differs from v63`);
       assert.equal(now.map, expected.map, `after "${now.act}" the map differs from v63`);

@@ -57,6 +57,14 @@ async function startEditor() {
     meter.show(fpsShown());
     editor.$('fpsChk').checked = fpsShown();
   });
+  // TM1.0.4: hold ? to see every button's key (a tap still opens Shortcuts and help)
+  const { installKeyHints } = await import('../../ui/tip.js');
+  installKeyHints({
+    tap: () => editor.$('helpBtn').click(),
+    active: () => !document.querySelector('.dlg:not([hidden]),#modal:not([hidden])') && !document.body.classList.contains('player'),
+    extra: [['Turn', 'R'], ['Next variant', 'X'], ['Place off the grid', 'Alt'], ['Pick up what’s under the mouse', 'I'], ['Delete', 'Del'], ['Undo · redo', 'Ctrl+Z · Ctrl+Y'],
+      ['Search the library', '/'], ['Level up · down', 'PgUp · PgDn'], ['Copy · paste', 'Ctrl+C · Ctrl+V']],
+  });
   frame.nextFrame(editor.fit);
   document.body.dataset.editor = 'ready';
   return { editor, session, files, frame };

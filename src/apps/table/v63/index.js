@@ -1,6 +1,7 @@
 // The viewer logic moved from v63. Import from here, never from the files beside it: this index loads them in
 // the order v63 ran them (they wire up the page as they load, so the table's HTML must be on the page first).
 import './monsters-2.js';
+import './bar-104.js'; // TM1.0.4: the reviewed toolbar (after every part above has wired the page)
 export {
   $,
   CHESTS,

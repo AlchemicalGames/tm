@@ -135,6 +135,7 @@ test('the start page links to the editor and DM table, and they link back', asyn
   await page.waitForSelector('body[data-table="ready"]');
   assert.equal(await page.textContent('#mapName'), 'Map', 'Play hands the map to the DM table, which opens it');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), null, 'the hand-over is read once');
+  await page.click('#mapMenuBtn'); // TM1.0.4: the Map menu
   await page.click('#editBtn'); // and back to the editor
   await page.waitForSelector('body[data-editor="ready"]');
   assert.deepEqual(problems, []);

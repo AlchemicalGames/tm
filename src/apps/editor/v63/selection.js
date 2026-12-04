@@ -262,6 +262,9 @@ export function setTool(t) {
     .forEach((b) =>
       b.classList.toggle('on', b.dataset.tool === rt && (!b.dataset.set || b.dataset.set === ed.stampSet)),
     );
+  // TM1.0.4: the rail's Stamps button and the library's kind chips (not counted as rail tools: class cur)
+  $('stampRail').classList.toggle('cur', rt === 'stamp');
+  document.querySelectorAll('#setChips [data-setchip]').forEach((c) => c.classList.toggle('cur', c.dataset.setchip === ed.stampSet));
   document.querySelectorAll('[data-stamp]').forEach((b) => {
     const on =
       (t === 'stamp' &&

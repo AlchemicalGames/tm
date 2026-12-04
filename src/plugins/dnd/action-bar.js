@@ -312,16 +312,26 @@ function draw(A = actor()) {
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
   const sup = A.kind === 'pc' && A.c ? supDie(A.c, A.st.sh.rs.sup || 0) : 0;
   const rows = resRows(A);
-  box.innerHTML = (off ? '<p class="note">On your turn</p>' : '') + (list.length ? '' : '<p class="note">Nothing here.</p>') +
-    list.map((t, i) => {
+  // TM1.0.4: the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are tiles
+  const tile = (t, i) => {
       const pay = canPay(t, payInfo(A));
       const icon = ICONS[t.i] || ICONS.spell;
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
       const cls = ['tile', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
-    }).join('');
+      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+  };
+  const own = [];
+  const std = [];
+  list.forEach((t, i) => (STD.has(t.id) ? std : own).push(tile(t, i)));
+  const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
+  if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
+  box.className += ' split';
+  box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}</div>` +
+    (std.length ? `<div class="std">${std.join('')}</div>` : '');
 }
+// TM1.0.4: the actions everyone has, drawn small on the bottom row
+const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
 // item 9: the orb of what a tile costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
 // otherwise; dimmed when that resource is all spent. Cantrips and free attacks have none.
 function costOrb(t, rows, pay) {

@@ -25,9 +25,9 @@ body.hudOn #cbBar .cbBtn{border-radius:9px;padding:9px 14px;margin-left:8px}
 body.hudOn #cbBar .cbNm{display:none}
 body.hudOn #cbBar .cbHp{position:absolute;left:5px;right:5px;bottom:2px;height:4px;border-radius:2px;background:#000c;overflow:hidden}
 body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
-#hudBtns{position:fixed;right:12px;bottom:12px;height:var(--hudB);display:grid;grid-template-columns:84px 84px;grid-template-rows:1fr 1fr;gap:6px;padding:6px;z-index:9;zoom:var(--ui,1)}
+#hudBtns{position:fixed;right:12px;bottom:12px;height:var(--hudB);display:grid;grid-template-columns:44px 44px;grid-template-rows:1fr 1fr;gap:6px;padding:6px;z-index:9;zoom:var(--ui,1)}
 .hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:#232731;border:1px solid #333a47;color:var(--text);font:600 12.5px var(--fb);cursor:pointer;padding:0}
-.hudBig svg{width:18px;height:18px;color:var(--hi);flex:none}
+.hudBig svg{width:20px;height:20px;color:var(--hi);flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
 .hudBig:hover{border-color:var(--hi)}.hudBig.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
 /* the one right-hand panel (Sheet, Rules, Tools, Log) */
 body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudTop)!important;

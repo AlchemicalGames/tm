@@ -85,7 +85,7 @@ export const Fly = (function () {
     },
   };
 })();
-document.querySelectorAll('#tools button').forEach(
+document.querySelectorAll('#tools button:not(#stampRail)').forEach(
   (b) =>
     (b.onclick = () => {
       if (b.dataset.set) {
@@ -101,6 +101,14 @@ document.querySelectorAll('#tools button').forEach(
       else Fly.close(true);
     }),
 );
+// TM1.0.4: one Stamps button on the rail (it opens the kind used last); the kinds are chips at the top of the library.
+// The seven kind buttons stay on the rail, out of sight, so keys 1–7 and everything else that uses them still work.
+const kindBtn = (k) => document.querySelector(`#tools button[data-set="${k}"]`);
+$('stampRail').onclick = () => kindBtn(ed.stampSet || 'nature').click();
+$('setChips').onclick = (e) => {
+  const c = e.target.closest('[data-setchip]');
+  if (c) kindBtn(c.dataset.setchip).click();
+};
 export const lastOf = {
   nature: 'tree',
   made: 'table',

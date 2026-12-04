@@ -205,6 +205,7 @@ export function cbSync() {
 export function cbChanged() {
   cbSync();
   cbRender();
+  dispatchEvent(new Event('tm1:combat')); // TM1.0.4: the toolbar's combat button follows
   if (vs.ROLE === 'dm') {
     tvPush();
     if (!$('tokPanel').hidden) renderTokPanel();

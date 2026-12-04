@@ -124,6 +124,36 @@ body.tv #tvCard{cursor:default}`;
 
 const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="ready"]) .vpanel,body:not([data-table="ready"]) #startCard,body:not([data-table="ready"]) #tvCard,body:not([data-table="ready"]) #lvPill{visibility:hidden}
 .warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
-.warning-bar p{margin:2px 0}`;
+.warning-bar p{margin:2px 0}
+/* TM1.0.4: the reviewed toolbar, Map menu, Settings tabs, Players' screen and Creatures panels */
+#bar{gap:2px;padding:4px}
+#bar .sep{height:24px;margin:0 5px}
+#bar .ib.wide{width:50px;gap:2px}#bar .chevD{opacity:.75}
+#bar .ib.lit,#bar #mapMenuBtn[aria-expanded="true"]{border-color:var(--accent);background:#3a3222;color:#f3dcab}
+#bar #cbBtn{color:#f3dcab}#bar #cbBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mapM{position:relative;display:flex}
+#mapMenu{position:absolute;top:calc(100% + 8px);left:-4px;width:236px;display:flex;flex-direction:column;gap:1px;padding:6px;background:rgba(22,24,30,.97);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#mapMenu .mi{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:34px;width:auto!important;padding:0 10px!important;border:0;background:transparent;border-radius:7px;font-size:13px;color:var(--text);text-align:left}
+#mapMenu .mi:hover{background:#2a2f3a}#mapMenu .mi span{flex:1}#mapMenu kbd,.vpanel kbd,#gridPanel h2 kbd{font:600 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:auto}
+#mapMenu .msep{height:1px;background:var(--line);margin:4px 6px}
+#mapMenu #resetBtn{color:#ff9a7a}#mapMenu #resetBtn.armed::after{content:none}#mapMenu #resetBtn.armed span{font-size:0}#mapMenu #resetBtn.armed span::after{content:'Click again to reset';font-size:13px}
+.sTabs{display:flex;margin:-12px -14px 10px;border-bottom:1px solid var(--line)}
+.sTabs button{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:600 11px var(--font-body);padding:0}
+.sTabs button:hover{color:var(--text)}.sTabs button.on{color:#f3dcab;border-bottom-color:var(--accent);background:#2b261833}
+#gridPanel{width:360px}#gridPanel h2{display:flex;align-items:center}#gridPanel .sl select{width:100%;min-width:0}#gridPanel h2 kbd{margin-left:8px}
+#sndPanel .sTabs{margin:-12px -14px 10px}
+#tokPanel .moved{display:none}#tokPanel .moved+h2{margin-top:0}#tokPanel::before{content:'Creatures';display:block;font:600 16px var(--font-display);color:#f3dcab;letter-spacing:.04em;margin-bottom:10px}
+#tvPanel .tvH{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:12px 0 8px}
+.scrCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scrC{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:10px;background:#1d2028;cursor:pointer;text-align:center}
+.scrC input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}.scrC svg{width:72px;height:36px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}
+.scrC b{font-size:13.5px}.scrC span{font-size:11.5px;color:var(--muted)}
+.scrC:has(input:checked){border-color:var(--accent);background:#2b2618}.scrC:has(input:checked) svg{stroke:#f3dcab}.scrC:has(input:focus-visible){outline:2px solid var(--accent)}
+.tvRow{display:flex;align-items:center;gap:8px;margin:10px 0 6px;padding:7px 9px;border-radius:9px;background:#1d2028}.tvRow .stat{flex:1}
+.tvRow .dot{width:8px;height:8px;border-radius:50%;background:#77746c;flex:none}.tvRow:has(.stat.ok) .dot{background:#5fd07a}
+#tvPanel .check kbd{margin-left:6px}
+#tvPanel .ibs{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#tvPanel .tvFoot{margin-top:14px;padding-top:8px;border-top:1px solid var(--line)}
+button.lnk{all:unset;color:#f3dcab;text-decoration:underline;cursor:pointer}`;
 
 export const TABLE_CSS = [FONTS, V63_VIEWER_CSS, V63_LIBRARY_CSS, ADDED_CSS].join('\n');

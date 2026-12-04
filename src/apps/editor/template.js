@@ -17,10 +17,10 @@ export const EDITOR_HTML = `<header>
   <button class="ib" id="roofBtn" data-icon="roof" title="Show roofs (Shift+H)" aria-label="Show roofs" aria-pressed="true"></button>
   <div class="spacer"></div>
   <span id="libName" hidden></span>
-  <button class="tb" id="newBtn" data-icon="new" title="Start a new map">New</button>
-  <button class="tb" id="openBtn" data-icon="open" title="Open from your map library or your computer (Ctrl+O)">Open</button>
-  <button class="tb" id="saveBtn" data-icon="save" title="Save to your map library or your computer (Ctrl+S)">Save</button>
-  <button class="tb" id="exportTop" data-icon="export" title="Export an image (PNG or JPG)">Export</button>
+  <button class="ib" id="newBtn" data-icon="new" title="Start a new map" aria-label="New map"></button>
+  <button class="ib" id="openBtn" data-icon="open" title="Open from your map library or your computer (Ctrl+O)" aria-label="Open"></button>
+  <button class="ib" id="saveBtn" data-icon="save" title="Save to your map library or your computer (Ctrl+S)" aria-label="Save"></button>
+  <button class="ib" id="exportTop" data-icon="export" title="Export an image (PNG or JPG)" aria-label="Export an image"></button>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <div class="sep"></div>
   <button class="ib" id="mapBtn" data-icon="gear" title="Map settings: terrain, season, paper, lighting, grid, size" aria-label="Map settings" aria-expanded="false"></button>
@@ -48,13 +48,14 @@ export const EDITOR_HTML = `<header>
   <nav id="rail" aria-label="Tools">
     <div id="tools" role="toolbar" aria-orientation="vertical">
       <button data-tool="select" data-icon="select" data-size="20" title="Select and move (V)" aria-label="Select"><kbd>V</kbd></button>
-      <button data-tool="stamp" data-set="nature" data-icon="tree" data-size="20" title="Natural: trees, plants, rocks, water (1 or N)" aria-label="Natural stamps"><kbd>1</kbd></button>
-      <button data-tool="stamp" data-set="made" data-icon="box" data-size="20" title="Objects: furniture, buildings, clutter and everything man-made (2 or S)" aria-label="Objects"><kbd>2</kbd></button>
-      <button data-tool="stamp" data-set="vehicle" data-icon="cart" data-size="20" title="Vehicles: carts, wagons, boats, ships, siege engines (3)" aria-label="Vehicles"><kbd>3</kbd></button>
-      <button data-tool="stamp" data-set="trap" data-icon="trap" data-size="20" title="Traps: visible traps and puzzles, and the DM-only trap triggers (4)" aria-label="Traps"><kbd>4</kbd></button>
-      <button data-tool="stamp" data-set="fx" data-icon="spark" data-size="20" title="Effects: animated stamps: torches, candles, campfires, braziers, magic flames, portals, glowing mushrooms and worms, fog, steam, river currents, waterfall spray, ripples, surf and bubbling pools (5)" aria-label="Effects"><kbd>5</kbd></button>
-      <button data-tool="stamp" data-set="rule" data-icon="flag" data-size="20" title="Map rules (DM only): party start, half-dark known areas (6)" aria-label="Map rules"><kbd>6</kbd></button>
-      <button data-tool="stamp" data-set="inter" data-icon="stairs" data-size="20" title="Interactive: stairs, steps, ladders, trapdoors and chests — things the players use in the viewer (7)" aria-label="Interactive objects"><kbd>7</kbd></button>
+      <button id="stampRail" type="button" data-icon="stamp" data-size="20" title="Stamps: natural, objects, vehicles, traps, effects, map rules and interactive things (1–7)" aria-label="Stamps"><kbd>1–7</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="nature" data-icon="tree" data-size="20" title="Natural: trees, plants, rocks, water (1 or N)" aria-label="Natural stamps"><kbd>1</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="made" data-icon="box" data-size="20" title="Objects: furniture, buildings, clutter and everything man-made (2 or S)" aria-label="Objects"><kbd>2</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="vehicle" data-icon="cart" data-size="20" title="Vehicles: carts, wagons, boats, ships, siege engines (3)" aria-label="Vehicles"><kbd>3</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="trap" data-icon="trap" data-size="20" title="Traps: visible traps and puzzles, and the DM-only trap triggers (4)" aria-label="Traps"><kbd>4</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="fx" data-icon="spark" data-size="20" title="Effects: animated stamps: torches, candles, campfires, braziers, magic flames, portals, glowing mushrooms and worms, fog, steam, river currents, waterfall spray, ripples, surf and bubbling pools (5)" aria-label="Effects"><kbd>5</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="rule" data-icon="flag" data-size="20" title="Map rules (DM only): party start, half-dark known areas (6)" aria-label="Map rules"><kbd>6</kbd></button>
+      <button data-tool="stamp" tabindex="-1" aria-hidden="true" data-set="inter" data-icon="stairs" data-size="20" title="Interactive: stairs, steps, ladders, trapdoors and chests — things the players use in the viewer (7)" aria-label="Interactive objects"><kbd>7</kbd></button>
       <button data-tool="wall" data-icon="wall" data-size="20" title="Walls and doors (W)" aria-label="Walls"><kbd>W</kbd></button>
       <button data-tool="paint" data-icon="paint" data-size="20" title="Paint ground (B)" aria-label="Paint ground"><kbd>B</kbd></button>
       <button data-tool="fog" data-icon="fog" data-size="20" title="Fog of war (F)" aria-label="Fog of war"><kbd>F</kbd></button>
@@ -72,6 +73,7 @@ export const EDITOR_HTML = `<header>
       <div class="flybody">
         <div class="tabs" hidden><button data-tab="stamps"></button><button data-tab="walls"></button><button data-tab="terrain"></button></div>
         <section data-pane="stamps">
+          <div id="setChips" role="tablist" aria-label="Stamp kind"><button type="button" data-setchip="nature" title="Trees, plants, rocks, water (1 or N)">Natural</button><button type="button" data-setchip="made" title="Furniture, buildings, clutter and everything man-made (2 or S)">Objects</button><button type="button" data-setchip="vehicle" title="Carts, wagons, boats, ships, siege engines (3)">Vehicles</button><button type="button" data-setchip="trap" title="Visible traps and puzzles, and the DM-only trap triggers (4)">Traps</button><button type="button" data-setchip="fx" title="Animated stamps: torches, flames, portals, fog, steam, water effects (5)">Effects</button><button type="button" data-setchip="rule" title="DM only: party start, half-dark known areas (6)">Map rules</button><button type="button" data-setchip="inter" title="Stairs, ladders, trapdoors and chests the players use (7)">Interactive</button></div>
           <div class="filt"><div class="seg" id="catChips"></div><select id="catSel" aria-label="Category"></select></div>
           <div id="recentRow" class="recent" hidden></div>
           <div id="stampLib"></div>

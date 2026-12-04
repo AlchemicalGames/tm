@@ -7,10 +7,18 @@ import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
+import { characterTiles, resourcesOf } from '../../rules/actions.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
 const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const SV = (d, w = 15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = {
+  d20: SV('M12 2l9 5v10l-9 5-9-5V7zM12 22V12M3 7l9 5 9-5', 14), d20s: SV('M12 2l9 5v10l-9 5-9-5V7z', 10), die: SV('M5 4h14v16H5zM9 8.5h.01M15 15.5h.01M12 12h.01'),
+  burst: SV('M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3'), minus: SV('M5 12h14'), plus: SV('M12 5v14M5 12h14'),
+  shield: SV('M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z'), spark: SV('M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'),
+  edit: SV('M4 20l4-1 11-11-3-3L5 16z'), up: SV('M12 19V5M6 11l6-6 6 6', 12), down: SV('M12 5v14M6 13l6 6 6-6', 12),
+};
 const ORD = ['Cantrips', '1st level', '2nd level', '3rd level', '4th level', '5th level', '6th level', '7th level', '8th level', '9th level'];
 
 /**
@@ -19,7 +27,7 @@ const ORD = ['Cantrips', '1st level', '2nd level', '3rd level', '4th level', '5t
  * Returns { update(c, st) } to redraw with new data (keeps what is open and where it is scrolled).
  */
 export function mountSheet(root, o) {
-  const ui = { adv: 0, open: new Set(), all: false, srd: null, hpIn: '' };
+  const ui = { adv: 0, open: new Set(), all: false, srd: null, hpIn: '', tab: 'stats' };
   let c = o.c;
   let st = o.st;
   const sh = () => sheetState(st.sh);
@@ -56,27 +64,33 @@ export function mountSheet(root, o) {
     o.note(`${sp.n}: used a ${ORD[pick.lvl]} ${pick.pact ? 'pact ' : ''}slot.`);
   }
 
+  // TM1.0.4 (review, mockup 7): the top stays put — who, AC / initiative / speed / proficiency, HP with damage, heal,
+  // temporary HP and hit die as icons, resources in the Action bar's colours and the next d20; then five tabs.
   function hdr() {
     const s = sh();
-    const left = Math.max(0, c.speed - s.ft);
-    const pct = c.speed ? Math.round((100 * left) / c.speed) : 0;
-    const hpPct = st.hpMax ? Math.max(0, Math.min(100, (100 * st.hp) / st.hpMax)) : 0;
-    const tPct = st.hpMax ? Math.min(100 - hpPct, (100 * (st.thp || 0)) / st.hpMax) : 0;
+    const ac = acNow(c, s);
+    const tot = Math.max(1, st.hpMax + (st.thp || 0));
+    const hpPct = Math.max(0, Math.min(100, (100 * st.hp) / tot));
+    const tPct = Math.min(100 - hpPct, (100 * (st.thp || 0)) / tot);
+    const res = resourcesOf(c).filter((r) => r.max > 0).map((r) => {
+      const left = Math.max(0, r.max - ((s.rs || {})[r.id] || 0));
+      const dots = r.max > 8 ? `<em>${left}/${r.max}</em>` : Array.from({ length: r.max }, (_, i) => `<i class="o ${r.kind || 'g'}${i < left ? '' : ' e'}"></i>`).join('');
+      return `<span class="rs" title="${esc(r.n)}: ${left} of ${r.max} left (back on a ${r.per} rest)">${esc(r.n)} ${dots}</span>`;
+    });
+    const slots = slotsLeft(c, st.sh).map((x) => `<span class="rs" title="${ORD[x.lvl]}${x.pact ? ' pact' : ''} spell slots: ${x.n - x.used} of ${x.n} left">${x.lvl}${x.pact ? 'p' : ''} ${Array.from({ length: x.n }, (_, i) => `<i class="o b${i < x.n - x.used ? '' : ' e'}"></i>`).join('')}</span>`);
     return `<div class="hdr"><div class="av" style="background:${esc(o.colour || '#c99a4b')}">${esc(initials(c.nm))}</div>
-<div><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div></div>
-<div class="top" style="margin-top:10px"><div class="stat" title="${esc(acNow(c, s).how)} (Gear below)"><b${acNow(c, s).lower ? ' style="color:#ff8a6a"' : ''}>${acNow(c, s).ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative"><b>${signed(c.init)}</b><small>Initiative</small></div>
-<div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Proficiency</small></div></div>
+<div class="who"><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div>
+${o.edit ? `<button class="ic" data-f="edit" title="Edit sheet" aria-label="Edit sheet">${I.edit}</button>` : ''}</div>
+<div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init)}</b><small>Init ${I.d20s}</small></div>
+<div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
-<span style="font-size:12px;color:#9d998c">Hit dice ${Math.max(0, c.hdn - s.hd)}/${c.hdn} d${c.hdie}</span></div>
-<div class="hpBar${hpPct <= 25 ? ' crit' : hpPct <= 50 ? ' low' : ''}"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>
-<div class="hpRow"><input type="number" min="0" max="999" id="dnHpIn" placeholder="0" value="${esc(ui.hpIn)}" aria-label="Amount"><button data-hp="dmg">Damage</button><button data-hp="heal">Heal</button><button data-hp="temp" title="Set temporary hit points">Temp HP</button>
-<button data-r="hd" title="Spend a Hit Die: roll it (plus Constitution) and heal that much"${c.hdn - s.hd > 0 ? '' : ' disabled'}>Hit Die</button></div></div>
+<span class="hd">Hit dice ${Math.max(0, c.hdn - s.hd)}/${c.hdn} d${c.hdie}</span></div>
+<div class="hpBar"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>
+<div class="hpRow"><input type="number" min="0" max="999" id="dnHpIn" placeholder="0" value="${esc(ui.hpIn)}" aria-label="Amount"><button class="ic dmg" data-hp="dmg" title="Take this much damage (temporary HP goes first)" aria-label="Damage">${I.minus}</button><button class="ic heal" data-hp="heal" title="Heal this much" aria-label="Heal">${I.plus}</button><button class="ic tmp" data-hp="temp" title="Set temporary hit points to this" aria-label="Temp HP">${I.shield}</button>
+<button class="ic" data-r="hd" title="Spend a Hit Die: roll it (plus Constitution) and heal that much" aria-label="Hit Die"${c.hdn - s.hd > 0 ? '' : ' disabled'}>${I.die}</button></div></div>
+${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}
 ${st.hp <= 0 ? death() : ''}
-<h4>This turn<span class="sp"></span></h4>
-<div class="turn"><button data-use="a" class="${s.a ? 'used' : ''}" title="Your action (click when used)">Action</button><button data-use="b" class="${s.b ? 'used' : ''}" title="Your bonus action">Bonus</button>
-<button data-use="r" class="${s.r ? 'used' : ''}" title="Your reaction (comes back at the start of your turn)">Reaction</button>
-<div class="move">Movement ${left} / ${c.speed} ft<div class="bar"><i style="width:${pct}%"></i></div></div></div>
-<div class="advRow">Next d20: <button data-adv="0" class="${ui.adv === 0 ? 'on' : ''}">Normal</button><button data-adv="1" class="${ui.adv === 1 ? 'on' : ''}" title="Advantage: roll two d20s, keep the higher">Advantage</button><button data-adv="-1" class="${ui.adv === -1 ? 'on' : ''}" title="Disadvantage: roll two d20s, keep the lower">Disadvantage</button></div>`;
+<div class="advRow" title="The next d20 you roll from this sheet">Next d20 <button data-adv="0" class="${ui.adv === 0 ? 'on' : ''}">Normal</button><button data-adv="1" class="${ui.adv === 1 ? 'on' : ''}" title="Advantage: roll two d20s, keep the higher">${I.up} Adv.</button><button data-adv="-1" class="${ui.adv === -1 ? 'on' : ''}" title="Disadvantage: roll two d20s, keep the lower">${I.down} Dis.</button></div>`;
   }
   function death() {
     const [s, f] = sh().ds;
@@ -86,21 +100,24 @@ ${st.hp <= 0 ? death() : ''}
 <button data-r="death" class="on">Roll death save</button> <button data-ds="reset" title="Clear the marks">Clear</button></div>`;
   }
   function abilities() {
-    return `<h4>Abilities <span class="sp"></span><small style="text-transform:none;letter-spacing:0">click: check · bottom: save</small></h4><div class="abil">${ABILITIES.map((a) =>
-      `<div class="ab"><div class="abT" data-r="check" data-a="${a}" title="${ABILITY_NAMES[a]} check" role="button" tabindex="0"><small>${a.toUpperCase()}</small><b>${signed(mod(c.ab[a]))}</b><span>${c.ab[a]}</span></div>
-<div class="sv${c.svp.includes(a) ? ' p' : ''}" data-r="save" data-a="${a}" title="${ABILITY_NAMES[a]} saving throw${c.svp.includes(a) ? ' (proficient)' : ''}" role="button" tabindex="0">Save ${signed(c.sv[a])}</div></div>`).join('')}</div>`;
+    return `<h4>Abilities <span class="sp"></span><small style="text-transform:none;letter-spacing:0">click Check or Save to roll it</small></h4><div class="abil">${ABILITIES.map((a) =>
+      `<div class="ab"><small>${a.toUpperCase()} <span>${c.ab[a]}</span></small><div class="abB"><div class="abT" data-r="check" data-a="${a}" title="Roll a ${ABILITY_NAMES[a]} check" role="button" tabindex="0"><b>${signed(mod(c.ab[a]))}</b><i>Check</i></div>
+<div class="sv${c.svp.includes(a) ? ' p' : ''}" data-r="save" data-a="${a}" title="Roll a ${ABILITY_NAMES[a]} saving throw${c.svp.includes(a) ? ' (proficient)' : ''}" role="button" tabindex="0"><b>${signed(c.sv[a])}</b><i>Save</i></div></div></div>`).join('')}</div>`;
   }
   function skills() {
-    return `<h4>Skills</h4><div class="skills">${SKILLS.map(([k, n]) =>
-      `<div class="li" data-r="skill" data-s="${k}" title="${n} check"><span class="dot${c.ske.includes(k) ? ' e' : c.skp.includes(k) ? ' p' : ''}"></span><span class="n">${n}</span><span class="v">${signed(c.sk[k])}</span></div>`).join('')}</div>
+    const ABB = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
+    return `<h4>Skills<span class="sp"></span><small style="text-transform:none;letter-spacing:0"><i class="dot p"></i> proficient</small></h4><div class="skills">${SKILLS.map(([k, n, ab]) => {
+      const p = c.ske.includes(k) ? ' e' : c.skp.includes(k) ? ' p' : '';
+      return `<div class="li${p ? ' pr' : ''}"><span class="dot${p}"></span><span class="n">${n}</span><small>${ABB[ab] || ''}</small><span class="v">${signed(c.sk[k])}</span><button class="ic r" data-r="skill" data-s="${k}" title="Roll ${n}" aria-label="Roll ${n}">${I.d20}</button></div>`;
+    }).join('')}</div>
 <div class="note">Passive Perception ${c.pas.per} · Insight ${c.pas.ins} · Investigation ${c.pas.inv}${c.senses ? ' · ' + markRules(esc(c.senses)) : ''}</div>`;
   }
   function attacks() {
     if (!c.atk.length) return '';
     return `<h4>Attacks</h4><div class="atk">${c.atk.map((w, i) =>
       `<div class="n">${esc(w.n)}<small>${esc([w.dmg, w.notes].filter(Boolean).join(' · '))}</small></div>
-<button data-r="atk" data-i="${i}" ${w.hit === null ? 'disabled' : ''} title="Attack roll">${w.hit === null ? '—' : signed(w.hit)}</button>
-<button data-r="dmg" data-i="${i}" title="Damage roll">Damage</button><button data-r="crit" data-i="${i}" title="Critical hit: damage dice twice">Crit</button>`).join('')}</div>`;
+${w.hit === null ? '<span class="nohit" title="No attack roll on the sheet for this one">no roll</span>' : `<button class="hit" data-r="atk" data-i="${i}" title="Attack roll" aria-label="Attack roll ${signed(w.hit)}">${I.d20}${signed(w.hit)}</button>`}
+<button class="ic" data-r="dmg" data-i="${i}" title="Damage roll" aria-label="Damage">${I.die}</button><button class="ic crit" data-r="crit" data-i="${i}" title="Critical hit: damage dice twice" aria-label="Critical hit">${I.burst}</button>`).join('')}</div>`;
   }
   function spells() {
     const S = slotsLeft(c, st.sh);
@@ -113,22 +130,22 @@ ${st.hp <= 0 ? death() : ''}
     };
     let h = `<h4>Spells<span class="sp"></span><label style="text-transform:none;letter-spacing:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="dnAll"${ui.all ? ' checked' : ''}> Show all</label></h4>`;
     if (c.sc) h += `<div class="note">${esc(c.sc.cls || 'Spellcasting')} · ${esc(c.sc.ab)} · save DC ${c.sc.dc} · <button data-r="spellAtk">Spell attack ${signed(c.sc.atk)}</button></div>`;
-    if (S.length)
-      h += `<div class="slots">${S.map((x) => `<span class="slot">${ORD[x.lvl]}${x.pact ? ' (pact)' : ''} ${Array.from({ length: x.n }, (_, i) =>
-        `<button class="pip${i < x.n - x.used ? '' : ' used'}" data-slot="${x.lvl}" data-pact="${x.pact ? 1 : 0}" title="${i < x.n - x.used ? 'Spend' : 'Get back'} a slot"></button>`).join('')}</span>`).join('')}</div>`;
+    const pips = (L) => S.filter((x) => x.lvl === +L).map((x) => `<span class="slot">${x.pact ? 'pact ' : ''}${Array.from({ length: x.n }, (_, i) =>
+      `<button class="pip${i < x.n - x.used ? '' : ' used'}" data-slot="${x.lvl}" data-pact="${x.pact ? 1 : 0}" title="${i < x.n - x.used ? 'Spend' : 'Get back'} a slot" aria-label="${i < x.n - x.used ? 'Spend' : 'Get back'} a ${ORD[x.lvl]} slot"></button>`).join('')}</span>`).join('');
     const byLvl = {};
     for (const s of c.spells) (byLvl[s.lvl] ||= []).push({ ...s, mine: true });
     if (ui.all && ui.srd) {
       const cls = classKeyOf(c.cls);
       for (const s of ui.srd) if ((!cls || s.cls.includes(cls)) && !known.has(s.n.toLowerCase())) (byLvl[s.lvl] ||= []).push({ n: s.n, lvl: s.lvl, save: s.save ? s.save + ' save' : s.atk ? 'attack' : '', time: s.time, range: s.range, dur: s.dur, mine: false });
     }
+    for (const x of S) byLvl[x.lvl] ||= [];
     for (const L of Object.keys(byLvl).sort((a, b) => a - b)) {
-      h += `<div class="lvlH">${ORD[L]}</div>`;
+      h += `<div class="lvlH">${ORD[L]}${pips(L)}</div>`;
       for (const s of byLvl[L]) {
         const key = 'sp:' + s.n;
         const atk = /^[+-]\d+$/.test(s.save);
         h += `<div class="spl${s.mine ? '' : ' other'}"><div class="row1"><span class="n" data-open="${esc(key)}">${esc(s.n)}</span>
-${s.mine && atk ? `<button data-r="spellAtk" title="Spell attack">${esc(s.save)}</button>` : ''}${s.mine && s.lvl > 0 ? `<button data-cast="${esc(s.n)}" title="Spend a slot to cast it">Cast</button>` : ''}</div>
+${s.mine && atk ? `<button data-r="spellAtk" title="Spell attack">${esc(s.save)}</button>` : ''}${s.mine && s.lvl > 0 ? `<button class="ic cast" data-cast="${esc(s.n)}" title="Cast it: spends the lowest slot that can" aria-label="Cast ${esc(s.n)}">${I.spark}</button>` : ''}</div>
 <div class="meta">${esc([!atk && s.save, s.time, s.range, s.dur, s.src, s.notes].filter(Boolean).join(' · '))}</div>
 ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? 'Not in the SRD: see the player’s own sheet.' : 'Loading…')))}</div>` : ''}</div>`;
       }
@@ -143,24 +160,47 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
     const on = new Set(g.eq);
     const warn = [g.slow ? 'Heavy armour without the Strength: −10 ft speed.' : '', g.stealth ? 'Disadvantage on Stealth in this armour.' : '',
       g.heavy && (c.feats || '').match(/\brage\b/i) ? 'Rage doesn’t work in heavy armour.' : ''].filter(Boolean);
-    return `<h4>Gear<span class="sp"></span><small style="text-transform:none;letter-spacing:0">AC ${g.ac} · ${esc(g.how)}</small></h4>
+    return `<h4>Armour Class ${g.ac}</h4><div class="note" style="margin:0 0 6px">${esc(g.how)}</div>
 <div class="gear">${items.map((it) => `<label class="gi ${it.kind}"><input type="checkbox" data-eq="${it.i}"${on.has(it.i) ? ' checked' : ''}> <span class="n">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''}</span><small>${it.kind === 'item' ? '' : it.kind}</small>${it.added ? `<button data-gdel="${it.i}" title="Remove">✕</button>` : ''}</label>`).join('') || '<div class="note">No equipment on this sheet.</div>'}</div>
-<div class="hpRow"><input type="text" id="dnGearIn" maxlength="40" placeholder="Add an item (e.g. Shield)"><button data-gadd="1">Add</button></div>
-${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note">Other bonuses from your sheet: ${g.other > 0 ? '+' : ''}${g.other} (counted while your armour is ${g.armour ? 'on' : 'off'}).</div>` : ''}
+<div class="hpRow addG"><input type="text" id="dnGearIn" maxlength="40" placeholder="Add an item, e.g. Shield" aria-label="Add an item"><button data-gadd="1">Add</button></div>
+${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note" title="Bonuses your D&amp;D Beyond sheet counts in its AC that aren’t armour or a shield (a fighting style, a ring…). Counted while your armour is ${g.armour ? 'on' : 'off'}.">${g.other > 0 ? '+' : ''}${g.other} AC from features</div>` : ''}
 ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}`;
   }
-  function extra() {
-    let h = '';
+  // TM1.0.4: what the character can do, and where each one is on the Action bar; then the sheet's own words
+  function features() {
+    const T = characterTiles(c);
+    const WHERE = { a: ['Action tab', '#46c35f'], b: ['Bonus tab', '#f0913a'], r: ['Reaction tab', '#b67cf2'], t: ['Always on', '#b9b4a6'] };
+    const seen = new Set();
+    const cards = [];
+    for (const k of ['a', 'b', 'r', 't'])
+      for (const t of T[k] || []) {
+        if ((k !== 't' && t.k !== 'abil') || seen.has(t.n)) continue;
+        seen.add(t.n);
+        const [w, col] = WHERE[k];
+        cards.push(`<div class="fc"><div class="fh"><b>${esc(t.n)}</b>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}<span class="where" style="color:${col};border-color:${col}">${w}</span></div>${t.m ? `<div class="fm">${markRules(esc(String(t.m).slice(0, 220)))}</div>` : ''}</div>`);
+      }
+    let h = `<h4>What you can do</h4>${cards.join('') || '<div class="note">No class features or traits found on this sheet.</div>'}`;
     if (c.def) h += `<div class="note">${markRules(esc(c.def))}</div>`;
-    if (c.feats) h += `<details${ui.open.has('feats') ? ' open' : ''} data-d="feats"><summary>Features &amp; traits</summary><div class="txt">${markRules(esc(c.feats))}</div></details>`;
+    if (c.feats) h += `<details${ui.open.has('feats') ? ' open' : ''} data-d="feats"><summary>Features &amp; traits (the sheet’s words)</summary><div class="txt">${markRules(esc(c.feats))}</div></details>`;
     if (c.acts) h += `<details${ui.open.has('acts') ? ' open' : ''} data-d="acts"><summary>Actions</summary><div class="txt">${markRules(esc(c.acts))}</div></details>`;
     if (c.profs) h += `<details${ui.open.has('profs') ? ' open' : ''} data-d="profs"><summary>Proficiencies &amp; languages</summary><div class="txt">${esc(c.profs)}</div></details>`;
     return h;
   }
+  const TABS = [['stats', 'Stats', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['combat', 'Combat', 'M19 3l-9.5 9.5M19 3h2v2l-9.5 9.5M7 13l4 4M5.5 18.5l2-2'],
+    ['spells', 'Spells', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'], ['gear', 'Gear', 'M5 9h14l-1.5 11h-11zM9 9V6a3 3 0 0 1 6 0v3'],
+    ['feat', 'Features', 'M12 3l2.6 5.5 6 .7-4.4 4 1.2 6L12 16.3 6.6 19.2l1.2-6-4.4-4 6-.7z']];
+  function pane() {
+    if (ui.tab === 'combat') return attacks() || '<div class="note">No attacks on this sheet.</div>';
+    if (ui.tab === 'spells') return spells() || '<div class="note">No spells on this sheet.</div>';
+    if (ui.tab === 'gear') return gear();
+    if (ui.tab === 'feat') return features();
+    return abilities() + skills();
+  }
   function draw() {
     const y = root.scrollTop;
     const typing = document.activeElement && document.activeElement.id === 'dnHpIn' && root.contains(document.activeElement);
-    root.innerHTML = `<div class="dnSheet">${hdr()}${abilities()}${skills()}${attacks()}${spells()}${gear()}${extra()}
+    root.innerHTML = `<div class="dnSheet"><div class="pin">${hdr()}<div class="stabs" role="tablist">${TABS.map(([k, n, d]) => `<button type="button" role="tab" data-tab="${k}" class="${ui.tab === k ? 'cur' : ''}" aria-selected="${ui.tab === k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('')}</div></div>
+<div class="pane">${pane()}</div>
 <div class="foot">${o.edit ? '<button data-f="edit">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save">Save as file</button>' : ''}</div></div>`;
     root.scrollTop = y;
     if (typing) { // TM1.0.1: keep the cursor in the HP box when the sheet is redrawn while typing
@@ -170,6 +210,13 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }
 
   root.addEventListener('click', async (e) => {
+    const tb = e.target.closest('[data-tab]');
+    if (tb) {
+      ui.tab = tb.dataset.tab;
+      draw();
+      root.scrollTop = 0;
+      return;
+    }
     const t = e.target.closest('[data-r],[data-hp],[data-use],[data-adv],[data-slot],[data-cast],[data-open],[data-f],[data-ds],[data-eq],[data-gadd],[data-gdel],[data-pic]');
     if (!t || t.disabled) return;
     e.stopPropagation();

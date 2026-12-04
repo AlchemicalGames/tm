@@ -59,7 +59,7 @@ export function buildHud() {
   btns.className = 'hudBar';
   btns.hidden = true;
   btns.innerHTML = [['sheet', 'Sheet', 'Character sheet (S)'], ['rules', 'Rules', 'Game rules (C)'], ['tools', 'Tools', 'Tools: measure, ping, find me, sound, zoom'], ['log', 'Log', 'Game log (L)']]
-    .map(([k, n, t]) => `<button type="button" class="hudBig" data-p="${k}" title="${t}">${ICON[k]}<span>${n}</span></button>`).join('');
+    .map(([k, n, t]) => `<button type="button" class="hudBig" data-p="${k}" title="${t}" aria-label="${n}">${ICON[k]}<span>${n}</span></button>`).join('');
   btns.addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]');
     if (b) openPanel(b.dataset.p);
@@ -137,7 +137,7 @@ function toolsPanel() {
   const dm = () => PL.role === 'dm';
   const items = () => (dm()
     ? [['measure', 'Measure', 'M', () => TABLE.$('rulerBtn').click()], ['area', 'Spell areas', 'A', () => TABLE.$('tplBtn').click()],
-      ['ping', 'Ping', 'P', () => TABLE.$('pingBtn').click()], ['tokens', 'Tokens', 'K', () => TABLE.$('tokBtn').click()],
+      ['ping', 'Ping', 'P', () => TABLE.$('pingBtn').click()], ['tokens', 'Creatures', 'K', () => TABLE.$('tokBtn').click()],
       ['sound', 'Sound', '', () => TABLE.$('sndBtn').click()], ['full', 'Full screen', 'F', () => TABLE.$('fsBtn').click()],
       // TM1.0: ground statuses and footprints stay until the DM clears them
       ['clear', 'Clear blood, ash and prints', '', () => {

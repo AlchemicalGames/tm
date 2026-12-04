@@ -141,7 +141,8 @@ export const SESSIONS = [
     ['mirror', [['set', '#scrOne', true]]],
     ['lock the TV view', [['set', '#lockChk', true]]],
     ['unlock, close', [['set', '#lockChk', false], ['key', 'Escape']]],
-    ['sound panel', [['ui', '#sndBtn']]],
+    // TM1.0.4 (on purpose): Sound is a tab of Settings now (the old sound button is still there, out of sight)
+    ['sound panel', [['ui', '#gridSetBtn'], ['ui', '#gridPanel [data-gt="snd"]']]],
     ['sound panel closes', [['key', 'Escape']]],
     ['options: rooms stay lit off, door icons off and on, quality', [['ui', '#gridSetBtn'], ['set', '#stickyChk', false], ['set', '#dtagChk', false],
       ['set', '#dtagChk', true], ['set', '#rqSel', '.5'], ['set', '#rqSel', 'auto'], ['ui', '#gridSetBtn']]],
@@ -170,7 +171,8 @@ export const SESSIONS = [
     ['open the front door, drag the party token out round the wall (routed path)', [['click', 6.5, 11], ['seed', 47],
       ['drag', [[6.5, 6.5], [7.5, 9], [8.5, 13.5]], { steps: 6 }]]],
     ['save the game and load it back: combat goes on', [['call', "gameLoad(JSON.stringify(gameSnap('t')),'t.game.json')"], ['wait', 600]]],
-    ['end combat', [['ui', '#tokBtn'], ['ui', '#tokPanel button:text("End combat")'], ['key', 'Escape']]],
+    // TM1.0.4 (on purpose): End combat is the toolbar's swords button now (the panel's row is still there, out of sight)
+    ['end combat', [['ui', '#tokBtn'], ['ui', '#cbBtn'], ['key', 'Escape']]],
   ] },
   { name: 'a game saved by v63', acts: [
     ['open', [...CALM, ['open']]],

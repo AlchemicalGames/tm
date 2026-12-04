@@ -201,6 +201,7 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   // AC from gear: 16 in chain mail; taking it off (swimming) changes it at once, on the bar and for the DM
   assert.match(await page.textContent('#dnStat .ac'), /16/);
   await page.click('#hudBtns [data-p="sheet"]');
+  await page.click('#dnSheetP [data-tab="gear"]'); // TM1.0.4: the sheet's tabs
   await page.click('#dnSheetP .gi.armour input');
   assert.ok(await until(async () => /13/.test(await page.textContent('#dnStat .ac'))), 'Unarmored Defense: 13');
   assert.ok(await page.locator('#dnStat .ac b.low').count(), 'red: lower than with the armour on');

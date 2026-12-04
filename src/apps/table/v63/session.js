@@ -525,7 +525,16 @@ export function showHelp(on) {
   $('helpCard').hidden = !on;
   if (on) {
     wake();
-    $('helpClose').focus();
+    // TM1.0.4: the Controls card's words load the first time it opens (they were most of the table's page)
+    const card = $('helpCard');
+    const ready = () => $('helpClose') && $('helpClose').focus();
+    if (card.firstChild) ready();
+    else
+      import('../help-text.js').then(({ HELP_HTML }) => {
+        if (!card.firstChild) card.innerHTML = HELP_HTML;
+        $('helpClose').onclick = () => showHelp(false);
+        if (!card.hidden) ready();
+      });
   } else view.focus();
 }
 vs.resetArm = 0;
@@ -602,7 +611,6 @@ $('darkBtn').onclick = () => {
 $('resetBtn').onclick = askReset;
 $('fsBtn').onclick = toggleFull;
 $('helpBtn').onclick = () => showHelp($('helpCard').hidden);
-$('helpClose').onclick = () => showHelp(false);
 $('stickyChk').onchange = (e) => {
   V.sticky = e.target.checked;
   if (!V.sticky) V.seen = new Set();

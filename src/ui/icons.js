@@ -66,6 +66,10 @@ const P = {
   box: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
   cart: 'M2 7h14l-1 8H3z M16 10h4l2 5h-6 M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   window: 'M3 4h18v14H3z M8 22h8 M12 18v4',
+  // TM1.0.4
+  swords: 'M14.5 17.5L3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4 M19 21l2-2 M14.5 6.5L18 3h3v3l-3.5 3.5 M5 14l4 4 M7 17l-3 3 M3 19l2 2',
+  map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+  down: 'M6 9l6 6 6-6',
 };
 export function iconSvg(n, s) {
   s = s || 18;

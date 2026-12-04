@@ -214,6 +214,18 @@ header,#rail,#fly,#opts,.float,#hintBar,#lvBox,#emptyState,#mapPanel,.dlg>.card,
 // level box would be empty (v63 set them up before the page was first drawn). Keep them out of sight until then.
 const ADDED_CSS = `body:not([data-editor="ready"]) #opts,body:not([data-editor="ready"]) #lvBox{visibility:hidden}
 .warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
-.warning-bar p{margin:2px 0}`;
+.warning-bar p{margin:2px 0}
+/* TM1.0.4 (review): one Stamps button on the rail with the kinds as chips in the library, icon file buttons, one hint line */
+#tools{position:relative}#tools button[data-set]{position:absolute;left:3px;top:85px;width:1px;height:1px;min-width:0;padding:0;border:0;opacity:0;overflow:hidden;z-index:2}#tools button[data-set="nature"]{left:3px}#tools button[data-set="made"]{left:5px}#tools button[data-set="vehicle"]{left:7px}#tools button[data-set="trap"]{left:9px}#tools button[data-set="fx"]{left:11px}#tools button[data-set="rule"]{left:13px}#tools button[data-set="inter"]{left:15px}
+#tools #stampRail.cur{background:#3a3222;border-color:var(--accent);color:var(--hi)}
+#tools #stampRail kbd{font-size:8px}
+#setChips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+#setChips button{padding:3px 9px;font-size:11.5px;font-weight:600;border-radius:999px;background:transparent;border-color:var(--line);color:var(--muted)}
+#setChips button:hover{color:var(--text)}#setChips button.cur{background:#2b2618;border-color:var(--accent);color:var(--hi)}
+#opts .og[data-tools="select"],#opts .og[data-tools="pick"]{display:none}
+#opts:not(:has(>.og:not([hidden]):not([data-tools="select"]):not([data-tools="pick"]))){display:none}
+.tile>button[data-stamp]:not([style*="background-image"]){background:linear-gradient(100deg,#2b3039 30%,#363c48 50%,#2b3039 70%) 0 0/300% 100%;animation:tmShim 1.2s linear infinite}
+@keyframes tmShim{to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.tile>button[data-stamp]{animation:none!important}}`;
 
 export const EDITOR_CSS = [FONTS, V63_EDITOR_CSS, V63_LIBRARY_CSS, ADDED_CSS].join('\n');

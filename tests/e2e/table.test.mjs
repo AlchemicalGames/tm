@@ -112,6 +112,7 @@ test('the editor\'s Play opens the map on the table; the table\'s Edit takes it 
   assert.equal(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), null, 'the hand-over is read once');
   // the table opened the editor's map: the Party start room is lit and the doors are counted
   assert.match(await page.evaluate(() => window.__toasts.join(' | ')), /3 doors · 2 dark rooms · 2 hidden trap triggers/);
+  await page.click('#mapMenuBtn'); // TM1.0.4: the Map menu
   await page.click('#editBtn');
   await page.waitForSelector('body[data-editor="ready"]');
   const back = await page.evaluate(async () => (await window.tmEditor).session.mapJson());
@@ -320,6 +321,7 @@ test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "S
   assert.ok(thirty > 30 && thirty <= 2 * 30 + 4, `${thirty} frames in 2 s`);
   await page.mouse.move(800, 40);
   await page.click('#gridSetBtn');
+  await page.click('#gridPanel [data-gt="speed"]'); // TM1.0.4: Settings → Speed
   await page.check('#fps60Chk');
   const sixty = await count();
   assert.ok(sixty > thirty + 20 && sixty <= 2 * 60 + 6, `${sixty} frames in 2 s with 60 ticked`);

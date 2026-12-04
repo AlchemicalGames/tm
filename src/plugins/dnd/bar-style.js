@@ -111,4 +111,12 @@ body.hudPhone #dnStat .who,body.hudPhone #dnStat .lb{display:none}
 body.hudPhone #dnTiles{grid-template-columns:repeat(auto-fill,50px);grid-auto-rows:40px}
 body.hudPhone #dnTiles .tile{width:50px;height:40px}
 body.hudPhone #dnNext{bottom:196px}
+/* TM1.0.4 (review): the character's own tiles bigger, the actions everyone has as small icons on the bottom row */
+#dnTiles.split{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
+#dnTiles .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
+#dnTiles .own .tile{width:60px;height:40px}#dnTiles .own .tile svg{width:17px;height:17px}#dnTiles .own .tile span{font-size:9.5px;max-width:57px}
+#dnTiles .std{flex:none;height:31px;display:flex;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#dnTiles .std .tile{width:28px;height:25px;flex:none;background:#1d2028;border-radius:6px}#dnTiles .std .tile span{display:none}#dnTiles .std .tile svg{width:14px;height:14px}
+#dnTiles .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
+body.hudPhone #dnTiles .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnTiles .own .tile{width:50px}
 `;

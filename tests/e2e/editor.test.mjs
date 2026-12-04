@@ -91,8 +91,11 @@ test('while the editor loads, the options strip and level box stay out of sight 
   assert.equal(await page.locator('#lvBox').isVisible(), false);
   release();
   await page.waitForSelector('body[data-editor="ready"]');
-  assert.equal(await page.locator('#opts').isVisible(), true);
+  // TM1.0.4 (on purpose): the Select tool's hint is shown once, in the bar at the bottom, so the strip stays away
   assert.equal(await page.locator('#opts .og:not([hidden])').count(), 1, 'only the Select tool\'s hint');
+  assert.equal(await page.locator('#opts').isVisible(), false);
+  await page.keyboard.press('w');
+  assert.equal(await page.locator('#opts').isVisible(), true, 'a tool with options shows the strip');
   await context.close();
 });
 

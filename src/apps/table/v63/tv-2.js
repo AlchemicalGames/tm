@@ -55,6 +55,10 @@ export function renderTokPanel() {
   P.textContent = '';
   gameRow(P);
   cbPanelRow(P);
+  // TM1.0.4: Save / Load game and Start combat are on the toolbar now; their rows stay here out of sight (same words)
+  const moved = mkEl('div', 'moved');
+  moved.append(...P.childNodes);
+  P.append(moved);
   P.append(mkEl('h2', null, 'Party'));
   const nr = mkEl('div', 'row'),
     ni = mkEl('input');

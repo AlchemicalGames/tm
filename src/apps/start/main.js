@@ -1,22 +1,50 @@
 // The start page: where to go. TM0.9: the camp map as a dimmed picture behind it (a fixed picture made from the camp
 // map once, so editing the real camp map never changes this page); the map file check is gone.
-import { APP_VERSION, MILESTONE } from '../../core/version.js';
+// TM1.0.4 (review, mockup 6): a short tagline instead of the release note, a Continue card for the map the DM table
+// had open last, and big icons on the cards. No "join a game" card: players only ever use the DM's link.
+import { iconSvg } from '../../ui/icons.js';
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
+import { createSettings } from '../../core/settings.js';
 import { bootPage, pageHref } from '../boot.js';
 import CAMP_PICTURE from './camp-bg.webp';
 
 const PAGES = [
-  { page: 'editor', title: 'Map editor', text: 'Build and edit maps: stamps, walls, ground, levels and map settings.' },
-  { page: 'table', title: 'DM table', text: 'Run a session: doors, dark rooms, traps, tokens, levels and the players’ screen.' },
-  { page: 'tv', title: 'Players’ screen', text: 'Open on the TV or second monitor; it follows the DM table in the same browser.' },
+  { page: 'editor', icon: 'edit', title: 'Map editor', text: 'Build and edit maps' },
+  { page: 'table', icon: 'swords', title: 'DM table', text: 'Run a session' },
+  { page: 'tv', icon: 'tv', title: 'Players’ TV', text: 'The second screen, in the same browser' },
 ];
+
+/** The map the DM table had open last (its remembered session), or ''. */
+function lastMap() {
+  try {
+    const text = createSettings({ onError: () => {} }).get('viewer-session', null);
+    const session = typeof text === 'string' ? JSON.parse(text) : text;
+    return session && typeof session.name === 'string' ? session.name.replace(/\.json$/i, '') : '';
+  } catch {
+    return '';
+  }
+}
+
+const icon = (name, size) => {
+  const span = el('span', { class: 'card-icon', attrs: { 'aria-hidden': 'true' } });
+  span.innerHTML = iconSvg(name, size);
+  return span;
+};
 
 document.documentElement.classList.add('home');
 document.documentElement.style.setProperty('--home-picture', `url("${new URL(CAMP_PICTURE, import.meta.url).href}")`);
-const main = mountShell({ title: 'Tabletop Map Editor', subtitle: `${APP_VERSION} · ${MILESTONE}` });
+const main = mountShell({ title: 'Tabletop Map Editor', subtitle: 'Build battle maps. Run them at the table.' });
+const last = lastMap();
+if (last)
+  main.append(el('div', { class: 'continue' }, [
+    icon('map', 30),
+    el('div', { class: 'continue-text' }, [el('small', { text: 'Continue' }), el('b', { text: last }), el('span', { text: 'Last opened at the DM table' })]),
+    el('a', { class: 'btn', text: 'Map editor', attrs: { href: pageHref('editor') } }),
+    el('a', { class: 'btn primary', text: 'Run at the table', attrs: { href: pageHref('table') }, data: { continue: 'table' } }),
+  ]));
 main.append(
-  el('div', { class: 'card-row' }, PAGES.map(({ page, title, text }) =>
-    el('a', { class: 'card', attrs: { href: pageHref(page) }, data: { page } }, [el('h2', { text: title }), el('p', { text })]))),
+  el('div', { class: 'card-row' }, PAGES.map(({ page, icon: name, title, text }) =>
+    el('a', { class: 'card', attrs: { href: pageHref(page) }, data: { page } }, [icon(name, 28), el('h2', { text: title }), el('p', { text })]))),
 );
 bootPage('start');

@@ -99,6 +99,42 @@ export const DND_CSS = `
 #dnSheetP{position:fixed;right:12px;top:12px;bottom:calc(var(--rpBarH,60px) + 22px);width:min(400px,calc(100vw - 24px));z-index:11;overflow:auto;background:rgba(28,31,38,.97);border:1px solid #323845;border-radius:12px;padding:12px 14px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--ui,1)}
 #dnSheetP .x{position:absolute;right:8px;top:6px;border:0;background:none;color:#9d998c;font-size:22px;cursor:pointer}
 @media (max-width:600px){#dnSheetP{left:6px;right:6px;width:auto;top:auto;max-height:70vh}}
+/* TM1.0.4 (review, mockup 7): the sheet's top stays put; five tabs; icon buttons; one skills list; the bar's colours */
+.dnSheet .pin{position:sticky;top:-12px;z-index:3;margin:-12px -14px 0;padding:12px 14px 0;background:rgb(28,31,38);box-shadow:0 8px 12px -10px rgba(0,0,0,.7)}
+.dnSheet .hdr .who{flex:1;min-width:0}.dnSheet .hdr .ic{margin-right:26px}
+.dnSheet .top{margin:8px 0 8px}.dnSheet .stat small{font-size:10px}.dnSheet .stat.roll{border-color:#5c4a2a;background:#201c14}.dnSheet .stat.roll small{color:#f3dcab}
+.dnSheet .hp .hd{font-size:12px;color:#9d998c}
+.dnSheet .hpBar{height:10px;background:#ffffff14}.dnSheet .hpBar i{background:linear-gradient(90deg,#a8231d,#e5534b)}.dnSheet .hpBar u{background:#7fd1ff;opacity:1}
+.dnSheet button.ic{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.dnSheet button.ic.dmg{color:#ff7a6a}.dnSheet button.ic.heal{color:#5cc970}.dnSheet button.ic.tmp{color:#7fd1ff}.dnSheet button.ic.crit{color:#f0b84a}.dnSheet button.ic.cast{color:#5aa9ff}
+.dnSheet .rsRow{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;font-size:11px;color:#9d998c}
+.dnSheet .rs{display:flex;align-items:center;gap:3px;white-space:nowrap}.dnSheet .rs em{font-style:normal;color:#f3dcab}
+.dnSheet .o{width:9px;height:9px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 35% 30%,#fff1c9,#f0b84a 55%,#a8701c)}
+.dnSheet .o.b{background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8)}.dnSheet .o.rd{background:radial-gradient(circle at 35% 30%,#ffd0c9,#e5534b 55%,#8a1f1a)}
+.dnSheet .o.e{background:#1b1f28;box-shadow:inset 0 0 0 1px #5a6170}
+.dnSheet .advRow{margin:8px 0 0}.dnSheet .advRow button{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;font-size:12px}
+.dnSheet .stabs{display:flex;margin:10px -14px 0;border-top:1px solid #323845;border-bottom:1px solid #323845}
+.dnSheet .stabs button{flex:1;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#9d998c;font:600 10.5px 'IBM Plex Sans',system-ui,sans-serif;padding:0}
+.dnSheet .stabs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dnSheet .stabs button:hover{color:#e6e2d6}.dnSheet .stabs button.cur{color:#f3dcab;border-bottom-color:#c99a4b;background:#2b261833}
+.dnSheet .pane{padding-top:2px}.dnSheet h4 .dot{display:inline-block;vertical-align:-1px;margin-right:4px}
+.dnSheet .abil{grid-template-columns:repeat(3,1fr);gap:6px}
+.dnSheet .ab>small{display:block;padding:4px 0 2px;font-size:10.5px;letter-spacing:.06em;color:#9d998c}.dnSheet .ab>small span{color:#6f6c63}
+.dnSheet .abB{display:flex;border-top:1px solid #2c313c}
+.dnSheet .abT,.dnSheet .ab .sv{flex:1;padding:3px 0 4px;cursor:pointer;background:#1d2028;border:0}.dnSheet .ab .sv{border-left:1px solid #2c313c}.dnSheet .ab .sv.p{background:#2b2618}
+.dnSheet .abT b,.dnSheet .ab .sv b{display:block;font:600 16px Cinzel,Georgia,serif;color:#e6e2d6}.dnSheet .ab .sv.p b{color:#f3dcab}
+.dnSheet .abT i,.dnSheet .ab .sv i{display:block;font:600 9px 'IBM Plex Sans',system-ui,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#9d998c}
+.dnSheet .skills{display:flex;flex-direction:column;gap:0}
+.dnSheet .skills .li{height:30px;padding:0 4px;border-bottom:1px solid #262a33;border-radius:0;cursor:default;color:#b9b4a6}.dnSheet .skills .li.pr{color:#e6e2d6}
+.dnSheet .skills .li small{width:30px;font-size:10px;color:#6f6c63}.dnSheet .skills .li .v{min-width:28px}
+.dnSheet .skills .li .r{width:30px;height:24px;color:#f3dcab}
+.dnSheet .atk button.hit{display:inline-flex;align-items:center;gap:4px;color:#e6e2d6}.dnSheet .atk button.hit svg{color:#ef5a50}.dnSheet .nohit{font-size:11px;color:#6f6c63}
+.dnSheet .lvlH{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.dnSheet .lvlH .slot{margin-left:auto}
+.dnSheet .addG input{flex:1}
+.dnSheet .fc{border:1px solid #2c313c;border-radius:9px;padding:7px 10px;margin-bottom:6px;background:#1d2028}
+.dnSheet .fh{display:flex;align-items:center;gap:8px}.dnSheet .fh small{color:#9d998c;font-size:11px}
+.dnSheet .where{margin-left:auto;font:600 10.5px 'IBM Plex Sans',system-ui,sans-serif;padding:1px 7px;border:1px solid;border-radius:10px;white-space:nowrap}
+.dnSheet .fm{font-size:12px;color:#c9c3b2;margin-top:2px}
 `;
 
 let added = false;

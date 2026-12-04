@@ -6,6 +6,7 @@ import { createSettings } from '../core/settings.js';
 import { openStorage } from '../core/storage.js';
 import { APP_VERSION } from '../core/version.js';
 import { setStorageStatus, showWarning } from '../ui/shell.js';
+import { installTips } from '../ui/tip.js';
 
 const SAVE_WARNING = 'Saving isn’t working in this browser, so changes may be lost when the page closes. '
   + 'Check that the browser isn’t in a private window and has free disk space.';
@@ -28,6 +29,7 @@ async function checkStorage(storage) {
 }
 
 export async function bootPage(role) {
+  if (role !== 'tv' && !globalThis.__noTips) installTips(); // TM1.0.4: our own quick, readable tooltips instead of the browser's
   const log = createLog();
   const events = createEmitter();
   const reportSaveFailure = (failure) => {

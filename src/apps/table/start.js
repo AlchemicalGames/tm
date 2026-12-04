@@ -10,6 +10,7 @@ import * as farm from './tile-farm.js';
 import * as parts from './frame-parts.js';
 import { createFpsMeter } from '../../ui/fps-meter.js';
 import { createUiScale } from '../../ui/ui-scale.js';
+import { installKeyHints } from '../../ui/tip.js';
 import { TABLE_CSS } from './style.js';
 import { TABLE_HTML } from './template.js';
 
@@ -113,6 +114,12 @@ export async function startTable(role) {
     $('startOpen').focus();
   }
   if (vs.ROLE === 'dm') {
+    // TM1.0.4: hold ? to see every button's key; a tap still opens Controls
+    installKeyHints({
+      tap: () => table.showHelp($('helpCard').hidden),
+      extra: [['Fit the map', '0'], ['Full screen', 'F'], ['Reset (twice)', 'R R'], ['All sound on/off', 'S'], ['Wildlife · Wind · Weather', 'W · N · Y'],
+        ['Lock the TV view', 'L'], ['Level up / down', 'PgUp · PgDn'], ['Settings', ','], ['Close a panel', 'Esc']],
+    });
     $('dmPill').hidden = !V.markers || V.screens === 'two';
     table.tvSend({ t: 'dmhello' });
     remote.rsBootDm();
@@ -132,9 +139,24 @@ function joinCode() {
   return found ? found[1].toLowerCase() : '';
 }
 
-/** play.html opened without a join code: say what to do. */
+/** play.html opened without a join code: TM1.0.4 — a "join the table" card with a box for the DM's link. */
 function noJoinCode($) {
   document.body.classList.add('tv');
-  $('tvCard').hidden = false;
-  $('tvMsg').textContent = 'This page needs the link from your DM. Ask them for it (they find it under Players’ screen → Remote screens).';
+  const card = $('tvCard');
+  card.hidden = false;
+  card.innerHTML = `<h1>Join the table</h1><p>Ask your DM for the game link, then paste it here.</p>
+<div class="row"><input id="joinIn" type="url" placeholder="Paste the link…" aria-label="Game link" style="flex:1;min-width:0;background:#11131a;color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit"><button class="primary" id="joinGo">Join</button></div>
+<p id="joinBad" class="hint" hidden style="color:#ffb4a8">That doesn’t look like a game link. It ends in #join= and a code.</p>`;
+  const go = () => {
+    const found = /#join=([a-z0-9]{6,40})\s*$/i.exec($('joinIn').value.trim());
+    $('joinBad').hidden = !!found;
+    if (!found) return;
+    location.hash = 'join=' + found[1].toLowerCase();
+    location.reload();
+  };
+  $('joinGo').onclick = go;
+  $('joinIn').onkeydown = (e) => {
+    if (e.key === 'Enter') go();
+  };
+  $('joinIn').focus();
 }
