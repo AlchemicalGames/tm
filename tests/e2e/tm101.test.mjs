@@ -58,7 +58,7 @@ test('TM1.0.1 A1/A2: the DM decides the hit — "Did it hit?" with the target ca
   const card = await dm.textContent('#dnConfirm .plConfirm');
   assert.match(card, /Longsword attack vs Goblin 3[\s\S]*Did it hit\?[\s\S]*Goblin 3[\s\S]*AC 15[\s\S]*HP 7\/7/);
   assert.equal(await dm.getAttribute('#dnConfirm .sug', 'data-v'), 'miss', 'a natural 1: Missed in yellow');
-  assert.ok(await dm.isVisible('#dnHi .ring'), 'the target pulses on the DM’s map');
+  assert.ok(await until(() => dm.isVisible('#dnHi .ring')), 'the target pulses on the DM’s map');
   // the player: "waiting on the DM", the roll's result stays up, no Roll damage yet
   assert.match(await page.textContent('#dnNext'), /waiting on the DM/);
   // TM1.0.2 (item 5, changed on purpose): the dice stay up without a second "waiting" line (the bar's chip says it)

@@ -165,6 +165,7 @@ function open(roll, kind) {
   boxes.push(box);
   host.append(box.el);
   draw(box);
+  follow(); // TM1.0.5 fix: the target's ring shows with the pop-up, not up to 50 ms later
 }
 function draw(box) {
   const { roll, kind, tgt } = box;
