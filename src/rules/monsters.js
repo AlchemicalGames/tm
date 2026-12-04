@@ -1,0 +1,212 @@
+// TM1.0.2 (items 17, 19 step 4): an SRD monster's Action bar from its stat block — attacks (every "plus N (dice) type
+// damage" kept), area actions (breath weapons, Frightful Presence, auras) placed as areas, Recharge 5–6 and X/Day uses
+// counted, Multiattack as a chain of the attacks it names (it doesn't use up the Action first), a Legendary tab (3 a
+// round), and its Spellcasting read into spell tiles with its own DC, attack bonus and slots. Pure functions.
+import { toHitOf } from './character.js';
+import { rangeOf, saveRider, spellTile, STANDARD, OPPORTUNITY, READIED } from './actions.js';
+import { DMG_TYPES } from './targeting.js';
+import { reachOfMonster } from './effects.js';
+
+const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, once: 1, twice: 2 };
+const ABIL_I = { strength: 0, dexterity: 1, constitution: 2, intelligence: 3, wisdom: 4, charisma: 5 };
+const singular = (n) => String(n).toLowerCase().replace(/\s*\(.*\)$/, '').replace(/s$/, '');
+
+/** A monster action's area: { sh, ft, w, from } (breath cones and lines from the monster, "each creature within N ft"). */
+export function monsterArea(text) {
+  const t = String(text || '');
+  let m;
+  if ((m = /(\d+)-foot cone/i.exec(t))) return { sh: 'cone', ft: +m[1], w: 5, from: 'self' };
+  if ((m = /(\d+)-foot line that is (\d+) (?:feet|ft\.?) wide/i.exec(t)) || (m = /line that is (\d+) (?:feet|ft\.?) long and (\d+) (?:feet|ft\.?) wide/i.exec(t))) return { sh: 'line', ft: +m[1], w: +m[2], from: 'self' };
+  if ((m = /(\d+)-foot[- ]radius/i.exec(t))) return { sh: /centered on (?:it|the \w+)|around (?:it|the \w+)/i.test(t) ? 'emanation' : 'sphere', ft: +m[1], w: 5, from: /centered on (?:it|the \w+)/i.test(t) ? 'self' : 'point' };
+  if ((m = /(?:each|every) creature (?:of the [\w ]+?'s choice )?(?:that is )?within (\d+) (?:feet|ft\.?) of (?:the \w+|it)/i.exec(t))) return { sh: 'emanation', ft: +m[1], w: 5, from: 'self' };
+  if ((m = /(\d+)-foot cube/i.exec(t))) return { sh: 'cube', ft: +m[1], w: 5, from: 'self' };
+  return null;
+}
+/** Every "N (dice) type damage" in a hit: [{ dice, bonus, type }] (the bite's piercing and its fire). */
+export function damageParts(text) {
+  const out = [];
+  const hit = String(text || '').replace(/−/g, '-');
+  const from = hit.search(/Hit:/i);
+  const t = from >= 0 ? hit.slice(from) : hit;
+  for (const m of t.matchAll(new RegExp('(\\d+)(?:\\s*\\((\\d+)d(\\d+)(?:\\s*([+-])\\s*(\\d+))?\\))?\\s*(' + DMG_TYPES + ')\\s+damage', 'gi'))) {
+    out.push(m[2] ? { dice: Array(+m[2]).fill(+m[3]), bonus: m[4] ? (m[4] === '-' ? -1 : 1) * +m[5] : 0, type: m[6].toLowerCase() } : { dice: [], bonus: +m[1], type: m[6].toLowerCase() });
+    if (out.length >= 4 || /saving throw/i.test(t.slice(0, m.index))) break; // a save's damage is the rider's, not the hit's
+  }
+  return out;
+}
+const partsText = (parts) => parts.map((p) => `${p.dice.length}d${p.dice[0]}${p.bonus ? (p.bonus > 0 ? ' + ' : ' − ') + Math.abs(p.bonus) : ''} ${p.type}`).join(' + ');
+/** "Recharge 5–6" → 5, "Recharge 6" → 6, "Recharges after a Short or Long Rest" → 'rest', else 0. */
+export function rechargeOf(name) {
+  const m = /recharge (\d)(?:\s*[–-]\s*\d)?/i.exec(name || '');
+  if (m) return +m[1];
+  return /recharges? after a (?:short|long)/i.test(name || '') ? 'rest' : 0;
+}
+/** "(3/Day)" → 3, else 0. */
+export const perDayOf = (name) => +((/\((\d+)\/day/i.exec(name || '') || [0, 0])[1]);
+
+/** Multiattack's chain: [{ n (an action's name), times }] in the order the text names them, or [] when it can't tell. */
+export function multiChain(text, actionNames) {
+  const t = String(text || '').split(/\.\s+(?:or|alternatively)\b/i)[0];
+  const out = [];
+  const names = actionNames.filter((n) => !/^multiattack/i.test(n));
+  for (const n of names) {
+    const s = singular(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = new RegExp(`\\b(one|two|three|four|five|once|twice)\\s+(?:\\w+\\s+)?(?:attacks?\\s+)?(?:with\\s+(?:its|his|her|their)\\s+)?${s}(?:s|es)?\\b|\\b(one|two|three|four)\\s+${s}(?:s|es)?\\s+attacks?|\\b${s}(?:s|es)?\\s+(once|twice)`, 'i').exec(t);
+    if (m) out.push({ n, times: NUM[(m[1] || m[2] || m[3]).toLowerCase()] || 1, at: m.index });
+  }
+  out.sort((a, b) => a.at - b.at);
+  if (!out.length) {
+    const m = /makes (two|three|four|five) (\w+ )?attacks/i.exec(t);
+    const first = names.find((n) => !/breath|presence|recharge/i.test(n));
+    if (m && first) out.push({ n: first, times: NUM[m[1].toLowerCase()] });
+  }
+  return out.map(({ n, times }) => ({ n, times }));
+}
+
+/** A monster's Spellcasting trait: { dc, atk, ab, lvl, slots: { 1: 4 … }, spells: [{ n, lvl, per: 'at will' | 'slot' | N (a day) }] } or null. */
+export function monsterSpells(m) {
+  const tr = ((m && m.tr) || []).find(([n]) => /spellcasting/i.test(n));
+  if (!tr) return null;
+  const text = tr[1];
+  const dc = +((/spell save DC (\d+)/i.exec(text) || [0, 0])[1]);
+  const atk = /([+-]\d+) to hit with spell attacks/i.exec(text);
+  const ab = (/spellcasting ability is (\w+)/i.exec(text) || [0, 'intelligence'])[1].toLowerCase();
+  const lvl = +((/(\d+)(?:st|nd|rd|th)-level spellcaster/i.exec(text) || [0, 0])[1]);
+  const abScore = (m.ab && m.ab[ABIL_I[ab] ?? 3]) || 10;
+  const prof = m.pb || 2;
+  const out = { dc: dc || 8 + prof + Math.floor((abScore - 10) / 2), atk: atk ? +atk[1] : prof + Math.floor((abScore - 10) / 2), ab: ab.slice(0, 3), lvl, slots: {}, spells: [], innate: /innate/i.test(tr[0]) };
+  const perTrait = perDayOf(tr[0]);
+  const lines = text.replace(/\s+(At will:|\d\/day(?: each)?:)/gi, '\n$1').split('\n');
+  const inline = /can innately cast ([a-z' ]+?)(?:,| requiring|\.)/i.exec(text);
+  if (inline && !/following spells/i.test(text)) out.spells.push({ n: clean(inline[1]), lvl: -1, per: perTrait || 'at will' });
+  for (const line of lines) {
+    let x = /^\s*-?\s*cantrips?\s*\(at will\):\s*(.+)$/i.exec(line);
+    if (x) {
+      for (const n of x[1].split(',')) out.spells.push({ n: clean(n), lvl: 0, per: 'at will' });
+      continue;
+    }
+    x = /^\s*-?\s*(\d)(?:st|nd|rd|th) level \((\d+) slots?\):\s*(.+)$/i.exec(line);
+    if (x) {
+      out.slots[+x[1]] = +x[2];
+      for (const n of x[3].split(',')) out.spells.push({ n: clean(n), lvl: +x[1], per: 'slot' });
+      continue;
+    }
+    x = /^\s*-?\s*at will:\s*(.+)$/i.exec(line);
+    if (x) {
+      for (const n of x[1].split(',')) out.spells.push({ n: clean(n), lvl: 0, per: 'at will' });
+      continue;
+    }
+    x = /^\s*-?\s*(\d)\/day(?: each)?:\s*(.+)$/i.exec(line);
+    if (x) for (const n of x[2].split(',')) out.spells.push({ n: clean(n), lvl: -1, per: +x[1] });
+  }
+  const atWill = /can cast ([\w ,]+?) at will/i.exec(text);
+  if (atWill) for (const n of atWill[1].split(/,| and /)) if (clean(n)) out.spells.push({ n: clean(n), lvl: 0, per: 'at will' });
+  out.spells = out.spells.filter((s) => s.n);
+  return out;
+}
+const clean = (n) => String(n || '').replace(/\(.*?\)/g, '').replace(/\*/g, '').trim().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\b(And|Of|The|From|With|To)\b/g, (w) => w.toLowerCase());
+
+/** The counters a monster's bar shows (the DM's): spell slots, recharges, X/Day, legendary actions. */
+export function monsterResources(m) {
+  const out = [];
+  const sp = monsterSpells(m);
+  if (sp) for (const L in sp.slots) out.push({ id: 'ms' + L, n: `${['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'][L]}`, max: sp.slots[L], per: 'long', kind: '', slot: +L });
+  for (const [n] of [...((m && m.ac2) || []), ...((m && m.tr) || [])]) {
+    const r = rechargeOf(n);
+    if (r) out.push({ id: 'rc' + idOf(n), n: n.replace(/\s*\(.*\)$/, ''), max: 1, per: r === 'rest' ? 'short' : 'turn', kind: 'rd', rc: r });
+    const d = perDayOf(n);
+    if (d) out.push({ id: 'pd' + idOf(n), n: n.replace(/\s*\(.*\)$/, ''), max: d, per: 'long', kind: 'rd' });
+  }
+  if (sp) for (const s of sp.spells) if (typeof s.per === 'number') out.push({ id: 'pd' + idOf(s.n), n: s.n, max: s.per, per: 'long', kind: 'rd' });
+  if (m && m.lg && m.lg.length) out.push({ id: 'lg', n: 'Legendary', max: 3, per: 'round', kind: 'g' });
+  const seen = new Set();
+  return out.filter((r) => !seen.has(r.id) && seen.add(r.id));
+}
+export const idOf = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6) || 'x';
+
+function actionTile(n, text, prefix = 'm:') {
+  const hit = toHitOf(text);
+  const r = rangeOf(text);
+  const rider = saveRider(text);
+  const parts = damageParts(text);
+  const area = hit === null ? monsterArea(text) : null;
+  const rc = rechargeOf(n);
+  const day = perDayOf(n);
+  const dmg = parts.length ? partsText(parts) : '';
+  return {
+    id: prefix + n, i: area ? 'burst' : hit === null ? (rider ? 'burst' : 'abil') : r.ranged ? 'bow' : /bite|claw|tusk|horn|talon|sting/i.test(n) ? 'bite' : 'sword',
+    k: hit === null ? 'abil' : 'atk', n, m: text,
+    r: hit === null ? [...(area ? [['Area', `${area.ft}-ft ${area.sh}`]] : []), ...(rider ? [['Save', `DC ${rider.dc} ${rider.a.toUpperCase()}`]] : [])] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
+    aim: area ? 'area' : hit === null ? (rider ? 'foe' : '') : 'foe', area, rng: area ? 0 : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider,
+    ...(rc ? { cost: { ['rc' + idOf(n)]: 1 } } : day ? { cost: { ['pd' + idOf(n)]: 1 } } : {}),
+    ...(area && rider ? { save: rider.a, dc: rider.dc } : {}),
+  };
+}
+
+/**
+ * An SRD monster's tiles: { a, b, r, l (legendary), t: [] }. `srdSpells` the SRD spell list (for its spells' areas and
+ * damage), `presets` the table's spell-area presets.
+ */
+export function monsterTiles(m, srdSpells = [], presets = []) {
+  const T = { a: [], b: [], r: [], l: [], t: [] };
+  if (!m) return T;
+  const bon = (k) => {
+    const sk = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec(m.sk || '');
+    if (sk) return +sk[1];
+    const ab = { athletics: 0, acrobatics: 1, stealth: 1, perception: 4 }[k];
+    return Math.floor(((m.ab && m.ab[ab]) || 10) / 2) - 5;
+  };
+  const names = (m.ac2 || []).map(([n]) => n);
+  for (const [n, text] of m.ac2 || []) {
+    if (/^multiattack/i.test(n)) {
+      const chain = multiChain(text, names);
+      T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: chain.length ? [['Attacks', chain.map((c) => c.times > 1 ? `${c.n} ×${c.times}` : c.n).join(', ')]] : [], multi: 1, chain, free: 1 });
+      continue;
+    }
+    T.a.push(actionTile(n, text));
+  }
+  // its spells: the DC and to-hit from its Spellcasting trait, slots counted per level, X/Day spells counted each
+  const sp = monsterSpells(m);
+  if (sp) {
+    const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
+    const caster = { cls: '', lvl: sp.lvl || 1, ab: { [sp.ab]: (m.ab && m.ab[ABIL_I[{ str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' }[sp.ab]]]) || 10 }, sc: { atk: sp.atk, dc: sp.dc, ab: sp.ab.toUpperCase() } };
+    for (const s of sp.spells) {
+      const srd = byName.get(s.n.toLowerCase());
+      const t = spellTile({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets });
+      if (!t) continue;
+      t.id = 's:' + s.n;
+      t.mon = 1;
+      t.dc = sp.dc;
+      t.atkBonus = sp.atk;
+      if (s.per === 'slot') t.cost = { ['ms' + s.lvl]: 1 };
+      else if (typeof s.per === 'number') t.cost = { ['pd' + idOf(s.n)]: 1 };
+      else t.cost = null;
+      T[t.tab].push(t);
+    }
+  }
+  for (const s of STANDARD) T.a.push({ ...s, bon: s.chk ? bon(s.chk) : undefined });
+  for (const [n, text] of m.tr || []) {
+    if (!/as a bonus action/i.test(text)) continue;
+    if (/Disengage or Hide/i.test(text)) {
+      T.b.push({ id: 'ne-dis', i: 'dis', k: 'abil', n: `${n}: Disengage`, m: text, r: [], dis: 1 });
+      T.b.push({ id: 'ne-hide', i: 'hide', k: 'abil', n: `${n}: Hide`, m: text, r: [], chk: 'stealth', bon: bon('stealth') });
+    } else if (/Dash/i.test(text)) T.b.push({ id: 'b:' + n, i: 'dash', k: 'abil', n, m: text, r: [], dash: 1 });
+    else T.b.push({ id: 'b:' + n, i: 'abil', k: 'abil', n, m: text, r: [] });
+  }
+  const melee = T.a.find((t) => t.k === 'atk' && !t.ranged);
+  const reach = reachOfMonster(m);
+  T.r.push({ ...OPPORTUNITY, hit: melee ? melee.hit : null, dmg: melee ? melee.dmg : '', parts: melee ? melee.parts : [], rng: reach, r: melee ? [['Uses', `${melee.n} ${melee.r[0][1]}`]] : [] });
+  for (const [n, text] of m.tr || []) if (/\breaction\b/i.test(text)) T.r.push({ id: 'r:' + n, i: 'dodge', k: 'abil', n, m: text, r: [] });
+  for (const [n, text] of m.rc || []) T.r.push({ ...actionTile(n, text, 'r:'), i: 'dodge' });
+  T.r.push(READIED);
+  // legendary actions: 3 a round, used at the end of other creatures' turns ("Costs 2 Actions")
+  for (const [n, text] of m.lg || []) {
+    const cost = +((/costs (\d+) actions/i.exec(n) || [0, 1])[1]);
+    const base = actionTile(n, text, 'l:');
+    // "makes a tail attack": use that attack's numbers
+    const ref = /makes an? (\w+) attack/i.exec(text);
+    const via = ref ? T.a.find((x) => x.k === 'atk' && singular(x.n) === singular(ref[1])) : null;
+    T.l.push({ ...(via ? { ...via, id: 'l:' + n, n, m: text } : base), cost: { lg: cost }, lgCost: cost, free: 1, r: [...(via ? via.r : base.r), ['Costs', `${cost} legendary action${cost > 1 ? 's' : ''}`]] });
+  }
+  return T;
+}

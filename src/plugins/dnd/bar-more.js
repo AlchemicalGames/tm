@@ -1,0 +1,231 @@
+// TM1.0.2, more of what a click does (bar-flow.js was getting long): placing a spell's or a monster's area (players with
+// the remote spell tool — self-origin cubes start at the caster now — and the DM with his own placement, both with a
+// range ring and an out-of-range warning: item 19 steps 1 and 4), several targets (Magic Missile's darts, Scorching
+// Ray's rays, Bless, Bane, Aid, Mass Healing Word: step 3), which slot to cast with (step 6), contested checks (grapple,
+// shove, escape: item 18), Lay on Hands and potions (item 22).
+import { TABLE } from '../table-api.js';
+import { resourcesOf } from '../../rules/actions.js';
+import { scaledDamage, scaledHeal, targetsAt } from '../../rules/targeting.js';
+import { betterEscape, sizeWarning } from '../../rules/effects.js';
+import { CELL } from '../../stamps/art/index.js';
+import { startArea } from './aim.js';
+import { B, DM, BAR, esc, nm, ORD, typeOf } from './bar-state.js';
+import { roll, withMods, act, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+
+const SKILL = { athletics: 'Athletics', acrobatics: 'Acrobatics' };
+const sid = () => 'c' + Math.random().toString(36).slice(2, 9);
+
+/** Which slot? (more than one level free and the spell does more cast higher) */
+export function chooseSlot(A, t, levels, then) {
+  const I = t.info || {};
+  const what = (L) => {
+    const d = I.dmg ? scaledDamage(I, L, A.c ? A.c.lvl : 1) : null;
+    const h = I.heal ? scaledHeal(I, L, A.c) : null;
+    const n = targetsAt(I, L);
+    return d ? `${d.dice.length}d${d.dice[0] || ''}${d.darts > 1 ? ` ×${d.darts}` : ''}` : h ? `heals ${h.dice.length}d${h.dice[0] || ''}` : n > 1 ? `${n} targets` : '';
+  };
+  showNext(A, `${esc(t.n)}: cast with which slot?`, levels.slice(0, 5).map((L, i) => [`${ORD[L]}${what(L) ? ` (${what(L)})` : ''}`, i === 0, () => then(L)]).concat([['Cancel', false, () => {}]]));
+}
+
+// ---- areas
+/** Place an area: the player's spell tool, or the DM's own placement; then its save, damage or healing. */
+export function placeArea(A, t, tab, slot) {
+  const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
+  const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
+  const preset = (B.presets || []).find((s) => String(s[0]).toLowerCase() === String(t.n).toLowerCase());
+  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset[4] : type, fx: preset ? preset[5] || null : null, self: a.from === 'self' && a.sh !== 'emanation' };
+  const done = (tplId) => afterArea(A, t, tab, slot, tplId);
+  if (B.role === 'dm') {
+    startArea({ from: A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',
+      pick: (p) => {
+        const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang }) : null;
+        if (T) done(T.id);
+      }, cancel: () => BAR.redraw() });
+    return;
+  }
+  TABLE.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
+  const mine = new Set(TABLE.V.tpls.filter((T) => T.own === TABLE.RPS.tok).map((T) => T.id));
+  TABLE.rpMode('spell');
+  const id = sid();
+  B.pendingArea = { t, tab, mine, at: Date.now(), sid: id, A };
+  const rng = t.info ? t.info.rng : t.rng || 0;
+  const watch = setInterval(() => {
+    const P = B.pendingArea;
+    if (!P || P.sid !== id) return clearInterval(watch);
+    guide(A.t, shape, rng);
+    const T = TABLE.V.tpls.find((q) => q.own === TABLE.RPS.tok && !P.mine.has(q.id));
+    if (T) {
+      clearInterval(watch);
+      guide(null);
+      B.pendingArea = null;
+      done(T.id);
+      return;
+    }
+    // cancelled (back to moving without a new spell area), or given up after a while
+    if ((TABLE.RPS.mode !== 'spell' && Date.now() - P.at > 4000) || Date.now() - P.at > 120000) {
+      clearInterval(watch);
+      guide(null);
+      B.pendingArea = null;
+    }
+  }, 120);
+}
+// a player placing an area: the range ring round their token and a warning when the area is out of range
+let gsvg = null;
+function guide(from, shape, rng) {
+  if (!gsvg) {
+    gsvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    gsvg.id = 'dnAreaSvg';
+    document.body.append(gsvg);
+  }
+  if (!from || !rng || shape.self || shape.sh === 'emanation' || shape.sh === 'cone' || shape.sh === 'line') {
+    gsvg.innerHTML = '';
+    return;
+  }
+  const { vs, view } = TABLE;
+  const b = view.getBoundingClientRect();
+  const fx = b.left + vs.panX + from.x * vs.zoom;
+  const fy = b.top + vs.panY + from.y * vs.zoom;
+  const R = (Math.min(rng, 600) / 5) * CELL * vs.zoom + ((from.sz || 1) * CELL * vs.zoom) / 2;
+  const aim = TABLE.RPS && TABLE.RPS.aim;
+  const far = aim ? Math.max(Math.abs(aim.x - from.x), Math.abs(aim.y - from.y)) / CELL * 5 - ((from.sz || 1) * 5) / 2 > rng : false;
+  let html = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="#5aa9ff0d" stroke="${far ? '#ff6a50' : '#5aa9ff'}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  if (aim && far) {
+    const ax = b.left + vs.panX + aim.x * vs.zoom;
+    const ay = b.top + vs.panY + aim.y * vs.zoom;
+    html += `<text x="${ax + 14}" y="${ay - 14}" fill="#ff6a50" stroke="#000" stroke-width="3" paint-order="stroke" font-family="IBM Plex Sans,system-ui,sans-serif" font-size="13" font-weight="600">Out of range (${rng} ft)</text>`;
+  }
+  if (gsvg.innerHTML !== html) gsvg.innerHTML = html;
+}
+// the area is down: spend, tell the DM table (the save for everyone inside), then damage or healing to roll
+function afterArea(A, t, tab, slot, tplId) {
+  const I = t.info || {};
+  const id = sid();
+  spend(BAR.actor() || A, t, tab, slot);
+  if (t.info) cast(A, t, null, { tpl: tplId, sid: id, slot });
+  else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
+  else log(A, t, null, true);
+  const lvl = A.c ? A.c.lvl || 1 : 1;
+  if (I.dmg) {
+    const d = scaledDamage(I, slot, lvl);
+    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid: id })], ['Done', false, () => {}]]);
+  } else if (I.heal) {
+    // Mass Cure Wounds: one roll heals up to six creatures in the area (the DM table picks the caster's side inside)
+    const h = scaledHeal(I, slot, A.c);
+    showNext(A, `${esc(t.n)} is cast`, [['Roll healing', true, async () => {
+      const r = await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n}: healing`, sid: id });
+      if (r) {
+        if (B.role === 'player') B.toDm({ t: 'act', k: 'heal', id: A.t.id, n: r.total, tpl: tplId, sid: r.id, sp: t.n });
+        else if (DM.healArea) DM.healArea(A.t, tplId, r.total, I.multi ? I.multi.n : 6, r.id, t.n);
+      }
+    }], ['Done', false, () => {}]]);
+  }
+}
+
+// ---- several targets (item 19 step 3)
+export async function castMany(A, t, tab, picks, slot) {
+  const I = t.info || {};
+  const lvl = A.c ? A.c.lvl || 1 : 1;
+  // spell attacks (Scorching Ray, Eldritch Blast's beams): one attack per pick, each waiting for the DM
+  if (t.spellAtk) {
+    const [first, ...rest] = picks;
+    B.queue = rest.map((p) => () => act(A, t, tab, p, { free: 1, slot, label: `${t.n} spell attack vs ${nm(p.t)}` }));
+    act(A, t, tab, first, { slot });
+    return;
+  }
+  spend(A, t, tab, slot);
+  // Magic Missile: the darts are rolled now, one damage roll per creature they went to
+  if (I.dmg && !I.save) {
+    const d = scaledDamage(I, slot, lvl);
+    const by = new Map();
+    for (const p of picks) by.set(p.t.id, { t: p.t, n: (by.get(p.t.id) || { n: 0 }).n + 1 });
+    await darts(A, t, [...by.values()], d);
+    cast(A, t, null, { tgts: [...by.values()].map((g) => g.t), slot });
+    return;
+  }
+  const tgts = [...new Map(picks.map((p) => [p.t.id, p.t])).values()];
+  // Mass Healing Word, Prayer of Healing: one roll, each healed
+  if (I.heal) {
+    const h = scaledHeal(I, slot, A.c);
+    const r = await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n}: healing` });
+    const each = h.pool ? Math.floor((r ? r.total : h.bonus) / tgts.length) : r ? r.total : h.bonus; // Mass Heal: the pool is shared
+    for (const x of tgts) heal(A, x, each, { rid: r && r.id, spell: t.n });
+  }
+  // Aid: +5 current and max HP each (+5 more for each slot level above 2nd)
+  if (/^aid$/i.test(t.n)) for (const x of tgts) heal(A, x, 5 + 5 * Math.max(0, (slot || 2) - 2), { max: 1 });
+  const id = sid();
+  cast(A, t, null, { tgts, slot, sid: id });
+  if (I.save && I.dmg) {
+    const d = scaledDamage(I, slot, lvl);
+    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid: id })], ['Done', false, () => {}]]);
+  }
+}
+
+// ---- contested checks (item 18): grapple, shove, escape
+/** The attacker's side: its check goes to the DM table, which asks the target for theirs and settles it. */
+export async function contest(A, t, tab, tgt) {
+  const kind = t.contest;
+  let other = tgt;
+  if (kind === 'escape') {
+    other = A.t.gb ? TABLE.tokById(A.t.gb) : null;
+    if (!(A.t.cond || []).includes('grappled')) TABLE.toast('You aren’t grappled (the DM can still settle it).', true);
+  }
+  if (!other) {
+    TABLE.toast(kind === 'escape' ? 'Nobody is grappling you on the map: tell the DM.' : 'Pick a creature first.', true);
+    return;
+  }
+  const warn = kind !== 'escape' ? sizeWarning(A.kind === 'mon' && A.m ? sizeName(A.m.z) : 'medium', sizeOfTok(other)) : '';
+  if (warn) TABLE.toast(warn, true);
+  spend(A, t, tab);
+  const id = sid();
+  const sk = A.kind === 'pc' ? (A.c && A.c.sk) || {} : { athletics: t.bon || 0, acrobatics: 0 };
+  const pick = kind === 'escape' ? betterEscape(sk.athletics || 0, sk.acrobatics || 0) : { k: 'athletics', v: sk.athletics || 0 };
+  const msg = { t: 'act', k: 'contest', c: kind, to: other.id, sid: id, a: pick.k === 'athletics' ? 'str' : 'dex' };
+  if (B.role === 'player') B.toDm(msg);
+  else if (DM.contest) DM.contest(A.t, msg);
+  const label = `${t.n}${kind === 'escape' ? '' : ' vs ' + nm(other)}: ${SKILL[pick.k]}`;
+  await roll(A, withMods(A, { dice: [20], bonus: pick.v ? [{ v: pick.v, k: SKILL[pick.k] }] : [], label, sid: id }, 'check', pick.k === 'athletics' ? 'str' : 'dex'));
+  log(A, t, other, false);
+}
+const sizeName = (z) => ({ T: 'tiny', S: 'small', M: 'medium', L: 'large', H: 'huge', G: 'gargantuan' })[z] || 'medium';
+function sizeOfTok(t) {
+  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  if (m) return sizeName(m.z);
+  return (t.sz || 1) >= 4 ? 'gargantuan' : (t.sz || 1) >= 3 ? 'huge' : (t.sz || 1) >= 2 ? 'large' : 'medium';
+}
+
+// ---- Lay on Hands (item 22): how many points from the pool; 5 cure a disease or poison
+export function layOnHands(A, t, tab, tgt) {
+  const r = A.c && resourcesOf(A.c).find((x) => x.id === 'loh');
+  const left = r ? Math.max(0, r.max - (A.st.sh.rs.loh || 0)) : 0;
+  const who = tgt || A.t;
+  const el = showNext(A, `${esc(t.n)} on ${esc(nm(who))}: <span class="keep"><input type="number" min="1" max="${left}" value="${Math.min(left, Math.max(1, (who.hpMax || 0) - (who.hp || 0)) || 5)}" aria-label="Points from the pool"></span> of ${left} left`,
+    [['Heal', true, (box) => go(+box.querySelector('input').value, false)], ['Cure (5)', false, () => go(5, true)], ['Cancel', false, () => {}]]);
+  const go = (n, cure) => {
+    n = Math.max(0, Math.min(left, Math.round(n || 0)));
+    if (!n) return;
+    spend(A, { ...t, cost: null }, tab);
+    BAR.patch(A, (sh) => { sh.rs.loh = (sh.rs.loh || 0) + n; });
+    if (cure) {
+      cond(A, who, 'poisoned', 0);
+      log(A, { ...t, n: `${t.n} (cured a disease or poison)` }, who, true);
+    } else {
+      heal(A, who, n, { spell: t.n });
+      log(A, t, who, true);
+    }
+  };
+  if (el) el.querySelector('input').focus();
+}
+// ---- Use an object: a healing potion (item 22), or anything else (told to the DM)
+const POTIONS = [['Healing', 2, 2], ['Greater', 4, 4], ['Superior', 8, 8], ['Supreme', 10, 20]];
+export function potion(A, t, tab) {
+  showNext(A, 'Use an object:', [...POTIONS.map(([n, k, b]) => [`Potion: ${n} (${k}d4+${b})`, n === 'Healing', async () => {
+    spend(A, t, tab);
+    const r = await roll(A, { dice: Array(k).fill(4), bonus: [{ v: b, k: 'Potion' }], label: `Potion of ${n === 'Healing' ? '' : n + ' '}Healing` });
+    if (r) heal(A, A.t, r.total, { rid: r.id, spell: 'potion' });
+    log(A, { ...t, n: `drank a potion of ${n === 'Healing' ? '' : n.toLowerCase() + ' '}healing` }, null, true);
+  }]), ['Something else', false, () => {
+    spend(A, t, tab);
+    log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
+  }]]);
+}
+export { hideNext, nextQueued };

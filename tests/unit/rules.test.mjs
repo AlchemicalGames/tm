@@ -166,7 +166,7 @@ test('player colours and initials', () => {
 });
 
 test('schema: TM0.8 rolls and log messages are checked', () => {
-  assert.equal(PROTOCOL, 5); // TM1.0.1: verdicts, private DM rolls, hits, announcements (4 in TM1.0, 3 in TM0.9, 2 in TM0.8)
+  assert.equal(PROTOCOL, 6); // TM1.0.2: contests, more reactions, several targets, timed damage numbers (5 in TM1.0.1: verdicts, private DM rolls, hits, announcements (4 in TM1.0, 3 in TM0.9, 2 in TM0.8)
   const r = { id: 'r1', who: { id: 'a', nm: 'Riza', k: 'p', col: '#9b7cf0' }, dice: [20, 20], res: [3, 17], keep: 1, drop: 0, natural: 17, total: 20, label: 'Attack', bonus: [{ v: 3, k: 'Dex' }], g: '' };
   assert.ok(validate('down', { t: 'roll', r }));
   assert.equal(validate('down', { t: 'roll', r: { ...r, res: [3] } }), false, 'a result for every die');

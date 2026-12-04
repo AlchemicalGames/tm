@@ -152,6 +152,7 @@ async function animate(start, result) {
     roll = await result;
     if (!roll) {
       clearInterval(tick);
+      rollEnded(start.id, '');
       cap.textContent = 'No answer from the DM table';
       els.forEach((el) => {
         el.style.transition = 'opacity .5s';
@@ -234,21 +235,27 @@ async function animate(start, result) {
     if (showSum) tot.textContent = '= ' + total;
     else main.innerHTML = dieSVG(dice[mainI], total, size, col, pat);
   }
-  // TM1.0.1: a roll that waits for the DM (your attack or damage; the DM's own private roll) stays up until he answers
+  // TM1.0.2 (item 16): the dice have settled and every modifier is added: numbers waiting for this roll can show now
+  rollEnded(start.id, roll.id);
+  // TM1.0.1: a roll that waits for the DM (your attack or damage; the DM's own private roll) stays up until he answers.
+  // TM1.0.2 (item 5): a player's own waiting roll has no line of its own here — the Action bar's chip says it once
   const waitFor = (mine && start.pend && PL.role !== 'dm') || (roll.hold && PL.role === 'dm') ? roll.id : '';
   if (waitFor) {
+    const silent = !roll.hold;
     const line = document.createElement('div');
-    line.className = 'plWait';
-    line.style.left = W / 2 + 'px';
-    line.style.top = y0 + size + 10 * K + 'px';
-    line.innerHTML = `<span>${roll.hold ? 'Only you see this roll' : `${esc(roll.label)}: <b>${roll.total}</b> — waiting on the DM`}</span><button type="button" class="x" title="Hide it on this screen" aria-label="Hide">×</button>`;
-    line.querySelector('.x').onclick = () => release(waitFor, roll.hold ? 'hide' : '');
-    stageEl.append(line);
+    if (!silent) {
+      line.className = 'plWait';
+      line.style.left = W / 2 + 'px';
+      line.style.top = y0 + size + 10 * K + 'px';
+      line.innerHTML = '<span>Only you see this roll</span><button type="button" class="x" title="Hide it on this screen" aria-label="Hide">×</button>';
+      line.querySelector('.x').onclick = () => release(waitFor, 'hide');
+      stageEl.append(line);
+    }
     const said = await hold(waitFor);
-    if (said) {
+    if (said && !silent) {
       line.innerHTML = `<span><b>${esc(said)}</b></span>`;
       await wait(quick() ? 300 : 1500);
-    }
+    } else if (said) await wait(quick() ? 200 : 900);
     line.remove();
   } else await wait(quick() ? 300 : 3000); // TM0.8.2: the result stays up 2 s longer
   // put the dice away: a group roll's die goes into the roller's row on the board; otherwise back to the tray / token
@@ -279,6 +286,14 @@ async function animate(start, result) {
   if (group) boardChanged();
 }
 
+/** TM1.0.2 (item 16): a roll's dice and modifiers are done on this screen (damage and healing numbers wait for it). */
+function rollEnded(...ids) {
+  for (const id of ids) if (id) {
+    PL.ended.add(id);
+    if (PL.ended.size > 200) PL.ended.delete(PL.ended.values().next().value);
+  }
+  dispatchEvent(new CustomEvent('tm1:rollEnd', { detail: { ids: ids.filter(Boolean) } }));
+}
 function natTwenty() {
   blip(880, 0.3, 'triangle', 0.15);
   setTimeout(() => blip(1320, 0.4, 'triangle', 0.12), 120);

@@ -158,7 +158,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 #rpCard #rpColours button:disabled{opacity:.25;cursor:not-allowed;background-image:linear-gradient(45deg,transparent 46%,#14110c 46%,#14110c 54%,transparent 54%)}
 #rpCard #rpDicePrev{display:flex;align-items:center;gap:6px}#rpCard #rpDicePrev svg{display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 #rpCard #rpColName{font-size:12.5px;color:#9d998c;margin:6px 0 0}
-#rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard #rpPats svg{display:block}
+#rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard #rpPats svg{display:block}#rpCard #rpPats .rpPicUp{display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;max-width:100%}#rpCard #rpPats .rpPicUp small{font-size:8.5px;line-height:1}
 #rpCard .rpStep{color:#f3dcab;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 8px}#rpLook .rpStep{margin-top:18px}
 #rpWho{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}#rpCard .rpWhoB{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:9px 12px}
 #rpCard .rpWhoB small{font-size:12.5px;color:#9d998c}#rpCard .rpWhoB[aria-checked="true"]{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}
@@ -489,7 +489,8 @@ export function rpPatterns() {
   up.type = 'button';
   up.title = 'Upload a picture for your dice';
   up.setAttribute('aria-label', 'Upload a picture for your dice');
-  up.innerHTML = RPS.dpic ? dieSVG(6, null, 34, RPS.col, RPS.dpic) : '<span style="font-size:11px;line-height:1.1">Your picture…</span>';
+  // TM1.0.2 (item 6): an upload picture and one short word, so it fits the tile like the patterns do
+  up.innerHTML = RPS.dpic ? dieSVG(6, null, 34, RPS.col, RPS.dpic) : '<span class="rpPicUp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><small>Picture</small></span>';
   up.onclick = () => {
     const f = document.createElement('input');
     f.type = 'file';

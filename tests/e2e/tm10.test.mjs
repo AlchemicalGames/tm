@@ -41,7 +41,8 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   // TM1.0.1 (changed on purpose): the Action bar is the locked 740 × 108 (tm1/mockups/actionbar-1.0.1-mockup.html); the dice bar
   // and the buttons stay 112; all three sit on the same bottom line
   const k = act.width / 740;
-  assert.ok(Math.abs(dice.height - btns.height) < 1.5 && Math.abs(act.height - 108 * k) < 1.5, 'bottom bars: ' + JSON.stringify([dice, act, btns]));
+  // TM1.0.2 (item 1, changed on purpose): all three are the Action bar's 108 (the dice bar and the buttons moved from 112)
+  assert.ok(Math.abs(dice.height - btns.height) < 1.5 && Math.abs(act.height - 108 * k) < 1.5 && Math.abs(dice.height - act.height) < 1.5 && Math.abs(dice.y - act.y) < 1.5, 'bottom bars: ' + JSON.stringify([dice, act, btns]));
   assert.ok(Math.abs(dice.y + dice.height - (act.y + act.height)) < 1.5 && Math.abs(act.y + act.height - (btns.y + btns.height)) < 1.5, 'on one bottom line');
   assert.ok(Math.abs(act.x + act.width / 2 - 640) < 1.5, 'Action bar centred: ' + JSON.stringify(act));
   assert.ok(dice.x < 20 && btns.x + btns.width > 1260, 'dice bottom-left, buttons bottom-right');
@@ -190,7 +191,8 @@ test('TM1.0: the interface steps down on a smaller window; a phone gets the phon
   const small = await R.join('Bram', link, { viewport: { width: 1100, height: 760 } });
   assert.ok(await until(() => small.page.isVisible('#dnBar')));
   const k = await small.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')));
-  assert.ok(Math.abs(k - 1100 / 1400) < 0.02, 'interface size ' + k); // TM1.0.1 (changed on purpose): the 740 px bar needs 1400 px
+  // TM1.0.2 (item 2, changed on purpose): the size follows the window smoothly (1 at 1920 × 1080), never above what fits
+  assert.ok(Math.abs(k - Math.max(0.6, Math.min(1100 / 1920, 760 / 1080, 1100 / 1400))) < 0.02, 'interface size ' + k);
   const dice = await box(small.page, '#plTray');
   const act = await box(small.page, '#dnBar');
   const btns = await box(small.page, '#hudBtns');

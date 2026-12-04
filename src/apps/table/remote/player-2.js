@@ -424,7 +424,7 @@ export function rpCastNow() {
 }
 /** TM0.9.1: stop casting (the Cancel spell button, a right-click, Esc); rpMode drops the aimed area. */
 export const rpSpellCancel = () => rpMode('move');
-const spellAtTok = () => ['cone', 'line', 'emanation'].includes(RPS.spell && RPS.spell.sh);
+const spellAtTok = () => ['cone', 'line', 'emanation'].includes(RPS.spell && RPS.spell.sh) || !!(RPS.spell && RPS.spell.self);
 export function rpCastBar() {
   let P = $('rpCastP');
   if (!P) {
@@ -455,7 +455,7 @@ export function rpAimAt(p, first) {
     return false;
   }
   const S = RPS.spell;
-  const atTok = S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation';
+  const atTok = S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation' || !!S.self; // TM1.0.2: a self-origin cube (Thunderwave) starts at the caster
   let T = RPS.aim;
   if (first || !T) {
     T = { id: 'aim', lv: mapScene.cur, sh: S.sh, x: t.x, y: t.y, ang: 0, ft: S.ft, w: S.w || 5, dmg: S.dmg, nm: S.nm };
@@ -470,7 +470,7 @@ export function rpAimAt(p, first) {
   }
   if (atTok) {
     if (S.sh !== 'emanation') T.ang = Math.atan2(p.y - t.y, p.x - t.x);
-  } else if (S.sh === 'cube' && !first) {
+  } else if (S.sh === 'cube' && !first && !S.self) {
     const dx = p.x - T.x,
       dy = p.y - T.y;
     if (Math.hypot(dx, dy) > CELL * 0.3) T.ang = Math.atan2(dy, dx);

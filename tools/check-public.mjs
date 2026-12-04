@@ -15,6 +15,8 @@ const CHECKS = [
   ['an access token', /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
   ['an email address', /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  // TM1.0.2 (item 23): the rules from the DM's own books live only in the private maps repo (rules/*.json)
+  ['the private rules data (the private maps repo rules/)', /Private: [\w-]+\/tm-maps only|"rules":\s*"5E 2014"/],
 ];
 for (const word of (process.env.TM_PRIVATE_WORDS || '').split(',').map((entry) => entry.trim()).filter(Boolean)) {
   CHECKS.push([`the private word "${word}"`, new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')]);
@@ -31,6 +33,18 @@ async function* walk(folder) {
 
 let problems = 0;
 let checked = 0;
+// TM1.0.2: a rules/ folder of book data must never be in the app repo or its build
+for (const where of ['rules', 'dist/rules', 'src/rules/books']) {
+  try {
+    await readdir(join(REPO, where));
+    if (where !== 'rules' || (await readdir(join(REPO, where))).some((f) => /\.json$/.test(f))) {
+      problems++;
+      console.error(`${where}/ looks like the private rules data: it belongs in the private maps repo only`);
+    }
+  } catch {
+    // not there: good
+  }
+}
 for await (const path of walk(REPO)) {
   const text = await readFile(path, 'utf8');
   checked++;

@@ -25,6 +25,11 @@ export function cleanRequest(q) {
   if (q && q.pend) extra.pend = 1;
   if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?$/.test(q.fx)) extra.fx = q.fx;
   if (q && typeof q.of === 'string' && /^[a-z0-9]{1,24}$/i.test(q.of)) extra.of = q.of;
+  // TM1.0.2: dice that count against the total (Bane's d4), by their place in `dice`
+  if (q && Array.isArray(q.neg)) {
+    const neg = [...new Set(q.neg.filter((i) => Number.isInteger(i) && i >= 0 && i < dice.length && dice[i] !== 20))].slice(0, 4);
+    if (neg.length) extra.neg = neg;
+  }
   // advantage and disadvantage need one d20 to double
   if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label, ...extra };
   return { dice, bonus, adv, label, ...extra };
@@ -39,10 +44,12 @@ export function rollDice(request, random = Math.random) {
   const dice = q.dice.slice();
   let drop = -1;
   let keep = -1;
+  let neg = q.neg ? q.neg.slice() : null;
   if (q.adv) {
     const i = dice.indexOf(20);
     dice.splice(i + 1, 0, 20);
     keep = i;
+    if (neg) neg = neg.map((j) => (j > i ? j + 1 : j));
   }
   const res = dice.map((n) => 1 + Math.floor(random() * n));
   if (q.adv) {
@@ -51,9 +58,9 @@ export function rollDice(request, random = Math.random) {
     keep = better ? i + 1 : i;
     drop = better ? i : i + 1;
   }
-  const natural = res.reduce((sum, v, i) => (i === drop ? sum : sum + v), 0);
+  const natural = res.reduce((sum, v, i) => (i === drop ? sum : neg && neg.includes(i) ? sum - v : sum + v), 0);
   const total = natural + q.bonus.reduce((sum, b) => sum + b.v, 0);
-  return { ...q, dice, res, keep, drop, natural, total };
+  return { ...q, ...(neg ? { neg } : {}), dice, res, keep, drop, natural, total };
 }
 
 /** The main d20 of a roll (for nat 20 / nat 1), or null. */

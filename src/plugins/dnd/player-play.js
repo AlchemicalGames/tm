@@ -3,7 +3,7 @@
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { TABLE } from '../table-api.js';
 import { hudPanel } from '../play/index.js';
-import { startBar, savePrompt, saveEnd, prompt } from './action-bar.js';
+import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
 import { sheetState } from '../../rules/character.js';
@@ -17,7 +17,19 @@ export function playerPlayStart(DN, loadPlayer) {
   DNs = DN;
   addStyle();
   const sheet = () => DN.sheet || null;
-  startBar('player', { sheetOf: sheet, toDm: (m) => TABLE.rpSend(m) });
+  // TM1.0.2 (item 23): the rules rows for this character's spells and features come with their sheet (from the DM's
+  // private rules data: never part of the app)
+  let rx = null;
+  let rxKey = null;
+  const rulesOf = () => {
+    const list = DN.sheet && Array.isArray(DN.sheet.rx) ? DN.sheet.rx : null;
+    if (list !== rxKey) {
+      rxKey = list;
+      rx = list ? new Map(list.filter((r) => r && typeof r.n === 'string').map((r) => [r.n.toLowerCase(), r])) : null;
+    }
+    return rx;
+  };
+  startBar('player', { sheetOf: sheet, toDm: (m) => TABLE.rpSend(m), rules: rulesOf });
   hudPanel('sheet', {
     open: () => loadPlayer().then((m) => m.toggle(true)),
     close: () => loadPlayer().then((m) => m.toggle(false)),
@@ -51,7 +63,8 @@ export function playerPlayStart(DN, loadPlayer) {
 export function message(m) {
   if (m.t === 'save') savePrompt(m, () => DNs.sheet);
   if (m.t === 'saveEnd') saveEnd(m);
-  if (m.t === 'prompt') prompt(m); // TM1.0.1: Riposte, Sentinel, Parry, Commander's Strike
+  if (m.t === 'prompt') prompt(m); // TM1.0.1: Riposte, Sentinel, Parry, Commander's Strike; TM1.0.2: Shield, Uncanny Dodge, Deflect Missiles, a shove's choice
+  if (m.t === 'contest') contestPrompt(m); // TM1.0.2: grapple, shove, escape
 }
 
 /** The table's state arrived: a condition that just landed on a token we can see pulses. */

@@ -9,6 +9,7 @@ import { buildStack, setTrayColour, syncSide } from './tray.js';
 import { lateCheck } from './turns.js';
 import { applyLight } from './light.js';
 import { playerRoll } from './screen.js';
+import { looksOf } from '../../rules/effects.js';
 
 export { playerApply, playerMessage, playerRoll } from './screen.js';
 export { onCombatBar, turnBegan, turnState } from './turns.js';
@@ -49,6 +50,7 @@ function tick() {
     }
   }
   hudTick(on);
+  auras(on);
   clockForPrints(on);
   turnRing(on);
   if (!on) return;
@@ -58,6 +60,18 @@ function tick() {
   if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);
   lateCheck();
   layout();
+}
+
+// TM1.0.2 (item 15): ongoing effects on the creatures — their own download, fetched when the first one shows
+let aurasM = null;
+function auras(on) {
+  if (aurasM) return aurasM.then((m) => m.aurasTick(on));
+  if (on && TABLE.V.loaded && (TABLE.V.tokens.some((t) => looksOf(t).length) || (TABLE.V.tpls || []).some((T) => T.fx)))
+    aurasM = import('./auras.js').then((m) => {
+      m.aurasStart();
+      m.aurasTick(on);
+      return m;
+    });
 }
 
 // TM1.0: footprints fade with the game clock (v63/monsters-2.js reads vs.clockS; unset in person, where prints behave

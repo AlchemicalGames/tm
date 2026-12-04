@@ -61,14 +61,15 @@ test('TM1.0.1 A1/A2: the DM decides the hit — "Did it hit?" with the target ca
   assert.ok(await dm.isVisible('#dnHi .ring'), 'the target pulses on the DM’s map');
   // the player: "waiting on the DM", the roll's result stays up, no Roll damage yet
   assert.match(await page.textContent('#dnNext'), /waiting on the DM/);
-  assert.ok(await until(() => page.isVisible('.plWait')), 'the result stays up');
+  // TM1.0.2 (item 5, changed on purpose): the dice stay up without a second "waiting" line (the bar's chip says it)
+  assert.ok(await until(() => page.isVisible('#plStage .plFly')), 'the result stays up');
   await sleep(4000);
-  assert.ok(await page.isVisible('.plWait'), 'still up after the usual 3 s');
+  assert.ok(await page.isVisible('#plStage .plFly'), 'still up after the usual 3 s');
   assert.equal(await page.locator('#dnNext button:has-text("Roll damage")').count(), 0);
   await dm.click('#dnConfirm [data-v="hit"]');
   assert.ok(await until(() => page.isVisible('#dnNext button:has-text("Roll damage")')), 'Hit: Roll damage appears');
   assert.match(await page.textContent('#dnNext'), /Add a maneuver\?[\s\S]*Trip/, 'maneuvers that ride on a hit are offered');
-  assert.ok(await until(async () => !(await page.isVisible('.plWait'))), 'the held result plays out');
+  assert.ok(await until(async () => !(await page.isVisible('#plStage .plFly'))), 'the held result plays out');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => /the DM called it hit/.test(e.text.map((x) => x[0]).join("")))')), 'the log records the DM’s verdict');
   // Trip: the superiority die is added to the damage, a d8 spent, and the goblin saves against the hidden maneuver DC
   await page.click('#dnNext .man button:has-text("Trip")');

@@ -23,7 +23,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.0.1: +3 KB for what the sheet really has (the Features & Traits reader, gear and AC, the four-tab bar with its
 // Resources column), which the Action bar needs as soon as a player joins (486 KB → 498 KB measured). The animations and
 // sounds, the reactions' pop-ups' rules and the dice picture's code load later. Raised on purpose: 495 → 505.
-const PLAYER_KB = 505;
+// TM1.0.2: the targeting reader, contests, several targets, heals, smites and the drag warning are needed on joining
+// (monsters' code stays on the DM table; the token looks load when first needed). Raised on purpose: 505 → 520 (measured 516.6).
+const PLAYER_KB = 520;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

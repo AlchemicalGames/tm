@@ -16,7 +16,7 @@ export const STAGE_CSS = `
 .plCap .who{font:600 calc(16px * var(--k,1)) 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:0;padding:calc(3px * var(--k,1)) calc(12px * var(--k,1)) calc(3px * var(--k,1)) calc(9px * var(--k,1));border-radius:999px;display:inline-flex;align-items:center;gap:calc(7px * var(--k,1));text-shadow:none;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .plCap .who i{width:calc(10px * var(--k,1));height:calc(10px * var(--k,1));border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
 .plCap .sec{font:600 calc(12px * var(--k,1)) 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9d998c;border:1px solid #3a404d;border-radius:999px;padding:0 7px;text-shadow:none}
-#plQueue{position:fixed;left:50%;transform:translateX(-50%);font-size:calc(14px * var(--ui,1));color:#9d998c;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;z-index:31}
+#plQueue{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;transform:translateX(-50%);font-size:calc(14px * var(--ui,1));color:#9d998c;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;z-index:31}
 #plPulse{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(circle at 50% 45%,rgba(243,220,171,.35),rgba(243,220,171,0) 60%);opacity:0;transition:opacity .25s}
 #plPulse.on{opacity:1}
 .plPanel{--panel:rgba(22,24,30,.92);--line:#3a404d;--text:#e6e2d6;--muted:#9d998c;--accent:#c99a4b;--accent-ink:#1a1408;--hi:#f3dcab;

@@ -10,16 +10,23 @@ const autoScale = (width, height) => {
 };
 
 /**
- * createUiScale({ read, save, cap })
+ * TM1.0.2 (item 2): the DM's screen and the remote players' scale smoothly with the window, so the bars, panels, pop-ups
+ * and dice keep the same share of the screen at any size: 1 on a 1920 × 1080 window, 2 on a 4K one, 0.75 on 1440 × 810.
+ * Below 900 px across the phone layout takes over at size 1 (it has its own sizes).
+ */
+export const smoothScale = (width, height) => (width < 900 ? 1 : Math.max(0.6, Math.min(3, Math.round(Math.min(width / 1920, height / 1080) * 100) / 100)));
+
+/**
+ * createUiScale({ read, save, cap, smooth })
  * `read()` returns the saved choice ('auto', '1', '1.25', '1.5' or '1.75'); `save(choice)` keeps it.
  * TM1.0: `cap()` may return the largest factor the page's layout fits at now (or null): the remote-play screen layout
  * needs about 1280 px across at size 1, so a smaller window steps the interface down. A 'tm1:ui' event re-checks it.
  */
-export function createUiScale({ read, save, cap = () => null }) {
+export function createUiScale({ read, save, cap = () => null, smooth = false }) {
   let choice = read() || 'auto';
   let factor = 1;
   function apply() {
-    factor = choice === 'auto' ? autoScale(globalThis.innerWidth, globalThis.innerHeight) : (+choice || 1);
+    factor = choice === 'auto' ? (smooth ? smoothScale : autoScale)(globalThis.innerWidth, globalThis.innerHeight) : (+choice || 1);
     const most = cap();
     if (most && most < factor) factor = Math.max(0.6, Math.round(most * 100) / 100);
     document.documentElement.style.setProperty('--ui', factor);

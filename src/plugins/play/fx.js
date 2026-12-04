@@ -14,7 +14,9 @@ const shots = new Map(); // roll id -> the attack's { from, to, fx } (its verdic
 let running = false;
 const COL = { fire: '#ff7a2e', cold: '#6fc8ff', lightning: '#ffe14d', thunder: '#b48cff', acid: '#9be05a', poison: '#5fbf6a', necrotic: '#9a72b8',
   radiant: '#ffe9a8', force: '#d08cff', psychic: '#ff8fd0', other: '#c9b8ff' };
-const quick = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const quick = () => matchMedia('(prefers-reduced-motion: reduce)').matches || animOff();
+/** TM1.0.2 (item 15): the DM's "Animations off" (Tools; for slow machines) — every screen follows it. */
+export const animOff = () => !!(PL.role === 'dm' ? PL.fxOff : PL.ck && PL.ck.fo);
 
 export function fxStart() {
   cv = document.createElement('canvas');
@@ -44,6 +46,7 @@ function at(id) {
 }
 function add(it) {
   if (quick() && it.kind !== 'float' && it.kind !== 'flash') return;
+  if (animOff() && it.kind === 'flash') return;
   items.push({ t0: performance.now(), ...it });
   if (!running) {
     running = true;
@@ -226,7 +229,134 @@ const DRAW = {
     g.fill();
     g.restore();
   },
+  // TM1.0.2 (item 22): green plusses rising off a healed creature
+  plus(it, k) {
+    const b = at(it.to);
+    if (!b) return;
+    g.save();
+    g.fillStyle = it.col || '#5cc970';
+    g.shadowColor = it.col || '#5cc970';
+    g.shadowBlur = 8;
+    for (let j = 0; j < 7; j++) {
+      const a = (j / 7) * 6.283 + j;
+      const x = b.x + Math.cos(a) * b.r * (0.4 + ((j * 37) % 10) / 14);
+      const y = b.y + b.r * 0.5 - k * b.r * (1.6 + (j % 3) * 0.3) - ((j * 13) % 7);
+      const s2 = 3 + (j % 3);
+      g.globalAlpha = (1 - k) * 0.95;
+      g.fillRect(x - s2, y - 1, s2 * 2, 2.4);
+      g.fillRect(x - 1.2, y - s2, 2.4, s2 * 2);
+    }
+    g.restore();
+  },
+  // TM1.0.2 (item 20): an area spell fills its shape where it lands, in its damage type's look
+  shape(it, k) {
+    const { vs, view } = TABLE;
+    const v = view.getBoundingClientRect();
+    const x = v.left + vs.panX + it.x * vs.zoom;
+    const y = v.top + vs.panY + it.y * vs.zoom;
+    if (!Number.isFinite(x)) return;
+    const L = (it.ft || 20) * (50 / 5) * vs.zoom;
+    g.save();
+    g.translate(x, y);
+    g.rotate(it.ang || 0);
+    g.globalAlpha = (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8) * 0.45;
+    g.fillStyle = it.col;
+    g.shadowColor = it.col;
+    g.shadowBlur = 18;
+    g.beginPath();
+    if (it.sh === 'cone') {
+      g.moveTo(0, 0);
+      g.lineTo(L, -L / 2);
+      g.lineTo(L, L / 2);
+    } else if (it.sh === 'line' || it.sh === 'cube') {
+      const w = it.sh === 'cube' ? L / 2 : ((it.w || 5) * (50 / 5) * vs.zoom) / 2;
+      g.rect(0, -w, L, w * 2);
+    } else if (it.sh === 'square') g.rect(-L / 2, -L / 2, L, L);
+    else g.arc(0, 0, L * (0.5 + 0.5 * Math.min(1, k * 3)), 0, 7);
+    g.fill();
+    // the look of its damage type: sparks for fire and lightning, shards for cold, motes for the rest
+    g.globalAlpha *= 1.4;
+    for (let j = 0; j < 14; j++) {
+      const r = (((j * 53) % 97) / 97) * L * 0.9;
+      const a = j * 2.4 + k * (it.look === 'swirl' ? 4 : 1);
+      const px = it.sh === 'cone' || it.sh === 'line' || it.sh === 'cube' ? r : Math.cos(a) * r * 0.6;
+      const py = it.sh === 'cone' || it.sh === 'line' || it.sh === 'cube' ? Math.sin(a) * r * 0.3 : Math.sin(a) * r * 0.6;
+      if (it.look === 'shard') g.fillRect(px - 1, py - 5, 2, 10);
+      else if (it.look === 'spark') g.fillRect(px - 4, py - 1, 8, 2);
+      else {
+        g.beginPath();
+        g.arc(px, py - k * 20, 2.5, 0, 7);
+        g.fill();
+      }
+    }
+    g.restore();
+  },
+  // TM1.0.2 (item 20): an action's own icon pops above the creature for about 1.5 s (Dash, Hide, Ready…)
+  icon(it, k) {
+    const b = at(it.to);
+    if (!b) return;
+    const y = b.y - b.r - 16 - Math.min(1, k * 4) * 10;
+    g.save();
+    g.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+    g.translate(b.x, y);
+    g.fillStyle = 'rgba(22,24,30,.92)';
+    g.strokeStyle = it.col || '#e6c84a';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(0, 0, 15, 0, 7);
+    g.fill();
+    g.stroke();
+    g.fillStyle = it.col || '#e6c84a';
+    g.strokeStyle = it.col || '#e6c84a';
+    g.lineWidth = 1.8;
+    g.lineCap = 'round';
+    g.scale(0.9, 0.9);
+    g.translate(-12, -12);
+    const P = new Path2D(GLYPH[it.ic] || GLYPH.star);
+    if (STROKED.has(it.ic)) g.stroke(P);
+    else g.fill(P);
+    g.restore();
+    // speed streaks behind a dashing creature
+    if (it.ic === 'dash') {
+      g.save();
+      g.strokeStyle = '#e6c84a';
+      g.globalAlpha = (1 - k) * 0.7;
+      g.lineWidth = 2;
+      for (let j = -1; j <= 1; j++) {
+        g.beginPath();
+        g.moveTo(b.x - b.r - 6 - k * 20, b.y + j * 8);
+        g.lineTo(b.x - b.r - 26 - k * 20, b.y + j * 8);
+        g.stroke();
+      }
+      g.restore();
+    }
+  },
+  // a summons or a spot spell: a puff where it appears
+  puff(it, k) {
+    const { vs, view } = TABLE;
+    const v = view.getBoundingClientRect();
+    const x = v.left + vs.panX + it.x * vs.zoom;
+    const y = v.top + vs.panY + it.y * vs.zoom;
+    g.save();
+    g.fillStyle = it.col;
+    for (let j = 0; j < 9; j++) {
+      const a = (j / 9) * 6.283;
+      g.globalAlpha = (1 - k) * 0.6;
+      g.beginPath();
+      g.arc(x + Math.cos(a) * 30 * k * vs.zoom * 2, y + Math.sin(a) * 30 * k * vs.zoom * 2, (8 - k * 5) * Math.max(0.6, vs.zoom), 0, 7);
+      g.fill();
+    }
+    g.restore();
+  },
 };
+// small 24×24 glyphs for the icons that pop above a creature (the Action bar's own pictures, simplified)
+const GLYPH = {
+  dash: 'M13 2 5 14h6l-1 8 8-12h-6z', hide: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 4l16 16', ready: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9', dis: 'M4 12h12M12 6l6 6-6 6',
+  dodge: 'M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z', search: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6', use: 'M6 10h12v10H6zM9 10V7a3 3 0 0 1 6 0v3', help: 'M7 12l4 4 7-8',
+  grap: 'M5 13c2-4 4-6 7-6s5 2 7 6M7 13v5M17 13v5', shove: 'M3 12h11M10 6l6 6-6 6M19 5v14', esc: 'M4 4l16 16M20 4 4 20', rage: 'M4 18 9 6l3 8 3-6 5 10', sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  heal: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z', star: 'M12 2l3 6.5 7 .7-5.2 4.8 1.5 7L12 17.4 5.7 21l1.5-7L2 9.2l7-.7z', burst: 'M12 2l2 6 6-2-4 5 6 3-7 1 1 7-4-5-4 5 1-7-7-1 6-3-4-5 6 2z',
+};
+const STROKED = new Set(['hide', 'ready', 'dis', 'search', 'use', 'help', 'grap', 'shove', 'esc', 'rage']);
 
 // ---- sounds (made here; quiet; off when the screen's sound is off)
 function noise(d, f, gain = 0.08, sweep = 0) {
@@ -281,6 +411,7 @@ export const SOUND = {
   },
 };
 
+const LOOK = { fire: 'spark', lightning: 'spark', cold: 'shard', thunder: 'swirl', psychic: 'swirl', force: 'swirl' };
 const kindOf = (fx) => {
   const [k, type] = String(fx || 'm').split(':');
   return { k, col: COL[type] || COL.other };
@@ -325,6 +456,12 @@ export function message(m) {
   if (m.t === 'fx') {
     if (m.kind === 'atk') return attack({ from: m.from, to: m.to, fx: m.fx, rid: m.rid });
     if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+    if (m.kind === 'puff') {
+      add({ kind: 'puff', x: m.x, y: m.y, col: COL[m.dmg] || COL.other, dur: 900 });
+      SOUND.magic();
+      return;
+    }
+    if (m.sh) add({ kind: 'shape', x: m.x, y: m.y, sh: m.sh, ft: m.ft, ang: m.ang || 0, w: m.w || 5, col: COL[m.dmg] || COL.other, look: LOOK[m.dmg] || 'mote', dur: 1400 });
     add({ kind: 'pulse', x: m.x, y: m.y, r: m.r, col: COL[m.dmg] || COL.other, dur: 1200 });
     add({ kind: 'pulse', x: m.x, y: m.y, r: m.r, col: COL[m.dmg] || COL.other, dur: 1200, t0: performance.now() + 300 });
     SOUND.magic();
@@ -332,19 +469,36 @@ export function message(m) {
 }
 
 // damage or healing landed: the hit player gets the words, a red (green) flash at the screen edge and their HP bar
-// dropping (their sheet follows); everyone else a floating number (none for monsters: their HP stays hidden)
+// dropping (their sheet follows); everyone sees the number over the creature (TM1.0.2: monsters too — the damage
+// applied, never their HP), once that roll's dice and modifiers have finished on this screen (item 16)
 function landed(m) {
+  const show = () => land(m);
+  if (!m.rid || PL.ended.has(m.rid) || !PL.landing.has(m.rid)) return show();
+  let done = false;
+  const go = (e) => {
+    if (done || (e && !(e.detail.ids || []).includes(m.rid))) return;
+    done = true;
+    removeEventListener('tm1:rollEnd', go);
+    show();
+  };
+  addEventListener('tm1:rollEnd', go);
+  setTimeout(go, 6000); // this screen never finishes that roll (it missed it): show it anyway
+}
+function land(m) {
   const heal = m.n < 0 || m.heal;
   const n = Math.abs(m.n || 0);
   const mine = m.to === myId();
   if (n || m.mon) {
-    add({ kind: 'flash', to: m.to, col: heal ? '#5cc970' : '#ff4a3a', dur: 500 });
-    if (n && !m.mon) add({ kind: 'float', to: m.to, txt: (heal ? '+' : '−') + n, col: heal ? '#7fe08a' : '#ff6a50', dur: 1600 });
+    add({ kind: 'flash', to: m.to, col: heal ? (m.temp ? '#6fc8ff' : '#5cc970') : '#ff4a3a', dur: 500 });
+    if (heal) add({ kind: 'plus', to: m.to, col: m.temp ? '#8fd0ff' : '#5cc970', dur: 1100 });
+    if (n) floats.push({ txt: (heal ? '+' : '−') + n, to: m.to, rid: m.rid || '', at: performance.now() });
+    if (floats.length > 20) floats.shift();
+    if (n) add({ kind: 'float', to: m.to, txt: (heal ? '+' : '−') + n + (m.temp ? ' temp' : '') + (m.half && !heal ? ' (resisted)' : ''), col: heal ? (m.temp ? '#8fd0ff' : '#7fe08a') : '#ff6a50', dur: 2400 });
   }
   (heal ? SOUND.heal : SOUND.hit)();
   if (!mine) return;
   edge(heal);
-  const words = heal ? `${esc(m.by || 'Someone')} heals you: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`;
+  const words = heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`;
   banner(words, heal ? 'heal' : 'hurt');
 }
 function edge(heal) {
@@ -381,15 +535,17 @@ export function announce(m) {
   const who = m.nm || (TABLE.tokById(m.who) || {}).nm || 'Someone';
   banner(`<b>${esc(who)}</b> — ${esc(m.act)}`, 'ann', m.svg || ICON);
   if (m.who) add({ kind: 'flash', to: m.who, col: '#f3dcab', dur: 600 });
+  if (m.who) add({ kind: 'icon', to: m.who, ic: m.ic || 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
   SOUND.chime();
 }
 /** For tests: what's on the canvas now. */
-export const fxState = () => ({ items: items.map((i) => i.kind), banner: annEl && !annEl.hidden ? annEl.textContent : '' });
+const floats = []; // the numbers shown (for tests)
+export const fxState = () => ({ items: items.map((i) => i.kind), banner: annEl && !annEl.hidden ? annEl.textContent : '', floats: floats.slice() });
 void PL;
 
 const FX_CSS = `
 #plFx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8}
-#plAnn{position:fixed;left:50%;top:calc((var(--hudTop,12px) + 120px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;z-index:31;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;
+#plAnn{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc((var(--hudTop,12px) + 120px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;z-index:31;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;
   background:rgba(22,24,30,.94);border:1px solid #c99a4b;box-shadow:0 14px 40px rgba(0,0,0,.55);font:600 18px Cinzel,Georgia,serif;color:#e6e2d6;pointer-events:none;white-space:nowrap}
 #plAnn[hidden]{display:none}#plAnn b{color:#f3dcab}#plAnn svg{width:22px;height:22px;color:#e6c84a;flex:none}
 #plAnn.hurt{border-color:#e5534b}#plAnn.hurt b{color:#ff8a70}#plAnn.heal{border-color:#5cc970}#plAnn.heal b{color:#7fe08a}

@@ -58,6 +58,7 @@ export const plugin = {
   loads: 'its live part when remote play starts (Remote screens ticked, or a player joined); the roll stage on the first roll',
   start() {
     PL.role = TABLE.RP ? 'player' : 'dm';
+    if (PL.role === 'dm') PL.fxOff = (TABLE.prefs && TABLE.prefs.getItem('fxOff')) === '1'; // TM1.0.2: the DM's animations switch
   },
   hooks: {
     // the game clock and log travel in the session and game saves, remote play or not

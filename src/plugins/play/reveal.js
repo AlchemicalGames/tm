@@ -13,7 +13,7 @@ import { forceTotal } from '../../rules/dice.js';
 
 const st = document.createElement('style');
 st.textContent = `
-#plReveal{position:fixed;z-index:32;display:flex;flex-direction:column;gap:8px;left:50%;bottom:calc((108px + 74px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%}
+#plReveal{position:fixed;z-index:32;display:flex;flex-direction:column;gap:8px;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));bottom:calc((var(--hudB,108px) + 74px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%}
 .plConfirm{position:relative;width:330px;box-sizing:border-box;background:rgba(22,24,30,.97);border:1px solid #c99a4b;border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.6);font:13px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;animation:dnPop .2s ease-out}
 .plConfirm h4{margin:0 22px 2px 0;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}.plConfirm h4 b{color:#f3dcab;font-size:16px}.plConfirm .chg{color:#ffb35a}
 .plConfirm .sub,.plConfirm .why{color:#9d998c;font-size:11.5px}.plConfirm .why{margin:4px 0 0}

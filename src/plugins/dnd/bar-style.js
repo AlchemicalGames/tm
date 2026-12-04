@@ -3,7 +3,7 @@
 // scrolling Resources column on the right; 740 × 108 px at interface size 1 (the bar zooms by --ui). The bar uses the
 // screen layout's bar style (.hudBar, play plug-in).
 export const BAR_CSS = `
-#dnBar{position:fixed;left:50%;bottom:calc(12px * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;width:740px;height:108px;display:flex;align-items:stretch;padding:0;overflow:hidden;z-index:9;
+#dnBar{position:fixed;left:50%;bottom:calc(12px * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;width:740px;height:var(--hudB,108px);display:flex;align-items:stretch;padding:0;overflow:hidden;z-index:9;
   --line:#3a404d;--text:#e6e2d6;--muted:#9d998c;--hi:#f3dcab;--ink:#1a1408;--act:#46c35f;--bon:#f0913a;--rea:#b67cf2;--tra:#b9b4a6;--mov:#e9c94a;color:var(--text);font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif}
 #dnBar[hidden]{display:none}
 #dnBar .tabs{flex:none;width:96px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
@@ -42,6 +42,20 @@ export const BAR_CSS = `
 #dnTiles .tile.cant,#dnTiles .tile.noslot{opacity:.35}#dnTiles .tile.off{opacity:.5;filter:saturate(.5)}
 #dnTiles .tile.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
 #dnTiles.dim .tile{opacity:.32;filter:saturate(.3)}
+/* TM1.0.2 (item 9): what a tile costs — the resource's orb, bottom-left; a spell slot's shows its level */
+#dnTiles .tile .corb{position:absolute;left:2px;bottom:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
+#dnTiles .tile .corb.g{background:radial-gradient(circle at 35% 30%,#fff1c9,#f0b84a 55%,#a8701c);box-shadow:0 0 4px #f0b84a88}
+#dnTiles .tile .corb.rd{background:radial-gradient(circle at 35% 30%,#ffd0c9,#e5534b 55%,#8a1f1a);box-shadow:0 0 4px #e5534b88}
+#dnTiles .tile .corb.e{opacity:.35;box-shadow:none;filter:grayscale(.8)}
+#dnTiles .tile.nomech svg{opacity:.75}
+#dnTip .ft.nm{color:#e6c84a}
+/* TM1.0.2 (item 17): "Acting as" above the DM's bar */
+#dnActAs{position:fixed;left:calc(50% - 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 100%;z-index:11;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 4px;border-radius:14px;background:rgba(22,24,30,.94);border:1px solid #c99a4b;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
+#dnActAs[hidden]{display:none}#dnActAs b{color:#f3dcab}
+#dnActAs .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 9px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1408}
+#dnActAs button{font:600 11px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:10px;padding:2px 8px;cursor:pointer}#dnActAs button.on{border-color:#c99a4b;color:#f3dcab}
+#dnAreaSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
+#dnNext input{width:52px;font:inherit;padding:2px 4px;border-radius:6px;border:1px solid #3a404d;background:#12141a;color:#e6e2d6}
 #dnTiles .note,#dnTiles .wait{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted);line-height:14px}
 #dnTiles .wait{padding:20px 4px 0;text-align:center;font-size:12px}
 #dnTiles.traits{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;align-content:flex-start}
@@ -75,7 +89,7 @@ export const BAR_CSS = `
 #dnRefund{position:fixed;background:rgba(22,24,30,.96);border:1px solid #3a404d;border-radius:10px;padding:5px;z-index:40;box-shadow:0 14px 40px rgba(0,0,0,.55);font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;zoom:var(--ui,1)}
 #dnRefund[hidden]{display:none}
 #dnRefund div{padding:6px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}#dnRefund div:hover{background:#2a2f3a}#dnRefund .no{color:#9d998c;cursor:default}
-#dnNext{position:fixed;left:50%;bottom:calc((108px + 22px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;z-index:11;
+#dnNext{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;bottom:calc((var(--hudB,108px) + 22px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;z-index:11;
   background:rgba(22,24,30,.95);border:1px solid #c99a4b;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
 #dnNext b{color:#f3dcab;font-size:15px}#dnNext .crit{color:#ffe14d;font-weight:600}
 #dnNext button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:6px 11px;cursor:pointer}
@@ -85,7 +99,7 @@ export const BAR_CSS = `
 .dnSaveP{position:fixed;left:50%;transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;z-index:30;width:340px;box-sizing:border-box;background:rgba(22,24,30,.97);border:1px solid #c99a4b;border-radius:12px;padding:14px 16px;
   box-shadow:0 14px 40px rgba(0,0,0,.6);font:14px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;text-align:center;animation:dnPop .2s ease-out}
 .dnSaveP h3{margin:0 0 4px;font:600 16px Cinzel,Georgia,serif;color:#f3dcab}.dnSaveP p{margin:0 0 10px}.dnSaveP b{color:#f3dcab}
-.dnSaveP .row{display:flex;gap:8px;justify-content:center}.dnSaveP button{font:600 13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:8px 18px;cursor:pointer}
+.dnSaveP .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.dnSaveP button{font:600 13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:8px 18px;cursor:pointer}
 .dnSaveP button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408}
 @keyframes dnPop{from{opacity:0}}
 body.hudPhone #dnBar{left:8px;right:8px;width:auto;transform:none;bottom:68px;height:134px;flex-wrap:wrap}

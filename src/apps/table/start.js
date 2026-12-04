@@ -35,7 +35,8 @@ export async function startTable(role) {
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
   // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
   const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1400 : null);
-  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap });
+  // TM1.0.2 (item 2): the DM's screen and the players' scale smoothly with the window (not the in-person TV)
+  createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
   frame.setRole(role);
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
   if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });

@@ -4,21 +4,25 @@
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, hudPanel, fx } from '../play/index.js';
-import { ABILITY_NAMES, applyHp } from '../../rules/character.js';
+import { ABILITY_NAMES } from '../../rules/character.js';
 import { DURATIONS } from '../../rules/actions.js';
+import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
-import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet } from './dm.js';
-import { startBar, setDmApi } from './action-bar.js';
+import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
+import { startBar, setDmApi, actAs } from './action-bar.js';
+import { B } from './bar-state.js';
+import { monsterTiles, monsterResources } from '../../rules/monsters.js';
+import { actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { verdictStart, healed, commander, addTo } from './dm-verdict.js';
+void actAs;
 
 const R = new Map(); // save rounds by id
 let panel = null;
 let nextDur = 0; // the duration the DM picked for new conditions (token menu)
 const seen = new Map(); // token id -> its conditions last time (to notice new ones)
 let lastTok = null; // the token whose menu the DM opened last (the Sheet button shows it)
-let srd = [];
 let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
 const ABBR = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
@@ -27,16 +31,17 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 export function dmPlayStart() {
   const st = document.createElement('style');
-  st.textContent = SAVES_CSS;
+  st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
-  startBar('dm');
-  setDmApi({ setCond, healTok, logUse, startSave, announce });
+  startBar('dm', { rules: () => TABLE.rulesMap || null });
+  setDmApi({ setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources }); // monsters' bars: the DM table only
+  actsStart({ setCond, startSave, healTok, logUse, announce }, []);
   verdictStart({ setCond }); // TM1.0.1: the DM decides hits and damage
   hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
   hooks.damage.push(onDamage);
   hooks.turn.push(onTurn);
-  loadSpells().then((s) => (srd = s)).catch(() => {});
+  loadSpells().then((s) => setSrd(s)).catch(() => {});
   hudPanel('sheet', {
     open: () => openSheet(),
     close: () => {
@@ -72,7 +77,8 @@ export function tokMenu(t, menu) {
   }
 }
 function openSheet() {
-  const t = lastTok && TABLE.tokById(lastTok);
+  // TM1.0.2 (item 17): the creature the DM acts as, else the one whose token menu he opened last
+  const t = (B.actAs && TABLE.tokById(B.actAs)) || (lastTok && TABLE.tokById(lastTok));
   if (!t) {
     TABLE.toast('Open a creature’s token menu first: Sheet shows its character sheet or stat card.', true);
     return;
@@ -99,15 +105,41 @@ export function setCond(t, c, on, by, dur = 0) {
   }
   TABLE.tokChanged();
 }
-export function healTok(t, amount, by) {
+/**
+ * Healing (item 22): never above max HP (the real amount gained is what shows), temporary HP don't stack (the higher
+ * stays: `kind` 'temp'), Aid raises max and current HP ('max'). Undead and constructs ignore Cure Wounds and Healing
+ * Word (a warning to the DM). `rid`: the healing roll, so the "+N" waits for its dice on every screen (item 16).
+ */
+export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } = {}) {
   if (!t || !(amount > 0)) return;
+  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const warn = noHealFrom(spell, m && m.t);
+  if (warn) TABLE.toast(`${t.nm || 'It'}: ${warn}`, true);
+  // Disciple of Life: +2 + the spell's level on healing spells
+  const bc = by && charOf(by);
+  if (kind === 'heal' && spell && bc && /disciple of life/i.test(bc.feats || '')) {
+    const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
+    if (s && s.lvl) amount += 2 + s.lvl;
+  }
+  let gained = amount;
   if (t.k === 'p' && t.ch) {
-    const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, amount);
+    const r = healMath({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, amount, kind);
+    if (kind === 'max') t.hpMax = r.hpMax;
     setCharHp(t, r.hp, r.thp);
+    gained = r.gained;
     sendSheet(t);
-  } else TABLE.tokSetHp(t, Math.min(t.hpMax || t.hp + amount, t.hp + amount));
-  log(t, [[t.nm || 'Someone', 1], [` regained ${amount} HP`], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p');
-  healed(t, amount, by); // TM1.0.1: players see "+8"
+  } else {
+    const r = healMath({ hp: t.hp, hpMax: t.hpMax || t.hp + amount, thp: t.thp || 0 }, amount, kind);
+    if (kind === 'temp') t.thp = r.thp;
+    else {
+      if (kind === 'max') t.hpMax = r.hpMax;
+      TABLE.tokSetHp(t, r.hp);
+    }
+    gained = r.gained;
+  }
+  const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
+  log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide));
+  healed(t, gained, by, { rid, temp: kind === 'temp' }); // TM1.0.2: everyone sees "+8" (green plusses, the heal sound) once the dice land
   TABLE.tokChanged();
 }
 export function logUse(t, what, tgt, ic = '') {
@@ -129,14 +161,28 @@ export function fromPlayer(p, d) {
   const tgt = d.to ? TABLE.tokById(d.to) : null;
   if (d.k === 'cond') {
     const t = TABLE.tokById(d.id);
-    if (t && TABLE.CONDMAP[d.c]) setCond(t, d.c, !!d.on, me);
+    if (!t || !TABLE.CONDMAP[d.c]) return;
+    if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
+    if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
+    if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
+    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' ? 6 : 0);
     return;
   }
   if (d.k === 'heal') {
     const t = TABLE.tokById(d.id);
-    if (t) healTok(t, Math.max(0, Math.min(999, Math.round(d.n || 0))), me);
+    const n = Math.max(0, Math.min(999, Math.round(d.n || 0)));
+    if (d.tpl) return healArea(me, d.tpl, n, 6, d.sid || '', d.sp || '');
+    if (t) healTok(t, n, me, { kind: d.c === 'temp' ? 'temp' : d.c === 'max' ? 'max' : 'heal', rid: d.sid || '', spell: d.sp || '' });
     return;
   }
+  // TM1.0.2: a contest (grapple, shove, escape), a push or the shove's choice, Turn Undead
+  if (d.k === 'contest') return contest(me, d);
+  if (d.k === 'push') {
+    if (!tgt) return;
+    if (d.c === 'prone' || d.c === 'push') return shoveDone(me, tgt, d.c);
+    return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
+  }
+  if (d.k === 'turn') return turnUndead(me, d.dc || 0);
   if (d.k === 'use') {
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
     return;
@@ -156,53 +202,8 @@ export function fromPlayer(p, d) {
     }
     return;
   }
-  if (d.k === 'cast') cast(me, d, tgt);
+  if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
 }
-function cast(me, d, tgt) {
-  const c = charOf(me);
-  const sp = String(d.sp || '');
-  const mine = c && c.spells.find((s) => s.n.toLowerCase() === sp.toLowerCase());
-  const S = srd.find((s) => s.n.toLowerCase() === sp.toLowerCase());
-  log(me, [[me.nm || 'Someone', 1], [' cast '], [sp], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], false);
-  if ((S && S.conc) || (mine && /concentration/i.test(mine.dur))) setCond(me, 'concentrating', 1, null);
-  const mark = /hunter's mark/i.test(sp) ? 'marked' : /^hex$/i.test(sp) ? 'hexed' : /^bless$/i.test(sp) ? 'blessed' : '';
-  if (mark && tgt) setCond(tgt, mark, 1, me, 3600);
-  // a class ability with a save (Stunning Strike): the player's bar sends the ability, DC and condition
-  if (!mine && !S && d.a && ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(d.a) && tgt) {
-    startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: TABLE.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
-    return;
-  }
-  const a = (S && S.save ? S.save.toLowerCase() : '') || ((/^(str|dex|con|int|wis|cha)/i.exec((mine && mine.save) || '') || [''])[0].toLowerCase());
-  if (!a) return;
-  const text = (S && S.text) || '';
-  const cond = (/\b(prone|grappled|restrained|poisoned|paralyzed|stunned|frightened|charmed|blinded|deafened|incapacitated|unconscious)\b/i.exec(text) || [''])[0].toLowerCase();
-  let targets = tgt ? [tgt.id] : [];
-  if (d.tpl) {
-    const T0 = TABLE.V.tpls.find((q) => q.id === d.tpl);
-    // a fire spell's area leaves ash and scorch (until the DM clears it) and ash on the feet of those inside
-    if (T0 && /fire damage/i.test(text) && TABLE.goreAsh) {
-      TABLE.goreAsh(T0);
-      TABLE.tokChanged();
-    }
-  }
-  if (d.tpl) {
-    const T = TABLE.V.tpls.find((q) => q.id === d.tpl);
-    // TM1.0.1 (A7): the area pulses on every remote screen and here
-    if (T && Number.isFinite(T.x) && Number.isFinite(T.y)) {
-      const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg: String(T.dmg || 'other').slice(0, 20) };
-      if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m });
-      fx().then((f) => f.message({ t: 'fx', ...m }));
-    }
-    if (T) {
-      const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
-      targets = TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && cells.has(Math.floor(t.x / CELL) + ',' + Math.floor(t.y / CELL))).map((t) => t.id);
-    }
-  }
-  if (!targets.length) return;
-  startSave({ targets, a, dc: (c && c.sc && c.sc.dc) || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: /damage/i.test(text) && !/or be|is (knocked|pushed)/.test(text) ? '' : cond,
-    half: /half as much/i.test(text), from: me.id, sid: d.sid || '', spellDmg: /damage/i.test(text) });
-}
-
 // ---- saving throws
 /**
  * A save for one or more creatures: players get a pop-up (Roll / Cancel), the DM rolls for monsters (secret by default).
@@ -279,7 +280,12 @@ async function rollFor(r) {
     const t = TABLE.tokById(row.id);
     if (!t) continue;
     const v = monsterSave(t, r.a);
-    live.dm.dmRoll({ dice: [20], bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})`.slice(0, 80), who: t.id, sid: r.sid, batch: 'b' + r.sid });
+    // TM1.0.2 (item 13): Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
+    const mo = rollMods(t, 'save', r.a);
+    const dice = [20, ...mo.dice.map((d) => d.n)];
+    const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
+    const adv = mo.adv.length && !mo.dis.length ? 1 : mo.dis.length && !mo.adv.length ? -1 : 0;
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, batch: 'b' + r.sid });
   }
 }
 function applyDamage(r) {
@@ -343,7 +349,11 @@ function onDamage(t, dmg) {
 }
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
-  if (t && (t.cond || []).includes('dodging')) setCond(t, 'dodging', 0, null);
+  if (!t) return;
+  for (const c of ['dodging', 'shielded', 'reckless']) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
+  // Disengage and Feinting last until the end of the turn they were used in
+  for (const o of TABLE.V.tokens) if (o !== t) for (const c of ['disengaged', 'feinting']) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
+  if (t.forced) delete t.forced;
 }
 
 // once a second: durations run out on the game clock; new conditions pulse with a sound

@@ -11,9 +11,10 @@
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
 import { TABLE } from '../table-api.js';
 import { PL, fx, loadReveal } from '../play/index.js';
-import { sheetState } from '../../rules/character.js';
+import { sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
+import { acMods } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -45,9 +46,11 @@ const monOf = (t) => (t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon]) || nu
 export function acOf(t) {
   if (!t) return null;
   const c = charOf(t);
-  if (c) return acNow(c, sheetState(t.sh)).ac;
+  const plus = acMods(t).v; // TM1.0.2: Shield, Shield of Faith, Haste, Slow
+  if (c) return acNow(c, sheetState(t.sh)).ac + plus;
   const m = monOf(t);
-  return m ? parseInt(m.ac, 10) || null : t.ac || null;
+  const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
+  return base === null ? null : base + plus;
 }
 /** Resistances, immunities and vulnerabilities: { res: [types], imm: [types], vul: [types] }. */
 export function defOf(t) {
@@ -217,6 +220,12 @@ function verdict(roll, v, t) {
   if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && /\bsentinel\b/i.test((charOf(from) || {}).feats || '')) api.setCond(t, 'stopped', 1, from, 6);
   // Riposte: a monster's melee attack on a player missed, and their reaction is free
   if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && !/r|t|s/.test(String(roll.fx || 'm')[0])) offer(t, 'riposte', from);
+  // TM1.0.2: Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
+  if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
+    const c = charOf(t);
+    const ac = acOf(t);
+    if (c && c.spells.some((s) => /^shield$/i.test(s.n.replace(/^zzz_\s*/i, '').trim()))) offer(t, 'shield', from, ac && roll.total < ac + 5 ? { n: Math.min(9999, roll.total) } : {}, true);
+  }
 }
 const playerOf = (t) => {
   if (!t || !TABLE.RS || !TABLE.RS.on) return null;
@@ -224,13 +233,14 @@ const playerOf = (t) => {
   return null;
 };
 /** Offer a player a reaction they have (Riposte, Sentinel, Parry) — only if the sheet has it and the reaction is free. */
-function offer(t, kind, other, extra = {}) {
+function offer(t, kind, other, extra = {}, known = false) {
   const p = playerOf(t);
   const c = charOf(t);
   if (!p || !c || sheetState(t.sh).r) return;
   const names = [...readSheet(c).acts.map((a) => norm(a.n)), ...readSheet(c).feats.map((f) => norm(f))];
-  const want = { riposte: 'riposte', sentinel: 'sentinel', parry: 'parry' }[kind];
-  if (!names.some((n) => n.startsWith(want))) return;
+  const want = { riposte: 'riposte', sentinel: 'sentinel', parry: 'parry', uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
+  const cls = (k, L) => classLevel(c, k) >= L;
+  if (!known && !names.some((n) => n.startsWith(want)) && !(kind === 'uncanny' && cls('rogue', 5)) && !(kind === 'deflect' && cls('monk', 3))) return;
   if ((kind === 'riposte' || kind === 'parry') && !resourcesOf(c).some((r) => r.id === 'sup' && r.max > (sheetState(t.sh).rs.sup || 0))) return;
   TABLE.rsTo(p, { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
     d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra });
@@ -255,22 +265,27 @@ function sentinels(from, to) {
   }
 }
 // damage landed on a token (hook from dm.js): players see it (A4); Parry is offered for melee damage
+// TM1.0.2 (item 16): the damage number shows over monsters too (the number applied, never their HP), on every screen,
+// once that damage roll's dice have landed there (`rid`); "(resisted)" when it was halved
 function landed(t, n, roll) {
   const mon = t.k !== 'p';
   const by = roll && roll.who ? roll.who.nm : '';
-  const m = { t: 'hit', to: t.id, n: mon ? 0 : n, ...(mon ? { mon: 1 } : {}), type: roll ? typeOf(roll) : '', ...(roll && roll.half ? { half: 1 } : {}), by: String(by || 'Something').slice(0, 64) };
+  const m = { t: 'hit', to: t.id, n: Math.min(9999, n), ...(mon ? { mon: 1 } : {}), type: roll ? typeOf(roll) : '', ...(roll && roll.half ? { half: 1 } : {}), by: String(by || 'Something').slice(0, 64), ...(roll && roll.id ? { rid: String(roll.id).slice(0, 40) } : {}) };
   if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
-  fx().then((f) => f.message({ ...m, n }));
-  if (!mon && n > 0 && roll && roll.who && roll.who.id !== 'dm' && !/r|t|s/.test(String(roll.fx || 'm')[0])) {
-    const from = TABLE.tokById(roll.who.id);
-    if (from && from.k !== 'p') offer(t, 'parry', from, { n });
+  fx().then((f) => f.message(m));
+  const from = roll && roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  if (!mon && n > 0 && from && from.k !== 'p') {
+    const ranged = /r|t/.test(String(roll.fx || 'm')[0]);
+    if (!/r|t|s/.test(String(roll.fx || 'm')[0])) offer(t, 'parry', from, { n });
+    if (!/s/.test(String(roll.fx || 'm')[0])) offer(t, 'uncanny', from, { n }); // Uncanny Dodge: an attack you can see
+    if (ranged) offer(t, 'deflect', from, { n });
   }
 }
-/** Healing landed (players see "+8"). */
-export function healed(t, n, by) {
-  const m = { t: 'hit', to: t.id, n: t.k === 'p' ? -n : 0, heal: 1, ...(t.k !== 'p' ? { mon: 1 } : {}), by: String((by && by.nm) || 'Someone').slice(0, 64) };
-  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'hit', ...m });
-  fx().then((f) => f.message({ ...m, n: -n }));
+/** Healing landed: "+8" over the creature on every screen (players and NPCs), green plusses, the heal sound. */
+export function healed(t, n, by, { rid = '', temp = false } = {}) {
+  const m = { t: 'hit', to: t.id, n: -Math.min(9999, n), heal: 1, ...(temp ? { temp: 1 } : {}), ...(t.k !== 'p' ? { mon: 1 } : {}), by: String((by && by.nm) || 'Someone').slice(0, 64), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
+  if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
+  fx().then((f) => f.message(m));
 }
 
 // ---- A9: the DM's own private roll's pop-up gets these buttons when it has a target

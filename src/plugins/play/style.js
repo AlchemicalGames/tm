@@ -7,13 +7,13 @@ export const PLAY_CSS = `
 /* TM1.0: one bar style (locked: tm1/mockups/hud-1.0-mockup.html). Top bars 52 px, bottom bars 112 px, at size 1. */
 .hudBar{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);box-sizing:border-box}
 .hudBar[hidden],.hudPanel[hidden]{display:none!important}
-body{--hudTop:12px;--hudT:52px;--hudB:112px}
+body{--hudTop:12px;--hudT:52px;--hudB:108px} /* TM1.0.2 (item 1): the dice bar and the buttons are the Action bar's 108 px too */
 body.hudDm{--hudTop:64px}
 #hudClock{position:fixed;left:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;padding:0 14px 0 6px;z-index:8;zoom:var(--ui,1)}
 #hudClock .hudSplit{width:1px;align-self:stretch;margin:10px 12px;background:var(--line)}
 #hudWind{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:default}#hudWind b{color:var(--hi);font-weight:600}
 #hudWind .arr{width:20px;height:20px;transition:transform .6s}#hudWind .w0{color:var(--muted);font-size:13px}
-#hudExplore{position:fixed;left:50%;top:calc(var(--hudTop) * var(--ui,1));height:var(--hudT);transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:8px;padding:0 18px;z-index:8;
+#hudExplore{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc(var(--hudTop) * var(--ui,1));height:var(--hudT);transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:8px;padding:0 18px;z-index:8;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 14.5px var(--fb);color:var(--hi);pointer-events:none;box-sizing:border-box}
 #hudExplore svg{width:18px;height:18px}#hudExplore[hidden]{display:none}
 body.hudOn #cbBar{top:calc(var(--hudTop) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0}
@@ -103,7 +103,7 @@ body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules
   font:600 17px 'Cinzel',Georgia,serif;letter-spacing:.05em;color:#f3dcab;background:rgba(22,24,30,.92);border:1px solid #3a404d;border-radius:999px;padding:6px 20px;white-space:nowrap;text-shadow:0 2px 6px #000}
 .plBanner.show{opacity:1;transform:translate(-50%,0)}
 .plBanner.round{color:#c99a4b;border-color:#c99a4b}
-#plYour{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.7);z-index:9;zoom:var(--ui,1);pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;
+#plYour{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:38%;transform:translate(-50%,-50%) scale(.7);z-index:9;zoom:var(--ui,1);pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;
   font:700 56px 'Cinzel',Georgia,serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 28px var(--me,#c99a4b),0 3px 10px #000;white-space:nowrap}
 #plYour.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #cbBar .cbDeck{background:rgba(20,22,28,.86);border-radius:8px;padding:1px 10px;font-size:12px;color:#9d998c}

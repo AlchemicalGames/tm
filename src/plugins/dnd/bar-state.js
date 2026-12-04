@@ -1,0 +1,30 @@
+// TM1.0.2: the Action bar's shared state, split out of action-bar.js (which was at the 800-line limit) so the bar's
+// parts — action-bar.js (the bar itself), bar-flow.js (what a click does), bar-more.js (contests, several targets, heals,
+// smites), reactions.js — share it without importing each other in a circle. action-bar.js fills in BAR at start.
+export const B = {
+  role: '', el: null, tab: 'a', turnKey: '', srd: [], mon: new Map(), next: null, warned: '', sheetOf: null, toDm: null, armed: null, pend: new Map(),
+  power: false, queued: null, seen: null, seenKey: '', rules: null, presets: [],
+  actAs: '', // TM1.0.2 (item 17, DM): the creature the DM acts as (a monster, an NPC or a player's character), or ''
+  playing: new Set(), // TM1.0.2 (item 17, DM): players' characters the DM plays while their player is away (their turns jump here)
+  queue: [], // TM1.0.2: what to do next once this attack is settled (Multiattack's chain, Scorching Ray's rays…)
+  smite: null, // TM1.0.2: a smite spell waiting for the next weapon hit ({ n, dice, type, save, cond })
+  sneakTurn: '', // TM1.0.2: the turn Sneak Attack was used in
+};
+// the DM table's side (dm-play.js fills it in on the DM table; a player's page never loads that file)
+export const DM = {};
+export const setDmApi = (api) => Object.assign(DM, api);
+// the bar's own functions (action-bar.js fills these in): actor, draw, patch, spend, payInfo, resRows, redraw
+export const BAR = {};
+export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const nm = (t) => String((t && t.nm) || 'Someone').slice(0, 30);
+export const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;
+/** The animation a tile plays: m melee, r ranged, t thrown, s spell (with its damage type). */
+export const fxOf = (t) => {
+  if (t.k === 'spell' || t.spellAtk) {
+    const ty = (TYPES.exec(t.dmgText || t.dmg || '') || [])[1];
+    return 's' + (ty ? ':' + ty.toLowerCase() : '');
+  }
+  return t.ranged ? 'r' : 'm';
+};
+export const typeOf = (text) => ((TYPES.exec(text || '') || [])[1] || 'other').toLowerCase();

@@ -72,10 +72,47 @@ async function pushRepo() {
     }
   }
 }
+/**
+ * TM1.0.2 (item 23): the rules from the DM's own books — the maps repo's private rules/ folder (one JSON file per book:
+ * mechanics and our own one-line descriptions, never the books' text) — read once into TABLE.rulesMap (name → row) for
+ * the DM’s table only. It is never part of the app or its build: it only ever comes from his private repo.
+ */
+async function loadRules() {
+  const gh = TABLE.github;
+  if (!gh || !gh.connected() || !gh.listDocs) return;
+  try {
+    const map = new Map();
+    for (const f of await gh.listDocs('rules')) {
+      if (!/\.json$/.test(f.name)) continue;
+      try {
+        const data = JSON.parse(await gh.loadDoc(f.path));
+        for (const e of (data && Array.isArray(data.entries) ? data.entries : [])) if (e && typeof e.n === 'string' && !map.has(e.n.toLowerCase())) map.set(e.n.toLowerCase(), e);
+      } catch {
+        // one unreadable file: skip it
+      }
+    }
+    TABLE.rulesMap = map;
+    for (const t of TABLE.V.tokens) if (t.k === 'p' && t.ch) sendSheet(t);
+  } catch (e) {
+    if (e && e.code !== 'missing') console.error('rules: library', e);
+  }
+}
+/** The rules rows one character needs (its spells and the features its sheet names), for its player's bar. */
+function rulesFor(c) {
+  const M = TABLE.rulesMap;
+  if (!M || !c) return undefined;
+  const out = [];
+  for (const s of c.spells || []) {
+    const r = M.get(s.n.replace(/^zzz_\s*/i, '').trim().toLowerCase());
+    if (r && out.length < 80) out.push(r);
+  }
+  return out;
+}
 /** Read the characters folder once: a character newer in the repo replaces this browser's copy. */
 async function syncRepo() {
   const gh = TABLE.github;
   if (!gh || !gh.connected() || !gh.listDocs) return;
+  loadRules();
   try {
     for (const f of await gh.listDocs('characters')) {
       if (!/\.json$/.test(f.name)) continue;
@@ -310,6 +347,22 @@ export function setCharHp(t, hp, thp) {
     t.sh = { ...sheetState(t.sh), ds: [0, 0] };
   }
 }
+/** TM1.0.2 (item 17): the DM spent or gave back something on a player's character from his bar (acting as them). */
+export function applySheet(t, sh) {
+  t.dmAt = Date.now();
+  applyPatch(t, { sh }, true);
+}
+// two people spending at once (the DM acting for a player who is also clicking): for a few seconds after the DM's own
+// change, a counter only ever goes up from the player's side, so neither spend is lost
+function mergeSh(t, sh) {
+  if (!t.dmAt || Date.now() - t.dmAt > 8000) return sh;
+  const cur = sheetState(t.sh);
+  const out = sheetState(sh);
+  for (const k of ['a', 'b', 'r', 'x', 'ps', 'ft', 'dsh']) out[k] = Math.max(out[k] || 0, cur[k] || 0);
+  for (const L in cur.sl) out.sl[L] = Math.max(out.sl[L] || 0, cur.sl[L]);
+  for (const k in cur.rs) out.rs[k] = Math.max(out.rs[k] || 0, cur.rs[k]);
+  return out;
+}
 function applyPatch(t, patch, byDm) {
   if (patch.sh) t.sh = sheetState({ ...sheetState(t.sh), ...patch.sh });
   if (patch.hp !== undefined || patch.thp !== undefined) setCharHp(t, patch.hp !== undefined ? patch.hp : t.hp, patch.thp);
@@ -322,7 +375,8 @@ export function sendSheet(t) {
   const { RS, rsTo } = TABLE;
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
-  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, st: stOf(c || { hp: t.hpMax || 1 }, t) });
+  const rx = rulesFor(c);
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}) });
   seen.sig.set(t.id, sigOf(t));
 }
 const sigOf = (t) => [t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');
@@ -376,7 +430,7 @@ export function fromPlayer(p, d) {
     const patch = {};
     if (d.hp !== undefined) patch.hp = d.hp;
     if (d.thp !== undefined) patch.thp = d.thp;
-    if (d.sh) patch.sh = d.sh;
+    if (d.sh) patch.sh = mergeSh(t, d.sh);
     if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
       // damage counts what temporary HP soaked up too
       const diff = patch.hp + (patch.thp !== undefined ? patch.thp : t.thp || 0) - t.hp - (t.thp || 0);
@@ -429,8 +483,10 @@ export function tick() {
       s.ft += cells * 5;
       t.sh = s;
     }
-    // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free)
-    if (fighting && t.k !== 'p' && !(t.cond || []).includes('dead') && RS && RS.on) {
+    for (const fn of hooks.moved) fn(t, was); // TM1.0.2 (item 4): a player walking away from a monster
+    // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free; not when
+    // it took Disengage or was pushed)
+    if (fighting && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {
         const pt = p.on && p.tok && TABLE.tokById(p.tok);
@@ -476,7 +532,7 @@ let lastTarget = '';
 // TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
 // TM1.0.1: confirm (the DM decides a player's hit or damage: dm-verdict.js), addTo (Precision Attack, a luck point),
 // landed (damage reached a token: players see it)
-export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [] };
+export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [] }; // TM1.0.2: moved(t, was) — a token moved (monsters' opportunity attacks)
 function onRoll(roll) {
   if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

@@ -2,7 +2,8 @@
 // spell areas and save riders from the SRD text, distances, and advantage/disadvantage from conditions.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areaOf, attackMods, attacksPerAction, canPay, characterTiles, feetBetween, monsterTiles, rangeOf, resourcesOf, saveRider } from '../../src/rules/actions.js';
+import { areaOf, attackMods, attacksPerAction, canPay, characterTiles, feetBetween, rangeOf, resourcesOf, saveRider } from '../../src/rules/actions.js';
+import { monsterTiles } from '../../src/rules/monsters.js';
 import { cleanCharacter } from '../../src/rules/character.js';
 
 const ranger = cleanCharacter({ nm: 'Mira', cls: 'Ranger 5', lvl: 5, ab: { str: 10, dex: 18, con: 14, int: 10, wis: 14, cha: 8 },
@@ -69,9 +70,10 @@ test('TM1.0: monsters — SRD attacks, save riders, bonus actions from traits', 
 });
 
 test('TM1.0: spell areas, ranges, distances and advantage from conditions', () => {
-  assert.deepEqual(areaOf(SRD[0]), { sh: 'sphere', ft: 20, w: 5 });
-  assert.deepEqual(areaOf({ text: 'A line of strong wind 60 feet long and 10 feet wide blasts from you' }), { sh: 'line', ft: 60, w: 10 });
-  assert.deepEqual(areaOf({ text: 'each creature in a 15-foot cone must make' }), { sh: 'cone', ft: 15, w: 5 });
+  // TM1.0.2 (changed on purpose): an area also says where it starts (`from`: the caster or a point)
+  assert.deepEqual(areaOf(SRD[0]), { sh: 'sphere', ft: 20, w: 5, from: 'point' });
+  assert.deepEqual(areaOf({ text: 'A line of strong wind 60 feet long and 10 feet wide blasts from you', range: 'Self (60-foot line)' }), { sh: 'line', ft: 60, w: 10, from: 'self' });
+  assert.deepEqual(areaOf({ text: 'each creature in a 15-foot cone must make' }), { sh: 'cone', ft: 15, w: 5, from: 'self' });
   assert.deepEqual(rangeOf('Finesse, Light'), { rng: 5, lng: 0, ranged: false });
   assert.equal(rangeOf('Heavy, Reach, Two-Handed').rng, 10);
   const a = { x: 30, y: 30, sz: 1 };

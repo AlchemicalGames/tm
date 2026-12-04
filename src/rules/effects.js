@@ -1,0 +1,163 @@
+// TM1.0.2 (items 4, 13, 15, 18, 21, 22): the numbers behind effects that change rolls — Bless and Bane, Hunter's Mark
+// and Hex, Rage, Dodge, Help, Shield, Shield of Faith, Mage Armor, Haste and Slow, Sneak Attack, Divine Smite, Lay on
+// Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
+// opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
+// D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
+import { classLevel, mod } from './character.js';
+
+const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
+
+/** Rage damage (2014): +2, +3 from 9th barbarian level, +4 from 16th. */
+export const rageBonus = (c) => {
+  const L = classLevel(c, 'barbarian');
+  return L >= 16 ? 4 : L >= 9 ? 3 : 2;
+};
+/** Sneak Attack dice: ceil(rogue level / 2) d6. */
+export const sneakDice = (c) => Math.ceil(Math.max(1, classLevel(c, 'rogue')) / 2);
+/** Divine Smite dice: 2d8 + 1d8 per slot level above 1st (max 5d8), +1d8 against undead or fiends. */
+export const smiteDice = (slot, fiendOrUndead) => Math.min(5, 1 + Math.max(1, slot)) + (fiendOrUndead ? 1 : 0);
+/** Lay on Hands pool: 5 × paladin level. */
+export const layOnHandsPool = (c) => 5 * classLevel(c, 'paladin');
+/** Bardic Inspiration die by bard level: d6, d8 at 5th, d10 at 10th, d12 at 15th. */
+export const inspirationDie = (c) => {
+  const L = classLevel(c, 'bard');
+  return L >= 15 ? 12 : L >= 10 ? 10 : L >= 5 ? 8 : 6;
+};
+
+/**
+ * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
+ * sign }], adv: [reasons], dis: [reasons] }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
+ */
+export function rollMods(roller, kind, ab = '', target = null) {
+  const out = { dice: [], adv: [], dis: [] };
+  if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
+  if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
+  if (has(roller, 'raging') && ab === 'str' && kind !== 'atk') out.adv.push('rage');
+  if (has(roller, 'dodging') && kind === 'save' && ab === 'dex') out.adv.push('dodging');
+  if (has(roller, 'hasted') && kind === 'save' && ab === 'dex') out.adv.push('haste');
+  if (has(roller, 'slowed') && kind === 'save' && ab === 'dex') out.bonus = [...(out.bonus || []), { v: -2, k: 'Slow' }];
+  if (kind === 'atk' && has(roller, 'helped')) out.adv.push('help');
+  if (kind === 'atk' && target && has(target, 'outlined')) out.adv.push('faerie fire');
+  if (kind === 'atk' && target && has(target, 'distracted')) out.adv.push('distracted');
+  if (kind === 'atk' && has(roller, 'feinting')) out.adv.push('feint');
+  if (kind === 'atk' && has(roller, 'reckless')) out.adv.push('reckless');
+  if (kind === 'atk' && target && has(target, 'reckless')) out.adv.push('target reckless');
+  if (kind === 'atk' && has(roller, 'goaded') && target && target.id !== roller.gd) out.dis.push('goaded'); // only against others than the goader
+  out.bonus = out.bonus || [];
+  return out;
+}
+/** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. */
+export function acMods(t, footwork = 0) {
+  let v = 0;
+  const why = [];
+  if (has(t, 'shielded')) (v += 5, why.push('Shield +5'));
+  if (has(t, 'sfaith')) (v += 2, why.push('Shield of Faith +2'));
+  if (has(t, 'hasted')) (v += 2, why.push('Haste +2'));
+  if (has(t, 'slowed')) (v -= 2, why.push('Slow −2'));
+  if (footwork) (v += footwork, why.push(`Evasive Footwork +${footwork}`));
+  return { v, why };
+}
+/** Mage Armor: 13 + DEX when no armour is worn (else the AC from gear stands). */
+export const mageArmorAc = (c, wearingArmour) => (wearingArmour ? null : 13 + mod((c && c.ab && c.ab.dex) || 10));
+/** Extra damage dice the attacker adds against this target: Hunter's Mark / Hex (1d6 when the target carries the caster's mark). */
+export function markDice(attacker, target) {
+  const out = [];
+  if (!target || !attacker) return out;
+  const by = target.mk || {}; // { marked: casterId, hexed: casterId }
+  if (has(target, 'marked') && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
+  if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex' });
+  return out;
+}
+
+/** A contested check (grapple, shove, escape): the higher total wins, a tie goes to the defender. */
+export const contestWinner = (attacker, defender) => (attacker > defender ? 'attacker' : 'defender');
+/** Sizes in order; a grapple or shove target more than one size larger gets a warning (not a block). */
+export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
+export function sizeWarning(a, b) {
+  const i = SIZES.indexOf(String(a || 'medium').toLowerCase());
+  const j = SIZES.indexOf(String(b || 'medium').toLowerCase());
+  return i >= 0 && j >= 0 && j > i + 1 ? 'The target is more than one size larger: the rules don’t allow it (the DM decides).' : '';
+}
+/** The better of Athletics and Acrobatics for a defender: { k: 'athletics' | 'acrobatics', v }. */
+export const betterEscape = (ath, acr) => (acr > ath ? { k: 'acrobatics', v: acr } : { k: 'athletics', v: ath });
+/** Where a shove pushes: 5 ft (one square) straight away from the shover, as a grid step { dx, dy } in squares. */
+export function pushStep(from, to, squares = 1) {
+  const ax = to.x - from.x;
+  const ay = to.y - from.y;
+  const L = Math.max(Math.abs(ax), Math.abs(ay)) || 1;
+  return { dx: Math.round(ax / L) * squares, dy: Math.round(ay / L) * squares };
+}
+
+/**
+ * Healing: { hp, thp, gained } — never above max HP (the real amount gained is returned), temporary HP don't stack (the
+ * higher stays). `kind`: 'heal' | 'temp' | 'max' (Aid: max and current both go up).
+ */
+export function heal({ hp, hpMax, thp = 0, maxPlus = 0 }, n, kind = 'heal') {
+  if (kind === 'temp') return { hp, hpMax, thp: Math.max(thp, n), gained: Math.max(0, n - thp), maxPlus };
+  if (kind === 'max') return { hp: hp + n, hpMax: hpMax + n, thp, gained: n, maxPlus: maxPlus + n };
+  const to = Math.min(hpMax, hp + Math.max(0, n));
+  return { hp: to, hpMax, thp, gained: to - hp, maxPlus };
+}
+/** Creatures that ignore Cure Wounds, Healing Word and their Mass versions. */
+export const noHealFrom = (spell, type) => /cure wounds|healing word/i.test(spell || '') && /undead|construct/i.test(type || '') ? 'Undead and constructs aren’t healed by this spell.' : '';
+
+/** A monster's reach from its stat block: the longest melee reach in its actions (5 ft by default). */
+export function reachOfMonster(m) {
+  let r = 5;
+  for (const [, text] of (m && m.ac2) || []) {
+    const x = /reach (\d+)\s*ft/i.exec(text || '');
+    if (x && /melee/i.test(text)) r = Math.max(r, +x[1]);
+  }
+  return r;
+}
+/** Can this creature make an opportunity attack now? (its reaction free, not incapacitated, not dead) */
+export const canReact = (t, usedReaction) => !usedReaction && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0 && t.k !== 'p');
+/** Feet between two tokens' edges on the grid (5-ft squares, diagonals 5 ft; sizes count), 0 when adjacent squares touch. */
+export function gapFt(a, b, cell) {
+  const ra = ((a.sz || 1) * cell) / 2;
+  const rb = ((b.sz || 1) * cell) / 2;
+  const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
+  const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
+  return (Math.round(Math.max(dx, dy) / cell) + 1) * 5;
+}
+/**
+ * Item 4 / 21: the enemies whose reach a move leaves. `path`: the points the mover passes ([{x, y}], the start first),
+ * `enemies`: [{ t, reach (ft), canSee }]. A move leaves an enemy's reach when a point is inside it and a later one isn't.
+ * No one when the mover took Disengage (or is moved by someone else: shove, teleport).
+ */
+export function leavesReach(mover, path, enemies, cell, { disengaged = false, forced = false } = {}) {
+  if (disengaged || forced || !path || path.length < 2) return [];
+  const out = [];
+  for (const e of enemies) {
+    if (!e || !e.t || e.t.id === mover.id || e.canSee === false) continue;
+    let inside = false;
+    for (const p of path) {
+      const here = gapFt({ ...mover, x: p.x, y: p.y }, e.t, cell) <= e.reach;
+      if (inside && !here) {
+        out.push(e.t);
+        break;
+      }
+      inside = here;
+    }
+  }
+  return out;
+}
+
+/**
+ * Item 15: the ongoing looks a token shows, from its conditions and markers, in the order they stack (most important
+ * first, at most `max`). Each is a key the animation layer draws.
+ */
+export const LOOKS = {
+  raging: 'rage', concentrating: 'conc', prone: 'prone', paralyzed: 'frozen', stunned: 'static', restrained: 'chains', grappled: 'chains',
+  blinded: 'dark', frightened: 'shake', charmed: 'hearts', poisoned: 'bubbles', invisible: 'shimmer', unconscious: 'grey', incapacitated: 'grey',
+  blessed: 'gold', baned: 'wisps', shielded: 'shield', sfaith: 'shield', marmor: 'shield', hasted: 'streaks', slowed: 'ripple',
+  marked: 'mark', hexed: 'mark', outlined: 'outline', dodging: 'after', hidden: 'hidden', inspired: 'note', helped: 'gold', heroic: 'gold', aided: 'gold',
+};
+export function looksOf(t, max = 3) {
+  const out = [];
+  for (const c of (t && t.cond) || []) {
+    const k = LOOKS[c];
+    if (k && !out.includes(k)) out.push(k);
+  }
+  return out.slice(0, max);
+}

@@ -13,6 +13,8 @@ export const PL = {
   seq: 0,
   pend: new Map(), // a player's own rolls waiting for the DM's result: rid -> resolve
   landing: new Set(), // roll ids still being animated on this screen (their group board row waits for the die)
+  fxOff: false, // TM1.0.2 (DM): animations off on every screen (Tools)
+  ended: new Set(), // TM1.0.2: roll ids whose dice and modifiers are done on this screen (the last 200)
   stage: null, // the roll stage (stage.js), loaded on the first roll
   stageP: null,
   shown: false, // the tray and clock are up

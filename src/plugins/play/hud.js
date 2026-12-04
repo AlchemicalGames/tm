@@ -17,6 +17,7 @@ const ICON = {
   log: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4h12M4 8h12M4 12h8M4 16h5"/></svg>',
 };
 const TOOL_ICON = {
+  anim: '<path d="M4 15c3-1 4-6 7-6s3 3 5 2M4 6h3M5 10h2"/>',
   measure: '<path d="M3 14 14 3l3 3L6 17z M7 10l2 2M10 7l2 2"/>',
   ping: '<circle cx="10" cy="10" r="2.5"/><circle cx="10" cy="10" r="6.5" opacity=".6"/>',
   find: '<circle cx="10" cy="10" r="6"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/>',
@@ -144,6 +145,19 @@ function toolsPanel() {
         TABLE.tokChanged();
         TABLE.draw();
         TABLE.toast('The ground is clean again.', true);
+      }],
+      // TM1.0.2 (item 15): animations off on every screen (for slow machines); numbers and the dice stay
+      ['anim', PL.fxOff ? 'Animations: off (turn on)' : 'Animations: on (turn off)', '', () => {
+        PL.fxOff = !PL.fxOff;
+        try {
+          TABLE.prefs.setItem('fxOff', PL.fxOff ? '1' : '0');
+        } catch {
+          // kept for this session only
+        }
+        TABLE.tvPush();
+        TABLE.toast(PL.fxOff ? 'Animations are off on every screen.' : 'Animations are on.', true);
+        openPanel('tools');
+        openPanel('tools');
       }]]
     : [['measure', 'Measure', 'R', () => TABLE.rpMode(TABLE.RPS.mode === 'ruler' ? 'move' : 'ruler')], ['ping', 'Ping', 'P', () => TABLE.rpMode(TABLE.RPS.mode === 'ping' ? 'move' : 'ping')],
       ['find', 'Find me', 'F', () => TABLE.rpCentre(false)], ['dmview', 'Go to DM’s view', '', () => TABLE.RPS.dm && TABLE.rpGlide(TABLE.RPS.dm.r)],

@@ -32,7 +32,7 @@ function publicClock() {
   const { CB } = TABLE;
   const fx = {};
   for (const T of TABLE.V.tpls || []) if (PL.tplSeen && PL.tplSeen[T.id] != null) fx[T.id] = PL.tplSeen[T.id];
-  PL.ck = { s: PL.clock.s, c: CB.on && CB.started ? 1 : 0, r: CB.round, fx };
+  PL.ck = { s: PL.clock.s, c: CB.on && CB.started ? 1 : 0, r: CB.round, fx, ...(PL.fxOff ? { fo: 1 } : {}) }; // TM1.0.2: fo = the DM turned animations off
   return PL.ck;
 }
 

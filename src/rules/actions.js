@@ -3,8 +3,10 @@
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; save riders in monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
-import { mod, parseDamage, toHitOf, classesOf } from './character.js';
+import { mod, parseDamage, classesOf } from './character.js';
 import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
+import { spellInfo, detailRows, areaOf as areaOfText } from './targeting.js';
+import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
 
 /** Tile kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
@@ -20,21 +22,21 @@ export const TABS = ['a', 'b', 'r', 't'];
 export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction', t: 'Traits' };
 
 // The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). `chk` rolls a check at once.
-const STANDARD = [
+export const STANDARD = [
   { id: 'dash', i: 'dash', k: 'mech', n: 'Dash', m: 'Extra movement equal to your speed, for this turn.', dash: 1 },
-  { id: 'disengage', i: 'dis', k: 'mech', n: 'Disengage', m: 'Your movement doesn’t provoke opportunity attacks for the rest of this turn.' },
+  { id: 'disengage', i: 'dis', k: 'mech', n: 'Disengage', m: 'Your movement doesn’t provoke opportunity attacks for the rest of this turn.', dis: 1 },
   { id: 'dodge', i: 'dodge', k: 'mech', n: 'Dodge', m: 'Until your next turn, attacks against you have disadvantage (if you can see the attacker) and you make Dexterity saves with advantage.' },
-  { id: 'grapple', i: 'grap', k: 'mech', n: 'Grapple', m: 'Replaces one attack. Athletics against the target’s Athletics or Acrobatics; on a win its speed is 0. The target can be at most one size larger.', aim: 'foe', rng: 5, chk: 'athletics', atk: 1 },
-  { id: 'shove', i: 'shove', k: 'mech', n: 'Shove', m: 'Replaces one attack. Athletics against the target’s Athletics or Acrobatics; on a win push it 5 ft away or knock it prone.', aim: 'foe', rng: 5, chk: 'athletics', atk: 1 },
-  { id: 'escape', i: 'esc', k: 'mech', n: 'Escape a grapple', m: 'Athletics or Acrobatics against the grappler’s Athletics.', chk: 'acrobatics' },
-  { id: 'ready', i: 'ready', k: 'mech', n: 'Ready', m: 'Pick a trigger and an action (or a spell); when the trigger happens you can use your reaction to do it.' },
-  { id: 'help', i: 'help', k: 'int', n: 'Help', m: 'An ally gets advantage on their next check for a task, or on their next attack against a creature within 5 ft of you.', aim: 'ally', rng: 5 },
-  { id: 'hide', i: 'hide', k: 'int', n: 'Hide', m: 'A Dexterity (Stealth) check, when you’re out of sight.', chk: 'stealth' },
-  { id: 'search', i: 'search', k: 'int', n: 'Search', m: 'A Wisdom (Perception) or Intelligence (Investigation) check to find something.', chk: 'perception' },
-  { id: 'object', i: 'use', k: 'int', n: 'Use an object', m: 'Drink a potion, light a torch, pull a lever, open a chest — anything that needs your action.' },
+  { id: 'grapple', i: 'grap', k: 'mech', n: 'Grapple', m: 'Replaces one attack (needs a free hand). Your Athletics against the target’s Athletics or Acrobatics (its choice); a tie goes to the target. On a win it is grappled (speed 0). The target can be at most one size larger.', aim: 'foe', rng: 5, contest: 'grapple', atk: 1 },
+  { id: 'shove', i: 'shove', k: 'mech', n: 'Shove', m: 'Replaces one attack. Your Athletics against the target’s Athletics or Acrobatics (its choice); a tie goes to the target. On a win push it 5 ft away or knock it prone.', aim: 'foe', rng: 5, contest: 'shove', atk: 1 },
+  { id: 'escape', i: 'esc', k: 'mech', n: 'Escape a grapple', m: 'Your Athletics or Acrobatics (the better one is picked) against the grappler’s Athletics; a win ends grappled.', contest: 'escape' },
+  { id: 'ready', i: 'ready', k: 'mech', n: 'Ready', m: 'Pick a trigger and an action (or a spell); when the trigger happens you can use your reaction to do it.', nomech: 'tell', ann: 'readied an action — tell the DM the trigger' },
+  { id: 'help', i: 'help', k: 'int', n: 'Help', m: 'An ally gets advantage on their next check for a task, or on their next attack against a creature within 5 ft of you.', aim: 'ally', rng: 5, give: 'helped' },
+  { id: 'hide', i: 'hide', k: 'int', n: 'Hide', m: 'A Dexterity (Stealth) check, when you’re out of sight.', chk: 'stealth', self: 'hidden' },
+  { id: 'search', i: 'search', k: 'int', n: 'Search', m: 'A Wisdom (Perception) or Intelligence (Investigation) check to find something.', chk: 'perception', chk2: 'investigation' },
+  { id: 'object', i: 'use', k: 'int', n: 'Use an object', m: 'Drink a potion, light a torch, pull a lever, open a chest — anything that needs your action.', nomech: 'tell', potion: 1 },
 ];
-const OPPORTUNITY = { id: 'opportunity', i: 'opp', k: 'atk', n: 'Opportunity attack', m: 'When a creature you can see leaves your reach, one melee attack against it.', aim: 'foe', rng: 5 };
-const READIED = { id: 'readied', i: 'ready', k: 'mech', n: 'Readied action', m: 'When the trigger you picked with Ready happens, do the readied action.' };
+export const OPPORTUNITY = { id: 'opportunity', i: 'opp', k: 'atk', n: 'Opportunity attack', m: 'When a creature you can see leaves your reach, one melee attack against it.', aim: 'foe', rng: 5 };
+export const READIED = { id: 'readied', i: 'ready', k: 'mech', n: 'Readied action', m: 'When the trigger you picked with Ready happens, do the readied action.', nomech: 'tell' };
 const LIGHT = /\b(dagger|shortsword|short sword|handaxe|scimitar|light hammer|sickle|club)\b|\blight\b/i;
 
 /** Attacks one Attack action makes (Extra Attack, 2014). TM1.0.1: each class by its own level (multiclass). */
@@ -62,6 +64,7 @@ export function resourcesOf(c) {
     if (k === 'bard') put({ id: 'bi', n: 'Inspiration', max: Math.max(1, mod((c.ab && c.ab.cha) || 10)), per: L >= 5 ? 'short' : 'long' });
     if (k === 'cleric' && L >= 2) put({ id: 'cd', n: 'Channel', max: L >= 18 ? 3 : L >= 6 ? 2 : 1, per: 'short' });
     if (k === 'paladin' && L >= 3) put({ id: 'cd', n: 'Channel', max: 1, per: 'short' });
+    if (k === 'paladin') put({ id: 'loh', n: 'Lay on Hands', max: layOnHandsPool(c), per: 'long' }); // TM1.0.2: the pool, in HP
     if (k === 'druid' && L >= 2) put({ id: 'ws', n: 'Wild Shape', max: 2, per: 'short', kind: 'rd' });
     if (k === 'wizard') put({ id: 'ar', n: 'Arcane Rec.', max: 1, per: 'long' });
     if (k === 'fighter') {
@@ -80,7 +83,7 @@ export function resourcesOf(c) {
     const was = out.get(r.id);
     out.set(r.id, { ...(was || {}), ...r, n: was ? was.n : r.n, kind: was ? was.kind : r.kind, dice: r.dice.length ? r.dice : (was && was.dice) || [] });
   }
-  return [...out.values()].map((r) => ({ ...r, max: Math.min(40, r.max), die: r.dice && r.dice.length ? r.dice[0] : 0 }));
+  return [...out.values()].map((r) => ({ ...r, max: Math.min(100, r.max), die: r.dice && r.dice.length ? r.dice[0] : 0 }));
 }
 /** The superiority die to roll next (the bigger ones go first), from how many are spent: sides or 0. */
 export function supDie(c, used) {
@@ -112,30 +115,34 @@ function oneClass(T, c, k, L) {
   if (k === 'monk') {
     add('b', { id: 'martial', i: 'fist', k: 'atk', n: 'Martial Arts', m: 'After you take the Attack action with an unarmed strike or a monk weapon: one unarmed strike.', aim: 'foe', rng: 5, unarmed: 1 });
     if (L >= 2) {
-      add('b', { id: 'flurry', i: 'flurry', n: 'Flurry of Blows', m: '1 ki: right after the Attack action, two unarmed strikes.', cost: { ki: 1 }, aim: 'foe', rng: 5, unarmed: 1 });
+      // TM1.0.2: Flurry rolls its two unarmed strikes (the audit's #25)
+      add('b', { id: 'flurry', i: 'flurry', n: 'Flurry of Blows', m: '1 ki: right after the Attack action, two unarmed strikes.', cost: { ki: 1 }, aim: 'foe', rng: 5, unarmed: 1, flurry: 2 });
       add('b', { id: 'patient', i: 'dodge', n: 'Patient Defense', m: '1 ki: take the Dodge action.', cost: { ki: 1 } });
-      add('b', { id: 'stepwind', i: 'dash', n: 'Step of the Wind', m: '1 ki: Disengage or Dash, and your jump distance doubles this turn.', cost: { ki: 1 }, dash: 1 });
+      add('b', { id: 'stepwind', i: 'dash', n: 'Step of the Wind', m: '1 ki: Disengage or Dash, and your jump distance doubles this turn.', cost: { ki: 1 }, choose: [['Dash', { dash: 1 }], ['Disengage', { dis: 1 }]] });
     }
     if (L >= 5) add('a', { id: 'stun', i: 'stun', n: 'Stunning Strike', m: 'When you hit with a melee weapon attack, 1 ki: the target makes a Constitution save or is stunned until the end of your next turn.', cost: { ki: 1 }, aim: 'foe', rng: 5, free: 1, save: 'con', cond: 'stunned', dcKi: 1 });
-    if (L >= 3) add('r', { id: 'deflect', i: 'catch', n: 'Deflect Missiles', m: 'When a ranged weapon attack hits you: reduce the damage by 1d10 + Dex + level; at 0 you can catch it and throw it back for 1 ki.' });
-    if (L >= 4) add('r', { id: 'slowfall', i: 'fall', n: 'Slow Fall', m: 'When you fall: reduce the falling damage by five times your monk level.' });
+    if (L >= 3) add('r', { id: 'deflect', i: 'catch', n: 'Deflect Missiles', m: 'When a ranged weapon attack hits you: reduce the damage by 1d10 + Dex + level; at 0 you can catch it and throw it back for 1 ki.', reduce: { dice: [10], bonus: mod((c.ab && c.ab.dex) || 10) + L } });
+    if (L >= 4) add('r', { id: 'slowfall', i: 'fall', n: 'Slow Fall', m: 'When you fall: reduce the falling damage by five times your monk level.', nomech: 'tell' });
   }
   if (k === 'fighter') {
     add('b', { id: 'secondwind', i: 'heal', n: 'Second Wind', m: 'Regain 1d10 + your fighter level HP. Once per short rest.', cost: { sw: 1 }, heal: [10, L], ann: 1 });
     if (L >= 2) add('a', { id: 'surge', i: 'surge', n: 'Action Surge', m: 'Take one more action this turn. Once per short rest.', cost: { as: 1 }, free: 1, surge: 1, ann: 1 });
   }
   if (k === 'barbarian') add('b', { id: 'rage', i: 'rage', n: 'Rage', m: 'Advantage on Strength checks and saves, bonus melee damage, resistance to bludgeoning, piercing and slashing. 1 minute.', cost: { rage: 1 }, self: 'raging', ann: 1 });
+  if (k === 'barbarian' && L >= 2) add('a', { id: 'reckless', i: 'rage', n: 'Reckless Attack', m: 'Your Strength melee attacks this turn have advantage; attacks against you have advantage until your next turn.', free: 1, self: 'reckless' });
+  if (k === 'rogue') add('a', { id: 'sneak', i: 'dagger', n: 'Sneak Attack', m: `Once per turn, after a hit with a finesse or ranged weapon when you have advantage or an ally is next to the target: +${sneakDice(c)}d6.`, when: 'hit', sneak: sneakDice(c), free: 1 });
   if (k === 'rogue' && L >= 2) {
     add('b', { id: 'cunning-dash', i: 'dash', n: 'Cunning Action: Dash', m: 'Dash as a bonus action.', dash: 1 });
-    add('b', { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.' });
-    add('b', { id: 'cunning-hide', i: 'hide', n: 'Cunning Action: Hide', m: 'Hide as a bonus action.', chk: 'stealth' });
+    add('b', { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.', dis: 1 });
+    add('b', { id: 'cunning-hide', i: 'hide', n: 'Cunning Action: Hide', m: 'Hide as a bonus action.', chk: 'stealth', self: 'hidden' });
   }
-  if (k === 'rogue' && L >= 5) add('r', { id: 'uncanny', i: 'dodge', n: 'Uncanny Dodge', m: 'When an attacker you can see hits you: halve the damage.' });
-  if (k === 'bard') add('b', { id: 'binsp', i: 'star', n: 'Bardic Inspiration', m: 'A creature within 60 ft that can hear you gets an inspiration die to add to one roll.', cost: { bi: 1 }, aim: 'ally', rng: 60, mark: 'inspired' });
-  if (k === 'cleric' && L >= 2) add('a', { id: 'turn', i: 'sun', n: 'Turn Undead', m: 'Channel Divinity: each undead within 30 ft makes a Wisdom save or is turned for 1 minute.', cost: { cd: 1 } });
-  if (k === 'paladin') add('a', { id: 'layon', i: 'heal', n: 'Lay on Hands', m: 'Touch a creature and restore HP from your pool (5 × paladin level).', aim: 'ally', rng: 5 });
-  if (k === 'druid' && L >= 2) add('a', { id: 'wild', i: 'paw', n: 'Wild Shape', m: 'Turn into a beast you have seen.', cost: { ws: 1 } });
-  if (k === 'ranger' && L >= 3) add('a', { id: 'primeval', i: 'aware', n: 'Primeval Awareness', m: 'Spend a spell slot: for 1 minute per slot level, sense certain creature types within 1 mile.', cost: { slot: 1 } });
+  if (k === 'rogue' && L >= 5) add('r', { id: 'uncanny', i: 'dodge', n: 'Uncanny Dodge', m: 'When an attacker you can see hits you: halve the damage.', halve: 1 });
+  if (k === 'bard') add('b', { id: 'binsp', i: 'star', n: 'Bardic Inspiration', m: `A creature within 60 ft that can hear you gets a d${inspirationDie(c)} to add to one roll in the next 10 minutes.`, cost: { bi: 1 }, aim: 'ally', rng: 60, give: 'inspired', die: inspirationDie(c) });
+  if (k === 'cleric' && L >= 2) add('a', { id: 'turn', i: 'sun', n: 'Turn Undead', m: 'Channel Divinity: each undead within 30 ft that can see or hear you makes a Wisdom save or is turned for 1 minute.', cost: { cd: 1 }, turn: 1, save: 'wis', area: { sh: 'emanation', ft: 30, w: 5, from: 'self' } });
+  if (k === 'paladin') add('a', { id: 'layon', i: 'heal', n: 'Lay on Hands', m: 'Touch a creature and restore HP from your pool (5 × paladin level); 5 points cure a disease or poison.', aim: 'ally', rng: 5, loh: 1 });
+  if (k === 'paladin' && L >= 2) add('a', { id: 'smite', i: 'sun', n: 'Divine Smite', m: 'After a melee weapon hit, spend a spell slot: +2d8 radiant, +1d8 for each slot level above 1st (most 5d8), +1d8 against undead or fiends.', when: 'hit', smite: 1, free: 1 });
+  if (k === 'druid' && L >= 2) add('a', { id: 'wild', i: 'paw', n: 'Wild Shape', m: 'Turn into a beast you have seen.', cost: { ws: 1 }, nomech: 'dm' });
+  if (k === 'ranger' && L >= 3) add('a', { id: 'primeval', i: 'aware', n: 'Primeval Awareness', m: 'Spend a spell slot: for 1 minute per slot level, sense certain creature types within 1 mile.', cost: { slot: 1 }, nomech: 'tell' });
 }
 
 /** "Range (80/320)" or "80/320 ft." in a weapon's notes or a monster's attack → { rng, lng }; melee → reach. */
@@ -147,23 +154,8 @@ export function rangeOf(text) {
   return { rng: reach ? +reach[1] : /\breach\b/i.test(t) ? 10 : 5, lng: 0, ranged: false };
 }
 
-/** A spell's area from its SRD text: { sh: sphere|cone|cube|line|cylinder|emanation, ft, w } or null. */
-export function areaOf(spell) {
-  const t = String((spell && spell.text) || '');
-  let m = /(\d+)-foot[- ]radius sphere/i.exec(t) || /sphere with a (\d+)-foot radius/i.exec(t) || /(\d+)-foot[- ]radius/i.exec(t);
-  if (m && /cylinder/i.test(t.slice(m.index, m.index + 60))) return { sh: 'cylinder', ft: +m[1], w: 5 };
-  if (m && /centered on you|around you|from you/i.test(t.slice(Math.max(0, m.index - 80), m.index + 80))) return { sh: 'emanation', ft: +m[1], w: 5 };
-  if (m) return { sh: 'sphere', ft: +m[1], w: 5 };
-  m = /(\d+)-foot cone/i.exec(t);
-  if (m) return { sh: 'cone', ft: +m[1], w: 5 };
-  m = /(\d+)-foot cube/i.exec(t);
-  if (m) return { sh: 'cube', ft: +m[1], w: 5 };
-  m = /line (\d+) feet long and (\d+) feet wide/i.exec(t) || /(\d+) feet long and (\d+) feet wide/i.exec(t);
-  if (m) return { sh: 'line', ft: +m[1], w: +m[2] };
-  m = /(\d+)-foot square/i.exec(t);
-  if (m) return { sh: 'square', ft: +m[1], w: 5 };
-  return null;
-}
+/** A spell's area from its SRD text (TM1.0.2: rules/targeting.js, which also reads walls and "within N feet of a point"). */
+export const areaOf = areaOfText;
 const ABIL = { STR: 'str', DEX: 'dex', CON: 'con', INT: 'int', WIS: 'wis', CHA: 'cha', strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
 const COND_WORDS = ['prone', 'grappled', 'restrained', 'poisoned', 'paralyzed', 'stunned', 'frightened', 'charmed', 'blinded', 'deafened', 'incapacitated', 'unconscious', 'petrified'];
 /** A save in an attack or feature's text ("must succeed on a DC 11 Strength saving throw or be knocked prone") →
@@ -201,42 +193,33 @@ const tabOfTime = (time) => {
   if (/action|^1a$|\ba\b/.test(t)) return 'a';
   return '';
 };
-const rangeFt = (r) => {
-  const t = String(r || '').toLowerCase();
-  if (/touch/.test(t)) return 5;
-  if (/self/.test(t)) return 0;
-  const m = /(\d+)\s*(feet|ft|foot)/.exec(t);
-  if (m) return +m[1];
-  const mi = /(\d+)\s*mile/.exec(t);
-  return mi ? +mi[1] * 5280 : 0;
-};
-/** A spell on a character's sheet, with the SRD spell (if there is one) for its time, range, save and area. */
-export function spellTile(s, srd, c) {
-  const time = (srd && srd.time) || s.time;
-  const tab = tabOfTime(time);
+/**
+ * A spell on a character's sheet as a tile. TM1.0.2 (items 8, 10, 19, 23): its targeting details come from
+ * rules/targeting.js spellInfo() — the private rules data (`opts.rules`: name → row), the table's spell-area presets
+ * (`opts.presets`) and the SRD text — and the tile carries them all (`info`), so the hover card shows them and a click
+ * does what they say.
+ */
+export function spellTile(s, srd, c, opts = {}) {
+  const row = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
+  const info = spellInfo(s, srd, row, opts.presets || [], c);
+  const tab = tabOfTime(info.time);
   if (!tab) return null; // 1 minute, 10 minutes… — not a combat tile
-  const save = (srd && srd.save ? ABIL[srd.save] : '') || (ABIL[(/^(STR|DEX|CON|INT|WIS|CHA)/i.exec(s.save || '') || [''])[0].toUpperCase()] || '');
-  const atk = (srd && srd.atk) || (/^[+-]?\d+$/.test(String(s.save || '').trim()) ? 'spell' : '');
-  const area = srd ? areaOf(srd) : null;
-  const rng = rangeFt((srd && srd.range) || s.range);
-  const text = String((srd && srd.text) || '');
-  const heal = /regains? (a number of )?hit points equal to (\d+)d(\d+)/i.exec(text);
-  const self = rng === 0 && !area;
   const sc = c && c.sc;
+  const area = info.area;
+  const dmgText = info.dmg ? `${info.dmg.dice.length}d${info.dmg.dice[0]}${info.dmg.bonus ? ' + ' + info.dmg.bonus : ''} ${info.dmg.type} damage` : '';
   return {
-    id: 's:' + s.n, i: area ? 'burst' : heal ? 'heal' : atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
-    m: `${s.lvl ? ordinal(s.lvl) + '-level spell' : 'Cantrip'} · ${(srd && srd.range) || s.range || '—'}${(srd && srd.conc) || /concentration/i.test(s.dur) ? ' · concentration' : ''}`,
+    id: 's:' + s.n, i: area ? 'burst' : info.heal ? 'heal' : info.atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
+    m: `${s.lvl ? ordinal(s.lvl) + '-level spell' : 'Cantrip'} · ${info.range || '—'}${info.conc ? ' · concentration' : ''}${info.book && info.book !== 'SRD' ? ' · ' + info.book : ''}`,
     r: [
-      ...(atk ? [['Spell attack', sc ? (sc.atk >= 0 ? '+' : '') + sc.atk : '—']] : []),
-      ...(save ? [['Save', save.toUpperCase()]] : []),
-      ...(area ? [['Area', `${area.ft} ft ${area.sh}`]] : []),
-      ...(heal ? [['Heals', `${heal[2]}d${heal[3]} + mod`]] : []),
+      ...(info.atk ? [['Spell attack', sc ? (sc.atk >= 0 ? '+' : '') + sc.atk : '—']] : []),
+      ...detailRows(info),
     ],
-    f: srd ? text.slice(0, 220) + (text.length > 220 ? '…' : '') : '',
-    aim: area ? 'area' : self ? '' : heal ? 'ally' : 'foe', rng: rng || 5, area, save, spellAtk: atk ? 1 : 0, conc: !!((srd && srd.conc) || /concentration/i.test(s.dur)),
-    cost: s.lvl ? { slot: s.lvl } : null, heal: heal ? [+heal[3], sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, +heal[2]] : null,
-    dmgText: (/(\d+d\d+)\s+([a-z]+)\s+damage/i.exec(text) || [])[0] || '',
-    mark: /hunter's mark/i.test(s.n) ? 'marked' : /^hex$/i.test(s.n) ? 'hexed' : /^bless$/i.test(s.n) ? 'blessed' : '',
+    f: srd ? String(srd.text || '').slice(0, 220) + (String(srd.text || '').length > 220 ? '…' : '') : info.does,
+    aim: info.aim, rng: info.rng || 5, area, save: info.save, spellAtk: info.atk ? 1 : 0, conc: info.conc,
+    cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
+    dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
+    mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
+    nomech: !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
   };
 }
 const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
@@ -247,7 +230,7 @@ const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : '
  * feats, maneuvers: `fromSheet` tiles, whose hover card shows the player's own words), Shove is a bonus action for
  * everyone (the table's rule), and the Traits tab lists what is always on.
  */
-export function characterTiles(c, srdSpells = []) {
+export function characterTiles(c, srdSpells = [], opts = {}) {
   const T = { a: [], b: [], r: [], t: [] };
   const SHOVE_B = { ...STANDARD.find((s) => s.id === 'shove'), id: 'shove-b', m: 'Push a creature 5 ft away or knock it prone: Athletics against its Athletics or Acrobatics.', atk: 0,
     f: 'Normally needs Shield Master; at this table everyone can.', ann: 1 };
@@ -285,7 +268,7 @@ export function characterTiles(c, srdSpells = []) {
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
   const spells = (c.spells || []).map((s, i) => {
     const name = s.n.replace(/^zzz_\s*/i, '').trim(); // D&D Beyond lists some swapped spells with a "zzz_" in front
-    const t = spellTile({ ...s, n: name }, byName.get(name.toLowerCase()), c);
+    const t = spellTile({ ...s, n: name }, byName.get(name.toLowerCase()), c, opts);
     // a spell a feat lets them cast once without a slot ("1/LR" in its notes: Shadow Touched…)
     if (t && /\b1\s*\/\s*LR\b/i.test(s.notes || '')) t.alt = { ['fr' + i]: 1 };
     return t;
@@ -307,7 +290,7 @@ export function characterTiles(c, srdSpells = []) {
   for (const a of sheet.acts) {
     if (done.has(a) || !extra[a.tab]) continue;
     if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts tile is it
-    extra[a.tab].push(sheetTile(a, c));
+    extra[a.tab].push(sheetTile(a, c, opts));
   }
   for (const t of extra.a) push('a', t);
   T.a.push(...STANDARD.map((s) => ({ ...s, bon: s.chk ? (c.sk && c.sk[s.chk]) || 0 : undefined })));
@@ -352,14 +335,22 @@ export function characterTiles(c, srdSpells = []) {
 const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 
 // a tile for something the sheet names that the app doesn't know by name (or a maneuver it does)
-function sheetTile(a, c) {
+function sheetTile(a, c, opts = {}) {
   const man = a.man ? MANEUVERS[a.man] : null;
+  // TM1.0.2 (item 23): what the rules data from the DM's books says about it (our own words), when the sheet names it
+  const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) || null : null;
   const ab = (k) => mod((c.ab && c.ab[k]) || 10);
   const t = {
     id: 'x:' + a.id, i: a.i || 'star', k: 'abil', n: a.n, m: man ? man.m : '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
     r: [...(a.cost && a.cost.sup ? [['Costs', '1 superiority die']] : []), ...(a.die && !a.cost ? [['Rolls', 'd' + a.die]] : [])], ann: 1,
   };
   if (a.free) t.free = 1;
+  if (row && !man) {
+    t.m = row.does || t.m;
+    t.r.push(...[['Target', String(row.target || '—')], ...(row.roll && row.roll !== '-' ? [['Roll', String(row.roll).replace('save:', '') + (/^save/.test(row.roll) ? ' save' : '')]] : []), ['From', String(row.book || '')]]);
+    if (!a.save && /^save:/.test(row.roll || '')) t.save = row.roll.slice(5, 8).toLowerCase();
+    if (!a.rng && (row.target === 'one' || /^allies|^ally/.test(row.target || ''))) Object.assign(t, { aim: /^ally|^allies/.test(row.target) ? 'ally' : 'foe', rng: 30 });
+  }
   if (man) {
     t.man = a.man;
     t.when = man.when;
@@ -385,46 +376,7 @@ function sheetTile(a, c) {
   return t;
 }
 
-/** An SRD monster's tiles (its attacks and abilities from its stat block, then the standard actions). */
-export function monsterTiles(m) {
-  const T = { a: [], b: [], r: [] };
-  if (!m) return T;
-  const bon = (k) => {
-    const sk = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec(m.sk || '');
-    if (sk) return +sk[1];
-    const ab = { athletics: 0, acrobatics: 1, stealth: 1, perception: 4 }[k];
-    return Math.floor(((m.ab && m.ab[ab]) || 10) / 2) - 5;
-  };
-  for (const [n, text] of m.ac2 || []) {
-    const hit = toHitOf(text);
-    const r = rangeOf(text);
-    const rider = saveRider(text);
-    if (/^multiattack/i.test(n)) {
-      T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: [], multi: 1 });
-      continue;
-    }
-    const dmg = (/Hit:\s*\d+\s*\(([^)]+)\)\s*([a-z]+)\s*damage/i.exec(text) || []);
-    T.a.push({
-      id: 'm:' + n, i: hit === null ? (rider ? 'burst' : 'abil') : r.ranged ? 'bow' : /bite|claw|tusk|horn|talon|sting/i.test(n) ? 'bite' : 'sword',
-      k: hit === null ? 'abil' : 'atk', n, m: text, r: hit === null ? [] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg[1] ? `${dmg[1]} ${dmg[2] || ''}` : '—']],
-      aim: hit === null ? (rider ? 'foe' : '') : 'foe', rng: r.rng, lng: r.lng, ranged: r.ranged, hit, dmg: dmg[1] ? `${dmg[1]} ${dmg[2] || ''}` : '', rider,
-    });
-  }
-  for (const s of STANDARD) T.a.push({ ...s, bon: s.chk ? bon(s.chk) : undefined });
-  for (const [n, text] of m.tr || []) {
-    if (!/as a bonus action/i.test(text)) continue;
-    if (/Disengage or Hide/i.test(text)) {
-      T.b.push({ id: 'ne-dis', i: 'dis', k: 'abil', n: `${n}: Disengage`, m: text, r: [] });
-      T.b.push({ id: 'ne-hide', i: 'hide', k: 'abil', n: `${n}: Hide`, m: text, r: [], chk: 'stealth', bon: bon('stealth') });
-    } else if (/Dash/i.test(text)) T.b.push({ id: 'b:' + n, i: 'dash', k: 'abil', n, m: text, r: [], dash: 1 });
-    else T.b.push({ id: 'b:' + n, i: 'abil', k: 'abil', n, m: text, r: [] });
-  }
-  const melee = T.a.find((t) => t.k === 'atk' && !t.ranged);
-  T.r.push({ ...OPPORTUNITY, hit: melee ? melee.hit : null, dmg: melee ? melee.dmg : '', r: melee ? [['Uses', `${melee.n} ${melee.r[0][1]}`]] : [] });
-  for (const [n, text] of m.tr || []) if (/\breaction\b/i.test(text)) T.r.push({ id: 'r:' + n, i: 'dodge', k: 'abil', n, m: text, r: [] });
-  T.r.push(READIED);
-  return T;
-}
+// TM1.0.2: monsters' tiles are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
 
 /** Feet between two tokens on the grid (5-ft squares, diagonals count 5 ft; their sizes count), 0 when touching. */
 export function feetBetween(a, b, cell) {

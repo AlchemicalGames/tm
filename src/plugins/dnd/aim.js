@@ -35,6 +35,7 @@ function wire() {
   ban.hidden = true;
   ban.addEventListener('click', (e) => {
     if (e.target.closest('.x')) cancelAim();
+    if (e.target.closest('.done') && A && A.picks && A.picks.length) return finish(A.picks[0]);
     const pw = e.target.closest('[data-pw]');
     if (pw && A && A.power) {
       A.power.on = !A.power.on;
@@ -59,8 +60,22 @@ function wire() {
     if (e.button === 2) return cancelAim();
     if (e.button !== 0) return;
     const p = TABLE.toWorldPt(e);
+    if (A.area) return areaClick(p);
     const t = candidateAt(p);
     if (A.tile.aim === 'area') return;
+    // TM1.0.2: a spot (a summons, an object): anywhere in range
+    if (A.tile.aim === 'point' && !t) {
+      const ft = Math.max(Math.abs(p.x - A.from.x), Math.abs(p.y - A.from.y)) / CELL * 5;
+      if (ft > (A.tile.rng || 5) + 2.5 && A.warned !== 'pt') {
+        A.warned = 'pt';
+        TABLE.toast(`Out of range (${Math.round(ft)} / ${A.tile.rng || 5} ft) — click again to do it anyway.`, true);
+        return;
+      }
+      const pick = A.pick;
+      endAim();
+      pick({ t: null, x: p.x, y: p.y, ft }, null);
+      return;
+    }
     if (!t) return;
     const v = verdict(t);
     if (!v.ok && A.warned !== t.id) {
@@ -68,10 +83,19 @@ function wire() {
       TABLE.toast(`${v.why} — click again to do it anyway.`, true);
       return;
     }
-    const pick = A.pick;
     const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on) };
-    endAim();
-    pick(res);
+    // TM1.0.2 (item 19 step 3): several targets — the same one again for darts, rays and beams
+    if ((A.count || 1) > 1) {
+      if (!A.again && A.picks.some((q) => q.t.id === t.id)) return TABLE.toast(`${t.nm || 'That creature'} is already picked.`, true);
+      A.picks.push(res);
+      A.warned = '';
+      if (A.picks.length < A.count) {
+        banner();
+        hover(p);
+        return;
+      }
+    }
+    finish(res);
   }, true);
   for (const type of ['pointerup', 'click', 'dblclick']) view.addEventListener(type, (e) => {
     if (A || e.timeStamp - endedAt < 400) e.stopImmediatePropagation();
@@ -94,6 +118,12 @@ function wire() {
   }, true);
 }
 let endedAt = -1e9;
+function finish(res) {
+  const pick = A.pick;
+  const all = A.picks && A.picks.length ? A.picks.slice() : null;
+  endAim();
+  pick(all ? all[0] : res, all);
+}
 
 /** Tokens a target can be: on this level and seen on this screen. */
 function candidateAt(p) {
@@ -108,19 +138,23 @@ function candidateAt(p) {
 export function startAim(opts) {
   wire();
   if (A) cancelAim();
-  A = { ...opts, warned: '', force: 0, forced: false };
+  A = { ...opts, warned: '', force: 0, forced: false, picks: [] };
   document.body.classList.add('dnAiming');
   banner();
   hover(null);
 }
 function banner() {
   if (!A) return;
-  const what = A.tile.aim === 'ally' ? 'pick an ally (or yourself)' : 'pick a creature';
+  if (A.area) return areaBanner();
+  const many = (A.count || 1) > 1;
+  const what = (A.tile.aim === 'ally' ? (many ? 'pick allies' : 'pick an ally (or yourself)') : A.tile.aim === 'point' ? 'pick a spot (or a creature)' : A.tile.aim === 'any' ? 'pick a creature' : many ? 'pick targets' : 'pick a creature') +
+    (many ? ` — ${A.picks.length} of ${A.count}${A.again ? ' (the same one again counts)' : ''}` : '');
   const atk = A.tile.hit !== undefined && A.tile.hit !== null && A.tile.aim === 'foe';
   ban.style.setProperty('--kc', A.colour);
   ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.tile.n)}</b>: ${what}</span>` +
     (atk ? `<span class="adv">${[[0, 'Normal'], [1, 'Advantage'], [-1, 'Disadvantage']].map(([v, n]) => `<button data-adv="${v}" class="${A.forced && A.force === v ? 'on' : ''}" title="Roll this way whatever the rules say">${n}</button>`).join('')}</span>` : '') +
     (A.power ? `<button data-pw="1" class="pw${A.power.on ? ' on' : ''}" title="${esc(A.power.title)}">${esc(A.power.label)}</button>` : '') +
+    (many && A.picks.length ? '<button class="done" type="button">Done</button>' : '') +
     '<small>Right-click or Esc to cancel</small><button class="x" type="button">Cancel</button>';
   ban.hidden = false;
 }
@@ -131,7 +165,7 @@ function verdict(t) {
   const self = t.id === from.id;
   const ft = self ? 0 : feetBetween(from, t, CELL);
   const foe = A.isFoe(t);
-  const want = tile.aim === 'foe' ? !self && foe : self || !foe;
+  const want = tile.aim === 'foe' ? !self && foe : tile.aim === 'any' || tile.aim === 'point' ? true : self || !foe;
   const far = tile.lng ? ft > tile.lng : ft > (tile.rng || 5);
   const m = A.mods ? A.mods(t, ft) : { adv: 0, why: [] };
   const adv = A.forced ? A.force : m.adv;
@@ -147,6 +181,7 @@ function scr(x, y) {
 }
 function hover(p) {
   if (!A) return;
+  if (A.area) return areaHover(p);
   A.hover = p;
   const from = A.from;
   const col = A.colour;
@@ -198,16 +233,95 @@ export function cancelAim() {
   if (c) c();
 }
 
+// ---- TM1.0.2 (item 19 steps 1 and 4): the DM places an area himself (a monster's breath, an NPC's or a character's
+// spell): its shape follows the mouse — from the caster for cones, lines and self-origin cubes, round it for an
+// emanation — with a ring for the spell's range and a warning when it's out of range. Left-click places it.
+/** opts: { from (token), shape: { sh, ft, w, self }, rng, title, colour, pick({ x, y, ang }), cancel() } */
+export function startArea(opts) {
+  wire();
+  if (A) cancelAim();
+  A = { ...opts, area: 1, tile: { n: opts.shape.nm, aim: 'area' }, warned: '', picks: [] };
+  document.body.classList.add('dnAiming');
+  banner();
+  hover(null);
+}
+const fromCaster = (S) => S.self || S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation';
+function areaAt(p) {
+  const S = A.shape;
+  const f = A.from;
+  if (!p) return { x: f.x, y: f.y, ang: 0 };
+  if (fromCaster(S)) return { x: f.x, y: f.y, ang: S.sh === 'emanation' ? 0 : Math.atan2(p.y - f.y, p.x - f.x) };
+  return { x: p.x, y: p.y, ang: 0 };
+}
+function areaBanner() {
+  ban.style.setProperty('--kc', A.colour);
+  ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.shape.nm)}</b>: ${A.shape.ft}-ft ${esc(A.shape.sh)} — ${fromCaster(A.shape) ? 'point it' : 'place it'}</span><small>Right-click or Esc to cancel</small><button class="x" type="button">Cancel</button>`;
+  ban.hidden = false;
+}
+function areaOut(q) {
+  if (!A.rng || fromCaster(A.shape)) return 0;
+  const ft = Math.max(Math.abs(q.x - A.from.x), Math.abs(q.y - A.from.y)) / CELL * 5 - ((A.from.sz || 1) * 5) / 2;
+  return ft > A.rng ? Math.round(ft) : 0;
+}
+function areaHover(p) {
+  A.hover = p;
+  const S = A.shape;
+  const q = areaAt(p);
+  const [ox, oy] = scr(q.x, q.y);
+  const k = (CELL / 5) * TABLE.vs.zoom;
+  const L = S.ft * k;
+  const far = areaOut(q);
+  const col = far ? RED : A.colour;
+  const c = Math.cos(q.ang);
+  const s = Math.sin(q.ang);
+  const P = (u, v) => `${ox + u * c - v * s},${oy + u * s + v * c}`;
+  let shape = '';
+  if (S.sh === 'sphere' || S.sh === 'cylinder') shape = `<circle cx="${ox}" cy="${oy}" r="${L}"/>`;
+  else if (S.sh === 'emanation') shape = `<circle cx="${ox}" cy="${oy}" r="${L + ((A.from.sz || 1) * CELL * TABLE.vs.zoom) / 2}"/>`;
+  else if (S.sh === 'square') shape = `<rect x="${ox - L / 2}" y="${oy - L / 2}" width="${L}" height="${L}"/>`;
+  else if (S.sh === 'cone') shape = `<polygon points="${P(0, 0)} ${P(L, -L / 2)} ${P(L, L / 2)}"/>`;
+  else if (S.sh === 'cube') shape = `<polygon points="${P(0, -L / 2)} ${P(L, -L / 2)} ${P(L, L / 2)} ${P(0, L / 2)}"/>`;
+  else {
+    const w = ((S.w || 5) * k) / 2;
+    shape = `<polygon points="${P(0, -w)} ${P(L, -w)} ${P(L, w)} ${P(0, w)}"/>`;
+  }
+  let out = `<g fill="${col}22" stroke="${col}" stroke-width="2" stroke-dasharray="7 5">${shape}</g>`;
+  if (A.rng && !fromCaster(S)) {
+    const [fx, fy] = scr(A.from.x, A.from.y);
+    const R = (Math.min(A.rng, 600) / 5) * CELL * TABLE.vs.zoom + ((A.from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+    out = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="none" stroke="${A.colour}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".8"/>` + out;
+  }
+  lbl.hidden = !far;
+  if (far) {
+    lbl.style.left = ox + 18 + 'px';
+    lbl.style.top = oy - 10 + 'px';
+    lbl.innerHTML = `<b style="color:${RED}">Out of range (${far} / ${A.rng} ft)</b>`;
+  }
+  svg.innerHTML = out;
+}
+function areaClick(p) {
+  const q = areaAt(p);
+  if (areaOut(q) && A.warned !== 'area') {
+    A.warned = 'area';
+    TABLE.toast(`Out of range — click again to place it anyway.`, true);
+    return;
+  }
+  const pick = A.pick;
+  endAim();
+  pick(q);
+}
+
 export const AIM_CSS = `
 #dnAimSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
 body.dnAiming canvas{cursor:crosshair!important}
 #dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid #3a404d;border-radius:8px;padding:4px 9px;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;pointer-events:none;white-space:nowrap;transform:translateY(-100%);zoom:var(--ui,1)}
 #dnAimLbl b{color:#f3dcab}
-#dnAimBan{position:fixed;left:50%;top:calc((var(--hudTop,12px) + 62px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:12px;height:40px;padding:0 6px 0 14px;z-index:12;
+#dnAimBan{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc((var(--hudTop,12px) + 62px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:12px;height:40px;padding:0 6px 0 14px;z-index:12;
   background:rgba(22,24,30,.95);border:1px solid var(--kc,#3a404d);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
 #dnAimBan[hidden]{display:none}
 #dnAimBan small{color:#9d998c}
 #dnAimBan button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:5px 10px;cursor:pointer}
 #dnAimBan .adv{display:flex;gap:3px}#dnAimBan .adv button{padding:3px 7px;font-size:11px;font-weight:500}#dnAimBan .adv button.on{border-color:#c99a4b;color:#f3dcab;background:#3a3222}
+#dnAimBan .done{border-color:#c99a4b;color:#1a1408;background:#c99a4b}
 #dnAimBan .pw{padding:3px 8px;font-size:11px}#dnAimBan .pw.on{border-color:#ef5a50;color:#ffb4a8;background:#3a2222}
 `;

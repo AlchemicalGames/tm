@@ -359,7 +359,7 @@ export function sheetState(s) {
   const rs = {};
   // TM1.0.1: more counters (features read from the sheet have ids like "f3k9"), up to 24
   if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 24)) if (/^[a-z0-9]{1,8}$/.test(k)) {
-    const n = clampInt(o.rs[k], 0, 40, 0);
+    const n = clampInt(o.rs[k], 0, 100, 0);
     if (n) rs[k] = n;
   }
   const out = { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
