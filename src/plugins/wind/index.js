@@ -2,11 +2,13 @@
 // leaves, wind lines and waves on big water. Its code is v63's own (wind.js, wind-2.js); this file wires it to the table.
 import * as part1 from './wind.js';
 import * as part2 from './wind-2.js';
-import { WD, WP, WR, WS, swayLive, swayOn, swayPass, swayPrep, swayStillTo, windForce, windLock, windOnOpen, windPack, windRecv, windStep, windToggle } from './wind.js';
+import { swayLive, swayPass, swaySetK, swayVer } from './wind-3.js';
+import { WD, WP, WR, WS, swayOn, windForce, windLock, windOnOpen, windPack, windRecv, windStep, windToggle } from './wind.js';
 import { windAir, windKeepGoing, windWater } from './wind-2.js';
 
 export * from './wind.js';
 export * from './wind-2.js';
+export * from './wind-3.js';
 
 let moving = false; // what windStep said this frame (v63's wAnim)
 export const plugin = {
@@ -37,9 +39,9 @@ export const plugin = {
     },
     frameEnd: () => windKeepGoing(moving),
     swayOn: () => swayOn(),
-    crownsPrep: (...a) => swayPrep(...a),
-    crownsStill: (g) => swayStillTo(g),
     crownsLive: (...a) => swayLive(...a),
+    swaySet: (k) => swaySetK(k), // TM1.0.3: the trees left out of the tiles at tile zoom k (drawn live)
+    swayVer: () => swayVer(),
     stillChanged: () => {
       WP.length = WS.length = WR.length = 0;
     },

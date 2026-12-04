@@ -398,8 +398,7 @@ export function load() {
       $('windTreesSel').onchange = (e) => {
         WD.trees = +e.target.value || 30;
         windSaveOpt();
-        vs.SWC.k = '';
-        draw();
+        draw(); // TM1.0.3: a new N makes new sway sets (swayVer): the table rebuilds its tiles
         toast(
           WD.trees >= 9999
             ? 'Every tree on screen sways (can be slow zoomed out on big maps).'

@@ -9,6 +9,7 @@ import {
   V,
   cellVisible,
   dmStill,
+  panning,
   draw,
   prefs,
   roofOn,
@@ -500,7 +501,18 @@ export function wxFogStep(v, now) {
 }
 // v55/v56: the sky (puddles, snow, wet darkening, gloom, white-out, fog) is drawn into one cached 1/3-resolution picture,
 // redrawn only when the view, the mask or the amounts change noticeably, fog banks 5 times a second, lightning while it flashes
-export const WXK = { k: '' };
+export const WXK = { k: '', mg: 0, was: false, restT: -1e9 };
+// TM1.0.3: slide the sky while panning, and for 120 ms after (the stop frame then costs nothing extra; it is cut exactly next)
+function wxPanHold(now, w0, h0) {
+  const pan = panning();
+  if (pan) WXK.was = true;
+  else if (WXK.was) {
+    WXK.was = false;
+    WXK.restT = now;
+    setTimeout(draw, 140);
+  }
+  return pan || (WXK.mg > 0 && WXK.mg === Math.ceil(Math.max(w0, h0) * 0.25) && now - WXK.restT < 120);
+}
 export function wxSky(vg, s, dpr, shx, shy, now) {
   if (!V.loaded || !sceneVars.ANIM_ON || wxUnder()) return;
   const C = WX.c,
@@ -517,12 +529,21 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
     T = wxTex(),
     night = !!moodTint(),
     dim = night ? 0.6 : 1,
-    w = Math.ceil(view.width / 3),
-    h = Math.ceil(view.height / 3),
+    w0 = Math.ceil(view.width / 3),
+    h0 = Math.ceil(view.height / 3),
+    // TM1.0.3: during a pan the sky is built with a quarter-screen margin and slid, as the ground is; cut again when the
+    // pan stops or the slide runs past the margin (v56 cut it again for every view while panning)
+    pan = wxPanHold(now, w0, h0),
+    mg = pan ? Math.ceil(Math.max(w0, h0) * 0.25) : 0,
+    w = w0 + 2 * mg,
+    h = h0 + 2 * mg,
     L = vScratch('wx', w, h),
     g = L.getContext('2d');
-  const ox = (vs.panX * dpr + shx) / 3,
-    oy = (vs.panY * dpr + shy) / 3,
+  const ox1 = (vs.panX * dpr + shx) / 3,
+    oy1 = (vs.panY * dpr + shy) / 3,
+    slide = pan && WXK.mg === mg && Math.abs(ox1 - WXK.ox) <= mg && Math.abs(oy1 - WXK.oy) <= mg,
+    ox = (slide ? WXK.ox : ox1) + mg,
+    oy = (slide ? WXK.oy : oy1) + mg,
     k = s / 3,
     dk = WX.wet * 0.12 + gloom,
     col = night ? '120,132,156' : '226,230,236';
@@ -550,7 +571,8 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
   };
   const pat = (c) => g.createPattern(c, 'repeat'),
     q = (x) => Math.round(x * 150);
-  const vk = [w, h, ox, oy, k, M.rev || 0, mapScene.cur, dim].join('|');
+  const vk = [w, h, ox, oy, k, M.rev || 0, mapScene.cur, dim].join('|'),
+    vw = { x: v.x - (mg * 3) / s, y: v.y - (mg * 3) / s, w: v.w + (mg * 6) / s, h: v.h + (mg * 6) / s };
   // v56: fog banks and lightning go into the same cached picture (fog redrawn 5 times a second, lightning every frame while it
   // flashes), so each frame is one upscale. The DM screen with a TV linked keeps it still.
   const quiet = dmStill(),
@@ -563,6 +585,9 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
   const S = vScratch('wxs', w, h);
   if (sk !== WXK.k) {
     WXK.k = sk;
+    WXK.ox = ox - mg;
+    WXK.oy = oy - mg;
+    WXK.mg = mg;
     const sg = S.getContext('2d');
     sg.setTransform(1, 0, 0, 1, 0, 0);
     sg.clearRect(0, 0, w, h);
@@ -575,12 +600,12 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
           if (WX.wet > 0.004) {
             g.globalAlpha = Math.min(1, 0.55 * WX.wet * K);
             g.fillStyle = pat(T.pd);
-            g.fillRect(v.x, v.y, v.w, v.h);
+            g.fillRect(vw.x, vw.y, vw.w, vw.h);
           }
           if (WX.snow > 0.004) {
             g.globalAlpha = Math.min(0.85, 0.66 * WX.snow * K) * dim;
             g.fillStyle = pat(T.sn);
-            g.fillRect(v.x, v.y, v.w, v.h);
+            g.fillRect(vw.x, vw.y, vw.w, vw.h);
           }
         },
         M.nw,
@@ -591,17 +616,17 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
         if (dk > 0.003) {
           g.globalAlpha = Math.min(0.4, dk * K);
           g.fillStyle = 'rgb(14,22,34)';
-          g.fillRect(v.x, v.y, v.w, v.h);
+          g.fillRect(vw.x, vw.y, vw.w, vw.h);
         }
         if (white > 0.003) {
           g.globalAlpha = Math.min(0.35, white * K) * dim;
           g.fillStyle = 'rgb(235,240,246)';
-          g.fillRect(v.x, v.y, v.w, v.h);
+          g.fillRect(vw.x, vw.y, vw.w, vw.h);
         }
         if (fog > 0.003) {
           g.globalAlpha = Math.min(0.3, 0.07 * fog * K);
           g.fillStyle = `rgb(${col})`;
-          g.fillRect(v.x, v.y, v.w, v.h);
+          g.fillRect(vw.x, vw.y, vw.w, vw.h);
         }
       });
     if (moving)
@@ -625,7 +650,7 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
         if (fa) {
           g.globalAlpha = Math.min(0.32, 0.17 * fa * K);
           g.fillStyle = 'rgb(235,240,255)';
-          g.fillRect(v.x, v.y, v.w, v.h);
+          g.fillRect(vw.x, vw.y, vw.w, vw.h);
         }
       });
   }
@@ -634,7 +659,7 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
   vg.imageSmoothingEnabled = true;
   const iq = vg.imageSmoothingQuality;
   vg.imageSmoothingQuality = 'low';
-  vg.drawImage(S, 0, 0, w * 3, h * 3);
+  vg.drawImage(S, (WXK.ox - ox1 - mg) * 3, (WXK.oy - oy1 - mg) * 3, w * 3, h * 3);
   vg.imageSmoothingQuality = iq;
   vg.globalAlpha = 1;
 }

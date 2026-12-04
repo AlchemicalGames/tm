@@ -53,8 +53,28 @@ export const tCan = (t, n) => {
   }
   return c;
 };
+/**
+ * TM1.0.3: run a tile's drawing steps with its sway set in place: the trees that sway at the tile's zoom (sceneVars.swaySetFor(k),
+ * which the table and the tile worker set) leave their crowns out of it; every other tree is drawn in like any stamp. Set
+ * again at each step, as tiles' steps interleave.
+ */
+export function* swayedSteps(t, it) {
+  for (;;) {
+    const was = sceneVars.SWAYSET;
+    sceneVars.SWAYSET = sceneVars.SWAY_ON && sceneVars.swaySetFor ? sceneVars.swaySetFor(t.k) || null : null;
+    let r;
+    try {
+      r = it.next();
+    } finally {
+      sceneVars.SWAYSET = was;
+    }
+    if (r.done) return r.value;
+    yield;
+  }
+}
 // in steps: the ground, then the stamps ~60 at a time (pump() and rebuildAll() run the steps a few ms at a time)
-export function* baseSteps(t, dpr = 1) {
+export const baseSteps = (t, dpr = 1) => swayedSteps(t, baseStepsRaw(t, dpr));
+function* baseStepsRaw(t, dpr = 1) {
   const g = tCan(t, 'base').getContext('2d'),
     { s, ox, oy } = tXf(t),
     R = tRect(t),

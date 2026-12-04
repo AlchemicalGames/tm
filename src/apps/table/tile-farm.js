@@ -94,6 +94,6 @@ export function farmTile(t, dpr, ov, scene, done, giveUp) {
   const id = F.next++;
   const timer = setTimeout(() => fail('no answer for ' + QUIET_MS + ' ms'), QUIET_MS);
   F.waiting.set(id, { done, giveUp, timer });
-  F.worker.postMessage({ t: 'tile', id, ver: F.ver, dpr, tile: { k: t.k, x: t.x, y: t.y, w: t.w, h: t.h, cw: t.cw, ch: t.ch } });
+  F.worker.postMessage({ t: 'tile', id, ver: F.ver, dpr, tile: { k: t.k, x: t.x, y: t.y, w: t.w, h: t.h, cw: t.cw, ch: t.ch, sway: t.sway || null } });
   return true;
 }

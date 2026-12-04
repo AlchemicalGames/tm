@@ -6,7 +6,7 @@ import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 // TM0.7.2: the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
-import { TB, baseSteps, inRect, objR, tCan, tRect, tXf } from '../../../engine/tile-base.js';
+import { TB, baseSteps, inRect, objR, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
 import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
 import { computeVisible, doorLit, doorShown, drawBuildingRoof, roofPath, shelterObj } from './rooms-2.js';
@@ -107,8 +107,11 @@ export function winInside(o, i) {
     sg = vs.RG.winFlip.get(i) ? 1 : -1;
   return { x: o.x - Math.sin(a) * CELL * 0.5 * sg, y: o.y + Math.cos(a) * CELL * 0.5 * sg };
 }
+// TM1.0.3: the trees that sway at a tile zoom k come from the wind plug-in (none without it); see tile-base.js swayedSteps
+sceneVars.swaySetFor = (k) => ask('swaySet', k);
 // TM0.7.2: the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame() (screen-2.js) all at once
-export function* frameSteps(t) {
+export const frameSteps = (t) => swayedSteps(t, frameStepsRaw(t));
+function* frameStepsRaw(t) {
   t.v = (t.v || 0) + 1;
   const { s, ox, oy } = tXf(t),
     R = tRect(t),
@@ -129,6 +132,17 @@ export function* frameSteps(t) {
   g.beginPath();
   g.rect(0, 0, W, H);
   g.clip();
+  // TM1.0.3: swaying trees the players can't see (dark rooms, fog) stand at rest in the tile, under its darkness; the live
+  // layer draws only the ones they can see. The frame is redone when that changes (refreshFrames).
+  const SS = sceneVars.SWAYSET;
+  if (SS && SS.size) {
+    sceneVars.SWAY_LIVE = true;
+    try {
+      for (const o of SS) if (inRect(o, R) && sceneVars.swayHidden(o.x, o.y)) drawObj(g, o, 1, ppc);
+    } finally {
+      sceneVars.SWAY_LIVE = false;
+    }
+  }
   for (let i = 0; i < objs.length; i++) {
     const o = objs[i];
     if (!CHESTS.has(o.type) || (o.hid && !V.found.has(i)) || !inRect(o, R)) continue;
@@ -178,7 +192,16 @@ export function* frameSteps(t) {
   if (roofPath(g, 1)) {
     g.clip();
     for (const o of objs)
-      if (isTree(o.type) && !(sceneVars.SWAY_ON && sceneVars.SWAYK.has(o.type)) && inRect(o, R)) drawObj(g, o, 1, ppc);
+      if (isTree(o.type) && inRect(o, R)) {
+        // TM1.0.3: by object: set trees are drawn live, or at rest (crown only) where the players can't see them
+        const set = sceneVars.SWAY_ON && sceneVars.SWAYSET && sceneVars.SWAYSET.has(o);
+        if (!set) drawObj(g, o, 1, ppc);
+        else if (sceneVars.swayHidden(o.x, o.y)) {
+          sceneVars.SWAY_LIVE = true;
+          drawObj(g, o, 1, ppc);
+          sceneVars.SWAY_LIVE = false;
+        }
+      }
   }
   g.restore();
   yield;
@@ -576,6 +599,7 @@ export async function rebuildAll() {
   if (!V.loaded) return;
   sceneVars.SWAY_ON = !!ask('swayOn'); // TM0.6: the wind plug-in
   const swb = sceneVars.SWAY_ON;
+  VC.swv = swb ? ask('swayVer') : 0; // TM1.0.3: the sway sets these tiles are drawn with
   busy(true);
   clearTimeout(VC.job);
   VC.job = 0;
@@ -652,7 +676,14 @@ vs.zoomT = 0;
 // instead of redrawn every frame; PAN_REST ms after the last move everything is drawn exactly again.
 export const PAN_REST = 160;
 export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
+// TM1.0.3: a camera position on whole device pixels (so the picture slid during a pan is exact when it stops, speed.js scrDraw)
+export const devPx = (p) => {
+  const d = vDpr();
+  return Math.round(p * d) / d;
+};
 export function viewChanged() {
+  vs.panX = devPx(vs.panX);
+  vs.panY = devPx(vs.panY);
   // TM0.7: a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
   if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(VC.ov, draw);
   if (vs.panZ === vs.zoom) {

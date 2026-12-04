@@ -241,6 +241,7 @@ export function wlRoofMask(M) {
   return c;
 }
 // each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
+const WLCUT = new WeakMap(); // TM1.0.3: animal -> its kept cut-out picture
 export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripples) {
   const M = WL.masks && WL.masks.sig === WL.sig ? WL.masks : null;
   g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
@@ -279,25 +280,31 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
       continue;
     }
     if (cov === tot) continue;
-    // TM0.4.1 (speed): one scratch canvas per 32 px size step, reused (v63 resized one canvas for every animal, every frame)
     const px = Math.ceil(2 * r * s) + 2,
-      B = Math.ceil(px / 32) * 32,
-      C = vScratch(name + B, B, B),
-      x = C.getContext('2d');
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = 'source-over';
-    x.globalAlpha = 1;
-    x.clearRect(0, 0, px, px);
-    const ox = (c.x - r) * s,
+      ox = (c.x - r) * s,
       oy = (c.y - r) * s;
-    x.setTransform(s, 0, 0, s, -(c.x - r) * s, -(c.y - r) * s);
-    wlArt(pv.WLTINT ? tintCtx(x, pv.WLTINT) : x, c, now); // TM0.4.1: tinted like the creatures drawn on the screen
-    x.globalCompositeOperation = 'destination-out';
-    for (const m of masks)
-      x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
-    x.globalCompositeOperation = 'source-over';
+    // TM1.0.3: each animal keeps its cut-out picture while it, its pose and the cover under it are the same (moved under a
+    // pixel, the same 100 ms step of its art, the same masks and zoom); v63 and TM0.4.1 made it again every frame
+    const ck = [s, Math.floor(now / 100), M.sig, R ? pv.WLR.key : 0, pv.WLTINT || '', px].join('|');
+    let P = WLCUT.get(c);
+    if (!P || P.k !== ck || Math.abs(P.ox - ox) >= 1 || Math.abs(P.oy - oy) >= 1) {
+      const C = P && P.c.width === px ? P.c : document.createElement('canvas');
+      if (C.width !== px) C.width = C.height = px;
+      const x = C.getContext('2d');
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = 'source-over';
+      x.globalAlpha = 1;
+      x.clearRect(0, 0, px, px);
+      x.setTransform(s, 0, 0, s, -ox, -oy);
+      wlArt(pv.WLTINT ? tintCtx(x, pv.WLTINT) : x, c, now); // TM0.4.1: tinted like the creatures drawn on the screen
+      x.globalCompositeOperation = 'destination-out';
+      for (const m of masks)
+        x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
+      x.globalCompositeOperation = 'source-over';
+      WLCUT.set(c, (P = { c: C, k: ck, ox, oy }));
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(C, 0, 0, px, px, ox + vs.panX * dpr + shx, oy + vs.panY * dpr + shy, px, px);
+    g.drawImage(P.c, P.ox + vs.panX * dpr + shx, P.oy + vs.panY * dpr + shy);
     g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
   }
 }

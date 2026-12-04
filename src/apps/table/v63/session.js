@@ -19,7 +19,7 @@ import { goreLoad, goreReset } from './monsters.js';
 import { computeVisible, doorShown, shelterAt } from './rooms-2.js';
 import { V, buildRegions, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
-import { TB, VC, chestOpenNow, rebuildAll, refreshState, viewChanged } from './screen.js';
+import { TB, VC, chestOpenNow, devPx, rebuildAll, refreshState, viewChanged } from './screen.js';
 import { syncLvUI } from './session-2.js';
 import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from './sound-2.js';
 import { toggleMarkers } from './sound-3.js';
@@ -312,8 +312,8 @@ export function snapPan(anim) {
   cancelFrame(vs.snapAnim);
   clearTimeout(vs.snapZT);
   const c = CELL * vs.zoom,
-    tx = Math.round(vs.panX / c) * c,
-    ty = Math.round(vs.panY / c) * c;
+    tx = devPx(Math.round(vs.panX / c) * c), // TM1.0.3: on whole device pixels (viewChanged keeps the camera on them)
+    ty = devPx(Math.round(vs.panY / c) * c);
   if (Math.abs(tx - vs.panX) < 0.01 && Math.abs(ty - vs.panY) < 0.01) return;
   if (!anim || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     vs.panX = tx;

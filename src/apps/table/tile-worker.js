@@ -20,6 +20,9 @@ function setScene(m) {
 
 function drawTile(m) {
   const t = { ...m.tile, stage: 0, base: null, objs: null };
+  // TM1.0.3: the trees swaying at this tile's zoom (indexes into the level's objects) are left out of it
+  const set = new Set((m.tile.sway || []).map((i) => mapScene.objects[i]).filter(Boolean));
+  sceneVars.swaySetFor = () => set;
   const steps = baseSteps(t, m.dpr);
   while (!steps.next().done);
   const base = t.base.transferToImageBitmap();

@@ -4,13 +4,15 @@
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
 import './raise.js'; // load order: this file's code runs after the one before it, as in v63
 import { ed } from './vars.js';
-import { blitBase } from '../frame.js';
+import { blitBase, requestRender } from '../frame.js';
 import { $ } from './basics.js';
 import { lvUiDraw } from './levels-ui.js';
 import { animTick } from './place.js';
 import { toast } from './settings.js';
 import { curVar } from './walls.js';
 import { touchFog } from '../../../engine/level-scene.js';
+import { moodCache } from '../../../engine/mood-cache.js';
+import { cachedBaseLay, cachedBasePicture, cachedBaseView, objectsFingerprint } from '../../../engine/scene-cache.js';
 import {
   drawCaveMarker,
   drawHidMarker,
@@ -32,7 +34,233 @@ import {
   sceneVars,
   viewWorld,
 } from '../../../engine/scene/index.js';
-import { ANIM_STILL, CELL, JOINW, STAMPS, TAU, inkify, mute } from '../../../stamps/art/index.js';
+import { ANIM_STILL, CELL, JOINW, MOODS, STAMPS, TAU, hash2, inkify, mute } from '../../../stamps/art/index.js';
+
+// TM1.0.3: the editor's mood light (see drawScene): the mood layer cache, and the mood-lit copy of the cached base
+const EDM = { v: null, c: null, k: '' };
+EDM.layers = moodCache(() => EDM.v);
+// the base on g (just laid by blitBase) mood-lit: from the copy when the base and the mood are unchanged (moved and scaled
+// as the base is while the view moves), else lit now and copied
+function edMoodBase(g, s, ox, oy, skip, mood, parts) {
+  const Bs = parts.map((p) => cachedBaseView(g.canvas, p)),
+    B = Bs.every(Boolean),
+    mk = [
+      B ? Bs.map((b) => b.ver + '@' + b.key).join('/') : '-',
+      JSON.stringify(mapScene.mood),
+      mapScene.season,
+      mapScene.cur,
+      g.canvas.width,
+      g.canvas.height,
+      skip ? [skip.type, Math.round(skip.x), Math.round(skip.y), skip.v || 0].join(',') : '',
+    ].join('|');
+  if (B && mk === EDM.k && EDM.c) {
+    const r = s / EDM.s;
+    g.save();
+    g.setTransform(r, 0, 0, r, ox - EDM.ox * r, oy - EDM.oy * r);
+    g.drawImage(EDM.c, 0, 0);
+    g.restore();
+    return;
+  }
+  for (const p of parts) cachedBaseLay(g, { s, ox, oy }, p);
+  g.save();
+  g.setTransform(s, 0, 0, s, ox, oy);
+  drawPaper(g);
+  mood(g, ox, oy);
+  g.restore();
+  const C = EDM.c || (EDM.c = document.createElement('canvas'));
+  if (C.width !== g.canvas.width || C.height !== g.canvas.height) {
+    C.width = g.canvas.width;
+    C.height = g.canvas.height;
+  }
+  const cg = C.getContext('2d');
+  cg.setTransform(1, 0, 0, 1, 0, 0);
+  cg.clearRect(0, 0, C.width, C.height);
+  cg.drawImage(g.canvas, 0, 0);
+  Object.assign(EDM, { k: B ? mk : '', s, ox, oy });
+}
+// the screen boxes round what is drawn live (device pixels), overlapping ones merged; .area is their total
+function edLiveBox(g, s, ox, oy, skip, an, ui) {
+  const W = g.canvas.width,
+    H = g.canvas.height,
+    boxes = [];
+  const add = (o, k) => {
+    const d = STAMPS[o.type];
+    if (!d) return;
+    const r = ((Math.max(d.w * (o.len || 1), d.h) / 2) * 1.5 * k + 0.6) * (o.scale || 1) * CELL * s,
+      b = {
+        x0: Math.max(0, Math.floor(o.x * s + ox - r)),
+        y0: Math.max(0, Math.floor(o.y * s + oy - r)),
+        x1: Math.min(W, Math.ceil(o.x * s + ox + r)),
+        y1: Math.min(H, Math.ceil(o.y * s + oy + r)),
+      };
+    if (b.x1 > b.x0 && b.y1 > b.y0) boxes.push(b);
+  };
+  if (skip) add(skip, 1);
+  if (ui && ui.ghost) add(ui.ghost, 1);
+  if (ui && ui.walls && !ui.walls.erase) for (const sg of ui.walls.segs) add({ type: ed.curWall, ...sg, scale: 1 }, 1);
+  // merge overlapping boxes until none overlap
+  for (let again = true; again; ) {
+    again = false;
+    for (let i = 0; i < boxes.length && !again; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const A = boxes[i],
+          B = boxes[j];
+        if (A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1) {
+          boxes[i] = { x0: Math.min(A.x0, B.x0), y0: Math.min(A.y0, B.y0), x1: Math.max(A.x1, B.x1), y1: Math.max(A.y1, B.y1) };
+          boxes.splice(j, 1);
+          again = true;
+          break;
+        }
+      }
+  }
+  const out = boxes.map((b) => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }));
+  out.area = out.reduce((n, b) => n + b.w * b.h, 0);
+  for (const o of an) out.area += (2 * edAnimR(o) * s) ** 2 * 0.25; // their own pictures (edAnimLit)
+  return out;
+}
+// the live things drawn in a box on a scratch canvas, mood-lit there and cut back to themselves, then laid on g
+function edLiveLit(g, s, ox, oy, b, drawLive, mood) {
+  const A = edScratch('a', b.w, b.h),
+    ag = A.getContext('2d');
+  ag.setTransform(1, 0, 0, 1, 0, 0);
+  ag.clearRect(0, 0, b.w, b.h);
+  ag.save();
+  ag.beginPath();
+  ag.rect(0, 0, b.w, b.h);
+  ag.clip();
+  ag.setTransform(s, 0, 0, s, ox - b.x, oy - b.y);
+  drawLive(ag, b);
+  ag.restore();
+  const L = edScratch('b', b.w, b.h),
+    lg = L.getContext('2d');
+  lg.setTransform(1, 0, 0, 1, 0, 0);
+  lg.globalCompositeOperation = 'source-over';
+  lg.clearRect(0, 0, b.w, b.h);
+  lg.drawImage(A, 0, 0, b.w, b.h, 0, 0, b.w, b.h);
+  lg.save();
+  lg.beginPath();
+  lg.rect(0, 0, b.w, b.h);
+  lg.clip();
+  mood(lg, ox - b.x, oy - b.y);
+  lg.restore();
+  lg.setTransform(1, 0, 0, 1, 0, 0);
+  lg.globalCompositeOperation = 'destination-in';
+  lg.drawImage(A, 0, 0, b.w, b.h, 0, 0, b.w, b.h);
+  lg.globalCompositeOperation = 'source-over';
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(L, 0, 0, b.w, b.h, b.x, b.y, b.w, b.h);
+  g.restore();
+}
+// an animated stamp's mood-lit picture, kept until its next animation step (the table's steps: 4 to 12 a second) or until
+// the zoom, the map's stamps (lights among them) or the mood change; laid on whole pixels
+const EDA = new WeakMap(),
+  EDA_DL = { t: 0 },
+  EDA_FP = { v: '', fp: '' };
+const edAnimR = (o) => {
+  const d = STAMPS[o.type];
+  return ((Math.max(d.w * (o.len || 1), d.h) / 2) * 1.45 + 0.6) * o.scale * CELL * 1.6 + CELL * 0.5 * o.scale;
+};
+const ED_VSLOW = new Set(['groundfog', 'rivermist', 'glowworms']),
+  ED_SLOW = new Set(['horse', 'anthill', 'river', 'tide', 'ripples', 'waterfall', 'wfspray']),
+  ED_MID = new Set(['steam', 'portalfx']);
+const edAnimIv = (t) => (ED_VSLOW.has(t) ? 250 : ED_SLOW.has(t) ? 125 : ED_MID.has(t) ? 100 : 83);
+function edAnimLit(g, s, ox, oy, o, mood, keyBase, alive, cut) {
+  const iv = edAnimIv(o.type),
+    now = performance.now(),
+    bk = alive ? Math.floor((now + hash2(Math.round(o.x), Math.round(o.y)) * iv) / iv) : -1,
+    R = Math.ceil(edAnimR(o) * s) + 1,
+    W = g.canvas.width,
+    H = g.canvas.height;
+  // the picture's box in "world pixels" (world × s, whole pixels): round the stamp; a stamp bigger than the screen (a long
+  // river) only where it is on screen, made again when the view moves (as v63 drew it, but lit on its own)
+  let x0 = Math.round(o.x * s) - R,
+    y0 = Math.round(o.y * s) - R,
+    x1 = x0 + 2 * R,
+    y1 = y0 + 2 * R;
+  const big = 2 * R > Math.max(W, H);
+  if (big) {
+    x0 = Math.max(x0, Math.floor(-ox));
+    y0 = Math.max(y0, Math.floor(-oy));
+    x1 = Math.min(x1, Math.ceil(W - ox));
+    y1 = Math.min(y1, Math.ceil(H - oy));
+    if (x1 <= x0 || y1 <= y0) return;
+  }
+  const w = x1 - x0,
+    h = y1 - y0,
+    k = [keyBase, s, bk, o.type, o.v || 0, o.rot, o.scale, o.flip ? 1 : 0, o.len || 1, Math.round(o.x), Math.round(o.y), x0, y0, w, h].join('|');
+  let e = EDA.get(o);
+  // past this frame's budget a stamp keeps its last picture (if the zoom is the same), or one not lit yet is left out for a
+  // frame (many coming on screen at once), and is lit next frame
+  const late = (!e || e.k !== k) && performance.now() > EDA_DL.t;
+  if (late && (!e || e.s !== s)) {
+    requestRender(16);
+    return;
+  }
+  if (late) requestRender(16);
+  else if (!e || e.k !== k) {
+    const c = e && e.c.width === w && e.c.height === h ? e.c : document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const A = edScratch('a', w, h),
+      ag = A.getContext('2d');
+    ag.setTransform(1, 0, 0, 1, 0, 0);
+    ag.clearRect(0, 0, w, h);
+    ag.setTransform(s, 0, 0, s, -x0, -y0);
+    sceneVars.ANIM_T = alive ? now : ANIM_STILL;
+    drawObj(ag, o, 1, s * CELL);
+    sceneVars.ANIM_T = ANIM_STILL;
+    const cg = c.getContext('2d');
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    cg.globalCompositeOperation = 'source-over';
+    cg.clearRect(0, 0, w, h);
+    cg.drawImage(A, 0, 0, w, h, 0, 0, w, h);
+    mood(cg, -x0, -y0);
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    cg.globalCompositeOperation = 'destination-in';
+    cg.drawImage(A, 0, 0, w, h, 0, 0, w, h);
+    cg.globalCompositeOperation = 'source-over';
+    EDA.set(o, (e = { c, k, s, x0, y0 }));
+  }
+  let P = e.c;
+  // water under the stamps: the stamps cut out of it, from the base's stamp layer (drawn at its own view, cut.v); kept
+  // with the picture while the layer is the same
+  const ck = cut && [e.k, cut.v.ver, cut.v.key].join('|');
+  if (cut && e.cut && e.cut.k === ck) P = e.cut.c;
+  else if (cut) {
+    const cw = e.c.width,
+      ch = e.c.height,
+      S = e.cut && e.cut.c.width === cw && e.cut.c.height === ch ? e.cut.c : document.createElement('canvas');
+    S.width = cw;
+    S.height = ch;
+    const sg = S.getContext('2d'),
+      r = cut.v.s / s;
+    sg.setTransform(1, 0, 0, 1, 0, 0);
+    sg.globalCompositeOperation = 'source-over';
+    sg.clearRect(0, 0, cw, ch);
+    sg.drawImage(e.c, 0, 0);
+    sg.globalCompositeOperation = 'destination-out';
+    sg.drawImage(cut.pic, e.x0 * r + cut.v.ox, e.y0 * r + cut.v.oy, cw * r, ch * r, 0, 0, cw, ch);
+    sg.globalCompositeOperation = 'source-over';
+    e.cut = { k: ck, c: S };
+    P = S;
+  }
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(P, Math.round(e.x0 + ox), Math.round(e.y0 + oy));
+  g.restore();
+}
+// scratch canvases that only grow (resizing one to each picture's size made a new bitmap every time, and the page stopped
+// now and then to collect them); callers use its top-left w × h
+const EDS = {};
+function edScratch(n, w, h) {
+  const c = EDS[n] || (EDS[n] = document.createElement('canvas'));
+  if (c.width < w || c.height < h) {
+    c.width = Math.max(c.width, w);
+    c.height = Math.max(c.height, h);
+  }
+  return c;
+}
 
 export const view = $('view');
 export const vg = view.getContext('2d');
@@ -71,12 +299,23 @@ export function drawScene(g, opt) {
       for (const o of l) drawObj(g, o, 1, ppc);
       sceneVars.ANIM_T = ANIM_STILL;
     },
-    base = (p) => {
-      if (opt.live) blitBase(g, opt, skip, p);
+    base = (p, noDraw) => {
+      if (opt.live) blitBase(g, opt, skip, p, noDraw);
       else drawSceneBase(g, opt, null, p);
     };
+  // TM1.0.3: mood light on the editor's screen comes from a mood-lit copy of the cached base, and the few things drawn live
+  // over it (the stamp being dragged, animated stamps, the ghost) are lit on their own; v63 laid the mood over the whole
+  // screen every frame. Water ripples (under the stamps) get the stamps cut out of them from the base's stamp layer. Not
+  // when the live things cover most of the screen.
+  const Mo = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'],
+    liveBox = opt.live && Mo && Mo !== MOODS.none ? edLiveBox(g, s, ox, oy, skip, an, ui) : null,
+    moodLit = !!liveBox && liveBox.area < 1.5 * g.canvas.width * g.canvas.height;
   // v27: water ripples and surf sit on the water, under every stamp (and under the grid)
-  if (und.length) {
+  if (moodLit) sceneVars.moodKeep = {}; // the lights listed once for every mood-lit picture of this frame (drawMood)
+  if (moodLit) {
+    // the base pictures are kept up to date here and laid by edMoodBase only when its mood-lit copy is made again
+    for (const p of und.length ? [1, 2] : [0]) base(p, true);
+  } else if (und.length) {
     base(1);
     g.setTransform(s, 0, 0, s, ox, oy);
     g.save();
@@ -87,40 +326,79 @@ export function drawScene(g, opt) {
     g.restore();
     base(2);
   } else base(0);
+  // what is drawn live over the base (gg's transform set to the world); with b (a screen box) only what reaches it
+  const drawLive = (gg, b) => {
+    const vr = b ? { x0: (b.x - ox) / s, y0: (b.y - oy) / s, x1: (b.x + b.w - ox) / s, y1: (b.y + b.h - oy) / s } : null,
+      near = (o) => !vr || objInView(o, vr);
+    if (skip && near(skip)) {
+      if (JOINW.has(skip.type)) drawWallNet(gg, [skip], ppc);
+      else drawObj(gg, skip, 1, ppc);
+    }
+    sceneVars.ANIM_T = alive ? performance.now() : ANIM_STILL;
+    if (!b) for (const o of an) if (!STAMPS[o.type].under) drawObj(gg, o, 1, ppc); // (with a box: edAnimLit draws them)
+    sceneVars.ANIM_T = ANIM_STILL;
+    if (ui && ui.ghost) {
+      if (ui.ghost.type === 'caveentry') drawCaveMarker(gg, ui.ghost, s, false, 0.75);
+      else drawObj(gg, ui.ghost, 0.6, ppc);
+    }
+    if (ui && ui.walls && !ui.walls.erase)
+      for (const sg of ui.walls.segs)
+        drawObj(
+          gg,
+          {
+            type: ed.curWall,
+            x: sg.x,
+            y: sg.y,
+            rot: sg.rot,
+            len: sg.len,
+            scale: 1,
+            flip: false,
+            v: curVar[ed.curWall] || 0,
+          },
+          0.65,
+          ppc,
+        );
+  };
+  // on the editor's own screen the mood layers come from a cache kept by world area (engine/mood-cache.js); a picture made
+  // for export is drawn exactly
+  const mood = (gg, ox1, oy1) => {
+    if (opt.live) {
+      EDM.v = { x: -ox, y: -oy, w: g.canvas.width, h: g.canvas.height };
+      sceneVars.moodLayers = EDM.layers;
+      sceneVars.MOOD_CACHE = 1;
+    }
+    try {
+      drawMood(gg, s, ox1, oy1);
+    } finally {
+      sceneVars.MOOD_CACHE = 0;
+    }
+  };
+  if (moodLit) edMoodBase(g, s, ox, oy, skip, mood, und.length ? [1, 2] : [0]);
   g.setTransform(s, 0, 0, s, ox, oy);
   g.save();
   g.beginPath();
   g.rect(0, 0, W, H);
   g.clip();
-  if (skip) {
-    if (JOINW.has(skip.type)) drawWallNet(g, [skip], ppc);
-    else drawObj(g, skip, 1, ppc);
+  if (moodLit) {
+    // the stamps' fingerprint only when the base was drawn again (it is drawn again whenever a stamp changes)
+    const vers = (und.length ? [1, 2] : [0]).map((p) => (cachedBaseView(g.canvas, p) || {}).ver).join('/');
+    if (vers !== EDA_FP.v) Object.assign(EDA_FP, { v: vers, fp: objectsFingerprint(null) });
+    const ak = [JSON.stringify(mapScene.mood), mapScene.season, mapScene.cur, EDA_FP.fp].join('|');
+    EDA_DL.t = performance.now() + 8;
+    if (und.length) {
+      const pic = cachedBasePicture(g.canvas, 2),
+        pv2 = cachedBaseView(g.canvas, 2);
+      for (const o of und) edAnimLit(g, s, ox, oy, o, mood, ak, alive, pic && pv2 ? { pic, v: pv2 } : null);
+    }
+    for (const o of an) if (!STAMPS[o.type].under) edAnimLit(g, s, ox, oy, o, mood, ak, alive);
+    for (const b of liveBox) edLiveLit(g, s, ox, oy, b, drawLive, mood);
+  } else {
+    drawLive(g);
+    drawPaper(g);
+    mood(g, ox, oy);
   }
-  drawAn(an.filter((o) => !STAMPS[o.type].under));
+  sceneVars.moodKeep = null;
   if (an.length && alive) animTick();
-  if (ui && ui.ghost) {
-    if (ui.ghost.type === 'caveentry') drawCaveMarker(g, ui.ghost, s, false, 0.75);
-    else drawObj(g, ui.ghost, 0.6, ppc);
-  }
-  if (ui && ui.walls && !ui.walls.erase)
-    for (const sg of ui.walls.segs)
-      drawObj(
-        g,
-        {
-          type: ed.curWall,
-          x: sg.x,
-          y: sg.y,
-          rot: sg.rot,
-          len: sg.len,
-          scale: 1,
-          flip: false,
-          v: curVar[ed.curWall] || 0,
-        },
-        0.65,
-        ppc,
-      );
-  drawPaper(g);
-  drawMood(g, s, ox, oy);
   g.setTransform(s, 0, 0, s, ox, oy);
   if (mapScene.fogOn && fog > 0) {
     g.globalAlpha = fog;

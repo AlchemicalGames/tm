@@ -231,8 +231,11 @@ export function drawObj(g, o, alpha, pxPerCell) {
   g.save();
   g.globalAlpha = alpha;
   g.translate(o.x, o.y);
-  // the DM table's swaying trees (v63 viewer): the table sets sceneVars.SWAY_ON / SWAY_LIVE / SWAYK / SWAY_XF; elsewhere they are unset
-  const swk = (sceneVars.SWAY_ON || sceneVars.SWAY_LIVE) && sceneVars.SWAYK.has(o.type);
+  // the DM table's swaying trees (v63 viewer): the table sets sceneVars.SWAY_ON / SWAY_LIVE / SWAYK / SWAY_XF; elsewhere they are unset.
+  // TM1.0.3: in a tile only the trees in its sway set (sceneVars.SWAYSET, see tile-base.js swayedSteps) leave their crown out
+  const swk = sceneVars.SWAY_LIVE
+    ? sceneVars.SWAYK.has(o.type)
+    : !!(sceneVars.SWAY_ON && sceneVars.SWAYSET && sceneVars.SWAYSET.has(o));
   if (swk && sceneVars.SWAY_LIVE) {
     g.translate(sceneVars.SWAY_XF.dx, sceneVars.SWAY_XF.dy);
     g.rotate(sceneVars.SWAY_XF.r);

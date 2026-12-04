@@ -84,13 +84,14 @@ export function drawCachedBase(g, view, skip, part = 0) {
   if (key === cache.key && cache.view && viewKey !== cache.view.key && now - cache.moved < SETTLE_MS) {
     // the view is moving: scale the last picture into place, sharpen when it stops
     const ratio = view.s / cache.view.s;
+    clearTimeout(cache.timer);
+    cache.timer = setTimeout(redraw, SETTLE_MS + 10);
+    if (view.noDraw) return cache.working; // TM1.0.3: the editor's mood path lays a copy of it (cachedBaseLay)
     g.save();
     g.setTransform(ratio, 0, 0, ratio, view.ox - cache.view.ox * ratio, view.oy - cache.view.oy * ratio);
     g.imageSmoothingEnabled = true;
     g.drawImage(cache.picture, 0, 0);
     g.restore();
-    clearTimeout(cache.timer);
-    cache.timer = setTimeout(redraw, SETTLE_MS + 10);
     return cache.working;
   }
   if (key !== cache.key || !cache.view || viewKey !== cache.view.key) {
@@ -111,10 +112,35 @@ export function drawCachedBase(g, view, skip, part = 0) {
     // masks the picture is kept; the ground's stamp changes when they are ready, which redraws it then.
     cache.key = late || (part !== 2 && groundLayer.wantsFrame()) ? '' : keyNow();
     cache.view = { key: viewKey, s: view.s, ox: view.ox, oy: view.oy };
+    cache.ver = (cache.ver || 0) + 1;
   }
+  if (view.noDraw) return cache.working;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(cache.picture, 0, 0);
   g.restore();
   return cache.working;
+}
+/** TM1.0.3: lay the cached base picture of g's canvas (layout `part`) where it belongs for view { s, ox, oy } (scaled while moving). */
+export function cachedBaseLay(g, view, part = 0) {
+  const cache = (sceneCache.get(g.canvas) || {})[part];
+  if (!cache || !cache.view) return;
+  const ratio = view.s / cache.view.s;
+  g.save();
+  g.setTransform(ratio, 0, 0, ratio, view.ox - cache.view.ox * ratio, view.oy - cache.view.oy * ratio);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(cache.picture, 0, 0);
+  g.restore();
+}
+
+/** TM1.0.3: the cached base picture of `canvas` (layout `part`): its version (up one each time it is drawn again) and the view
+ * it was drawn at (while the view moves it is laid scaled), or null. The editor keeps a mood-lit copy of it (v63/scene.js). */
+export function cachedBaseView(canvas, part = 0) {
+  const cache = (sceneCache.get(canvas) || {})[part];
+  return cache && cache.view ? { ver: cache.ver, ...cache.view } : null;
+}
+/** TM1.0.3: the cached base picture itself (with cachedBaseView's view), or null. */
+export function cachedBasePicture(canvas, part = 0) {
+  const cache = (sceneCache.get(canvas) || {})[part];
+  return cache && cache.view ? cache.picture : null;
 }

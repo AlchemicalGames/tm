@@ -40,8 +40,13 @@ for (const session of SESSIONS) {
       const expected = golden[index];
       assert.equal(now.act, expected.act);
       for (const part of ['state', 'page']) {
-        const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(expected[part][key]) !== JSON.stringify(now[part][key]));
-        assert.deepEqual(Object.fromEntries(differing.map((key) => [key, now[part][key]])), Object.fromEntries(differing.map((key) => [key, expected[part][key]])),
+        // TM1.0.3 (on purpose): the camera sits on whole device pixels (the pages run at device scale 1), so v63's camera is
+        // compared rounded the same way (apps/table/v63/screen.js devPx)
+        const cam = (key, v) => (part === 'state' && (key === 'panX' || key === 'panY') && typeof v === 'number' ? Math.round(v) : v);
+        const want = (key) => cam(key, expected[part][key]);
+        const got = (key) => cam(key, now[part][key]);
+        const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(want(key)) !== JSON.stringify(got(key)));
+        assert.deepEqual(Object.fromEntries(differing.map((key) => [key, got(key)])), Object.fromEntries(differing.map((key) => [key, want(key)])),
           `after "${now.act}" the ${part === 'state' ? 'viewer state' : 'page'} differs from v63`);
       }
     }

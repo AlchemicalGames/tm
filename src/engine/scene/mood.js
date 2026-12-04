@@ -107,15 +107,14 @@ export function drawMood(g, s, ox, oy) {
   }
   const cw = g.canvas.width,
     ch = g.canvas.height;
-  let lights = keep ? keep.lights : M.lights ? visibleObjects().map(lightOf).filter(Boolean) : [];
+  const all = keep ? keep.lights : M.lights ? visibleObjects().map(lightOf).filter(Boolean) : [];
   const tg = keep ? keep.tg : M.lights ? terrainGlow() : null;
-  if (!sceneVars.MOOD_CACHE) {
-    const x0 = -ox / s,
-      y0 = -oy / s,
-      x1 = (cw - ox) / s,
-      y1 = (ch - oy) / s;
-    lights = lights.filter((o) => o.x + o.r > x0 && o.x - o.r < x1 && o.y + o.r > y0 && o.y - o.r < y1);
-  }
+  // only lights reaching the canvas are drawn (same pixels); the cached layers are keyed on them all
+  const x0 = -ox / s,
+    y0 = -oy / s,
+    x1 = (cw - ox) / s,
+    y1 = (ch - oy) / s,
+    lights = all.filter((o) => o.x + o.r > x0 && o.x - o.r < x1 && o.y + o.r > y0 && o.y - o.r < y1);
   let moodC = moodCs.get(moodCs);
   if (!moodC) {
     moodC = newCanvas();
@@ -127,14 +126,15 @@ export function drawMood(g, s, ox, oy) {
   } // one shared scratch canvas
   const mg = moodC.getContext('2d');
   // the DM table keeps the mood layers per view (v63 viewer): it sets sceneVars.MOOD_CACHE and sceneVars.moodLayers
+  // TM1.0.3: moodLayers answers { L: canvases, x, y }: the canvas pixel (x, y) is this canvas's (0, 0) (world-aligned cache)
   if (sceneVars.MOOD_CACHE) {
-    const MLs = sceneVars.moodLayers(M, cw, ch, s, ox, oy, k, lights, tg);
+    const ML = sceneVars.moodLayers(M, cw, ch, s, ox, oy, k, all, tg);
     (M.layers || []).forEach((Ly, i) => {
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalCompositeOperation = Ly.m;
       g.globalAlpha = Math.min(1, Ly.a * k);
-      g.drawImage(MLs[i], 0, 0);
+      g.drawImage(ML.L[i], ML.x, ML.y, cw, ch, 0, 0, cw, ch);
       g.restore();
     });
   } else for (const Ly of M.layers || []) {

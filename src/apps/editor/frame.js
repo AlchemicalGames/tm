@@ -43,12 +43,12 @@ function groundLayerFor(canvas) {
  * Draw the cached base (ground, floor details, grid, stamps) of the board onto `g`'s canvas.
  * `view` is v63's { s, ox, oy, grid, px }; the name is the one the moved editor code calls.
  */
-export function blitBase(g, view, skip, part) {
+export function blitBase(g, view, skip, part, noDraw) {
   const layer = groundLayerFor(g.canvas);
   layer.setTileLook(isMainView(g.canvas) && ed.tileView && !ed.playerMode); // Tile view is for editing only
   layer.hold(!!ed.drag && (ed.drag.mode === 'paint' || ed.drag.mode === 'elev'));
   const notFinal = drawCachedBase(g, { s: view.s, ox: view.ox, oy: view.oy, grid: view.grid, px: view.px, groundLayer: layer,
-    redraw: () => requestRender() }, skip, part);
+    redraw: () => requestRender(), noDraw }, skip, part);
   working ||= notFinal;
   showsOldGround ||= layer.outOfDate();
 }

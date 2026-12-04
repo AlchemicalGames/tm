@@ -22,6 +22,7 @@ import {
   wantFrame,
 } from '../table-api.js';
 import { pv } from './vars.js';
+import { cutKey, tilesUnder } from './cut-key.js';
 
 export function animShown(o) {
   const x = Math.floor(o.x / CELL),
@@ -157,7 +158,6 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
   // the whole view): during a pan most of them ran out of the frame's budget and stood still
   const fx = 0,
     fy = 0,
-    onScreen = px - ri >= 0 && py - ri >= 0 && px + ri <= G.canvas.width && py + ri <= G.canvas.height,
     iv = still ? 0 : rp < 16 ? 250 : animIv(o.type),
     b = iv ? Math.floor((now + ph * iv) / iv) : -1;
   const key =
@@ -181,7 +181,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     '|' +
     (mapScene.season || '') +
     '|' +
-    (mask ? (onScreen ? UMK.w : UMK.want) : '');
+    (mask ? cutSig(o, R) : '');
   let e = AFC.get(o);
   if (!e) {
     e = { c: animMk(sz), k: '', b: -2 };
@@ -203,19 +203,53 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     e.fx = fx;
     e.fy = fy;
     const g = animRender(e.c, o, s, ri, fx, fy, still ? ANIM_STILL : now);
-    // water under the stamps: cut out where stamps sit, straight from the view's cached mask
-    if (mask) {
-      if (UMK.k !== UMK.want) UMK.build();
-      g.globalCompositeOperation = 'destination-out';
-      g.drawImage(mask, Math.round(px) - ri, Math.round(py) - ri, sz, sz, 0, 0, sz, sz);
-      g.globalCompositeOperation = 'source-over';
-    }
+    // water under the stamps: cut out where stamps sit, straight from the tiles' stamp layers (TM1.0.3: in world space,
+    // at the stamp's own pixel position, so a pan never makes it again; v56 cut it from a screen-sized mask per view)
+    if (mask) cutUnder(g, o, s, ri, R);
     e.k = key;
     e.b = b;
   }
   G.drawImage(e.c, Math.round(px) - ri, Math.round(py) - ri);
 }
-export const UMK = { k: '', want: '', w: '', build: null };
+// TM1.0.3: the tiles on the page under an animated stamp (overview first, then old-zoom tiles, then tiles, as laid on screen)
+function pageTiles() {
+  const out = [VC.ov];
+  if (useTiles()) {
+    if (VC.prev) out.push(...VC.prev.values());
+    out.push(...VC.tiles.values());
+  }
+  return out;
+}
+const cutSig = (o, R) => cutKey(o, R, pageTiles());
+// the stamps over the water, from each tile's stamp layer (t.objs; a tile without one has none), onto the stamp's picture
+function cutUnder(g, o, s, ri, R) {
+  const sz = 2 * ri,
+    M = growScratch(sz),
+    mg = M.getContext('2d');
+  mg.setTransform(1, 0, 0, 1, 0, 0);
+  mg.globalCompositeOperation = 'source-over';
+  mg.clearRect(0, 0, sz, sz);
+  mg.imageSmoothingEnabled = true;
+  for (const t of tilesUnder(o, R, pageTiles())) {
+    const dx = (t.x - o.x) * s + ri,
+      dy = (t.y - o.y) * s + ri,
+      dw = t.w * s,
+      dh = t.h * s;
+    mg.clearRect(dx, dy, dw, dh);
+    if (t.objs) mg.drawImage(t.objs, TB, TB, t.cw - 2 * TB, t.ch - 2 * TB, dx, dy, dw, dh);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  g.drawImage(M, 0, 0, sz, sz, 0, 0, sz, sz);
+  g.globalCompositeOperation = 'source-over';
+}
+// a scratch canvas that only grows (one resized to each stamp's size made a new bitmap every time); its top-left is used
+const UMC = { c: null };
+function growScratch(n) {
+  const c = UMC.c || (UMC.c = document.createElement('canvas'));
+  if (c.width < n || c.height < n) c.width = c.height = Math.max(c.width, n);
+  return c;
+}
 // TM0.7.1: the last loop of each animated stamp kind made at any zoom (a stand-in while the loop is made at a new zoom)
 export const ALS = new Map();
 export const AB = { dl: 0, late: false };
@@ -226,44 +260,10 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   AB.late = false;
   const still = !sceneVars.ANIM_ON || dmStill(),
     ox = vs.panX * dpr + shx,
-    oy = vs.panY * dpr + shy,
-    W = view.width,
-    H = view.height;
+    oy = vs.panY * dpr + shy;
   const und = an.filter((o) => STAMPS[o.type].under),
     ovr = an.filter((o) => !STAMPS[o.type].under);
-  if (und.length) {
-    const M = vScratch('m', W, H),
-      mk = [W, H, ox, oy, s, TSIG].join('|');
-    // the mask: every stamp drawn over the water (the tiles' object layers), kept until the view or the tiles change.
-    // TM0.7.1: made only when a stamp's picture is redrawn (during a pan most aren't: see animDraw), not every frame
-    UMK.want = mk;
-    UMK.w = [s, TSIG].join('|');
-    UMK.build = () => {
-      UMK.k = mk;
-      const mg = M.getContext('2d');
-      mg.setTransform(1, 0, 0, 1, 0, 0);
-      mg.clearRect(0, 0, W, H);
-      const putM = (t) => {
-        if (!t || t.stage < 3) return;
-        if (t.x + t.w < v.x || t.x > v.x + v.w || t.y + t.h < v.y || t.y > v.y + v.h) return;
-        const dx = (vs.panX + t.x * vs.zoom) * dpr + shx,
-          dy = (vs.panY + t.y * vs.zoom) * dpr + shy,
-          dw = t.w * s,
-          dh = t.h * s;
-        mg.clearRect(dx, dy, dw, dh);
-        if (t.objs) {
-          mg.imageSmoothingEnabled = true;
-          mg.drawImage(t.objs, TB, TB, t.cw - 2 * TB, t.ch - 2 * TB, dx, dy, dw, dh);
-        }
-      };
-      putM(VC.ov);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) putM(t);
-        for (const t of VC.tiles.values()) putM(t);
-      }
-    };
-    for (const o of und) animDraw(vg, o, s, ox, oy, now, still, M);
-  }
+  for (const o of und) animDraw(vg, o, s, ox, oy, now, still, true);
   for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
   sceneVars.ANIM_T = ANIM_STILL;
   vg.setTransform(1, 0, 0, 1, 0, 0);

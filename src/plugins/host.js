@@ -11,7 +11,8 @@
 //   tvMessage(m) -> true   a TV message this plug-in owns;   remoteMessage(m) -> true  the same on a player's page
 //   key(event, key) -> true    a key this plug-in owns;   pointer(point)  the mouse moved over the map
 //   frameStart(now), frameEnd()     around each drawn frame;   swayOn() -> true  tree crowns are drawn live
-//   crownsPrep(...), crownsStill(g), crownsLive(...)   the swaying crowns and the still screen picture
+//   crownsLive(g, s, dpr, shx, shy, moving)   the live tree crowns;   swaySet(k) -> Set, swayVer() -> n   which trees sway
+//                          at tile zoom k (left out of the tiles; TM1.0.3) and the sets' version
 //   stillChanged(), stillStep(now)  the DM screen stops/starts animating (TV linked) and keeps the effects going for it
 //   soundRefresh(), soundStop(), soundApply(set), soundTest(kind) -> true    sound
 // Layers, drawn in the frame back to front: crowns, animated, sky, water, creatures, air.

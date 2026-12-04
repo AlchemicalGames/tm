@@ -7,6 +7,7 @@ import { fillIcons } from '../../ui/icons.js';
 import { bootPage } from '../boot.js';
 import * as camera from './camera.js';
 import * as farm from './tile-farm.js';
+import * as parts from './frame-parts.js';
 import { createFpsMeter } from '../../ui/fps-meter.js';
 import { createUiScale } from '../../ui/ui-scale.js';
 import { TABLE_CSS } from './style.js';
@@ -52,18 +53,24 @@ export async function startTable(role) {
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
-  const meter = createFpsMeter({ limit: frame.getMaxFps, extra: () => [table.LAY.single ? 'one canvas' : 'layers', farm.farmStats().on ? 'tile worker' : '', camera.camMoving() ? 'camera moving' : ''].filter(Boolean).join(' · ') });
+  // TM1.0.3: a second line, the slowest frame of the last 2 s split into its parts (frame-parts.js)
+  const meter = createFpsMeter({ limit: frame.getMaxFps, extra: () => [[table.LAY.single ? 'one canvas' : 'layers', farm.farmStats().on ? 'tile worker' : '', camera.camMoving() ? 'camera moving' : ''].filter(Boolean).join(' · '), parts.fpLine()].filter(Boolean).join('\n') });
+  const meterOn = (on) => {
+    meter.show(on);
+    parts.FP.on = on;
+    parts.FP.interval = 1000 / (frame.getMaxFps() || 30);
+  };
   frame.startFrames(() => {
     const started = performance.now();
     table.drawNow();
     meter.sample(performance.now() - started);
   });
   const fpsShown = () => prefs.prefs.getItem('fpsShow') === '1';
-  meter.show(fpsShown());
+  meterOn(fpsShown());
   $('fpsChk').checked = fpsShown();
   $('fpsChk').onchange = (event) => {
     prefs.prefs.setItem('fpsShow', event.target.checked ? '1' : '0');
-    meter.show(event.target.checked);
+    meterOn(event.target.checked);
   };
   // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting)
   const fps60 = () => prefs.prefs.getItem('fps60') === '1';
@@ -72,10 +79,11 @@ export async function startTable(role) {
   $('fps60Chk').onchange = (event) => {
     prefs.prefs.setItem('fps60', event.target.checked ? '1' : '0');
     frame.setMaxFps(event.target.checked ? 60 : 30);
+    parts.FP.interval = 1000 / frame.getMaxFps();
   };
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
-      meter.show(fpsShown());
+      meterOn(fpsShown());
       $('fpsChk').checked = fpsShown();
     }
     if (event.key !== 'tm1:fps60') return;
@@ -113,7 +121,7 @@ export async function startTable(role) {
   table.wake();
   document.body.dataset.table = 'ready';
   $('mapName').title = `Tabletop Map Viewer ${APP_VERSION}`;
-  const modules = { table, session, files, frame, page, scene, remote, link, camera, farm, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
+  const modules = { table, session, files, frame, page, scene, remote, link, camera, farm, parts, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
 }

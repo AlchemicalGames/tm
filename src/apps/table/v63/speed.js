@@ -21,6 +21,7 @@ import { drawSpellFx } from './tokens-5.js';
 import {
   PINGS,
   TV,
+  cellVisible,
   drawMeasure,
   drawTokens,
   drawTpl,
@@ -33,6 +34,7 @@ import {
 } from './tokens.js';
 import { tvSend } from './tv.js';
 
+import { moodCache } from '../../../engine/mood-cache.js';
 import { pixelRatio } from '../../../engine/quality.js';
 import {
   MK,
@@ -135,6 +137,8 @@ setInterval(() => {
   const now = performance.now();
   emit('stillStep', now); // TM0.6: wind, weather and wildlife go on for the TV
 }, 60);
+// TM1.0.3: may the players not see a tree here? (its crown then stands at rest in the tiles; screen.js frameSteps)
+sceneVars.swayHidden = (x, y) => !cellVisible(x, y);
 /* ---------- 2. one still screen picture: tiles + still tree crowns + darkness, redrawn only when something in it changes ---------- */
 export function tileSig(v) {
   let r = '';
@@ -160,7 +164,7 @@ export function tilePut(G, t, m, s, dpr, v, shx, shy, fa) {
     sw = t.cw - 2 * TB,
     sh = t.ch - 2 * TB;
   if (m !== 2) {
-    G.imageSmoothingQuality = s / t.k < 1 ? 'high' : 'medium';
+    G.imageSmoothingQuality = 'medium'; // TM1.0.3: 'high' when drawn smaller could make the graphics card build mipmaps each time
     G.drawImage(t.frame, TB, TB, sw, sh, dx, dy, dw, dh);
   }
   if (m === 1) return;
@@ -176,50 +180,75 @@ export function tilePut(G, t, m, s, dpr, v, shx, shy, fa) {
   }
 }
 export const SCR = { k: '', c: null };
-// TM0.4.1: the still screen picture with a margin of a quarter screen on every side, for sliding during a pan
-export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split) {
+// TM0.4.1: the still screen picture with a margin of a quarter screen on every side, for sliding during a pan.
+// TM1.0.3: just tiles and darkness now (the still tree crowns are in the tiles), so a margin rebuild is cheap tile blits.
+// TM1.0.3: when the last margin picture is still right (same zoom and darkness, nothing in it changed, a whole number of
+// pixels away) it is shifted into the other of two canvases and only the strips the pan uncovered are drawn from the tiles
+export function scrBuildMargin(kb, W, H, ox, oy, s, dpr, v) {
   const M = Math.round(Math.max(W, H) * 0.25),
     CW = W + 2 * M,
     CH = H + 2 * M,
-    mv = { x: v.x - M / s, y: v.y - M / s, w: v.w + (2 * M) / s, h: v.h + (2 * M) / s };
-  if (SW) emit('crownsPrep', s, dpr, 0, 0, !split, M);
-  const C = vScratch('scrm', CW, CH),
+    mv = { x: v.x - M / s, y: v.y - M / s, w: v.w + (2 * M) / s, h: v.h + (2 * M) / s },
+    old = SCR.cm,
+    dx = ox - SCR.ox,
+    dy = oy - SCR.oy,
+    shift =
+      old && SCR.kb === kb && SCR.m === M && old.width === CW && old.height === CH && Math.abs(dx) < CW && Math.abs(dy) < CH &&
+      dx === Math.round(dx) && dy === Math.round(dy) && tileSig(SCR.mrect) === SCR.msig;
+  const C = vScratch(old && old === vScratch('scrm', CW, CH) ? 'scrm2' : 'scrm', CW, CH),
     g = C.getContext('2d');
   SCR.cm = C;
   (g.setTransform(1, 0, 0, 1, 0, 0), (g.globalAlpha = 1), (g.globalCompositeOperation = 'source-over'));
   g.fillStyle = '#000';
   g.fillRect(0, 0, CW, CH);
   g.imageSmoothingEnabled = true;
-  const P = (t, m) => tilePut(g, t, m, s, dpr, mv, M, M, 0);
-  if (split) {
-    P(VC.ov, 1);
-    if (useTiles()) {
-      if (VC.prev) for (const t of VC.prev.values()) P(t, 1);
-      for (const t of VC.tiles.values()) P(t, 1);
+  // ...and the first one of a pan starts from the exact still picture on screen, when it is for this view
+  const X = SCR.cx,
+    fromExact = !shift && SCR.c && X && X.kb === kb && X.ox === ox && X.oy === oy && X.sig === tileSig(v);
+  const strips = [];
+  if (shift) {
+    g.drawImage(old, dx, dy);
+    if (dx > 0) strips.push([0, 0, dx, CH]);
+    if (dx < 0) strips.push([CW + dx, 0, -dx, CH]);
+    if (dy > 0) strips.push([0, 0, CW, dy]);
+    if (dy < 0) strips.push([0, CH + dy, CW, -dy]);
+    SCR.shifted = (SCR.shifted || 0) + 1;
+  } else if (fromExact) {
+    g.drawImage(SCR.c, M, M);
+    strips.push([0, 0, CW, M], [0, M + H, CW, M], [0, M, M, H], [M + W, M, M, H]);
+  } else stillOnto(g, s, dpr, mv, M);
+  {
+    // the uncovered strips (device pixels of C), each drawn from the tiles reaching it, clipped to it
+    for (const [x, y, w, h] of strips) {
+      g.save();
+      g.beginPath();
+      g.rect(x, y, w, h);
+      g.clip();
+      stillOnto(g, s, dpr, { x: mv.x + x / s, y: mv.y + y / s, w: w / s, h: h / s }, M);
+      g.restore();
     }
-    emit('crownsStill', g);
-    for (const t of useTiles() ? [...VC.tiles.values()] : [VC.ov]) P(t, 2);
-  } else {
-    P(VC.ov);
-    if (useTiles()) {
-      if (VC.prev) for (const t of VC.prev.values()) P(t);
-      for (const t of VC.tiles.values()) P(t);
-    }
-    if (SW) emit('crownsStill', g);
   }
-  Object.assign(SCR, { kb, m: M, ox, oy, k: '' }); // k: the exact picture is drawn again once the pan stops
+  Object.assign(SCR, { kb, m: M, ox, oy, k: '', mrect: mv, msig: tileSig(mv) }); // k: drawn exactly once the pan stops
+}
+// tiles (picture and darkness) onto g, the overview under them
+function stillOnto(g, s, dpr, v, sh) {
+  const P = (t) => tilePut(g, t, undefined, s, dpr, v, sh, sh, 0);
+  P(VC.ov);
+  if (useTiles()) {
+    if (VC.prev) for (const t of VC.prev.values()) P(t);
+    for (const t of VC.tiles.values()) P(t);
+  }
 }
 export function scrDraw(vg, s, dpr, v, SW, TSIG) {
   const W = view.width,
     H = view.height,
     ox = vs.panX * dpr,
     oy = vs.panY * dpr,
-    split = SW && (!useTiles() || !screenMissing());
+    kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0].join('|');
   // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
   if (panning()) {
-    const kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? 1 : 0, split ? 1 : 0].join('|');
     if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) {
-      scrBuildMargin(kb, W, H, ox, oy, s, dpr, v, SW, split);
+      scrBuildMargin(kb, W, H, ox, oy, s, dpr, v);
       SCR.mv = (SCR.mv || 0) + 1;
     }
     camPicture(SCR.cm, s, SCR.ox + SCR.m, SCR.oy + SCR.m, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
@@ -230,8 +259,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
     }
     return;
   }
-  if (SW) emit('crownsPrep', s, dpr, 0, 0, !split);
-  const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, peekDark() ? 1 : 0, SW ? vs.SWC.ver : -1, split ? 1 : 0].join('|');
+  const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, peekDark() ? 1 : 0].join('|');
   const C = SCR.c || (SCR.c = document.createElement('canvas'));
   if (k !== SCR.k || C.width !== W || C.height !== H) {
     if (C.width !== W || C.height !== H) {
@@ -242,28 +270,23 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, W, H);
-    g.imageSmoothingEnabled = true;
-    const P = (t, m) => tilePut(g, t, m, s, dpr, v, 0, 0, 0);
-    if (split) {
-      P(VC.ov, 1);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) P(t, 1);
-        for (const t of VC.tiles.values()) P(t, 1);
-      }
-      emit('crownsStill', g);
-      for (const t of useTiles() ? [...VC.tiles.values()] : [VC.ov]) P(t, 2);
+    // TM1.0.3: a pan just stopped and the slid picture is already exact (same zoom, nothing in it changed, a whole number of
+    // pixels across): copy it instead of drawing the tiles again
+    const dx = ox - SCR.ox,
+      dy = oy - SCR.oy;
+    if (SCR.cm && SCR.kb === kb && SCR.k === '' && Math.abs(dx) <= SCR.m && Math.abs(dy) <= SCR.m &&
+      Math.abs(dx - Math.round(dx)) < 1e-3 && Math.abs(dy - Math.round(dy)) < 1e-3 && tileSig(SCR.mrect) === SCR.msig) {
+      g.drawImage(SCR.cm, Math.round(dx) - SCR.m, Math.round(dy) - SCR.m);
+      SCR.reused = (SCR.reused || 0) + 1;
     } else {
-      P(VC.ov);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) P(t);
-        for (const t of VC.tiles.values()) P(t);
-      }
-      if (SW) emit('crownsStill', g);
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, W, H);
+      g.imageSmoothingEnabled = true;
+      stillOnto(g, s, dpr, v, 0);
     }
     SCR.k = k;
     SCR.cv = (SCR.cv || 0) + 1;
+    SCR.cx = { kb, ox, oy, sig: TSIG }; // what the exact picture is of (scrBuildMargin starts from it)
   }
   camPicture(C, s, ox, oy, VC.ov, vs.zoom); // TM0.7.1: what a camera hold slides
   if (!scrBlit('c|' + SCR.cv)) return; // TM0.7.2: unchanged since it was last copied
@@ -311,60 +334,16 @@ export function wantFrame(ms) {
     draw();
   }, ms);
 }
-/* ---------- 5. night lighting: the mood layers are kept per view instead of being redrawn every frame ---------- */
+/* ---------- 5. night lighting: the mood layers are kept instead of being redrawn every frame ----------
+   TM1.0.3: kept by world area (v56 kept them per exact view, so a pan never reused them): each entry covers a box of
+   "world pixels" (world × s) on whole 256-pixel steps round the screen, and a request anywhere inside it (a crown's picture,
+   swayCrownPic) takes its part of it. Three entries. */
 sceneVars.MOOD_CACHE = 0;
 export const MOODC = new Map();
 sceneVars.moodLayers = (...a) => moodLayers(...a);
 sceneVars.quickShadow = true;
-export function moodLayers(M, cw, ch, s, ox, oy, k, lights, tg) {
-  const W = mapScene.cols * CELL,
-    H = mapScene.rows * CELL;
-  const key = [
-    cw,
-    ch,
-    s,
-    ox,
-    oy,
-    mapScene.mood.type,
-    k,
-    mapScene.cur,
-    tg ? 1 : 0,
-    lights.map((o) => Math.round(o.x) + ',' + Math.round(o.y) + ',' + Math.round(o.r)).join(';'),
-  ].join('|');
-  let L = MOODC.get(key);
-  if (L) {
-    MOODC.delete(key);
-    MOODC.set(key, L);
-    return L;
-  }
-  L = (M.layers || []).map((Ly) => {
-    const c = document.createElement('canvas');
-    c.width = cw;
-    c.height = ch;
-    const mg = c.getContext('2d');
-    mg.setTransform(s, 0, 0, s, ox, oy);
-    mg.fillStyle = Ly.c;
-    mg.fillRect(0, 0, W, H);
-    if (Ly.lit) {
-      mg.globalCompositeOperation = 'destination-out';
-      if (tg) mg.drawImage(tg.a, 0, 0, W, H);
-      for (const o of lights) {
-        const r = o.r,
-          gr = mg.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
-        gr.addColorStop(0, 'rgba(0,0,0,1)');
-        gr.addColorStop(0.45, 'rgba(0,0,0,.85)');
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
-        mg.fillStyle = gr;
-        mg.fillRect(o.x - r, o.y - r, r * 2, r * 2);
-      }
-      mg.globalCompositeOperation = 'source-over';
-    }
-    return c;
-  });
-  MOODC.set(key, L);
-  while (MOODC.size > 4) MOODC.delete(MOODC.keys().next().value);
-  return L;
-}
+// the box of world pixels the screen shows now (device pixels at scale s, the world origin at -x, -y)
+export const moodLayers = moodCache(() => ({ x: -vs.panX * vDpr(), y: -vs.panY * vDpr(), w: view.width, h: view.height }), MOODC);
 /* ---------- 7. tiles build in small steps: terrain painting yields between terrain layers, stamps every ~12 ms ---------- */
 export { paintTerrainG } from '../../../engine/tile-base.js'; // TM0.7.2: moved there (tile worker)
 // raised ground outlines worked out a few ms at a time while a map opens (was one long freeze on maps with raised ground)

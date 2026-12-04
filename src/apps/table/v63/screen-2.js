@@ -8,12 +8,13 @@ import { vs } from './vars.js';
 import { requestRender } from '../frame.js';
 import { camCanHold, camMoving } from '../camera.js';
 import { farmTile, farmWarm } from '../tile-farm.js';
+import { fpEnd, fpMark, fpStart } from '../frame-parts.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS, layG, layGround, layS, laySlow, vg, view } from './basics.js';
 import { edgeMask } from './combat.js';
 import { doorShown, shelterHover } from './rooms-2.js';
 import { V } from './rooms.js';
-import { VC, chestOpenNow, frameSteps, schedule, stepTile, rebuildAll, screenMissing, useTiles, viewRect } from './screen.js';
+import { VC, chestOpenNow, frameSteps, panning, schedule, stepTile, rebuildAll, screenMissing, useTiles, viewRect } from './screen.js';
 import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
 import { lkTwo, secretHid } from './session.js';
 import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
@@ -40,9 +41,11 @@ export function draw() {
   requestRender();
 }
 export function drawNow() {
-  const t0 = performance.now();
+  const t0 = performance.now(),
+    fp = fpStart(); // TM1.0.3: the frame meter's breakdown (frame-parts.js), when it is shown
   try {
-    drawFrame();
+    drawFrame(fp);
+    if (fp) fpEnd();
     // TM0.7.2: a glow was drawn: the next frame copies the picture under it (drawFrame); once the glows are gone, one
     // more frame so the screen always comes to rest as three layers
     const was = LAY.flat;
@@ -76,7 +79,7 @@ function softwareDrawing() {
     return true;
   }
 }
-export function drawFrame() {
+export function drawFrame(fp) {
   const dpr = vDpr(),
     cw = view.clientWidth,
     ch = view.clientHeight;
@@ -118,7 +121,8 @@ export function drawFrame() {
   sceneVars.additive = 0;
   const now = performance.now();
   emit('frameStart', now); // TM0.6: the effects plug-ins move on (wind, weather)
-  if (!!ask('swayOn') !== sceneVars.SWAY_ON) rebuildAll();
+  // TM1.0.3: new sway sets (another N, screen size or level) are new tiles too
+  if (!!ask('swayOn') !== sceneVars.SWAY_ON || (sceneVars.SWAY_ON && VC.ov && ask('swayVer') !== VC.swv)) rebuildAll();
   let shx = 0,
     shy = 0;
   for (const a of V.anims) {
@@ -159,7 +163,7 @@ export function drawFrame() {
         if (VC.prev) for (const t of VC.prev.values()) put(t, 1);
         for (const t of VC.tiles.values()) put(t, 1);
       }
-      drawLayer('crowns', G, s, dpr, shx, shy, false);
+      drawLayer('crowns', G, s, dpr, shx, shy);
       for (const t of split) put(t, 2);
     } else {
       put(VC.ov);
@@ -167,13 +171,15 @@ export function drawFrame() {
         if (VC.prev) for (const t of VC.prev.values()) put(t);
         for (const t of VC.tiles.values()) put(t);
       }
-      if (SW) drawLayer('crowns', G, s, dpr, shx, shy, true);
+      if (SW) drawLayer('crowns', G, s, dpr, shx, shy);
     }
   }
+  if (fp) fpMark('still');
   // TM0.7.2: the swaying crowns and the animated stamps (steam, flames, water…, each from its own little picture redrawn 4–12
   // times a second, v18/v56) on their own canvas, drawn only when the camera or the picture under them changed or their
   // time came (66 ms with trees swaying, else 80); v63 drew them, and the whole still picture, every frame
-  const lk = [s, vs.panX, vs.panY, shx, shy, TSIG, SW ? vs.SWC.ver : -1, fa ? 1 : 0, camMoving() ? 1 : 0].join('|');
+  const moving = panning() || camMoving(),
+    lk = [s, vs.panX, vs.panY, shx, shy, TSIG, SW ? vs.SWC.ver : -1, fa ? 1 : 0, moving ? 1 : 0].join('|');
   if (single || lk !== LAY.k || now >= LAY.next) {
     LAY.k = lk;
     sceneVars.layerAgain = 0;
@@ -181,8 +187,10 @@ export function drawFrame() {
       layS.setTransform(1, 0, 0, 1, 0, 0);
       layS.clearRect(0, 0, view.width, view.height);
     }
-    if (SW && !fa && !shx && !shy) emit('crownsLive', SL, s, dpr, 0, 0);
+    if (SW && !fa && !shx && !shy) emit('crownsLive', SL, s, dpr, 0, 0, moving); // TM1.0.3: held while this camera moves
+    if (fp) fpMark('crowns');
     drawLayer('animated', SL, s, dpr, shx, shy, v, now, TSIG);
+    if (fp) fpMark('animated');
     LAY.next = sceneVars.layerAgain ? now : now + (SW && vs.SWC.live && vs.SWC.live.length ? 66 : 80);
   }
   // glows added onto what's under them ('lighter': sparks, fireflies, spell effects) need the picture under them on this
@@ -214,11 +222,16 @@ export function drawFrame() {
     if (V.anims.some((a) => !a.done)) draw();
   }
   // TM0.6: the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
-  for (const layer of ['sky', 'water', 'creatures', 'air']) drawLayer(layer, vg, s, dpr, shx, shy, now);
+  if (fp) fpMark('copy/traps');
+  for (const layer of ['sky', 'water', 'creatures', 'air']) {
+    drawLayer(layer, vg, s, dpr, shx, shy, now);
+    if (fp) fpMark(layer);
+  }
   edgeMask(vg, s, dpr, shx, shy);
   emit('frameEnd');
   vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
   drawTable(vg, s);
+  if (fp) fpMark('tokens');
   vg.setTransform(1, 0, 0, 1, 0, 0);
   if (SPARKS.length) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
@@ -364,6 +377,7 @@ export function drawFrame() {
       );
     }
   }
+  if (fp) fpMark('hud');
 }
 /* Hover badge: shows what a click will do. Icon = the door or window in the state a click leaves it in. */
 export function hoverBadge(g, x, y, k, isWin, isOpen) {
@@ -499,6 +513,8 @@ export function screenPicture() {
 export function farmIt(t) {
   if (t.pend) return true;
   if (t.stage !== 0 || t.it || LVPIC.has(mapScene.cur)) return false;
+  const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // TM1.0.3: the trees this tile leaves out
+  t.sway = set ? set.idx : null;
   const ok = farmTile(
     t,
     vDpr(),
