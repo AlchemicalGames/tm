@@ -288,15 +288,19 @@ test('items 6, 14, 19, 22: the round dial before the word; the Creatures panel; 
   assert.ok(await dm.isVisible('#tokPanel .ctSz .chip.on[data-z="S"]'), 'a goblin is Small');
   assert.ok(await dm.isVisible('#tokPanel .ctHid') && await dm.isVisible('#tokPanel .ctRoll'), 'Hidden and Roll HP as icons');
   await dm.keyboard.press('Escape');
-  // the dock: a save round sits above the Action bar, bigger
+  // the dock: a save round sits in it — TM1.0.6 moved the dock on purpose: left, above the dice panel and below the clock
   await run(dm, 'const m = await T.fx.dnd.dmPlayNow(); m.startSave({ targets: [arg], a: "dex", dc: 13, why: "Test: a save" })', tok);
   assert.ok(await until(() => dm.evaluate(() => !!document.querySelector('#plDock > #dnSaves .round'))), 'the save round is in the dock');
-  const [dock, bar] = await dm.evaluate(() => {
-    const shown = (e) => e && !e.hidden && e.getBoundingClientRect().height > 0;
-    const a = document.getElementById('dnActAs');
-    return [document.getElementById('plDock').getBoundingClientRect().bottom, (shown(a) ? a : document.getElementById('dnBar')).getBoundingClientRect().top];
+  await dm.waitForTimeout(700); // place() runs every 500 ms
+  const [dock, stack, clock] = await dm.evaluate(() => {
+    const r = (id) => { const e = document.getElementById(id); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; };
+    const d = r('plDock');
+    const s = r('plStack');
+    const c = r('hudClock');
+    return [{ l: d.left, b: d.bottom, t: d.top }, s && { l: s.left, t: s.top }, c && { b: c.bottom }];
   });
-  assert.ok(dock <= bar + 1, 'above the Action bar');
+  if (stack) assert.ok(dock.b <= stack.t + 1 && Math.abs(dock.l - stack.l) < 40, 'on the left, above the dice panel');
+  if (clock) assert.ok(dock.t >= clock.b - 1, 'below the clock');
   await dm.close();
   await page.close();
 });

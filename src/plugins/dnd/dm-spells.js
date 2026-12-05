@@ -87,7 +87,7 @@ function summon(me, near, slot) {
 }
 const playerOf = (t) => {
   if (!t || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id) return p;
+  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // TM1.0.6: silent for 16 s = no screen
   return null;
 };
 

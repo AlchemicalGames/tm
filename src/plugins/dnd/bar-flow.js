@@ -77,7 +77,7 @@ export function use(A, t, tab, slot = 0) {
   if (t.pick3) return showNext(A, `${esc(t.n)}:`, t.pick3.map((o, i) => [o.n.replace(/^.*: /, ''), i === 0, () => use(A, o, tab)]));
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o]) => [n, true, () => act(A, { ...t, ...o, choose: null }, tab, null)]));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
-  if (t.multi && t.id === 'multi' && t.chain && t.chain.length) return multiattack(A, t);
+  if (t.multi && t.id === 'multi' && t.chain && t.chain.length && DM.multiattack) return DM.multiattack(A, t); // TM1.0.6: bar-mon.js (DM table only)
   // item 19 step 6: more than one slot level free and the spell does more when cast higher → which slot?
   if (t.cost && t.cost.slot && t.info && t.info.up && !slot && A.kind === 'pc') {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
@@ -118,39 +118,6 @@ export function use(A, t, tab, slot = 0) {
 }
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 
-// Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
-function multiattack(A, t) {
-  // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
-  const pre = t.pre && A.tiles.a.find((y) => y.n === t.pre);
-  if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
-    B.queue = [() => attacks(A, t)];
-    use(A, { ...pre, free: 1 }, 'a');
-  }], ['Just the attacks', false, () => attacks(A, t)]]);
-  attacks(A, t);
-}
-async function attacks(A, t) {
-  const chain = [];
-  for (const c of t.chain) {
-    let times = c.times;
-    // TM1.0.6 (C12): the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
-    if (c.die) {
-      const r = await roll(A, { dice: Array(c.dn || 1).fill(c.die), bonus: [], label: `${t.n}: how many ${c.n} attacks` });
-      times = r ? Math.max(1, r.total) : 1;
-    }
-    if (c.heads) times = Math.max(1, Math.min(12, A.t.heads || c.times));
-    chain.push({ n: c.n, times });
-  }
-  const tiles = [];
-  for (const c of chain) {
-    const x = A.tiles.a.find((y) => y.n === c.n);
-    if (x) for (let i = 0; i < c.times; i++) tiles.push(x);
-  }
-  if (!tiles.length) return log(A, t, null, true);
-  const total = tiles.length;
-  B.queue = tiles.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
-  logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
-  use(A, { ...tiles[0], chainAtk: total }, 'a');
-}
 /** Start what's next in the queue (the next attack of a Multiattack, the next ray), or nothing. */
 export function nextQueued() {
   const f = B.queue.shift();
@@ -360,14 +327,8 @@ export function onVerdict(m) {
     return;
   }
   const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders() })]];
-  // TM1.0.6 (C8): a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points): a choice
-  for (const alt of (A.kind === 'mon' && t.alts) || []) {
-    const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
-    const d2 = { dice: parts.flatMap((p) => p.dice), bonus: parts.reduce((s, p) => s + p.bonus, 0), type: parts[0].type, parts };
-    const sug = /half of its hit points/i.test(alt.when) && A.t.hpMax > 0 && A.t.hp <= A.t.hpMax / 2;
-    if (sug) btns[0][1] = false;
-    btns.push([`${crit ? 'Critical, ' : ''}${esc(alt.when.replace(/ to make a melee attack/i, ''))}`, sug, () => damage(A, { ...t, n: `${t.n} (${alt.when})`.slice(0, 60) }, tgt, d2, crit, { ...extra, ...riders() })]);
-  }
+  // TM1.0.6 (C8): a monster's other damage, a choice (bar-mon.js, DM table only)
+  if (A.kind === 'mon' && t.alts && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders() }));
   // maneuvers that ride on a hit: each spends a superiority die and adds it to the damage; Sneak Attack and Divine
   // Smite (item 13) are offered the same way
   const ons = [];
@@ -517,7 +478,7 @@ function turnUndead(A, t) {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'turn', sp: t.n, dc: A.c && A.c.sc ? A.c.sc.dc : 0 });
   else if (DM.turnUndead) DM.turnUndead(A.t, A.c && A.c.sc ? A.c.sc.dc : 0);
 }
-const logUse = (A, what) => (B.role === 'player' ? B.toDm({ t: 'act', k: 'use', txt: what.slice(0, 80), tab: 'a' }) : DM.logUse && DM.logUse(A.t, what, null, ''));
+export const logUse = (A, what) => (B.role === 'player' ? B.toDm({ t: 'act', k: 'use', txt: what.slice(0, 80), tab: 'a' }) : DM.logUse && DM.logUse(A.t, what, null, ''));
 // the log, and (A6) an announcement on every screen for actions without a roll: "Riza — Dash"; item 14: Ready says to
 // tell the DM the trigger
 export function log(A, t, tgt, noRoll = false) {

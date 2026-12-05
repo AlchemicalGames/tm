@@ -379,8 +379,11 @@ export async function rsJoin(ctx, d) {
     RS.pl.set(pid, p);
     // TM1.0.6 (N11): the same name from another browser or device takes back the token (and character) they had
     const nm = name.toLowerCase();
-    const old = typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q !== p && !q.on && q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
+    const old = typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q !== p && (!q.on || RS.away.has(q.tok)) && q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
     if (old) {
+      const oc = old.conn; // a screen that went quiet (a phone asleep) is replaced by this one
+      old.conn = null;
+      if (oc) setTimeout(() => { try { oc.close(); } catch (e) {} }, 0);
       p.tok = old.tok;
       p.name = old.name;
       if (old.pc) p.pc = old.pc;

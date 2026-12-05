@@ -16,6 +16,7 @@ import { B } from './bar-state.js';
 import { monsterTiles, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
+import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
 import { spellsStart, onCast, AURAS, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
@@ -38,7 +39,7 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => TABLE.rulesMap || null });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources, multiattack, altButtons }); // monsters' bars: the DM table only
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
   hooks.addTo.push(addTo);
@@ -311,7 +312,7 @@ const diceText = (d) => {
 };
 const playerOf = (t) => {
   if (!t || t.k !== 'p' || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id) return p;
+  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // TM1.0.6: silent for 16 s = no screen
   return null;
 };
 function onRoll(roll) {

@@ -100,6 +100,9 @@ test('turns: action, bonus, reaction and movement come back each turn; an enemy 
   // back next to the goblin; then the goblin walks away
   await run(dm, 'const k = t.tokById(arg); k.y -= 2 * 60; t.tokChanged(); return 1', me);
   await sleep(400);
+  // TM1.0.6 (B5, on purpose): only a creature moving on its own turn provokes, so the goblin takes its turn first
+  await run(dm, 'if (!t.CB.ord.some((e) => e.id === "g1")) t.cbInit("g1", 10); for (let i = 0; i < 4 && t.CB.ord[t.CB.pos].id !== "g1"; i++) t.cbNext(); return 1');
+  assert.equal(await run(dm, 'return t.CB.ord[t.CB.pos].id'), 'g1', 'the goblin’s turn');
   await run(dm, 'const g = t.tokById("g1"); g.x += 3 * 60; t.tokChanged(); return 1');
   assert.ok(await until(() => vex.evaluate(() => { const o = document.getElementById('dnOa'); return o && !o.hidden && /is leaving your reach/.test(o.textContent); })), 'the prompt appears');
   await vex.click('#dnOa [data-oa="1"]');

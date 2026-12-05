@@ -1,0 +1,48 @@
+// TM1.0.6: a monster's Multiattack (moved out of bar-flow.js so a joined player never downloads it). Only the DM table
+// plays monsters: dm-play.js hands it to the Action bar through setDmApi.
+import { B, esc } from './bar-state.js';
+import { use, roll, log, logUse, showNext } from './bar-flow.js';
+
+// Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
+export function multiattack(A, t) {
+  // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
+  const pre = t.pre && A.tiles.a.find((y) => y.n === t.pre);
+  if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
+    B.queue = [() => attacks(A, t)];
+    use(A, { ...pre, free: 1 }, 'a');
+  }], ['Just the attacks', false, () => attacks(A, t)]]);
+  attacks(A, t);
+}
+async function attacks(A, t) {
+  const chain = [];
+  for (const c of t.chain) {
+    let times = c.times;
+    // TM1.0.6 (C12): the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
+    if (c.die) {
+      const r = await roll(A, { dice: Array(c.dn || 1).fill(c.die), bonus: [], label: `${t.n}: how many ${c.n} attacks` });
+      times = r ? Math.max(1, r.total) : 1;
+    }
+    if (c.heads) times = Math.max(1, Math.min(12, A.t.heads || c.times));
+    chain.push({ n: c.n, times });
+  }
+  const tiles = [];
+  for (const c of chain) {
+    const x = A.tiles.a.find((y) => y.n === c.n);
+    if (x) for (let i = 0; i < c.times; i++) tiles.push(x);
+  }
+  if (!tiles.length) return log(A, t, null, true);
+  const total = tiles.length;
+  B.queue = tiles.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
+  logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
+  use(A, { ...tiles[0], chainAtk: total }, 'a');
+}
+/** TM1.0.6 (C8): a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
+export function altButtons(A, t, btns, crit, hit) {
+  for (const alt of t.alts) {
+    const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
+    const d2 = { dice: parts.flatMap((p) => p.dice), bonus: parts.reduce((s, p) => s + p.bonus, 0), type: parts[0].type, parts };
+    const sug = /half of its hit points/i.test(alt.when) && A.t.hpMax > 0 && A.t.hp <= A.t.hpMax / 2;
+    if (sug) btns[0][1] = false;
+    btns.push([`${crit ? 'Critical, ' : ''}${esc(alt.when.replace(/ to make a melee attack/i, ''))}`, sug, () => hit({ ...t, n: `${t.n} (${alt.when})`.slice(0, 60) }, d2)]);
+  }
+}

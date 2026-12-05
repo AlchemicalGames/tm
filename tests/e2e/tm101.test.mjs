@@ -150,6 +150,9 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   await page.click('#dnTiles .tile[aria-label="Dash"]');
   for (const p of [other.page, page, dm]) assert.ok(await until(() => p.evaluate(() => /Brakk — Dash/.test(document.getElementById('plAnn')?.textContent || ''))), 'announced');
   // an opportunity attack: the DM gets Hit / Critical / Missed (all clickable)
+  // TM1.0.6 (B5, on purpose): only a creature moving on its own turn provokes, so the goblin takes its turn first
+  await run(dm, 'for (let i = 0; i < 4 && t.CB.ord[t.CB.pos].id !== "g1"; i++) t.cbNext(); return 1');
+  assert.equal(await run(dm, 'return t.CB.ord[t.CB.pos].id'), 'g1', 'the goblin’s turn');
   await run(dm, 'const g = t.tokById("g1"); g.x += 3 * 60; t.tokChanged(); return 1');
   assert.ok(await until(() => page.evaluate(() => { const o = document.getElementById('dnOa'); return o && !o.hidden; })), 'the opportunity attack prompt');
   await page.click('#dnOa [data-oa="1"]');

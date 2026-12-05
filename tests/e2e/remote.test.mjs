@@ -28,7 +28,10 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.0.4 (on purpose): 520 → 525 (measured 522.4): the quick tooltips every page has, the Action bar's strip of small actions.
 // TM1.0.5 (on purpose): 525 → 528 (measured 525.4): the sheet's conditions and Inspiration, the decisions dock, the size
 // slider in Tools, Cunning Action's choices, the spells' bonus-action tiles and the attacker's reach circle.
-const PLAYER_KB = 528;
+// TM1.0.6 (on purpose): 528 → 530 (measured 528.8): the dock on the left with its pulse and chime, death saves on the bar,
+// reactions before the verdict, dimmed tiles with the reason, Stand up and reconnecting (monsters' Multiattack and
+// alternate damage moved to bar-mon.js, DM table only, to keep it down).
+const PLAYER_KB = 530;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

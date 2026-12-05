@@ -466,7 +466,7 @@ export function log(t, text, secret = false) {
 export function hasScreen(t) {
   const RS = TABLE.RS;
   if (!t || t.k !== 'p' || !RS || !RS.on) return false;
-  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) return true;
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id && !(RS.away && RS.away.has(t.id))) return true;
   return false;
 }
 // ---- turns, movement and opportunity attacks (called each time the table's state goes out)
@@ -512,7 +512,7 @@ export function tick() {
     // TM1.0.6 (B5): only a creature moving on its own turn (one the DM moves at another time counts as forced, like a
     // push); never one the players can't see (hidden by the DM, invisible): its id isn't sent; only to a player who can
     // react (not paralyzed, stunned, unconscious or incapacitated); party members with no screen: the DM is offered it
-    const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!TABLE.tokPlayers || TABLE.tokPlayers(t));
+    const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!TABLE.tokPlayers || TABLE.tokPlayers(t, was.x, was.y)); // seen where it was, in reach
     if (fighting && cur === t.id && seenBy && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {

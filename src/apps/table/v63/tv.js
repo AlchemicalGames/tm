@@ -29,6 +29,7 @@ import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 
 /* ---------- sync between the DM window and the TV window ---------- */
+let midN = 0;
 export function tvSend(m) {
   if (RP) return rpTvSend(m);
   // TM0.5: the TV speaks the same message schema as remote players (src/net/schema.js); a message not in it is a bug
@@ -43,7 +44,9 @@ export function tvSend(m) {
     } catch (e) {
       console.error(e);
     }
-  m.mid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // TM1.0.6: a counter keeps ids unique when tests pin Math.random; the Math.random call stays so the random sequence
+  // (and the effects compared with v63) is unchanged
+  m.mid = Math.random().toString(36).slice(2) + Date.now().toString(36) + '.' + (++midN).toString(36);
   try {
     if (TV.bc) TV.bc.postMessage(m);
   } catch (e) {}

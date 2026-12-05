@@ -342,7 +342,7 @@ function draw(A = actor()) {
   stat.innerHTML = statHTML(A);
   resources(A);
   // TM1.0.6 (N1): a downed character's bar is their death saves, not their tiles
-  if (A.kind === 'pc' && (A.t.hp || 0) <= 0 && A.t.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 't') {
+  if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 't') {
     const [s, f] = A.st.sh.ds || [0, 0];
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
     box.className = 'tiles down';
