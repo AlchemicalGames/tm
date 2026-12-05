@@ -13,13 +13,16 @@ import {
   rsLoad,
   rsLvOf,
   rsOn,
+  rsOwned,
   rsRemove,
   rsRoster,
+  rsSave,
   rsStart,
   rsState,
   rsStop,
   rsTo,
   rsToLv,
+  rsWelcome,
 } from './host.js';
 import { currentMap, lvFogNow, lvPartner } from '../session.js';
 import {
@@ -136,9 +139,43 @@ export function rsSyncUI() {
       if (!confirmTwice(rm, 'Click again to remove')) return;
       rsRemove(p);
     };
-    row.append(av, dot, nm, rm);
+    // TM1.0.6 (N11): hand a joined player a party token (an in-person character, or the one they had before)
+    const free = V.loaded && p.on ? V.tokens.filter((t) => t.k === 'p' && t.id !== p.tok && !rsOwned(t.id, p)) : [];
+    if (free.length) {
+      const sel = mkEl('select', 'sm');
+      sel.title = 'Give ' + p.name + ' another party token to play';
+      sel.style.maxWidth = '9em';
+      sel.append(new Option('Token…', ''), ...free.map((t) => new Option(String(t.nm || 'Unnamed').slice(0, 32), t.id)));
+      sel.onchange = () => sel.value && rsGive(p, sel.value);
+      row.append(av, dot, nm, sel, rm);
+    } else row.append(av, dot, nm, rm);
     L.appendChild(row);
   }
+}
+/** TM1.0.6 (N11): the DM gives a player a party token; their own empty one (no character) goes. */
+export function rsGive(p, id) {
+  const t = tokById(id);
+  if (!t || t.k !== 'p') return;
+  for (const q of RS.pl.values())
+    if (q !== p && q.tok === id) {
+      q.tok = null;
+      RS.away.delete(id);
+    }
+  const was = p.tok && tokById(p.tok);
+  if (was && !was.ch) {
+    V.tokens = V.tokens.filter((x) => x !== was);
+    PICS.delete(was.id);
+  }
+  RS.away.delete(p.tok);
+  p.tok = id;
+  p.name = String(t.nm || p.name).slice(0, 24);
+  rsWelcome(p);
+  rsSave();
+  tokChanged();
+  rsSyncUI();
+  rsRosterAll();
+  draw();
+  toast(p.name + ' now plays ' + (t.nm || 'that token') + '.');
 }
 export function rsCopy() {
   const v = rsLink(),

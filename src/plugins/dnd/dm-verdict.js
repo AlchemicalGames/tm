@@ -315,7 +315,7 @@ function offer(t, kind, other, extra = {}, known = false) {
   if ((kind === 'riposte' || kind === 'parry') && !resourcesOf(c).some((r) => r.id === 'sup' && r.max > (sheetState(t.sh).rs.sup || 0))) return;
   const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
     d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra };
-  if (p) TABLE.rsTo(p, msg);
+  if (p) sent(t, msg);
   else dmPrompt(t, msg); // TM1.0.6 (A3): no screen (dropped out, in person, nobody plays it): the DM's pop-up
   return true;
 }
@@ -326,9 +326,35 @@ export function offerDeath(t) {
   if (!c || t.k !== 'p' || (t.hp || 0) > 0 || (t.cond || []).includes('dead') || ds[0] >= 3 || ds[1] >= 3) return false;
   const msg = { t: 'prompt', kind: 'death', id: t.id, nm: String(t.nm || 'You').slice(0, 64) };
   const p = playerOf(t);
-  if (p) TABLE.rsTo(p, msg);
+  if (p) sent(t, msg, ds[0] + ds[1]);
   else dmPrompt(t, msg);
   return true;
+}
+// ---- TM1.0.6 (N11): prompts sent to a player, kept so a player who reconnects gets the ones still open again
+const SENT = new Map(); // token id -> [{ msg, at, ds }]
+function sent(t, msg, ds = -1) {
+  const p = playerOf(t);
+  if (p) TABLE.rsTo(p, msg);
+  const L = (SENT.get(t.id) || []).filter((o) => Date.now() - o.at < 600000);
+  L.push({ msg, at: Date.now(), ds });
+  SENT.set(t.id, L.slice(-6));
+}
+/** The prompts still waiting for this token's player: reactions not yet answered (a minute at most), a death save not rolled. */
+export function openPrompts(t) {
+  const L = SENT.get(t.id) || [];
+  const out = L.filter(({ msg, at, ds }) => {
+    if (msg.kind === 'death') {
+      const s = sheetState(t.sh).ds;
+      return (t.hp || 0) <= 0 && s[0] + s[1] === ds && Date.now() - at < 600000;
+    }
+    if (msg.rid) {
+      const x = RX.get(msg.rid);
+      return pending(x) && x[msg.kind] === 'wait';
+    }
+    return Date.now() - at < 60000;
+  });
+  SENT.set(t.id, out);
+  return out.map((o) => o.msg);
 }
 /** TM1.0.6 (A3): a reaction offered to a party member with no screen goes to the DM, acting as them for that moment. */
 function dmPrompt(t, msg) {

@@ -21,6 +21,7 @@ export const BAR_CSS = `
 #dnStat{height:26px;flex:none;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap;overflow:hidden}
 #dnStat .who{font-weight:600;color:var(--hi);margin-right:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis;flex:none}#dnStat .who small{color:var(--muted);font-weight:400;margin-left:5px}
 #dnStat .g{display:flex;align-items:center;gap:7px;height:100%;min-width:0}
+#dnStat .stand{flex:none;margin-left:8px;font:600 11px var(--fb);padding:3px 9px;border-radius:7px;border:1px solid #e9c94a88;background:transparent;color:#e9c94a;cursor:pointer}
 #dnStat .lb{font-size:9.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
 #dnStat .tr{height:6px;border-radius:3px;overflow:hidden;background:#ffffff14;position:relative;flex:1;min-width:24px}
 #dnStat .tr i{position:absolute;left:0;top:0;bottom:0;transition:width .3s,left .3s}
@@ -39,11 +40,12 @@ export const BAR_CSS = `
 #dnTiles .tile .lv{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
 #dnTiles .tile .c{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:#f0b84a}
 #dnTiles .tile .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
+#dnTiles .tile .mm{position:absolute;top:1px;right:3px;font:italic 700 9px/1 Georgia,serif;color:#ffd84a;text-shadow:0 0 3px #000}
 #dnTiles .tile.cant,#dnTiles .tile.noslot{opacity:.35}#dnTiles .tile.off{opacity:.5;filter:saturate(.5)}
 #dnTiles .tile.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
 #dnTiles.dim .tile{opacity:.32;filter:saturate(.3)}
-/* TM1.0.2 (item 9): what a tile costs — the resource's orb, bottom-left; a spell slot's shows its level */
-#dnTiles .tile .corb{position:absolute;left:2px;bottom:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
+/* TM1.0.2 (item 9): what a tile costs — the resource's orb (TM1.0.6: top-left, off the name); a spell slot's shows its level */
+#dnTiles .tile .corb{position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
 #dnTiles .tile .corb.g{background:radial-gradient(circle at 35% 30%,#fff1c9,#f0b84a 55%,#a8701c);box-shadow:0 0 4px #f0b84a88}
 #dnTiles .tile .corb.rd{background:radial-gradient(circle at 35% 30%,#ffd0c9,#e5534b 55%,#8a1f1a);box-shadow:0 0 4px #e5534b88}
 #dnTiles .tile .corb.e{opacity:.35;box-shadow:none;filter:grayscale(.8)}

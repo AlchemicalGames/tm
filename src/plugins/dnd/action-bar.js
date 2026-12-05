@@ -26,7 +26,7 @@ import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
 import { B, DM, BAR, esc, ORD } from './bar-state.js';
-import { use, hideNext, onVerdict, turnStarted } from './bar-flow.js';
+import { use, hideNext, onVerdict, turnStarted, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 
@@ -371,7 +371,7 @@ function draw(A = actor()) {
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
       const cls = ['tile', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
@@ -403,7 +403,9 @@ function statHTML(A) {
   const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
   const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i></span><b>${left} ft</b></span>`;
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
-  return who + hpPart + mv + ac;
+  // TM1.0.6 (N8): prone — standing up costs half the creature's speed
+  const up = (A.t.cond || []).includes('prone') ? `<button type="button" class="stand" title="Stand up: costs half your speed (${Math.floor(A.spd / 2)} ft)">Stand up (${Math.floor(A.spd / 2)} ft)</button>` : '';
+  return who + hpPart + mv + up + ac;
 }
 
 // ---- the Resources column: slots (blue), class counters (gold), limited uses (red); a monster's slots, recharges,
@@ -435,14 +437,15 @@ function resRows(A) {
 function resources(A) {
   const list = B.el.querySelector('#dnResL');
   const rows = resRows(A);
-  B.el.querySelector('#dnResN').textContent = rows.length ? rows.reduce((s, r) => s + r.left, 0) + ' left' : '';
+  B.el.querySelector('#dnResN').textContent = rows.length ? rows.reduce((s, r) => s + (r.max >= 99 ? 0 : r.left), 0) + ' left' : '';
   if (!rows.length) {
     list.innerHTML = `<div class="none">${A && A.kind === 'mon' ? 'No slots or limited uses.' : 'No slots or counters.'}</div>`;
     return;
   }
   list.innerHTML = rows.map((r) => {
     const many = r.max > 5;
-    const orbs = r.max > 7 ? `<em>${r.left}/${r.max}</em><i class="orb ${r.cls}${r.left ? '' : ' e'}" data-r="${r.key}"></i>`
+    const orbs = r.max >= 99 ? `<em title="Unlimited">∞</em><i class="orb ${r.cls}" data-r="${r.key}"></i>` // TM1.0.6 (C13): unlimited
+      : r.max > 7 ? `<em>${r.left}/${r.max}</em><i class="orb ${r.cls}${r.left ? '' : ' e'}" data-r="${r.key}"></i>`
       : Array.from({ length: r.max }, (_, i) => `<i class="orb ${r.cls}${i < r.left ? '' : ' e'}" data-r="${r.key}"></i>`).join('');
     return `<div class="rr${many ? ' many' : ''}" data-r="${r.key}"><small title="${esc(r.n)}">${esc(r.n)}${r.d ? ` <b>${r.d}</b>` : ''}</small><span class="o">${orbs}</span></div>`;
   }).join('');
@@ -473,7 +476,7 @@ function showTip(el) {
   if (el.classList.contains('rr')) {
     const r = resRows(A).find((x) => x.key === el.dataset.r);
     if (!r) return;
-    html = `<h4>${esc(r.n)}${r.d ? ` (${r.d})` : ''}</h4><div class="m">${esc(r.why)}</div><div class="row"><span>Left</span><b>${r.left} of ${r.max}</b></div><div class="ft">Click a full orb to spend one, an empty one to give one back.</div>`;
+    html = `<h4>${esc(r.n)}${r.d ? ` (${r.d})` : ''}</h4><div class="m">${esc(r.why)}</div><div class="row"><span>Left</span><b>${r.max >= 99 ? 'Unlimited' : `${r.left} of ${r.max}`}</b></div><div class="ft">Click a full orb to spend one, an empty one to give one back.</div>`;
   } else {
     const t = tabList(A, B.tab)[+el.dataset.i];
     if (!t) return;
@@ -523,6 +526,15 @@ function onClick(e) {
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back
   if (e.target.closest('.chip')) return;
   if (e.target.closest('.dsRoll')) return void deathRoll(actor()); // TM1.0.6 (N1)
+  if (e.target.closest('.stand')) {
+    const A = actor();
+    if (!A) return;
+    cond(A, A.t, 'prone', 0);
+    patch(A, (sh) => {
+      sh.ft = (sh.ft || 0) + Math.floor(A.spd / 2);
+    });
+    return;
+  }
   const el = e.target.closest('.tile');
   if (!el) return;
   const A = actor();

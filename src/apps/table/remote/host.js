@@ -80,7 +80,7 @@ export function rsLoad() {
 export function rsSave() {
   try {
     const toks = {};
-    for (const [pid, p] of RS.pl) if (p.tok) toks[pid] = { tok: p.tok, name: p.name };
+    for (const [pid, p] of RS.pl) if (p.tok) toks[pid] = { tok: p.tok, name: p.name, who: p.who || '' };
     prefs.setItem(RS_KEY, JSON.stringify(RS.on ? { on: true, code: RS.code, toks } : { on: false }));
   } catch (e) {}
 }
@@ -105,6 +105,7 @@ export async function rsStart(fresh) {
         RS.pl.set(pid, {
           pid,
           name: String(o.name || 'Player').slice(0, 24),
+          who: String(o.who || '').slice(0, 24),
           tok: o.tok,
           conn: null,
           on: false,
@@ -363,7 +364,7 @@ export async function rsJoin(ctx, d) {
     return;
   }
   let p = RS.pl.get(pid);
-  const back = !!p;
+  let back = !!p;
   if (p) {
     if (p.conn && p.conn !== ctx.c) {
       const o = p.conn;
@@ -372,11 +373,23 @@ export async function rsJoin(ctx, d) {
         o.close();
       } catch (e) {}
     }
-    p.name = name;
+    if (!p.tok || !V.loaded || !tokById(p.tok)) p.name = name; // TM1.0.6: their character's name stays
   } else {
     p = { pid, name, tok: null, conn: null, on: false, last: 0, pic: null, mapSig: '', tx: createSender() };
     RS.pl.set(pid, p);
+    // TM1.0.6 (N11): the same name from another browser or device takes back the token (and character) they had
+    const nm = name.toLowerCase();
+    const old = typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q !== p && !q.on && q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
+    if (old) {
+      p.tok = old.tok;
+      p.name = old.name;
+      if (old.pc) p.pc = old.pc;
+      if (old.pd) p.pd = old.pd;
+      RS.pl.delete(old.pid);
+      back = true;
+    }
   }
+  p.who = name;
   p.conn = ctx.c;
   p.on = true;
   p.last = Date.now();

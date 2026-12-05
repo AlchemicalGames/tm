@@ -165,3 +165,12 @@ export function looksOf(t, max = 3) {
   }
   return out.slice(0, max);
 }
+/** TM1.0.6 (N6): the grid squares a creature takes up ("x,y" keys): one for Medium and smaller, 2×2 Large, 3×3 Huge… */
+export function squaresOf(t, cell) {
+  const n = Math.max(1, Math.round(t.sz || 1));
+  const x0 = Math.floor((t.x - (n * cell) / 2) / cell + 0.01);
+  const y0 = Math.floor((t.y - (n * cell) / 2) / cell + 0.01);
+  const out = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(x0 + i + ',' + (y0 + j));
+  return out;
+}

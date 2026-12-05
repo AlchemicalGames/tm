@@ -8,6 +8,7 @@ import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
+import { squaresOf } from '../../rules/effects.js';
 
 /** Spells whose failed save keeps a condition until a later save (end of each of the target's turns). */
 export const REPEAT = { 'hold person': 'paralyzed', 'hold monster': 'paralyzed' };
@@ -26,7 +27,6 @@ export function spellsStart(a) {
 const now = () => (PL.clock ? PL.clock.s : 0);
 const key = (sp) => String(sp || '').toLowerCase().trim();
 const cellsOf = (T) => new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
-const cellOf = (t) => Math.floor(t.x / CELL) + ',' + Math.floor(t.y / CELL);
 /** The dice of an aura at the slot it was cast with. */
 export function auraDice(A, slot) {
   const d = A.dice.slice();
@@ -124,8 +124,9 @@ function auraSaves(t, why, was) {
     if (caster && caster.id === t.id) continue;
     if (A.foes && caster && (caster.k === 'p') === (t.k === 'p')) continue;
     const cells = cellsOf(T);
-    if (!cells.has(cellOf(t))) continue;
-    if (why === 'enter' && was && cells.has(cellOf(was))) continue; // it was already inside
+    const inside = (o) => squaresOf(o, CELL).some((k) => cells.has(k)); // TM1.0.6 (N6): any of its squares
+    if (!inside(t)) continue;
+    if (why === 'enter' && was && inside({ ...t, x: was.x, y: was.y })) continue; // it was already inside
     t.aur = t.aur || {};
     if (t.aur[T.id] === stamp) continue; // once a turn
     t.aur[T.id] = stamp;

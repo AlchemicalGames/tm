@@ -401,6 +401,7 @@ export function welcome(p) {
   const t = TABLE.tokById(p.tok);
   if (t && t.ch) sendSheet(t);
   else if (t) TABLE.rsTo(p, { t: 'sheet', c: null, st: stOf({ hp: t.hpMax || 1 }, t) });
+  if (t) for (const fn of hooks.welcome) fn(p, t); // TM1.0.6 (N11): prompts still waiting for them are sent again
 }
 /** A player picked one of the saved characters on the join card (hook remoteClaim). */
 export function claimed(p) {
@@ -562,7 +563,7 @@ let lastTarget = '';
 // TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
 // TM1.0.1: confirm (the DM decides a player's hit or damage: dm-verdict.js), addTo (Precision Attack, a luck point),
 // landed (damage reached a token: players see it)
-export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [] }; // TM1.0.2: moved(t, was) — a token moved; TM1.0.6: oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [] }; // TM1.0.2: moved(t, was) — a token moved; TM1.0.6: oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

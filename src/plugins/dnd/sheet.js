@@ -86,6 +86,7 @@ export function mountSheet(root, o) {
     const tPct = Math.min(100 - hpPct, (100 * (st.thp || 0)) / tot);
     const res = resourcesOf(c).filter((r) => r.max > 0).map((r) => {
       const left = Math.max(0, r.max - ((s.rs || {})[r.id] || 0));
+      if (r.max >= 99) return `<span class="rs" title="${esc(r.n)}: unlimited">${esc(r.n)} <em>∞</em></span>`; // TM1.0.6 (C13)
       const dots = r.max > 8 ? `<em>${left}/${r.max}</em>` : Array.from({ length: r.max }, (_, i) => `<i class="o ${r.kind || 'g'}${i < left ? '' : ' e'}"></i>`).join('');
       return `<span class="rs" title="${esc(r.n)}: ${left} of ${r.max} left (back on a ${r.per} rest)">${esc(r.n)} ${dots}</span>`;
     });

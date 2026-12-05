@@ -151,10 +151,13 @@ export function multiOf(name, text, lvl, charLevel = 1) {
 export function upcastOf(higher, lvl) {
   const h = String(higher || '');
   if (!h) return null;
-  let m = /increases? by (\d+)d(\d+) for (?:each|every) (two )?(?:slot )?levels? (?:above|of higher)/i.exec(h);
+  // TM1.0.6 (C11): "the damage … increases by 2d6, and … by 1d6, for each slot level above 6th" (Wall of Ice) counts the first
+  let m = /increases? by (\d+)d(\d+)(?:,[^.]*?,)? for (?:each|every) (two )?(?:slot )?levels? (?:above|of higher)/i.exec(h);
   if (m) return { dice: Array(+m[1]).fill(+m[2]), per: /heal|hit points/i.test(h) && !/damage/i.test(h) ? 'heal' : 'dmg', from: lvl, every: m[3] ? 2 : 1 };
   if (/one more (?:dart|ray)|one additional (?:dart|ray)|(?:dart|ray) for each/i.test(h)) return { dice: [], per: 'darts', from: lvl };
   if (/(?:one|an) additional [\w-]+ for each slot level|(?:one|an) additional (?:creature|target)/i.test(h)) return { dice: [], per: 'targets', from: lvl };
+  m = /(\d+) additional temporary hit points for each slot level above/i.exec(h); // TM1.0.6 (C11): False Life
+  if (m) return { dice: [], add: +m[1], per: 'temp', from: lvl };
   m = /(\d+) for each slot level above/i.exec(h);
   if (m) return { dice: [], add: +m[1], per: /hit points/i.test(h) ? 'hp' : 'dmg', from: lvl };
   // anything else a higher slot changes (duration, size, number of creatures): the DM reads it on the hover card

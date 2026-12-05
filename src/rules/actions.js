@@ -65,7 +65,7 @@ export function resourcesOf(c) {
     if (k === 'cleric' && L >= 2) put({ id: 'cd', n: 'Channel', max: L >= 18 ? 3 : L >= 6 ? 2 : 1, per: 'short' });
     if (k === 'paladin' && L >= 3) put({ id: 'cd', n: 'Channel', max: 1, per: 'short' });
     if (k === 'paladin') put({ id: 'loh', n: 'Lay on Hands', max: layOnHandsPool(c), per: 'long' }); // TM1.0.2: the pool, in HP
-    if (k === 'druid' && L >= 2) put({ id: 'ws', n: 'Wild Shape', max: 2, per: 'short', kind: 'rd' });
+    if (k === 'druid' && L >= 2) put({ id: 'ws', n: 'Wild Shape', max: L >= 20 ? 99 : 2, per: 'short', kind: 'rd' }); // TM1.0.6 (C13): Archdruid — unlimited (99 shows as ∞)
     if (k === 'wizard') put({ id: 'ar', n: 'Arcane Rec.', max: 1, per: 'long' });
     if (k === 'fighter') {
       put({ id: 'sw', n: 'Second Wind', max: 1, per: 'short', kind: 'rd' });

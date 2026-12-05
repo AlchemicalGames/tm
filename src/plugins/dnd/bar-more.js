@@ -50,6 +50,16 @@ export function placeArea(A, t, tab, slot) {
   TABLE.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
   const mine = new Set(TABLE.V.tpls.filter((T) => T.own === TABLE.RPS.tok).map((T) => T.id));
   TABLE.rpMode('spell');
+  // TM1.0.6 (B9, N15): on a phone the spell panel folds to a small bar while aiming, so the map is free to tap (a tap
+  // on the bar opens it again)
+  document.body.classList.add('dnAreaAim');
+  const P0 = document.getElementById('rpSpellP');
+  if (P0 && !P0.dnFold) {
+    P0.dnFold = 1;
+    P0.addEventListener('click', (e) => {
+      if (document.body.classList.contains('dnAreaAim') && e.target.closest('h3')) P0.classList.toggle('open');
+    });
+  }
   const id = sid();
   B.pendingArea = { t, tab, mine, at: Date.now(), sid: id, A };
   const rng = t.info ? t.info.rng : t.rng || 0;
@@ -62,6 +72,7 @@ export function placeArea(A, t, tab, slot) {
       clearInterval(watch);
       guide(null);
       B.pendingArea = null;
+      document.body.classList.remove('dnAreaAim');
       done(T.id);
       return;
     }
@@ -70,6 +81,7 @@ export function placeArea(A, t, tab, slot) {
       clearInterval(watch);
       guide(null);
       B.pendingArea = null;
+      document.body.classList.remove('dnAreaAim');
     }
   }, 120);
 }

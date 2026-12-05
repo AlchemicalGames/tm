@@ -65,8 +65,10 @@ export function contestPrompt(m) {
   const sk = me.c.sk || {};
   const opts = (m.opts || ['athletics', 'acrobatics']).filter((x) => x === 'athletics' || x === 'acrobatics');
   const best = opts.slice().sort((a, b) => (sk[b] || 0) - (sk[a] || 0))[0];
+  if ([...document.querySelectorAll('.dnSaveP')].some((x) => x.dataset.sid === String(m.sid))) return; // TM1.0.6: sent again on a reconnect
   const el = document.createElement('div');
   el.className = 'dnSaveP';
+  el.dataset.sid = String(m.sid);
   el.innerHTML = `<h3>${esc(m.why || 'A contest')}</h3><p>Resist with a check: the higher total wins (a tie goes to you).</p><div class="row">${opts.map((x) => `<button type="button" data-k="${x}" class="${x === best ? 'primary' : ''}">${x === 'athletics' ? 'Athletics' : 'Acrobatics'} ${(sk[x] || 0) >= 0 ? '+' : ''}${sk[x] || 0}</button>`).join('')}</div>`;
   el.style.top = 'calc((var(--hudTop,12px) + 120px) * var(--ui,1))';
   el.addEventListener('click', async (e) => {

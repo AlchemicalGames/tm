@@ -14,10 +14,10 @@ import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applyShee
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { monsterTiles, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS } from './dm-acts.js';
+import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { spellsStart, onCast, AURAS, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
-import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath } from './dm-verdict.js';
+import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
 void actAs;
 
@@ -46,6 +46,7 @@ export function dmPlayStart() {
   hooks.damage.push(onDamage);
   hooks.landed.push(relentless); // TM1.0.6
   hooks.turn.push(onTurn);
+  hooks.welcome.push(resend); // TM1.0.6 (N11)
   // TM1.0.5 (item 17): the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, log, damage, placeTpl });
   Object.assign(SP, { onCast, AURAS });
@@ -260,16 +261,22 @@ export function fromPlayer(p, d) {
   }
   if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
 }
+// ---- TM1.0.6 (N11, item 1.5): a player back on their screen gets the pop-ups still waiting for them again
+function resend(p, t) {
+  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why });
+  for (const m of openContests(t)) TABLE.rsTo(p, m);
+  for (const m of openPrompts(t)) TABLE.rsTo(p, m);
+}
 // ---- saving throws
 /**
  * A save for one or more creatures: players get a pop-up (Roll / Cancel), the DM rolls for monsters (secret by default).
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '' }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '' }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpl, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = TABLE.tokById(tid);
     if (!t) continue;
@@ -468,6 +475,13 @@ function closeRound(sid) {
     if (p) TABLE.rsTo(p, { t: 'saveEnd', sid });
   }
   R.delete(sid);
+  // TM1.0.6 (C9): an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
+  const T = TABLE.V.tpls;
+  const i = r.tpl ? T.findIndex((q) => q.id === r.tpl) : -1;
+  if (i >= 0 && ![...R.values()].some((o) => o.tpl === r.tpl)) {
+    T.splice(i, 1);
+    TABLE.tokChanged();
+  }
   draw();
 }
 

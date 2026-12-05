@@ -276,7 +276,8 @@ async function spell(A, t, tab, tgt, slot) {
   }
   if (I.temp) {
     const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? Math.floor(((A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) - 10) / 2) : 0;
-    const up = /armor of agathys|false life/i.test(t.n) ? Math.max(0, at - t.lv) * 5 : 0;
+    // TM1.0.6 (C11): read from the spell's "At Higher Levels" (False Life: +5 per slot level); Armor of Agathys by name
+    const up = I.up && I.up.per === 'temp' ? Math.max(0, at - (I.up.from || t.lv || 1)) * I.up.add : /armor of agathys/i.test(t.n) ? Math.max(0, at - (t.lv || 1)) * 5 : 0;
     const r = I.temp.dice.length ? await roll(A, { dice: I.temp.dice, bonus: [{ v: I.temp.bonus + up, k: 'Temp HP' }], label: `${t.n}: temporary HP` }) : null;
     heal(A, tgt || A.t, r ? r.total : I.temp.bonus + m + up, { temp: 1, rid: r && r.id });
   }

@@ -9,7 +9,7 @@ import { PL, loadLive, fx, dock } from '../play/index.js';
 import { spellTile } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { monsterTiles } from '../../rules/monsters.js';
-import { contestWinner, reachOfMonster, canReact, gapFt, pushStep } from '../../rules/effects.js';
+import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { charOf, log, hooks } from './dm.js';
@@ -35,6 +35,7 @@ export function actsStart(fns, spells) {
   srd = spells || [];
   hooks.roll.push(onRoll);
   hooks.moved.push(moved);
+  hooks.moved.push(drag); // TM1.0.6 (N9)
   hooks.oaDm.push(offerOA); // TM1.0.6 (A3): a party member with no screen: the DM gets the offer
   selectWire();
   setInterval(tick, 250);
@@ -59,7 +60,7 @@ const inTpl = (tplId) => {
   const T = TABLE.V.tpls.find((q) => q.id === tplId);
   if (!T) return [];
   const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
-  return TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && cells.has(Math.floor(t.x / CELL) + ',' + Math.floor(t.y / CELL)));
+  return TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // TM1.0.6 (N6): any of its squares
 };
 /**
  * A spell was cast: d = { sp, to, tgts: [ids], tpl, sid, slot, a, dc, c, man } (a player's message, or the DM's own).
@@ -147,7 +148,8 @@ export function castFor(me, d) {
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
     api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
-      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always, cc });
+      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always, cc,
+      tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
 }
 async function noSave(me, t, I, targets, slot, tag = () => {}) {
@@ -201,7 +203,7 @@ export function areaAction(mon, tile, tplId, sid) {
   api.logUse(mon, tile.n, null, 'burst');
   const R = tile.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${tile.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '' });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${tile.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {
@@ -240,6 +242,10 @@ export function turnUndead(cleric, dc) {
 
 // ---- contested checks (item 18)
 const C = new Map(); // sid -> { kind, a (attacker id), d (defender id), at, dt, ab }
+/** TM1.0.6 (N11): contests still waiting for this token's player (sent again when they reconnect). */
+export function openContests(t) {
+  return [...C.values()].filter((r) => r.sent && r.d === t.id && r.dt === null).map((r) => ({ t: 'contest', ...r.msg }));
+}
 /** The attacker's check is coming (sid): ask the defender for theirs — a player's pop-up, or the DM rolls a monster's better one. */
 export async function contest(from, msg) {
   const to = TABLE.tokById(msg.to);
@@ -251,7 +257,8 @@ export async function contest(from, msg) {
   const p = playerOf(to);
   if (p) {
     r.sent = 1;
-    TABLE.rsTo(p, { t: 'contest', sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] });
+    r.msg = { sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] };
+    TABLE.rsTo(p, { t: 'contest', ...r.msg });
   } else if (to.k === 'p') r.dmWait = 1; // TM1.0.6 (A3): a party member with no screen: the DM presses Roll for them
   else await resist(r);
   draw();
@@ -352,6 +359,22 @@ function draw() {
 }
 export const contests = () => [...C.values()].map((r) => ({ ...r }));
 
+// ---- TM1.0.6 (N9): a grappler that moves drags what it holds along (its speed is already halved while it does)
+function drag(t, was) {
+  if (!t || !was || was.lv !== t.lv) return;
+  const dx = t.x - was.x;
+  const dy = t.y - was.y;
+  if (!dx && !dy) return;
+  let any = false;
+  for (const g of TABLE.V.tokens) {
+    if (g.gb !== t.id || g.lv !== t.lv || !(g.cond || []).includes('grappled')) continue;
+    g.x += dx;
+    g.y += dy;
+    g.forced = 1; // being dragged provokes no opportunity attacks
+    any = true;
+  }
+  if (any) TABLE.tokChanged();
+}
 // ---- item 4: a player walks away from a monster — the DM gets "Troll 1 can make an opportunity attack" (Attack / Skip)
 function moved(t, was) {
   const { CB } = TABLE;

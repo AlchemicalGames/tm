@@ -124,6 +124,12 @@ body.hudPhone{--hudT:44px}
 body.hudPhone #hudClock{left:8px;top:8px;zoom:1;padding:0 10px 0 2px}
 body.hudPhone #hudClock .plChip .p{min-width:0;font-size:13px}body.hudPhone #hudClock .plChip{width:auto}
 body.hudPhone #cbBar{top:60px!important;transform:translateX(-50%)!important;max-width:calc(100vw - 16px)}
+/* TM1.0.6 (N7): on a 390-px phone the initiative icons scroll and shrink; End turn stays in view at the right */
+body.hudPhone #cbBar .cbRow{max-width:calc(100vw - 16px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 0 0 8px;gap:4px}
+body.hudPhone #cbBar .cbI{width:28px;height:28px;flex:none}body.hudPhone #cbBar .cbI.cur{width:34px;height:34px}
+body.hudPhone #cbBar .cbBtn{position:sticky;right:0;flex:none;margin-left:4px;padding:7px 10px;box-shadow:-10px 0 12px rgba(22,24,30,.95)}
+/* TM1.0.6 (B9, N15): the spell panel folds to its title bar while a phone player aims an area */
+body.hudPhone.dnAreaAim #rpSpellP:not(.open){max-height:38px;overflow:hidden;cursor:pointer}body.hudPhone.dnAreaAim #rpSpellP h3:after{content:" \\25B4";font-size:11px;opacity:.7}
 body.hudPhone #hudExplore{top:60px;transform:translateX(-50%)}
 body.hudPhone #plStack{left:8px;bottom:8px;zoom:1}
 body.hudPhone #plTray{height:52px;padding:5px 6px}
