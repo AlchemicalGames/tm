@@ -28,7 +28,7 @@ test('schema: every message type sent anywhere in the code has a schema entry', 
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(SEND)) {
       const [, sender, type] = match;
-      const player = file.includes('remote/player');
+      const player = file.replaceAll('\\', '/').includes('remote/player');
       const tv = sender === 'tvSend' && ['hello', 'size', 'bye'].includes(type);
       found[player || tv || sender === 'rpSend' || sender === 'toDm' ? 'up' : 'down'].add(type);
     }

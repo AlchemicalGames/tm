@@ -1,10 +1,11 @@
 // Proves the lint rules really stop a layer importing from a layer above it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { LAYERS, forbiddenFor } from '../../tools/layers.mjs';
 
-const eslint = new ESLint({ cwd: new URL('../..', import.meta.url).pathname });
+const eslint = new ESLint({ cwd: fileURLToPath(new URL('../..', import.meta.url)) });
 
 async function importProblems(layer, importPath) {
   const [result] = await eslint.lintText(`import { thing } from '${importPath}';\nexport const used = thing;\n`,
