@@ -170,9 +170,13 @@ export function saveRider(text) {
   const after = t.slice(m.index + m[0].length, m.index + m[0].length + 220);
   const cond = COND_WORDS.find((w) => new RegExp('\\b' + w + '\\b', 'i').test(after)) || '';
   const dmg = [];
-  for (const d of after.matchAll(/(\d+)\s*\(([^)]*d[^)]*)\)\s*([a-z]+)?\s*damage/gi)) dmg.push({ ...parseDamage(d[2]), type: (d[3] || '').toLowerCase() });
+  // TM1.0.6 (A7): damage that comes later (once swallowed, at the start of each turn, every 10 minutes) isn't the save's
+  const now = after.split(/swallowed|at the start of each|every d+ (?:minutes|hours)|while (?:poisoned|swallowed)/i)[0];
+  for (const d of now.matchAll(/(\d+)\s*\(([^)]*d[^)]*)\)\s*([a-z]+)?\s*damage/gi)) dmg.push({ ...parseDamage(d[2]), type: (d[3] || '').toLowerCase() });
   const dur = /for 1 minute/i.test(after) ? 60 : /for 1 hour/i.test(after) ? 3600 : /until the end of/i.test(after) ? 6 : 0;
-  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond, dmg, half: /half as much/i.test(after), dur };
+  // TM1.0.6 (C3): a condition that only comes with 0 hit points (the giant spider's poison: stable, poisoned, paralyzed)
+  const at0 = /reduces the target to 0 hit points/i.test(after) ? cond : '';
+  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond: at0 ? '' : cond, dmg, half: /half as much/i.test(after), dur, ...(at0 ? { at0 } : {}) };
 }
 
 // a weapon from a character's sheet
@@ -399,6 +403,7 @@ export function attackMods(attacker, target, tile, ft) {
   const plus = [];
   const minus = [];
   if (has(attacker, 'invisible')) plus.push('you are invisible');
+  if (attacker && attacker.pack) plus.push('Pack Tactics'); // TM1.0.6
   if (has(attacker, 'poisoned')) minus.push('you are poisoned');
   if (has(attacker, 'blinded')) minus.push('you are blinded');
   if (has(attacker, 'prone')) minus.push('you are prone');

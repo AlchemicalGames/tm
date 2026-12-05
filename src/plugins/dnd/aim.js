@@ -8,6 +8,7 @@ import { TABLE } from '../table-api.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { feetBetween } from '../../rules/actions.js';
+import { B } from './bar-state.js';
 
 const RED = '#ff6a50';
 let A = null; // { from, tile, colour, want, label(t, ft), pick(t), cancel(), warned }
@@ -165,7 +166,8 @@ function verdict(t) {
   const self = t.id === from.id;
   const ft = self ? 0 : feetBetween(from, t, CELL);
   const foe = A.isFoe(t);
-  const want = tile.aim === 'foe' ? !self && foe : tile.aim === 'any' || tile.aim === 'point' ? true : self || !foe;
+  // TM1.0.6 (B3): when the DM acts, any creature can be attacked (an NPC ally of the party, monsters fighting monsters)
+  const want = tile.aim === 'foe' ? !self && (foe || B.role === 'dm') : tile.aim === 'any' || tile.aim === 'point' ? true : self || !foe;
   const far = tile.lng ? ft > tile.lng : ft > (tile.rng || 5);
   const m = A.mods ? A.mods(t, ft) : { adv: 0, why: [] };
   const adv = A.forced ? A.force : m.adv;
@@ -208,7 +210,8 @@ function hover(p) {
     if (!v.ok) lbl.innerHTML = `<b style="color:${RED}">${esc(v.why)}</b>${v.why.startsWith('Out') ? ` · ${name}` : ''}`;
     else {
       const advTxt = v.adv === 1 ? ` · <span style="color:#7fe08a">advantage${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : v.adv === -1 ? ` · <span style="color:${RED}">disadvantage${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : '';
-      lbl.innerHTML = `<b>${name}</b> · ${v.ft} ft${A.label ? A.label(t, v.ft) : ''}${advTxt}`;
+      const side = A.tile.aim === 'foe' && !A.isFoe(t) ? ' · <i>its own side</i>' : '';
+      lbl.innerHTML = `<b>${name}</b>${side} · ${v.ft} ft${A.label ? A.label(t, v.ft) : ''}${advTxt}`;
     }
   } else if (p) {
     const [x, y] = scr(p.x, p.y);

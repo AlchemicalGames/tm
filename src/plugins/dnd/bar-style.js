@@ -58,6 +58,7 @@ export const BAR_CSS = `
 #dnNext input{width:52px;font:inherit;padding:2px 4px;border-radius:6px;border:1px solid #3a404d;background:#12141a;color:#e6e2d6}
 #dnTiles .note,#dnTiles .wait{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted);line-height:14px}
 #dnTiles .wait{padding:20px 4px 0;text-align:center;font-size:12px}
+#dnTiles.down .wait b{color:#ff8a70}#dnTiles .ds{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #6b6658;margin:0 1px;vertical-align:-1px}#dnTiles .ds.ok{background:#7fe08a;border-color:#7fe08a}#dnTiles .ds.no{background:#ff8a70;border-color:#ff8a70}#dnTiles .dsRoll{margin-left:8px;font:600 12px var(--fb);padding:4px 10px;border-radius:8px}
 #dnTiles.traits{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;align-content:flex-start}
 #dnTiles .chip{all:unset;box-sizing:border-box;height:26px;display:flex;align-items:center;gap:5px;padding:0 9px 0 7px;border-radius:7px;background:#1d2028;border:1px dashed #3f4656;font-size:11px;cursor:help;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #dnTiles .chip svg{width:13px;height:13px;color:#d8d2c2;flex:none}

@@ -6,6 +6,7 @@ import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
 import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { resourcesOf } from '../../rules/actions.js';
+import { canReact } from '../../rules/effects.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -460,6 +461,13 @@ export function log(t, text, secret = false) {
   PL.dm.addLog(PL.dm.logEntry({ kind: 'other', who: whoOf(t.id), text, secret }));
 }
 
+/** TM1.0.6 (A3): does this party token have a player on a screen right now? (otherwise the DM handles its pop-ups) */
+export function hasScreen(t) {
+  const RS = TABLE.RS;
+  if (!t || t.k !== 'p' || !RS || !RS.on) return false;
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) return true;
+  return false;
+}
 // ---- turns, movement and opportunity attacks (called each time the table's state goes out)
 const reach = (a, b) => {
   // within 5 ft: the tokens' squares touch (sizes count)
@@ -500,12 +508,20 @@ export function tick() {
     for (const fn of hooks.moved) fn(t, was); // TM1.0.2 (item 4): a player walking away from a monster
     // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free; not when
     // it took Disengage or was pushed)
-    if (fighting && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
+    // TM1.0.6 (B5): only a creature moving on its own turn (one the DM moves at another time counts as forced, like a
+    // push); never one the players can't see (hidden by the DM, invisible): its id isn't sent; only to a player who can
+    // react (not paralyzed, stunned, unconscious or incapacitated); party members with no screen: the DM is offered it
+    const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!TABLE.tokPlayers || TABLE.tokPlayers(t));
+    if (fighting && cur === t.id && seenBy && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {
         const pt = p.on && p.tok && TABLE.tokById(p.tok);
-        if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || sheetState(pt.sh).r) continue;
-        if (reach(from, pt) && !reach(t, pt)) TABLE.rsTo(p, { t: 'oa', id: t.id, nm: TABLE.tokPlayers(t) ? String(t.nm || 'A creature').slice(0, 64) : 'A creature' });
+        if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || !canReact(pt, sheetState(pt.sh).r)) continue;
+        if (reach(from, pt) && !reach(t, pt)) TABLE.rsTo(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
+      }
+      for (const pt of V.tokens) {
+        if (pt.k !== 'p' || !pt.ch || pt.lv !== t.lv || hasScreen(pt) || !(pt.hp > 0) || !canReact(pt, sheetState(pt.sh).r)) continue;
+        if (reach(from, pt) && !reach(t, pt)) for (const fn of hooks.oaDm) fn(pt, t);
       }
     }
   }
@@ -546,7 +562,7 @@ let lastTarget = '';
 // TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
 // TM1.0.1: confirm (the DM decides a player's hit or damage: dm-verdict.js), addTo (Precision Attack, a luck point),
 // landed (damage reached a token: players see it)
-export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [] }; // TM1.0.2: moved(t, was) — a token moved (monsters' opportunity attacks)
+export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [] }; // TM1.0.2: moved(t, was) — a token moved; TM1.0.6: oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;
@@ -617,6 +633,23 @@ ${sel ? '<button class="primary" data-k="1">Apply</button><button data-k="0.5" t
   };
 }
 export const queued = () => queue.length;
+// TM1.0.6 (N1): massive damage — the DM decides (rules help, never enforce)
+function massive(t, past) {
+  const el = document.createElement('div');
+  el.className = 'dnSaveP dnMassive';
+  el.innerHTML = `<h3>Massive damage: ${esc(t.nm || 'They')} dead?</h3><p>${past} damage past 0 HP, with ${t.hpMax} maximum HP: by the rules that’s instant death.</p><div class="row"><button type="button" class="primary" data-m="1">Dead</button><button type="button" data-m="0">No, just down</button></div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    el.remove();
+    if (b.dataset.m !== '1') return;
+    t.cond = [...(t.cond || []).filter((c) => c !== 'unconscious'), 'dead'];
+    TABLE.tokChanged();
+    sendSheet(t);
+    log(t, [[t.nm || 'Someone', 1], [' died (massive damage)']]);
+  };
+  dock(el);
+}
 /** Damage to a token: a party character keeps temporary HP and death saves; a monster goes through the table's own HP
  *  (blood, dead at 0). Monsters' numbers stay out of the players' log. */
 export function damage(t, dmg, roll) {
@@ -627,7 +660,18 @@ function damageNow(t, dmg, roll) {
   if (t.k === 'p' && t.ch) {
     const before = t.hp;
     const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
+    // TM1.0.6 (N1): what's left after reaching 0 (temporary HP soak first); at max HP or more, the DM is asked
+    const past = Math.max(0, dmg - (t.thp || 0) - Math.max(0, before || 0));
+    const crit = !!(roll && /critical/i.test(roll.label || ''));
+    if (before <= 0 && dmg > (t.thp || 0) && !(t.cond || []).includes('dead')) {
+      // damage while at 0: a failed death save (two on a critical)
+      const s = sheetState(t.sh);
+      s.ds = [s.ds[0], Math.min(3, s.ds[1] + (crit ? 2 : 1))];
+      t.sh = s;
+      log(t, [[t.nm, 1], [` is hit while down: ${crit ? 'two failed death saves' : 'a failed death save'}${s.ds[1] >= 3 ? ' (three failures)' : ''}`]]);
+    }
     setCharHp(t, r.hp, r.thp);
+    if (r.hp <= 0 && t.hpMax > 0 && past >= t.hpMax) massive(t, past);
     if (TABLE.goreHit) TABLE.goreHit(t, before - t.hp, before); // TM1.0: a blood flag on the character's feet
     TABLE.tokChanged();
     sendSheet(t);

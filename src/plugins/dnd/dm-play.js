@@ -4,7 +4,7 @@
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
-import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
+import { ABILITY_NAMES, sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { DURATIONS } from '../../rules/actions.js';
 import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
@@ -17,7 +17,8 @@ import { monsterTiles, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { spellsStart, onCast, AURAS, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
-import { verdictStart, healed, commander, addTo } from './dm-verdict.js';
+import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath } from './dm-verdict.js';
+import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
 void actAs;
 
 const R = new Map(); // save rounds by id
@@ -37,12 +38,13 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => TABLE.rulesMap || null });
-  setDmApi({ setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources }); // monsters' bars: the DM table only
-  actsStart({ setCond, startSave, healTok, logUse, announce }, []);
-  verdictStart({ setCond }); // TM1.0.1: the DM decides hits and damage
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources }); // monsters' bars: the DM table only
+  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
+  verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
   hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
   hooks.damage.push(onDamage);
+  hooks.landed.push(relentless); // TM1.0.6
   hooks.turn.push(onTurn);
   // TM1.0.5 (item 17): the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, log, damage, placeTpl });
@@ -111,6 +113,51 @@ export function setCond(t, c, on, by, dur = 0) {
     const name = TABLE.CONDMAP[c][1];
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !TABLE.tokPlayers(t));
   }
+  if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
+  // TM1.0.6 (N2): concentration ends — so does the spell; and it ends when the caster can't keep it up
+  if (c === 'concentrating' && !on && has) endConc(t);
+  if (on && LOSES.includes(c) && t.cond.includes('concentrating')) setCond(t, 'concentrating', 0, null);
+  TABLE.tokChanged();
+}
+// ---- TM1.0.6 (N2, N3): concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
+// Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
+// concentration spell ends the first.
+const LOSES = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
+let ccN = 0;
+const hiddenFrom = (t) => t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide);
+export function concStart(me, sp) {
+  if (me.ccId) {
+    const old = me.ccSp;
+    endConc(me, true);
+    log(me, [[me.nm || 'Someone', 1], [` starts concentrating on ${sp}: ${old || 'the other spell'} ends`]], hiddenFrom(me));
+  }
+  me.ccId = 'c' + Date.now().toString(36) + (ccN++).toString(36);
+  me.ccSp = String(sp || 'a spell').slice(0, 40);
+  setCond(me, 'concentrating', 1, null);
+  return me.ccId;
+}
+/** Mark a condition on a creature as part of a concentration spell (cc: the cast's id). */
+export function concTag(x, c, cc) {
+  if (cc && x && c) x.cc = { ...(x.cc || {}), [c]: cc };
+}
+function endConc(t, quiet = false) {
+  const id = t.ccId;
+  if (!id) return;
+  const sp = t.ccSp;
+  delete t.ccId;
+  delete t.ccSp;
+  for (const x of TABLE.V.tokens) {
+    for (const [c, cid] of Object.entries(x.cc || {})) {
+      if (cid !== id) continue;
+      delete x.cc[c];
+      if (x.rsv && x.rsv.c === c) delete x.rsv;
+      if (x.mk && x.mk[c] === t.id) delete x.mk[c];
+      setCond(x, c, 0, null);
+    }
+  }
+  const T = TABLE.V.tpls;
+  for (let i = T.length - 1; i >= 0; i--) if (T[i].cc === id) T.splice(i, 1);
+  if (!quiet) log(t, [[t.nm || 'Someone', 1], [` loses concentration: ${sp || 'the spell'} ends`]], hiddenFrom(t));
   TABLE.tokChanged();
 }
 /**
@@ -191,6 +238,7 @@ export function fromPlayer(p, d) {
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
   if (d.k === 'turn') return turnUndead(me, d.dc || 0);
+  if (d.k === 'react') return reactedFrom(me, d); // TM1.0.6 (A6, C4): Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'use') {
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
     return;
@@ -218,9 +266,10 @@ export function fromPlayer(p, d) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '' }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '' }) {
   const id = sid || sidOf();
-  const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now() };
+  const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
+    spell, at0, up1, cc, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = TABLE.tokById(tid);
     if (!t) continue;
@@ -236,7 +285,12 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
     const bonus = dmg.reduce((s, d) => s + (d.bonus || 0), 0);
     loadLive().then((live) => {
       const roll = live.dm.dmRoll({ dice, bonus: bonus ? [{ v: bonus, k: dmg[0].type || 'damage' }] : [], label: `${r.why}: damage`.slice(0, 80), secret: true, sid: id, who: from || undefined });
-      if (roll) r.dmgTotal = roll.total;
+      if (roll) {
+        r.dmgTotal = roll.total;
+        r.parts = splitParts(dmg, roll); // TM1.0.6 (C6): a bite's piercing and fire judged part by part
+        if (allIn(r)) applyDamage(r); // TM1.0.6 (A1): a rider's damage lands once every save is in
+        else r.pend = true;
+      }
       draw();
     });
   }
@@ -258,7 +312,8 @@ function onRoll(roll) {
   if (!r) return false;
   if (/damage/i.test(roll.label)) {
     r.dmgTotal = roll.total;
-    if (r.auto) applyDamage(r); // TM1.0.5 (item 24): the panel's own Roll damage lays it on as it lands
+    if (r.auto && allIn(r)) applyDamage(r); // TM1.0.5 (item 24): the panel's own Roll damage lays it on as it lands
+    else if (r.auto) r.pend = true; // TM1.0.6 (A1): once every save is in
     draw();
     return true;
   }
@@ -271,7 +326,10 @@ function onRoll(roll) {
   const t = TABLE.tokById(row.id);
   if (t && r.dc && row.total < r.dc && r.cond) {
     if (r.cond.startsWith('-')) setCond(t, r.cond.slice(1), 0, null);
-    else setCond(t, r.cond, 1, TABLE.tokById(r.from), r.dur || 0);
+    else {
+      setCond(t, r.cond, 1, TABLE.tokById(r.from), r.dur || 0);
+      concTag(t, r.cond, r.cc); // TM1.0.6 (N2): ends with the caster's concentration
+    }
   }
   // TM1.0.5 (item 17): Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
   // repeat save that succeeds ends it
@@ -284,6 +342,16 @@ function onRoll(roll) {
   // TM1.0.5 (item 24): Thunderwave's push on a failed save, away from the caster (it stops at walls)
   const by = r.push && TABLE.tokById(r.push.from);
   if (t && by && r.dc && row.total < r.dc && t.id !== by.id) push(by, t, r.push.sq);
+  if (r.pend && allIn(r)) applyDamage(r); // TM1.0.6 (A1): the held damage lands with the last save
+  // TM1.0.6: Relentless Rage — a success means 1 hit point instead of 0
+  if (t && r.up1 && r.dc && row.total >= r.dc && (t.hp || 0) <= 0) {
+    setCharHp(t, 1, t.thp || 0);
+    t.cond = (t.cond || []).filter((c) => c !== 'unconscious');
+    t.sh = { ...(t.sh || {}), ds: [0, 0] };
+    TABLE.tokChanged();
+    sendSheet(t);
+    log(t, [[t.nm || 'Someone', 1], [' keeps going: Relentless Rage (1 HP)']]);
+  }
   draw();
   return true;
 }
@@ -309,9 +377,10 @@ async function rollFor(r) {
     const mo = rollMods(t, 'save', r.a);
     const dice = [20, ...mo.dice.map((d) => d.n)];
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
+    if (r.spell && magicResistant(t)) mo.adv.push('Magic Resistance'); // TM1.0.6 (A5)
     const adv = mo.adv.length && !mo.dis.length ? 1 : mo.dis.length && !mo.adv.length ? -1 : 0;
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // TM1.0.5: Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, batch: 'b' + r.sid });
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true }); // TM1.0.6 (B1): the results are on the panel, no Show/Hide box
   }
 }
 // TM1.0.5 (item 24): the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
@@ -325,20 +394,70 @@ async function rollDamage(r) {
   r.rolling = false;
   if (roll && r.dmgTotal === null) {
     r.dmgTotal = roll.total;
-    applyDamage(r);
+    if (allIn(r)) applyDamage(r);
+    else r.pend = true; // TM1.0.6 (A1): held until every save is in
   }
   draw();
 }
+const passedOf = (r, row) => !!row.lr || (r.dc ? row.total !== null && row.total >= r.dc : false);
 function applyDamage(r) {
   if (!(r.dmgTotal > 0) || r.applied) return;
+  // TM1.0.6 (A1): held until every row has a result, then full / half / none per row
+  if (!allIn(r)) {
+    r.pend = true;
+    return draw();
+  }
+  r.pend = false;
   for (const row of r.rows) {
     const t = TABLE.tokById(row.id);
     if (!t || row.st === 'skip') continue;
-    const passed = r.dc ? row.total !== null && row.total >= r.dc : false;
-    const n = passed && !r.always ? (r.half ? Math.floor(r.dmgTotal / 2) : 0) : r.dmgTotal; // TM1.0.5: Heat Metal lands anyway
-    if (n > 0) damage(t, n, { who: whoOf(r.from || 'dm'), label: r.why });
+    const D = rowDamage(r, t, passedOf(r, row)); // TM1.0.6: resistances, Evasion (TM1.0.5: Heat Metal lands anyway)
+    row.got = D.n;
+    if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why });
+    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) setCond(t, r.at0, 1, TABLE.tokById(r.from), r.dur || 3600); // TM1.0.6 (C3)
   }
   r.applied = true;
+  draw();
+}
+// TM1.0.6: Indomitable (fighter 9+) or Diamond Soul (monk 14+, 1 ki): a failed save is rolled again
+const rerollWhy = (t) => {
+  const c = t && t.k === 'p' && charOf(t);
+  if (!c) return '';
+  return classLevel(c, 'fighter') >= 9 ? 'Indomitable' : classLevel(c, 'monk') >= 14 ? 'Diamond Soul (1 ki)' : '';
+};
+function rerollRow(r, id) {
+  const row = r.rows.find((x) => x.id === id);
+  const t = TABLE.tokById(id);
+  if (!row || !t || row.again) return;
+  row.again = true;
+  if (r.cond && !r.cond.startsWith('-') && (t.cond || []).includes(r.cond)) setCond(t, r.cond, 0, null);
+  if (r.repeat) delete t.rsv;
+  const p = playerOf(t);
+  row.total = null;
+  row.nat = null;
+  row.st = p ? 'wait' : 'dm';
+  if (p) TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${rerollWhy(t)}: roll again)`.slice(0, 70) });
+  log(t, [[t.nm || 'Someone', 1], [` uses ${rerollWhy(t)} to roll the save again`]], true);
+  draw();
+}
+// a raging barbarian (11+) drops to 0: a Constitution save, DC 10 (+5 each time until a rest), for 1 HP instead
+function relentless(t) {
+  if (!t || t.k !== 'p' || (t.hp || 0) > 0 || !(t.cond || []).includes('raging')) return;
+  const c = charOf(t);
+  if (!c || classLevel(c, 'barbarian') < 11) return;
+  const n = t.rrN || 0;
+  t.rrN = n + 1;
+  startSave({ targets: [t.id], a: 'con', dc: 10 + 5 * n, why: `${t.nm || 'Someone'}: Relentless Rage`, up1: true });
+}
+// TM1.0.6 (A5): Legendary Resistance — the DM turns a failed save into a success (the condition comes off again)
+function useLegendary(r, id) {
+  const row = r.rows.find((x) => x.id === id);
+  const t = TABLE.tokById(id);
+  if (!row || !t || row.lr || !spendLegendary(t)) return;
+  row.lr = true;
+  if (r.cond && !r.cond.startsWith('-')) setCond(t, r.cond, 0, null);
+  if (r.repeat) delete t.rsv;
+  log(t, [[t.nm || 'Someone', 1], [' uses Legendary Resistance: the save succeeds']], true);
   draw();
 }
 function closeRound(sid) {
@@ -366,6 +485,8 @@ function draw() {
       if (b.dataset.do === 'rolldmg') rollDamage(r);
       if (b.dataset.do === 'dmg') applyDamage(r);
       if (b.dataset.do === 'close') closeRound(r.sid);
+      if (b.dataset.do === 'lr') useLegendary(r, b.dataset.id);
+      if (b.dataset.do === 'again') rerollRow(r, b.dataset.id);
     });
     dock(panel); // TM1.0.5 (item 22)
   }
@@ -376,16 +497,29 @@ function draw() {
   panel.innerHTML = list.map((r) => {
     const rows = r.rows.map((row) => {
       const t = TABLE.tokById(row.id);
-      const pass = r.dc && row.total !== null ? row.total >= r.dc : null;
-      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${pass ? 'saved' : 'failed'}</span>`}</div>`;
+      const pass = r.dc && row.total !== null ? row.lr || row.total >= r.dc : null;
+      // TM1.0.6: what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
+      const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? rowDamage(r, t, pass === true) : null;
+      const L = pass === false && t && t.k !== 'p' ? legendary(t) : null;
+      const ag = pass === false && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
+      const lr = L && L.left ? `<button data-do="lr" data-sid="${r.sid}" data-id="${esc(row.id)}" title="Legendary Resistance: succeed instead (${L.left} of ${L.max} left today)">Succeed instead</button>` : '';
+      const got = D && (row.total !== null || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
+      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${row.lr ? 'saved (legendary)' : pass ? 'saved' : 'failed'}</span>`}${got}${lr}${ag}</div>`;
     }).join('');
     const needDm = r.rows.some((x) => x.st === 'dm' && x.total === null);
     const own = r.spec && r.dmgTotal === null;
-    const dmg = r.dmgTotal !== null ? `<div class="dm">Damage <b>${r.dmgTotal}</b>${r.half ? ' (half on a save)' : ''}${r.applied ? ' · applied' : ''}</div>` : own ? `<div class="dm">Damage: ${diceText(r.spec)}${r.half ? ', half on a save' : ''}</div>` : r.spellDmg ? '<div class="dm">Waiting for the caster’s damage roll…</div>' : '';
+    const dmg = r.dmgTotal !== null ? `<div class="dm">Damage <b>${r.dmgTotal}</b>${r.half ? ' (half on a save)' : ''}${r.applied ? ' · applied' : r.pend ? ' · held until every save is in' : ''}</div>` : own ? `<div class="dm">Damage: ${diceText(r.spec)}${r.half ? ', half on a save' : ''}</div>` : r.spellDmg ? '<div class="dm">Waiting for the caster’s damage roll…</div>' : '';
     const ff = r.own ? `<div class="dm ff">Friendly fire: ${r.own === 1 ? 'one of its own side is' : r.own + ' of its own side are'} in it.</div>` : '';
     return `<div class="round"><h4>${esc(r.why)}</h4><div class="sub">${ABILITY_NAMES[r.a]} save${r.dc ? ` · DC ${r.dc}` : ''}${r.cond ? ` · on a fail: ${esc(r.cond.replace(/^-/, 'ends '))}` : ''}</div>${rows}${dmg}${ff}
-<div class="row">${needDm ? `<button data-do="roll" data-sid="${r.sid}" class="primary">Roll for monsters</button>` : ''}${own ? `<button data-do="rolldmg" data-sid="${r.sid}" class="${needDm ? '' : 'primary'}">Roll damage</button>` : ''}${r.dmgTotal > 0 && !r.applied ? `<button data-do="dmg" data-sid="${r.sid}" class="primary">Apply damage</button>` : ''}<button data-do="close" data-sid="${r.sid}">Done</button></div></div>`;
+<div class="row">${needDm ? `<button data-do="roll" data-sid="${r.sid}" class="primary">Roll for them</button>` : ''}${own ? `<button data-do="rolldmg" data-sid="${r.sid}" class="${needDm ? '' : 'primary'}">Roll damage</button>` : ''}${r.dmgTotal > 0 && !r.applied && !r.pend ? `<button data-do="dmg" data-sid="${r.sid}" class="primary">Apply damage</button>` : ''}<button data-do="close" data-sid="${r.sid}">Done</button></div></div>`;
   }).join('');
+  // TM1.0.6 (A2, C2): a finished round closes itself a few seconds after its last result (unless the DM may still
+  // spend a Legendary Resistance on it)
+  for (const r of list) {
+    const done = allIn(r) && !(r.spec && r.dmgTotal === null) && !(r.spellDmg && r.dmgTotal === null) && !(r.dmgTotal > 0 && !r.applied) && !panel.querySelector(`[data-do="lr"][data-sid="${r.sid}"]`);
+    if (done && !r.shut) r.shut = setTimeout(() => closeRound(r.sid), 5000);
+    if (!done && r.shut) r.shut = clearTimeout(r.shut);
+  }
 }
 
 // concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage
@@ -400,6 +534,7 @@ function onTurn(t) {
   // Disengage and Feinting last until the end of the turn they were used in
   for (const o of TABLE.V.tokens) if (o !== t) for (const c of ['disengaged', 'feinting']) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
   if (t.forced) delete t.forced;
+  offerDeath(t); // TM1.0.6 (N1): a downed character's turn starts with a death save
   // TM1.0.5 (item 17): the one whose turn just ended repeats a Hold save; auras ask the new one for theirs
   const prev = lastTurn && lastTurn !== t.id ? TABLE.tokById(lastTurn) : null;
   lastTurn = t.id;
@@ -439,9 +574,19 @@ function tick() {
         changed = true;
       }
     }
+    // TM1.0.6 (N2): concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
+    if (t.ccId && t.k !== 'p' && t.hpMax > 0 && t.hp <= 0 && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
+    if (t.ccId && !(t.cond || []).includes('concentrating')) endConc(t);
     seen.set(t.id, (t.cond || []).slice());
   }
   if (changed) TABLE.tokChanged();
+  // TM1.0.6 (A3): a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)
+  let moved = false;
+  for (const r of R.values()) for (const row of r.rows) if (row.st === 'wait' && row.total === null && !playerOf(TABLE.tokById(row.id))) {
+    row.st = 'dm';
+    moved = true;
+  }
+  if (moved) draw();
   // rounds nobody touched for 10 minutes go away
   for (const r of R.values()) if (Date.now() - r.at > 600000) closeRound(r.sid);
 }
@@ -455,6 +600,7 @@ export const SAVES_CSS = `
 #dnSaves .sr{display:flex;gap:8px;align-items:center;padding:2px 0}#dnSaves .sr .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dnSaves .sr .v{color:#f3dcab}
 #dnSaves .ff{color:#ffb86a}#dnSaves .ok{color:#7fe08a;font-weight:600}#dnSaves .no{color:#ff8a70;font-weight:600}#dnSaves .dm{margin-top:4px;color:#9d998c}#dnSaves .dm b{color:#f3dcab}
 #dnSaves .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#dnSaves .sr{flex-wrap:wrap}#dnSaves .got{color:#9d998c;font-size:11.5px}#dnSaves .sr button{padding:2px 8px;font-size:11px}
 #dnSaves button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:5px 10px;cursor:pointer}#dnSaves button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408}
 .dnDurRow label{display:flex;align-items:center;gap:6px;font-size:12px;color:#9d998c}.dnDurRow select{font:inherit;font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid #3a404d;background:#12141a;color:#e6e2d6}
 .dnDurLeft{font-size:11.5px;color:#f3dcab;margin:2px 0 6px}

@@ -7,13 +7,15 @@
 import { loadLive, dock } from '../play/index.js';
 import { TABLE } from '../table-api.js';
 import { attackMods, KINDS } from '../../rules/actions.js';
-import { ABILITY_NAMES, slotsLeft } from '../../rules/character.js';
+import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
+import { d20Of } from '../../rules/dice.js';
 import { startAim } from './aim.js';
-import { B, BAR, esc, nm } from './bar-state.js';
-import { act, withMods, isFoe, withNear, spend, cond, heal, roll } from './bar-flow.js';
+import { B, BAR, DM, esc, nm } from './bar-state.js';
+import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch } from './bar-flow.js';
 import { oaShow } from './drag-warn.js';
 
-const toDm = (m) => TABLE.rpSend(m);
+// TM1.0.6 (A3): the DM table answering for a party member with no screen carries the message out itself
+const toDm = (m, who = null) => (B.role === 'dm' ? DM.fromPlayer && DM.fromPlayer({ tok: (who || (BAR.actor() || {}).t || {}).id }, m) : TABLE.rpSend(m));
 
 // ---- a player's save prompt (the DM table asked: a spell or a monster's attack hit them)
 const prompts = new Map();
@@ -76,8 +78,7 @@ export function contestPrompt(m) {
     const live = await loadLive();
     live.playerRoll(req);
   });
-  dock(el);
-  setTimeout(() => el.isConnected && el.remove(), 60000);
+  dock(el); // TM1.0.6 (B4): it stays until answered (the dock nudges)
 }
 
 // ---- reactions offered at their moment (the DM table sends `prompt`; an opportunity attack sends `oa`)
@@ -103,34 +104,54 @@ const T = (m, who, die) => ({
   uncanny: [`${who} hit you`, `Uncanny Dodge? Halve the damage (${m.n}) with your reaction.`, 'Halve it'],
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
+  death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'], // TM1.0.6 (N1)
 }[m.kind]);
+/** TM1.0.6 (N1): a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
+export async function deathRoll(A) {
+  if (!A || A.kind !== 'pc') return;
+  const r = await roll(A, { dice: [20], bonus: [], label: 'Death save' });
+  if (!r) return;
+  const out = deathSave(A.st.sh.ds, d20Of(r));
+  patch(A, (sh) => {
+    sh.ds = out.ds;
+  });
+  if (out.outcome === 'up') heal(A, A.t, 1, { spell: 'a natural 20' });
+  const words = { up: 'A natural 20: back up with 1 HP!', stable: 'Three successes: stable.', dead: 'Three failures. The DM decides what happens now.' }[out.outcome];
+  if (words) TABLE.toast(`${A.t.nm || 'They'}: ${words}`, true);
+}
 export function prompt(m) {
   if (m.kind === 'toll') return void (B.toll = { sid: m.id, d: m.d === 12 ? 12 : 8 }); // TM1.0.5: Toll the Dead's die
   const A = BAR.actor();
+  const toDmAs = (x) => toDm(x, A && A.t); // TM1.0.6 (A3): on the DM table (a party member with no screen) it's carried out here
   if (!A || !A.c) return;
-  let el = document.getElementById('dnPrompt');
+  // TM1.0.6 (B4): one box per reaction, so Parry and Uncanny Dodge for the same hit can both show; none times out
+  const key = (m.kind || '') + ':' + (m.id || '') + ':' + (m.rid || '');
+  let el = [...document.querySelectorAll('.dnPrompt')].find((x) => x.dataset.k === key);
   if (!el) {
     el = document.createElement('div');
-    el.id = 'dnPrompt';
-    el.className = 'dnSaveP';
-    dock(el);
+    el.className = 'dnSaveP dnPrompt';
+    el.dataset.k = key;
   }
   dock(el);
   const who = esc(m.nm || 'A creature');
   const die = m.d ? `d${m.d}` : 'the die';
   const W = T(m, who, die);
   if (!W) return;
-  el.innerHTML = `<h3>${W[0]}</h3><p>${W[1]}</p><div class="row"><button type="button" class="primary" data-p="1">${W[2]}</button>${m.kind === 'shove' ? '<button type="button" data-p="2">Push 5 ft</button>' : '<button type="button" data-p="0">No</button>'}</div>`;
-  el.style.top = 'calc((var(--hudTop,12px) + 120px) * var(--ui,1))';
+  el.innerHTML = `<h3>${m.for ? esc(m.for) + ' · ' : ''}${W[0]}</h3><p>${W[1]}</p><div class="row"><button type="button" class="primary" data-p="1">${W[2]}</button>${m.kind === 'shove' ? '<button type="button" data-p="2">Push 5 ft</button>' : m.kind === 'death' ? '' : '<button type="button" data-p="0">No</button>'}</div>`;
   el.hidden = false;
-  clearTimeout(el.t);
-  el.t = setTimeout(() => (el.hidden = true), 15000);
   el.onclick = (e) => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
-    el.hidden = true;
-    if (m.kind === 'shove') return toDm({ t: 'act', k: 'push', to: m.id, n: b.dataset.p === '2' ? 1 : 0, c: b.dataset.p === '2' ? 'push' : 'prone' });
-    if (b.dataset.p !== '1') return;
+    el.remove();
+    if (m.kind === 'shove') return toDmAs({ t: 'act', k: 'push', to: m.id, n: b.dataset.p === '2' ? 1 : 0, c: b.dataset.p === '2' ? 'push' : 'prone' });
+    // TM1.0.6 (A3): the DM answering for a party member with no screen acts as them from here
+    if (B.role === 'dm' && A.t.id !== B.actAs && BAR.actAs) BAR.actAs(A.t.id);
+    // TM1.0.6 (A6, C4): an offer made while the DM decides tells him the answer (his suggestion waits for it)
+    const answer = (on, n = 0) => m.rid && toDmAs({ t: 'act', k: 'react', c: m.kind, rid: m.rid, ...(on ? { on: 1 } : {}), ...(n ? { n } : {}) });
+    if (b.dataset.p !== '1') return void answer(false);
+    // the reaction is gone: other offers for the same moment go away
+    for (const o of document.querySelectorAll('.dnPrompt')) if (m.rid && o.dataset.k.endsWith(':' + m.rid)) o.remove();
+    if (m.kind === 'death') return void deathRoll(A);
     if (m.kind === 'parry') {
       const t = A.tiles.r.find((x) => x.man === 'parry');
       if (t) act(A, t, 'r', null);
@@ -140,20 +161,27 @@ export function prompt(m) {
       const free = A.c && slotsLeft(A.c, A.st.sh).find((s) => s.used < s.n);
       spend(A, { cost: free ? { slot: 1 } : null }, 'r');
       cond(A, A.t, 'shielded', 1);
-      toDm({ t: 'act', k: 'use', txt: 'cast Shield (+5 AC)', tab: 'r', c: 'dodge' });
+      toDmAs({ t: 'act', k: 'use', txt: 'Shield (+5 AC)', tab: 'r', c: 'dodge' });
+      answer(true);
       return;
     }
     if (m.kind === 'uncanny') {
       spend(A, {}, 'r');
-      heal(A, A.t, Math.ceil((m.n || 0) / 2), { spell: 'Uncanny Dodge' }); // half the damage comes back off
-      toDm({ t: 'act', k: 'use', txt: 'used Uncanny Dodge (half damage)', tab: 'r', c: 'dodge' });
+      // TM1.0.6 (C4, N5): before the damage lands, the DM's pop-up halves it (no "regained" heal; temporary HP as normal)
+      if (!m.rid) heal(A, A.t, Math.ceil((m.n || 0) / 2), { spell: 'Uncanny Dodge' });
+      toDmAs({ t: 'act', k: 'use', txt: 'Uncanny Dodge (half damage)', tab: 'r', c: 'dodge' });
+      answer(true);
       return;
     }
     if (m.kind === 'deflect') {
       const t = A.tiles.r.find((x) => x.id === 'deflect');
       const red = t && t.reduce ? t.reduce : { dice: [10], bonus: 0 };
       spend(A, {}, 'r');
-      roll(A, { dice: red.dice, bonus: red.bonus ? [{ v: red.bonus, k: 'Dex + level' }] : [], label: 'Deflect Missiles' }).then((r) => r && heal(A, A.t, Math.min(m.n || r.total, r.total), { spell: 'Deflect Missiles', rid: r.id }));
+      roll(A, { dice: red.dice, bonus: red.bonus ? [{ v: red.bonus, k: 'Dex + level' }] : [], label: 'Deflect Missiles' }).then((r) => {
+        if (!r) return;
+        if (m.rid) answer(true, Math.min(999, r.total)); // TM1.0.6 (C4): taken off before the damage lands
+        else heal(A, A.t, Math.min(m.n || r.total, r.total), { spell: 'Deflect Missiles', rid: r.id });
+      });
       return;
     }
     if (m.kind === 'commander') {

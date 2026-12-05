@@ -9,9 +9,9 @@
 import { TABLE } from '../table-api.js';
 import { loadLive } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, maneuverDC, KINDS } from '../../rules/actions.js';
-import { parseDamage, slotsLeft } from '../../rules/character.js';
+import { parseDamage, slotsLeft, classLevel, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier } from '../../rules/targeting.js';
-import { rollMods, markDice, rageBonus, sneakDice, smiteDice } from '../../rules/effects.js';
+import { rollMods, markDice, rageBonus, sneakDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, esc, nm, fxOf, typeOf, ORD } from './bar-state.js';
@@ -51,6 +51,22 @@ function powerFeat(A, t) {
   if (t.ranged && /sharpshooter/i.test(feats)) return 'Sharpshooter';
   return null;
 }
+// a spell attack with a range is a ranged attack (an enemy next to you gives disadvantage); a touch is melee
+const atkTile = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (t.rng || 5) > 5 } : t);
+// TM1.0.6: Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
+function packTactics(A, target) {
+  const m = A.kind === 'mon' && A.t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[A.t.mon];
+  if (!m || !target || !(m.tr || []).some(([n]) => /^pack tactics/i.test(n))) return false;
+  const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
+  return TABLE.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
+}
+// TM1.0.6: Reliable Talent (rogue 11+) on a skill the character is proficient in
+function reliable(A, k) {
+  if (A.kind !== 'pc' || !A.c || classLevel(A.c, 'rogue') < 11) return false;
+  const sk = SKILLS.find((x) => x[0] === k);
+  const ab = sk && A.c.ab ? Math.floor(((A.c.ab[sk[2]] || 10) - 10) / 2) : 0;
+  return !!sk && ((A.c.sk && A.c.sk[k]) || 0) - ab >= (A.c.prof || 2);
+}
 const ally = (A, t) => t && (A.kind === 'pc' ? t.k === 'p' : t.k !== 'p');
 
 /** A tile was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
@@ -82,7 +98,8 @@ export function use(A, t, tab, slot = 0) {
     const count = t.flurry ? 1 : t.multi ? targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at) : 1;
     startAim({
       from: A.t, tile: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
-      mods: t.hit !== undefined && t.hit !== null ? (target, ft) => attackMods(withNear(A.t), target, t, ft) : null,
+      // TM1.0.6 (N4, C5): spell attacks get the same advantage, disadvantage and automatic criticals as weapons
+      mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkTile(t), ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
       power: pw ? { label: '−5 / +10', title: `${pw}: −5 to hit, +10 damage`, on: B.power, set: (v) => (B.power = v) } : null,
       pick: (p, all) => {
@@ -103,15 +120,35 @@ const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
 function multiattack(A, t) {
-  const tiles = [];
+  // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
+  const pre = t.pre && A.tiles.a.find((y) => y.n === t.pre);
+  if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
+    B.queue = [() => attacks(A, t)];
+    use(A, { ...pre, free: 1 }, 'a');
+  }], ['Just the attacks', false, () => attacks(A, t)]]);
+  attacks(A, t);
+}
+async function attacks(A, t) {
+  const chain = [];
   for (const c of t.chain) {
+    let times = c.times;
+    // TM1.0.6 (C12): the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
+    if (c.die) {
+      const r = await roll(A, { dice: Array(c.dn || 1).fill(c.die), bonus: [], label: `${t.n}: how many ${c.n} attacks` });
+      times = r ? Math.max(1, r.total) : 1;
+    }
+    if (c.heads) times = Math.max(1, Math.min(12, A.t.heads || c.times));
+    chain.push({ n: c.n, times });
+  }
+  const tiles = [];
+  for (const c of chain) {
     const x = A.tiles.a.find((y) => y.n === c.n);
     if (x) for (let i = 0; i < c.times; i++) tiles.push(x);
   }
   if (!tiles.length) return log(A, t, null, true);
   const total = tiles.length;
   B.queue = tiles.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
-  logUse(A, `Multiattack (${t.chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
+  logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
   use(A, { ...tiles[0], chainAtk: total }, 'a');
 }
 /** Start what's next in the queue (the next attack of a Multiattack, the next ray), or nothing. */
@@ -130,7 +167,9 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   if (t.chk) {
     const b = A.kind === 'pc' ? (A.c && A.c.sk ? A.c.sk[t.chk] || 0 : 0) : t.bon || 0;
     spend(A, t, tab);
-    roll(A, withMods(A, { dice: [20], bonus: b ? [{ v: b, k: cap(t.chk) }] : [], label: what, ...to }, 'check', t.chk === 'athletics' ? 'str' : ''));
+    const req = withMods(A, { dice: [20], bonus: b ? [{ v: b, k: cap(t.chk) }] : [], label: what, ...to }, 'check', t.chk === 'athletics' ? 'str' : '');
+    if (reliable(A, t.chk)) req.label = `${req.label} (Reliable Talent: a d20 under 10 counts as 10)`.slice(0, 80); // TM1.0.6
+    roll(A, req);
     if (t.self) cond(A, A.t, t.self, 1);
     log(A, t, tgt);
     return;
@@ -320,18 +359,37 @@ export function onVerdict(m) {
     return;
   }
   const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders() })]];
+  // TM1.0.6 (C8): a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points): a choice
+  for (const alt of (A.kind === 'mon' && t.alts) || []) {
+    const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
+    const d2 = { dice: parts.flatMap((p) => p.dice), bonus: parts.reduce((s, p) => s + p.bonus, 0), type: parts[0].type, parts };
+    const sug = /half of its hit points/i.test(alt.when) && A.t.hpMax > 0 && A.t.hp <= A.t.hpMax / 2;
+    if (sug) btns[0][1] = false;
+    btns.push([`${crit ? 'Critical, ' : ''}${esc(alt.when.replace(/ to make a melee attack/i, ''))}`, sug, () => damage(A, { ...t, n: `${t.n} (${alt.when})`.slice(0, 60) }, tgt, d2, crit, { ...extra, ...riders() })]);
+  }
   // maneuvers that ride on a hit: each spends a superiority die and adds it to the damage; Sneak Attack and Divine
   // Smite (item 13) are offered the same way
   const ons = [];
   if (A.kind === 'pc') {
     for (const x of A.tiles.a.filter((y) => y.when === 'hit' && y.man && canPay(y, BAR.payInfo(A)).ok)) ons.push([x.n.replace(/ Attack$/, ''), () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), man: x }), x]);
     const sn = A.tiles.a.find((y) => y.sneak);
-    if (sn && B.sneakTurn !== B.turnKey && (t.ranged || /finesse|dagger|rapier|shortsword|short sword|scimitar|whip/i.test(t.n + ' ' + (t.m || '')))) ons.push([`Sneak Attack +${sneakDice(A.c)}d6`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), sneak: 1 }), sn]);
+    // TM1.0.6 (C7): says whether it applies (advantage, or an ally of yours next to the target and no disadvantage)
+    if (sn && B.sneakTurn !== B.turnKey && (t.ranged || /finesse|dagger|rapier|shortsword|short sword|scimitar|whip/i.test(t.n + ' ' + (t.m || '')))) ons.push([`Sneak Attack +${sneakDice(A.c)}d6${sneakWhy(A, tgt, P.r)}`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), sneak: 1 }), sn]);
     const sm = A.tiles.a.find((y) => y.smite);
-    if (sm && !t.ranged && t.k === 'atk') for (const L of [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.used < s.n && !s.pact).map((s) => s.lvl))].slice(0, 3)) ons.push([`Smite (${ORD[L]})`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), smite: L }), sm]);
+    // TM1.0.6 (N13): every slot level the paladin has left, not only the lowest three
+    if (sm && !t.ranged && t.k === 'atk') for (const L of [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.used < s.n && !s.pact).map((s) => s.lvl))].sort((a, b) => a - b)) ons.push([`Smite (${ORD[L]})`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), smite: L }), sm]);
   }
   showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${crit ? 'Critical hit!' : 'Hit!'}</b>${B.smite ? ` <i>+ ${esc(B.smite.n)}</i>` : ''}`, btns, '', ons.length ? ons.map(([n, f]) => [n, f]) : null, B.queued && ons.some((o) => o[2] === B.queued) ? ons.find((o) => o[2] === B.queued)[0] : null);
   B.queued = null;
+}
+function sneakWhy(A, tgt, r) {
+  const adv = r && r.drop >= 0 && r.res[r.keep] > r.res[r.drop];
+  const dis = r && r.drop >= 0 && r.res[r.keep] < r.res[r.drop];
+  if (dis) return ' (disadvantage: it doesn’t apply)';
+  if (adv) return ' (applies: advantage)';
+  const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
+  const ally = tgt && TABLE.V.tokens.find((o) => o !== A.t && o !== tgt && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, tgt, CELL) <= 5);
+  return ally ? ` (applies: ${ally.nm || 'an ally'} is next to it)` : ' (no advantage or ally next to it: DM’s call)';
 }
 // an armed smite spell goes on this hit (once)
 function riders() {
@@ -381,6 +439,8 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
     spend(A, { cost: { slot: extra.smite }, free: 1 }, 'a', extra.smite);
   }
   if (extra.smiteSpell) more.push(...extra.smiteSpell.dice);
+  // TM1.0.6 (N13): Improved Divine Smite — paladin 11+: every melee weapon hit deals an extra 1d8 radiant
+  if (A.kind === 'pc' && A.c && t.k === 'atk' && !t.ranged && classLevel(A.c, 'paladin') >= 11) more.push(8);
   // Hunter's Mark, Hex (on the target, from this attacker) and riders while they last (Spirit Shroud, Divine Favor…)
   for (const m of markDice(A.t, tgt)) more.push(m.n);
   if ((A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice) more.push(...A.t.ew.dice);
@@ -469,7 +529,7 @@ export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
   DM.startSave({
     targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? rider.dur : 0,
-    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id,
+    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '',
   });
 }
 export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);

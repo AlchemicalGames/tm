@@ -198,11 +198,7 @@ function oaPrompt(m) {
   dock(oaEl); // TM1.0.5 (item 22)
   oaEl.innerHTML = `<h3>${esc(m.nm)} is leaving your reach</h3><div>Make an <span class="dnRule" data-rule="opportunity attack">opportunity attack</span>? It uses your reaction.</div>
 <div class="row">${melee ? `<button class="primary" data-oa="1">Attack with ${esc(melee.n)}</button>` : ''}<button data-oa="0">Let it go</button></div>`;
-  oaEl.hidden = false;
-  clearTimeout(oaEl.t);
-  oaEl.t = setTimeout(() => {
-    oaEl.hidden = true;
-  }, 12000);
+  oaEl.hidden = false; // TM1.0.6 (B4): no time limit; the dock nudges until answered
   oaEl.onclick = (e) => {
     const b = e.target.closest('[data-oa]');
     if (!b) return;

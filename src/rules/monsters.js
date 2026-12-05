@@ -28,9 +28,21 @@ export function damageParts(text) {
   const hit = String(text || '').replace(/−/g, '-');
   const from = hit.search(/Hit:/i);
   const t = from >= 0 ? hit.slice(from) : hit;
+  out.alts = []; // TM1.0.6 (C8): "or 8 (1d10 + 3) slashing damage if used with two hands": a choice, not an extra part
+  let end = 0;
   for (const m of t.matchAll(new RegExp('(\\d+)(?:\\s*\\((\\d+)d(\\d+)(?:\\s*([+-])\\s*(\\d+))?\\))?\\s*(' + DMG_TYPES + ')\\s+damage', 'gi'))) {
+    const gap = t.slice(end, m.index);
+    end = m.index + m[0].length;
+    if (out.length && /^\s*,?\s*or\s*$/i.test(gap)) {
+      const when = (/^\s*((?:if|while|with|when)[^,.;]*)/i.exec(t.slice(end)) || [0, 'otherwise'])[1].trim();
+      out.alts.push({ i: out.length - 1, when, part: m[2] ? { dice: Array(+m[2]).fill(+m[3]), bonus: m[4] ? (m[4] === '-' ? -1 : 1) * +m[5] : 0, type: m[6].toLowerCase() } : { dice: [], bonus: +m[1], type: m[6].toLowerCase() } });
+      continue;
+    }
+    // TM1.0.6 (A7): damage after a saving throw (the spider's poison, the worm's acid once swallowed) is the rider's or
+    // a later effect's, never the hit's — checked before it's counted, so it isn't counted twice
+    if (/saving throw|swallowed|at the start of each of|every d+ (?:minutes|hours)/i.test(t.slice(0, m.index))) break;
     out.push(m[2] ? { dice: Array(+m[2]).fill(+m[3]), bonus: m[4] ? (m[4] === '-' ? -1 : 1) * +m[5] : 0, type: m[6].toLowerCase() } : { dice: [], bonus: +m[1], type: m[6].toLowerCase() });
-    if (out.length >= 4 || /saving throw/i.test(t.slice(0, m.index))) break; // a save's damage is the rider's, not the hit's
+    if (out.length >= 4) break;
   }
   return out;
 }
@@ -55,12 +67,26 @@ export function multiChain(text, actionNames) {
     if (m) out.push({ n, times: NUM[(m[1] || m[2] || m[3]).toLowerCase()] || 1, at: m.index });
   }
   out.sort((a, b) => a.at - b.at);
+  // TM1.0.6 (N14, C12): "as many bite attacks as it has heads" (the hydra: 5 to start), "1d4 Rotting Touch attacks"
+  if (!out.length) {
+    for (const n of names) {
+      const s = singular(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`as many ${s}s? attacks as it has heads`, 'i').test(t)) return [{ n, times: 5, heads: 1 }];
+      const d = new RegExp(`(\\d*)d(\\d+) ${s}s? attacks`, 'i').exec(t);
+      if (d) return [{ n, times: 1, die: +d[2], dn: +(d[1] || 1) }];
+    }
+  }
   if (!out.length) {
     const m = /makes (two|three|four|five) (\w+ )?attacks/i.exec(t);
     const first = names.find((n) => !/breath|presence|recharge/i.test(n));
     if (m && first) out.push({ n: first, times: NUM[m[1].toLowerCase()] });
   }
   return out.map(({ n, times }) => ({ n, times }));
+}
+/** TM1.0.6 (N14): "The dragon can use its Frightful Presence. It then makes…": the action offered first. */
+export function multiFirst(text, actionNames) {
+  const m = /can use its ([^.]+?)\.\s*It then/i.exec(String(text || ''));
+  return m ? actionNames.find((n) => n.toLowerCase().replace(/\s*\(.*\)$/, '') === m[1].toLowerCase().trim()) || '' : '';
 }
 
 /** A monster's Spellcasting trait: { dc, atk, ab, lvl, slots: { 1: 4 … }, spells: [{ n, lvl, per: 'at will' | 'slot' | N (a day) }] } or null. */
@@ -137,7 +163,7 @@ function actionTile(n, text, prefix = 'm:') {
     id: prefix + n, i: area ? 'burst' : hit === null ? (rider ? 'burst' : 'abil') : r.ranged ? 'bow' : /bite|claw|tusk|horn|talon|sting/i.test(n) ? 'bite' : 'sword',
     k: hit === null ? 'abil' : 'atk', n, m: text,
     r: hit === null ? [...(area ? [['Area', `${area.ft}-ft ${area.sh}`]] : []), ...(rider ? [['Save', `DC ${rider.dc} ${rider.a.toUpperCase()}`]] : [])] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
-    aim: area ? 'area' : hit === null ? (rider ? 'foe' : '') : 'foe', area, rng: area ? 0 : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider,
+    aim: area ? 'area' : hit === null ? (rider ? 'foe' : '') : 'foe', area, rng: area ? 0 : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider, ...(parts.alts && parts.alts.length ? { alts: parts.alts } : {}),
     ...(rc ? { cost: { ['rc' + idOf(n)]: 1 } } : day ? { cost: { ['pd' + idOf(n)]: 1 } } : {}),
     ...(area && rider ? { save: rider.a, dc: rider.dc } : {}),
   };
@@ -160,7 +186,9 @@ export function monsterTiles(m, srdSpells = [], presets = []) {
   for (const [n, text] of m.ac2 || []) {
     if (/^multiattack/i.test(n)) {
       const chain = multiChain(text, names);
-      T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: chain.length ? [['Attacks', chain.map((c) => c.times > 1 ? `${c.n} ×${c.times}` : c.n).join(', ')]] : [], multi: 1, chain, free: 1 });
+      const pre = multiFirst(text, names);
+      const say = (c) => (c.die ? `${c.n} ×${c.dn > 1 ? c.dn : ''}d${c.die}` : c.heads ? `${c.n} ×heads (5)` : c.times > 1 ? `${c.n} ×${c.times}` : c.n);
+      T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: chain.length ? [['Attacks', (pre ? pre + ', then ' : '') + chain.map(say).join(', ')]] : [], multi: 1, chain, free: 1, ...(pre ? { pre } : {}) });
       continue;
     }
     T.a.push(actionTile(n, text));

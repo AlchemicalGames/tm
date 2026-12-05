@@ -131,7 +131,7 @@ function auraSaves(t, why, was) {
     t.aur[T.id] = stamp;
     const dice = auraDice(A, T.sl || A.lvl);
     api.startSave({ targets: [t.id], a: A.a, dc: T.dc || 13, why: `${(caster && caster.nm) || 'Someone'}: ${T.nm}`.slice(0, 70), half: true, from: caster ? caster.id : '',
-      spellDmg: true, spec: { dice, bonus: 0, type: A.type } });
+      spellDmg: true, spell: true, spec: { dice, bonus: 0, type: A.type } });
   }
 }
 /** Once a second: Spiritual Weapons whose minute is over go away. */

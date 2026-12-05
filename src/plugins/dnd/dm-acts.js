@@ -35,6 +35,7 @@ export function actsStart(fns, spells) {
   srd = spells || [];
   hooks.roll.push(onRoll);
   hooks.moved.push(moved);
+  hooks.oaDm.push(offerOA); // TM1.0.6 (A3): a party member with no screen: the DM gets the offer
   selectWire();
   setInterval(tick, 250);
 }
@@ -82,7 +83,13 @@ export function castFor(me, d) {
   const c = charOf(me);
   const sp = String(d.sp || '');
   log(me, [[me.nm || 'Someone', 1], [' cast '], [sp], ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!TABLE.tokPlayers(me) || !!me.hide));
-  if ((t && t.conc) || I.conc) api.setCond(me, 'concentrating', 1, null);
+  // TM1.0.6 (N2, N3): a concentration spell gets an id its effects carry; a second one ends the first
+  const cc = (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
+  const tag = (x, c) => cc && api.concTag && api.concTag(x, c, cc);
+  if (cc && d.tpl) {
+    const T0 = TABLE.V.tpls.find((q) => q.id === d.tpl);
+    if (T0) T0.cc = cc;
+  }
   // a class ability with a save from a player's bar (Stunning Strike, a maneuver): the ability, DC and condition came with it
   if (!t && d.a && ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(d.a) && tgt) {
     api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: TABLE.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
@@ -125,9 +132,10 @@ export function castFor(me, d) {
   if (I.buff && !I.save) for (const x of targets) {
     if (I.buff === 'marked' || I.buff === 'hexed') x.mk = { ...(x.mk || {}), [I.buff]: me.id };
     api.setCond(x, I.buff, 1, me, dur || 60);
+    tag(x, I.buff);
   }
   // conditions with no save: Invisibility, Power Word Stun/Kill; Sleep and Color Spray work through a pool of hit points
-  if (I.cond && !I.save) noSave(me, t, I, targets, d.slot || t.lv);
+  if (I.cond && !I.save) noSave(me, t, I, targets, d.slot || t.lv, tag);
   // TM1.0.5 (item 17): Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast
   if (SP.AURAS && SP.AURAS[sp.toLowerCase()]) return void SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv);
   if (I.save && targets.length) {
@@ -138,11 +146,11 @@ export function castFor(me, d) {
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg,
-      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always });
+    api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
+      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always, cc });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
 }
-async function noSave(me, t, I, targets, slot) {
+async function noSave(me, t, I, targets, slot, tag = () => {}) {
   const n = t.n.toLowerCase();
   if (n === 'sleep' || n === 'color spray') {
     const live = await loadLive();
@@ -166,6 +174,7 @@ async function noSave(me, t, I, targets, slot) {
       continue;
     }
     api.setCond(x, I.cond, 1, me, DUR(I.dur) || 0);
+    tag(x, I.cond);
   }
 }
 
@@ -192,7 +201,7 @@ export function areaAction(mon, tile, tplId, sid) {
   api.logUse(mon, tile.n, null, 'burst');
   const R = tile.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${tile.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${tile.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '' });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {
@@ -240,20 +249,29 @@ export async function contest(from, msg) {
   C.set(msg.sid, r);
   const why = kind === 'escape' ? `${from.nm || 'Someone'} tries to escape your grapple` : `${from.nm || 'Someone'} tries to ${kind} you`;
   const p = playerOf(to);
-  if (p) TABLE.rsTo(p, { t: 'contest', sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] });
-  else {
-    const c = charOf(to);
-    const m = monOf(to);
-    const sk = (k) => {
-      if (c) return (c.sk && c.sk[k]) || 0;
-      const x = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec((m && m.sk) || '');
-      return x ? +x[1] : Math.floor((((m && m.ab) || [])[k === 'athletics' ? 0 : 1] || 10) / 2) - 5;
-    };
-    const k = kind === 'escape' || sk('athletics') >= sk('acrobatics') ? 'athletics' : 'acrobatics';
-    const live = await loadLive();
-    live.dm.dmRoll({ dice: [20], bonus: sk(k) ? [{ v: sk(k), k: k === 'athletics' ? 'Athletics' : 'Acrobatics' }] : [], label: `${to.nm || 'Monster'} resists: ${k === 'athletics' ? 'Athletics' : 'Acrobatics'}`, who: to.id, sid: msg.sid });
-  }
+  if (p) {
+    r.sent = 1;
+    TABLE.rsTo(p, { t: 'contest', sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] });
+  } else if (to.k === 'p') r.dmWait = 1; // TM1.0.6 (A3): a party member with no screen: the DM presses Roll for them
+  else await resist(r);
   draw();
+}
+/** The defender's check rolled from the DM table (a monster's at once; a party member with no screen when he presses Roll). */
+async function resist(r) {
+  const to = TABLE.tokById(r.d);
+  if (!to || r.dt !== null) return;
+  r.dmWait = 0;
+  const kind = r.kind;
+  const c = charOf(to);
+  const m = monOf(to);
+  const sk = (k) => {
+    if (c) return (c.sk && c.sk[k]) || 0;
+    const x = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec((m && m.sk) || '');
+    return x ? +x[1] : Math.floor((((m && m.ab) || [])[k === 'athletics' ? 0 : 1] || 10) / 2) - 5;
+  };
+  const k = kind === 'escape' || sk('athletics') >= sk('acrobatics') ? 'athletics' : 'acrobatics';
+  const live = await loadLive();
+  live.dm.dmRoll({ dice: [20], bonus: sk(k) ? [{ v: sk(k), k: k === 'athletics' ? 'Athletics' : 'Acrobatics' }] : [], label: `${to.nm || 'Monster'} resists: ${k === 'athletics' ? 'Athletics' : 'Acrobatics'}`, who: to.id, sid: r.sid });
 }
 function onRoll(roll) {
   const r = roll.sid && C.get(roll.sid);
@@ -327,7 +345,8 @@ function draw() {
     const d = TABLE.tokById(r.d);
     const el = document.createElement('div');
     el.className = 'round ct';
-    el.innerHTML = `<h4>${esc(a && a.nm)}: ${esc(r.kind)} ${r.kind === 'escape' ? '' : 'vs ' + esc(d && d.nm)}</h4><div class="sr"><span class="nm">${esc(a && a.nm)}</span><span class="v">${r.at ?? 'rolling…'}</span></div><div class="sr"><span class="nm">${esc(d && d.nm)}</span><span class="v">${r.dt ?? 'rolling…'}</span></div><div class="sub">A tie goes to ${esc(d && d.nm)}.</div>`;
+    el.innerHTML = `<h4>${esc(a && a.nm)}: ${esc(r.kind)} ${r.kind === 'escape' ? '' : 'vs ' + esc(d && d.nm)}</h4><div class="sr"><span class="nm">${esc(a && a.nm)}</span><span class="v">${r.at ?? 'rolling…'}</span></div><div class="sr"><span class="nm">${esc(d && d.nm)}</span><span class="v">${r.dt ?? (r.dmWait ? 'yours to roll' : 'rolling…')}</span></div><div class="sub">A tie goes to ${esc(d && d.nm)}.</div>${r.dmWait ? '<div class="row"><button class="primary" data-ct="1">Roll for them</button></div>' : ''}`;
+    if (r.dmWait) el.querySelector('[data-ct]').onclick = () => resist(r).then(draw);
     b.append(el);
   }
 }
@@ -337,6 +356,9 @@ export const contests = () => [...C.values()].map((r) => ({ ...r }));
 function moved(t, was) {
   const { CB } = TABLE;
   if (!(CB.on && CB.started) || !t || t.k !== 'p' || (t.cond || []).includes('disengaged') || t.forced) return;
+  // TM1.0.6 (B5): moved by the DM outside its own turn counts as forced (no opportunity attacks)
+  const cur = CB.ord && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
+  if (cur !== t.id) return;
   const from = { ...t, x: was.x, y: was.y };
   for (const m of TABLE.V.tokens) {
     if (m.k === 'p' || m.lv !== t.lv || (m.cond || []).includes('dead') || m.hide) continue;
@@ -350,7 +372,7 @@ function offerOA(m, t) {
   const b = panel();
   const el = document.createElement('div');
   el.className = 'round oa';
-  el.innerHTML = `<h4>Opportunity attack</h4><div class="sub">${esc(m.nm || 'A monster')} can make an opportunity attack on ${esc(t.nm || 'them')}.</div><div class="row"><button class="primary" data-o="1">Attack</button><button data-o="0">Skip</button></div>`;
+  el.innerHTML = `<h4>Opportunity attack</h4><div class="sub">${esc(m.nm || 'A monster')}${m.k === 'p' ? ' (no screen: yours to play)' : ''} can make an opportunity attack on ${esc(t.nm || 'them')}.</div><div class="row"><button class="primary" data-o="1">Attack</button><button data-o="0">Skip</button></div>`;
   oaShow(m.id); // TM1.0.5 (item 21): its reach stays drawn while the offer waits
   el.onclick = (e) => {
     const x = e.target.closest('[data-o]');
@@ -358,17 +380,16 @@ function offerOA(m, t) {
     el.remove();
     oaClear(m.id);
     if (x.dataset.o !== '1') return;
-    const ms = B.mon.get(m.id) || { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: m.x, py: m.y, rs: {} };
-    ms.r = 1;
-    B.mon.set(m.id, ms);
+    if (m.k !== 'p') {
+      const ms = B.mon.get(m.id) || { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: m.x, py: m.y, rs: {} };
+      ms.r = 1;
+      B.mon.set(m.id, ms);
+    }
     actAs(m.id);
     setTimeout(() => reactAttack(t.id, { label: 'opportunity attack' }), 50);
   };
-  b.append(el);
-  setTimeout(() => {
-    if (el.isConnected) el.remove();
-    oaClear(m.id);
-  }, 30000);
+  b.append(el); // TM1.0.6 (B4): it stays (and nudges) until Attack or Skip
+  dock(b);
 }
 export const oaOffers = () => [...panel().querySelectorAll('.round.oa')].map((e) => e.textContent);
 
@@ -423,8 +444,13 @@ function tick() {
       api.setCond(g, 'grappled', 0, null);
     }
   }
-  // contests nobody finished go after 2 minutes
-  for (const r of C.values()) if (Date.now() - r.made > 120000) C.delete(r.sid);
+  // TM1.0.6 (A3): a player who drops out while their contest waits: the DM rolls it for them
+  for (const r of C.values()) if (r.sent && r.dt === null && !r.dmWait && !playerOf(TABLE.tokById(r.d))) {
+    r.dmWait = 1;
+    draw();
+  }
+  // contests nobody finished go after 10 minutes
+  for (const r of C.values()) if (Date.now() - r.made > 600000) C.delete(r.sid);
 }
 export const ACTS_CSS = `
 #dnActs{position:fixed;left:calc(12px * var(--ui,1));bottom:calc((var(--hudB,108px) + 24px) * var(--ui,1));z-index:14;width:280px;display:flex;flex-direction:column;gap:8px;transform:scale(var(--ui,1));transform-origin:0 100%;font:13px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}

@@ -14,12 +14,14 @@ import { PL, fx, loadReveal, dock } from '../play/index.js';
 import { sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
-import { acMods } from '../../rules/effects.js';
+import { acMods, gapFt } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { charOf, damage, log, hooks } from './dm.js';
+import { prompt as barPrompt } from './action-bar.js';
+import { B } from './bar-state.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;
@@ -100,8 +102,11 @@ export function suggestHit(roll, t) {
   if (nat === 20) return { v: 'crit', why: 'a natural 20' };
   if (nat === 1) return { v: 'miss', why: 'a natural 1' };
   if (!ac) return { v: 'hit', why: 'no AC known' };
-  const melee = !/r|t|s/.test(String(roll.fx || 'm')[0]);
-  if (roll.total >= ac && melee && t && ['paralyzed', 'unconscious'].some((c) => (t.cond || []).includes(c))) return { v: 'crit', why: `${roll.total} hits AC ${ac}; paralyzed or unconscious within 5 ft` };
+  // TM1.0.6 (N4): any attack that hits a paralyzed or unconscious creature from within 5 ft is a critical (a reach
+  // weapon from 10 ft isn't; a touch spell is)
+  const from = roll.who && TABLE.tokById(roll.who.id);
+  const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
+  if (roll.total >= ac && close && t && ['paralyzed', 'unconscious'].some((c) => (t.cond || []).includes(c))) return { v: 'crit', why: `${roll.total} hits AC ${ac}; paralyzed or unconscious within 5 ft` };
   return roll.total >= ac ? { v: 'hit', why: `${roll.total} against AC ${ac}` } : { v: 'miss', why: `${roll.total} against AC ${ac}` };
 }
 /** The suggested way to apply damage: 'apply' | 'half' | 'none' | 'double'. */
@@ -226,7 +231,7 @@ function verdict(roll, v, t) {
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     const c = charOf(t);
     const ac = acOf(t);
-    if (c && c.spells.some((s) => /^shield$/i.test(s.n.replace(/^zzz_\s*/i, '').trim()))) offer(t, 'shield', from, ac && roll.total < ac + 5 ? { n: Math.min(9999, roll.total) } : {}, true);
+    if (!RX.has(roll.id) && hasShield(c)) offer(t, 'shield', from, ac && roll.total < ac + 5 ? { n: Math.min(9999, roll.total) } : {}, true);
   }
 }
 const playerOf = (t) => {
@@ -234,18 +239,106 @@ const playerOf = (t) => {
   for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id) return p;
   return null;
 };
+// ---- TM1.0.6 (A6, C4): reactions offered while the DM decides — rid -> { shield, uncanny, deflect: 'wait' | 'yes' | 'no', red, until, tid }
+const RX = new Map();
+const WAIT = 20000;
+const hasShield = (c) => !!c && (c.spells || []).some((s) => /^shield$/i.test(String(s.n).replace(/^zzz_\s*/i, '').trim()));
+function early(roll, atk, t, from) {
+  const c = charOf(t);
+  if (!c || sheetState(t.sh).r) return;
+  const x = { tid: t.id, until: Date.now() + WAIT };
+  if (atk) {
+    const ac = acOf(t);
+    const nat = d20Of(roll);
+    // only when +5 AC could turn it into a miss (not a natural 20)
+    if (hasShield(c) && ac && nat !== 20 && roll.total >= ac && roll.total < ac + 5 && !(t.cond || []).includes('shielded')) {
+      if (offer(t, 'shield', from, { n: Math.min(9999, roll.total), rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait';
+    }
+  } else {
+    const fxk = String(roll.fx || 'm')[0];
+    const n = Math.min(9999, roll.total);
+    if (fxk !== 's' && offer(t, 'uncanny', from, { n, rid: String(roll.id).slice(0, 40) })) x.uncanny = 'wait';
+    if (/r|t/.test(fxk) && offer(t, 'deflect', from, { n, rid: String(roll.id).slice(0, 40) })) x.deflect = 'wait';
+  }
+  if (x.shield || x.uncanny || x.deflect) {
+    RX.set(roll.id, x);
+    setTimeout(refresh, WAIT + 100);
+  }
+}
+const refresh = () => loadReveal().then((m) => m.revealRefresh && m.revealRefresh());
+/** A player answered a reaction offered with a roll id (the DM table hears it from dm-play.js). */
+export function reactedFrom(me, d) {
+  const x = RX.get(d.rid);
+  if (!x || x.tid !== me.id || !['shield', 'uncanny', 'deflect'].includes(d.c)) return;
+  x[d.c] = d.on ? 'yes' : 'no';
+  if (d.c === 'deflect' && d.on) x.red = Math.max(0, Math.round(d.n || 0));
+  // Shield and Uncanny Dodge/Deflect use the reaction: the other offers for this roll are answered too
+  if (d.on) for (const k of ['shield', 'uncanny', 'deflect']) if (k !== d.c && x[k] === 'wait') x[k] = 'no';
+  refresh();
+}
+const pending = (x) => !!x && Date.now() < x.until && ['shield', 'uncanny', 'deflect'].some((k) => x[k] === 'wait');
+/** The suggestion with the reactions counted: { v, why, wait }. */
+function reacted(roll, s, atk) {
+  const x = RX.get(roll.id);
+  if (!x) return s;
+  const t = TABLE.tokById(x.tid);
+  const who = (t && t.nm) || 'They';
+  if (pending(x)) return { ...s, wait: `Waiting for ${who}: ${x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
+  if (atk && x.shield === 'yes') {
+    const ac = acOf(t); // Shield's +5 is on now (acMods)
+    const hit = ac !== null && roll.total >= ac;
+    return { v: d20Of(roll) === 20 ? 'crit' : hit ? 'hit' : 'miss', why: `${roll.total} against AC ${ac} · +5 AC (Shield)` };
+  }
+  if (!atk && (x.uncanny === 'yes' || x.red > 0)) {
+    const n = afterReactions(roll.id, roll.total);
+    return { ...s, why: `${s.why ? s.why + ' · ' : ''}${x.red > 0 ? `−${x.red} (Deflect Missiles)` : ''}${x.red > 0 && x.uncanny === 'yes' ? ', ' : ''}${x.uncanny === 'yes' ? 'halved (Uncanny Dodge)' : ''}: ${n} damage` };
+  }
+  return s;
+}
+/** The damage after Deflect Missiles (off first) and Uncanny Dodge (halved). */
+function afterReactions(rid, total) {
+  const x = RX.get(rid);
+  if (!x) return total;
+  const n = Math.max(0, total - (x.red > 0 ? x.red : 0));
+  return x.uncanny === 'yes' ? Math.floor(n / 2) : n;
+}
+export const reactions = () => [...RX.entries()].map(([rid, x]) => ({ rid, ...x }));
 /** Offer a player a reaction they have (Riposte, Sentinel, Parry) — only if the sheet has it and the reaction is free. */
 function offer(t, kind, other, extra = {}, known = false) {
   const p = playerOf(t);
   const c = charOf(t);
-  if (!p || !c || sheetState(t.sh).r) return;
+  if (!c || sheetState(t.sh).r || (!p && t.k !== 'p')) return;
   const names = [...readSheet(c).acts.map((a) => norm(a.n)), ...readSheet(c).feats.map((f) => norm(f))];
   const want = { riposte: 'riposte', sentinel: 'sentinel', parry: 'parry', uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
   const cls = (k, L) => classLevel(c, k) >= L;
   if (!known && !names.some((n) => n.startsWith(want)) && !(kind === 'uncanny' && cls('rogue', 5)) && !(kind === 'deflect' && cls('monk', 3))) return;
   if ((kind === 'riposte' || kind === 'parry') && !resourcesOf(c).some((r) => r.id === 'sup' && r.max > (sheetState(t.sh).rs.sup || 0))) return;
-  TABLE.rsTo(p, { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
-    d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra });
+  const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
+    d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra };
+  if (p) TABLE.rsTo(p, msg);
+  else dmPrompt(t, msg); // TM1.0.6 (A3): no screen (dropped out, in person, nobody plays it): the DM's pop-up
+  return true;
+}
+/** TM1.0.6 (N1): a downed character's turn starts: a death save pop-up (theirs, or the DM's when they have no screen). */
+export function offerDeath(t) {
+  const c = charOf(t);
+  const ds = sheetState(t.sh).ds;
+  if (!c || t.k !== 'p' || (t.hp || 0) > 0 || (t.cond || []).includes('dead') || ds[0] >= 3 || ds[1] >= 3) return false;
+  const msg = { t: 'prompt', kind: 'death', id: t.id, nm: String(t.nm || 'You').slice(0, 64) };
+  const p = playerOf(t);
+  if (p) TABLE.rsTo(p, msg);
+  else dmPrompt(t, msg);
+  return true;
+}
+/** TM1.0.6 (A3): a reaction offered to a party member with no screen goes to the DM, acting as them for that moment. */
+function dmPrompt(t, msg) {
+  const prev = B.actAs || '';
+  B.actAs = t.id; // only while the pop-up is made (an aim the DM has going isn't touched); a click on it acts as them
+  try {
+    barPrompt({ ...msg, for: t.nm || 'Them' });
+  } finally {
+    B.actAs = prev;
+  }
 }
 /** Commander's Strike: a player gave up an attack; their ally gets "attack with your reaction (+dN damage)". */
 export function commander(me, ally) {
@@ -279,8 +372,7 @@ function landed(t, n, roll) {
   if (!mon && n > 0 && from && from.k !== 'p') {
     const ranged = /r|t/.test(String(roll.fx || 'm')[0]);
     if (!/r|t|s/.test(String(roll.fx || 'm')[0])) offer(t, 'parry', from, { n });
-    if (!/s/.test(String(roll.fx || 'm')[0])) offer(t, 'uncanny', from, { n }); // Uncanny Dodge: an attack you can see
-    if (ranged) offer(t, 'deflect', from, { n });
+    void ranged; // TM1.0.6 (C4): Uncanny Dodge and Deflect Missiles are offered on the damage pop-up, before it lands
   }
 }
 /** Healing landed: "+8" over the creature on every screen (players and NPCs), green plusses, the heal sound. */
@@ -292,18 +384,31 @@ export function healed(t, n, by, { rid = '', temp = false } = {}) {
 
 // ---- A9: the DM's own private roll's pop-up gets these buttons when it has a target
 function revealHook(roll) {
+  if (roll.sid && api.owns && api.owns(roll.sid)) return null; // TM1.0.6 (A2): the save panel applies this damage itself
   const atk = isAttack(roll);
   const dmg = isDamage(roll);
   if (!atk && !dmg) return null;
   const tgt = pickTarget(roll);
   const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
   if (atk && roll.to) sentinels(from, tgt);
-  const s = atk ? suggestHit(roll, tgt) : suggestDmg(roll, tgt);
+  // TM1.0.6 (A6, C4): Shield is offered before the verdict, Uncanny Dodge and Deflect Missiles before the damage lands;
+  // the suggestion waits for the answer (or 20 s) and then counts it
+  if (tgt && tgt.k === 'p' && from && from.k !== 'p' && !RX.has(roll.id)) early(roll, atk, tgt, from);
+  const S = () => reacted(roll, atk ? suggestHit(roll, tgt) : suggestDmg(roll, tgt), atk);
   const toPlayer = tgt && tgt.k === 'p' && playerOf(tgt);
   return {
-    card: cardHTML(tgt) + selectHTML(roll, tgt), why: s.why ? `Suggested: ${esc(s.why)}` : '',
-    buttons: atk ? [['Hit', 'hit', s.v === 'hit'], ['Critical', 'crit', s.v === 'crit'], ['Missed', 'miss', s.v === 'miss']]
-      : [['Apply', 'apply', s.v === 'apply'], ['Half', 'half', s.v === 'half'], ['Missed', 'none', s.v === 'none'], ['Double', 'double', s.v === 'double']],
+    get card() {
+      return cardHTML(tgt) + selectHTML(roll, tgt);
+    },
+    get why() {
+      const s = S();
+      return (s.why ? `Suggested: ${esc(s.why)}` : '') + (s.wait ? `<div class="wait">${esc(s.wait)}</div>` : '');
+    },
+    get buttons() {
+      const s = S();
+      return atk ? [['Hit', 'hit', s.v === 'hit'], ['Critical', 'crit', s.v === 'crit'], ['Missed', 'miss', s.v === 'miss']]
+        : [['Apply', 'apply', s.v === 'apply'], ['Half', 'half', s.v === 'half'], ['Missed', 'none', s.v === 'none'], ['Double', 'double', s.v === 'double']];
+    },
     // damage to a player: shown to the hit player by default
     mode: dmg && toPlayer ? 'only' : 'show',
     only: toPlayer ? { id: tgt.id, nm: tgt.nm || 'them' } : null,
@@ -313,7 +418,7 @@ function revealHook(roll) {
       if (t) lastTarget = t.id;
       if (atk) return verdict({ ...roll, total }, v, t);
       const k = { apply: 1, half: 0.5, none: 0, double: 2 }[v];
-      if (t && k) damage(t, Math.floor(total * k), { ...roll, half: v === 'half' });
+      if (t && k) damage(t, Math.floor(afterReactions(roll.id, total) * k), { ...roll, half: v === 'half' });
       sendVerdict(roll, v, t);
     },
   };

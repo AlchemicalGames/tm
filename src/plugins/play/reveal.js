@@ -88,7 +88,7 @@ function draw(box, keepInput = false) {
   const changed = box.total !== r.total;
   const head = many
     ? `<h4>${esc(box.rolls.length)} rolls · ${esc(r.label.replace(/\s*\(.*$/, ''))}</h4><div class="rows">${box.rolls.map((x) => `<div><span>${esc(x.who.nm)}</span><b>${x.total}</b></div>`).join('')}</div>`
-    : `<h4>${esc(r.who.nm)} · ${esc(r.label)}: <b>${r.total}</b>${changed ? ` <span class="chg">→ ${box.total}</span>` : ''}</h4>`;
+    : `<h4>${String(r.label).startsWith(r.who.nm + ':') ? '' : esc(r.who.nm) + ' · '}${esc(r.label)}: <b>${r.total}</b>${changed ? ` <span class="chg">→ ${box.total}</span>` : ''}</h4>`;
   const card = H && H.card ? `<div class="cfCard">${H.card}</div>` : '';
   const why = H && H.why ? `<div class="why">${H.why}</div>` : '';
   const pills = H && H.buttons
@@ -176,6 +176,10 @@ function close(box, why) {
   else for (const r of box.rolls) release(r.id, '');
 }
 
+/** TM1.0.6: draw the open pop-ups again (a reaction changed the target: Shield's +5 AC). */
+export function revealRefresh() {
+  for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus')) draw(box);
+}
 /** For tests and the console: the open pop-ups. */
 export const revealState = () => [...open.values()].map((b) => ({ key: b.key, n: b.rolls.length, mode: b.mode, total: b.total, hook: !!b.hook, buttons: b.hook && b.hook.buttons ? b.hook.buttons.map((x) => x[1]) : [] }));
 /** For tests: decide the newest pop-up as a DM would. */

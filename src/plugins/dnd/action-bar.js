@@ -27,6 +27,7 @@ import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
 import { B, DM, BAR, esc, ORD } from './bar-state.js';
 import { use, hideNext, onVerdict, turnStarted } from './bar-flow.js';
+import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 
 export { setDmApi } from './bar-state.js';
@@ -50,7 +51,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   B.toDm = toDm;
   B.rulesOf = rules; // TM1.0.2 (item 23): the private rules rows (name → row), or null
   B.presets = TABLE.SPELLS || [];
-  Object.assign(BAR, { actor, draw, patch, spend, payInfo, resRows, redraw: () => { lastSig = ''; draw(); }, combat });
+  Object.assign(BAR, { actor, actAs, draw, patch, spend, payInfo, resRows, redraw: () => { lastSig = ''; draw(); }, combat });
   const st = document.createElement('style');
   st.textContent = BAR_CSS + AIM_CSS;
   document.head.append(st);
@@ -201,6 +202,20 @@ function actor() {
   return monActor(t, F);
 }
 const used = (A, k) => !!(A && A.fighting && k !== 't' && A.st.sh[k]);
+// TM1.0.6 (N8, C10): a creature that can't act (the bar dims and says why; a click still works)
+const OUT = ['paralyzed', 'stunned', 'unconscious', 'incapacitated', 'petrified'];
+function outOf(A) {
+  const c = A && (A.t.cond || []).find((x) => OUT.includes(x));
+  return c ? `${A.t.nm || 'They'} ${c === 'unconscious' ? 'is unconscious' : 'is ' + c}: no actions or reactions` : '';
+}
+function askWhy(A, t) {
+  if (B.tab !== 't' && outOf(A)) return outOf(A);
+  if (t.atk && B.tab === 'a' && A.fighting && used(A, 'a') && !t.chainAtk) {
+    const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
+    return `Your Attack action’s ${per > 1 ? per + ' attacks are' : 'attack is'} used`;
+  }
+  return '';
+}
 const legendary = (A) => A && A.kind === 'mon' && A.tiles.l && A.tiles.l.length;
 const tabList = (A, k) => (k === 't' && legendary(A) ? A.tiles.l : A.tiles[k] || []);
 
@@ -326,6 +341,14 @@ function draw(A = actor()) {
   }
   stat.innerHTML = statHTML(A);
   resources(A);
+  // TM1.0.6 (N1): a downed character's bar is their death saves, not their tiles
+  if (A.kind === 'pc' && (A.t.hp || 0) <= 0 && A.t.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 't') {
+    const [s, f] = A.st.sh.ds || [0, 0];
+    const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
+    box.className = 'tiles down';
+    box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 ? 'stable' : 'death save'}</b> <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
+    return;
+  }
   const list = tabList(A, B.tab);
   if (B.tab === 't' && !legendary(A)) {
     box.className = 'tiles traits';
@@ -334,7 +357,9 @@ function draw(A = actor()) {
     return;
   }
   const off = A.fighting && !A.mine && B.tab !== 'r' && B.tab !== 't';
-  box.className = 'tiles' + (used(A, B.tab) || off ? ' dim' : '');
+  const out = outOf(A);
+  box.className = 'tiles' + (used(A, B.tab) || off || (out && B.tab !== 't') ? ' dim' : '');
+  box.title = out && B.tab !== 't' ? out : ''; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
   const sup = A.kind === 'pc' && A.c ? supDie(A.c, A.st.sh.rs.sup || 0) : 0;
@@ -497,12 +522,20 @@ function onClick(e) {
   const orb = e.target.closest('.orb');
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back
   if (e.target.closest('.chip')) return;
+  if (e.target.closest('.dsRoll')) return void deathRoll(actor()); // TM1.0.6 (N1)
   const el = e.target.closest('.tile');
   if (!el) return;
   const A = actor();
   const t = A && tabList(A, B.tab)[+el.dataset.i];
   if (!t) return;
   document.getElementById('dnTip').hidden = true;
+  // TM1.0.6 (N12, N8): asks first when the Attack action's attacks are used, or the creature can't act
+  const why = askWhy(A, t);
+  if (why && B.warned !== 'w:' + t.id && B.warned !== t.id) {
+    B.warned = 'w:' + t.id;
+    TABLE.toast(`${why}. Click again to do it anyway.`, true);
+    return;
+  }
   const pay = canPay(t, payInfo(A));
   if (!pay.ok && B.warned !== t.id && !(t.alt && altLeft(A, t))) {
     B.warned = t.id;

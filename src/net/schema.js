@@ -118,7 +118,7 @@ export const DOWN = {
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
   fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(20), rid: str(40), x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
   reveal: shape({ r: rollMsg }),
-  prompt: shape({ kind: (v) => ['riposte', 'sentinel', 'commander', 'parry', 'shield', 'uncanny', 'deflect', 'shove', 'toll'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999) }),
+  prompt: shape({ kind: (v) => ['riposte', 'sentinel', 'commander', 'parry', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40) }), // TM1.0.6: rid — the roll it answers
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
@@ -157,8 +157,8 @@ export const UP = {
   // TM1.0: what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn'].includes(v) },
-    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9) }), // TM1.0.2: contests, pushes, Turn Undead; several targets; the slot cast with
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react'].includes(v) },
+    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40) }), // TM1.0.2: contests, pushes, Turn Undead; several targets; the slot cast with
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
 };

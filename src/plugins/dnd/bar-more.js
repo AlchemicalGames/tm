@@ -40,7 +40,11 @@ export function placeArea(A, t, tab, slot) {
       pick: (p) => {
         const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang }) : null;
         if (T) done(T.id);
-      }, cancel: () => BAR.redraw() });
+        nextQueued(); // TM1.0.6 (N14): Multiattack's attacks after Frightful Presence
+      }, cancel: () => {
+        BAR.redraw();
+        nextQueued();
+      } });
     return;
   }
   TABLE.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
