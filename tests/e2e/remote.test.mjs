@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
-import { TEST_MAP_TEXT, tableSettled } from '../helpers/table-page.mjs';
+import { TEST_MAP_TEXT, tableSettled, barClick } from '../helpers/table-page.mjs';
 import { TABLE_GAME } from '../helpers/table-sessions.mjs';
 import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.mjs';
 
@@ -89,7 +89,7 @@ async function hostTable(problems) {
   await dm.waitForSelector('body[data-table="ready"]');
   await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);
   await tableSettled(dm);
-  await dm.click('#tvBtn');
+  await barClick(dm, '#tvBtn');
   await dm.check('#rsChk');
   assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');
   const link = await dm.inputValue('#rsLink');

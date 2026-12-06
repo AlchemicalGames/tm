@@ -3,7 +3,7 @@
 // effect cards from the block list, nested where blocks hold others, dragged to reorder; a raw JSON tab for the rest.
 // Every change goes straight into the draft and calls onChange; adding or removing a card redraws the form.
 import { el } from '../../ui/dom.js';
-import { BLOCKS, RESULTS, DAMAGE_TYPES, CONDITIONS, ABILITIES, SKILLS } from '../../rules/blocks/index.js';
+import { BLOCKS, RESULTS, DAMAGE_TYPES, CONDITIONS, ABILITIES, SKILLS, statusOf, notImplemented } from '../../rules/blocks/index.js';
 import { diceList } from '../../rules/blocks/dice.js';
 
 const KINDS = ['spell', 'attack', 'ability', 'feat', 'trait', 'item', 'move', 'monster', 'legendary', 'lair', 'reaction', 'interaction'];
@@ -60,6 +60,18 @@ function input(obj, path, kind, opts, onChange) {
     onChange();
   });
   if (kind === 'dice') node.classList.toggle('bad', diceList(node.value) === null);
+  return node;
+}
+/** TM1.0.8.1: the Not implemented tickbox — stored only when it differs from what the slot's blocks say. */
+function niBox(draft, onChange) {
+  const node = el('input', { attrs: { type: 'checkbox', 'aria-label': 'Not implemented' } });
+  node.checked = notImplemented(draft);
+  node.addEventListener('change', () => {
+    const auto = statusOf({ ...draft, ni: undefined }) === 'note';
+    if (node.checked === auto) delete draft.ni;
+    else draft.ni = node.checked;
+    onChange();
+  });
   return node;
 }
 const row = (label, node, title = '') => el('label', { class: 'fr', attrs: title ? { title } : {} }, [el('span', { text: label }), node]);
@@ -138,6 +150,7 @@ export function slotForm(draft, ctx) {
       row('From', input(draft, 'from', 'text', { ph: 'class, race, feat, monster…' }, changed)),
       row('Hover text', input(draft, 'does', 'long', { ph: 'One line, in our own words' }, changed)),
       row('DM only', input(draft, 'dmOnly', 'bool', {}, changed)),
+      row('Not implemented', niBox(draft, changed), 'The table doesn’t act on it yet: greyed in the list and nothing plays. Ticked by itself when the slot is only a DM note.'),
       el('div', { class: 'fr' }, [el('span', { text: 'Icon' }), icons]));
     const hidden = [];
     for (const [key, label, shown, fields] of GROUPS) {

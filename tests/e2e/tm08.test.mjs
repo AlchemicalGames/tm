@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startRig, run, sleep, until } from '../helpers/remote-rig.mjs';
-import { openTable, tableSettled } from '../helpers/table-page.mjs';
+import { openTable, tableSettled, barClick } from '../helpers/table-page.mjs';
 import { DOWNLOADS_INIT, downloaded, isRollStage } from '../helpers/downloads.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
@@ -220,7 +220,7 @@ test('remote: turns, the game clock and its light, inspiration', async () => {
   // the clock is saved with the session
   assert.ok(await run(dm, 'return t.sessObj().clock.s > 0 && Array.isArray(t.sessObj().log)'));
   await dm.uncheck('#rsChk').catch(async () => {
-    await dm.click('#tvBtn');
+    await barClick(dm, '#tvBtn');
     await dm.uncheck('#rsChk');
   });
   assert.ok(await until(() => run(dm, 'return S.mood.type === "none" && !S.mood.tod')), 'the map\'s own light comes back');

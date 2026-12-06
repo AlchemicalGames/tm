@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
 import { openEditor } from '../helpers/editor-page.mjs';
 import { createFakeGitHub } from '../helpers/fake-github.mjs';
-import { TEST_MAP_TEXT, openTable, tableSettled } from '../helpers/table-page.mjs';
+import { TEST_MAP_TEXT, openTable, tableSettled, barClick } from '../helpers/table-page.mjs';
 import { TABLE_INIT } from '../helpers/table-sessions.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
@@ -193,7 +193,7 @@ test('the players\' screen: its own page, follows the DM table, never shows DM-o
   await calm(page);
   await app.open();
   await tableSettled(page);
-  await page.click('#tvBtn');
+  await barClick(page, '#tvBtn');
   const opened = context.waitForEvent('page');
   await page.click('#tvOpen');
   const tv = await opened;
@@ -216,7 +216,7 @@ test('the players\' screen: its own page, follows the DM table, never shows DM-o
   await tv.waitForTimeout(2500); // the glint over the chest the door brought out of the dark
   const twoScreens = await canvasPrint(tv);
   await page.mouse.move(800, 40); // the toolbar hides itself after a moment of no use
-  await page.click('#tvBtn');
+  await barClick(page, '#tvBtn');
   await page.click('#scrOne');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
@@ -320,7 +320,7 @@ test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "S
   const thirty = await count();
   assert.ok(thirty > 30 && thirty <= 2 * 30 + 4, `${thirty} frames in 2 s`);
   await page.mouse.move(800, 40);
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   await page.click('#gridPanel [data-gt="speed"]'); // TM1.0.4: Settings → Speed
   await page.check('#fps60Chk');
   const sixty = await count();

@@ -7,36 +7,48 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
 <div id="lvPill" hidden role="group" aria-label="Level"><button id="lvUpBtn" data-icon="front" data-size="16" title="Up a level (Page Up)" aria-label="Up a level"></button><span id="lvLbl"></span><button id="lvDnBtn" data-icon="back" data-size="16" title="Down a level (Page Down)" aria-label="Down a level"></button></div>
 <div id="bar" role="toolbar" aria-label="Viewer controls">
-  <div class="mapM"><button class="ib wide" id="mapMenuBtn" data-icon="map" title="Map: open, editor, fit, full screen, reset (O)" aria-label="Map menu" aria-haspopup="menu" aria-expanded="false"><svg class="chevD" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-  <div id="mapMenu" role="menu" aria-label="Map" hidden>
+  <div class="mapM"><button class="ib wide" id="mapMenuBtn" data-icon="map" title="Map: open, editor, fit, full screen, reset (O)" aria-label="Map menu" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="mapMenu" class="bmenu" role="menu" aria-label="Map" hidden>
     <div id="mapName" class="mhead" hidden></div>
-    <button class="mi" id="openBtn" data-icon="open" role="menuitem" title="Open a map (O)" aria-label="Open a map"><span>Open a map</span><kbd>O</kbd></button>
-    <button class="mi" id="editBtn" data-icon="edit" role="menuitem" title="Back to the map editor" aria-label="Map editor"><span>Back to the editor</span></button>
+    <button class="mi" id="openBtn" data-icon="open" role="menuitem" aria-label="Open a map"><span>Open a map</span><kbd>O</kbd></button>
+    <button class="mi" id="editBtn" data-icon="edit" role="menuitem" aria-label="Map editor"><span>Back to the editor</span></button>
     <button class="mi" id="loadGameBtn" data-icon="open" role="menuitem" title="Load a saved game: tokens, doors, combat and the map" aria-label="Load game"><span>Load game…</span></button>
-    <button class="mi" id="fitBtn" data-icon="fit" role="menuitem" title="Fit map to screen (0)" aria-label="Fit map to screen"><span>Fit to screen</span><kbd>0</kbd></button>
-    <button class="mi" id="fsBtn" data-icon="screen" role="menuitem" title="Full screen (F)" aria-label="Full screen"><span>Full screen</span><kbd>F</kbd></button>
+    <button class="mi" id="fitBtn" data-icon="fit" role="menuitem" aria-label="Fit map to screen"><span>Fit to screen</span><kbd>0</kbd></button>
+    <button class="mi" id="fsBtn" data-icon="screen" role="menuitem" aria-label="Full screen"><span>Full screen</span><kbd>F</kbd></button>
     <div class="msep"></div>
     <button class="mi" id="resetBtn" data-icon="reset" role="menuitem" title="Reset: close every door and window, put roofs back, darken rooms, tokens back to their prepared spots (click twice)" aria-label="Reset the map"><span>Reset the map…</span><kbd>R R</kbd></button>
   </div></div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <div class="sep"></div>
-  <button class="ib" id="gridBtn" data-icon="grid" title="Grid on/off (G)" aria-label="Grid"></button>
-  <button class="ib" id="darkBtn" data-icon="moon" title="Dark rooms and roofs on/off (D)" aria-label="Dark rooms"></button>
-  <button class="ib" id="trapBtn" data-icon="trap" title="Traps, secrets and hidden tokens on this screen (T). Never on the TV or players’ screens." aria-label="Show trap triggers" aria-pressed="false"></button>
+  <div class="mapM"><button class="ib wide gmb" id="viewMenuBtn" data-icon="eye" title="View: grid, dark rooms, traps and secrets" aria-label="View" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="viewMenu" class="bmenu" role="menu" aria-label="View" hidden>
+    <button class="mi" id="gridBtn" role="menuitem" data-icon="grid" aria-label="Grid"><span>Grid</span><kbd>G</kbd></button>
+  <button class="mi" id="darkBtn" role="menuitem" data-icon="moon" aria-label="Dark rooms"><span>Dark rooms and roofs</span><kbd>D</kbd></button>
+  <button class="mi" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-label="Show trap triggers" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
+  </div></div>
   <div class="sep"></div>
-  <button class="ib" id="cbBtn" data-icon="swords" title="Start combat: everyone rolls initiative; the turn order shows at the top of every screen (I)" aria-label="Start combat"></button>
-  <button class="ib" id="saveGameBtn" data-icon="save" title="Save game: tokens, monster HP, doors, combat and the map in one file you can load next session (Ctrl+S)" aria-label="Save game"></button>
-  <button class="ib" id="tokBtn" data-icon="token" title="Creatures: your party, monsters and NPCs" aria-label="Creatures"></button>
+  <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save game, creatures" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="gameMenu" class="bmenu" role="menu" aria-label="Game" hidden>
+    <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
+  <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save" aria-label="Save game"><span>Save game</span><kbd>Ctrl+S</kbd></button>
+  <button class="mi" id="tokBtn" role="menuitem" data-icon="token" aria-label="Creatures"><span>Creatures</span><kbd>K</kbd></button>
+  </div></div>
   <div class="sep"></div>
-  <button class="ib" id="rulesBtn" data-icon="book" title="Rules and characters: search the SRD rules, spells, monsters and items; your players' characters (C)" aria-label="Rules and characters"></button>
-  <button class="ib" id="rulerBtn" data-icon="ruler" title="Ruler: measure in feet (M)" aria-label="Ruler" aria-pressed="false"></button>
-  <button class="ib" id="tplBtn" data-icon="aoe" title="Spell areas: cone, sphere, cube, line… (A)" aria-label="Spell areas" aria-pressed="false"></button>
-  <button class="ib" id="pingBtn" data-icon="ping" title="Ping a spot on the players’ screen (P, or Alt+click)" aria-label="Ping" aria-pressed="false"></button>
+  <div class="mapM"><button class="ib wide gmb" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="toolMenu" class="bmenu" role="menu" aria-label="Tools" hidden>
+    <button class="mi" id="rulesBtn" role="menuitem" data-icon="book" aria-label="Rules and characters"><span>Rules and characters</span><kbd>C</kbd></button>
+  <button class="mi" id="rulerBtn" role="menuitem" data-icon="ruler" aria-label="Ruler" aria-pressed="false"><span>Ruler</span><kbd>M</kbd></button>
+  <button class="mi" id="tplBtn" role="menuitem" data-icon="aoe" aria-label="Spell areas" aria-pressed="false"><span>Spell areas</span><kbd>A</kbd></button>
+  <button class="mi" id="pingBtn" role="menuitem" data-icon="ping" aria-label="Ping" aria-pressed="false"><span>Ping</span><kbd>P</kbd></button>
+  </div></div>
   <div class="sep"></div>
-  <button class="ib" id="tvBtn" data-icon="tv" title="Players’ screen: the TV window, two screens or one, remote players" aria-label="Players’ screen"></button>
-  <button class="ib" id="sndBtn" data-icon="sound" title="Sound" aria-label="Sound" aria-expanded="false" aria-controls="sndPanel" hidden></button>
-  <button class="ib" id="gridSetBtn" data-icon="gear" title="Settings: look, world, sound and speed (,)" aria-label="Settings" aria-expanded="false" aria-controls="gridPanel"></button>
-  <button class="ib" id="helpBtn" data-icon="help" title="Controls: tap ? for the list, hold ? to see every key (H)" aria-label="Controls"></button>
+  <div class="mapM"><button class="ib wide gmb" id="screenMenuBtn" data-icon="tv" title="Screen: players’ screen, settings, controls" aria-label="Screen" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="screenMenu" class="bmenu" role="menu" aria-label="Screen" hidden>
+    <button class="mi" id="tvBtn" role="menuitem" data-icon="tv" title="The TV window, two screens or one, remote players" aria-label="Players’ screen"><span>Players’ screen</span></button>
+  <button class="mi" id="sndBtn" role="menuitem" data-icon="sound" aria-label="Sound" aria-expanded="false" aria-controls="sndPanel" hidden><span>Sound</span></button>
+  <button class="mi" id="gridSetBtn" role="menuitem" data-icon="gear" aria-label="Settings" aria-expanded="false" aria-controls="gridPanel"><span>Settings</span><kbd>,</kbd></button>
+  <button class="mi" id="helpBtn" role="menuitem" data-icon="help" aria-label="Controls"><span>Controls</span><kbd>H</kbd></button>
+  </div></div>
 </div>
 <div id="toolPill" hidden role="status"></div>
 <div id="tvCard" class="card" hidden>

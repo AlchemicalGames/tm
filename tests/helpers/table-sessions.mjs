@@ -218,7 +218,15 @@ export async function playSession(page, session, app) {
     const [kind, a, b, c] = step;
     if (kind === 'seed') await page.evaluate((seed) => window.__seed(seed), a);
     else if (kind === 'key') await page.keyboard.press(a);
-    else if (kind === 'ui') await page.click(await panelSel(page, a));
+    else if (kind === 'ui') {
+      // TM1.0.8.1: the DM bar's buttons sit in menus on TM1 (v63's bar has none): open the menu first
+      const sel = await panelSel(page, a);
+      await page.evaluate((q) => {
+        const m = document.querySelector(q) && document.querySelector(q).closest('.bmenu');
+        if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
+      }, sel);
+      await page.click(sel);
+    }
     else if (kind === 'fill') await page.fill(await panelSel(page, a), b);
     else if (kind === 'wait') await page.waitForTimeout(a);
     else if (kind === 'call') await app.call(a);

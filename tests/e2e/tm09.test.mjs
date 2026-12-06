@@ -12,6 +12,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startRig, run, sleep, until } from '../helpers/remote-rig.mjs';
 import { SHEET, makePdf } from '../helpers/ddb-pdf.mjs';
+import { barClick } from '../helpers/table-page.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const PDF = join(tmpdir(), 'tm09-sheet.pdf');
@@ -197,7 +198,7 @@ test('monster cards roll with the monster’s bonuses; the DM applies the damage
 
 test('the rules library finds rules, conditions, spells, monsters and items; rules words explain themselves', async () => {
   const { dm } = await R.host();
-  await dm.click('#rulesBtn');
+  await barClick(dm, '#rulesBtn');
   await dm.waitForSelector('#rulesPanel .dnHit');
   await dm.fill('#rulesPanel .dnSearch', 'fireball');
   await dm.click('#rulesPanel .dnHit >> nth=0');

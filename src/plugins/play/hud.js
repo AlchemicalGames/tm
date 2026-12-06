@@ -93,16 +93,64 @@ export function buildHud() {
     } else if (e.key === 'Escape' && H.open) closeAll();
   });
   addEventListener('resize', fit);
+  watchSides();
+}
+
+// TM1.0.8.1: one side window at a time. Whichever opens (from the bar, the corner buttons or a key), the others close.
+const vis = (e) => !!(e && !e.hidden && e.isConnected);
+// a DM panel closes by hiding it (its button toggles, a moment later, so two closes at once would open it again)
+const off = (id, btn) => () => {
+  TABLE.$(id).hidden = true;
+  const b = TABLE.$(btn);
+  if (b) b.classList.remove('on');
+  if (b) b.setAttribute('aria-expanded', 'false');
+};
+const SIDES = {
+  rulesPanel: off('rulesPanel', 'rulesBtn'),
+  tokPanel: off('tokPanel', 'tokBtn'),
+  tplPanel: off('tplPanel', 'tplBtn'),
+  tvPanel: off('tvPanel', 'tvBtn'),
+  gridPanel: off('gridPanel', 'gridSetBtn'),
+  sndPanel: off('sndPanel', 'sndBtn'),
+  helpCard: off('helpCard', 'helpBtn'),
+  plLog: () => H.panels.log.close(),
+  hudTools: () => H.panels.tools.close(),
+  hudRules: () => H.panels.rules.close(),
+  dnSheetP: () => H.panels.sheet.close(),
+};
+let openSides = new Set();
+function watchSides() {
+  let queued = false;
+  const check = () => {
+    queued = false;
+    const now = Object.keys(SIDES).filter((id) => vis(document.getElementById(id)));
+    const fresh = now.filter((id) => !openSides.has(id));
+    openSides = new Set(now);
+    if (!fresh.length || now.length < 2) return;
+    const keep = fresh[fresh.length - 1];
+    for (const id of now)
+      if (id !== keep) {
+        try {
+          SIDES[id]();
+        } catch {
+          // a window with no close of its own (another page): hidden directly
+        }
+        const e = document.getElementById(id);
+        if (vis(e) && id !== 'plLog') e.hidden = true;
+      }
+    openSides = new Set([keep]);
+    syncBtns();
+  };
+  new MutationObserver(() => {
+    if (!queued) (queued = true), queueMicrotask(check);
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
 }
 
 /** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
 function domPanel(id, open) {
   return {
     open,
-    close: () => {
-      const el = TABLE.$(id);
-      if (el && !el.hidden) open();
-    },
+    close: () => SIDES[id] && SIDES[id](),
     isOpen: () => {
       const el = TABLE.$(id);
       return !!(el && !el.hidden);

@@ -20,7 +20,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.primary:hover{background:#d7aa5c}
 button.on{border-color:var(--accent);background:#3a3222;color:#f3dcab}
-#bar{position:fixed;top:12px;right:12px;height:44px;box-sizing:border-box;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:5;transition:opacity .35s}
+#bar{position:fixed;top:12px;right:12px;height:44px;box-sizing:border-box;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:17;transition:opacity .35s}
 #bar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
 body.idle #bar,body.idle #lvPill{opacity:0;pointer-events:none}
 /* TM1.0.5: the map's name is the Map menu's header row, not a pill top-left */
@@ -69,7 +69,7 @@ svg.ic{display:block;flex:none}
 #bar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #bar .ib{width:36px;height:34px;padding:0;background:transparent;border-color:transparent}
 #bar .ib:hover{background:#262b34;border-color:var(--line)}
-#bar .ib.on,#bar .ib[aria-pressed="true"]{border-color:var(--accent);background:#3a3222;color:#f3dcab}
+#bar .ib.on,#bar .ib[aria-pressed="true"],#bar .bmenu .mi.on,#bar .bmenu .mi[aria-pressed="true"]{border-color:var(--accent);background:#3a3222;color:#f3dcab}
 #bar .grp{font-size:10px;letter-spacing:.1em;color:var(--muted);margin:0 2px 0 4px}
 #resetBtn.armed{width:auto!important;padding:0 10px!important;background:#5a2018!important;border-color:#ff6a55!important;color:#ffd4cc}
 #resetBtn.armed::after{content:'Click again to reset';font-size:12px}
@@ -129,14 +129,15 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 /* TM1.0.4: the reviewed toolbar, Map menu, Settings tabs, Players' screen and Creatures panels */
 #bar{gap:2px;padding:4px}
 #bar .sep{height:24px;margin:0 5px}
-#bar .ib.wide{width:50px;gap:2px}#bar .chevD{opacity:.75}
-#bar .ib.lit,#bar #mapMenuBtn[aria-expanded="true"]{border-color:var(--accent);background:#3a3222;color:#f3dcab}
+#bar .ib.wide{width:50px;gap:2px}#bar .mapM>.ib::after{content:"";width:6px;height:6px;margin:-4px 2px 0 1px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.75}
+#bar .ib.lit,#bar .mapM>.ib[aria-expanded="true"]{border-color:var(--accent);background:#3a3222;color:#f3dcab}
 #bar #cbBtn{color:#f3dcab}#bar #cbBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.mapM{position:relative;display:flex}
-#mapMenu{position:absolute;top:calc(100% + 8px);left:-4px;width:236px;display:flex;flex-direction:column;gap:1px;padding:6px;background:rgba(22,24,30,.97);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
-#mapMenu .mi{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:34px;width:auto!important;padding:0 10px!important;border:0;background:transparent;border-radius:7px;font-size:13px;color:var(--text);text-align:left}
-#mapMenu .mi:hover{background:#2a2f3a}#mapMenu .mi span{flex:1}#mapMenu kbd,.vpanel kbd,#gridPanel h2 kbd{font:600 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:auto}
-#mapMenu .msep{height:1px;background:var(--line);margin:4px 6px}
+.mapM{position:relative;display:flex}.bmenu .mi svg{flex:none}.gmb+.bmenu{left:auto;right:-4px}#bar .gmb.has{border-color:rgba(227,184,102,.55);color:#f3dcab}
+.bmenu{position:absolute;top:calc(100% + 8px);left:-4px;width:236px;display:flex;flex-direction:column;gap:1px;padding:6px;background:rgba(22,24,30,.97);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#bar .bmenu .mi{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:34px;width:auto!important;padding:0 10px!important;border:0;background:transparent;border-radius:7px;font-size:13px;color:var(--text);text-align:left}
+#bar .bmenu .mi:hover{background:#2a2f3a}.bmenu .mi span{flex:1}.bmenu kbd,.vpanel kbd,#gridPanel h2 kbd{font:600 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:auto}
+.bmenu .msep{height:1px;background:var(--line);margin:4px 6px}
+#bar .bmenu .mi.on,#bar .bmenu .mi[aria-pressed="true"]{background:#3a3222;color:#f3dcab}#bar .bmenu .mi.linked{color:#9fd27a}
 #mapMenu #resetBtn{color:#ff9a7a}#mapMenu #resetBtn.armed::after{content:none}#mapMenu #resetBtn.armed span{font-size:0}#mapMenu #resetBtn.armed span::after{content:'Click again to reset';font-size:13px}
 .sTabs{display:flex;margin:-12px -14px 10px;border-bottom:1px solid var(--line)}
 .sTabs button{flex:1;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:600 11px var(--font-body);padding:0}

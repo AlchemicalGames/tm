@@ -5,17 +5,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCKS, walk } from '../src/rules/blocks/index.js';
+import { statusOf } from '../src/rules/blocks/index.js';
 
-/** 'full' | 'part' | 'note' for one slot. */
-export function statusOf(s) {
-  if (s.for === 'action') return 'full'; // the bar's standard actions: worked out by the table's own code
-  const all = walk(s).map(({ block }) => block);
-  const acts = all.filter((b) => BLOCKS[b.b] && BLOCKS[b.b].acts && b.b !== 'note');
-  const rolls = !!(s.roll && (s.roll.attack || s.roll.save));
-  if (!acts.length && !rolls && !(s.area && s.aim === 'area')) return 'note';
-  return all.length > acts.length ? 'part' : 'full';
-}
+export { statusOf };
 
 /** Counts for a list of slots: { total, full, part, note, byKind: { kind: { total, full, part, note } } }. */
 export function coverage(slots) {

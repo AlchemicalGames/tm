@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
-import { openTable, tableSettled } from '../helpers/table-page.mjs';
+import { openTable, tableSettled, barClick } from '../helpers/table-page.mjs';
 import { openEditor } from '../helpers/editor-page.mjs';
 import { startRig, run, until } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
@@ -50,7 +50,7 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   await page.mouse.click(700, 300);
   // Start / End combat on the toolbar, and its key
   assert.equal(await page.getAttribute('#cbBtn', 'aria-pressed'), 'false');
-  await page.click('#cbBtn');
+  await barClick(page, '#cbBtn');
   assert.ok(await until(() => page.evaluate(async () => (await window.tmTable).table.CB.on)), 'combat started');
   assert.equal(await page.getAttribute('#cbBtn', 'aria-label'), 'End combat');
   await page.keyboard.press('i');
@@ -61,11 +61,11 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   await page.keyboard.press('Control+s');
   assert.match((await saved).suggestedFilename(), /\.game\.json$/);
   // the Tokens panel's Save / Load and combat rows are out of sight
-  await page.click('#tokBtn');
+  await barClick(page, '#tokBtn');
   assert.equal(await page.isVisible('#tokPanel button:text("Save game")'), false);
   await page.keyboard.press('Escape');
   // Settings: Look first, then World, Sound (the sound panel) and Speed
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   assert.ok(await page.isVisible('#gDark'));
   assert.equal(await page.isVisible('#wlChk'), false);
   await page.click('#gridPanel [data-gt="world"]');
@@ -75,9 +75,9 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   assert.ok(await page.isVisible('#sndPanel') && !(await page.isVisible('#gridPanel')), 'Sound is the sound panel');
   await page.click('#sndPanel [data-gt="speed"]');
   assert.ok(await page.isVisible('#fps60Chk') && await page.isVisible('#rqSel'));
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   assert.equal(await page.isVisible('#gridPanel'), false, 'the gear closes it');
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   assert.ok(await page.isVisible('#fps60Chk'), 'and opens the tab used last');
   await page.keyboard.press('Escape');
   assert.deepEqual(problems, []);
@@ -88,13 +88,13 @@ test('quick tooltips with the key; hold ? for every key, a tap still opens Contr
   const { context, page, problems, app } = await openTable(browser, server.url);
   await app.open();
   await tableSettled(page);
-  await page.hover('#rulerBtn');
+  await page.hover('#toolMenuBtn');
   assert.ok(await until(() => page.isVisible('#tmTip'), 1500), 'shown in well under a second');
-  assert.match(await page.textContent('#tmTip'), /^Ruler\s*M/);
-  assert.equal(await page.getAttribute('#rulerBtn', 'title'), null, 'the browser’s own tip is held back while ours shows');
+  assert.match(await page.textContent('#tmTip'), /^Tools/); // TM1.0.8.1: the bar's groups are menus
+  assert.equal(await page.getAttribute('#toolMenuBtn', 'title'), null, 'the browser’s own tip is held back while ours shows');
   await page.mouse.move(700, 400);
   assert.equal(await page.isVisible('#tmTip'), false);
-  assert.match(await page.getAttribute('#rulerBtn', 'title'), /Ruler/, 'the title comes back');
+  assert.match(await page.getAttribute('#toolMenuBtn', 'title'), /Tools/, 'the title comes back');
   // hold ?
   await page.keyboard.down('Shift');
   await page.keyboard.down('?');

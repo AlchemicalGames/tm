@@ -96,6 +96,18 @@ export function walk(slot) {
 }
 
 /** The blocks of a slot the table doesn't work out yet: the DM's notes. */
+/** 'full' | 'part' | 'note' for one slot (TM1.0.8; TM1.0.8.1: a slot ticked Not implemented counts as a note). */
+export function statusOf(s) {
+  if (s.ni === true) return 'note';
+  if (s.for === 'action') return 'full'; // the bar's standard actions: worked out by the table's own code
+  const all = walk(s).map(({ block }) => block);
+  const acts = all.filter((b) => BLOCKS[b.b] && BLOCKS[b.b].acts && b.b !== 'note');
+  const rolls = !!(s.roll && (s.roll.attack || s.roll.save));
+  if (!acts.length && !rolls && !(s.area && s.aim === 'area')) return 'note';
+  return all.length > acts.length ? 'part' : 'full';
+}
+/** TM1.0.8.1: whether a slot is Not implemented — its own tickbox (`ni`) when set, else whether it's only a DM note. */
+export const notImplemented = (s) => !!s && (typeof s.ni === 'boolean' ? s.ni : statusOf(s) === 'note');
 export const notesOf = (slot) => walk(slot).filter(({ block }) => !(BLOCKS[block.b] && BLOCKS[block.b].acts)).map(({ block }) => block);
 
 /** Problems with a slot's blocks (warnings, never blocks a save). */

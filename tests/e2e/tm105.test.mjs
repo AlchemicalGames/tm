@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
 import { BENCH } from '../../tools/perf-bench.mjs';
-import { TEST_MAP_TEXT, openTable, tableSettled } from '../helpers/table-page.mjs';
+import { TEST_MAP_TEXT, openTable, tableSettled, barClick } from '../helpers/table-page.mjs';
 import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
@@ -94,7 +94,7 @@ test('items 2–5: traps on for the DM, no banner; the map name heads the Map me
   const { context, page, problems, app } = await openTable(browser, server.url, { seeded: false });
   await app.open();
   await tableSettled(page);
-  assert.ok(await page.isVisible('#trapBtn.on'), 'T is on from the start');
+  assert.ok(await page.locator('#trapBtn.on').count(), 'T is on from the start');
   assert.equal(await page.locator('#dmPill').count(), 0, 'no red banner');
   assert.equal(await page.isVisible('#mapName'), false, 'no pill top-left');
   await page.click('#mapMenuBtn');
@@ -102,7 +102,7 @@ test('items 2–5: traps on for the DM, no banner; the map name heads the Map me
   await page.keyboard.press('Escape');
   const leaf = await page.getAttribute('#gridPanel [data-gt="world"] svg path', 'd');
   assert.ok(leaf.startsWith('M5 19C5'), 'the World tab has the leaf');
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   assert.ok(await page.isVisible('#uiRange'), 'the size slider at the top of Look');
   await page.evaluate(() => {
     const r = document.getElementById('uiRange');
@@ -247,7 +247,7 @@ test('items 11, 9, 12, 13: rain falls straight down; a flapping tent takes the n
   assert.equal(snd.wave, true, 'Rise and fall is on by default');
   assert.ok(snd.lo >= 0.5 && snd.hi <= 1, `between half and all of the slider (${snd.lo}–${snd.hi})`);
   assert.ok(snd.apart, 'each channel on its own timing');
-  await page.click('#gridSetBtn');
+  await barClick(page, '#gridSetBtn');
   await page.click('#gridPanel [data-gt="snd"]');
   assert.ok(await page.isChecked('#sndWave'), 'the Rise and fall tick');
   assert.deepEqual(problems, []);
@@ -275,7 +275,7 @@ test('items 6, 14, 19, 22: the round dial before the word; the Creatures panel; 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui').trim()), '1.25');
   await page.click('#hudUiAuto');
   // the Creatures panel: the switch, size letters, the count on the button and the creatures on this level
-  await dm.click('#tokBtn');
+  await barClick(dm, '#tokBtn');
   assert.ok(await until(() => dm.isVisible('#tokPanel [data-ct="mon"]')));
   await dm.click('#tokPanel [data-ct="mon"]');
   await dm.fill('#tokPanel input[aria-label="Name"]', 'gobl');

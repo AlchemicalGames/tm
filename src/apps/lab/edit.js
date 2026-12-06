@@ -87,7 +87,7 @@ export async function startEdit(lab) {
     if (F.level !== '' && (s.kind !== 'spell' || String(s.level || 0) !== F.level)) return false;
     const hay = [s.name, s.from, s.kind, s.src, ...(s.classes || [])].join(' ').toLowerCase();
     return !q || hay.includes(q);
-  }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 400).map((s) => [s.id, s.name, mark(s.id) + (s.from ? s.from + ' · ' : '') + s.kind + ' · ' + (s.src || ''), { slot: show(s), id: s.id }]));
+  }).sort((a, b) => a.name.localeCompare(b.name)).map((s) => [s.id, s.name, mark(s.id) + (s.from ? s.from + ' · ' : '') + s.kind + ' · ' + (s.src || ''), { slot: show(s), id: s.id }]));
 
   // ---- the panel
   const title = el('h2', { text: 'Pick a slot to edit' });

@@ -11,6 +11,7 @@ import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../e
 import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
 import { loadSlots } from '../../rules/srd/load.js';
+import { notImplemented } from '../../rules/blocks/index.js';
 
 const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
 #lab{display:grid;grid-template-columns:minmax(260px,22vw) 1fr;height:100vh}
@@ -20,6 +21,7 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab .tabs{display:flex;gap:4px;padding:0 12px 8px}#lab .tabs button{flex:1}
 #lab #list{overflow:auto;flex:1;padding-bottom:12px}#lab .it{display:block;width:100%;text-align:left;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #lab .it:hover{background:#222833}#lab .it.on{background:#2d3442}#lab .it small{display:block;color:#98a0ad;font-size:12px}
+#lab .it.ni>span{color:#6c7380}#lab .it.ni small{color:#5d6470}#lab .it.var{padding-left:30px}#lab .it.grp>span::before{content:'▸';display:inline-block;width:16px;color:#98a0ad;transition:transform .12s}#lab .it.grp.open>span::before{transform:rotate(90deg)}
 #lab main{position:relative;min-width:0}#lab canvas{width:100%;height:100%;display:block;touch-action:none}
 #lab .bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(18,21,27,.92);padding:10px;border-radius:12px;border:1px solid #2a2f3a}
 #lab .bar .who{flex-basis:100%;color:#c9c2b2;font-size:14px}#lab .bar .who b{color:#f2d48a}
@@ -190,6 +192,7 @@ function within(o, ux, uy, x, r, sh) {
 }
 function play(end) {
   if (!sel) return say('Pick a slot or an animation from the list.');
+  if (sel.slot && notImplemented(sel.slot)) return say(`${sel.slot.name} isn’t implemented yet: the table leaves it to the DM.`);
   lastEnd = end;
   let name;
   let params;
@@ -230,15 +233,18 @@ const find = el('input', { attrs: { type: 'search', placeholder: 'Search slots�
 const who = el('div', { class: 'who' });
 const tabBtn = (k, text) => el('button', { class: 'b' + (k === tab ? ' on' : ''), text, data: { tab: k } });
 const tabs = el('div', { class: 'tabs' }, [tabBtn('slots', 'Slots'), tabBtn('anims', 'Animations')]);
+const opened = new Set(); // TM1.0.8.1: the variant groups opened in the list (same name and kind: Bite on 60 creatures)
 function fill() {
   const q = find.value.trim().toLowerCase();
   const rows = tab === 'slots' && rowsHook
     ? rowsHook(q)
     : tab === 'slots'
-    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).slice(0, 300).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
+    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name)).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
     : COMBOS.filter((c) => !q || (c[0] + ' ' + c[1]).toLowerCase().includes(q)).map((c) => [c[3] + c[1], c[1], c[0] + ' · ' + c[2], { combo: c }]);
-  list.replaceChildren(...rows.map(([key, name, sub, item]) => {
-    const b = el('button', { class: 'it' + (sel && (sel.id ? sel.id === item.id : (sel.slot || sel.combo) === (item.slot || item.combo)) ? ' on' : ''), data: { key } }, [el('span', { text: name }), el('small', { text: sub })]);
+  const isOn = (item) => sel && (sel.id ? sel.id === item.id : (sel.slot || sel.combo) === (item.slot || item.combo));
+  const one = ([key, name, sub, item], cls = '') => {
+    const ni = item.slot && notImplemented(item.slot);
+    const b = el('button', { class: 'it' + cls + (ni ? ' ni' : '') + (isOn(item) ? ' on' : ''), attrs: ni ? { title: 'Not implemented yet: the table doesn’t act on it' } : {}, data: { key } }, [el('span', { text: cls && item.slot && item.slot.from ? item.slot.from : name }), el('small', { text: sub })]);
     b.addEventListener('click', () => {
       sel = item;
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
@@ -247,7 +253,32 @@ function fill() {
       play('hit');
     });
     return b;
-  }));
+  };
+  // slots with the same name and kind sit under one row that opens to its variants (a search opens them)
+  const groups = new Map();
+  for (const r of rows) {
+    const s = r[3].slot;
+    const k = s ? s.name.toLowerCase() + '|' + s.kind : r[0];
+    (groups.get(k) || groups.set(k, []).get(k)).push(r);
+  }
+  const out = [];
+  for (const [k, rs] of groups) {
+    if (rs.length === 1) {
+      out.push(one(rs[0]));
+      continue;
+    }
+    const open = !!q || opened.has(k);
+    const allNi = rs.every((r) => notImplemented(r[3].slot));
+    const g = el('button', { class: 'it grp' + (open ? ' open' : '') + (allNi ? ' ni' : ''), attrs: { 'aria-expanded': String(open), title: open ? 'Hide the variants' : 'Show the variants' }, data: { group: k } },
+      [el('span', { text: rs[0][1] }), el('small', { text: rs[0][3].slot.kind + ' · ' + rs.length + ' variants' })]);
+    g.addEventListener('click', () => {
+      if (opened.has(k)) opened.delete(k);
+      else opened.add(k);
+      fill();
+    });
+    out.push(g, ...(open ? rs.map((r) => one(r, ' var')) : []));
+  }
+  list.replaceChildren(...out);
 }
 function whoText() {
   const aim = point ? `the square ${point.map((v) => Math.round(v * 10) / 10).join(', ')}` : TOK[to] ? TOK[to].name : '—';
@@ -328,6 +359,7 @@ cv.addEventListener('pointerup', (e) => {
   redraw();
 });
 addEventListener('resize', () => (fit(), redraw()));
+new ResizeObserver(() => (fit(), redraw())).observe(cv); // TM1.0.8.1: the grid stretched when the Edit panel opened
 
 // ---- TM1.0.8: Edit mode
 const editLib = () => import('./edit.js');

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { serveFolder } from '../../tools/serve.mjs';
-import { TEST_MAP_TEXT, tableSettled } from './table-page.mjs';
+import { TEST_MAP_TEXT, tableSettled, barClick } from './table-page.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -50,7 +50,7 @@ export async function startRig() {
     // TM1.0.1: the DM table hides its toolbar after 2.5 s without the mouse moving (V.hideUi, on by default); on a busy
     // runner opening the map can take longer, and then the map takes the click. Tests keep the toolbar up.
     await run(dm, 'V.hideUi = false; clearTimeout(t.vs.idleT); document.body.classList.remove("idle")');
-    await dm.click('#tvBtn');
+    await barClick(dm, '#tvBtn');
     await dm.check('#rsChk');
     assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');
     const link = await dm.inputValue('#rsLink');

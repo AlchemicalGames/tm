@@ -9,6 +9,7 @@ import { startRig, run, until } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
 import { makePdf, BATTLE_MASTER } from '../helpers/ddb-pdf.mjs';
+import { barClick } from '../helpers/table-page.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 let R;
@@ -47,7 +48,7 @@ test('N11: the DM hands a joined player an in-person party token from the player
   await run(dm, 'const at = V.tokens.find((x) => x.k === "p") || { x: 300, y: 300 }; V.tokens.push({ id: "pLia", k: "p", nm: "Lia", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: 330, y: 330 }); t.tokChanged();');
   const sam = await R.join('Sam', link);
   assert.notEqual(sam.tok, 'pLia');
-  if (!(await dm.isVisible('#rsChk'))) await dm.click('#tvBtn');
+  if (!(await dm.isVisible('#rsChk'))) await barClick(dm, '#tvBtn');
   assert.ok(await until(() => dm.isVisible('#rsList select')), 'a token picker beside Sam');
   await dm.selectOption('#rsList select', 'pLia');
   assert.ok(await until(() => run(sam.page, 'return L.RPS.tok === "pLia"')), 'Sam now plays Lia');

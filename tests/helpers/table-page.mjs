@@ -56,3 +56,12 @@ export function tableApp(page) {
     settled: () => tableSettled(page),
   };
 }
+
+/** TM1.0.8.1: click a DM bar item (#gridBtn, #tvBtn…), opening its menu first when it sits in a closed one. */
+export async function barClick(page, sel) {
+  await page.evaluate((s) => {
+    const m = document.querySelector(s) && document.querySelector(s).closest('.bmenu');
+    if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
+  }, sel);
+  await page.click(sel);
+}
