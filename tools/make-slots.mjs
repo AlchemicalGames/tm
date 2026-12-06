@@ -91,8 +91,15 @@ for (const key of Object.keys(srd.m)) {
 
 const out = new URL('../src/rules/slots/', import.meta.url);
 await mkdir(out, { recursive: true });
+// TM1.0.8: what the table leaves to the DM on these spells (from the old mechanics audit), kept on the slot as a note
+const NOTES = {
+  'spell.regenerate': 'The DM applies the 1 hit point it regains at the start of each of its turns, and the regrown limbs.',
+  'spell.goodberry': 'The berries are items: the DM hands them out and applies the healing when one is eaten.',
+  'spell.vampiric-touch': 'The DM applies the healing: half the necrotic damage dealt.',
+};
+const withNotes = (t) => (NOTES[t.id] ? { ...t, always: [...(t.always || []), { b: 'note', say: NOTES[t.id] }] } : t);
 // TM1.0.8: written as effect blocks (src/rules/blocks/convert.js); rules/blocks/read.js gives the same rules back
-const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots: slots.map(fromRules) }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots: slots.map(fromRules).map(withNotes) }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
 await writeFile(new URL('main.slots.json', out), file('main', main));
 await writeFile(new URL('monster.slots.json', out), file('monster', mons));
 console.log(`main.slots.json: ${main.length} slots · monster.slots.json: ${mons.length} slots`);

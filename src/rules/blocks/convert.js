@@ -101,7 +101,8 @@ function actionBlocks(R) {
 /** A TM1.0.7 slot (with `rules`) as a TM1.0.8 slot (with `for` and effect blocks). Fields it doesn't know are kept. */
 export function fromRules(slot) {
   const { rules: R, ...rest } = slot;
-  if (!R || !Object.keys(R).length) return rest;
+  // a standard action with nothing to read (Dodge): the bar's own code does it
+  if (!R || !Object.keys(R).length) return String(slot.id || '').startsWith('action.') ? { ...rest, for: 'action' } : rest;
   const isSpell = slot.kind === 'spell';
   const isMonster = !isSpell && 'hit' in R;
   const body = isSpell ? spellBlocks(R) : isMonster ? monsterBlocks(R) : actionBlocks(R);

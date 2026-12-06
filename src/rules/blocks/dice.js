@@ -28,16 +28,20 @@ export function diceList(text) {
 }
 
 /**
- * A damage line as typed in the editor: "2d6 + 5 fire" → { dice: "2d6", bonus: 5, type: "fire" }. The type is
- * optional; null when it can't be read.
+ * A damage line as typed in the editor: "2d6 + 5 fire" → { dice: "2d6", bonus: 5, type: "fire" }; "3 piercing" →
+ * { dice: "", bonus: 3, type: "piercing" }. The type is optional; null when it can't be read.
  */
 export function readDamage(text) {
-  const m = /^\s*((?:\d*d\d+\s*\+?\s*)*?)\s*([+-]\s*\d+)?\s*([a-z]+)?\s*$/i.exec(String(text || ''));
-  if (!m) return null;
-  const dice = (m[1] || '').replace(/\s+/g, '').replace(/\+$/, '');
-  const list = diceList(dice);
-  if (list === null) return null;
-  const bonus = m[2] ? +m[2].replace(/\s+/g, '') : 0;
-  if (!list.length && !bonus) return null;
-  return { dice: diceText(list), bonus, type: (m[3] || '').toLowerCase() };
+  const m = /^(.*?)(?:\s+([a-z]+))?\s*$/i.exec(String(text || '').trim());
+  const terms = m[1].replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
+  const dice = [];
+  let bonus = 0;
+  for (const t of terms) {
+    if (/^\d*d\d+$/i.test(t)) dice.push(t);
+    else if (/^-?\d+$/.test(t)) bonus += +t;
+    else return null;
+  }
+  const list = diceList(dice.join('+'));
+  if (list === null || (!list.length && !bonus)) return null;
+  return { dice: diceText(list), bonus, type: (m[2] || '').toLowerCase() };
 }
