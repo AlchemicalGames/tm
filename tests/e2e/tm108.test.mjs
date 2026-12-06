@@ -39,6 +39,10 @@ test('TM1.0.8: Hold Person waits for the save, then plays once with its ending',
   await page.click('#dnBar .tab[data-k="a"]');
   assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Hold Person"]')), 'Hold Person on the bar');
   await page.click('#dnSlots .aslot[aria-label="Hold Person"]');
+  // the slot level may be asked before the aiming starts, or after the target is picked
+  const level = () => page.click('#dnNext button:has-text("2nd")', { timeout: 1000 }).then(() => true, () => false);
+  assert.ok(await until(async () => (await page.isVisible('#dnAimBan')) || ((await level()) && false)), 'aiming');
+  await sleep(300);
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);

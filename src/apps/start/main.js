@@ -63,7 +63,8 @@ main.querySelectorAll('.card[data-page="editor"], .card[data-page="table"]').for
 // library code is fetched only when a library is set up
 const gh = createSettings({ onError: () => {} }).get('gh', null);
 if (gh && gh.owner && gh.repo && gh.token)
-  import('../../library/github.js').then(({ createLibrary }) => createLibrary({ readConfig: () => gh, readShas: () => ({}), writeShas: () => {} }).canWrite())
+  Promise.all([import('../../library/github.js'), import('../../library/docs-at.js')])
+    .then(([{ createLibrary }, { docsAt }]) => docsAt(createLibrary({ readConfig: () => gh, readShas: () => ({}), writeShas: () => {} })).canWrite())
     .then((ok) => {
       if (!ok) return;
       main.querySelector('.card-row').append(el('a', { class: 'card', attrs: { href: pageHref('lab') + '?edit=1' }, data: { page: 'slots' } },

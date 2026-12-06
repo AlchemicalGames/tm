@@ -6,6 +6,7 @@
 import { el } from '../../ui/dom.js';
 import { createSettings } from '../../core/settings.js';
 import { createLibrary, libraryMessage } from '../../library/github.js';
+import { docsAt } from '../../library/docs-at.js';
 import { rulesOf } from '../../rules/blocks/read.js';
 import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
@@ -17,7 +18,7 @@ import { slotForm } from './form.js';
 
 const PATH = 'slots/books.slots.json';
 const settings = createSettings({});
-const library = createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => settings.get('gh-sha', {}) || {}, writeShas: (s) => settings.set('gh-sha', s) });
+const library = docsAt(createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => settings.get('gh-sha', {}) || {}, writeShas: (s) => settings.set('gh-sha', s) }));
 
 /** Whether this browser's library token can write to the repo (the Edit button and the home page's Slots card). */
 export async function canEdit() {

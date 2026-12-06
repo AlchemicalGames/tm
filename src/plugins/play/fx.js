@@ -676,21 +676,7 @@ function saveReady(S) {
 async function playSaves(S) {
   clearTimeout(S.t);
   if (saves.includes(S)) saves.splice(saves.indexOf(S), 1);
-  const m = S.m;
-  const own = String(m.fx || '').split('@')[1] || 'spellshot';
-  const a = await anim();
-  for (const id of (m.tgts || []).filter((x) => at(x))) {
-    const saved = S.res.get(id);
-    const h = S.got.get(id);
-    const n = h ? Math.abs(h.n || 0) : 0;
-    const end = n ? 'hit' : saved === true ? 'save' : saved === false ? 'fail' : 'hit';
-    const params = { atk: m.from, tgt: id, end, dmg: n ? '−' + n : '', half: n ? '−' + n : '', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
-    const ok = a.animPlay(own, params, seedOf(m.rid + id), { quick: quick(), ...(end === 'save' ? { fallback: 'end.save' } : {}) });
-    if (h) {
-      if (!ok) land(h);
-      else if (n) played(h, false, n, h.to === myId());
-    }
-  }
+  (await anim()).animSaves(S, { at, land, played, seedOf, quick, myId, TYPED });
 }
 
 function edge(heal) {

@@ -125,3 +125,22 @@ export function animPlay(recipe, params, seed, { quick = false, fallback = '' } 
 export const animBusy = () => busy();
 /** For tests: the last recipes played here. */
 export const animPlayed = () => played.slice();
+
+// TM1.0.8: play a save spell on each target once its saves (and damage) are in; kept here so a player's first download
+// doesn't carry it (fx.js keeps only the waiting)
+export function animSaves(S, { at, land, played: shown, seedOf, quick, myId, TYPED }) {
+  const m = S.m;
+  const own = String(m.fx || '').split('@')[1] || 'spellshot';
+  for (const id of (m.tgts || []).filter((x) => at(x))) {
+    const saved = S.res.get(id);
+    const h = S.got.get(id);
+    const n = h ? Math.abs(h.n || 0) : 0;
+    const end = n ? 'hit' : saved === true ? 'save' : saved === false ? 'fail' : 'hit';
+    const params = { atk: m.from, tgt: id, end, dmg: n ? '−' + n : '', half: n ? '−' + n : '', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
+    const ok = animPlay(own, params, seedOf(m.rid + id), { quick: quick(), ...(end === 'save' ? { fallback: 'end.save' } : {}) });
+    if (h) {
+      if (!ok) land(h);
+      else if (n) shown(h, false, n, h.to === myId());
+    }
+  }
+}
