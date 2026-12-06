@@ -3,6 +3,7 @@
 // other block is kept in the data and shown to the DM as a note until a later build teaches the table to do it.
 // Blocks only suggest: the DM decides every result. Pure data and functions.
 import { diceList } from './dice.js';
+import { checkSlot } from '../slots.js';
 
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 export const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'hidden', 'dead'];
@@ -123,3 +124,6 @@ export function checkBlocks(slot) {
   if (slot && slot.area && slot.area.sh && !(slot.area.ft > 0)) out.push('area has no size');
   return out;
 }
+
+/** Every problem with a slot: its fields (rules/slots.js checkSlot) and its blocks. Warnings, never blocks a save. */
+export const checkAll = (t, recipes = null) => [...checkSlot(t, recipes), ...checkBlocks(t).map((p) => `${t && t.id}: ${p}`)];

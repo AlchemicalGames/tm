@@ -22,7 +22,18 @@ export function loadSpells() {
 let slots = null;
 /** The slot set (rules/slots.js slotSet), with the monsters' slots when `dm`. */
 export const loadSlots = (dm) =>
-  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null]).then(([T, main, mon]) => T.slotSet(main.default, mon && mon.default)));
+  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null]).then(([T, main, mon]) => {
+    const set = T.slotSet(main.default, mon && mon.default);
+    if (books) set.add(books);
+    return set;
+  }));
+// TM1.0.8: the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
+// the public ones, now or as soon as the set loads
+let books = null;
+export function setBookSlots(file) {
+  books = file;
+  if (file && slots) slots.then((set) => set.add(file)).catch(() => {});
+}
 
 let library = null;
 /** { rules: [{ n, md, parts: [{ n, md, depth }] }], items: [{ n, cat, text }], magic: [{ n, rarity, text }] }. */

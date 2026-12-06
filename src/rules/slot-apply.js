@@ -1,0 +1,47 @@
+// TM1.0.8: the small part of rules/slots.js the always-loaded bar code needs (ids, the rule lists and putting a slot's
+// rules on what the bar built), kept apart so the effect-block code loads only with the slot files. Pure functions.
+
+/** A slot id from a name: "Hunter's Mark" → "hunters-mark". */
+export const slug = (n) => String(n || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const spellId = (n) => 'spell.' + slug(n);
+/** A monster action's slot id: "goblin/m:Scimitar". */
+export const monsterSlotId = (m, t) => slug(m && m.n) + '/' + t.id;
+
+/** The spell rules a slot holds (what the SRD text says, for any caster). */
+export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite'];
+/** …and its area and aim, which the table's presets and the DM's book rows replace. */
+export const SPELL_AREA = ['area', 'aim'];
+/** A monster action's rules. */
+export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc'];
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+/** Put a spell slot's rules onto spellInfo()'s result. `fixedArea`: a preset or book row decides the area. */
+export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
+  // a slot file holds only SPELL_RULES and SPELL_AREA (tools/make-slots.mjs), so every rule it has is applied
+  let changed = false;
+  for (const [k, v] of Object.entries((slot && slot.rules) || {}))
+    if (!(fixedArea && SPELL_AREA.includes(k)) && !same(info[k], v)) {
+      info[k] = copy(v);
+      changed = true;
+    }
+  return changed;
+}
+
+/** Put a monster slot's rules onto a monster slot the bar built. Returns whether anything changed. */
+export function applyMonsterSlot(t, slot) {
+  const R = (slot && slot.rules) || {};
+  let changed = false;
+  for (const k of MONSTER_RULES)
+    if (k in R && !same(t[k], R[k])) {
+      if (R[k] === null && t[k] === undefined) continue;
+      t[k] = copy(R[k]);
+      changed = true;
+    }
+  if (changed && t.k === 'atk' && t.hit !== null && t.hit !== undefined) {
+    const extra = (t.r || []).slice(2);
+    t.r = [['To hit', (t.hit >= 0 ? '+' : '') + t.hit], ['Damage', t.dmg || '—'], ...extra];
+  }
+  return changed;
+}

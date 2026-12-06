@@ -17,6 +17,7 @@ import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { characterFileText, readCharacterFile } from './import.js';
 import { DM } from './bar-state.js';
+import { setBookSlots } from '../../rules/srd/load.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
@@ -84,7 +85,17 @@ async function loadRules() {
   if (!gh || !gh.connected() || !gh.listDocs) return;
   try {
     const map = new Map();
-    for (const f of await gh.listDocs('rules')) {
+    // TM1.0.8: the book slots (slots/books.slots.json, made from rules/ by tools/make-book-slots.mjs) win; each gives
+    // the row the bar reads, carrying the slot. rules/*.json is read only when there are no book slots yet.
+    const books = await bookSlots(gh);
+    TABLE.bookSlots = books;
+    setBookSlots(books);
+    const { rowOf } = books ? await import('../../rules/blocks/row.js') : {};
+    if (books) for (const s of books.slots || []) {
+      const row = rowOf(s);
+      if (row && !map.has(row.n.toLowerCase())) map.set(row.n.toLowerCase(), row);
+    }
+    if (!books) for (const f of await gh.listDocs('rules')) {
       if (!/\.json$/.test(f.name)) continue;
       try {
         const data = JSON.parse(await gh.loadDoc(f.path));
@@ -97,6 +108,16 @@ async function loadRules() {
     for (const t of TABLE.V.tokens) if (t.k === 'p' && t.ch) sendSheet(t);
   } catch (e) {
     if (e && e.code !== 'missing') console.error('rules: library', e);
+  }
+}
+/** The DM's book slots file, or null when there is none. */
+async function bookSlots(gh) {
+  try {
+    const f = (await gh.listDocs('slots')).find((x) => x.name === 'books.slots.json');
+    const data = f ? JSON.parse(await gh.loadDoc(f.path)) : null;
+    return data && Array.isArray(data.slots) ? data : null;
+  } catch {
+    return null; // no slots folder yet
   }
 }
 /** The rules rows one character needs (its spells and the features its sheet names), for its player's bar. */

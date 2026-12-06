@@ -5,7 +5,7 @@
 import { toHitOf } from './character.js';
 import { rangeOf, saveRider, spellSlot, STANDARD, OPPORTUNITY, READIED } from './actions.js';
 import { DMG_TYPES } from './targeting.js';
-import { monsterSlotId, applyMonsterSlot } from './slots.js';
+import { monsterSlotId, applyMonsterSlot } from './slot-apply.js';
 import { reachOfMonster } from './effects.js';
 
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, once: 1, twice: 2 };

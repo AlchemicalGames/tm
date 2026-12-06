@@ -207,10 +207,15 @@ const tabOfTime = (time) => {
  * does what they say.
  */
 export function spellSlot(s, srd, c, opts = {}) {
-  const row = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
+  const row0 = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
+  // TM1.0.8: a row made from a book slot carries the slot (blocks/books.js rowOf); for an SRD spell it is the DM's edit
+  const own = (row0 && row0.slot) || null;
+  const row = own && srd ? null : row0;
   const info = spellInfo(s, srd, row, opts.presets || [], c);
+  const preset = !!presetOf(s.n, opts.presets || []);
   // TM1.0.7: the spell's slot (src/rules/slots/main.slots.json) holds its rules; an edited value there wins
-  const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, !!row || !!presetOf(s.n, opts.presets || [])) : null;
+  const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, (!!row && !own) || preset) : null;
+  if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
   const tab = tabOfTime(info.time);
   if (!tab) return null; // 1 minute, 10 minutes… — not a combat slot
   const sc = c && c.sc;
@@ -229,7 +234,7 @@ export function spellSlot(s, srd, c, opts = {}) {
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
     nomech: !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
-    ...(aslot && aslot.anim ? { anim: aslot.anim } : {}),
+    ...(own && own.anim ? { anim: own.anim } : aslot && aslot.anim ? { anim: aslot.anim } : {}),
   };
 }
 const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');

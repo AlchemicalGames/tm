@@ -5,53 +5,10 @@
 // Values that depend on the caster (Eldritch Blast's beams by level) or on the table (its spell-area presets, rows
 // from the DM's own books) are still worked out here, and win over the file. Pure functions.
 
-/** A slot id from a name: "Hunter's Mark" → "hunters-mark". */
-export const slug = (n) => String(n || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const spellId = (n) => 'spell.' + slug(n);
-/** A monster action's slot id: "goblin/m:Scimitar". */
-export const monsterSlotId = (m, t) => slug(m && m.n) + '/' + t.id;
-
-/** The spell rules a slot holds (what the SRD text says, for any caster). */
-export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite'];
-/** …and its area and aim, which the table's presets and the DM's book rows replace. */
-export const SPELL_AREA = ['area', 'aim'];
-/** A monster action's rules. */
-export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc'];
-
+import { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot } from './slot-apply.js';
 import { rulesOf } from './blocks/read.js';
-import { checkBlocks } from './blocks/index.js';
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
-
-/** Put a spell slot's rules onto spellInfo()'s result. `fixedArea`: a preset or book row decides the area. */
-export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
-  // a slot file holds only SPELL_RULES and SPELL_AREA (tools/make-slots.mjs), so every rule it has is applied
-  let changed = false;
-  for (const [k, v] of Object.entries((slot && slot.rules) || {}))
-    if (!(fixedArea && SPELL_AREA.includes(k)) && !same(info[k], v)) {
-      info[k] = copy(v);
-      changed = true;
-    }
-  return changed;
-}
-
-/** Put a monster slot's rules onto a monster slot the bar built. Returns whether anything changed. */
-export function applyMonsterSlot(t, slot) {
-  const R = (slot && slot.rules) || {};
-  let changed = false;
-  for (const k of MONSTER_RULES)
-    if (k in R && !same(t[k], R[k])) {
-      if (R[k] === null && t[k] === undefined) continue;
-      t[k] = copy(R[k]);
-      changed = true;
-    }
-  if (changed && t.k === 'atk' && t.hit !== null && t.hit !== undefined) {
-    const extra = (t.r || []).slice(2);
-    t.r = [['To hit', (t.hit >= 0 ? '+' : '') + t.hit], ['Damage', t.dmg || '—'], ...extra];
-  }
-  return changed;
-}
+export { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot };
 
 /** Merge slot files in order (main → monster → books → custom): a later slot with the same id replaces an earlier one. */
 export function mergeSlots(...files) {
@@ -73,6 +30,15 @@ export function slotSet(...files) {
     if (t) applySpellSlot(info, t, { fixedArea });
     return t;
   };
+  // TM1.0.8: another file's slots over these (the DM's book slots), a later id replacing an earlier one
+  out.add = (file) => {
+    for (const [id, t] of mergeSlots(file)) out.set(id, t);
+  };
+  // TM1.0.8: a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
+  out.apply = (info, s, fixedArea) => {
+    const r = s && s.for ? rulesOf(s) : null;
+    if (r) applySpellSlot(info, { rules: r }, { fixedArea });
+  };
   return out;
 }
 
@@ -87,6 +53,5 @@ export function checkSlot(t, recipes = null) {
   if (t.kind && !KINDS.includes(t.kind)) out.push(`${t.id}: unknown kind ${t.kind}`);
   if (t.when && !WHEN.includes(t.when)) out.push(`${t.id}: unknown timing ${t.when}`);
   if (recipes && t.anim) for (const [k, r] of Object.entries(t.anim)) if (!recipes[r]) out.push(`${t.id}: anim.${k} names a missing recipe ${r}`);
-  for (const p of checkBlocks(t)) out.push(`${t.id}: ${p}`);
   return out;
 }

@@ -73,7 +73,8 @@ import { SPELLS_GZ } from '../../src/rules/srd/spells-data.js';
 import { SRD_GZ } from '../../src/apps/table/srd-data.js';
 import { spellSlot } from '../../src/rules/actions.js';
 import { monsterSlots } from '../../src/rules/monsters.js';
-import { slotSet, checkSlot, spellId } from '../../src/rules/slots.js';
+import { slotSet, spellId } from '../../src/rules/slots.js';
+import { checkAll } from '../../src/rules/blocks/index.js';
 import RECIPES from '../../src/engine/anim/recipes.js';
 
 const slotFile = (n) => JSON.parse(readFileSync(new URL(`../../src/rules/slots/${n}.slots.json`, import.meta.url), 'utf8'));
@@ -88,7 +89,7 @@ const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc
 test('the aslot files are well formed and name real recipes', () => {
   const aslots = slotSet(MAIN, MON);
   assert.equal(aslots.size, MAIN.slots.length + MON.slots.length, 'ids are unique');
-  for (const t of aslots.values()) assert.deepEqual(checkSlot(t, RECIPES), []);
+  for (const t of aslots.values()) assert.deepEqual(checkAll(t, RECIPES), []);
   assert.ok(aslots.get('spell.fireball') && aslots.get('goblin/m:Scimitar') && aslots.get('action.dash'));
 });
 
