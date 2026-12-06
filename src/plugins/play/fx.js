@@ -514,6 +514,8 @@ export function message(m) {
   if (m.t === 'ann') return announce(m);
   if (m.t === 'fx') {
     if (m.kind === 'atk') return attack({ from: m.from, to: m.to, fx: m.fx, rid: m.rid });
+    if (m.kind === 'save1') return void saveSpell(m);
+    if (m.kind === 'saved') return void saveIn(m);
     if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
     if (m.kind === 'area' && area(m)) return;
     if (m.kind === 'puff') {
@@ -552,6 +554,8 @@ async function land(m) {
   const h = !heal && held.get(m.to);
   const A = !heal && !h && areas.find((x) => (x.m.tgts || []).includes(m.to) && !x.got.has(m.to));
   if (A) return areaHit(A, m);
+  const S = !heal && !h && saves.find((x) => (x.m.tgts || []).includes(m.to) && !x.got.has(m.to));
+  if (S) return saveHit(S, m);
   let shown = false;
   if (h) {
     held.delete(m.to);
@@ -638,6 +642,54 @@ async function playArea(A) {
     const n = Math.abs(h.n || 0);
     if (!ok) land(h); // (no longer held: plays the old way)
     else if (n) played(h, false, n, h.to === myId());
+  }
+}
+
+// TM1.0.8: a save spell aimed at creatures (Hold Person, Sacred Flame) waits for each save, and for its damage if it has
+// any, then plays once on each target: its own animation for a failed save, "Saved" for a success, with the numbers
+const saves = []; // { m, res: Map(token id -> saved?), got: Map(token id -> its hit message), t }
+function saveSpell(m) {
+  if (animOff() || !m.from || !at(m.from) || !m.rid) return;
+  const S = { m, res: new Map(), got: new Map(), t: 0 };
+  saves.push(S);
+  if (saves.length > 6) playSaves(saves[0]);
+  S.t = setTimeout(() => playSaves(S), 45000); // the saves never came in: play it as it is
+}
+function saveIn(m) {
+  const S = saves.find((x) => x.m.rid === m.rid);
+  if (!S || !m.to) return;
+  S.res.set(m.to, !!m.ok);
+  saveReady(S);
+}
+function saveHit(S, m) {
+  S.got.set(m.to, m);
+  saveReady(S);
+}
+function saveReady(S) {
+  clearTimeout(S.t);
+  const tgts = S.m.tgts || [];
+  // every save in, and every damage that can come (a failed save, or half on a success) landed: play; else wait a moment
+  const all = tgts.every((id) => S.res.has(id));
+  const dmgDone = !S.m.hold || tgts.every((id) => S.got.has(id) || (S.res.get(id) === true && !S.m.half));
+  S.t = setTimeout(() => playSaves(S), all && dmgDone ? 100 : all ? 2500 : 45000);
+}
+async function playSaves(S) {
+  clearTimeout(S.t);
+  if (saves.includes(S)) saves.splice(saves.indexOf(S), 1);
+  const m = S.m;
+  const own = String(m.fx || '').split('@')[1] || 'spellshot';
+  const a = await anim();
+  for (const id of (m.tgts || []).filter((x) => at(x))) {
+    const saved = S.res.get(id);
+    const h = S.got.get(id);
+    const n = h ? Math.abs(h.n || 0) : 0;
+    const end = n ? 'hit' : saved === true ? 'save' : saved === false ? 'fail' : 'hit';
+    const params = { atk: m.from, tgt: id, end, dmg: n ? '−' + n : '', half: n ? '−' + n : '', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
+    const ok = a.animPlay(own, params, seedOf(m.rid + id), { quick: quick(), ...(end === 'save' ? { fallback: 'end.save' } : {}) });
+    if (h) {
+      if (!ok) land(h);
+      else if (n) played(h, false, n, h.to === myId());
+    }
   }
 }
 

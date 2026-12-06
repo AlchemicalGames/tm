@@ -14,7 +14,7 @@ import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applyShee
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { SP, actsStart, saveRolled, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
 import { spellsStart, onCast, AURAS, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
@@ -330,6 +330,7 @@ function onRoll(roll) {
   row.total = roll.total;
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
+  if (r.dc && r.spell) saveRolled(r.sid, row.id, row.total >= r.dc); // TM1.0.8: its animation can play
   // a failed save: the condition lands (or concentration ends) — the DM can undo it from the token menu
   const t = TABLE.tokById(row.id);
   if (t && r.dc && row.total < r.dc && r.cond) {

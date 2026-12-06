@@ -143,9 +143,10 @@ export function castFor(me, d) {
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
+    const sid = api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
       spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always, cc,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
+    if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half: !!I.half });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
 }
 async function noSave(me, t, I, targets, slot, tag = () => {}) {
@@ -201,6 +202,23 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+}
+/**
+ * TM1.0.8: a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
+ * is in (saveRolled) and its damage has landed, then plays it once per target with the right ending.
+ */
+function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
+  const m = { kind: 'save1', from: by.id, rid: String(rid).slice(0, 40), ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(dmg ? { dmg: String(dmg).slice(0, 20) } : {}), ...(hold ? { hold: 1 } : {}), ...(half ? { half: 1 } : {}) };
+  fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
+  const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
+  if (TABLE.RS && TABLE.RS.on && seen.length) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+}
+/** TM1.0.8: one creature's save is in (for the save spell's animation, if one is waiting). */
+export function saveRolled(sid, to, saved) {
+  const m = { t: 'fx', kind: 'saved', rid: String(sid).slice(0, 40), to, ...(saved ? { ok: 1 } : {}) };
+  fx().then((f) => f.message(m));
+  const x = TABLE.tokById(to);
+  if (TABLE.RS && TABLE.RS.on && x && (x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide))) TABLE.tvSend(m); // only creatures the players can see
 }
 /** A monster's area action (breath weapon, Frightful Presence): everyone inside saves; its damage is rolled secretly. */
 export function areaAction(mon, aslot, tplId, sid) {
