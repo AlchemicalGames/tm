@@ -26,9 +26,15 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const r = T.view.getBoundingClientRect();
   return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
 }, tokId);
-async function fight(dm, tok, extra = '') {
+async function fight(dm, tok, extra = '', page = null) {
   await run(dm, `const me = t.tokById(arg); V.tokens = V.tokens.filter((x) => x.id !== 'g1'); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
+  // TM1.0.6.1: under CI load the turn reached the player after the attack, and the bar's new-turn step hid the chip:
+  // wait until the player's own screen shows their turn, and two bar ticks (400 ms each) for the bar to take it in
+  if (page) {
+    assert.ok(await until(() => page.evaluate((id) => !!document.querySelector('#cbBar .cbI.cur[data-id="' + id + '"]'), tok)), 'the player’s turn, on their screen');
+    await sleep(900);
+  }
 }
 const fixDice = (page, v) => page.evaluate((x) => { window.__r = window.__r || Math.random; Math.random = () => x; }, v);
 const freeDice = (page) => page.evaluate(() => { if (window.__r) Math.random = window.__r; });
@@ -52,7 +58,7 @@ test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one 
   await page.click('#dnBar .tab[data-k="b"]');
   assert.ok(await until(() => page.isVisible('#dnTiles .tile[aria-label="Second Wind"] .corb.rd')), 'the red orb on Second Wind');
   // item 5: an attack waits on the DM in one place only (the bar's chip), not on the roll stage too
-  await fight(dm, tok);
+  await fight(dm, tok, '', page);
   await page.click('#dnBar .tab[data-k="a"]');
   await page.click('#dnTiles .tile[aria-label="Longsword"]');
   const [gx, gy] = await onScreen(page, 'g1');
