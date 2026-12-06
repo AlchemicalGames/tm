@@ -19,7 +19,7 @@ import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
 import { acMods } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
-import { loadSpells } from '../../rules/srd/load.js';
+import { loadSpells, loadTiles } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
@@ -126,7 +126,7 @@ export function actAs(id) {
 export const actingAs = () => B.actAs;
 
 // ---- who the bar is for
-const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null });
+const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null, tiles: B.tiles || null });
 /** A player's character as the bar shows it: theirs on their page, or (item 17) on the DM table through its token. */
 function pcActor(t, c, stIn, F) {
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
@@ -146,7 +146,7 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, tiles: summoned(t, { t: [], l: [], ...(DM.monsterTiles ? DM.monsterTiles(m, B.srd, B.presets) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, tiles: summoned(t, { t: [], l: [], ...(DM.monsterTiles ? DM.monsterTiles(m, B.srd, B.presets, B.tiles || null) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* TM1.0.5 (item 17): spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
@@ -254,8 +254,11 @@ let spellsAsked = false;
 function wantSpells(A) {
   if (spellsAsked || !A || (A.kind === 'pc' && !(A.c && A.c.spells && A.c.spells.length))) return;
   spellsAsked = true;
-  loadSpells().then((s) => {
+  // TM1.0.7: the spells and their tiles arrive together, so a spell never shows without its tile (an edited tile
+  // changes the bar; the DM table also gets the monsters' tiles)
+  Promise.all([loadSpells(), loadTiles(B.role === 'dm').catch(() => null)]).then(([s, tiles]) => {
     B.srd = s;
+    B.tiles = tiles;
     lastSig = '';
     draw();
   }).catch(() => {});

@@ -5,6 +5,7 @@
 import { toHitOf } from './character.js';
 import { rangeOf, saveRider, spellTile, STANDARD, OPPORTUNITY, READIED } from './actions.js';
 import { DMG_TYPES } from './targeting.js';
+import { monsterTileId, applyMonsterTile } from './tiles.js';
 import { reachOfMonster } from './effects.js';
 
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, once: 1, twice: 2 };
@@ -173,7 +174,7 @@ function actionTile(n, text, prefix = 'm:') {
  * An SRD monster's tiles: { a, b, r, l (legendary), t: [] }. `srdSpells` the SRD spell list (for its spells' areas and
  * damage), `presets` the table's spell-area presets.
  */
-export function monsterTiles(m, srdSpells = [], presets = []) {
+export function monsterTiles(m, srdSpells = [], presets = [], tiles = null) {
   const T = { a: [], b: [], r: [], l: [], t: [] };
   if (!m) return T;
   const bon = (k) => {
@@ -200,7 +201,7 @@ export function monsterTiles(m, srdSpells = [], presets = []) {
     const caster = { cls: '', lvl: sp.lvl || 1, ab: { [sp.ab]: (m.ab && m.ab[ABIL_I[{ str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' }[sp.ab]]]) || 10 }, sc: { atk: sp.atk, dc: sp.dc, ab: sp.ab.toUpperCase() } };
     for (const s of sp.spells) {
       const srd = byName.get(s.n.toLowerCase());
-      const t = spellTile({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets });
+      const t = spellTile({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets, tiles });
       if (!t) continue;
       t.id = 's:' + s.n;
       t.mon = 1;
@@ -236,5 +237,15 @@ export function monsterTiles(m, srdSpells = [], presets = []) {
     const via = ref ? T.a.find((x) => x.k === 'atk' && singular(x.n) === singular(ref[1])) : null;
     T.l.push({ ...(via ? { ...via, id: 'l:' + n, n, m: text } : base), cost: { lg: cost }, lgCost: cost, free: 1, r: [...(via ? via.r : base.r), ['Costs', `${cost} legendary action${cost > 1 ? 's' : ''}`]] });
   }
+  // TM1.0.7: each action's tile (src/rules/tiles/monster.tiles.json): an edited value there wins; its animation rides along
+  if (tiles)
+    for (const list of ['a', 'r', 'l'])
+      for (const t of T[list]) {
+        if (!/^[mrl]:/.test(t.id)) continue;
+        const tile = tiles.get(monsterTileId(m, t));
+        if (!tile) continue;
+        applyMonsterTile(t, tile);
+        if (tile.anim) t.anim = tile.anim;
+      }
   return T;
 }

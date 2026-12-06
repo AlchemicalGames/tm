@@ -22,12 +22,13 @@ const RECIPE = { m: 'melee', r: 'shot', t: 'thrown', s: 'spellshot' };
 /** Play the attack's whole animation with its ending; false when it can't (the tokens aren't on this level). */
 async function playAttack(s, end, rid, dmg = '') {
   if (animOff()) return true;
-  const [k, type] = String(s.fx || 'm').split(':');
+  const [base, own] = String(s.fx || 'm').split('@');
+  const [k, type] = base.split(':');
   const miss = end === 'dodged' && k !== 'm' ? 1.6 : 0;
-  const params = { atk: s.from, tgt: s.to, end, type: k === 's' ? type || 'force' : 'physical', dmg, half: dmg, miss };
+  const params = { atk: s.from, tgt: s.to, end, type: k === 's' ? type || 'force' : 'physical', dmg, half: dmg, miss, fx: s.fx || '' };
   if (!at(s.from) || !at(s.to)) return false;
   const a = await anim();
-  return a.animPlay(RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick() });
+  return a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
 }
 
 let cv = null;
@@ -440,7 +441,7 @@ export const SOUND = {
 
 const LOOK = { fire: 'spark', lightning: 'spark', cold: 'shard', thunder: 'swirl', psychic: 'swirl', force: 'swirl' };
 const kindOf = (fx) => {
-  const [k, type] = String(fx || 'm').split(':');
+  const [k, type] = String(fx || 'm').split('@')[0].split(':');
   return { k, col: COL[type] || COL.other };
 };
 /** An attack or spell with a target was rolled (every screen that plays the roll). */

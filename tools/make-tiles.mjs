@@ -1,0 +1,96 @@
+// TM1.0.7: makes the public tile files from what the app reads out of the SRD today (run once; then the files are
+// the source and are edited by hand or by the tile editor):
+//   src/rules/tiles/main.tiles.json     standard actions and every SRD spell
+//   src/rules/tiles/monster.tiles.json  every SRD monster's actions, reactions and legendary actions
+// Usage: node tools/make-tiles.mjs
+import { writeFile, mkdir } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+import { SPELLS_GZ } from '../src/rules/srd/spells-data.js';
+import { SRD_GZ } from '../src/apps/table/srd-data.js';
+import { spellInfo } from '../src/rules/targeting.js';
+import { STANDARD, OPPORTUNITY, READIED } from '../src/rules/actions.js';
+import { monsterTiles } from '../src/rules/monsters.js';
+import { spellId, monsterTileId, SPELL_RULES, SPELL_AREA, MONSTER_RULES } from '../src/rules/tiles.js';
+import RECIPES from '../src/engine/anim/recipes.js';
+
+const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
+const spells = JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) => Object.fromEntries(KEYS.map((k, i) => [k, r[i]])));
+const srd = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64')));
+
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+const whenOf = (time) => {
+  const t = String(time || '').toLowerCase();
+  if (/bonus/.test(t)) return 'bonus';
+  if (/reaction/.test(t)) return 'reaction';
+  if (/action/.test(t)) return 'action';
+  return 'long';
+};
+// a spell's own animation, where the demo has one (the rest fall back by kind)
+const SPELL_ANIM = {
+  'Fire Bolt': 'firebolt', 'Ray of Frost': 'rayoffrost', 'Chromatic Orb': 'orb', 'Eldritch Blast': 'eldritch', 'Scorching Ray': 'scorching',
+  'Magic Missile': 'magicmissile', 'Sacred Flame': 'sacredflame', 'Guiding Bolt': 'guiding', Fireball: 'fireball', Shatter: 'shatter',
+  Thunderwave: 'thunderwave', 'Burning Hands': 'burninghands', 'Cone of Cold': 'coneofcold', 'Lightning Bolt': 'lightning',
+  'Chain Lightning': 'chain', 'Cure Wounds': 'curewounds', 'Healing Word': 'healingword', 'Mass Healing Word': 'massheal',
+  'Misty Step': 'mistystep', 'Dimension Door': 'dimensiondoor', Sleep: 'sleep', 'Hold Person': 'holdperson', 'Vicious Mockery': 'mockery',
+  'Spiritual Weapon': 'spiritualweapon', 'Flaming Sphere': 'flamingsphere', Moonbeam: 'moonbeam', 'Cloud of Daggers': 'clouddaggers',
+  'Arcane Hand': 'arcanehand', Entangle: 'entangle', Web: 'web', 'Fog Cloud': 'fogcloud', 'Stinking Cloud': 'stinkingcloud',
+  Darkness: 'darkness', 'Spike Growth': 'spikegrowth', 'Spirit Guardians': 'guardians', 'Wall of Fire': 'walloffire',
+  'Wall of Force': 'wallofforce', 'Wall of Ice': 'wallofice', 'Wall of Stone': 'wallofstone', Bless: 'bless', Haste: 'haste',
+  'Faerie Fire': 'faeriefire', Invisibility: 'invisibility', Polymorph: 'polymorph', 'Enlarge/Reduce': 'enlarge', Banishment: 'banishment',
+  'Flesh to Stone': 'fleshtostone', 'Conjure Animals': 'conjure', 'Animate Dead': 'animatedead', 'Find Familiar': 'findfamiliar',
+  'Call Lightning': 'calllightning', 'Ice Storm': 'icestorm', 'Gust of Wind': 'gust', 'Glyph of Warding': 'glyph', Light: 'light',
+  Daylight: 'daylight', Shield: 'shield', Counterspell: 'counter', 'Hellish Rebuke': 'rebuke', Command: 'command',
+};
+const monsterAnim = (t) => {
+  if (t.area) return /breath|cone/i.test(t.n + ' ' + t.m) ? 'breath' : '';
+  if (t.k !== 'atk') return '';
+  if (t.ranged) return 'shot';
+  if (/bite|jaws|beak/i.test(t.n)) return 'bite';
+  if (/claw|talon|rake/i.test(t.n)) return 'claw';
+  if (/tail/i.test(t.n)) return 'tail';
+  if (/gore|horn|tusk|ram\b/i.test(t.n)) return 'gore';
+  return 'melee';
+};
+
+// ---- main: standard actions, then every SRD spell
+const main = [];
+for (const s of [...STANDARD, OPPORTUNITY, READIED]) {
+  const { id, n, m, k, i, ...rules } = s;
+  main.push({ id: 'action.' + id, name: n, src: 'SRD', kind: k === 'int' ? 'interaction' : 'move', when: id === 'opportunity' || id === 'readied' ? 'reaction' : 'action', icon: i, does: m, rules });
+}
+for (const s of spells) {
+  const info = spellInfo(s, s, null, [], null);
+  const anim = SPELL_ANIM[s.n];
+  if (anim && !RECIPES[anim]) throw Error('no recipe ' + anim);
+  main.push({
+    id: spellId(s.n), name: s.n, src: 'SRD', kind: 'spell', when: whenOf(s.time), level: s.lvl, school: s.school, ritual: !!s.ritual,
+    components: s.comp, conc: !!info.conc, classes: s.cls,
+    rules: pick(info, [...SPELL_RULES, ...SPELL_AREA]),
+    ...(anim ? { anim: { use: anim } } : {}),
+  });
+}
+
+// ---- monsters: every action that comes from the stat block (m: actions, r: reactions, l: legendary actions)
+const mons = [];
+for (const key of Object.keys(srd.m)) {
+  const m = srd.m[key];
+  const T = monsterTiles(m, spells, []);
+  for (const list of ['a', 'r', 'l'])
+    for (const t of T[list]) {
+      if (!/^[mrl]:/.test(t.id)) continue;
+      const anim = monsterAnim(t);
+      mons.push({
+        id: monsterTileId(m, t), name: t.n, src: 'SRD', kind: list === 'l' ? 'legendary' : t.k === 'atk' ? 'attack' : 'monster',
+        when: list === 'r' ? 'reaction' : list === 'l' ? 'legendary' : 'action', from: m.n, icon: t.i,
+        rules: pick(t, MONSTER_RULES),
+        ...(anim ? { anim: { use: anim } } : {}),
+      });
+    }
+}
+
+const out = new URL('../src/rules/tiles/', import.meta.url);
+await mkdir(out, { recursive: true });
+const file = (name, tiles) => JSON.stringify({ file: name, made: 'tools/make-tiles.mjs from SRD 5.1 (CC BY 4.0)', tiles }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+await writeFile(new URL('main.tiles.json', out), file('main', main));
+await writeFile(new URL('monster.tiles.json', out), file('monster', mons));
+console.log(`main.tiles.json: ${main.length} tiles · monster.tiles.json: ${mons.length} tiles`);

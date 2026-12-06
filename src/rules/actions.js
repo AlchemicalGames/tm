@@ -5,7 +5,7 @@
 // anything, the callers only show it.
 import { mod, parseDamage, classesOf } from './character.js';
 import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
-import { spellInfo, detailRows, areaOf as areaOfText } from './targeting.js';
+import { spellInfo, detailRows, areaOf as areaOfText, presetOf } from './targeting.js';
 import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
 
 /** Tile kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
@@ -209,6 +209,8 @@ const tabOfTime = (time) => {
 export function spellTile(s, srd, c, opts = {}) {
   const row = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
   const info = spellInfo(s, srd, row, opts.presets || [], c);
+  // TM1.0.7: the spell's tile (src/rules/tiles/main.tiles.json) holds its rules; an edited value there wins
+  const tile = opts.tiles && opts.tiles.spell && srd ? opts.tiles.spell(info, s.n, !!row || !!presetOf(s.n, opts.presets || [])) : null;
   const tab = tabOfTime(info.time);
   if (!tab) return null; // 1 minute, 10 minutes… — not a combat tile
   const sc = c && c.sc;
@@ -227,6 +229,7 @@ export function spellTile(s, srd, c, opts = {}) {
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
     nomech: !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
+    ...(tile && tile.anim ? { anim: tile.anim } : {}),
   };
 }
 const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');

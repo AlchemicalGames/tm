@@ -5,7 +5,7 @@
 import { TABLE } from '../table-api.js';
 import { CELL } from '../../model/constants.js';
 import { mapScene } from '../../engine/scene/index.js';
-import { G, TOK, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
+import { G, TOK, OPT, R, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
 import { blankRS, rgba, circ } from '../../engine/anim/core.js';
 
 let cv = null;
@@ -101,11 +101,13 @@ function stop() {
  * Play a recipe by name with its params ({ atk, tgt, type, dmg, end, ... }; tokens by id, points in squares) and a seed
  * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops shakes and slow-motion.
  */
-export function animPlay(recipe, params, seed, { quick = false } = {}) {
+export function animPlay(recipe, params, seed, { quick = false, fallback = '' } = {}) {
+  // a tile's own recipe that can't show this ending (it has no $end) gives way to the plain one for its kind
+  if (fallback && (!R[recipe] || (params.end && !JSON.stringify(R[recipe]).includes('$end')))) recipe = fallback;
   OPT.reduced = quick;
   OPT.sound = true; // G.audio decides (the screen's own Sound setting)
   fill();
-  played.push({ recipe, end: params.end || '', dmg: params.dmg || '', heal: params.heal || '' });
+  played.push({ recipe, end: params.end || '', dmg: params.dmg || '', heal: params.heal || '', fx: params.fx || '' });
   if (played.length > 20) played.shift();
   try {
     run(recipe, params, seed);

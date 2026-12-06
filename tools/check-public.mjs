@@ -45,6 +45,19 @@ for (const where of ['rules', 'dist/rules', 'src/rules/books']) {
     // not there: good
   }
 }
+// TM1.0.7: the public tile files hold SRD tiles only (books.tiles.json lives in the private maps repo)
+for (const name of (await readdir(join(REPO, 'src/rules/tiles')).catch(() => [])).filter((f) => /\.json$/.test(f))) {
+  if (!/^(main|monster|items|bestiary)\./.test(name)) {
+    problems++;
+    console.error(`src/rules/tiles/${name}: only the public SRD tile files belong here`);
+    continue;
+  }
+  for (const t of JSON.parse(await readFile(join(REPO, 'src/rules/tiles', name), 'utf8')).tiles || [])
+    if (t.src !== 'SRD') {
+      problems++;
+      console.error(`src/rules/tiles/${name}: tile ${t.id} is from ${t.src || 'an unknown source'}, not the SRD`);
+    }
+}
 for await (const path of walk(REPO)) {
   const text = await readFile(path, 'utf8');
   checked++;

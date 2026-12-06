@@ -113,10 +113,10 @@ export const DOWN = {
   // TM1.0.1: the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
   // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
-  verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(20), blk: flag }), // TM1.0.7: blk — a miss that plays as Blocked
+  verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(40), blk: flag }), // TM1.0.7: blk — a miss that plays as Blocked
   hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag, temp: flag, rid: str(40) }), // TM1.0.2: rid — shown once that roll's dice land
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
-  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(20), rid: str(40), x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
+  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
   reveal: shape({ r: rollMsg }),
   prompt: shape({ kind: (v) => ['riposte', 'sentinel', 'commander', 'parry', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40) }), // TM1.0.6: rid — the roll it answers
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill
@@ -149,7 +149,7 @@ export const UP = {
   // TM0.8: a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
     { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
-      pend: flag, fx: str(20), of: str(24), neg: arr(4, int(0, 40)), ct: str(24) }), // TM1.0.1: waits for the DM's verdict; its animation; adds to another roll. TM1.0.2: dice that count against it (Bane); a contest's id
+      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24) }), // TM1.0.1: waits for the DM's verdict; its animation; adds to another roll. TM1.0.2: dice that count against it (Bane); a contest's id
   // TM0.9: a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }),
