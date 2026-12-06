@@ -19,7 +19,7 @@ export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => 
 export const nm = (t) => String((t && t.nm) || 'Someone').slice(0, 30);
 export const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;
-/** The animation a tile plays: m melee, r ranged, t thrown, s spell (with its damage type); TM1.0.7: "@recipe" its tile's own. */
+/** The animation a slot plays: m melee, r ranged, t thrown, s spell (with its damage type); TM1.0.7: "@recipe" its slot's own. */
 export const fxOf = (t) => {
   const own = t.anim && t.anim.use ? '@' + String(t.anim.use).slice(0, 20) : '';
   if (t.k === 'spell' || t.spellAtk) {

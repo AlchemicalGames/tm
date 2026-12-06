@@ -28,15 +28,15 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const r = T.view.getBoundingClientRect();
   return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
 }, tokId);
-const names = (page) => page.evaluate(() => [...document.querySelectorAll('#dnTiles .tile, #dnTiles .chip')].map((t) => t.getAttribute('aria-label')));
+const names = (page) => page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot, #dnSlots .chip')].map((t) => t.getAttribute('aria-label')));
 // a goblin next to the player, combat on, the player's turn
 async function fight(dm, tok, extra = '') {
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
 }
-async function attack(page, tile = 'Longsword') {
+async function attack(page, aslot = 'Longsword') {
   await page.click('#dnBar .tab[data-k="a"]');
-  await page.click(`#dnTiles .tile[aria-label="${tile}"]`);
+  await page.click(`#dnSlots .aslot[aria-label="${aslot}"]`);
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);
@@ -147,7 +147,7 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   assert.ok(await until(() => run(other.page, 'return t.vs.turnRing === arg', tok)), 'and Wren’s');
   // (the in-person TV never runs the play plug-in, so it never sets vs.turnRing: tokens.js tvPlain() draws no tokens there)
   // Dash: announced on every remote screen and the DM's
-  await page.click('#dnTiles .tile[aria-label="Dash"]');
+  await page.click('#dnSlots .aslot[aria-label="Dash"]');
   for (const p of [other.page, page, dm]) assert.ok(await until(() => p.evaluate(() => /Brakk — Dash/.test(document.getElementById('plAnn')?.textContent || ''))), 'announced');
   // an opportunity attack: the DM gets Hit / Critical / Missed (all clickable)
   // TM1.0.6 (B5, on purpose): only a creature moving on its own turn provokes, so the goblin takes its turn first
@@ -169,16 +169,16 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   await fight(dm, tok);
-  // TM1.0.5 fix: wait for the bar and the sheet's own tiles before measuring (the CI runner can be slower than the setup)
+  // TM1.0.5 fix: wait for the bar and the sheet's own slots before measuring (the CI runner can be slower than the setup)
   assert.ok(await until(() => page.isVisible('#dnBar')), 'the Action bar shows');
-  assert.ok(await until(async () => (await page.locator('#dnTiles .tile[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s tiles arrive');
+  assert.ok(await until(async () => (await page.locator('#dnSlots .aslot[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s aslots arrive');
   const bar = await page.locator('#dnBar').boundingBox();
   const k = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
   assert.ok(Math.abs(bar.width - 740 * k) < 2 && Math.abs(bar.height - 108 * k) < 2, 'the locked size: ' + JSON.stringify(bar));
   assert.equal(await page.locator('#dnBar .tab').count(), 4);
   assert.equal(await page.isVisible('#dnBar .tab[data-k="t"] .new'), true, 'the Traits dot: new things on the sheet');
   // Action: maneuvers from the sheet carry a gold d8 and NEW until hovered
-  const trip = page.locator('#dnTiles .tile[aria-label="Trip Attack"]');
+  const trip = page.locator('#dnSlots .aslot[aria-label="Trip Attack"]');
   assert.equal(await trip.locator('.c').textContent(), 'd8');
   assert.ok(await trip.evaluate((e) => e.classList.contains('newf')));
   await trip.hover();
@@ -187,7 +187,7 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   await page.click('#dnBar .tab[data-k="b"]');
   const bonus = await names(page);
   assert.ok(bonus.includes('Shove') && bonus.includes('Rage') && bonus.includes('Second Wind'), bonus.join());
-  await page.locator('#dnTiles .tile[aria-label="Shove"]').hover();
+  await page.locator('#dnSlots .aslot[aria-label="Shove"]').hover();
   assert.match(await page.textContent('#dnTip'), /Normally needs Shield Master; at this table everyone can/);
   await page.click('#dnBar .tab[data-k="r"]');
   const reacts = await names(page);

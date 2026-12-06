@@ -17,12 +17,12 @@ export function loadSpells() {
   return spells;
 }
 
-// TM1.0.7: the tile files (src/rules/tiles), each its own download: the main tiles (spells, standard actions) with the
-// spells, the monster tiles on the DM table only
-let tiles = null;
-/** The tile set (rules/tiles.js tileSet), with the monsters' tiles when `dm`. */
-export const loadTiles = (dm) =>
-  (tiles ||= Promise.all([import('../tiles.js'), import('../tiles/main.tiles.json'), dm ? import('../tiles/monster.tiles.json') : null]).then(([T, main, mon]) => T.tileSet(main.default, mon && mon.default)));
+// TM1.0.7: the slot files (src/rules/slots), each its own download: the main slots (spells, standard actions) with the
+// spells, the monster slots on the DM table only
+let slots = null;
+/** The slot set (rules/slots.js slotSet), with the monsters' slots when `dm`. */
+export const loadSlots = (dm) =>
+  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null]).then(([T, main, mon]) => T.slotSet(main.default, mon && mon.default)));
 
 let library = null;
 /** { rules: [{ n, md, parts: [{ n, md, depth }] }], items: [{ n, cat, text }], magic: [{ n, rarity, text }] }. */

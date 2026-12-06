@@ -1,4 +1,4 @@
-// TM1.0.1: the Action bar's short words: tile labels that fit 52 px, and superiority dice as "4 × d8 + 1 × d6".
+// TM1.0.1: the Action bar's short words: slot labels that fit 52 px, and superiority dice as "4 × d8 + 1 × d6".
 export const shortName = (n) => String(n).replace('Opportunity attack', 'Opportunity').replace('Use an object', 'Use object').replace('Escape a grapple', 'Escape')
   .replace(/^Cunning Action: /, '').replace(/^Nimble Escape: /, '').replace('Readied action', 'Readied').replace('Primeval Awareness', 'Awareness')
   .replace('Commander’s Strike', 'Commander').replace("Commander's Strike", 'Commander').replace('Precision Attack', 'Precision').replace('Second Wind', '2nd Wind')

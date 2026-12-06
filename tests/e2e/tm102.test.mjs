@@ -1,5 +1,5 @@
 // TM1.0.2: one bar height, orbs that spend and give back, one "waiting" line, Cancel inside its box, area spells placed
-// again (Hunger of Hadar), cost orbs on tiles, Magic Missile's darts, damage numbers that wait for their dice (monsters
+// again (Hunger of Hadar), cost orbs on slots, Magic Missile's darts, damage numbers that wait for their dice (monsters
 // too), heals with plusses for NPCs, the DM acting as a player, monsters' opportunity attacks, a grapple contest and the
 // drag warning — a DM table and remote players in one browser (remote-rig.mjs). Made-up sheets only.
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ const fixDice = (page, v) => page.evaluate((x) => { window.__r = window.__r || M
 const freeDice = (page) => page.evaluate(() => { if (window.__r) Math.random = window.__r; });
 const box = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom] : null; }, sel);
 
-test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one gives back; one "waiting" line; cost orbs on tiles', async () => {
+test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one gives back; one "waiting" line; cost orbs on aslots', async () => {
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
@@ -54,13 +54,13 @@ test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one 
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).sup === 1', tok)), 'spent, on the DM table');
   await page.click('#dnRes .orb[data-r="sup"].e');
   assert.ok(await until(() => run(dm, 'return !((t.tokById(arg).sh.rs || {}).sup)', tok)), 'given back');
-  // item 9: Second Wind costs its red use: an orb in the tile's corner
+  // item 9: Second Wind costs its red use: an orb in the slot's corner
   await page.click('#dnBar .tab[data-k="b"]');
-  assert.ok(await until(() => page.isVisible('#dnTiles .tile[aria-label="Second Wind"] .corb.rd')), 'the red orb on Second Wind');
+  assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Second Wind"] .corb.rd')), 'the red orb on Second Wind');
   // item 5: an attack waits on the DM in one place only (the bar's chip), not on the roll stage too
   await fight(dm, tok, '', page);
   await page.click('#dnBar .tab[data-k="a"]');
-  await page.click('#dnTiles .tile[aria-label="Longsword"]');
+  await page.click('#dnSlots .aslot[aria-label="Longsword"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);
@@ -86,12 +86,12 @@ test('TM1.0.2 items 7, 8: the area spell from a sheet places its area again (Hun
   await run(page, 'L.rpSend({ t: "char", c: arg })', c);
   assert.ok(await until(() => page.isVisible('#dnBar')));
   await page.click('#dnBar .tab[data-k="a"]');
-  assert.ok(await until(() => page.isVisible('#dnTiles .tile[aria-label="Hunger of Hadar"]')));
-  await page.click('#dnTiles .tile[aria-label="Hunger of Hadar"]');
+  assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Hunger of Hadar"]')));
+  await page.click('#dnSlots .aslot[aria-label="Hunger of Hadar"]');
   assert.ok(await until(() => run(page, 'return L.RPS.mode === "spell" && L.RPS.spell.sh === "sphere" && L.RPS.spell.ft === 20')), 'a 20-ft sphere follows the mouse');
   await page.keyboard.press('Escape');
   // a target picker's banner: its Cancel button sits inside the banner
-  await page.click('#dnTiles .tile[aria-label="Grapple"]');
+  await page.click('#dnSlots .aslot[aria-label="Grapple"]');
   assert.ok(await until(() => page.isVisible('#dnAimBan .x')));
   const [b, x] = [await box(page, '#dnAimBan'), await box(page, '#dnAimBan .x')];
   assert.ok(x[0] >= b[0] - 0.5 && x[2] <= b[2] + 0.5 && x[1] >= b[1] - 0.5 && x[3] <= b[3] + 0.5, `Cancel ${x} inside ${b}`);
@@ -113,7 +113,7 @@ test('TM1.0.2 items 16, 19: Magic Missile rolls its darts; the damage number wai
     addEventListener('tm1:rollEnd', (e) => window.__ev.push(['end', e.detail.ids, performance.now()]));
   });
   await page.click('#dnBar .tab[data-k="a"]');
-  await page.click('#dnTiles .tile[aria-label="Magic Missile"]');
+  await page.click('#dnSlots .aslot[aria-label="Magic Missile"]');
   if (await page.isVisible('#dnNext')) await page.click('#dnNext button.primary'); // which slot (the lowest)
   const [gx, gy] = await onScreen(page, 'g1');
   for (let i = 0; i < 3; i++) {
@@ -153,7 +153,7 @@ test('TM1.0.2 item 17: the DM acts as a player (their bar, a ring only he sees, 
   assert.match(await dm.textContent('#dnActAs'), /Acting as: Brakk/);
   assert.ok(await until(() => dm.evaluate(() => !!document.querySelector('#dnSel circle'))), 'the DM’s ring');
   assert.equal(await page.locator('#dnSel circle').count(), 0, 'players never see it');
-  assert.ok(await until(() => dm.isVisible('#dnTiles .tile[aria-label="Longsword"]')), 'the player’s own tiles');
+  assert.ok(await until(() => dm.isVisible('#dnSlots .aslot[aria-label="Longsword"]')), 'the player’s own aslots');
   await dm.click('#dnRes .orb[data-r="sup"]:not(.e)');
   assert.ok(await until(() => page.evaluate(() => document.querySelectorAll('#dnRes .orb[data-r="sup"].e').length === 1)), 'the player’s bar shows the spent die');
   await dm.keyboard.press('Escape');
@@ -192,7 +192,7 @@ test('TM1.0.2 item 18: a grapple is a contest — the goblin rolls too, a tie go
   await fight(dm, tok);
   await fixDice(dm, 0); // the goblin's d20 rolls 1; Brakk's (rolled on the DM table too) 1 + his Athletics
   await page.click('#dnBar .tab[data-k="a"]');
-  await page.click('#dnTiles .tile[aria-label="Grapple"]');
+  await page.click('#dnSlots .aslot[aria-label="Grapple"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);

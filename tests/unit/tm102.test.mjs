@@ -1,11 +1,11 @@
 // TM1.0.2: every spell's targeting details (item 10), the mechanics audit's fixed rows (items 11, 19: the audit is now
-// part of the test run — no SRD spell tile and no monster action may fail it), monsters' stat blocks (item 19 step 4),
+// part of the test run — no SRD spell slot and no monster action may fail it), monsters' stat blocks (item 19 step 4),
 // the numbers behind effects, contests, heals and opportunity attacks (items 4, 13, 18, 21, 22), Bane's die, the
 // private rules rows (item 23, with made-up rows) and the smooth interface size (item 2).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spellTile, characterTiles } from '../../src/rules/actions.js';
-import { monsterTiles, monsterSpells, monsterResources, multiChain, damageParts } from '../../src/rules/monsters.js';
+import { spellSlot, characterSlots } from '../../src/rules/actions.js';
+import { monsterSlots, monsterSpells, monsterResources, multiChain, damageParts } from '../../src/rules/monsters.js';
 import { spellInfo, areaOf, areaFromRow, missingFields, scaledDamage, scaledHeal, targetsAt } from '../../src/rules/targeting.js';
 import { contestWinner, heal, rageBonus, leavesReach, rollMods, markDice, sizeWarning, betterEscape, looksOf, smiteDice, pushStep } from '../../src/rules/effects.js';
 import { rollDice, cleanRequest } from '../../src/rules/dice.js';
@@ -19,29 +19,29 @@ const caster = { cls: 'Wizard 5', lvl: 5, ab: { str: 10, dex: 14, con: 14, int: 
 const spells = await loadSpells();
 const MON = (await unpack(SRD_GZ)).m;
 const byName = (n) => spells.find((s) => s.n === n);
-const tile = (n, c = caster) => {
+const aslot = (n, c = caster) => {
   const s = byName(n);
-  return spellTile({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, c, { presets: PRESETS });
+  return spellSlot({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, c, { presets: PRESETS });
 };
 
-test('TM1.0.2 item 10: every SRD spell tile has its targeting details', () => {
-  let tiles = 0;
+test('TM1.0.2 item 10: every SRD spell aslot has its targeting details', () => {
+  let aslots = 0;
   for (const s of spells) {
-    const t = spellTile({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, caster, { presets: PRESETS });
+    const t = spellSlot({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, caster, { presets: PRESETS });
     if (!t) continue;
-    tiles++;
+    aslots++;
     assert.deepEqual(missingFields(t), [], `${s.n} is missing targeting details`);
   }
-  assert.ok(tiles > 250, 'the SRD spells that are Action bar tiles');
+  assert.ok(aslots > 250, 'the SRD spells that are Action bar aslots');
 });
 
-// The audit's own checks (tm1/port/tm1.0.2-audit-gen.mjs), on the app's tiles: every fixed row stays fixed
-test('TM1.0.2 item 19: no SRD spell tile fails the mechanics audit', () => {
+// The audit's own checks (tm1/port/tm1.0.2-audit-gen.mjs), on the app's slots: every fixed row stays fixed
+test('TM1.0.2 item 19: no SRD spell aslot fails the mechanics audit', () => {
   const fails = [];
   for (const s of spells) {
     const T = { ...truthOf(s), ...(OVERRIDE[s.n] || {}) };
     if (OVERRIDE[s.n] && OVERRIDE[s.n].area && !OVERRIDE[s.n].kind) T.kind = T.area.sh === 'emanation' ? 'area around caster' : 'area';
-    const t = tile(s.n);
+    const t = aslot(s.n);
     if (!t) continue;
     const I = t.info;
     const f = [];
@@ -75,7 +75,7 @@ test('TM1.0.2 item 19: no SRD spell tile fails the mechanics audit', () => {
 test('TM1.0.2 item 19: no monster action fails the audit (areas, second damage types, recharge, X/Day, legendary, spellcasting)', () => {
   const fails = [];
   for (const m of Object.values(MON)) {
-    const T = monsterTiles(m, spells, PRESETS);
+    const T = monsterSlots(m, spells, PRESETS);
     for (const [n, text] of m.ac2 || []) {
       if (/^multiattack/i.test(n)) continue;
       const t = T.a.find((x) => x.n === n);
@@ -92,30 +92,30 @@ test('TM1.0.2 item 19: no monster action fails the audit (areas, second damage t
 
 test('TM1.0.2: targeting details for the spells the DM saw break, and the ones the audit named', () => {
   // item 8: Hunger of Hadar (not SRD: from a sheet) places its 20-ft sphere again (the table's preset, by name)
-  const hh = spellTile({ n: 'Hunger of Hadar', lvl: 3, time: '1 action', range: '150 feet', dur: 'Concentration, up to 1 minute', save: '' }, null, caster, { presets: PRESETS });
+  const hh = spellSlot({ n: 'Hunger of Hadar', lvl: 3, time: '1 action', range: '150 feet', dur: 'Concentration, up to 1 minute', save: '' }, null, caster, { presets: PRESETS });
   assert.equal(hh.aim, 'area');
   assert.deepEqual([hh.area.sh, hh.area.ft], ['sphere', 20]);
-  assert.equal(tile('Sleep').aim, 'area');
-  assert.equal(tile('Spirit Guardians').area.from, 'self');
-  assert.deepEqual([tile('Thunderwave').area.sh, tile('Thunderwave').area.from], ['cube', 'self'], 'a self-origin cube starts at the caster');
-  assert.deepEqual([tile('Sunbeam').area.sh, tile('Sunbeam').area.ft], ['line', 60]);
-  assert.equal(tile('Wall of Stone').area.ft, 100, 'ten 10-foot panels');
-  assert.equal(tile('Light').aim, 'point', 'a light radius is not an area');
-  assert.equal(tile('Bless').aim, 'ally');
-  assert.equal(tile('Bless').multi.n, 3);
-  assert.deepEqual([tile('Magic Missile').multi.n, tile('Magic Missile').multi.again, tile('Magic Missile').info.dmg.bonus], [3, 1, 1], 'three darts, the same creature allowed, +1 each');
-  assert.equal(tile('Scorching Ray').spellAtk, 1, 'read from the text');
-  assert.equal(tile('Hold Person').info.cond, 'paralyzed');
-  assert.equal(tile('Invisibility').info.cond, 'invisible');
-  assert.equal(tile('Teleport').aim, '');
-  assert.equal(tile('Heal').info.heal.bonus, 70);
+  assert.equal(aslot('Sleep').aim, 'area');
+  assert.equal(aslot('Spirit Guardians').area.from, 'self');
+  assert.deepEqual([aslot('Thunderwave').area.sh, aslot('Thunderwave').area.from], ['cube', 'self'], 'a self-origin cube starts at the caster');
+  assert.deepEqual([aslot('Sunbeam').area.sh, aslot('Sunbeam').area.ft], ['line', 60]);
+  assert.equal(aslot('Wall of Stone').area.ft, 100, 'ten 10-foot panels');
+  assert.equal(aslot('Light').aim, 'point', 'a light radius is not an area');
+  assert.equal(aslot('Bless').aim, 'ally');
+  assert.equal(aslot('Bless').multi.n, 3);
+  assert.deepEqual([aslot('Magic Missile').multi.n, aslot('Magic Missile').multi.again, aslot('Magic Missile').info.dmg.bonus], [3, 1, 1], 'three darts, the same creature allowed, +1 each');
+  assert.equal(aslot('Scorching Ray').spellAtk, 1, 'read from the text');
+  assert.equal(aslot('Hold Person').info.cond, 'paralyzed');
+  assert.equal(aslot('Invisibility').info.cond, 'invisible');
+  assert.equal(aslot('Teleport').aim, '');
+  assert.equal(aslot('Heal').info.heal.bonus, 70);
   // scaling: a cantrip at 5th level, a 4th-level Fireball, Magic Missile at 3rd, Cure Wounds' modifier
-  assert.equal(scaledDamage(tile('Fire Bolt').info, 0, 5).dice.length, 2);
-  assert.equal(scaledDamage(tile('Fire Bolt').info, 0, 17).dice.length, 4);
-  assert.equal(scaledDamage(tile('Fireball').info, 4, 5).dice.length, 9);
-  assert.equal(scaledDamage(tile('Magic Missile').info, 3, 5).darts, 5);
-  assert.equal(targetsAt(tile('Hold Person').info, 4), 3, 'one more creature for each slot level above 2nd');
-  const cw = scaledHeal(tile('Cure Wounds', { ...caster, sc: { ...caster.sc, ab: 'WIS' } }).info, 2, { ...caster, sc: { ...caster.sc, ab: 'WIS' } });
+  assert.equal(scaledDamage(aslot('Fire Bolt').info, 0, 5).dice.length, 2);
+  assert.equal(scaledDamage(aslot('Fire Bolt').info, 0, 17).dice.length, 4);
+  assert.equal(scaledDamage(aslot('Fireball').info, 4, 5).dice.length, 9);
+  assert.equal(scaledDamage(aslot('Magic Missile').info, 3, 5).darts, 5);
+  assert.equal(targetsAt(aslot('Hold Person').info, 4), 3, 'one more creature for each slot level above 2nd');
+  const cw = scaledHeal(aslot('Cure Wounds', { ...caster, sc: { ...caster.sc, ab: 'WIS' } }).info, 2, { ...caster, sc: { ...caster.sc, ab: 'WIS' } });
   assert.deepEqual([cw.dice.length, cw.bonus], [2, 1]);
   assert.deepEqual(areaOf({ n: 'Fog', text: 'bright light in a 20-foot radius and dim light for an additional 20 feet', range: '60 feet' }), null);
 });
@@ -125,9 +125,9 @@ test('TM1.0.2 item 23: a private rules row (made up here) gives a non-SRD spell 
     ['test blade', { n: 'Test Blade', lvl: 0, time: '1 action', range: 'Self (5-ft radius)', target: 'one', roll: 'atk:m', effect: 'weapon hit; 1d8 thunder if the target moves', scale: 'c' }],
     ['test smite', { n: 'Test Smite', lvl: 1, time: '1 bonus action', range: 'Self', target: 'weapon', roll: 'save:WIS', effect: '+1d6 psychic; frightened', conc: true, dur: '1 minute' }]]);
   const sheet = (n, lvl) => ({ n, lvl, time: '1 action', range: '', dur: '', save: '' });
-  const a = spellTile(sheet('Test Burst', 2), null, caster, { rules: rows });
+  const a = spellSlot(sheet('Test Burst', 2), null, caster, { rules: rows });
   assert.deepEqual([a.aim, a.area.sh, a.area.ft, a.save, a.info.dmg.type], ['area', 'sphere', 15, 'dex', 'fire']);
-  const b = spellTile(sheet('Test Blade', 0), null, caster, { rules: rows });
+  const b = spellSlot(sheet('Test Blade', 0), null, caster, { rules: rows });
   assert.deepEqual([b.aim, b.spellAtk], ['foe', 1]);
   const s = spellInfo(sheet('Test Smite', 1), null, rows.get('test smite'));
   assert.deepEqual([s.aim, s.smite.dice, s.smite.cond], ['', [6], 'frightened']);
@@ -136,7 +136,7 @@ test('TM1.0.2 item 23: a private rules row (made up here) gives a non-SRD spell 
 
 test('TM1.0.2 item 19 step 4: monsters — breath areas, both damage types, recharge, Multiattack, legendary, spellcasting', () => {
   const red = MON['adult-red-dragon'];
-  const T = monsterTiles(red, spells, PRESETS);
+  const T = monsterSlots(red, spells, PRESETS);
   const bite = T.a.find((t) => t.n === 'Bite');
   assert.deepEqual(bite.parts.map((p) => p.type), ['piercing', 'fire']);
   const breath = T.a.find((t) => /Fire Breath/.test(t.n));
@@ -151,7 +151,7 @@ test('TM1.0.2 item 19 step 4: monsters — breath areas, both damage types, rech
   const lich = Object.values(MON).find((m) => m.n === 'Lich');
   const sp = monsterSpells(lich);
   assert.deepEqual([sp.dc, sp.atk, sp.slots[1], sp.slots[9]], [20, 12, 4, 1]);
-  const LT = monsterTiles(lich, spells, PRESETS);
+  const LT = monsterSlots(lich, spells, PRESETS);
   const fb = LT.a.find((t) => t.n === 'Fireball');
   assert.deepEqual([fb.aim, fb.dc, Object.keys(fb.cost)[0]], ['area', 20, 'ms3']);
   assert.deepEqual(multiChain('The ape makes two fist attacks.', ['Multiattack', 'Fist', 'Rock']), [{ n: 'Fist', times: 2 }]);
@@ -198,18 +198,18 @@ test('TM1.0.2 items 4, 21: who a move leaves in reach of (Disengage and being pu
 
 test('TM1.0.2 item 13: class features with real mechanics (Flurry rolls, Lay on Hands pool, Sneak Attack, Divine Smite)', () => {
   const monk = cleanCharacter({ nm: 'M', cls: 'Monk 5', lvl: 5, ab: { dex: 16, wis: 14 } });
-  assert.equal(characterTiles(monk, []).b.find((t) => t.id === 'flurry').flurry, 2);
-  assert.deepEqual(characterTiles(monk, []).b.find((t) => t.id === 'stepwind').choose.map(([n]) => n), ['Dash', 'Disengage']);
+  assert.equal(characterSlots(monk, []).b.find((t) => t.id === 'flurry').flurry, 2);
+  assert.deepEqual(characterSlots(monk, []).b.find((t) => t.id === 'stepwind').choose.map(([n]) => n), ['Dash', 'Disengage']);
   const pal = cleanCharacter({ nm: 'P', cls: 'Paladin 5', lvl: 5 });
-  const PT = characterTiles(pal, []);
+  const PT = characterSlots(pal, []);
   assert.ok(PT.a.find((t) => t.id === 'layon').loh);
   assert.equal(PT.a.find((t) => t.id === 'smite').when, 'hit');
   const rogue = cleanCharacter({ nm: 'R', cls: 'Rogue 5', lvl: 5 });
-  assert.equal(characterTiles(rogue, []).a.find((t) => t.id === 'sneak').sneak, 3);
-  assert.ok(characterTiles(rogue, []).r.find((t) => t.id === 'uncanny').halve);
+  assert.equal(characterSlots(rogue, []).a.find((t) => t.id === 'sneak').sneak, 3);
+  assert.ok(characterSlots(rogue, []).r.find((t) => t.id === 'uncanny').halve);
   // item 14: things the game leaves to the DM say so
-  assert.equal(characterTiles(null).a.find((t) => t.id === 'ready').nomech, 'tell');
-  assert.deepEqual(characterTiles(null).a.find((t) => t.id === 'search').chk2, 'investigation');
+  assert.equal(characterSlots(null).a.find((t) => t.id === 'ready').nomech, 'tell');
+  assert.deepEqual(characterSlots(null).a.find((t) => t.id === 'search').chk2, 'investigation');
 });
 
 test('TM1.0.2 item 2: the interface size follows the window smoothly (TM1.0.5 item 18: about 1.35 times bigger)', () => {

@@ -1,4 +1,4 @@
-// TM1.0: the Action bar's tile icons (24 × 24, drawn in currentColor: the tile colours them by kind). Hand-drawn simple
+// TM1.0: the Action bar's slot icons (24 × 24, drawn in currentColor: the slot colours them by kind). Hand-drawn simple
 // shapes, as in the locked mockup (tm1/mockups/hud-1.0-mockup.html).
 const S = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
 export const ICONS = {

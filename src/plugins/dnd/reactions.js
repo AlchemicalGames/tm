@@ -84,14 +84,14 @@ export function contestPrompt(m) {
 }
 
 // ---- reactions offered at their moment (the DM table sends `prompt`; an opportunity attack sends `oa`)
-const melee = (A) => A.tiles.a.find((x) => x.atk && !x.ranged && x.hit !== null && x.hit !== undefined) || A.tiles.a.find((x) => x.atk);
+const melee = (A) => A.aslots.a.find((x) => x.atk && !x.ranged && x.hit !== null && x.hit !== undefined) || A.aslots.a.find((x) => x.atk);
 /** An attack with the reaction against a creature (opportunity attack, Riposte, Sentinel, Commander's Strike). */
 export function reactAttack(targetId, { label = '', die = 0, cost = null, manName = '', nm: name = '' } = {}) {
   const A = BAR.actor();
   // the creature may be out of this player's sight (a dark room): the DM table still knows it by its id
   const tgt = TABLE.tokById(targetId) || (targetId ? { id: targetId, nm: name || 'A creature' } : null);
   if (!A || !tgt) return false;
-  const w = A.kind === 'mon' ? A.tiles.r.find((x) => x.id === 'opportunity' && x.hit !== null) || melee(A) : melee(A);
+  const w = A.kind === 'mon' ? A.aslots.r.find((x) => x.id === 'opportunity' && x.hit !== null) || melee(A) : melee(A);
   if (!w) return false;
   if (cost) spend(A, { cost, free: 1 }, 'r');
   act(A, { ...w, atk: 0 }, 'r', { t: tgt, adv: 0 }, { label: `${w.n}: ${label || 'reaction attack'} vs ${nm(tgt)}`, die, manName });
@@ -155,7 +155,7 @@ export function prompt(m) {
     for (const o of document.querySelectorAll('.dnPrompt')) if (m.rid && o.dataset.k.endsWith(':' + m.rid)) o.remove();
     if (m.kind === 'death') return void deathRoll(A);
     if (m.kind === 'parry') {
-      const t = A.tiles.r.find((x) => x.man === 'parry');
+      const t = A.aslots.r.find((x) => x.man === 'parry');
       if (t) act(A, t, 'r', null);
       return;
     }
@@ -176,7 +176,7 @@ export function prompt(m) {
       return;
     }
     if (m.kind === 'deflect') {
-      const t = A.tiles.r.find((x) => x.id === 'deflect');
+      const t = A.aslots.r.find((x) => x.id === 'deflect');
       const red = t && t.reduce ? t.reduce : { dice: [10], bonus: 0 };
       spend(A, {}, 'r');
       roll(A, { dice: red.dice, bonus: red.bonus ? [{ v: red.bonus, k: 'Dex + level' }] : [], label: 'Deflect Missiles' }).then((r) => {
@@ -190,7 +190,7 @@ export function prompt(m) {
       // pick the target: Commander's Strike lets you attack anything in reach
       const w = melee(A);
       if (!w) return;
-      startAim({ from: A.t, tile: w, colour: KINDS.atk.c, title: 'Commander’s Strike', isFoe: isFoe(A), mods: (target, ft) => attackMods(withNear(A.t), target, w, ft), label: () => '',
+      startAim({ from: A.t, aslot: w, colour: KINDS.atk.c, title: 'Commander’s Strike', isFoe: isFoe(A), mods: (target, ft) => attackMods(withNear(A.t), target, w, ft), label: () => '',
         pick: (p) => {
           act(A, { ...w, atk: 0 }, 'r', p, { label: `${w.n}: Commander’s Strike vs ${nm(p.t)}`, die: m.d || 8 });
         }, cancel: () => {} });

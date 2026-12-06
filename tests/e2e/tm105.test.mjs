@@ -322,8 +322,8 @@ test('items 23, 24: acting as a goblin, a click on the target keeps "Acting as";
     await until(acting, 4000);
   }
   assert.ok(await acting(), 'acting as the goblin');
-  assert.ok(await until(() => dm.isVisible('#dnTiles .tile[aria-label="Scimitar"]')));
-  await dm.click('#dnTiles .tile[aria-label="Scimitar"]');
+  assert.ok(await until(() => dm.isVisible('#dnSlots .aslot[aria-label="Scimitar"]')));
+  await dm.click('#dnSlots .aslot[aria-label="Scimitar"]');
   const [px, py] = await at(tok);
   await dm.mouse.move(px, py);
   await dm.mouse.click(px, py);

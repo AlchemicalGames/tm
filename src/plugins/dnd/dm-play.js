@@ -13,7 +13,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
-import { monsterTiles, monsterResources } from '../../rules/monsters.js';
+import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
@@ -39,7 +39,7 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => TABLE.rulesMap || null });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterTiles, monsterResources, multiattack, altButtons }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons }); // monsters' bars: the DM table only
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
   hooks.addTo.push(addTo);

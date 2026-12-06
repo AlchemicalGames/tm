@@ -1,5 +1,5 @@
 // TM1.0.7: the animation recipes (data; one per line). Each is a list of steps: {p: primitive or "recipe", at, id, each, stagger, ...settings}.
-// Kept as plain JSON after `export default` so the tile editor can read and write it.
+// Kept as plain JSON after `export default` so the slot editor can read and write it.
 export default {
   "impact": [{"p":"time","kind":"stop","ms":70},{"p":"burst","on":"$tgt","r":0.42,"type":"$type"},{"p":"particles","mode":"sparks","on":"$tgt","n":12,"type":"$type"},{"p":"tween","kind":"recoil","t":"$tgt","from":"$atk"},{"p":"stamp","kind":"float","text":"$dmg","on":"$tgt","type":"$type","at":60}],
   "end.hit": [{"p":"recipe","name":"impact"}],

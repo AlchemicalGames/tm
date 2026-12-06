@@ -310,18 +310,18 @@ export function targetsAt(info, slot) {
   return info.up && (info.up.per === 'targets' || info.up.per === 'darts') ? base + above : base;
 }
 
-/** The fields every Action bar tile must have (item 10's test): a list of what's missing (empty = complete). */
-export function missingFields(tile) {
+/** The fields every Action bar slot must have (item 10's test): a list of what's missing (empty = complete). */
+export function missingFields(aslot) {
   const out = [];
-  if (!tile) return ['tile'];
-  if (!['a', 'b', 'r', 't', undefined].includes(tile.tab)) out.push('tab');
-  if (tile.k === 'spell') {
-    if (tile.aim === undefined) out.push('aim');
-    if (tile.aim === 'area' && !(tile.area && tile.area.sh && tile.area.ft)) out.push('area');
-    if (tile.aim && tile.aim !== 'area' && !(tile.rng >= 0)) out.push('range');
-    if (tile.conc === undefined) out.push('concentration');
-    if (!tile.info || tile.info.dur === undefined) out.push('duration');
-    if (!tile.info || !('save' in tile.info) || !('atk' in tile.info)) out.push('roll');
+  if (!aslot) return ['aslot'];
+  if (!['a', 'b', 'r', 't', undefined].includes(aslot.tab)) out.push('tab');
+  if (aslot.k === 'spell') {
+    if (aslot.aim === undefined) out.push('aim');
+    if (aslot.aim === 'area' && !(aslot.area && aslot.area.sh && aslot.area.ft)) out.push('area');
+    if (aslot.aim && aslot.aim !== 'area' && !(aslot.rng >= 0)) out.push('range');
+    if (aslot.conc === undefined) out.push('concentration');
+    if (!aslot.info || aslot.info.dur === undefined) out.push('duration');
+    if (!aslot.info || !('save' in aslot.info) || !('atk' in aslot.info)) out.push('roll');
   }
   return out;
 }

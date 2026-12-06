@@ -6,9 +6,9 @@
 // as (item 17: a ring only the DM sees, the name above his bar).
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, fx, dock } from '../play/index.js';
-import { spellTile } from '../../rules/actions.js';
+import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
-import { monsterTiles } from '../../rules/monsters.js';
+import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -43,17 +43,17 @@ export function actsStart(fns, spells) {
 export const setSrd = (s) => (srd = s);
 
 // ---- what a spell is (its targeting details) for whoever cast it
-function tileFor(me, sp, given) {
+function slotFor(me, sp, given) {
   if (given) return given;
   const c = charOf(me);
   const name = String(sp || '').toLowerCase();
   if (c) {
     const s = c.spells.find((x) => x.n.replace(/^zzz_\s*/i, '').trim().toLowerCase() === name);
     const S = srd.find((x) => x.n.toLowerCase() === name);
-    if (s || S) return spellTile({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, tiles: B.tiles || null });
+    if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
   }
   const m = monOf(me);
-  if (m) return Object.values(monsterTiles(m, srd, TABLE.SPELLS || [], B.tiles || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
+  if (m) return Object.values(monsterSlots(m, srd, TABLE.SPELLS || [], B.aslots || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
   return null;
 }
 const inTpl = (tplId) => {
@@ -77,7 +77,7 @@ const monLevel = (m) => {
 /** TM1.0.5 (item 17): dm-spells.js, set by dm-play.js */
 export const SP = {};
 export function castFor(me, d) {
-  const t = tileFor(me, d.sp, d.tile);
+  const t = slotFor(me, d.sp, d.aslot);
   const I = (t && t.info) || {};
   const tgt = d.to ? TABLE.tokById(d.to) : null;
   const tgts = (d.tgts || []).map((id) => TABLE.tokById(id)).filter(Boolean);
@@ -192,7 +192,7 @@ export function placeTpl(caster, S) {
 }
 /**
  * TM1.0.7: an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
- * they can see) and its tile's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves. A lasting area with its own
+ * they can see) and its slot's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves. A lasting area with its own
  * art on the map (`old`: Entangle, Sleet Storm, Wall of Fire…) keeps that art: only the creatures' numbers play.
  */
 function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
@@ -203,14 +203,14 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /** A monster's area action (breath weapon, Frightful Presence): everyone inside saves; its damage is rolled secretly. */
-export function areaAction(mon, tile, tplId, sid) {
+export function areaAction(mon, aslot, tplId, sid) {
   const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
   const T = TABLE.V.tpls.find((q) => q.id === tplId);
-  if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: tile.anim, hold: !!(tile.rider && tile.rider.dmg && tile.rider.dmg.length), rid: sid || tplId });
-  api.logUse(mon, tile.n, null, 'burst');
-  const R = tile.rider;
+  if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId });
+  api.logUse(mon, aslot.n, null, 'burst');
+  const R = aslot.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${tile.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {

@@ -1,6 +1,6 @@
 // TM1.0.6: a player who comes back from another browser gets their own token and character again (N11); the DM can hand a
 // joined player a party token; a player who drops while a save waits leaves it to the DM (A3); a downed player's bar
-// shows the death save (N1); the cost orb sits top-left on the tiles (section 7).
+// shows the death save (N1); the cost orb sits top-left on the slots (section 7).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
@@ -37,7 +37,7 @@ test('N11: rejoining with the same name from another browser takes back the old 
   assert.equal(again.tok, first.tok, 'the same token');
   assert.equal(await party(), count0, 'no new empty token');
   assert.ok(await run(dm, 'return !!t.tokById(arg).ch', again.tok), 'still with the character');
-  assert.ok(await until(() => run(again.page, 'return !!document.querySelector("#dnTiles .tile")')), 'their Action bar is back');
+  assert.ok(await until(() => run(again.page, 'return !!document.querySelector("#dnSlots .aslot")')), 'their Action bar is back');
   await dm.close();
   await again.page.close();
 });
@@ -62,16 +62,16 @@ test('A3, N1, section 7: a dropped player’s save goes to the DM; a downed play
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => run(dm, 'return !!t.tokById(arg).ch', tok)));
-  // section 7: a tile with a cost has its orb in the top-left corner
-  assert.ok(await until(() => page.isVisible('#dnTiles .tile .corb')), 'a tile with a cost orb');
-  const [orb, tile] = await page.evaluate(() => {
-    const o = document.querySelector('#dnTiles .tile .corb');
-    return [o.getBoundingClientRect(), o.closest('.tile').getBoundingClientRect()].map((r) => ({ t: r.top, l: r.left, h: r.height }));
+  // section 7: a slot with a cost has its orb in the top-left corner
+  assert.ok(await until(() => page.isVisible('#dnSlots .aslot .corb')), 'an aslot with a cost orb');
+  const [orb, aslot] = await page.evaluate(() => {
+    const o = document.querySelector('#dnSlots .aslot .corb');
+    return [o.getBoundingClientRect(), o.closest('.aslot').getBoundingClientRect()].map((r) => ({ t: r.top, l: r.left, h: r.height }));
   });
-  assert.ok(orb.t - tile.t < tile.h / 2 && orb.l - tile.l < 12, 'top-left');
+  assert.ok(orb.t - aslot.t < aslot.h / 2 && orb.l - aslot.l < 12, 'top-left');
   // N1: at 0 HP the bar shows the death save
   await run(dm, 'const D = await T.fx.dnd.loadDm(); const b = t.tokById(arg); D.setCharHp(b, 0); b.cond = [...new Set([...(b.cond || []), "unconscious"])]; t.tokChanged(); D.sendSheet(b);', tok);
-  assert.ok(await until(() => page.isVisible('.tiles.down .dsRoll')), 'Roll death save on their bar');
+  assert.ok(await until(() => page.isVisible('.aslots.down .dsRoll')), 'Roll death save on their bar');
   // A3: a save waits for them, they drop, and the DM gets it ("yours to roll")
   await run(dm, 'const m = await T.fx.dnd.dmPlayNow(); m.startSave({ targets: [arg], a: "dex", dc: 13, why: "Test: a save" })', tok);
   assert.ok(await until(() => page.isVisible('.dnSaveP')), 'their save pop-up');

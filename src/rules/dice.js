@@ -23,7 +23,7 @@ export function cleanRequest(q) {
   // TM1.0.1: a roll that waits for the DM's verdict (an attack or damage with a target); its animation (`fx`: m melee,
   // r ranged, t thrown, s spell, with a damage type after a colon); a roll that adds to another (`of`: Precision, Lucky)
   if (q && q.pend) extra.pend = 1;
-  if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?(@[a-z0-9.]{1,20})?$/.test(q.fx)) extra.fx = q.fx; // TM1.0.7: "@recipe", the tile's own animation
+  if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?(@[a-z0-9.]{1,20})?$/.test(q.fx)) extra.fx = q.fx; // TM1.0.7: "@recipe", the slot's own animation
   if (q && typeof q.of === 'string' && /^[a-z0-9]{1,24}$/i.test(q.of)) extra.of = q.of;
   // TM1.0.2: dice that count against the total (Bane's d4), by their place in `dice`
   if (q && Array.isArray(q.neg)) {

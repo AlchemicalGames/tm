@@ -1,5 +1,5 @@
 // TM1.0: picking a target for an attack or a spell (players and the DM; locked design tm1/mockups/hud-1.0-mockup.html).
-// A tile that needs a target arms instead of rolling: a banner under the initiative bar ("Longbow: pick a creature",
+// A slot that needs a target arms instead of rolling: a banner under the initiative bar ("Longbow: pick a creature",
 // Cancel), a dashed ring for the range, a crosshair that follows the mouse. Hovering a creature draws a line to it and
 // says its name, the distance, the to-hit and any advantage or disadvantage; red when it's out of range or the wrong kind
 // of target. Left-click does it; right-click, Esc or Cancel backs out with nothing spent. Only a help: an out-of-range
@@ -11,7 +11,7 @@ import { feetBetween } from '../../rules/actions.js';
 import { B } from './bar-state.js';
 
 const RED = '#ff6a50';
-let A = null; // { from, tile, colour, want, label(t, ft), pick(t), cancel(), warned }
+let A = null; // { from, slot, colour, want, label(t, ft), pick(t), cancel(), warned }
 let svg = null;
 let lbl = null;
 let ban = null;
@@ -63,13 +63,13 @@ function wire() {
     const p = TABLE.toWorldPt(e);
     if (A.area) return areaClick(p);
     const t = candidateAt(p);
-    if (A.tile.aim === 'area') return;
+    if (A.aslot.aim === 'area') return;
     // TM1.0.2: a spot (a summons, an object): anywhere in range
-    if (A.tile.aim === 'point' && !t) {
+    if (A.aslot.aim === 'point' && !t) {
       const ft = Math.max(Math.abs(p.x - A.from.x), Math.abs(p.y - A.from.y)) / CELL * 5;
-      if (ft > (A.tile.rng || 5) + 2.5 && A.warned !== 'pt') {
+      if (ft > (A.aslot.rng || 5) + 2.5 && A.warned !== 'pt') {
         A.warned = 'pt';
-        TABLE.toast(`Out of range (${Math.round(ft)} / ${A.tile.rng || 5} ft) — click again to do it anyway.`, true);
+        TABLE.toast(`Out of range (${Math.round(ft)} / ${A.aslot.rng || 5} ft) — click again to do it anyway.`, true);
         return;
       }
       const pick = A.pick;
@@ -133,7 +133,7 @@ function candidateAt(p) {
 }
 
 /**
- * Start picking. opts: { from (token), tile, colour, want: 'foe' | 'ally', isFoe(t), label(t, ft) → html, pick({ t, ft }),
+ * Start picking. opts: { from (token), slot, colour, want: 'foe' | 'ally', isFoe(t), label(t, ft) → html, pick({ t, ft }),
  * cancel(), title } — `label` adds the attack's numbers to the hover note.
  */
 export function startAim(opts) {
@@ -148,11 +148,11 @@ function banner() {
   if (!A) return;
   if (A.area) return areaBanner();
   const many = (A.count || 1) > 1;
-  const what = (A.tile.aim === 'ally' ? (many ? 'pick allies' : 'pick an ally (or yourself)') : A.tile.aim === 'point' ? 'pick a spot (or a creature)' : A.tile.aim === 'any' ? 'pick a creature' : many ? 'pick targets' : 'pick a creature') +
+  const what = (A.aslot.aim === 'ally' ? (many ? 'pick allies' : 'pick an ally (or yourself)') : A.aslot.aim === 'point' ? 'pick a spot (or a creature)' : A.aslot.aim === 'any' ? 'pick a creature' : many ? 'pick targets' : 'pick a creature') +
     (many ? ` — ${A.picks.length} of ${A.count}${A.again ? ' (the same one again counts)' : ''}` : '');
-  const atk = A.tile.hit !== undefined && A.tile.hit !== null && A.tile.aim === 'foe';
+  const atk = A.aslot.hit !== undefined && A.aslot.hit !== null && A.aslot.aim === 'foe';
   ban.style.setProperty('--kc', A.colour);
-  ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.tile.n)}</b>: ${what}</span>` +
+  ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.aslot.n)}</b>: ${what}</span>` +
     (atk ? `<span class="adv">${[[0, 'Normal'], [1, 'Advantage'], [-1, 'Disadvantage']].map(([v, n]) => `<button data-adv="${v}" class="${A.forced && A.force === v ? 'on' : ''}" title="Roll this way whatever the rules say">${n}</button>`).join('')}</span>` : '') +
     (A.power ? `<button data-pw="1" class="pw${A.power.on ? ' on' : ''}" title="${esc(A.power.title)}">${esc(A.power.label)}</button>` : '') +
     (many && A.picks.length ? '<button class="done" type="button">Done</button>' : '') +
@@ -162,17 +162,17 @@ function banner() {
 
 function verdict(t) {
   const from = A.from;
-  const tile = A.tile;
+  const aslot = A.aslot;
   const self = t.id === from.id;
   const ft = self ? 0 : feetBetween(from, t, CELL);
   const foe = A.isFoe(t);
   // TM1.0.6 (B3): when the DM acts, any creature can be attacked (an NPC ally of the party, monsters fighting monsters)
-  const want = tile.aim === 'foe' ? !self && (foe || B.role === 'dm') : tile.aim === 'any' || tile.aim === 'point' ? true : self || !foe;
-  const far = tile.lng ? ft > tile.lng : ft > (tile.rng || 5);
+  const want = aslot.aim === 'foe' ? !self && (foe || B.role === 'dm') : aslot.aim === 'any' || aslot.aim === 'point' ? true : self || !foe;
+  const far = aslot.lng ? ft > aslot.lng : ft > (aslot.rng || 5);
   const m = A.mods ? A.mods(t, ft) : { adv: 0, why: [] };
   const adv = A.forced ? A.force : m.adv;
-  if (!want) return { ok: false, ft, adv, why: tile.aim === 'foe' ? (self ? 'That’s you' : 'Not an enemy') : 'Not an ally', why2: [] };
-  if (far) return { ok: false, ft, adv, why: `Out of range (${ft} / ${tile.lng || tile.rng || 5} ft)`, why2: m.why };
+  if (!want) return { ok: false, ft, adv, why: aslot.aim === 'foe' ? (self ? 'That’s you' : 'Not an enemy') : 'Not an ally', why2: [] };
+  if (far) return { ok: false, ft, adv, why: `Out of range (${ft} / ${aslot.lng || aslot.rng || 5} ft)`, why2: m.why };
   return { ok: true, ft, adv, why: '', why2: A.forced ? ['picked by hand'] : m.why };
 }
 
@@ -188,10 +188,10 @@ function hover(p) {
   const from = A.from;
   const col = A.colour;
   const [fx, fy] = scr(from.x, from.y);
-  const rr = Math.min(A.tile.lng || A.tile.rng || 5, 400) / 5 * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+  const rr = Math.min(A.aslot.lng || A.aslot.rng || 5, 400) / 5 * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
   let out = `<circle cx="${fx}" cy="${fy}" r="${rr}" fill="${col}10" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-  if (A.tile.lng) {
-    const r2 = (A.tile.rng / 5) * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+  if (A.aslot.lng) {
+    const r2 = (A.aslot.rng / 5) * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
     out += `<circle cx="${fx}" cy="${fy}" r="${r2}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="2 6" opacity=".8"/>`;
   }
   lbl.hidden = true;
@@ -201,7 +201,7 @@ function hover(p) {
     const c = v.ok ? col : RED;
     const [tx, ty] = scr(t.x, t.y);
     const R = Math.max(18, ((t.sz || 1) * CELL * TABLE.vs.zoom) / 2 + 6);
-    out += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="2.5" ${A.tile.k === 'atk' ? '' : 'stroke-dasharray="5 4"'}/>` +
+    out += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="2.5" ${A.aslot.k === 'atk' ? '' : 'stroke-dasharray="5 4"'}/>` +
       `<g transform="translate(${tx} ${ty})" fill="none" stroke="${c}" stroke-width="2.5"><circle r="${R}"/><path d="M0 ${-R - 8}v12M0 ${R - 4}v12M${-R - 8} 0h12M${R - 4} 0h12"/></g>`;
     lbl.hidden = false;
     lbl.style.left = tx + 18 + 'px';
@@ -210,7 +210,7 @@ function hover(p) {
     if (!v.ok) lbl.innerHTML = `<b style="color:${RED}">${esc(v.why)}</b>${v.why.startsWith('Out') ? ` · ${name}` : ''}`;
     else {
       const advTxt = v.adv === 1 ? ` · <span style="color:#7fe08a">advantage${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : v.adv === -1 ? ` · <span style="color:${RED}">disadvantage${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : '';
-      const side = A.tile.aim === 'foe' && !A.isFoe(t) ? ' · <i>its own side</i>' : '';
+      const side = A.aslot.aim === 'foe' && !A.isFoe(t) ? ' · <i>its own side</i>' : '';
       lbl.innerHTML = `<b>${name}</b>${side} · ${v.ft} ft${A.label ? A.label(t, v.ft) : ''}${advTxt}`;
     }
   } else if (p) {
@@ -243,7 +243,7 @@ export function cancelAim() {
 export function startArea(opts) {
   wire();
   if (A) cancelAim();
-  A = { ...opts, area: 1, tile: { n: opts.shape.nm, aim: 'area' }, warned: '', picks: [] };
+  A = { ...opts, area: 1, aslot: { n: opts.shape.nm, aim: 'area' }, warned: '', picks: [] };
   document.body.classList.add('dnAiming');
   banner();
   hover(null);

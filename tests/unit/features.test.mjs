@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields, cleanCharacter, classesOf, profByLevel, multiclassSlots } from '../../src/rules/character.js';
-import { characterTiles, resourcesOf, attacksPerAction, maneuverDC, supDie } from '../../src/rules/actions.js';
+import { characterSlots, resourcesOf, attacksPerAction, maneuverDC, supDie } from '../../src/rules/actions.js';
 import { splitFeatures, sheetFeatures, joinBoxes, whenOf, costOf, dieOf, saveOf, superiority } from '../../src/rules/features.js';
 import { acNow, itemsOf } from '../../src/rules/gear.js';
 import { rollDice, forceTotal } from '../../src/rules/dice.js';
@@ -19,7 +19,7 @@ test('TM1.0.1 B1: multiclass — Fighter 3 / Barbarian 1 gets Rage, Second Wind,
   assert.equal(profByLevel(4), 2);
   const ids = resourcesOf(c).map((r) => r.id);
   for (const id of ['rage', 'sw', 'as', 'sup']) assert.ok(ids.includes(id), id);
-  const T = characterTiles(c, []);
+  const T = characterSlots(c, []);
   assert.ok(T.b.some((t) => t.n === 'Rage'), 'Rage (the TM1.0 bug: only the first class was read)');
   assert.ok(T.b.some((t) => t.n === 'Second Wind'));
   assert.ok(T.a.some((t) => t.n === 'Action Surge'));
@@ -48,14 +48,14 @@ test('TM1.0.1 B2: the features reader (cut boxes, uses, when, cost, die) and sup
   assert.deepEqual(sup.dice, [8, 8, 8, 8, 6], '4d8 from Combat Superiority and a d6 from Superior Technique');
   assert.equal(supDie(c, 0), 8);
   assert.equal(supDie(c, 4), 6, 'the d6 is the last one');
-  const T = characterTiles(c, []);
+  const T = characterSlots(c, []);
   const trip = T.a.find((t) => t.n === 'Trip Attack');
   assert.ok(trip && trip.fromSheet && trip.when === 'hit' && trip.save === 'str' && trip.cost.sup === 1);
   assert.ok(T.r.find((t) => t.n === 'Riposte' && t.when === 'missed'));
   assert.ok(T.r.find((t) => t.n === 'Sentinel Attack'), 'the feat’s reaction, by its sheet name');
   // the hover card shows the player's own words
   assert.match(T.r.find((t) => t.n === 'Riposte').pdf, /misses you with a melee attack/);
-  // every named feature lands somewhere: a tile or a trait
+  // every named feature lands somewhere: a slot or a trait
   const sheet = sheetFeatures(c);
   const everywhere = new Set([...['a', 'b', 'r', 't'].flatMap((k) => T[k].map((t) => t.n))]);
   for (const n of ['Second Wind', 'Action Surge', 'Riposte', 'Trip Attack', 'Rage', 'Sentinel', 'Battle Master', 'Superior Technique', 'Unarmored Defense'])
@@ -65,7 +65,7 @@ test('TM1.0.1 B2: the features reader (cut boxes, uses, when, cost, die) and sup
 
 test('TM1.0.1 B3/B4: the Traits tab, the maneuver DC, Shove in Bonus, and resources for a level 20 wizard', async () => {
   const c = await brakk();
-  const T = characterTiles(c, []);
+  const T = characterSlots(c, []);
   const traits = T.t.map((t) => t.n);
   assert.ok(traits.includes('Sentinel') && traits.includes('Battle Master'));
   assert.ok(traits.includes(`Maneuver DC ${maneuverDC(c)}`) && maneuverDC(c) === 13);
@@ -108,9 +108,9 @@ test('TM1.0.1 A9: Modify and show — dice faces that add up to the new total', 
   assert.ok(b.res[b.keep] >= b.res[b.drop], 'with advantage the kept die stays the higher one');
 });
 
-test('TM1.0.1: the bar asks for the tiles many times a second — every call gives the same tiles', async () => {
+test('TM1.0.1: the bar asks for the slots many times a second — every call gives the same slots', async () => {
   const c = await brakk();
-  const first = characterTiles(c, []);
-  const again = characterTiles(c, []);
+  const first = characterSlots(c, []);
+  const again = characterSlots(c, []);
   for (const k of ['a', 'b', 'r', 't']) assert.deepEqual(again[k].map((t) => t.n), first[k].map((t) => t.n), k);
 });

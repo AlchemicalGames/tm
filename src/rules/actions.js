@@ -1,5 +1,5 @@
 // TM1.0: what a creature can do on its turn, for the Action bar (locked design: tm1/mockups/hud-1.0-mockup.html). Pure
-// functions: the tiles a character or an SRD monster has, sorted into the Action, Bonus action and Reaction tabs; class
+// functions: the slots a character or an SRD monster has, sorted into the Action, Bonus action and Reaction tabs; class
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; save riders in monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
@@ -8,7 +8,7 @@ import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.j
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf } from './targeting.js';
 import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
 
-/** Tile kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
+/** Slot kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
 export const KINDS = {
   atk: { n: 'Attack', c: '#ef5a50' },
@@ -104,8 +104,8 @@ function sheetOf(c) {
 }
 export { sheetOf as readSheet };
 
-// class features that are tiles of their own (2014 PHB / SRD wording, one line each)
-function classTiles(c) {
+// class features that are slots of their own (2014 PHB / SRD wording, one line each)
+function classSlots(c) {
   const T = { a: [], b: [], r: [] };
   for (const { k, lvl } of classesOf(c && c.cls, c && c.lvl)) oneClass(T, c, k, lvl);
   return T;
@@ -132,7 +132,7 @@ function oneClass(T, c, k, L) {
   if (k === 'barbarian' && L >= 2) add('a', { id: 'reckless', i: 'rage', n: 'Reckless Attack', m: 'Your Strength melee attacks this turn have advantage; attacks against you have advantage until your next turn.', free: 1, self: 'reckless' });
   if (k === 'rogue') add('a', { id: 'sneak', i: 'dagger', n: 'Sneak Attack', m: `Once per turn, after a hit with a finesse or ranged weapon when you have advantage or an ally is next to the target: +${sneakDice(c)}d6.`, when: 'hit', sneak: sneakDice(c), free: 1 });
   if (k === 'rogue' && L >= 2) {
-    // TM1.0.5 (item 17): one tile with the three choices (Dash, Disengage or Hide as a bonus action)
+    // TM1.0.5 (item 17): one slot with the three choices (Dash, Disengage or Hide as a bonus action)
     add('b', { id: 'cunning', i: 'dash', n: 'Cunning Action', m: 'Dash, Disengage or Hide as a bonus action.', pick3: [
       { id: 'cunning-dash', i: 'dash', n: 'Cunning Action: Dash', m: 'Dash as a bonus action.', dash: 1 },
       { id: 'cunning-dis', i: 'dis', n: 'Cunning Action: Disengage', m: 'Disengage as a bonus action.', dis: 1 },
@@ -180,7 +180,7 @@ export function saveRider(text) {
 }
 
 // a weapon from a character's sheet
-function weaponTile(w, i, c) {
+function weaponSlot(w, i, c) {
   const r = rangeOf(w.notes + ' ' + w.n);
   const thrown = /thrown/i.test(w.notes);
   const ranged = r.ranged && !thrown;
@@ -201,18 +201,18 @@ const tabOfTime = (time) => {
   return '';
 };
 /**
- * A spell on a character's sheet as a tile. TM1.0.2 (items 8, 10, 19, 23): its targeting details come from
+ * A spell on a character's sheet as a slot. TM1.0.2 (items 8, 10, 19, 23): its targeting details come from
  * rules/targeting.js spellInfo() — the private rules data (`opts.rules`: name → row), the table's spell-area presets
- * (`opts.presets`) and the SRD text — and the tile carries them all (`info`), so the hover card shows them and a click
+ * (`opts.presets`) and the SRD text — and the slot carries them all (`info`), so the hover card shows them and a click
  * does what they say.
  */
-export function spellTile(s, srd, c, opts = {}) {
+export function spellSlot(s, srd, c, opts = {}) {
   const row = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
   const info = spellInfo(s, srd, row, opts.presets || [], c);
-  // TM1.0.7: the spell's tile (src/rules/tiles/main.tiles.json) holds its rules; an edited value there wins
-  const tile = opts.tiles && opts.tiles.spell && srd ? opts.tiles.spell(info, s.n, !!row || !!presetOf(s.n, opts.presets || [])) : null;
+  // TM1.0.7: the spell's slot (src/rules/slots/main.slots.json) holds its rules; an edited value there wins
+  const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, !!row || !!presetOf(s.n, opts.presets || [])) : null;
   const tab = tabOfTime(info.time);
-  if (!tab) return null; // 1 minute, 10 minutes… — not a combat tile
+  if (!tab) return null; // 1 minute, 10 minutes… — not a combat slot
   const sc = c && c.sc;
   const area = info.area;
   const dmgText = info.dmg ? `${info.dmg.dice.length}d${info.dmg.dice[0]}${info.dmg.bonus ? ' + ' + info.dmg.bonus : ''} ${info.dmg.type} damage` : '';
@@ -229,18 +229,18 @@ export function spellTile(s, srd, c, opts = {}) {
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
     nomech: !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
-    ...(tile && tile.anim ? { anim: tile.anim } : {}),
+    ...(aslot && aslot.anim ? { anim: aslot.anim } : {}),
   };
 }
 const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 
 /**
- * Every tile a player character has: { a: [...], b: [...], r: [...], t: [...traits] } in the order they show. `srdSpells`
+ * Every slot a player character has: { a: [...], b: [...], r: [...], t: [...traits] } in the order they show. `srdSpells`
  * is the SRD spell list (or [] while it loads). TM1.0.1: what the character's own sheet says comes in too (features,
- * feats, maneuvers: `fromSheet` tiles, whose hover card shows the player's own words), Shove is a bonus action for
+ * feats, maneuvers: `fromSheet` slots, whose hover card shows the player's own words), Shove is a bonus action for
  * everyone (the table's rule), and the Traits tab lists what is always on.
  */
-export function characterTiles(c, srdSpells = [], opts = {}) {
+export function characterSlots(c, srdSpells = [], opts = {}) {
   const T = { a: [], b: [], r: [], t: [] };
   const SHOVE_B = { ...STANDARD.find((s) => s.id === 'shove'), id: 'shove-b', m: 'Push a creature 5 ft away or knock it prone: Athletics against its Athletics or Acrobatics.', atk: 0,
     f: 'Normally needs Shield Master; at this table everyone can.', ann: 1 };
@@ -260,12 +260,12 @@ export function characterTiles(c, srdSpells = [], opts = {}) {
   const weapons = [];
   const moved = { b: [], r: [] };
   for (const [i, w] of rows) {
-    const tile = weaponTile(w, i, c);
+    const aslot = weaponSlot(w, i, c);
     const a = act.get(norm(w.n));
     if (a && (a.tab === 'b' || a.tab === 'r') && !/^unarmed strike/i.test(w.n)) {
-      moved[a.tab].push({ ...tile, cost: a.cost, pdf: a.txt, fromSheet: 1, atk: 0 });
+      moved[a.tab].push({ ...aslot, cost: a.cost, pdf: a.txt, fromSheet: 1, atk: 0 });
       done.add(a);
-    } else weapons.push(tile);
+    } else weapons.push(aslot);
   }
   const known = new Set();
   const push = (tab, t) => {
@@ -278,15 +278,15 @@ export function characterTiles(c, srdSpells = [], opts = {}) {
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
   const spells = (c.spells || []).map((s, i) => {
     const name = s.n.replace(/^zzz_\s*/i, '').trim(); // D&D Beyond lists some swapped spells with a "zzz_" in front
-    const t = spellTile({ ...s, n: name }, byName.get(name.toLowerCase()), c, opts);
+    const t = spellSlot({ ...s, n: name }, byName.get(name.toLowerCase()), c, opts);
     // a spell a feat lets them cast once without a slot ("1/LR" in its notes: Shadow Touched…)
     if (t && /\b1\s*\/\s*LR\b/i.test(s.notes || '')) t.alt = { ['fr' + i]: 1 };
     return t;
   }).filter(Boolean);
   const rowNames = new Set(rows.map(([, w]) => norm(w.n)));
   for (const s of spells) if (!rowNames.has(norm(s.n))) push(s.tab, s); // a cantrip with its own attack row (Fire Bolt) shows once
-  const ct = classTiles(c);
-  // a built-in class tile the sheet also names keeps its rules, and shows the player's words
+  const ct = classSlots(c);
+  // a built-in class slot the sheet also names keeps its rules, and shows the player's words
   const fromPdf = (t) => {
     const a = act.get(norm(t.n));
     if (!a) return t;
@@ -299,8 +299,8 @@ export function characterTiles(c, srdSpells = [], opts = {}) {
   const extra = { a: [], b: [], r: [] };
   for (const a of sheet.acts) {
     if (done.has(a) || !extra[a.tab]) continue;
-    if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts tile is it
-    extra[a.tab].push(sheetTile(a, c, opts));
+    if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts slot is it
+    extra[a.tab].push(sheetSlot(a, c, opts));
   }
   for (const t of extra.a) push('a', t);
   T.a.push(...STANDARD.map((s) => ({ ...s, bon: s.chk ? (c.sk && c.sk[s.chk]) || 0 : undefined })));
@@ -344,8 +344,8 @@ export function characterTiles(c, srdSpells = [], opts = {}) {
 }
 const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 
-// a tile for something the sheet names that the app doesn't know by name (or a maneuver it does)
-function sheetTile(a, c, opts = {}) {
+// a slot for something the sheet names that the app doesn't know by name (or a maneuver it does)
+function sheetSlot(a, c, opts = {}) {
   const man = a.man ? MANEUVERS[a.man] : null;
   // TM1.0.2 (item 23): what the rules data from the DM's books says about it (our own words), when the sheet names it
   const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) || null : null;
@@ -386,7 +386,7 @@ function sheetTile(a, c, opts = {}) {
   return t;
 }
 
-// TM1.0.2: monsters' tiles are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
+// TM1.0.2: monsters' slots are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
 
 /** Feet between two tokens on the grid (5-ft squares, diagonals count 5 ft; their sizes count), 0 when touching. */
 export function feetBetween(a, b, cell) {
@@ -400,9 +400,9 @@ export function feetBetween(a, b, cell) {
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 /**
  * Advantage or disadvantage on an attack from the 2014 conditions and range: { adv: 1 | -1 | 0, why: [...], crit }.
- * `ft` is the distance, `tile` the attack (ranged, rng, lng).
+ * `ft` is the distance, `slot` the attack (ranged, rng, lng).
  */
-export function attackMods(attacker, target, tile, ft) {
+export function attackMods(attacker, target, aslot, ft) {
   const plus = [];
   const minus = [];
   if (has(attacker, 'invisible')) plus.push('you are invisible');
@@ -418,17 +418,17 @@ export function attackMods(attacker, target, tile, ft) {
   if (has(target, 'restrained')) plus.push('target restrained');
   for (const c of ['paralyzed', 'stunned', 'unconscious', 'petrified']) if (has(target, c)) plus.push('target ' + c);
   if (has(target, 'prone')) (ft <= 5 ? plus : minus).push(ft <= 5 ? 'target prone' : 'target prone (ranged)');
-  if (tile && tile.lng && ft > tile.rng && ft <= tile.lng) minus.push('long range');
-  if (tile && tile.ranged && attacker && attacker.near) minus.push('enemy within 5 ft');
+  if (aslot && aslot.lng && ft > aslot.rng && ft <= aslot.lng) minus.push('long range');
+  if (aslot && aslot.ranged && attacker && attacker.near) minus.push('enemy within 5 ft');
   const adv = plus.length && !minus.length ? 1 : minus.length && !plus.length ? -1 : 0;
   const crit = ft <= 5 && (has(target, 'paralyzed') || has(target, 'unconscious'));
   const why = adv === 1 ? plus : adv === -1 ? minus : plus.length ? [...plus, ...minus] : [];
   return { adv, why, crit };
 }
 
-/** Whether a tile can be paid for now (slots, class counters), and the reason when it can't. */
-export function canPay(tile, { slots = [], res = {}, max = {} } = {}) {
-  const cost = tile && tile.cost;
+/** Whether a slot can be paid for now (spell slots, class counters), and the reason when it can't. */
+export function canPay(aslot, { slots = [], res = {}, max = {} } = {}) {
+  const cost = aslot && aslot.cost;
   if (!cost) return { ok: true };
   if (cost.slot) {
     const free = slots.filter((s) => s.lvl >= cost.slot && s.used < s.n);

@@ -1,4 +1,4 @@
-{"file":"main","made":"tools/make-tiles.mjs from SRD 5.1 (CC BY 4.0)","tiles":[
+{"file":"main","made":"tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)","slots":[
 {"id":"action.dash","name":"Dash","src":"SRD","kind":"move","when":"action","icon":"dash","does":"Extra movement equal to your speed, for this turn.","rules":{"dash":1}},
 {"id":"action.disengage","name":"Disengage","src":"SRD","kind":"move","when":"action","icon":"dis","does":"Your movement doesn’t provoke opportunity attacks for the rest of this turn.","rules":{"dis":1}},
 {"id":"action.dodge","name":"Dodge","src":"SRD","kind":"move","when":"action","icon":"dodge","does":"Until your next turn, attacks against you have disadvantage (if you can see the attacker) and you make Dexterity saves with advantage.","rules":{}},

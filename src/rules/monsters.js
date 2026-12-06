@@ -1,11 +1,11 @@
 // TM1.0.2 (items 17, 19 step 4): an SRD monster's Action bar from its stat block — attacks (every "plus N (dice) type
 // damage" kept), area actions (breath weapons, Frightful Presence, auras) placed as areas, Recharge 5–6 and X/Day uses
 // counted, Multiattack as a chain of the attacks it names (it doesn't use up the Action first), a Legendary tab (3 a
-// round), and its Spellcasting read into spell tiles with its own DC, attack bonus and slots. Pure functions.
+// round), and its Spellcasting read into spell slots with its own DC, attack bonus and slots. Pure functions.
 import { toHitOf } from './character.js';
-import { rangeOf, saveRider, spellTile, STANDARD, OPPORTUNITY, READIED } from './actions.js';
+import { rangeOf, saveRider, spellSlot, STANDARD, OPPORTUNITY, READIED } from './actions.js';
 import { DMG_TYPES } from './targeting.js';
-import { monsterTileId, applyMonsterTile } from './tiles.js';
+import { monsterSlotId, applyMonsterSlot } from './slots.js';
 import { reachOfMonster } from './effects.js';
 
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, once: 1, twice: 2 };
@@ -151,7 +151,7 @@ export function monsterResources(m) {
 }
 export const idOf = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6) || 'x';
 
-function actionTile(n, text, prefix = 'm:') {
+function actionSlot(n, text, prefix = 'm:') {
   const hit = toHitOf(text);
   const r = rangeOf(text);
   const rider = saveRider(text);
@@ -171,10 +171,10 @@ function actionTile(n, text, prefix = 'm:') {
 }
 
 /**
- * An SRD monster's tiles: { a, b, r, l (legendary), t: [] }. `srdSpells` the SRD spell list (for its spells' areas and
+ * An SRD monster's slots: { a, b, r, l (legendary), t: [] }. `srdSpells` the SRD spell list (for its spells' areas and
  * damage), `presets` the table's spell-area presets.
  */
-export function monsterTiles(m, srdSpells = [], presets = [], tiles = null) {
+export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
   const T = { a: [], b: [], r: [], l: [], t: [] };
   if (!m) return T;
   const bon = (k) => {
@@ -192,7 +192,7 @@ export function monsterTiles(m, srdSpells = [], presets = [], tiles = null) {
       T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: chain.length ? [['Attacks', (pre ? pre + ', then ' : '') + chain.map(say).join(', ')]] : [], multi: 1, chain, free: 1, ...(pre ? { pre } : {}) });
       continue;
     }
-    T.a.push(actionTile(n, text));
+    T.a.push(actionSlot(n, text));
   }
   // its spells: the DC and to-hit from its Spellcasting trait, slots counted per level, X/Day spells counted each
   const sp = monsterSpells(m);
@@ -201,7 +201,7 @@ export function monsterTiles(m, srdSpells = [], presets = [], tiles = null) {
     const caster = { cls: '', lvl: sp.lvl || 1, ab: { [sp.ab]: (m.ab && m.ab[ABIL_I[{ str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' }[sp.ab]]]) || 10 }, sc: { atk: sp.atk, dc: sp.dc, ab: sp.ab.toUpperCase() } };
     for (const s of sp.spells) {
       const srd = byName.get(s.n.toLowerCase());
-      const t = spellTile({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets, tiles });
+      const t = spellSlot({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets, aslots });
       if (!t) continue;
       t.id = 's:' + s.n;
       t.mon = 1;
@@ -226,26 +226,26 @@ export function monsterTiles(m, srdSpells = [], presets = [], tiles = null) {
   const reach = reachOfMonster(m);
   T.r.push({ ...OPPORTUNITY, hit: melee ? melee.hit : null, dmg: melee ? melee.dmg : '', parts: melee ? melee.parts : [], rng: reach, r: melee ? [['Uses', `${melee.n} ${melee.r[0][1]}`]] : [] });
   for (const [n, text] of m.tr || []) if (/\breaction\b/i.test(text)) T.r.push({ id: 'r:' + n, i: 'dodge', k: 'abil', n, m: text, r: [] });
-  for (const [n, text] of m.rc || []) T.r.push({ ...actionTile(n, text, 'r:'), i: 'dodge' });
+  for (const [n, text] of m.rc || []) T.r.push({ ...actionSlot(n, text, 'r:'), i: 'dodge' });
   T.r.push(READIED);
   // legendary actions: 3 a round, used at the end of other creatures' turns ("Costs 2 Actions")
   for (const [n, text] of m.lg || []) {
     const cost = +((/costs (\d+) actions/i.exec(n) || [0, 1])[1]);
-    const base = actionTile(n, text, 'l:');
+    const base = actionSlot(n, text, 'l:');
     // "makes a tail attack": use that attack's numbers
     const ref = /makes an? (\w+) attack/i.exec(text);
     const via = ref ? T.a.find((x) => x.k === 'atk' && singular(x.n) === singular(ref[1])) : null;
     T.l.push({ ...(via ? { ...via, id: 'l:' + n, n, m: text } : base), cost: { lg: cost }, lgCost: cost, free: 1, r: [...(via ? via.r : base.r), ['Costs', `${cost} legendary action${cost > 1 ? 's' : ''}`]] });
   }
-  // TM1.0.7: each action's tile (src/rules/tiles/monster.tiles.json): an edited value there wins; its animation rides along
-  if (tiles)
+  // TM1.0.7: each action's slot (src/rules/slots/monster.slots.json): an edited value there wins; its animation rides along
+  if (aslots)
     for (const list of ['a', 'r', 'l'])
       for (const t of T[list]) {
         if (!/^[mrl]:/.test(t.id)) continue;
-        const tile = tiles.get(monsterTileId(m, t));
-        if (!tile) continue;
-        applyMonsterTile(t, tile);
-        if (tile.anim) t.anim = tile.anim;
+        const aslot = aslots.get(monsterSlotId(m, t));
+        if (!aslot) continue;
+        applyMonsterSlot(t, aslot);
+        if (aslot.anim) t.anim = aslot.anim;
       }
   return T;
 }

@@ -61,13 +61,13 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   assert.equal(await page.isVisible('#hudTools'), false, 'opening Log closed Tools');
   await page.click('#hudBtns [data-p="log"]');
   assert.ok(await until(async () => !(await page.isVisible('#plLog'))), 'the same button closes it');
-  // the Action bar: tabs, HP, movement and AC on top; ki in the Resources column (TM1.0.1); every SRD option is a tile
+  // the Action bar: tabs, HP, movement and AC on top; ki in the Resources column (TM1.0.1); every SRD option is a slot
   assert.match(await page.textContent('#dnStat'), /38\/38[\s\S]*40 ft[\s\S]*AC\s*17/);
   assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g').count(), 5, 'five ki');
-  const names = await page.evaluate(() => [...document.querySelectorAll('#dnTiles .tile')].map((t) => t.getAttribute('aria-label')));
+  const names = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot')].map((t) => t.getAttribute('aria-label')));
   for (const n of ['Unarmed Strike', 'Cure Wounds', 'Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object', 'Stunning Strike']) assert.ok(names.includes(n), n + ' is on the bar');
   await page.click('#dnBar .tab[data-k="b"]');
-  const bonus = await page.evaluate(() => [...document.querySelectorAll('#dnTiles .tile')].map((t) => t.getAttribute('aria-label')));
+  const bonus = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot')].map((t) => t.getAttribute('aria-label')));
   assert.ok(bonus.includes('Martial Arts') && bonus.includes('Flurry of Blows') && bonus.includes('Patient Defense'), bonus.join());
   assert.ok(!bonus.some((n) => /Off-hand/.test(n)), 'no two-weapon fighting with one light weapon');
   // the DM: monster HP is never in a player's state
@@ -85,13 +85,13 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'her turn');
   assert.ok(await until(async () => (await tabs(page))[0] === 'on'), 'the bar opens on Action on her turn');
   // arm, then cancel with Esc: nothing spent
-  await page.click('#dnTiles .tile[aria-label="Unarmed Strike"]');
+  await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   assert.ok(await page.isVisible('#dnAimBan'));
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#dnAimBan'), false);
   assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.0.1: four tabs (Traits)
   // arm again: hovering the prone goblin next to her says advantage; a click rolls
-  await page.click('#dnTiles .tile[aria-label="Unarmed Strike"]');
+  await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   assert.ok(await until(() => page.evaluate(() => /Goblin[\s\S]*5 ft[\s\S]*\+7 to hit[\s\S]*advantage/.test(document.getElementById('dnAimLbl').textContent))), 'hover note');
@@ -107,7 +107,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.equal(hit, 'view', 'nothing over the goblin: ' + hit);
   await dm.click('#dnConfirm [data-v="miss"]');
   assert.ok(await until(async () => /Missed/.test((await page.textContent('#dnNext').catch(() => '')) || '')), 'the player hears the DM’s verdict');
-  await page.click('#dnTiles .tile[aria-label="Unarmed Strike"]');
+  await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   await page.mouse.click(gx, gy);
   assert.ok(await until(async () => (await tabs(page))[0] === 'on used'), 'after the second attack the Action greys: ' + JSON.stringify(await tabs(page)) + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)) + await page.textContent('#dnAimBan').catch(() => ''));
   assert.ok(await until(() => run(dm, 'return t.tokById(arg).sh.a === 1', tok)), 'the DM table keeps it');
@@ -119,7 +119,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await until(async () => (await tabs(page))[0] === 'on'));
   // a ki ability spends ki
   await page.click('#dnBar .tab[data-k="b"]');
-  await page.click('#dnTiles .tile[aria-label="Patient Defense"]');
+  await page.click('#dnSlots .aslot[aria-label="Patient Defense"]');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).ki === 1 && t.tokById(arg).cond.includes("dodging")', tok)), 'one ki spent, Dodging');
   assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g.e').count(), 1);
   assert.deepEqual(R.problems, []);
@@ -132,13 +132,13 @@ test('TM1.0: a monster\'s turn on the DM\'s bar; its bite asks the player for a 
   await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "w1", k: "m", nm: "Wolf", mon: "wolf", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 11, hpMax: 11 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, 5)', tok);
   // monsters roll their own initiative: pass turns until it's the wolf's
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== "w1") t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === "w1"'))), 'the wolf\'s turn');
-  assert.ok(await until(() => dm.isVisible('#dnTiles .tile[aria-label="Bite"]')), 'the wolf\'s turn: its Bite is on the DM\'s bar');
+  assert.ok(await until(() => dm.isVisible('#dnSlots .aslot[aria-label="Bite"]')), 'the wolf\'s turn: its Bite is on the DM\'s bar');
   assert.match(await dm.textContent('#dnStat'), /Wolf[\s\S]*11\/11[\s\S]*AC\s*13/);
   assert.equal(await dm.locator('#cbBar .cbI .cbHp').count(), 1, 'the DM sees the wolf\'s health in the initiative bar');
   assert.equal(await page.locator('#cbBar .cbHp').count(), 0, 'players never do');
   assert.ok(await until(async () => (await tabs(page))[2] === 'on'), 'the player\'s bar shows Reaction on the wolf\'s turn');
   await dm.keyboard.press('Escape');
-  await dm.click('#dnTiles .tile[aria-label="Bite"]');
+  await dm.click('#dnSlots .aslot[aria-label="Bite"]');
   const [ax, ay] = await onScreen(dm, tok);
   await dm.mouse.click(ax, ay);
   // TM1.0.1: the DM's roll is private first; its pop-up also asks Hit / Critical / Missed

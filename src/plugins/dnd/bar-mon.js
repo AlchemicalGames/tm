@@ -6,7 +6,7 @@ import { use, roll, log, logUse, showNext } from './bar-flow.js';
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
 export function multiattack(A, t) {
   // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
-  const pre = t.pre && A.tiles.a.find((y) => y.n === t.pre);
+  const pre = t.pre && A.aslots.a.find((y) => y.n === t.pre);
   if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
     B.queue = [() => attacks(A, t)];
     use(A, { ...pre, free: 1 }, 'a');
@@ -25,16 +25,16 @@ async function attacks(A, t) {
     if (c.heads) times = Math.max(1, Math.min(12, A.t.heads || c.times));
     chain.push({ n: c.n, times });
   }
-  const tiles = [];
+  const aslots = [];
   for (const c of chain) {
-    const x = A.tiles.a.find((y) => y.n === c.n);
-    if (x) for (let i = 0; i < c.times; i++) tiles.push(x);
+    const x = A.aslots.a.find((y) => y.n === c.n);
+    if (x) for (let i = 0; i < c.times; i++) aslots.push(x);
   }
-  if (!tiles.length) return log(A, t, null, true);
-  const total = tiles.length;
-  B.queue = tiles.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
+  if (!aslots.length) return log(A, t, null, true);
+  const total = aslots.length;
+  B.queue = aslots.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
   logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
-  use(A, { ...tiles[0], chainAtk: total }, 'a');
+  use(A, { ...aslots[0], chainAtk: total }, 'a');
 }
 /** TM1.0.6 (C8): a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
 export function altButtons(A, t, btns, crit, hit) {

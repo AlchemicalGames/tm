@@ -1,5 +1,5 @@
 // The Action bar's look. TM1.0.1: LOCKED as tm1/mockups/actionbar-1.0.1-mockup.html — four tabs (Traits with its grey
-// star and "new" dot), HP · movement · AC on top, tiles with gold die badges and NEW tags, Traits as dashed chips, and the
+// star and "new" dot), HP · movement · AC on top, slots with gold die badges and NEW tags, Traits as dashed chips, and the
 // scrolling Resources column on the right; 740 × 108 px at interface size 1 (the bar zooms by --ui). The bar uses the
 // screen layout's bar style (.hudBar, play plug-in).
 export const BAR_CSS = `
@@ -30,26 +30,26 @@ export const BAR_CSS = `
 #dnStat .mv{flex:1}#dnStat .mv svg{width:14px;height:14px;flex:none}#dnStat .mv .tr i{background:var(--mov)}
 #dnStat .ac{flex:none;gap:5px}#dnStat .ac svg{width:13px;height:13px;flex:none}#dnStat .ac b.low{color:#ff8a6a}
 #dnStat .split{width:1px;align-self:stretch;margin:6px 10px;background:var(--line);flex:none}
-#dnTiles{flex:1;display:grid;grid-template-columns:repeat(auto-fill,52px);grid-auto-rows:36px;gap:4px;padding:3px 6px 3px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
-#dnTiles::-webkit-scrollbar{width:6px}#dnTiles::-webkit-scrollbar-thumb{background:#4a5262;border-radius:3px}
-#dnTiles .tile{all:unset;box-sizing:border-box;width:52px;height:36px;border-radius:7px;background:#232731;border:1px solid #333a47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;position:relative;color:var(--kc)}
-#dnTiles .tile svg{width:16px;height:16px}
-#dnTiles .tile span{font-size:8.8px;color:var(--text);line-height:1;max-width:49px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dnTiles .tile:hover,#dnTiles .tile:focus-visible{border-color:var(--hi);background:#2a2f3a}
-#dnTiles .tile.aiming{border-color:var(--hi);background:#2b2618;box-shadow:0 0 8px #f3dcab55}
-#dnTiles .tile .lv{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
-#dnTiles .tile .c{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:#f0b84a}
-#dnTiles .tile .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
-#dnTiles .tile .mm{position:absolute;top:1px;right:3px;font:italic 700 9px/1 Georgia,serif;color:#ffd84a;text-shadow:0 0 3px #000}
-#dnTiles .tile.cant,#dnTiles .tile.noslot{opacity:.35}#dnTiles .tile.off{opacity:.5;filter:saturate(.5)}
-#dnTiles .tile.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
-#dnTiles.dim .tile{opacity:.32;filter:saturate(.3)}
-/* TM1.0.2 (item 9): what a tile costs — the resource's orb (TM1.0.6: top-left, off the name); a spell slot's shows its level */
-#dnTiles .tile .corb{position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
-#dnTiles .tile .corb.g{background:radial-gradient(circle at 35% 30%,#fff1c9,#f0b84a 55%,#a8701c);box-shadow:0 0 4px #f0b84a88}
-#dnTiles .tile .corb.rd{background:radial-gradient(circle at 35% 30%,#ffd0c9,#e5534b 55%,#8a1f1a);box-shadow:0 0 4px #e5534b88}
-#dnTiles .tile .corb.e{opacity:.35;box-shadow:none;filter:grayscale(.8)}
-#dnTiles .tile.nomech svg{opacity:.75}
+#dnSlots{flex:1;display:grid;grid-template-columns:repeat(auto-fill,52px);grid-auto-rows:36px;gap:4px;padding:3px 6px 3px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
+#dnSlots::-webkit-scrollbar{width:6px}#dnSlots::-webkit-scrollbar-thumb{background:#4a5262;border-radius:3px}
+#dnSlots .aslot{all:unset;box-sizing:border-box;width:52px;height:36px;border-radius:7px;background:#232731;border:1px solid #333a47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;position:relative;color:var(--kc)}
+#dnSlots .aslot svg{width:16px;height:16px}
+#dnSlots .aslot span{font-size:8.8px;color:var(--text);line-height:1;max-width:49px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dnSlots .aslot:hover,#dnSlots .aslot:focus-visible{border-color:var(--hi);background:#2a2f3a}
+#dnSlots .aslot.aiming{border-color:var(--hi);background:#2b2618;box-shadow:0 0 8px #f3dcab55}
+#dnSlots .aslot .lv{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
+#dnSlots .aslot .c{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:#f0b84a}
+#dnSlots .aslot .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
+#dnSlots .aslot .mm{position:absolute;top:1px;right:3px;font:italic 700 9px/1 Georgia,serif;color:#ffd84a;text-shadow:0 0 3px #000}
+#dnSlots .aslot.cant,#dnSlots .aslot.noslot{opacity:.35}#dnSlots .aslot.off{opacity:.5;filter:saturate(.5)}
+#dnSlots .aslot.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
+#dnSlots.dim .aslot{opacity:.32;filter:saturate(.3)}
+/* TM1.0.2 (item 9): what a slot costs — the resource's orb (TM1.0.6: top-left, off the name); a spell slot's shows its level */
+#dnSlots .aslot .corb{position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px 'IBM Plex Sans',system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
+#dnSlots .aslot .corb.g{background:radial-gradient(circle at 35% 30%,#fff1c9,#f0b84a 55%,#a8701c);box-shadow:0 0 4px #f0b84a88}
+#dnSlots .aslot .corb.rd{background:radial-gradient(circle at 35% 30%,#ffd0c9,#e5534b 55%,#8a1f1a);box-shadow:0 0 4px #e5534b88}
+#dnSlots .aslot .corb.e{opacity:.35;box-shadow:none;filter:grayscale(.8)}
+#dnSlots .aslot.nomech svg{opacity:.75}
 #dnTip .ft.nm{color:#e6c84a}
 /* TM1.0.2 (item 17): "Acting as" above the DM's bar */
 #dnActAs{position:fixed;left:calc(50% - 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 100%;z-index:11;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 4px;border-radius:14px;background:rgba(22,24,30,.94);border:1px solid #c99a4b;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
@@ -58,14 +58,14 @@ export const BAR_CSS = `
 #dnActAs button{font:600 11px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:10px;padding:2px 8px;cursor:pointer}#dnActAs button.on{border-color:#c99a4b;color:#f3dcab}
 #dnAreaSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
 #dnNext input{width:52px;font:inherit;padding:2px 4px;border-radius:6px;border:1px solid #3a404d;background:#12141a;color:#e6e2d6}
-#dnTiles .note,#dnTiles .wait{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted);line-height:14px}
-#dnTiles .wait{padding:20px 4px 0;text-align:center;font-size:12px}
-#dnTiles.down .wait b{color:#ff8a70}#dnTiles .ds{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #6b6658;margin:0 1px;vertical-align:-1px}#dnTiles .ds.ok{background:#7fe08a;border-color:#7fe08a}#dnTiles .ds.no{background:#ff8a70;border-color:#ff8a70}#dnTiles .dsRoll{margin-left:8px;font:600 12px var(--fb);padding:4px 10px;border-radius:8px}
-#dnTiles.traits{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;align-content:flex-start}
-#dnTiles .chip{all:unset;box-sizing:border-box;height:26px;display:flex;align-items:center;gap:5px;padding:0 9px 0 7px;border-radius:7px;background:#1d2028;border:1px dashed #3f4656;font-size:11px;cursor:help;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#dnTiles .chip svg{width:13px;height:13px;color:#d8d2c2;flex:none}
-#dnTiles .chip:hover,#dnTiles .chip:focus-visible{border-color:var(--hi);border-style:solid}
-#dnTiles .chip small{color:var(--muted);font-size:9.5px}
+#dnSlots .note,#dnSlots .wait{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted);line-height:14px}
+#dnSlots .wait{padding:20px 4px 0;text-align:center;font-size:12px}
+#dnSlots.down .wait b{color:#ff8a70}#dnSlots .ds{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #6b6658;margin:0 1px;vertical-align:-1px}#dnSlots .ds.ok{background:#7fe08a;border-color:#7fe08a}#dnSlots .ds.no{background:#ff8a70;border-color:#ff8a70}#dnSlots .dsRoll{margin-left:8px;font:600 12px var(--fb);padding:4px 10px;border-radius:8px}
+#dnSlots.traits{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;align-content:flex-start}
+#dnSlots .chip{all:unset;box-sizing:border-box;height:26px;display:flex;align-items:center;gap:5px;padding:0 9px 0 7px;border-radius:7px;background:#1d2028;border:1px dashed #3f4656;font-size:11px;cursor:help;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#dnSlots .chip svg{width:13px;height:13px;color:#d8d2c2;flex:none}
+#dnSlots .chip:hover,#dnSlots .chip:focus-visible{border-color:var(--hi);border-style:solid}
+#dnSlots .chip small{color:var(--muted);font-size:9.5px}
 #dnRes{flex:none;width:178px;border-left:1px solid var(--line);display:flex;flex-direction:column}
 #dnRes .hd{height:26px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid var(--line);font-size:9.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
 #dnRes .hd b{font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none;font-size:10px}
@@ -111,15 +111,15 @@ body.hudPhone #dnRes .ls{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden
 body.hudPhone #dnBar .tabs,body.hudPhone #dnBar .main{height:110px}
 body.hudPhone #dnBar .tabs{width:44px}body.hudPhone #dnBar .tab{justify-content:center;padding:0}body.hudPhone #dnBar .tab span{display:none}body.hudPhone #dnBar .tab svg{width:16px;height:16px}
 body.hudPhone #dnStat .who,body.hudPhone #dnStat .lb{display:none}
-body.hudPhone #dnTiles{grid-template-columns:repeat(auto-fill,50px);grid-auto-rows:40px}
-body.hudPhone #dnTiles .tile{width:50px;height:40px}
+body.hudPhone #dnSlots{grid-template-columns:repeat(auto-fill,50px);grid-auto-rows:40px}
+body.hudPhone #dnSlots .aslot{width:50px;height:40px}
 body.hudPhone #dnNext{bottom:196px}
-/* TM1.0.4 (review): the character's own tiles bigger, the actions everyone has as small icons on the bottom row */
-#dnTiles.split{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
-#dnTiles .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
-#dnTiles .own .tile{width:60px;height:40px}#dnTiles .own .tile svg{width:17px;height:17px}#dnTiles .own .tile span{font-size:9.5px;max-width:57px}
-#dnTiles .std{flex:none;height:31px;display:flex;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-#dnTiles .std .tile{width:28px;height:25px;flex:none;background:#1d2028;border-radius:6px}#dnTiles .std .tile span{display:none}#dnTiles .std .tile svg{width:14px;height:14px}
-#dnTiles .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
-body.hudPhone #dnTiles .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnTiles .own .tile{width:50px}
+/* TM1.0.4 (review): the character's own slots bigger, the actions everyone has as small icons on the bottom row */
+#dnSlots.split{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
+#dnSlots .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
+#dnSlots .own .aslot{width:60px;height:40px}#dnSlots .own .aslot svg{width:17px;height:17px}#dnSlots .own .aslot span{font-size:9.5px;max-width:57px}
+#dnSlots .std{flex:none;height:31px;display:flex;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#dnSlots .std .aslot{width:28px;height:25px;flex:none;background:#1d2028;border-radius:6px}#dnSlots .std .aslot span{display:none}#dnSlots .std .aslot svg{width:14px;height:14px}
+#dnSlots .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
+body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnSlots .own .aslot{width:50px}
 `;

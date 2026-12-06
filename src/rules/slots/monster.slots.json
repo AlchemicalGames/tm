@@ -1,4 +1,4 @@
-{"file":"monster","made":"tools/make-tiles.mjs from SRD 5.1 (CC BY 4.0)","tiles":[
+{"file":"monster","made":"tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)","slots":[
 {"id":"aboleth/m:Tentacle","name":"Tentacle","src":"SRD","kind":"attack","when":"action","from":"Aboleth","icon":"sword","rules":{"hit":9,"dmg":"2d6 + 5 bludgeoning","parts":[{"dice":[6,6],"bonus":5,"type":"bludgeoning"}],"rider":{"dc":14,"a":"con","cond":"","dmg":[],"half":false,"dur":60},"area":null,"aim":"foe","rng":10,"lng":0,"ranged":false},"anim":{"use":"melee"}},
 {"id":"aboleth/m:Tail","name":"Tail","src":"SRD","kind":"attack","when":"action","from":"Aboleth","icon":"sword","rules":{"hit":9,"dmg":"3d6 + 5 bludgeoning","parts":[{"dice":[6,6,6],"bonus":5,"type":"bludgeoning"}],"rider":null,"area":null,"aim":"foe","rng":10,"lng":0,"ranged":false},"anim":{"use":"tail"}},
 {"id":"aboleth/m:Enslave (3/Day)","name":"Enslave (3/Day)","src":"SRD","kind":"monster","when":"action","from":"Aboleth","icon":"burst","rules":{"hit":null,"dmg":"","parts":[],"rider":{"dc":14,"a":"wis","cond":"charmed","dmg":[],"half":false,"dur":0},"area":null,"aim":"foe","rng":5,"lng":0,"ranged":false}},

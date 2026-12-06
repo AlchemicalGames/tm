@@ -33,10 +33,10 @@ async function fight(dm, tok, mon = 'goblin') {
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Foe', mon: '${mon}', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 40, hpMax: 40 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
 }
-async function attack(page, tile = 'Longsword') {
+async function attack(page, aslot = 'Longsword') {
   await page.click('#dnBar .tab[data-k="a"]');
-  assert.ok(await until(() => page.isVisible(`#dnTiles .tile[aria-label="${tile}"]`)), tile + ' on the bar');
-  await page.click(`#dnTiles .tile[aria-label="${tile}"]`);
+  assert.ok(await until(() => page.isVisible(`#dnSlots .aslot[aria-label="${aslot}"]`)), aslot + ' on the bar');
+  await page.click(`#dnSlots .aslot[aria-label="${aslot}"]`);
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);
@@ -84,7 +84,7 @@ test('TM1.0.7: a hit waits for its damage, then plays once with the number', asy
   assert.deepEqual(R.problems, []);
 });
 
-test('TM1.0.7: a spell plays its tile’s own animation (Fire Bolt), with the ending the DM chose', async () => {
+test('TM1.0.7: a spell plays its aslot’s own animation (Fire Bolt), with the ending the DM chose', async () => {
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Wren', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', WIZ);
@@ -108,8 +108,8 @@ test('TM1.0.7: an area spell waits for its saves and damage, then plays once wit
   await run(dm, 'const g = t.tokById("g1"); g.x += 400; t.tokChanged()');
   await sleep(500);
   await page.click('#dnBar .tab[data-k="a"]');
-  assert.ok(await until(() => page.isVisible('#dnTiles .tile[aria-label="Fireball"]')), 'Fireball on the bar');
-  await page.click('#dnTiles .tile[aria-label="Fireball"]');
+  assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Fireball"]')), 'Fireball on the bar');
+  await page.click('#dnSlots .aslot[aria-label="Fireball"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);

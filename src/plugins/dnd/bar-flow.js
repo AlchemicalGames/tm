@@ -1,4 +1,4 @@
-// TM1.0.2: what a click on an Action bar tile does (moved out of action-bar.js, TM1.0.1's flow kept): an attack waits for
+// TM1.0.2: what a click on an Action bar slot does (moved out of action-bar.js, TM1.0.1's flow kept): an attack waits for
 // the DM's verdict, then Roll damage (with maneuvers, Sneak Attack, Divine Smite or an armed smite spell on a hit); a
 // spell places its area (players with the remote spell tool, the DM with his own — item 19 step 4), picks one or several
 // targets (item 19 step 3), asks which slot when more than one level is free (step 6), rolls its darts or its damage
@@ -52,7 +52,7 @@ function powerFeat(A, t) {
   return null;
 }
 // a spell attack with a range is a ranged attack (an enemy next to you gives disadvantage); a touch is melee
-const atkTile = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (t.rng || 5) > 5 } : t);
+const atkSlot = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (t.rng || 5) > 5 } : t);
 // TM1.0.6: Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
 function packTactics(A, target) {
   const m = A.kind === 'mon' && A.t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[A.t.mon];
@@ -69,11 +69,11 @@ function reliable(A, k) {
 }
 const ally = (A, t) => t && (A.kind === 'pc' ? t.k === 'p' : t.k !== 'p');
 
-/** A tile was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
+/** A slot was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
 export function use(A, t, tab, slot = 0) {
   hideNext();
   // a choice first: Step of the Wind (Dash or Disengage), Search (Perception or Investigation)
-  // TM1.0.5 (item 17): Cunning Action — one tile, three choices
+  // TM1.0.5 (item 17): Cunning Action — one slot, three choices
   if (t.pick3) return showNext(A, `${esc(t.n)}:`, t.pick3.map((o, i) => [o.n.replace(/^.*: /, ''), i === 0, () => use(A, o, tab)]));
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o]) => [n, true, () => act(A, { ...t, ...o, choose: null }, tab, null)]));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
@@ -97,9 +97,9 @@ export function use(A, t, tab, slot = 0) {
     const pw = powerFeat(A, t);
     const count = t.flurry ? 1 : t.multi ? targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at) : 1;
     startAim({
-      from: A.t, tile: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      from: A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // TM1.0.6 (N4, C5): spell attacks get the same advantage, disadvantage and automatic criticals as weapons
-      mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkTile(t), ft) : null,
+      mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
       power: pw ? { label: '−5 / +10', title: `${pw}: −5 to hit, +10 damage`, on: B.power, set: (v) => (B.power = v) } : null,
       pick: (p, all) => {
@@ -279,7 +279,7 @@ function waitVerdict(A, t, tgt, r, extra) {
   B.pend.set(r.id, { A, t, tgt, r, extra, kind: 'atk' });
   const btns = [];
   // Precision Attack: add the superiority die to the roll while the DM decides
-  const prec = A.kind === 'pc' && A.tiles.a.find((x) => x.man === 'precision attack');
+  const prec = A.kind === 'pc' && A.aslots.a.find((x) => x.man === 'precision attack');
   if (prec && canPay(prec, BAR.payInfo(A)).ok) btns.push([`Precision (+d${supDie(A.c, A.st.sh.rs.sup || 0)})`, false, () => addDie(A, prec, r)]);
   // Lucky: another d20, the better one counts
   const luck = A.kind === 'pc' && A.c && resourcesOf(A.c).find((x) => x.id === 'luck');
@@ -333,11 +333,11 @@ export function onVerdict(m) {
   // Smite (item 13) are offered the same way
   const ons = [];
   if (A.kind === 'pc') {
-    for (const x of A.tiles.a.filter((y) => y.when === 'hit' && y.man && canPay(y, BAR.payInfo(A)).ok)) ons.push([x.n.replace(/ Attack$/, ''), () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), man: x }), x]);
-    const sn = A.tiles.a.find((y) => y.sneak);
+    for (const x of A.aslots.a.filter((y) => y.when === 'hit' && y.man && canPay(y, BAR.payInfo(A)).ok)) ons.push([x.n.replace(/ Attack$/, ''), () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), man: x }), x]);
+    const sn = A.aslots.a.find((y) => y.sneak);
     // TM1.0.6 (C7): says whether it applies (advantage, or an ally of yours next to the target and no disadvantage)
     if (sn && B.sneakTurn !== B.turnKey && (t.ranged || /finesse|dagger|rapier|shortsword|short sword|scimitar|whip/i.test(t.n + ' ' + (t.m || '')))) ons.push([`Sneak Attack +${sneakDice(A.c)}d6${sneakWhy(A, tgt, P.r)}`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), sneak: 1 }), sn]);
-    const sm = A.tiles.a.find((y) => y.smite);
+    const sm = A.aslots.a.find((y) => y.smite);
     // TM1.0.6 (N13): every slot level the paladin has left, not only the lowest three
     if (sm && !t.ranged && t.k === 'atk') for (const L of [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.used < s.n && !s.pact).map((s) => s.lvl))].sort((a, b) => a - b)) ons.push([`Smite (${ORD[L]})`, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), smite: L }), sm]);
   }
@@ -429,7 +429,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
 }
 // Sweeping Attack: a second creature within 5 ft of the first takes the die (if the attack would hit it: the DM decides)
 function sweep(A, t, first, die) {
-  startAim({ from: first, tile: { n: 'Sweeping Attack: a second creature', aim: 'foe', rng: 5, k: 'atk' }, colour: KINDS.atk.c, title: '', isFoe: isFoe(A),
+  startAim({ from: first, aslot: { n: 'Sweeping Attack: a second creature', aim: 'foe', rng: 5, k: 'atk' }, colour: KINDS.atk.c, title: '', isFoe: isFoe(A),
     pick: async (p) => {
       const r = await roll(A, { dice: [die], bonus: [], label: `Sweeping Attack → ${nm(p.t)}: damage`, to: p.t.id, pend: 1 });
       if (r) B.pend.set(r.id, { A, t, tgt: p.t, r, kind: 'dmg' });
@@ -447,7 +447,7 @@ export function cast(A, t, tgt, o = {}) {
     B.toDm({ t: 'act', k: 'cast', sp: t.n, ...tg, ...(o.slot ? { slot: o.slot } : {}), ...(o.sid ? { sid: o.sid } : {}), ...(o.tpl ? { tpl: o.tpl } : {}) });
     return;
   }
-  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', tile: t, byDm: 1 }); // TM1.0.5: the DM's own bar
+  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', aslot: t, byDm: 1 }); // TM1.0.5: the DM's own bar
   else if (t.conc) cond(A, A.t, 'concentrating', 1);
 }
 export function cond(A, tok, c, on, more = null) {

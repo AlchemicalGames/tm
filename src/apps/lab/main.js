@@ -1,14 +1,14 @@
-// TM1.0.7: the Lab (tm-maps project-docs/tm1/tiles-plan.md §8), for everyone, from the home page. A test grid with the
-// demo's party (Fighter, Cleric, Wizard, Rogue) and monsters (Gnoll, Orc, Kobold) and every tile in a list: pick one
+// TM1.0.7: the Lab (tm-maps project-docs/tm1/slots-plan.md §8), for everyone, from the home page. A test grid with the
+// demo's party (Fighter, Cleric, Wizard, Rogue) and monsters (Gnoll, Orc, Kobold) and every slot in a list: pick one
 // and play it from any token at any token or square, as a hit, miss, crit, save, fail or kill, with its damage rolled
-// from the tile's own rules. The Animations tab plays every recipe with its sample settings. No map, no players.
+// from the slot's own rules. The Animations tab plays every recipe with its sample settings. No map, no players.
 // Tokens drag; a click picks the target, a right-click (or Shift-click) the one acting.
 import { el } from '../../ui/dom.js';
 import { bootPage, pageHref } from '../boot.js';
 import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
 import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
-import { loadTiles } from '../../rules/srd/load.js';
+import { loadSlots } from '../../rules/srd/load.js';
 
 const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
 #lab{display:grid;grid-template-columns:minmax(260px,22vw) 1fr;height:100vh}
@@ -30,9 +30,9 @@ const ENDS = [['hit', 'Hit'], ['crit', 'Critical'], ['kill', 'Kill'], ['blocked'
 const TYPES = ['fire', 'cold', 'lightning', 'radiant', 'necrotic', 'acid', 'poison', 'psychic', 'thunder', 'force'];
 
 let dpr = 1;
-let tiles = [];
-let tab = 'tiles';
-let sel = null; // { tile } or { combo }
+let slots = [];
+let tab = 'slots';
+let sel = null; // { slot } or { combo }
 let from = 'W';
 let to = 'O';
 let point = null; // [x, y] in squares when a square is the target
@@ -126,7 +126,7 @@ function tokens() {
   }
 }
 
-// ---- playing a tile: its own recipe, or the plain one for its kind; its damage rolled from its rules
+// ---- playing a slot: its own recipe, or the plain one for its kind; its damage rolled from its rules
 const partsOf = (R0) => (R0.dmg && R0.dmg.dice ? [R0.dmg] : R0.parts && R0.parts.length ? R0.parts : R0.rider && R0.rider.dmg ? R0.rider.dmg : []);
 const rollParts = (parts, crit) => parts.reduce((s, p) => s + (p.bonus || 0) + (p.dice || []).reduce((a, d) => a + Array.from({ length: crit ? 2 : 1 }, () => 1 + Math.floor(Math.random() * d)).reduce((x, y) => x + y, 0), 0), 0);
 function typeOf(t) {
@@ -167,14 +167,14 @@ function within(o, ux, uy, x, r, sh) {
   return sh === 'line' ? side <= 0.6 : side <= along * 0.5 + 0.4;
 }
 function play(end) {
-  if (!sel) return say('Pick a tile or an animation from the list.');
+  if (!sel) return say('Pick a slot or an animation from the list.');
   let name;
   let params;
   if (sel.combo) {
     name = sel.combo[3];
     params = { ...sel.combo[4], ...(end && end !== 'hit' ? { end } : {}) };
   } else {
-    const t = sel.tile;
+    const t = sel.slot;
     const R0 = t.rules || {};
     name = recipeOf(t);
     const parts = partsOf(R0);
@@ -195,7 +195,7 @@ function play(end) {
     ok = false;
     say(/no recipe/.test(e.message) ? `This animation has no “${end}” ending.` : `Couldn’t play it: ${e.message}`);
   }
-  played.push({ name: sel.tile ? sel.tile.name : sel.combo[1], recipe: name, end, ok });
+  played.push({ name: sel.slot ? sel.slot.name : sel.combo[1], recipe: name, end, ok });
   redraw();
 }
 
@@ -203,17 +203,17 @@ function play(end) {
 const msg = el('div', { class: 'msg' });
 const say = (text) => (msg.textContent = text);
 const list = el('div', { id: 'list' });
-const find = el('input', { attrs: { type: 'search', placeholder: 'Search tiles…', 'aria-label': 'Search' } });
+const find = el('input', { attrs: { type: 'search', placeholder: 'Search slots…', 'aria-label': 'Search' } });
 const who = el('div', { class: 'who' });
 const tabBtn = (k, text) => el('button', { class: 'b' + (k === tab ? ' on' : ''), text, data: { tab: k } });
-const tabs = el('div', { class: 'tabs' }, [tabBtn('tiles', 'Tiles'), tabBtn('anims', 'Animations')]);
+const tabs = el('div', { class: 'tabs' }, [tabBtn('slots', 'Slots'), tabBtn('anims', 'Animations')]);
 function fill() {
   const q = find.value.trim().toLowerCase();
-  const rows = tab === 'tiles'
-    ? tiles.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).slice(0, 300).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { tile: t }])
+  const rows = tab === 'slots'
+    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).slice(0, 300).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
     : COMBOS.filter((c) => !q || (c[0] + ' ' + c[1]).toLowerCase().includes(q)).map((c) => [c[3] + c[1], c[1], c[0] + ' · ' + c[2], { combo: c }]);
   list.replaceChildren(...rows.map(([key, name, sub, item]) => {
-    const b = el('button', { class: 'it' + (sel && (sel.tile || sel.combo) === (item.tile || item.combo) ? ' on' : ''), data: { key } }, [el('span', { text: name }), el('small', { text: sub })]);
+    const b = el('button', { class: 'it' + (sel && (sel.slot || sel.combo) === (item.slot || item.combo) ? ' on' : ''), data: { key } }, [el('span', { text: name }), el('small', { text: sub })]);
     b.addEventListener('click', () => {
       sel = item;
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
@@ -247,7 +247,7 @@ tabs.addEventListener('click', (e) => {
   if (!k) return;
   tab = k;
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
-  find.placeholder = k === 'tiles' ? 'Search tiles…' : 'Search animations…';
+  find.placeholder = k === 'slots' ? 'Search slots…' : 'Search animations…';
   fill();
 });
 find.addEventListener('input', fill);
@@ -298,18 +298,18 @@ fit();
 whoText();
 fill();
 redraw();
-loadTiles(true).then((T) => {
-  tiles = [...T.values()].filter((t) => t.kind !== 'move' && t.kind !== 'interaction').sort((a, b) => a.name.localeCompare(b.name));
+loadSlots(true).then((T) => {
+  slots = [...T.values()].filter((t) => t.kind !== 'move' && t.kind !== 'interaction').sort((a, b) => a.name.localeCompare(b.name));
   fill();
-  document.body.dataset.tiles = String(tiles.length);
+  document.body.dataset.slots = String(slots.length);
 });
 bootPage('lab');
 
-// For the browser tests: pick a tile by name and play it with an ending; what played
+// For the browser tests: pick a slot by name and play it with an ending; what played
 globalThis.tmLab = {
   pick: (name) => {
-    sel = { tile: tiles.find((t) => t.name === name) };
-    return !!sel.tile;
+    sel = { slot: slots.find((t) => t.name === name) };
+    return !!sel.slot;
   },
   play,
   played: () => played.slice(),

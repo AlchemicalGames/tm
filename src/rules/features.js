@@ -222,7 +222,7 @@ export function superiority(bmLevel) {
   return { n: bmLevel >= 15 ? 6 : bmLevel >= 7 ? 5 : 4, die: bmLevel >= 18 ? 12 : bmLevel >= 10 ? 10 : 8 };
 }
 
-// ---- everything together: the resources, action tiles and traits a character's sheet gives them
+// ---- everything together: the resources, action slots and traits a character's sheet gives them
 const RES_IDS = [[/^ki( points)?$/, 'ki'], [/^superiority dic?e/, 'sup'], [/^sorcery points?$/, 'sp'], [/^rage$/, 'rage'], [/^second wind$/, 'sw'],
   [/^action surge$/, 'as'], [/^bardic inspiration$/, 'bi'], [/^channel divinity/, 'cd'], [/^wild shape$/, 'ws'], [/^(lucky|luck points?)$/, 'luck'],
   [/^arcane recovery$/, 'ar'], [/^lay on hands/, 'loh']];
@@ -291,7 +291,7 @@ export function sheetFeatures(c) {
     const ft = FEATS[key.replace(/ (strength|dexterity|constitution|intelligence|wisdom|charisma)$/, '')];
     const w = whenOf(f.txt);
     const own = f.uses.find((u) => !u.n || norm(u.n) === key);
-    // a feature that names its own actions (Ki: Flurry of Blows…; Martial Arts: Unarmed Strike) is not a tile itself
+    // a feature that names its own actions (Ki: Flurry of Blows…; Martial Arts: Unarmed Strike) is not a slot itself
     const container = f.uses.some((u) => u.n && !u.max && norm(u.n) !== key) && !(own && own.tab);
     const tab = man ? man.tab : container || f.sec === 'feat' ? '' : (own && own.tab) || w.tab;
     const cost = man ? { sup: 1 } : costOf(f.txt);
@@ -313,7 +313,7 @@ export function sheetFeatures(c) {
       addAct({ id: featId(f.n), n: f.n, tab, txt: textOf(f.n, f.txt), cost, die: dieOf(f.txt), save: saveOf(f.txt), rng: reachOf(f.txt), i: iconFor(f.n, f.txt), use: own && own.max ? featId(f.n) : '' });
       continue;
     }
-    // used "on a hit" with a cost (Stunning Strike), or a special that spends something (Quickened Spell): a tile that
+    // used "on a hit" with a cost (Stunning Strike), or a special that spends something (Quickened Spell): a slot that
     // doesn't use up the action
     if (!container && f.sec !== 'feat' && (w.onHit || (own && !own.tab)) && cost) {
       addAct({ id: featId(f.n), n: f.n, tab: 'a', txt: f.txt, cost, die: dieOf(f.txt), save: saveOf(f.txt), rng: 5, i: iconFor(f.n, f.txt), free: 1, onHit: w.onHit });

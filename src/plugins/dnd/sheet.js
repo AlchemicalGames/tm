@@ -7,7 +7,7 @@ import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
-import { characterTiles, resourcesOf } from '../../rules/actions.js';
+import { characterSlots, resourcesOf } from '../../rules/actions.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
@@ -198,7 +198,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }
   // TM1.0.4: what the character can do, and where each one is on the Action bar; then the sheet's own words
   function features() {
-    const T = characterTiles(c);
+    const T = characterSlots(c);
     const WHERE = { a: ['Action tab', '#46c35f'], b: ['Bonus tab', '#f0913a'], r: ['Reaction tab', '#b67cf2'], t: ['Always on', '#b9b4a6'] };
     const seen = new Set();
     const cards = [];

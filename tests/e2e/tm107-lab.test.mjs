@@ -1,4 +1,4 @@
-// TM1.0.7: the Lab — every tile on a test grid, played with any ending; tokens aim, act and drag. Its own page from the
+// TM1.0.7: the Lab — every slot on a test grid, played with any ending; tokens aim, act and drag. Its own page from the
 // home page, for everyone.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -20,14 +20,14 @@ after(async () => {
   await server?.close();
 });
 
-test('TM1.0.7: the Lab lists every tile and plays them on the test grid; tokens aim, act and drag', async () => {
+test('TM1.0.7: the Lab lists every slot and plays them on the test grid; tokens aim, act and drag', async () => {
   const page = await browser.newPage({ viewport: { width: 1400, height: 860 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(server.url + 'index.html');
   await page.click('.card[data-page="lab"]');
-  await page.waitForFunction(() => +document.body.dataset.tiles > 1000, null, { timeout: 20000 });
+  await page.waitForFunction(() => +document.body.dataset.slots > 1000, null, { timeout: 20000 });
   // the list: search, pick, play
   await page.fill('#lab input[type="search"]', 'fireball');
   assert.ok(await page.isVisible('#list .it:has(span:text-is("Fireball"))'));
@@ -35,12 +35,12 @@ test('TM1.0.7: the Lab lists every tile and plays them on the test grid; tokens 
   await page.waitForTimeout(300);
   const fb = await page.evaluate(() => window.tmLab.played());
   assert.ok(fb.some((p) => p.recipe === 'fireball' && p.ok), JSON.stringify(fb) + (await page.textContent('#lab .msg')));
-  for (const [tile, recipe] of [['Fire Bolt', 'firebolt'], ['Cure Wounds', 'curewounds'], ['Scimitar', 'melee'], ['Shortbow', 'shot'], ['Burning Hands', 'burninghands']]) {
-    assert.ok(await page.evaluate((n) => window.tmLab.pick(n), tile), tile + ' is listed');
+  for (const [slot, recipe] of [['Fire Bolt', 'firebolt'], ['Cure Wounds', 'curewounds'], ['Scimitar', 'melee'], ['Shortbow', 'shot'], ['Burning Hands', 'burninghands']]) {
+    assert.ok(await page.evaluate((n) => window.tmLab.pick(n), slot), slot + ' is listed');
     for (const end of ['hit', 'crit', 'dodged', 'blocked', 'kill']) await page.evaluate((e) => window.tmLab.play(e), end);
-    const mine = (await page.evaluate(() => window.tmLab.played())).filter((p) => p.name === tile);
-    assert.ok(mine.length === 5 && mine.every((p) => p.recipe === recipe), `${tile}: ${JSON.stringify(mine)}`);
-    assert.ok(mine.find((p) => p.end === 'hit').ok, tile + ' plays');
+    const mine = (await page.evaluate(() => window.tmLab.played())).filter((p) => p.name === slot);
+    assert.ok(mine.length === 5 && mine.every((p) => p.recipe === recipe), `${slot}: ${JSON.stringify(mine)}`);
+    assert.ok(mine.find((p) => p.end === 'hit').ok, slot + ' plays');
   }
   // an ending its animation doesn't have says so instead of breaking
   await page.evaluate(() => window.tmLab.pick('Fire Bolt') && window.tmLab.play('save'));

@@ -102,7 +102,7 @@ function stop() {
  * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops shakes and slow-motion.
  */
 export function animPlay(recipe, params, seed, { quick = false, fallback = '' } = {}) {
-  // a tile's own recipe that can't show this ending (it has no $end) gives way to the plain one for its kind
+  // a slot's own recipe that can't show this ending (it has no $end) gives way to the plain one for its kind
   if (fallback && (!R[recipe] || (params.end && !JSON.stringify(R[recipe]).includes('$end')))) recipe = fallback;
   OPT.reduced = quick;
   OPT.sound = true; // G.audio decides (the screen's own Sound setting)

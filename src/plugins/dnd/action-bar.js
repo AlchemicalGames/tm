@@ -2,24 +2,24 @@
 // (Action green circle, Bonus orange triangle, Reaction purple diamond, Traits grey star with a dot when something new
 // was found on the sheet); used tabs grey out until the next turn or right-click → Refund (Traits never). On top: HP
 // (temporary HP in blue), movement left, and AC from the gear that's equipped (red when lower than with everything on).
-// Tiles: grey buttons whose icon is coloured by kind, gold die badges on the ones that spend a superiority die, NEW on
+// Slots: grey buttons whose icon is coloured by kind, gold die badges on the ones that spend a superiority die, NEW on
 // ones found on the sheet for the first time (until hovered). Traits are dashed chips to hover. On the right the
 // Resources column, one row each and scrolling: spell slots (blue), class counters (gold), limited uses (red).
 //
 // TM1.0.2: the bar's height is the same as the dice bar's and the buttons' (item 1); a full orb spends one when clicked,
-// an empty one gives one back (item 3); a tile that costs something shows that resource's orb in its corner, dimmed when
+// an empty one gives one back (item 3); a slot that costs something shows that resource's orb in its corner, dimmed when
 // it's all spent (item 9); the hover card shows every ability's targeting details (item 10) and says when the game has no
 // mechanic for it yet (item 14). On the DM table the bar follows the creature the DM picks — a monster, an NPC or a
-// player's character — with the same tiles, orbs and flow as its owner (item 17); a monster's 4th tab is its Legendary
+// player's character — with the same slots, orbs and flow as its owner (item 17); a monster's 4th tab is its Legendary
 // actions. What a click does is bar-flow.js; contests, several targets, heals and smites are bar-more.js.
 import { TABLE } from '../table-api.js';
 import { loadLive, hudPanel } from '../play/index.js';
-import { characterTiles, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
+import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
 import { acMods } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
-import { loadSpells, loadTiles } from '../../rules/srd/load.js';
+import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
@@ -60,7 +60,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.className = 'hudBar';
   el.hidden = true;
   el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 't'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_NAMES[k]}${k === 't' ? ' (always on)' : ' (right-click to refund it)'}"><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span>${k === 't' ? '<i class="new" hidden></i>' : ''}</button>`).join('')}</div>
-<div class="main"><div id="dnStat"></div><div class="tiles" id="dnTiles"></div></div>
+<div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
 <div id="dnRes"><div class="hd">Resources<b id="dnResN"></b></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
   B.el = el;
@@ -74,9 +74,9 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   const menu = document.getElementById('dnRefund');
   el.addEventListener('click', onClick);
   el.addEventListener('contextmenu', onRight);
-  el.addEventListener('mouseover', (e) => showTip(e.target.closest('.tile, .chip, .rr')));
+  el.addEventListener('mouseover', (e) => showTip(e.target.closest('.aslot, .chip, .rr')));
   el.addEventListener('mouseout', (e) => {
-    if (e.target.closest('.tile, .chip, .rr')) tip.hidden = true;
+    if (e.target.closest('.aslot, .chip, .rr')) tip.hidden = true;
   });
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]');
@@ -126,7 +126,7 @@ export function actAs(id) {
 export const actingAs = () => B.actAs;
 
 // ---- who the bar is for
-const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null, tiles: B.tiles || null });
+const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
 /** A player's character as the bar shows it: theirs on their page, or (item 17) on the DM table through its token. */
 function pcActor(t, c, stIn, F) {
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
@@ -138,7 +138,7 @@ function pcActor(t, c, stIn, F) {
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // TM1.0.5: an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, tiles: summoned(t, characterTiles(c, B.srd, opts())), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: summoned(t, characterSlots(c, B.srd, opts())), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
@@ -146,14 +146,14 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, tiles: summoned(t, { t: [], l: [], ...(DM.monsterTiles ? DM.monsterTiles(m, B.srd, B.presets, B.tiles || null) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, aslots: summoned(t, { t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* TM1.0.5 (item 17): spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
    attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
-   save for holding on). Both are copies of the spell's own tile, at the slot it was cast with, costing no slot. */
-function summoned(t, tiles) {
-  const all = [].concat(...Object.values(tiles).filter(Array.isArray));
+   save for holding on). Both are copies of the spell's own aslot, at the slot it was cast with, costing no slot. */
+function summoned(t, aslots) {
+  const all = [].concat(...Object.values(aslots).filter(Array.isArray));
   const find = (re) => all.find((x) => x.k === 'spell' && re.test(String(x.n)));
   const add = [];
   const sw = TABLE.V.tokens.find((x) => x.sw === t.id);
@@ -162,8 +162,8 @@ function summoned(t, tiles) {
   const hot = t.hmT && TABLE.tokById(t.hmT);
   const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
   if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
-  if (!add.length) return tiles;
-  return { ...tiles, b: [...add, ...(tiles.b || [])] };
+  if (!add.length) return aslots;
+  return { ...aslots, b: [...add, ...(aslots.b || [])] };
 }
 /** Is this creature inside an enemy's Spirit Guardians? */
 function inGuardians(t) {
@@ -175,7 +175,7 @@ function inGuardians(t) {
   }
   return false;
 }
-/** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), tiles, mine (their turn), ac } or null. */
+/** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), slots, mine (their turn), ac } or null. */
 function actor() {
   const { V } = TABLE;
   if (!V.loaded) return null;
@@ -216,8 +216,8 @@ function askWhy(A, t) {
   }
   return '';
 }
-const legendary = (A) => A && A.kind === 'mon' && A.tiles.l && A.tiles.l.length;
-const tabList = (A, k) => (k === 't' && legendary(A) ? A.tiles.l : A.tiles[k] || []);
+const legendary = (A) => A && A.kind === 'mon' && A.aslots.l && A.aslots.l.length;
+const tabList = (A, k) => (k === 't' && legendary(A) ? A.aslots.l : A.aslots[k] || []);
 
 // ---- NEW tags: what this player has hovered, per character, on this device
 function seenSet(A) {
@@ -254,11 +254,11 @@ let spellsAsked = false;
 function wantSpells(A) {
   if (spellsAsked || !A || (A.kind === 'pc' && !(A.c && A.c.spells && A.c.spells.length))) return;
   spellsAsked = true;
-  // TM1.0.7: the spells and their tiles arrive together, so a spell never shows without its tile (an edited tile
-  // changes the bar; the DM table also gets the monsters' tiles)
-  Promise.all([loadSpells(), loadTiles(B.role === 'dm').catch(() => null)]).then(([s, tiles]) => {
+  // TM1.0.7: the spells and their slots arrive together, so a spell never shows without its slot (an edited slot
+  // changes the bar; the DM table also gets the monsters' slots)
+  Promise.all([loadSpells(), loadSlots(B.role === 'dm').catch(() => null)]).then(([s, aslots]) => {
     B.srd = s;
-    B.tiles = tiles;
+    B.aslots = aslots;
     lastSig = '';
     draw();
   }).catch(() => {});
@@ -321,7 +321,7 @@ function draw(A = actor()) {
   const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing]]);
   if (sig === lastSig) return;
   lastSig = sig;
-  const traitsNew = A && A.kind === 'pc' && (A.tiles.t || []).some((t) => t.fromSheet && !seenSet(A).has(t.n));
+  const traitsNew = A && A.kind === 'pc' && (A.aslots.t || []).some((t) => t.fromSheet && !seenSet(A).has(t.n));
   for (const b of B.el.querySelectorAll('.tab')) {
     const k = b.dataset.k;
     b.classList.toggle('on', k === B.tab);
@@ -332,10 +332,10 @@ function draw(A = actor()) {
     if (dot) dot.hidden = !traitsNew;
   }
   const stat = B.el.querySelector('#dnStat');
-  const box = B.el.querySelector('#dnTiles');
+  const box = B.el.querySelector('#dnSlots');
   if (!A) {
     stat.innerHTML = '';
-    box.className = 'tiles';
+    box.className = 'aslots';
     const F = combat();
     const cur = F.on ? TABLE.tokById(F.cur) : null;
     box.innerHTML = `<p class="wait">${cur ? esc(cur.nm || 'Someone') + '’s turn. ' : ''}Click a creature to act as it; a monster’s actions show here on its turn.</p>`;
@@ -344,41 +344,41 @@ function draw(A = actor()) {
   }
   stat.innerHTML = statHTML(A);
   resources(A);
-  // TM1.0.6 (N1): a downed character's bar is their death saves, not their tiles
+  // TM1.0.6 (N1): a downed character's bar is their death saves, not their slots
   if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 't') {
     const [s, f] = A.st.sh.ds || [0, 0];
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
-    box.className = 'tiles down';
+    box.className = 'aslots down';
     box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 ? 'stable' : 'death save'}</b> <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
     return;
   }
   const list = tabList(A, B.tab);
   if (B.tab === 't' && !legendary(A)) {
-    box.className = 'tiles traits';
+    box.className = 'aslots traits';
     box.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="chip" data-i="${i}" aria-label="${esc(t.n)}">${ICONS[t.i] || ICONS.star}${esc(t.n)}${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</button>`).join('')
       : '<p class="note">Nothing always-on found on this sheet.</p>';
     return;
   }
   const off = A.fighting && !A.mine && B.tab !== 'r' && B.tab !== 't';
   const out = outOf(A);
-  box.className = 'tiles' + (used(A, B.tab) || off || (out && B.tab !== 't') ? ' dim' : '');
+  box.className = 'aslots' + (used(A, B.tab) || off || (out && B.tab !== 't') ? ' dim' : '');
   box.title = out && B.tab !== 't' ? out : ''; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
   const sup = A.kind === 'pc' && A.c ? supDie(A.c, A.st.sh.rs.sup || 0) : 0;
   const rows = resRows(A);
-  // TM1.0.4: the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are tiles
-  const tile = (t, i) => {
+  // TM1.0.4: the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are slots
+  const aslot = (t, i) => {
       const pay = canPay(t, payInfo(A));
       const icon = ICONS[t.i] || ICONS.spell;
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
-      const cls = ['tile', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : ''].filter(Boolean).join(' ');
+      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
-  list.forEach((t, i) => (STD.has(t.id) ? std : own).push(tile(t, i)));
+  list.forEach((t, i) => (STD.has(t.id) ? std : own).push(aslot(t, i)));
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
@@ -387,7 +387,7 @@ function draw(A = actor()) {
 }
 // TM1.0.4: the actions everyone has, drawn small on the bottom row
 const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
-// item 9: the orb of what a tile costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
+// item 9: the orb of what a slot costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
 // otherwise; dimmed when that resource is all spent. Cantrips and free attacks have none.
 function costOrb(t, rows, pay) {
   if (!t.cost) return '';
@@ -519,7 +519,7 @@ function onClick(e) {
     B.tab = tab.dataset.k; // a used tab stays grey: only right-click → Refund relights it
     if (B.tab === 't') {
       const A = actor();
-      if (A) markSeen(A, (A.tiles.t || []).map((t) => t.n));
+      if (A) markSeen(A, (A.aslots.t || []).map((t) => t.n));
     }
     lastSig = '';
     draw();
@@ -538,7 +538,7 @@ function onClick(e) {
     });
     return;
   }
-  const el = e.target.closest('.tile');
+  const el = e.target.closest('.aslot');
   if (!el) return;
   const A = actor();
   const t = A && tabList(A, B.tab)[+el.dataset.i];
@@ -614,7 +614,7 @@ function patch(A, fn) {
   draw();
 }
 const altLeft = (A, t) => A.kind === 'pc' && t.alt && Object.entries(t.alt).every(([k, n]) => (A.st.sh.rs[k] || 0) + n <= ((resourcesOf(A.c).find((r) => r.id === k) || {}).max || 0));
-/** Spend what a tile costs and the action it uses. `slot`: the slot level picked (upcasting). */
+/** Spend what a slot costs and the action it uses. `slot`: the slot level picked (upcasting). */
 function spend(A, t, tab, slot = 0) {
   patch(A, (sh) => {
     if (A.kind === 'pc' && A.c) {
@@ -667,7 +667,7 @@ export { savePrompt, saveEnd, prompt, opportunity, reactAttack, contestPrompt } 
 export const barState = () => {
   const A = actor();
   return { tab: B.tab, role: B.role, shown: !!(B.el && !B.el.hidden), armed: B.armed && B.armed.n, aiming: aiming(), next: !!B.next, nextText: B.next ? B.next.textContent : '',
-    tiles: (A || { tiles: {} }).tiles, res: resRows(A), ac: A && A.ac ? A.ac.ac : null, pend: [...B.pend.keys()], actAs: B.actAs, who: A ? A.t.id : '', queue: B.queue.length };
+    aslots: (A || { aslots: {} }).aslots, res: resRows(A), ac: A && A.ac ? A.ac.ac : null, pend: [...B.pend.keys()], actAs: B.actAs, who: A ? A.t.id : '', queue: B.queue.length };
 };
 export { hudPanel, loadLive };
 export function selectTab(k) {

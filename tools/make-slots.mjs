@@ -1,16 +1,16 @@
-// TM1.0.7: makes the public tile files from what the app reads out of the SRD today (run once; then the files are
-// the source and are edited by hand or by the tile editor):
-//   src/rules/tiles/main.tiles.json     standard actions and every SRD spell
-//   src/rules/tiles/monster.tiles.json  every SRD monster's actions, reactions and legendary actions
-// Usage: node tools/make-tiles.mjs
+// TM1.0.7: makes the public slot files from what the app reads out of the SRD today (run once; then the files are
+// the source and are edited by hand or by the slot editor):
+//   src/rules/slots/main.slots.json     standard actions and every SRD spell
+//   src/rules/slots/monster.slots.json  every SRD monster's actions, reactions and legendary actions
+// Usage: node tools/make-slots.mjs
 import { writeFile, mkdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { SPELLS_GZ } from '../src/rules/srd/spells-data.js';
 import { SRD_GZ } from '../src/apps/table/srd-data.js';
 import { spellInfo } from '../src/rules/targeting.js';
 import { STANDARD, OPPORTUNITY, READIED } from '../src/rules/actions.js';
-import { monsterTiles } from '../src/rules/monsters.js';
-import { spellId, monsterTileId, SPELL_RULES, SPELL_AREA, MONSTER_RULES } from '../src/rules/tiles.js';
+import { monsterSlots } from '../src/rules/monsters.js';
+import { spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES } from '../src/rules/slots.js';
 import RECIPES from '../src/engine/anim/recipes.js';
 
 const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
@@ -74,13 +74,13 @@ for (const s of spells) {
 const mons = [];
 for (const key of Object.keys(srd.m)) {
   const m = srd.m[key];
-  const T = monsterTiles(m, spells, []);
+  const T = monsterSlots(m, spells, []);
   for (const list of ['a', 'r', 'l'])
     for (const t of T[list]) {
       if (!/^[mrl]:/.test(t.id)) continue;
       const anim = monsterAnim(t);
       mons.push({
-        id: monsterTileId(m, t), name: t.n, src: 'SRD', kind: list === 'l' ? 'legendary' : t.k === 'atk' ? 'attack' : 'monster',
+        id: monsterSlotId(m, t), name: t.n, src: 'SRD', kind: list === 'l' ? 'legendary' : t.k === 'atk' ? 'attack' : 'monster',
         when: list === 'r' ? 'reaction' : list === 'l' ? 'legendary' : 'action', from: m.n, icon: t.i,
         rules: pick(t, MONSTER_RULES),
         ...(anim ? { anim: { use: anim } } : {}),
@@ -88,9 +88,9 @@ for (const key of Object.keys(srd.m)) {
     }
 }
 
-const out = new URL('../src/rules/tiles/', import.meta.url);
+const out = new URL('../src/rules/slots/', import.meta.url);
 await mkdir(out, { recursive: true });
-const file = (name, tiles) => JSON.stringify({ file: name, made: 'tools/make-tiles.mjs from SRD 5.1 (CC BY 4.0)', tiles }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
-await writeFile(new URL('main.tiles.json', out), file('main', main));
-await writeFile(new URL('monster.tiles.json', out), file('monster', mons));
-console.log(`main.tiles.json: ${main.length} tiles · monster.tiles.json: ${mons.length} tiles`);
+const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+await writeFile(new URL('main.slots.json', out), file('main', main));
+await writeFile(new URL('monster.slots.json', out), file('monster', mons));
+console.log(`main.slots.json: ${main.length} slots · monster.slots.json: ${mons.length} slots`);

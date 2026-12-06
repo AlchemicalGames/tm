@@ -1,9 +1,9 @@
-// TM1.0.5: Mage Armor's AC (item 17), Guidance / Resistance / Heat Metal on rolls, Cunning Action as one tile, the
+// TM1.0.5: Mage Armor's AC (item 17), Guidance / Resistance / Heat Metal on rolls, Cunning Action as one slot, the
 // spells' numbers (Spiritual Weapon's and Agonizing Blast's riders, the auras' upcast dice, Spike Growth's squares), Toll
 // the Dead's message, the bigger interface size (item 18) and the sound defaults (item 12).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { characterTiles, spellTile } from '../../src/rules/actions.js';
+import { characterSlots, spellSlot } from '../../src/rules/actions.js';
 import { scaledDamage } from '../../src/rules/targeting.js';
 import { rollMods } from '../../src/rules/effects.js';
 import { cleanCharacter } from '../../src/rules/character.js';
@@ -15,9 +15,9 @@ import { PRESETS } from '../helpers/audit-truth.mjs';
 
 const spells = await loadSpells();
 const caster = { cls: 'Cleric 5', lvl: 5, ab: { str: 10, dex: 14, con: 14, int: 10, wis: 16, cha: 10 }, prof: 3, sc: { atk: 6, dc: 14, ab: 'WIS' }, atk: [], spells: [], feats: '', acts: '' };
-const tile = (n, c = caster) => {
+const aslot = (n, c = caster) => {
   const s = spells.find((x) => x.n === n);
-  return spellTile({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, c, { presets: PRESETS });
+  return spellSlot({ n: s.n, lvl: s.lvl, time: s.time, range: s.range, dur: s.dur, save: '' }, s, c, { presets: PRESETS });
 };
 
 test('item 17: Mage Armor makes the base AC 13 + DEX with no armour (a shield still adds), and does nothing in armour', () => {
@@ -39,35 +39,35 @@ test('item 17: Guidance on a check, Resistance on a save (a d4, used up); Heat M
   assert.deepEqual(sv.dice.map((d) => [d.n, d.k, d.use]), [[4, 'Resistance', 'resisted']]);
   assert.ok(rollMods(t, 'atk').dis.includes('heat metal'));
   assert.equal(rollMods({ cond: [] }, 'atk').dis.length, 0);
-  assert.equal(tile('Guidance').buff, 'guided');
-  assert.equal(tile('Resistance').buff, 'resisted');
+  assert.equal(aslot('Guidance').buff, 'guided');
+  assert.equal(aslot('Resistance').buff, 'resisted');
 });
 
-test('item 17: Cunning Action is one bonus-action tile with three choices', () => {
+test('item 17: Cunning Action is one bonus-action aslot with three choices', () => {
   const rogue = cleanCharacter({ nm: 'R', cls: 'Rogue 3', lvl: 3 });
-  const B = characterTiles(rogue, []).b;
+  const B = characterSlots(rogue, []).b;
   const ca = B.find((t) => t.id === 'cunning');
-  assert.ok(ca, 'one tile');
+  assert.ok(ca, 'one aslot');
   assert.deepEqual(ca.pick3.map((o) => o.id), ['cunning-dash', 'cunning-dis', 'cunning-hide']);
-  assert.ok(!B.some((t) => /^cunning-/.test(t.id)), 'the three old tiles are gone from the bar');
+  assert.ok(!B.some((t) => /^cunning-/.test(t.id)), 'the three old aslots are gone from the bar');
   assert.ok(ca.pick3[0].dash && ca.pick3[1].dis && ca.pick3[2].chk === 'stealth');
 });
 
 test('item 17: the spells’ own numbers — Spiritual Weapon upcast, Heat Metal, Hold Monster, the areas', () => {
-  const sw = tile('Spiritual Weapon');
+  const sw = aslot('Spiritual Weapon');
   assert.equal(sw.tab, 'b', 'a bonus action');
   assert.ok(sw.spellAtk, 'a melee spell attack');
   assert.deepEqual(scaledDamage(sw.info, 2, 5).dice, [8]);
   assert.deepEqual(scaledDamage(sw.info, 4, 5).dice, [8, 8], '+1d8 for every two slot levels above 2nd');
-  const hm = tile('Heat Metal');
+  const hm = aslot('Heat Metal');
   assert.deepEqual(scaledDamage(hm.info, 2, 5).dice, [8, 8]);
   assert.deepEqual(scaledDamage(hm.info, 3, 5).dice, [8, 8, 8]);
-  assert.equal(tile('Hold Monster').info.cond, 'paralyzed');
-  assert.equal(tile('Hold Person').info.cond, 'paralyzed');
+  assert.equal(aslot('Hold Monster').info.cond, 'paralyzed');
+  assert.equal(aslot('Hold Person').info.cond, 'paralyzed');
   assert.equal(sw.aim, 'point', 'the weapon appears where the caster points (its attacks then go on the bar)');
-  assert.ok(tile('Spirit Guardians').area, 'an area');
-  assert.ok(tile('Moonbeam').area, 'an area');
-  assert.ok(tile('Spike Growth').area, 'an area');
+  assert.ok(aslot('Spirit Guardians').area, 'an area');
+  assert.ok(aslot('Moonbeam').area, 'an area');
+  assert.ok(aslot('Spike Growth').area, 'an area');
 });
 
 test('item 17: Toll the Dead tells the caster’s screen which die to roll (a prompt the player accepts)', () => {
