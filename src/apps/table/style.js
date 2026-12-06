@@ -20,7 +20,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.primary:hover{background:#d7aa5c}
 button.on{border-color:var(--accent);background:#3a3222;color:#f3dcab}
-#bar{position:fixed;top:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:5;transition:opacity .35s}
+#bar{position:fixed;top:12px;right:12px;height:44px;box-sizing:border-box;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:5;transition:opacity .35s}
 #bar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
 body.idle #bar,body.idle #lvPill{opacity:0;pointer-events:none}
 /* TM1.0.5: the map's name is the Map menu's header row, not a pill top-left */

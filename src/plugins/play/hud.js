@@ -281,6 +281,33 @@ export function fit() {
   }
   const k = uiK();
   document.documentElement.style.setProperty('--hudK', String(k));
+  topRow();
+}
+/**
+ * TM1.0.6.1: on the DM table the Exploring / initiative bar sits in the top row, level with the clock and the toolbar:
+ * centred on the screen when it fits, slid sideways into the gap between them when it doesn't, and only when the gap is
+ * too small (a narrow window, a long initiative order) does it drop below the toolbar.
+ */
+let rowAt = 0;
+function topRow() {
+  if (PL.role !== 'dm' || Date.now() - rowAt < 400) return;
+  rowAt = Date.now();
+  const box = (id) => {
+    const e = document.getElementById(id);
+    return e && !e.hidden && e.getClientRects().length ? e.getBoundingClientRect() : null;
+  };
+  const mid = box('cbBar') || box('hudExplore');
+  const bar = box('bar');
+  const clock = box('hudClock');
+  const root = document.documentElement.style;
+  if (!mid) return;
+  const L = clock ? clock.right + 10 : 0;
+  const R = bar ? bar.left - 10 : innerWidth;
+  const w = mid.width;
+  const low = w > R - L;
+  document.body.classList.toggle('hudLow', low);
+  const x = low ? innerWidth / 2 : Math.min(Math.max(innerWidth / 2, L + w / 2), R - w / 2);
+  root.setProperty('--hudMidX', Math.round(x) + 'px');
 }
 export const hudState = () => ({ open: H.open, phone: H.phone, panels: Object.keys(H.panels) });
 export { active };

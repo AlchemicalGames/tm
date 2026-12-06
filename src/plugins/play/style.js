@@ -7,21 +7,27 @@ export const PLAY_CSS = `
 /* TM1.0: one bar style (locked: tm1/mockups/hud-1.0-mockup.html). Top bars 52 px, bottom bars 112 px, at size 1. */
 .hudBar{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);box-sizing:border-box}
 .hudBar[hidden],.hudPanel[hidden]{display:none!important}
-body{--hudTop:12px;--hudT:52px;--hudB:108px} /* TM1.0.2 (item 1): the dice bar and the buttons are the Action bar's 108 px too */
-body.hudDm{--hudTop:64px}
+body{--hudTop:12px;--hudT:44px;--hudB:108px} /* TM1.0.2 (item 1): the dice bar and the buttons are the Action bar's 108 px too */
+/* TM1.0.6.1: the top bars are the DM toolbar's 44 px (was 52); on the DM table the Exploring / initiative bar (--hudMid)
+   sits in the top row with the clock and the toolbar, and drops below the toolbar only when it would run into them
+   (hud.js topRow, body.hudLow); panels on the right still open below the toolbar (--hudTop) */
+body.hudDm{--hudTop:64px;--hudMid:12px}body:not(.hudDm),body.hudPhone{--hudMidX:50%!important}
+body.hudDm.hudLow{--hudMid:64px}
 body.hudDm #hudClock{top:12px} /* TM1.0.5: no map name pill above it now; the clock takes the top-left corner */
 #hudClock{position:fixed;left:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;padding:0 14px 0 6px;z-index:8;zoom:var(--ui,1)}
 #hudClock .hudSplit{width:1px;align-self:stretch;margin:10px 12px;background:var(--line)}
 #hudWind{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:default}#hudWind b{color:var(--hi);font-weight:600}
 #hudWind .arr{width:20px;height:20px;transition:transform .6s}#hudWind .w0{color:var(--muted);font-size:13px}
-#hudExplore{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc(var(--hudTop) * var(--ui,1));height:var(--hudT);transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:8px;padding:0 18px;z-index:8;
+#hudExplore{position:fixed;left:var(--hudMidX,50%);width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc(var(--hudMid,var(--hudTop)) * var(--ui,1));height:var(--hudT);transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:8px;padding:0 18px;z-index:8;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 14.5px var(--fb);color:var(--hi);pointer-events:none;box-sizing:border-box}
 #hudExplore svg{width:18px;height:18px}#hudExplore[hidden]{display:none}
-body.hudOn #cbBar{top:calc(var(--hudTop) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0}
+body.hudOn #cbBar{left:var(--hudMidX,50%);top:calc(var(--hudMid,var(--hudTop)) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0}
 body.hudOn #cbBar .cbRow{height:var(--hudT);box-sizing:border-box;border-radius:12px;background:rgba(22,24,30,.93);border-color:#3a404d;padding:0 6px 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:visible}
 body.hudOn #cbBar .cbRd{font-size:12.5px;color:#9d998c;font-weight:500;line-height:1.1;text-align:center}
-body.hudOn #cbBar .cbI{width:36px;height:36px}
-body.hudOn #cbBar .cbI.cur{width:44px;height:44px;margin-right:2px}
+/* TM1.0.6.1: bigger portraits that stand out above and below the 44-px bar (the bar no longer shrinks them to fit) */
+body.hudOn #cbBar .cbRow{align-items:center}
+body.hudOn #cbBar .cbI{width:48px;height:48px;font-size:14px}
+body.hudOn #cbBar .cbI.cur{width:58px;height:58px;margin-right:2px}
 body.hudOn #cbBar .cbBtn{border-radius:9px;padding:9px 14px;margin-left:8px}
 body.hudOn #cbBar .cbNm{display:none}
 body.hudOn #cbBar .cbHp{position:absolute;left:5px;right:5px;bottom:2px;height:4px;border-radius:2px;background:#000c;overflow:hidden}
