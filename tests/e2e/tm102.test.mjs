@@ -58,7 +58,14 @@ test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one 
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
   await page.mouse.click(gx, gy);
-  assert.ok(await until(async () => /waiting on the DM/.test((await page.textContent('#dnNext').catch(() => '')) || '')), 'the chip');
+  // TM1.0.6: read the chip without waiting for it (textContent waits up to 30 s for a missing element, which outlasted
+  // until()'s 15 s under the full run's load); 30 s for the roll to come back on a busy machine
+  const chip = () => page.evaluate(() => /waiting on the DM/.test(document.getElementById('dnNext')?.textContent || ''));
+  if (!(await until(chip, 30000))) {
+    const why = await page.evaluate(() => JSON.stringify({ next: document.getElementById('dnNext')?.textContent || null, body: document.body.className, stage: [...document.querySelectorAll('#plStage *,.plRoll,.plWait')].slice(0, 6).map((e) => e.className + ':' + e.textContent.slice(0, 60)), dock: [...document.querySelectorAll('#plDock > *')].map((e) => e.id + ':' + e.textContent.slice(0, 80)) }));
+    const dmWhy = await dm.evaluate(() => JSON.stringify({ confirm: document.getElementById('dnConfirm')?.textContent?.slice(0, 200) || null, dock: [...document.querySelectorAll('#plDock > *')].map((e) => e.id + ':' + e.textContent.slice(0, 80)) }));
+    assert.fail(`the chip — player ${why} — DM ${dmWhy} — problems ${R.problems.join(' | ').slice(0, 600)}`);
+  }
   await sleep(1800);
   assert.equal(await page.locator('.plWait').count(), 0, 'no second "waiting" line on the roll stage');
   await dm.click('#dnConfirm [data-v="miss"]');
@@ -130,9 +137,13 @@ test('TM1.0.2 item 17: the DM acts as a player (their bar, a ring only he sees, 
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => page.isVisible('#dnBar')));
   assert.ok(await until(() => run(dm, 'return !!t.tokById(arg).ch', tok)));
-  const [px, py] = await onScreen(dm, tok);
-  await dm.mouse.click(px, py);
-  assert.ok(await until(() => dm.isVisible('#dnActAs')), 'Acting as: Brakk');
+  // setup: act as Brakk (a busy test machine can miss the first click, as in tm105)
+  for (let i = 0; i < 3 && !(await dm.isVisible('#dnActAs')); i++) {
+    const [px, py] = await onScreen(dm, tok);
+    await dm.mouse.click(px, py);
+    await until(() => dm.isVisible('#dnActAs'), 5000);
+  }
+  assert.ok(await dm.isVisible('#dnActAs'), 'Acting as: Brakk');
   assert.match(await dm.textContent('#dnActAs'), /Acting as: Brakk/);
   assert.ok(await until(() => dm.evaluate(() => !!document.querySelector('#dnSel circle'))), 'the DM’s ring');
   assert.equal(await page.locator('#dnSel circle').count(), 0, 'players never see it');
