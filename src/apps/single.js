@@ -5,6 +5,7 @@ const PAGES = {
   table: () => import('./table/main.js'),
   tv: () => import('./tv/main.js'),
   play: () => import('./player/main.js'),
+  lab: () => import('./lab/main.js'),
 };
 
 const pageName = () => globalThis.location.hash.replace(/^#/, '').split('=')[0];

@@ -13,6 +13,7 @@ const PAGES = [
   { page: 'editor', icon: 'edit', title: 'Map editor', text: 'Build and edit maps' },
   { page: 'table', icon: 'swords', title: 'DM table', text: 'Run a session' },
   { page: 'tv', icon: 'tv', title: 'Players’ TV', text: 'The second screen, in the same browser' },
+  { page: 'lab', icon: 'spark', title: 'Lab', text: 'Try every spell, attack and animation on a test grid' }, // TM1.0.7
 ];
 
 /** The map the DM table had open last (its remembered session), or ''. */

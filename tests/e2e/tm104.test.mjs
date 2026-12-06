@@ -174,7 +174,7 @@ test('the start page: a short tagline, Continue for the table’s last map, no j
   await page.waitForSelector('body[data-ready="start"]');
   assert.equal(await page.textContent('.shell-subtitle'), 'Build battle maps. Run them at the table.');
   assert.equal(await page.locator('.continue').count(), 0, 'nothing to continue yet');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['editor', 'table', 'tv']);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['editor', 'table', 'tv', 'lab']); // TM1.0.7: the Lab
   await page.evaluate(() => localStorage.setItem('tm1:viewer-session', JSON.stringify(JSON.stringify({ name: 'goblin-cave.json' }))));
   await page.reload();
   await page.waitForSelector('body[data-ready="start"]');
