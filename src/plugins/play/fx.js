@@ -6,6 +6,7 @@ import { TABLE } from '../table-api.js';
 import { PL, esc, myId, uiK } from './state.js';
 import { blip } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
+import { CELL } from '../../model/constants.js';
 
 // TM1.0.7: attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
 // everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits
@@ -504,6 +505,7 @@ export function message(m) {
   if (m.t === 'fx') {
     if (m.kind === 'atk') return attack({ from: m.from, to: m.to, fx: m.fx, rid: m.rid });
     if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+    if (m.kind === 'area' && area(m)) return;
     if (m.kind === 'puff') {
       add({ kind: 'puff', x: m.x, y: m.y, col: COL[m.dmg] || COL.other, dur: 900 });
       SOUND.magic();
@@ -538,6 +540,8 @@ async function land(m) {
   const n = Math.abs(m.n || 0);
   const mine = m.to === myId();
   const h = !heal && held.get(m.to);
+  const A = !heal && !h && areas.find((x) => (x.m.tgts || []).includes(m.to) && !x.got.has(m.to));
+  if (A) return areaHit(A, m);
   let shown = false;
   if (h) {
     held.delete(m.to);
@@ -547,15 +551,7 @@ async function land(m) {
     const a = await anim();
     shown = a.animPlay('heal', { tgt: m.to, heal: '+' + n + (m.temp ? ' temp' : '') }, seedOf(m.rid || m.to), { quick: quick() });
   }
-  if (shown) {
-    if (n) floats.push({ txt: (heal ? '+' : '−') + n, to: m.to, rid: m.rid || '', at: performance.now() });
-    if (floats.length > 20) floats.shift();
-    if (mine) {
-      edge(heal);
-      banner(heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`, heal ? 'heal' : 'hurt');
-    }
-    return;
-  }
+  if (shown) return played(m, heal, n, mine);
   // TM1.0.5 (item 20): no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
   if (!heal && !n) {
     add({ kind: 'flash', to: m.to, col: MISS, dur: 500 });
@@ -575,6 +571,65 @@ async function land(m) {
   const words = heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`;
   banner(words, heal ? 'heal' : 'hurt');
 }
+// the words and the screen's edge for a hit or heal that played as an animation (the number is in the animation)
+function played(m, heal, n, mine) {
+  if (n) floats.push({ txt: (heal ? '+' : '−') + n, to: m.to, rid: m.rid || '', at: performance.now() });
+  if (floats.length > 20) floats.shift();
+  if (!mine) return;
+  edge(heal);
+  banner(heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`, heal ? 'heal' : 'hurt');
+}
+
+// TM1.0.7: an area (a spell's or a breath weapon's) waits for its damage like a hit does — after the saves — then plays
+// once with each creature's number (or Saved for none); an area with no damage to wait for plays straight away
+const areas = []; // { m, got: Map(token id -> its hit message), t }
+const TYPED = ['fire', 'cold', 'lightning', 'radiant', 'necrotic', 'acid', 'poison', 'psychic', 'thunder', 'force'];
+function area(m) {
+  if (animOff() || !m.from || !at(m.from)) return false;
+  const A = { m, got: new Map(), t: 0 };
+  if (!m.hold) {
+    playArea(A);
+    return true;
+  }
+  areas.push(A);
+  if (areas.length > 6) playArea(areas[0]);
+  A.t = setTimeout(() => playArea(A), 45000); // no damage came (the caster didn't roll it): play it without numbers
+  return true;
+}
+function areaHit(A, m) {
+  A.got.set(m.to, m);
+  clearTimeout(A.t);
+  // every creature in it has its damage: play; else give the rest a moment (some may never come: out of sight)
+  A.t = setTimeout(() => playArea(A), (A.m.tgts || []).every((id) => A.got.has(id)) ? 100 : 1500);
+}
+async function playArea(A) {
+  clearTimeout(A.t);
+  if (areas.includes(A)) areas.splice(areas.indexOf(A), 1);
+  const m = A.m;
+  const x = m.x / CELL;
+  const y = m.y / CELL;
+  const r = (m.ft || 20) / 5;
+  const dir = [Math.cos(m.ang || 0), Math.sin(m.ang || 0)];
+  const reach = m.sh === 'cone' || m.sh === 'line';
+  const centre = reach ? [x + dir[0] * r, y + dir[1] * r] : m.sh === 'cube' ? [x + (dir[0] * r) / 2, y + (dir[1] * r) / 2] : [x, y];
+  const tgts = (m.tgts || []).filter((id) => at(id));
+  const per = {};
+  for (const id of tgts) {
+    const n = A.got.has(id) ? Math.abs(A.got.get(id).n || 0) : -1;
+    per[id] = { end: n === 0 ? 'save' : 'hit', dmg: n > 0 ? '−' + n : '' };
+  }
+  const params = { atk: m.from, from: reach ? [x, y] : centre, pt: centre, tgt: centre, tgts, per, r, w: (m.w || 5) / 5,
+    shape: m.sh === 'square' ? 'cube' : m.sh || 'sphere', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
+  const own = String(m.fx || '').split('@')[1];
+  const a = await anim();
+  const ok = a.animPlay(own || 'area', params, seedOf(m.rid || `${m.x},${m.y}`), { quick: quick(), fallback: 'area' });
+  for (const h of A.got.values()) {
+    const n = Math.abs(h.n || 0);
+    if (!ok) land(h); // (no longer held: plays the old way)
+    else if (n) played(h, false, n, h.to === myId());
+  }
+}
+
 function edge(heal) {
   let e = document.getElementById('plEdge');
   if (!e) {

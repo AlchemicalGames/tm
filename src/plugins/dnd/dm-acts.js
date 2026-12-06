@@ -50,10 +50,10 @@ function tileFor(me, sp, given) {
   if (c) {
     const s = c.spells.find((x) => x.n.replace(/^zzz_\s*/i, '').trim().toLowerCase() === name);
     const S = srd.find((x) => x.n.toLowerCase() === name);
-    if (s || S) return spellTile({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null });
+    if (s || S) return spellTile({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, tiles: B.tiles || null });
   }
   const m = monOf(me);
-  if (m) return Object.values(monsterTiles(m, srd, TABLE.SPELLS || [])).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
+  if (m) return Object.values(monsterTiles(m, srd, TABLE.SPELLS || [], B.tiles || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
   return null;
 }
 const inTpl = (tplId) => {
@@ -106,11 +106,7 @@ export function castFor(me, d) {
       TABLE.goreAsh(T);
       TABLE.tokChanged();
     }
-    if (T && Number.isFinite(T.x)) {
-      const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5 };
-      if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m });
-      fx().then((f) => f.message({ t: 'fx', ...m }));
-    }
+    if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl });
   }
   if (!targets.length && t.aim === '') targets = [me];
   const dur = DUR(I.dur);
@@ -194,12 +190,22 @@ export function placeTpl(caster, S) {
   TABLE.tokChanged();
   return N;
 }
+/**
+ * TM1.0.7: an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
+ * they can see) and its tile's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves.
+ */
+function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
+  const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
+    ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
+  fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
+  const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
+  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+}
 /** A monster's area action (breath weapon, Frightful Presence): everyone inside saves; its damage is rolled secretly. */
 export function areaAction(mon, tile, tplId, sid) {
   const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
   const T = TABLE.V.tpls.find((q) => q.id === tplId);
-  if (T) fx().then((f) => f.message({ t: 'fx', kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg: T.dmg || 'other', sh: T.sh, ft: T.ft, ang: T.ang || 0 }));
-  if (T && TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg: T.dmg || 'other', sh: T.sh, ft: T.ft, ang: T.ang || 0 });
+  if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: tile.anim, hold: !!(tile.rider && tile.rider.dmg && tile.rider.dmg.length), rid: sid || tplId });
   api.logUse(mon, tile.n, null, 'burst');
   const R = tile.rider;
   if (!R || !targets.length) return;

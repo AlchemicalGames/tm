@@ -98,3 +98,43 @@ test('TM1.0.7: a spell plays its tile’s own animation (Fire Bolt), with the en
   await page.close();
   assert.deepEqual(R.problems, []);
 });
+
+test('TM1.0.7: an area spell waits for its saves and damage, then plays once with each creature’s number (Fireball)', async () => {
+  const { dm, link } = await R.host();
+  const { page, tok } = await R.join('Wren', link);
+  await run(page, 'L.rpSend({ t: "char", c: arg })', WIZ);
+  assert.ok(await until(() => page.isVisible('#dnBar')));
+  await fight(dm, tok, 'orc');
+  await run(dm, 'const g = t.tokById("g1"); g.x += 400; t.tokChanged()');
+  await sleep(500);
+  await page.click('#dnBar .tab[data-k="a"]');
+  assert.ok(await until(() => page.isVisible('#dnTiles .tile[aria-label="Fireball"]')), 'Fireball on the bar');
+  await page.click('#dnTiles .tile[aria-label="Fireball"]');
+  const [gx, gy] = await onScreen(page, 'g1');
+  await page.mouse.move(gx, gy);
+  await page.mouse.click(gx, gy);
+  assert.ok(await until(() => page.isVisible('button:has-text("3rd (8d6)")')), 'the slot to cast with');
+  await page.click('button:has-text("3rd (8d6)")');
+  await sleep(600);
+  if (!(await dm.isVisible('#dnSaves [data-do="roll"]'))) {
+    await page.mouse.move(gx + 5, gy);
+    await page.mouse.click(gx + 5, gy);
+  }
+  assert.ok(await until(() => dm.isVisible('#dnSaves [data-do="roll"]')), 'the saves are called');
+  await sleep(800);
+  assert.equal((await played(page)).filter((p) => p.recipe === 'fireball').length, 0, 'nothing plays before the damage');
+  await dm.click('#dnSaves [data-do="roll"]');
+  assert.ok(await until(() => page.isVisible('#dnNext button:has-text("Roll damage")')), 'the player’s Roll damage');
+  await page.click('#dnNext button:has-text("Roll damage")');
+  for (let i = 0; i < 20 && (await run(dm, 'return t.tokById("g1").hp')) === 40; i++) {
+    for (const sel of ['#dnConfirm [data-v="apply"]', '#dnSaves [data-do="dmg"]']) if (await dm.isVisible(sel)) await dm.click(sel);
+    await sleep(300);
+  }
+  const hp = await run(dm, 'return t.tokById("g1").hp');
+  assert.ok(hp < 40, 'the damage went on');
+  for (const p of [page, dm])
+    assert.ok(await until(async () => (await played(p)).some((x) => x.recipe === 'fireball' && x.per.includes('−' + (40 - hp)))), `${p === dm ? 'dm' : 'player'}: ${JSON.stringify(await played(p))}`);
+  await dm.close();
+  await page.close();
+  assert.deepEqual(R.problems, []);
+});

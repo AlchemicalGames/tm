@@ -50,7 +50,7 @@ export function expand(steps, Pm, base, out, rng, depth = 0) {
       const { stagger, ...rest } = raw;
       delete rest.each;
       L.forEach((it, i) => {
-        const s = subst(rest, { ...Pm, it, i });
+        const s = subst(rest, { ...Pm, ...((Pm.per && Pm.per[it]) || {}), it, i }); // TM1.0.7: per — each target's own dmg, end
         s._extra = (stagger || 0) * i;
         if (s.id) s.id += i;
         list.push(s);

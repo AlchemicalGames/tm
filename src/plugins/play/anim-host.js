@@ -107,7 +107,7 @@ export function animPlay(recipe, params, seed, { quick = false, fallback = '' } 
   OPT.reduced = quick;
   OPT.sound = true; // G.audio decides (the screen's own Sound setting)
   fill();
-  played.push({ recipe, end: params.end || '', dmg: params.dmg || '', heal: params.heal || '', fx: params.fx || '' });
+  played.push({ recipe, end: params.end || '', dmg: params.dmg || '', heal: params.heal || '', fx: params.fx || '', per: params.per ? Object.values(params.per).map((p) => p.dmg || p.end) : [] });
   if (played.length > 20) played.shift();
   try {
     run(recipe, params, seed);
