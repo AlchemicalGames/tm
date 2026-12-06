@@ -116,7 +116,7 @@ export const DOWN = {
   verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(40), blk: flag }), // TM1.0.7: blk — a miss that plays as Blocked
   hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag, temp: flag, rid: str(40) }), // TM1.0.2: rid — shown once that roll's dice land
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
-  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
+  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
   reveal: shape({ r: rollMsg }),
   prompt: shape({ kind: (v) => ['riposte', 'sentinel', 'commander', 'parry', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40) }), // TM1.0.6: rid — the roll it answers
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill

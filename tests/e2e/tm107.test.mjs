@@ -138,3 +138,44 @@ test('TM1.0.7: an area spell waits for its saves and damage, then plays once wit
   await page.close();
   assert.deepEqual(R.problems, []);
 });
+
+test('TM1.0.7: an arrow that hits stays in the creature until the end of its turn', async () => {
+  const ARCHER = { ...BRAKK, atk: [...BRAKK.atk, { n: 'Longbow', hit: 5, dmg: '1d8+3 Piercing', notes: 'Martial, Ammunition, Heavy, Two-Handed, Range (150/600)' }] };
+  const { dm, link } = await R.host();
+  const { page, tok } = await R.join('Brakk', link);
+  await run(page, 'L.rpSend({ t: "char", c: arg })', ARCHER);
+  assert.ok(await until(() => page.isVisible('#dnBar')));
+  await fight(dm, tok, 'orc');
+  await attack(page, 'Longbow');
+  assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')));
+  await dm.click('#dnConfirm [data-v="hit"]');
+  assert.ok(await until(() => page.isVisible('#dnNext button:has-text("Roll damage")')));
+  await page.click('#dnNext button:has-text("Roll damage")');
+  assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the damage pop-up');
+  await dm.click('#dnConfirm [data-v="apply"]');
+  const arrows = (p) => run(p, 'const f = await T.fx.play.fx(); return (await f.stuckArrows()).g1 || 0');
+  for (const p of [page, dm]) assert.ok(await until(async () => (await arrows(p)) === 1), 'the arrow stays in the orc');
+  await run(dm, 't.cbNext()'); // the orc's turn: still there
+  await sleep(1500);
+  for (const p of [page, dm]) assert.equal(await arrows(p), 1, 'still in it during its turn');
+  await run(dm, 't.cbNext()'); // its turn is over
+  for (const p of [page, dm]) assert.ok(await until(async () => (await arrows(p)) === 0), 'gone at the end of its turn');
+  await dm.close();
+  await page.close();
+  assert.deepEqual(R.problems, []);
+});
+
+test('TM1.0.7: a lasting area keeps its own art on the map; only the creatures’ numbers play', async () => {
+  const { dm } = await R.host();
+  await run(dm, 'const me = t.tokById("a1") || V.tokens[0]; V.tokens.push({ id: "g1", k: "m", nm: "Foe", mon: "orc", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: 300, y: 300, hp: 40, hpMax: 40 }, { id: "c1", k: "m", nm: "Caster", mon: "orc", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: 100, y: 300, hp: 40, hpMax: 40 }); t.tokChanged()');
+  const send = (m) => run(dm, 'const f = await T.fx.play.fx(); f.message(arg)', { t: 'fx', kind: 'area', x: 300, y: 300, r: 200, dmg: 'other', sh: 'square', ft: 20, ang: 0, w: 5, from: 'c1', tgts: ['g1'], ...m });
+  await send({ old: 1, fx: '@entangle' });
+  await send({ fx: '@entangle' });
+  assert.ok(await until(async () => (await played(dm)).some((x) => x.recipe === 'entangle')));
+  assert.equal((await played(dm)).filter((x) => x.recipe === 'entangle').length, 1, 'Entangle with its map art plays nothing of its own');
+  await send({ old: 1, hold: 1, fx: '@walloffire', sh: 'line', rid: 'wf1' });
+  await run(dm, 'const f = await T.fx.play.fx(); f.message({ t: "hit", to: "g1", n: 7, mon: 1, by: "Caster" })');
+  assert.ok(await until(async () => (await played(dm)).some((x) => x.recipe === 'area.ends' && x.per.includes('−7'))), 'its damage plays as numbers on the creatures');
+  await dm.close();
+  assert.deepEqual(R.problems, []);
+});

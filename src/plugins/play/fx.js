@@ -29,7 +29,17 @@ async function playAttack(s, end, rid, dmg = '') {
   const params = { atk: s.from, tgt: s.to, end, type: k === 's' ? type || 'force' : 'physical', dmg, half: dmg, miss, fx: s.fx || '' };
   if (!at(s.from) || !at(s.to)) return false;
   const a = await anim();
-  return a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
+  const ok = a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
+  if (ok && k === 'r' && ['hit', 'crit', 'resisted'].includes(end)) stick(s.from, s.to);
+  return ok;
+}
+// TM1.0.7: an arrow that hits stays in the creature until the end of its turn (auras.js draws it), from when it lands
+function stick(from, to) {
+  const A = TABLE.tokById(from);
+  const T = TABLE.tokById(to);
+  if (!A || !T) return;
+  const ms = 120 + (Math.hypot(T.x - A.x, T.y - A.y) / CELL / 13) * 1000; // the "shot" recipe's arrow: 13 squares a second
+  setTimeout(() => import('./auras.js').then((m) => (m.aurasStart(), m.stickArrow(to, Math.atan2(T.y - A.y, T.x - A.x)))), ms);
 }
 
 let cv = null;
@@ -586,6 +596,7 @@ const areas = []; // { m, got: Map(token id -> its hit message), t }
 const TYPED = ['fire', 'cold', 'lightning', 'radiant', 'necrotic', 'acid', 'poison', 'psychic', 'thunder', 'force'];
 function area(m) {
   if (animOff() || !m.from || !at(m.from)) return false;
+  if (m.old && !m.hold) return true; // its lasting art on the map is the whole show
   const A = { m, got: new Map(), t: 0 };
   if (!m.hold) {
     playArea(A);
@@ -619,8 +630,8 @@ async function playArea(A) {
     per[id] = { end: n === 0 ? 'save' : 'hit', dmg: n > 0 ? '−' + n : '' };
   }
   const params = { atk: m.from, from: reach ? [x, y] : centre, pt: centre, tgt: centre, tgts, per, r, w: (m.w || 5) / 5,
-    shape: m.sh === 'square' ? 'cube' : m.sh || 'sphere', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
-  const own = String(m.fx || '').split('@')[1];
+    shape: m.sh === 'square' ? 'cube' : m.sh === 'ring' ? 'emanation' : m.sh || 'sphere', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
+  const own = m.old ? 'area.ends' : String(m.fx || '').split('@')[1];
   const a = await anim();
   const ok = a.animPlay(own || 'area', params, seedOf(m.rid || `${m.x},${m.y}`), { quick: quick(), fallback: 'area' });
   for (const h of A.got.values()) {
@@ -668,6 +679,7 @@ export function announce(m) {
   SOUND.chime();
 }
 /** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
+export const stuckArrows = () => import('./auras.js').then((m) => m.stuckArrows());
 export async function animState() {
   if (!animP) return { played: [], busy: false };
   const a = await animP;

@@ -192,11 +192,12 @@ export function placeTpl(caster, S) {
 }
 /**
  * TM1.0.7: an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
- * they can see) and its tile's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves.
+ * they can see) and its tile's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves. A lasting area with its own
+ * art on the map (`old`: Entangle, Sleet Storm, Wall of Fire…) keeps that art: only the creatures' numbers play.
  */
 function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
   const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
-    ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
+    ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });

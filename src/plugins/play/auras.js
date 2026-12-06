@@ -15,6 +15,21 @@ import { mapScene } from '../../engine/scene/index.js';
 let cv = null;
 let g = null;
 let timer = 0;
+// TM1.0.7: arrows stuck in a creature (fx.js adds each as it lands) stay until the end of that creature's turn
+const stuck = new Map(); // token id -> [angle the arrow came from, ...]
+let turnWas = '';
+export function stickArrow(id, ang) {
+  const L = stuck.get(id) || [];
+  if (L.length < 5) L.push(ang);
+  stuck.set(id, L);
+  if (!timer) loop();
+}
+function turnNow() {
+  const { CB } = TABLE;
+  if (!CB) return '';
+  if (PL.role === 'dm') return CB.on && CB.started && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
+  return CB.rx && CB.rx.st && CB.rx.q && CB.rx.q[0] ? CB.rx.q[0].id : '';
+}
 const off = () => !!(PL.role === 'dm' ? PL.fxOff : PL.ck && PL.ck.fo);
 export function aurasStart() {
   if (cv) return;
@@ -35,7 +50,7 @@ export function aurasStart() {
 /** Called once a second by the live part: start or stop the loop. */
 export function aurasTick(on) {
   if (!cv) return;
-  const any = on && TABLE.V.loaded && (TABLE.V.tokens.some((t) => t.lv === mapScene.cur && looksOf(t).length) || (TABLE.V.tpls || []).some((T) => T.lv === mapScene.cur && T.fx));
+  const any = on && TABLE.V.loaded && (stuck.size > 0 || TABLE.V.tokens.some((t) => t.lv === mapScene.cur && looksOf(t).length) || (TABLE.V.tpls || []).some((T) => T.lv === mapScene.cur && T.fx));
   if (any && !timer) loop();
   if (!any && !timer) g.clearRect(0, 0, innerWidth, innerHeight);
 }
@@ -52,6 +67,12 @@ function frame(s) {
   const b = view.getBoundingClientRect();
   const z = vs.zoom;
   let n = 0;
+  const cur = turnNow();
+  if (cur !== turnWas) {
+    stuck.delete(turnWas); // that creature's turn is over: its arrows go
+    if (!cur) stuck.clear(); // so is the fight
+    turnWas = cur;
+  }
   for (const T of V.tpls || []) {
     if (T.lv !== mapScene.cur || !T.fx) continue;
     n++;
@@ -60,16 +81,46 @@ function frame(s) {
   for (const t of V.tokens) {
     if (t.lv !== mapScene.cur) continue;
     const L = looksOf(t);
-    if (!L.length) continue;
+    const arrows = stuck.get(t.id);
+    if (!L.length && !arrows) continue;
     const x = b.left + vs.panX + t.x * z;
     const y = b.top + vs.panY + t.y * z;
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80) continue;
     const r = Math.max(10, ((t.sz || 1) * 50 * z) / 2);
     n++;
     L.forEach((k, i) => (LOOK[k] || (() => {}))(x, y, r, s, i));
+    if (arrows) drawArrows(x, y, 50 * z, arrows);
   }
   return n > 0;
 }
+// the same arrow the animation left (src/engine/anim mark "arrow"); a second and third fan out beside the first
+function drawArrows(x, y, S, list) {
+  list.forEach((a0, i) => {
+    const a = a0 + (i ? (i % 2 ? 1 : -1) * 0.3 * Math.ceil(i / 2) : 0);
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const bx = x - c * S * 0.18;
+    const by = y - sn * S * 0.18;
+    const fx = bx - c * S * 0.32;
+    const fy = by - sn * S * 0.32;
+    g.strokeStyle = '#d8c39a';
+    g.lineWidth = S * 0.035;
+    g.beginPath();
+    g.moveTo(bx, by);
+    g.lineTo(fx, fy);
+    g.stroke();
+    g.fillStyle = '#c4503a';
+    for (const d of [0.5, -0.5]) {
+      g.beginPath();
+      g.moveTo(fx, fy);
+      g.lineTo(fx + Math.cos(a + d) * S * 0.1, fy + Math.sin(a + d) * S * 0.1);
+      g.lineTo(fx + c * S * 0.06, fy + sn * S * 0.06);
+      g.fill();
+    }
+  });
+}
+/** For tests: the arrows stuck in each creature. */
+export const stuckArrows = () => Object.fromEntries([...stuck].map(([id, L]) => [id, L.length]));
 // a lasting area (Hunger of Hadar, Spirit Guardians, Web…) fills and fades slowly
 function breathe(T, b, z, s) {
   const x = b.left + TABLE.vs.panX + T.x * z;

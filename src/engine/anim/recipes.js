@@ -122,5 +122,6 @@ export default {
   "spellshot": [{"p":"particles","mode":"rise","on":"$atk","n":8,"spread":0.3,"type":"$type"},{"id":"b","p":"projectile","sprite":"orb","type":"$type","path":"homing","from":"$atk","to":"$tgt","speed":10,"miss":"$miss","at":150},{"p":"recipe","name":"rend.$end","at":"b"},{"p":"mark","kind":"scar","on":"$tgt","type":"$type","at":"b"}],
   "heal": [{"p":"ring","kind":"ripple","on":"$tgt","r":0.7,"type":"healing"},{"p":"particles","mode":"rise","on":"$tgt","n":22,"spread":0.4,"emit":400,"type":"healing","snd":"chime"},{"p":"stamp","kind":"float","text":"$heal","on":"$tgt","type":"healing","at":200}],
   "area": [{"p":"area","shape":"$shape","on":"$from","to":"$pt","r":"$r","w":"$w","type":"$type","dur":900},{"p":"screen","kind":"shake","strength":3,"at":200},{"each":"$tgts","p":"recipe","name":"end.$end","args":{"tgt":"$it","atk":"$from"},"at":250,"stagger":70}],
+  "area.ends": [{"each":"$tgts","p":"recipe","name":"end.$end","args":{"tgt":"$it","atk":"$from"},"stagger":70}],
   "wait": [{"p":"particles","mode":"glint","on":"$atk","n":3,"spread":0.3}]
 };
