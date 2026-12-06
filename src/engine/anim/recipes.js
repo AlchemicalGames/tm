@@ -111,5 +111,15 @@ export default {
   "help": [{"p":"link","style":"heart","from":"$atk","to":"$tgt","dur":1300,"colour":"#ffd23f"},{"p":"icon","on":"$tgt","glyph":"+","colour":"#5cc970","at":500},{"p":"stamp","kind":"word","text":"Helped","on":"$tgt","small":true,"at":600}],
   "rage": [{"p":"tween","kind":"hop","t":"$atk"},{"p":"screen","kind":"shake","strength":3},{"p":"aura","style":"rage","on":"$atk","dur":4500},{"p":"stamp","kind":"word","text":"RAGE","on":"$atk","colour":"#ff5040"}],
   "inspiration": [{"p":"speech","style":"notes","on":"$atk","to":"$tgt"},{"p":"icon","on":"$tgt","glyph":"♪","colour":"#ffe9a0","at":900},{"p":"aura","style":"gold","on":"$tgt","colour":"#ffe9a0","dur":3000,"at":900,"snd":false}],
-  "command": [{"p":"speech","style":"word","on":"$atk","text":"Grovel!"},{"p":"icon","on":"$tgt","glyph":"!","colour":"#ffd23f","at":500},{"p":"tween","kind":"prone","t":"$tgt","at":700}]
+  "command": [{"p":"speech","style":"word","on":"$atk","text":"Grovel!"},{"p":"icon","on":"$tgt","glyph":"!","colour":"#ffd23f","at":500},{"p":"tween","kind":"prone","t":"$tgt","at":700}],
+  "rend.crit": [{"p":"recipe","name":"end.crit"}],
+  "rend.blocked": [{"p":"recipe","name":"end.blocked"}],
+  "rend.kill": [{"p":"recipe","name":"end.kill"}],
+  "rend.resisted": [{"p":"recipe","name":"end.resisted"}],
+  "rend.immune": [{"p":"recipe","name":"end.immune"}],
+  "thrown": [{"p":"tween","kind":"lunge","t":"$atk","to":"$tgt"},{"id":"d","p":"projectile","sprite":"dagger","from":"$atk","to":"$tgt","speed":16,"trail":false,"miss":"$miss","at":120},{"p":"recipe","name":"rend.$end","at":"d"}],
+  "shot": [{"p":"particles","mode":"glint","on":"$atk","n":2,"spread":0.2},{"id":"ar","p":"projectile","sprite":"arrow","path":"arc","arc":0.12,"from":"$atk","to":"$tgt","speed":13,"miss":"$miss","stick":true,"at":120},{"p":"recipe","name":"rend.$end","at":"ar"}],
+  "spellshot": [{"p":"particles","mode":"rise","on":"$atk","n":8,"spread":0.3,"type":"$type"},{"id":"b","p":"projectile","sprite":"orb","type":"$type","path":"homing","from":"$atk","to":"$tgt","speed":10,"miss":"$miss","at":150},{"p":"recipe","name":"rend.$end","at":"b"},{"p":"mark","kind":"scar","on":"$tgt","type":"$type","at":"b"}],
+  "heal": [{"p":"ring","kind":"ripple","on":"$tgt","r":0.7,"type":"healing"},{"p":"particles","mode":"rise","on":"$tgt","n":22,"spread":0.4,"emit":400,"type":"healing","snd":"chime"},{"p":"stamp","kind":"float","text":"$heal","on":"$tgt","type":"healing","at":200}],
+  "wait": [{"p":"particles","mode":"glint","on":"$atk","n":3,"spread":0.3}]
 };

@@ -211,9 +211,21 @@ export function addTo(of, roll) {
   return true;
 }
 
+// TM1.0.7: a miss plays as Blocked (a clang) on a creature in heavy armour or with a shield, else as Dodged
+const HEAVY = /\b(ring mail|chain mail|splint|plate|shield)\b/i;
+function blocks(t) {
+  if (!t) return false;
+  const c = charOf(t);
+  if (c) {
+    const g = acNow(c, sheetState(t.sh));
+    return !!(g.heavy || g.shield);
+  }
+  const m = monOf(t);
+  return !!(m && HEAVY.test(String(m.ac || '')));
+}
 // ---- the verdict: to every screen (the roller's result plays out; the hit lands or the miss flies past)
 function sendVerdict(roll, v, t) {
-  const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}) };
+  const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}), ...(v === 'miss' && blocks(t) ? { blk: 1 } : {}) };
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'verdict', ...m });
   dispatchEvent(new CustomEvent('tm1:verdict', { detail: m })); // the DM's own Action bar (a monster's attack)
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));

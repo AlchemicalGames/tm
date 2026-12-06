@@ -500,6 +500,8 @@ export function drawTokens(g, s, drag, tpls) {
         y = t.y;
       }
     }
+    const tf = V.tokFx && V.tokFx[t.id]; // TM1.0.7: an animation is moving this token (lunge, recoil, knock-back)
+    if (tf) (x += tf.dx), (y += tf.dy);
     const pl = tokPlayers(t, x, y);
     if (vs.ROLE === 'tv' ? !pl : !(pl || dmOn())) continue;
     vis.push([t, x, y, pl]);

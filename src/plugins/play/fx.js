@@ -7,6 +7,29 @@ import { PL, esc, myId, uiK } from './state.js';
 import { blip } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
 
+// TM1.0.7: attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
+// everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits
+// half-played. The roll itself only gets a light cue on the attacker.
+let animP = null;
+const anim = () => (animP ||= import('./anim-host.js').then((m) => (m.animStart(), m)));
+const held = new Map(); // target id -> a hit waiting for its damage { from, fx, v, at }
+const seedOf = (str) => {
+  let h = 2166136261;
+  for (const ch of String(str || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
+const RECIPE = { m: 'melee', r: 'shot', t: 'thrown', s: 'spellshot' };
+/** Play the attack's whole animation with its ending; false when it can't (the tokens aren't on this level). */
+async function playAttack(s, end, rid, dmg = '') {
+  if (animOff()) return true;
+  const [k, type] = String(s.fx || 'm').split(':');
+  const miss = end === 'dodged' && k !== 'm' ? 1.6 : 0;
+  const params = { atk: s.from, tgt: s.to, end, type: k === 's' ? type || 'force' : 'physical', dmg, half: dmg, miss };
+  if (!at(s.from) || !at(s.to)) return false;
+  const a = await anim();
+  return a.animPlay(RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick() });
+}
+
 let cv = null;
 let g = null;
 const items = []; // { kind, t0, dur, ... }
@@ -425,6 +448,10 @@ export function attack({ from, to, fx, rid }) {
   const { k, col } = kindOf(fx);
   if (rid) shots.set(rid, { from, to, fx });
   if (shots.size > 40) shots.delete(shots.keys().next().value);
+  if (!animOff() && at(from)) {
+    anim().then((a) => a.animPlay('wait', { atk: from }, seedOf(rid), { quick: quick() }));
+    return;
+  }
   if (k === 'm') {
     add({ kind: 'swing', from, to, dur: 450 });
     SOUND.swing();
@@ -442,6 +469,21 @@ export function attack({ from, to, fx, rid }) {
 export function verdict(m) {
   const s = shots.get(m.rid) || (m.from && m.to ? { from: m.from, to: m.to, fx: m.fx || 'm' } : null);
   if (!s || !['hit', 'crit', 'miss'].includes(m.v)) return;
+  if (m.v === 'miss') {
+    held.delete(s.to);
+    playAttack(s, m.blk ? 'blocked' : 'dodged', m.rid).then((ok) => ok || oldVerdict(s, m));
+    return;
+  }
+  held.set(s.to, { ...s, v: m.v, rid: m.rid, at: performance.now() });
+  setTimeout(() => {
+    const h = held.get(s.to);
+    if (h && h.rid === m.rid) {
+      held.delete(s.to); // no damage came (the DM didn't roll it): play the hit without a number
+      playAttack(h, h.v === 'crit' ? 'crit' : 'hit', h.rid).then((ok) => ok || oldVerdict(h, m));
+    }
+  }, 45000);
+}
+function oldVerdict(s, m) {
   const { k, col } = kindOf(s.fx);
   if (m.v === 'miss') {
     if (k === 'r' || k === 't') add({ kind: 'shot', from: s.from, to: s.to, dur: 600, past: 1, spin: k === 't' });
@@ -490,10 +532,29 @@ function landed(m) {
   setTimeout(go, 6000); // this screen never finishes that roll (it missed it): show it anyway
 }
 const MISS = '#5aa8ff'; // TM1.0.5 (item 20): the colour of a miss
-function land(m) {
+async function land(m) {
   const heal = m.n < 0 || m.heal;
   const n = Math.abs(m.n || 0);
   const mine = m.to === myId();
+  const h = !heal && held.get(m.to);
+  let shown = false;
+  if (h) {
+    held.delete(m.to);
+    const end = !n ? 'blocked' : m.half ? 'resisted' : h.v === 'crit' ? 'crit' : 'hit';
+    shown = await playAttack(h, end, h.rid, n ? '−' + n : '');
+  } else if (heal && n && !animOff() && at(m.to)) {
+    const a = await anim();
+    shown = a.animPlay('heal', { tgt: m.to, heal: '+' + n + (m.temp ? ' temp' : '') }, seedOf(m.rid || m.to), { quick: quick() });
+  }
+  if (shown) {
+    if (n) floats.push({ txt: (heal ? '+' : '−') + n, to: m.to, rid: m.rid || '', at: performance.now() });
+    if (floats.length > 20) floats.shift();
+    if (mine) {
+      edge(heal);
+      banner(heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`, heal ? 'heal' : 'hurt');
+    }
+    return;
+  }
   // TM1.0.5 (item 20): no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
   if (!heal && !n) {
     add({ kind: 'flash', to: m.to, col: MISS, dur: 500 });
@@ -549,6 +610,12 @@ export function announce(m) {
   if (m.who) add({ kind: 'flash', to: m.who, col: '#f3dcab', dur: 600 });
   if (m.who) add({ kind: 'icon', to: m.who, ic: m.ic || 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
   SOUND.chime();
+}
+/** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
+export async function animState() {
+  if (!animP) return { played: [], busy: false };
+  const a = await animP;
+  return { played: a.animPlayed(), busy: a.animBusy() };
 }
 /** For tests: what's on the canvas now. */
 const floats = []; // the numbers shown (for tests)
