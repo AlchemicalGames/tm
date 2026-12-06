@@ -1,0 +1,249 @@
+// TM1.0.8: the slot editor — the Lab's Edit mode (tm-maps project-docs/tm1/tm1.0.8-build-plan.md, part B). Shown only
+// when the map library's token can write to the repo. Edits are saved to the repo's slots/books.slots.json (the same
+// file the book slots live in) with the same conflict check as maps: new slots, book slots, and the DM's changes to a
+// public SRD slot (saved there as an override; the app's own files change only in a build). A saved change reaches
+// the DM table the next time it opens a map or loads a game. Loaded only when Edit is used.
+import { el } from '../../ui/dom.js';
+import { createSettings } from '../../core/settings.js';
+import { createLibrary, libraryMessage } from '../../library/github.js';
+import { rulesOf } from '../../rules/blocks/read.js';
+import { checkAll } from '../../rules/blocks/index.js';
+import { slug } from '../../rules/slot-apply.js';
+import { ICONS } from '../../plugins/dnd/icons.js';
+import { R } from '../../engine/anim/engine.js';
+import MAIN from '../../rules/slots/main.slots.json';
+import MON from '../../rules/slots/monster.slots.json';
+import { slotForm } from './form.js';
+
+const PATH = 'slots/books.slots.json';
+const settings = createSettings({});
+const library = createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => settings.get('gh-sha', {}) || {}, writeShas: (s) => settings.set('gh-sha', s) });
+
+/** Whether this browser's library token can write to the repo (the Edit button and the home page's Slots card). */
+export async function canEdit() {
+  try {
+    return await library.canWrite();
+  } catch {
+    return false;
+  }
+}
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const bare = (s) => {
+  const { rules, ...rest } = s;
+  void rules;
+  return clone(rest);
+};
+const fileText = (made, slots) => JSON.stringify({ file: 'books', made, slots }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+
+/**
+ * Start Edit mode. `lab`: { panel, filters, setRows(fn), select(slot), replay(), say(text), refresh() } from the Lab page.
+ * Resolves once the book slots are loaded.
+ */
+export async function startEdit(lab) {
+  const pub = new Map();
+  for (const [file, F] of [['main', MAIN], ['monster', MON]]) for (const s of F.slots) pub.set(s.id, { file, s });
+  let book = new Map(); // id -> slot as saved in the repo
+  let made = 'tools/make-book-slots.mjs and the Lab\'s slot editor';
+  let sha = null;
+  const edits = new Map(); // id -> draft not saved yet
+  const removed = new Set(); // ids to take out of the book file on save
+  let cur = null; // { id, draft }
+
+  const loaded = await library.loadDocAt(PATH);
+  sha = loaded.sha;
+  if (loaded.text) {
+    const data = JSON.parse(loaded.text);
+    made = data.made || made;
+    for (const s of data.slots || []) if (s && s.id) book.set(s.id, s);
+  }
+
+  // what a slot is now: an unsaved edit, else the book's, else the public one
+  const now = (id) => edits.get(id) || (!removed.has(id) && book.get(id)) || (pub.get(id) && pub.get(id).s) || null;
+  const fileOf = (id) => (pub.has(id) ? pub.get(id).file : 'books');
+  const mark = (id) => (edits.has(id) || removed.has(id) ? '● ' : '') + (!pub.has(id) && !book.has(id) ? 'new · ' : pub.has(id) && book.has(id) && !removed.has(id) ? 'edited · ' : '');
+  const show = (s) => ({ ...s, rules: s.for ? rulesOf(s) : undefined });
+  const allIds = () => [...new Set([...pub.keys(), ...book.keys(), ...edits.keys()])].filter((id) => now(id));
+
+  // ---- filters over the list
+  const F = { file: '', kind: '', when: '', level: '' };
+  const pick = (k, label, opts) => {
+    const s = el('select', { attrs: { 'aria-label': label, title: label } }, opts.map(([v, t]) => el('option', { text: t, attrs: { value: v } })));
+    s.addEventListener('change', () => ((F[k] = s.value), lab.refresh()));
+    return s;
+  };
+  lab.filters.replaceChildren(
+    pick('file', 'File', [['', 'All files'], ['main', 'Main'], ['monster', 'Monsters'], ['books', 'Books'], ['edited', 'Changed']]),
+    pick('kind', 'Kind', [['', 'All kinds'], ...['spell', 'attack', 'ability', 'feat', 'trait', 'move', 'monster', 'legendary', 'interaction'].map((k) => [k, k])]),
+    pick('when', 'Timing', [['', 'Any timing'], ['action', 'Action'], ['bonus', 'Bonus'], ['reaction', 'Reaction'], ['passive', 'Always on'], ['legendary', 'Legendary'], ['long', 'Long']]),
+    pick('level', 'Spell level', [['', 'Any level'], ...Array.from({ length: 10 }, (_, i) => [String(i), i ? 'Level ' + i : 'Cantrip'])]),
+  );
+  lab.filters.hidden = false;
+  lab.setRows((q) => allIds().map(now).filter((s) => {
+    if (F.file === 'edited' ? !(edits.has(s.id) || book.has(s.id)) : F.file && fileOf(s.id) !== F.file) return false;
+    if (F.kind && s.kind !== F.kind) return false;
+    if (F.when && s.when !== F.when) return false;
+    if (F.level !== '' && (s.kind !== 'spell' || String(s.level || 0) !== F.level)) return false;
+    const hay = [s.name, s.from, s.kind, s.src, ...(s.classes || [])].join(' ').toLowerCase();
+    return !q || hay.includes(q);
+  }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 400).map((s) => [s.id, s.name, mark(s.id) + (s.from ? s.from + ' · ' : '') + s.kind + ' · ' + (s.src || ''), { slot: show(s), id: s.id }]));
+
+  // ---- the panel
+  const title = el('h2', { text: 'Pick a slot to edit' });
+  const idBox = el('input', { attrs: { type: 'text', 'aria-label': 'Slot id', title: 'Slot id (only for a new slot)' } });
+  const warns = el('ul', { class: 'warns', attrs: { 'aria-live': 'polite' } });
+  const formBox = el('div', { class: 'formbox' });
+  const status = el('div', { class: 'status' });
+  const btn = (text, tip, fn) => {
+    const b = el('button', { class: 'b', text, attrs: { type: 'button', title: tip } });
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const save = btn('Save', 'Save every changed slot to the library (slots/books.slots.json)', () => saveAll());
+  const reset = btn('Reset', 'Back to the app’s own version of this slot (removes your change when you save)', () => resetCur());
+  const del = btn('Delete', 'Delete this slot (when you save)', () => deleteCur());
+  const copy = btn('Copy', 'A new slot copied from this one', () => newSlot(cur && now(cur.id)));
+  const fresh = btn('New', 'A new blank slot', () => newSlot(null));
+  lab.panel.replaceChildren(el('div', { class: 'eh' }, [title, el('div', { class: 'line' }, [fresh, copy, reset, del, save])]), idBox, status, warns, formBox);
+  idBox.hidden = true;
+  idBox.addEventListener('change', () => renameCur(idBox.value.trim()));
+
+  function counts() {
+    const n = edits.size + removed.size;
+    save.textContent = n ? `Save (${n})` : 'Save';
+    save.disabled = !n;
+    lab.panel.dataset.unsaved = String(n);
+  }
+  function checks(d) {
+    const list = checkAll(d, R).map((p) => p.replace(/^[^:]*: /, ''));
+    if (d.id && (pub.has(d.id) ? false : [...book.keys(), ...edits.keys()].filter((x) => x === d.id).length > 1)) list.push('another slot has this id');
+    warns.replaceChildren(...list.map((p) => el('li', { text: p })));
+    warns.hidden = !list.length;
+  }
+  let replayT = 0;
+  function changed() {
+    if (!cur) return;
+    edits.set(cur.id, cur.draft);
+    removed.delete(cur.id);
+    title.textContent = cur.draft.name || cur.id;
+    checks(cur.draft);
+    counts();
+    clearTimeout(replayT);
+    replayT = setTimeout(() => {
+      lab.select(show(cur.draft));
+      lab.replay();
+      lab.refresh();
+    }, 250);
+  }
+  function open(id) {
+    const s = now(id);
+    if (!s) return;
+    cur = { id, draft: edits.get(id) || bare(s) };
+    title.textContent = cur.draft.name || id;
+    idBox.hidden = pub.has(id) || book.has(id);
+    idBox.value = id;
+    reset.disabled = !(pub.has(id) && (book.has(id) || edits.has(id)) );
+    del.disabled = pub.has(id);
+    status.textContent = pub.has(id) ? (book.has(id) ? 'Your change to the app’s own slot (saved in your library).' : 'The app’s own slot: a change is saved as yours in your library.') : book.has(id) ? 'A slot in your library.' : 'A new slot (not saved yet).';
+    checks(cur.draft);
+    formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: ICONS, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
+    counts();
+  }
+  function resetCur() {
+    if (!cur || !pub.has(cur.id)) return;
+    edits.delete(cur.id);
+    if (book.has(cur.id)) removed.add(cur.id);
+    lab.say('Reset: the app’s own version (save to keep it).');
+    open(cur.id);
+    lab.select(show(now(cur.id)));
+    lab.refresh();
+    counts();
+  }
+  function deleteCur() {
+    if (!cur || pub.has(cur.id)) return;
+    const id = cur.id;
+    edits.delete(id);
+    if (book.has(id)) removed.add(id);
+    cur = null;
+    formBox.replaceChildren();
+    title.textContent = 'Deleted (save to keep it)';
+    lab.refresh();
+    counts();
+  }
+  function newSlot(from) {
+    const base = from ? bare(from) : { name: 'New slot', src: 'custom', kind: 'spell', when: 'action', level: 1, for: 'spell', cast: '1 action', always: [] };
+    if (from) base.name = from.name + ' (copy)';
+    let id = 'book.' + slug(base.name);
+    for (let n = 2; now(id); n++) id = 'book.' + slug(base.name) + '-' + n;
+    base.id = id;
+    edits.set(id, base);
+    open(id);
+    lab.refresh();
+    lab.select(show(base));
+  }
+  function renameCur(id) {
+    if (!cur || !id || id === cur.id || pub.has(cur.id) || book.has(cur.id)) return;
+    if (now(id)) {
+      lab.say('Another slot has that id.');
+      idBox.value = cur.id;
+      return;
+    }
+    edits.delete(cur.id);
+    cur.id = id;
+    cur.draft.id = id;
+    edits.set(id, cur.draft);
+    lab.refresh();
+  }
+
+  async function saveAll(force = false) {
+    if (!edits.size && !removed.size) return;
+    save.disabled = true;
+    lab.say('Saving…');
+    const names = [...edits.values()].map((s) => s.name).slice(0, 6).join(', ');
+    const out = new Map(book);
+    for (const id of removed) out.delete(id);
+    for (const [id, s] of edits) out.set(id, clone(s));
+    try {
+      sha = await library.saveDocAt(PATH, fileText(made, [...out.values()]), sha, `Slot editor: ${names || 'removed slots'}`.slice(0, 120));
+      book = out;
+      edits.clear();
+      removed.clear();
+      lab.say('Saved. The DM table uses it the next time it opens a map or loads a game.');
+      if (cur) open(cur.id);
+      lab.refresh();
+    } catch (e) {
+      if (e && e.code === 'conflict' && !force) return conflict();
+      lab.say('Not saved: ' + libraryMessage(e));
+    }
+    counts();
+  }
+  // somebody else saved the file since it was read: take their version and put this browser's changes on top
+  function conflict() {
+    lab.say('');
+    const keep = btn('Save mine on top', 'Read the new version and save your changed slots over it', async () => {
+      box.remove();
+      try {
+        const latest = await library.loadDocAt(PATH);
+        sha = latest.sha;
+        book = new Map();
+        for (const s of (latest.text ? JSON.parse(latest.text).slots : []) || []) if (s && s.id) book.set(s.id, s);
+      } catch (e) {
+        lab.say('Not saved: ' + libraryMessage(e));
+        return;
+      }
+      saveAll(true);
+    });
+    const no = btn('Cancel', 'Keep your changes here, unsaved', () => (box.remove(), counts()));
+    const box = el('div', { class: 'conflict', attrs: { role: 'alert' } }, [el('p', { text: 'The slots file was changed somewhere else since you opened it.' }), keep, no]);
+    status.after(box);
+  }
+
+  counts();
+  lab.refresh();
+  return {
+    open,
+    unsaved: () => edits.size + removed.size,
+    draft: () => cur && cur.draft,
+    changed,
+  };
+}

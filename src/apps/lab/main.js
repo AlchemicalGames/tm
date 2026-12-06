@@ -3,6 +3,8 @@
 // and play it from any token at any token or square, as a hit, miss, crit, save, fail or kill, with its damage rolled
 // from the slot's own rules. The Animations tab plays every recipe with its sample settings. No map, no players.
 // Tokens drag; a click picks the target, a right-click (or Shift-click) the one acting.
+// TM1.0.8: Edit (only when the map library's token can write to the repo, or ?edit=1 asks for it) opens the slot
+// editor beside the grid (edit.js, loaded then): every change replays here at once.
 import { el } from '../../ui/dom.js';
 import { bootPage, pageHref } from '../boot.js';
 import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
@@ -23,7 +25,24 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab .bar .who{flex-basis:100%;color:#c9c2b2;font-size:14px}#lab .bar .who b{color:#f2d48a}
 #lab button.b{padding:6px 11px;border-radius:8px;border:1px solid #444c5a;background:#262c36;color:inherit;font:inherit;cursor:pointer}
 #lab button.b:hover{background:#323a47}#lab button.b.on{border-color:#e3b866;color:#f2d48a}
-#lab .msg{position:absolute;left:12px;top:12px;max-width:60%;color:#f2d48a;font-size:14px}`;
+#lab .msg{position:absolute;left:12px;top:12px;max-width:60%;color:#f2d48a;font-size:14px}
+#lab.editing{grid-template-columns:minmax(240px,18vw) 1fr minmax(380px,30vw)}
+#lab #filters{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 8px}#lab select{padding:5px 6px;border-radius:7px;border:1px solid #39404d;background:#0f1216;color:inherit;font:inherit;font-size:13px}
+#lab #edit{border-left:1px solid #2a2f3a;background:#181c23;overflow:auto;padding:10px 12px 40px;min-height:0}
+#lab #edit .eh h2{font-size:17px;margin:2px 0 8px}#lab .line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#lab #edit h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#98a0ad;margin:14px 0 6px}
+#lab .fr{display:grid;grid-template-columns:130px 1fr;gap:6px;align-items:center;margin:4px 0;font-size:14px}#lab .fr>span{color:#c9c2b2}
+#lab #edit input[type=text],#lab #edit input[type=number],#lab #edit textarea{margin:0;padding:5px 8px;font:inherit;font-size:14px;width:100%;box-sizing:border-box;border-radius:7px;border:1px solid #39404d;background:#0f1216;color:inherit}
+#lab #edit textarea.json{height:50vh;font:12px/1.4 ui-monospace,monospace}#lab #edit .bad{border-color:#d25a4a;color:#ffb3a6}
+#lab .icons{display:flex;flex-wrap:wrap;gap:3px}#lab .ic{width:30px;height:30px;padding:4px;border-radius:6px;border:1px solid #39404d;background:#0f1216;color:#c9c2b2;cursor:pointer}#lab .ic.on{border-color:#e3b866;color:#f2d48a}#lab .ic svg{width:20px;height:20px}
+#lab .bl{border:1px solid #2a2f3a;border-radius:9px;padding:6px 8px;margin:6px 0;background:#1c2129}#lab .bl.nest{background:#20262f}
+#lab .blh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#e3b866;margin-bottom:4px}
+#lab .bc{border:1px solid #39404d;border-radius:8px;padding:6px 8px;margin:6px 0;background:#232a34;cursor:grab}#lab .bc.note{border-style:dashed}#lab .bc.drag{opacity:.5}
+#lab .bch{display:flex;gap:6px;align-items:center;font-size:14px}#lab .bch b{flex:1}#lab .bch small{color:#98a0ad}#lab .grip{color:#6c7480}
+#lab button.x{border:0;background:none;color:#98a0ad;font-size:18px;cursor:pointer;padding:0 4px}#lab button.x:hover{color:#ff8a7a}
+#lab .warns{margin:6px 0;padding-left:18px;color:#ffcf7a;font-size:13px}#lab .status{color:#98a0ad;font-size:13px;margin:4px 0}
+#lab .conflict{border:1px solid #d29a4a;border-radius:9px;padding:8px;margin:6px 0;background:#2a2218}#lab .conflict p{margin:0 0 6px}
+#lab button.b:disabled{opacity:.45;cursor:default}`;
 
 const ENDS = [['hit', 'Hit'], ['crit', 'Critical'], ['kill', 'Kill'], ['blocked', 'Blocked'], ['dodged', 'Dodged'], ['fumble', 'Fumble'],
   ['save', 'Saved'], ['fail', 'Failed save'], ['resisted', 'Resisted'], ['immune', 'Immune']];
@@ -38,6 +57,9 @@ let to = 'O';
 let point = null; // [x, y] in squares when a square is the target
 let timer = 0;
 const played = []; // for tests: { name, recipe, end, ok }
+let lastEnd = 'hit';
+let rowsHook = null; // TM1.0.8: the editor's list (with its filters and marks)
+let ed = null; // the editor, once Edit is on
 
 for (const [id, [x, y, colour, name, pc]] of Object.entries(START)) TOK[id] = { id, name, colour, pc, x, y, scale: 1, rs: blankRS() };
 
@@ -168,6 +190,7 @@ function within(o, ux, uy, x, r, sh) {
 }
 function play(end) {
   if (!sel) return say('Pick a slot or an animation from the list.');
+  lastEnd = end;
   let name;
   let params;
   if (sel.combo) {
@@ -195,7 +218,7 @@ function play(end) {
     ok = false;
     say(/no recipe/.test(e.message) ? `This animation has no “${end}” ending.` : `Couldn’t play it: ${e.message}`);
   }
-  played.push({ name: sel.slot ? sel.slot.name : sel.combo[1], recipe: name, end, ok });
+  played.push({ name: sel.slot ? sel.slot.name : sel.combo[1], recipe: name, end, ok, dmg: (params && params.dmg) || '' });
   redraw();
 }
 
@@ -209,15 +232,18 @@ const tabBtn = (k, text) => el('button', { class: 'b' + (k === tab ? ' on' : '')
 const tabs = el('div', { class: 'tabs' }, [tabBtn('slots', 'Slots'), tabBtn('anims', 'Animations')]);
 function fill() {
   const q = find.value.trim().toLowerCase();
-  const rows = tab === 'slots'
+  const rows = tab === 'slots' && rowsHook
+    ? rowsHook(q)
+    : tab === 'slots'
     ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).slice(0, 300).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
     : COMBOS.filter((c) => !q || (c[0] + ' ' + c[1]).toLowerCase().includes(q)).map((c) => [c[3] + c[1], c[1], c[0] + ' · ' + c[2], { combo: c }]);
   list.replaceChildren(...rows.map(([key, name, sub, item]) => {
-    const b = el('button', { class: 'it' + (sel && (sel.slot || sel.combo) === (item.slot || item.combo) ? ' on' : ''), data: { key } }, [el('span', { text: name }), el('small', { text: sub })]);
+    const b = el('button', { class: 'it' + (sel && (sel.id ? sel.id === item.id : (sel.slot || sel.combo) === (item.slot || item.combo)) ? ' on' : ''), data: { key } }, [el('span', { text: name }), el('small', { text: sub })]);
     b.addEventListener('click', () => {
       sel = item;
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
       b.classList.add('on');
+      if (ed && item.id) ed.open(item.id);
       play('hit');
     });
     return b;
@@ -238,10 +264,18 @@ const cv = el('canvas', { attrs: { 'aria-label': 'Test grid' } });
 const g = cv.getContext('2d');
 document.head.append(el('style', { text: CSS }));
 document.title = 'Lab · Tabletop Map Editor';
-document.body.append(el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, list]),
+const editBtn = el('button', { class: 'b', text: 'Edit', attrs: { type: 'button', title: 'Edit slots (saved to your map library)' } });
+editBtn.hidden = true;
+const filters = el('div', { id: 'filters' });
+filters.hidden = true;
+const panel = el('aside', { id: 'edit', attrs: { 'aria-label': 'Slot editor' } });
+panel.hidden = true;
+const labEl = el('div', { id: 'lab' }, [
+  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, filters, list]),
   el('main', {}, [cv, msg, el('div', { class: 'bar' }, [who, ...ends, reduced])]),
-]));
+  panel,
+]);
+document.body.append(labEl);
 tabs.addEventListener('click', (e) => {
   const k = e.target.dataset && e.target.dataset.tab;
   if (!k) return;
@@ -294,6 +328,49 @@ cv.addEventListener('pointerup', (e) => {
   redraw();
 });
 addEventListener('resize', () => (fit(), redraw()));
+
+// ---- TM1.0.8: Edit mode
+const editLib = () => import('./edit.js');
+async function startEditing() {
+  if (ed) return ed;
+  editBtn.disabled = true;
+  say('Loading your library’s slots…');
+  try {
+    const m = await editLib();
+    labEl.classList.add('editing');
+    panel.hidden = false;
+    tab = 'slots';
+    tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'slots'));
+    ed = await m.startEdit({
+      panel, filters,
+      setRows: (fn) => (rowsHook = fn),
+      select: (slot) => (sel = { ...(sel || {}), slot }),
+      replay: () => sel && sel.slot && play(lastEnd),
+      playRecipe: () => sel && sel.slot && play(lastEnd),
+      say, refresh: fill,
+    });
+    editBtn.hidden = true;
+    say('');
+    fit();
+    redraw();
+    document.body.dataset.editing = '1';
+  } catch (e) {
+    labEl.classList.remove('editing');
+    panel.hidden = true;
+    editBtn.disabled = false;
+    say('Couldn’t open the editor: ' + ((e && e.message) || e));
+  }
+  return ed;
+}
+editBtn.addEventListener('click', startEditing);
+addEventListener('beforeunload', (e) => {
+  if (ed && ed.unsaved()) e.preventDefault();
+});
+const wantEdit = new URLSearchParams(location.search).has('edit');
+editLib().then((m) => m.canEdit()).then((ok) => {
+  editBtn.hidden = !ok;
+  if (ok && wantEdit) startEditing();
+}).catch(() => {});
 fit();
 whoText();
 fill();
@@ -316,5 +393,8 @@ globalThis.tmLab = {
   busy: () => busy(),
   recipes: () => Object.keys(R).length,
   where: (id) => [G.ox + TOK[id].x * G.S, G.oy + TOK[id].y * G.S], // in the canvas
+  edit: () => startEditing(), // TM1.0.8
+  editor: () => ed,
+  selected: () => sel && sel.slot,
   token: (id) => ({ x: TOK[id].x, y: TOK[id].y }),
 };

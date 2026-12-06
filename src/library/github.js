@@ -323,5 +323,23 @@ export function createLibrary({ readConfig, readShas, writeShas, apiBase = () =>
     if (sha) await request(cfg, 'DELETE', contentsUrl(cfg, path), { body: { message, sha, branch: cfg.branch } });
   }
 
-  return { connected: () => !!config(), list, load, save, remove, testConnection, readAll, forgetShas: () => writeShas({}), listDocs, loadDoc, saveDoc, removeDoc };
+  // TM1.0.8: the slot editor — can this token write to the repo, and a file read and saved with a check that nobody
+  // changed it in between (the same conflict check as maps)
+  /** Whether the connected token can write to the repo (GitHub's permissions.push); false when not connected. */
+  async function canWrite() {
+    const cfg = config();
+    if (!cfg) return false;
+    const repo = await request(cfg, 'GET', repoUrl(cfg));
+    return !!(repo && repo.permissions && repo.permissions.push);
+  }
+  /** A file's text and the version read: { text, sha }, or { text: null, sha: null } when it isn't there yet. */
+  async function loadDocAt(path) {
+    const cfg = need();
+    const sha = await remoteSha(cfg, path);
+    return sha ? { text: await readText(cfg, path), sha } : { text: null, sha: null };
+  }
+  /** Save over the version read (`sha`, or null for a new file): a 'conflict' error if it changed since. The new sha. */
+  const saveDocAt = (path, text, sha, message) => writeFile(need(), path, text, sha, message);
+
+  return { connected: () => !!config(), list, load, save, remove, testConnection, readAll, forgetShas: () => writeShas({}), listDocs, loadDoc, saveDoc, removeDoc, canWrite, loadDocAt, saveDocAt };
 }

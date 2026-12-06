@@ -59,4 +59,14 @@ main.querySelectorAll('.card[data-page="editor"], .card[data-page="table"]').for
       // the page opens as before
     }
   }));
+// TM1.0.8: a Slots card (the Lab's slot editor) only when this browser's map library token can write to the repo; the
+// library code is fetched only when a library is set up
+const gh = createSettings({ onError: () => {} }).get('gh', null);
+if (gh && gh.owner && gh.repo && gh.token)
+  import('../../library/github.js').then(({ createLibrary }) => createLibrary({ readConfig: () => gh, readShas: () => ({}), writeShas: () => {} }).canWrite())
+    .then((ok) => {
+      if (!ok) return;
+      main.querySelector('.card-row').append(el('a', { class: 'card', attrs: { href: pageHref('lab') + '?edit=1' }, data: { page: 'slots' } },
+        [icon('book', 28), el('h2', { text: 'Slots' }), el('p', { text: 'Edit spells, attacks and abilities, saved to your library' })]));
+    }).catch(() => {});
 bootPage('start');
