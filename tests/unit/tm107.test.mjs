@@ -108,15 +108,15 @@ test('every SRD monster’s actions read the same from their slots', () => {
 test('editing a slot changes what the bar does', () => {
   const edited = structuredClone(MAIN);
   const fb = edited.slots.find((t) => t.id === spellId('Fireball'));
-  fb.rules.dmg = { n: 10, dice: Array(10).fill(6), bonus: 0, type: 'cold' };
-  fb.rules.time = '1 bonus action';
+  fb.fail = [{ b: 'damage', dice: '10d6', bonus: 0, type: 'cold' }]; // TM1.0.8: slots hold effect blocks
+  fb.cast = '1 bonus action';
   const s = SPELLS.find((x) => x.n === 'Fireball');
   const t = spellSlot(s, s, WIZ, { aslots: slotSet(edited) });
   assert.equal(t.tab, 'b');
   assert.match(t.dmgText, /^10d6 cold/);
   assert.deepEqual(t.anim, { use: 'fireball' });
   const mon = structuredClone(MON);
-  mon.slots.find((x) => x.id === 'goblin/m:Scimitar').rules.hit = 9;
+  mon.slots.find((x) => x.id === 'goblin/m:Scimitar').roll.bonus = 9;
   const g = monsterSlots(MONSTERS.goblin, SPELLS, [], slotSet(mon)).a.find((x) => x.n === 'Scimitar');
   assert.equal(g.hit, 9);
   assert.deepEqual(g.r[0], ['To hit', '+9']);

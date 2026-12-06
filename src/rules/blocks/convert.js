@@ -1,0 +1,111 @@
+// TM1.0.8: from the rules the table worked from (TM1.0.7's slot `rules`) to effect blocks. Used by
+// tools/make-slots.mjs when it writes the slot files, and by the tests that check nothing is lost:
+// read.js rulesOf(fromRules(slot)) gives back exactly the rules it was made from. Pure functions.
+import { diceText } from './dice.js';
+import { damageSay } from './read.js';
+
+const dmgBlock = (p) => ({ b: 'damage', dice: diceText(p.dice), bonus: p.bonus || 0, type: p.type || '' });
+const pool = (b, p) => ({ b, dice: diceText(p.dice), bonus: p.bonus || 0, ...(p.mod ? { mod: 1 } : {}), ...(p.pool ? { pool: 1 } : {}) });
+const put = (out, k, v) => {
+  if (v && (!Array.isArray(v) || v.length)) out[k] = v;
+};
+
+function spellBlocks(R) {
+  const effects = [];
+  if (R.dmg) effects.push(dmgBlock(R.dmg));
+  if (R.heal) effects.push(pool('heal', R.heal));
+  if (R.temp) effects.push(pool('tempHP', R.temp));
+  if (R.cond) effects.push({ b: 'condition', cond: R.cond });
+  if (R.buff) effects.push({ b: 'buff', look: R.buff });
+  if (R.onHit) effects.push({ b: 'damage.rider', dice: diceText(R.onHit.dice), type: R.onHit.type || '' });
+  if (R.smite) effects.push({ b: 'smite', dice: diceText(R.smite.dice), type: R.smite.type || '', save: R.smite.save || '', cond: R.smite.cond || '' });
+  const out = {
+    cast: R.time,
+    range: { say: R.range, ft: R.rng },
+    dur: R.dur,
+  };
+  put(out, 'aim', R.aim);
+  if (R.area) out.area = { ...R.area };
+  const roll = {};
+  if (R.atk) roll.attack = R.atk;
+  if (R.save) roll.save = R.save;
+  if (R.half) roll.half = true;
+  put(out, 'roll', Object.keys(roll).length ? roll : null);
+  put(out, R.atk ? 'hit' : R.save ? 'fail' : 'always', effects);
+  const sc = {};
+  if (R.scale === 'c') sc.cantrip = true;
+  if (R.up) sc.slot = JSON.parse(JSON.stringify(R.up));
+  put(out, 'scale', Object.keys(sc).length ? sc : null);
+  return out;
+}
+
+function saveBlock(r) {
+  const fail = [];
+  if (r.cond) fail.push({ b: 'condition', cond: r.cond });
+  for (const p of r.dmg || []) fail.push(dmgBlock(p));
+  const out = { b: 'save', a: r.a, dc: r.dc };
+  if (r.half) out.half = true;
+  if (r.dur) out.dur = r.dur;
+  if (r.at0) out.at0 = r.at0;
+  out.fail = fail;
+  return out;
+}
+
+function monsterBlocks(R) {
+  const out = {};
+  const range = {};
+  if (R.rng) range.ft = R.rng;
+  if (R.lng) range.long = R.lng;
+  put(out, 'range', Object.keys(range).length ? range : null);
+  put(out, 'aim', R.aim);
+  if (R.area) out.area = { ...R.area };
+  const own = (R.parts || []).map(dmgBlock);
+  for (const a of R.alts || []) own.push({ ...dmgBlock(a.part), b: 'alt', i: a.i, when: a.when });
+  if (R.hit !== null && R.hit !== undefined) {
+    out.roll = { attack: R.ranged ? 'r' : 'm', bonus: R.hit };
+    if (R.rider) own.push(saveBlock(R.rider));
+    put(out, 'hit', own);
+  } else if (R.save) {
+    const sv = saveBlock(R.rider);
+    out.roll = { save: R.save, dc: R.dc };
+    if (sv.half) out.roll.half = true;
+    if (sv.dur) out.roll.dur = sv.dur;
+    if (sv.at0) out.roll.at0 = sv.at0;
+    put(out, 'fail', sv.fail);
+  } else {
+    if (R.rider) own.push(saveBlock(R.rider));
+    put(out, 'always', own);
+  }
+  if (R.dmg !== damageSay(R.parts || [])) out.dmgSay = R.dmg;
+  return out;
+}
+
+function actionBlocks(R) {
+  const out = {};
+  const effects = [];
+  put(out, 'aim', R.aim);
+  if (R.rng) out.range = { ft: R.rng };
+  if (R.dash) effects.push({ b: 'speed', dash: 1 });
+  if (R.dis) effects.push({ b: 'disengage' });
+  if (R.contest) effects.push({ b: 'contest', what: R.contest });
+  if (R.chk) effects.push({ b: 'check', skill: R.chk, ...(R.chk2 ? { or: R.chk2 } : {}) });
+  if (R.give) effects.push({ b: 'buff', look: R.give });
+  if (R.self) effects.push({ b: 'condition', cond: R.self, self: true });
+  if (R.nomech || R.ann) effects.push({ b: 'note', ...(R.nomech === 'tell' ? { tell: true } : {}), ...(R.ann ? { say: R.ann } : {}) });
+  if (R.potion) effects.push({ b: 'item', potion: 1 });
+  if (R.atk) out.replacesAttack = true;
+  put(out, 'always', effects);
+  return out;
+}
+
+/** A TM1.0.7 slot (with `rules`) as a TM1.0.8 slot (with `for` and effect blocks). Fields it doesn't know are kept. */
+export function fromRules(slot) {
+  const { rules: R, ...rest } = slot;
+  if (!R || !Object.keys(R).length) return rest;
+  const isSpell = slot.kind === 'spell';
+  const isMonster = !isSpell && 'hit' in R;
+  const body = isSpell ? spellBlocks(R) : isMonster ? monsterBlocks(R) : actionBlocks(R);
+  // identity first, then what it does, then its animation
+  const { anim, ...who } = rest;
+  return { ...who, for: isSpell ? 'spell' : isMonster ? 'monster' : 'action', ...body, ...(anim ? { anim } : {}) };
+}

@@ -11,6 +11,7 @@ import { spellInfo } from '../src/rules/targeting.js';
 import { STANDARD, OPPORTUNITY, READIED } from '../src/rules/actions.js';
 import { monsterSlots } from '../src/rules/monsters.js';
 import { spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES } from '../src/rules/slots.js';
+import { fromRules } from '../src/rules/blocks/convert.js';
 import RECIPES from '../src/engine/anim/recipes.js';
 
 const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
@@ -90,7 +91,8 @@ for (const key of Object.keys(srd.m)) {
 
 const out = new URL('../src/rules/slots/', import.meta.url);
 await mkdir(out, { recursive: true });
-const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+// TM1.0.8: written as effect blocks (src/rules/blocks/convert.js); rules/blocks/read.js gives the same rules back
+const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots: slots.map(fromRules) }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
 await writeFile(new URL('main.slots.json', out), file('main', main));
 await writeFile(new URL('monster.slots.json', out), file('monster', mons));
 console.log(`main.slots.json: ${main.length} slots · monster.slots.json: ${mons.length} slots`);

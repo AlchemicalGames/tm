@@ -18,6 +18,9 @@ export const SPELL_AREA = ['area', 'aim'];
 /** A monster action's rules. */
 export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc'];
 
+import { rulesOf } from './blocks/read.js';
+import { checkBlocks } from './blocks/index.js';
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -53,7 +56,8 @@ export function applyMonsterSlot(t, slot) {
 /** Merge slot files in order (main → monster → books → custom): a later slot with the same id replaces an earlier one. */
 export function mergeSlots(...files) {
   const out = new Map();
-  for (const f of files) for (const t of (f && f.slots) || []) if (t && t.id) out.set(t.id, t);
+  // TM1.0.8: a slot says what it does as effect blocks; `rules` is what those blocks give the table (blocks/read.js)
+  for (const f of files) for (const t of (f && f.slots) || []) if (t && t.id) out.set(t.id, t.for ? { ...t, rules: rulesOf(t) } : t);
   return out;
 }
 
@@ -83,5 +87,6 @@ export function checkSlot(t, recipes = null) {
   if (t.kind && !KINDS.includes(t.kind)) out.push(`${t.id}: unknown kind ${t.kind}`);
   if (t.when && !WHEN.includes(t.when)) out.push(`${t.id}: unknown timing ${t.when}`);
   if (recipes && t.anim) for (const [k, r] of Object.entries(t.anim)) if (!recipes[r]) out.push(`${t.id}: anim.${k} names a missing recipe ${r}`);
+  for (const p of checkBlocks(t)) out.push(`${t.id}: ${p}`);
   return out;
 }
