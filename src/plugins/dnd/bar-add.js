@@ -1,0 +1,282 @@
+// TM1.9.0: the + catalogue (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part B). A + at the end of each tab of
+// the Action bar opens a list of every slot the game knows: the SRD's spells and actions, the DM's book slots (when his
+// library connection has the key) and the custom abilities he loaded into this game. A player adds any of them to
+// their character, or removes one they added, with no approval; the DM sees it in the game log. On the DM table the
+// same + adds slots to any creature (monsters and NPCs too, and their monster actions). Added slot ids live in the
+// sheet state (`sh.ax`) for characters and on the token (`t.ax`) for monsters, so a saved game keeps them.
+// Loaded at the first click or key (action-bar.js barMore), with the extra icons; never part of a first download.
+import { TABLE } from '../table-api.js';
+import { ICONS } from './icons.js';
+import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
+import { esc } from './bar-state.js';
+import { loadSpells, loadSlots } from '../../rules/srd/load.js';
+import { spellSlot, TAB_NAMES } from '../../rules/actions.js';
+import { monsterSlots } from '../../rules/monsters.js';
+import { slug, monsterSlotId } from '../../rules/slot-apply.js';
+import { rowOf } from '../../rules/blocks/row.js';
+import { statusOf } from '../../rules/blocks/index.js';
+
+let BAR = null;
+let B = null;
+let remote = null; // a player's page: the DM's book and custom slots, as list entries (asked for at the first +)
+
+const CSS = `#dnCat{position:fixed;left:50%;bottom:calc((var(--hudB,108px) + 20px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;z-index:12;width:420px;max-height:min(62vh,560px);display:flex;flex-direction:column;background:rgba(22,24,30,.97);border:1px solid #4a4030;border-radius:12px;box-shadow:0 10px 30px #000a;font:13px/1.35 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}
+#dnCat .hd{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}#dnCat .hd b{flex:1;font-size:14px}#dnCat .x{all:unset;cursor:pointer;width:24px;height:24px;text-align:center;border-radius:6px;color:#98a0ad}#dnCat .x:hover{background:#2a2f3a;color:#fff}
+#dnCat .fl{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}#dnCat input[type=search],#dnCat select{background:#0f1216;border:1px solid #39404d;border-radius:7px;color:inherit;font:inherit;padding:5px 8px}#dnCat input[type=search]{flex:1;min-width:140px}
+#dnCat label{display:flex;align-items:center;gap:4px;color:#98a0ad;font-size:12px}
+#dnCat .ls{overflow:auto;flex:1;padding:0 6px 8px}#dnCat .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px}#dnCat .row:hover{background:#232731}
+#dnCat .sic{flex:none;width:22px;height:22px}#dnCat .sic svg{width:22px;height:22px}#dnCat .tx{flex:1;min-width:0}#dnCat .tx small{display:block;color:#98a0ad;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dnCat .row button{all:unset;cursor:pointer;padding:3px 10px;border-radius:6px;border:1px solid #4a5263;font-size:12px;white-space:nowrap}#dnCat .row button:hover{border-color:#e3b866;color:#f2d48a}#dnCat .row button.on{border-color:#5cc970;color:#7fe08f}
+#dnCat .grp{cursor:pointer}#dnCat .grp .tx::before{content:'▸ ';color:#98a0ad}#dnCat .grp.open .tx::before{content:'▾ '}#dnCat .var{padding-left:26px}#dnCat .note{color:#98a0ad;padding:8px 12px;margin:0}
+#dnSlots .aslot.ad::after{content:'+';position:absolute;right:2px;top:0;font-size:10px;color:#7fe08f}
+#dnAddMenu{position:fixed;z-index:13;background:#1d2129;border:1px solid #4a5263;border-radius:8px;padding:4px;font:13px 'IBM Plex Sans',system-ui,sans-serif}#dnAddMenu button{all:unset;cursor:pointer;display:block;padding:6px 12px;border-radius:6px;color:#e6e2d6}#dnAddMenu button:hover{background:#2a2f3a}`;
+
+/** Start (action-bar.js barMore): the extra icons, the slot set, Remove on added slots. */
+export function start(bar, b) {
+  BAR = bar;
+  B = b;
+  Object.assign(ICONS, ICONS2);
+  B.add = addTo;
+  const st = document.createElement('style');
+  st.textContent = CSS;
+  document.head.append(st);
+  B.el.addEventListener('contextmenu', onRight, true);
+  addEventListener('tm1:cat', (e) => {
+    remote = Array.isArray(e.detail) ? e.detail : [];
+    if (C.el && !C.el.hidden) fill();
+  });
+  addEventListener('pointerdown', (e) => {
+    const m = document.getElementById('dnAddMenu');
+    if (m && !e.target.closest('#dnAddMenu')) m.remove();
+  });
+  ready().then(() => BAR.redraw()).catch(() => {});
+  BAR.redraw();
+}
+
+// the slot set and the SRD spells, which every added slot is built from
+let readyP = null;
+function ready() {
+  return (readyP ||= Promise.all([loadSpells(), loadSlots(B.role === 'dm')]).then(([s, set]) => {
+    if (!B.srd || !B.srd.length) B.srd = s;
+    if (!B.aslots) B.aslots = set;
+  }));
+}
+
+/** A slot by id: the slot set (SRD, the DM's books and custom slots) or, on a player's page, a row the DM sent. */
+function slotOf(id) {
+  const s = B.aslots && B.aslots.get(id);
+  if (s) return s;
+  const M = B.rulesOf ? B.rulesOf() : null;
+  if (M) for (const r of M.values()) if (r && r.slot && r.slot.id === id) return r.slot;
+  return null;
+}
+
+const TAB_OF = { action: 'a', free: 'a', bonus: 'b', reaction: 'r', legendary: 'l' };
+/** The tab a slot goes in: its timing (anything that isn't an action, bonus action or reaction is a trait). */
+const tabOf = (s, mon) => (s.when === 'legendary' && !mon ? 'a' : TAB_OF[s.when] || 't');
+
+/** The bar's slots plus the ones added to this creature (`ax`: slot ids), each in the tab its timing says. */
+export function addTo(T, tok, ax) {
+  if (!B.aslots) return T;
+  const out = { ...T };
+  const mon = !!(tok && tok.k !== 'p');
+  const have = new Set(Object.values(T).filter(Array.isArray).flat().map((t) => t && t.n && t.n.toLowerCase()));
+  for (const id of ax) {
+    const s = slotOf(id);
+    if (!s) continue;
+    const t = build(s, tok, mon);
+    if (!t || have.has(t.n.toLowerCase())) continue; // the sheet already has it
+    const k = t.tab || tabOf(s, mon);
+    const tab = k === 'l' && !out.l ? 'a' : k;
+    out[tab] = [...(out[tab] || []), t];
+  }
+  return out;
+}
+
+function build(s, tok, mon) {
+  const base = { add: s.id, ic: s.icon, fromCat: 1 };
+  // a monster's action: built the way that monster's own bar builds it
+  if (s.for === 'monster') {
+    const SRD = TABLE.vs && TABLE.vs.SRD;
+    const key = SRD && Object.keys(SRD.m).find((k) => slug(SRD.m[k].n) === s.id.split('/')[0]);
+    if (!key) return null;
+    const m = SRD.m[key];
+    const T = monsterSlots(m, B.srd, TABLE.SPELLS || [], B.aslots);
+    for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
+    return null;
+  }
+  const c = BAR.actor() && BAR.actor().c;
+  const lc = String(s.name).toLowerCase();
+  const rules = new Map(B.rulesOf && B.rulesOf() ? B.rulesOf() : []);
+  if (s.src !== 'SRD' || s.for !== 'spell') rules.set(lc, rowOf(s));
+  const acts = s.for === 'spell' || statusOf(s) !== 'note' || (s.roll && (s.roll.save || s.roll.attack));
+  if (acts) {
+    const srd = s.for === 'spell' && s.src === 'SRD' ? (B.srd || []).find((x) => x.n.toLowerCase() === lc) : null;
+    const t = spellSlot({ n: s.name, lvl: s.level || 0, ...(srd ? {} : { time: s.cast || '' }) }, srd || null, c, { presets: B.presets, rules, aslots: B.aslots });
+    if (t) {
+      if (s.kind !== 'spell') Object.assign(t, { k: FILE_KIND[s.kind] || 'abil', cost: null, lv: 0, m: s.does || t.m });
+      return { ...t, ...base, id: '+:' + s.id, tab: mon && s.when === 'legendary' ? 'l' : t.tab };
+    }
+  }
+  // what the table doesn't work out: a slot that says what it does, for the DM to handle (rules help, never enforce)
+  return { ...base, id: '+:' + s.id, i: 'abil', k: FILE_KIND[s.kind] || 'abil', n: s.name, m: s.does || '', r: s.from ? [['From', s.from]] : [], ann: 1, tab: tabOf(s, mon),
+    ...(s.roll && s.roll.save ? { save: s.roll.save } : {}), ...(statusOf(s) === 'note' ? { nomech: 'dm' } : {}) };
+}
+
+// ---- the catalogue
+const C = { el: null, tab: 'a', all: false, kind: '', lvl: '', q: '', groups: new Set() };
+const KIND_LABEL = { '': 'Every kind', spell: 'Spells', attack: 'Attacks', ability: 'Abilities', feat: 'Feats', trait: 'Traits', item: 'Items', monster: 'Monster actions' };
+const WHEN_TAB = { a: ['action', 'free'], b: ['bonus'], r: ['reaction'], t: ['passive', 'long', 'free', 'legendary'] };
+
+/** The catalogue's entries for this screen: [{ id, n, k, lv, w, d, i, src, from }]. */
+function entries() {
+  const out = [];
+  const dm = B.role === 'dm';
+  for (const s of (B.aslots && B.aslots.values()) || []) {
+    if (!s || s.for === 'action' || (!dm && s.for === 'monster')) continue;
+    out.push(entry(s));
+  }
+  if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);
+  return out;
+}
+const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '' });
+/** The list the DM table sends a player who opens the catalogue: his book and custom slots (never monster actions). */
+export async function catFor(p) {
+  const set = await loadSlots(true);
+  const list = [];
+  for (const s of set.values()) if (s && s.src !== 'SRD' && s.for !== 'monster' && s.for !== 'action' && list.length < 1500) list.push(entry(s));
+  if (TABLE.rsTo) TABLE.rsTo(p, { t: 'cat', list });
+}
+
+/** Open the catalogue for a tab of the bar. */
+export function open(tab) {
+  ready().then(() => {
+    if (B.role === 'player' && !remote && TABLE.rpSend) TABLE.rpSend({ t: 'cat' });
+    show(tab);
+  }).catch(() => TABLE.toast('The catalogue couldn’t load.', true));
+}
+
+function show(tab) {
+  C.tab = tab;
+  if (!C.el) {
+    const d = document.createElement('div');
+    d.id = 'dnCat';
+    d.setAttribute('role', 'dialog');
+    d.innerHTML = `<div class="hd"><b></b><button type="button" class="x" title="Close (Esc)" aria-label="Close">✕</button></div>
+<div class="fl"><input type="search" placeholder="Search" aria-label="Search the catalogue"><select class="k" aria-label="Kind">${Object.entries(KIND_LABEL).filter(([k]) => B.role === 'dm' || k !== 'monster').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+<select class="l" aria-label="Spell level"><option value="">Any level</option><option value="0">Cantrips</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option value="${n}">Level ${n}</option>`).join('')}</select>
+<label title="Show slots of every timing, not only this tab's"><input type="checkbox" class="all"> Every timing</label></div><div class="ls" role="list"></div>`;
+    document.body.append(d);
+    C.el = d;
+    const $ = (s) => d.querySelector(s);
+    $('.x').addEventListener('click', close);
+    $('input[type=search]').addEventListener('input', (e) => ((C.q = e.target.value.trim().toLowerCase()), fill()));
+    $('.k').addEventListener('change', (e) => ((C.kind = e.target.value), fill()));
+    $('.l').addEventListener('change', (e) => ((C.lvl = e.target.value), fill()));
+    $('.all').addEventListener('change', (e) => ((C.all = e.target.checked), fill()));
+    d.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    $('.ls').addEventListener('click', onListClick);
+  }
+  C.el.hidden = false;
+  fill();
+  C.el.querySelector('input[type=search]').focus();
+}
+function close() {
+  if (C.el) C.el.hidden = true;
+}
+
+const mine = () => {
+  const A = BAR.actor();
+  if (!A) return null;
+  return { A, ax: (A.kind === 'mon' ? A.t.ax : A.st.sh.ax) || [] };
+};
+function fill() {
+  const M = mine();
+  const d = C.el;
+  if (!d) return;
+  d.querySelector('.hd b').textContent = M ? `Add to ${M.A.t.nm || 'your'} bar · ${TAB_NAMES[C.tab] || 'Legendary'}` : 'Add a slot';
+  const box = d.querySelector('.ls');
+  if (!M) return void (box.innerHTML = '<p class="note">Pick a creature first.</p>');
+  const when = WHEN_TAB[C.tab] || ['legendary'];
+  const lvl = C.lvl === '' ? null : +C.lvl;
+  const list = entries().filter((e) => (C.all || when.includes(e.w)) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
+    && (lvl === null || (e.k === 'spell' && (e.lv || 0) === lvl)) && (!C.q || (e.n + ' ' + e.from + ' ' + e.d).toLowerCase().includes(C.q)))
+    .sort((x, y) => x.n.localeCompare(y.n));
+  const ax = new Set(M.ax);
+  const groups = new Map();
+  for (const e of list) (groups.get(e.n.toLowerCase() + '|' + e.k) || groups.set(e.n.toLowerCase() + '|' + e.k, []).get(e.n.toLowerCase() + '|' + e.k)).push(e);
+  const row = (e, cls = '') => `<div class="row${cls}" role="listitem" title="${esc(e.d)}">${iconHtml({ icon: e.i, kind: e.k })}<div class="tx">${esc(cls ? e.from || e.n : e.n)}<small>${esc(sub(e))}</small></div>` +
+    `<button type="button" data-id="${esc(e.id)}" class="${ax.has(e.id) ? 'on' : ''}" title="${ax.has(e.id) ? 'Take it off the bar' : 'Put it on the bar'}">${ax.has(e.id) ? 'Added ✓' : 'Add'}</button></div>`;
+  const html = [];
+  let n = 0;
+  for (const [k, es] of groups) {
+    if (n > 400) break;
+    if (es.length === 1) {
+      html.push(row(es[0]));
+      n++;
+      continue;
+    }
+    const isOpen = C.groups.has(k) || !!C.q;
+    html.push(`<div class="row grp${isOpen ? ' open' : ''}" data-g="${esc(k)}">${iconHtml({ icon: es[0].i, kind: es[0].k })}<div class="tx">${esc(es[0].n)}<small>${es.length} variants</small></div></div>`);
+    if (isOpen) for (const e of es) html.push(row(e, ' var'));
+    n += 1 + (isOpen ? es.length : 0);
+  }
+  box.innerHTML = html.join('') || `<p class="note">${B.role === 'player' && !remote ? 'Loading…' : 'Nothing matches.'}</p>`;
+}
+function sub(e) {
+  const k = { spell: e.lv ? `Level ${e.lv} spell` : 'Cantrip', attack: 'Attack', ability: 'Ability', feat: 'Feat', trait: 'Trait', item: 'Item', monster: 'Monster action', legendary: 'Legendary action' }[e.k] || e.k;
+  return [k, WHEN_SAY[e.w] || e.w, e.src !== 'SRD' ? e.src : '', e.from].filter(Boolean).join(' · ');
+}
+const WHEN_SAY = { action: 'action', bonus: 'bonus action', reaction: 'reaction', free: 'free', passive: 'always on', long: 'takes longer', legendary: 'legendary' };
+
+function onListClick(e) {
+  const g = e.target.closest('.grp');
+  if (g) {
+    const k = g.dataset.g;
+    if (C.groups.has(k)) C.groups.delete(k);
+    else C.groups.add(k);
+    return fill();
+  }
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  const M = mine();
+  if (!M) return;
+  setAdded(M.A, b.dataset.id, !M.ax.includes(b.dataset.id));
+  fill();
+}
+
+/** Add or take off one slot (by id) on this creature's bar. */
+export function setAdded(A, id, on) {
+  const next = (ax) => (on ? [...new Set([...(ax || []), id])] : (ax || []).filter((x) => x !== id));
+  if (A.kind === 'mon') {
+    A.t.ax = next(A.t.ax);
+    if (TABLE.tokChanged) TABLE.tokChanged();
+    BAR.redraw();
+  } else BAR.patch(A, (sh) => (sh.ax = next(sh.ax)));
+  const s = slotOf(id);
+  TABLE.toast(`${s ? s.name : 'Slot'} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'the'} bar.`);
+}
+
+// right-click on a slot that was added: Remove
+function onRight(e) {
+  const el = e.target.closest('.aslot, .chip');
+  if (!el) return;
+  const A = BAR.actor();
+  if (!A) return;
+  const list = (B.tab === 't' && A.aslots.l && A.kind === 'mon' ? A.aslots.l : A.aslots[B.tab]) || [];
+  const t = list[+el.dataset.i];
+  if (!t || !t.add) return;
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('dnAddMenu')?.remove();
+  const m = document.createElement('div');
+  m.id = 'dnAddMenu';
+  m.innerHTML = `<button type="button">Remove ${esc(t.n)} from the bar</button>`;
+  m.style.left = e.clientX + 'px';
+  m.style.top = e.clientY - 44 + 'px';
+  m.querySelector('button').addEventListener('click', () => {
+    m.remove();
+    setAdded(A, t.add, false);
+  });
+  document.body.append(m);
+}

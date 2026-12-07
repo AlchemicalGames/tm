@@ -2,6 +2,7 @@
 // and check that the bar reads every one exactly as it read the row. Holds no book data: give it the maps repo's folder.
 // Usage: node tools/make-book-slots.mjs <maps repo folder>
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
+import { fillIcons } from './pick-icons.mjs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fromBookRow, rowOf } from '../src/rules/blocks/books.js';
@@ -63,6 +64,7 @@ console.log(`${slots.length} book slots (${slots.filter((s) => s.kind === 'spell
 if (bad) process.exit(1);
 
 await mkdir(join(dir, 'slots'), { recursive: true });
+fillIcons(slots); // TM1.9.0
 const text = JSON.stringify({ file: 'books', made: 'tools/make-book-slots.mjs from rules/*.json (our own words, from the DM\'s own books)', slots }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
 await writeFile(join(dir, 'slots', 'books.slots.json'), text);
 console.log('wrote', join(dir, 'slots', 'books.slots.json'));

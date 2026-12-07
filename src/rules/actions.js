@@ -17,6 +17,8 @@ export const KINDS = {
   int: { n: 'Interaction', c: '#5cc970' },
   mech: { n: 'Combat move', c: '#e6c84a' },
   trait: { n: 'Trait', c: '#d8d2c2' },
+  feat: { n: 'Feat', c: '#b78cf2' }, // TM1.9.0
+  item: { n: 'Item', c: '#3cc4b4' },
 };
 export const TABS = ['a', 'b', 'r', 't'];
 export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction', t: 'Traits' };
@@ -222,7 +224,7 @@ export function spellSlot(s, srd, c, opts = {}) {
   const area = info.area;
   const dmgText = info.dmg ? `${info.dmg.dice.length}d${info.dmg.dice[0]}${info.dmg.bonus ? ' + ' + info.dmg.bonus : ''} ${info.dmg.type} damage` : '';
   return {
-    id: 's:' + s.n, i: area ? 'burst' : info.heal ? 'heal' : info.atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
+    id: 's:' + s.n, ic: (own || aslot || 0).icon, i: area ? 'burst' : info.heal ? 'heal' : info.atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
     m: `${s.lvl ? ordinal(s.lvl) + '-level spell' : 'Cantrip'} · ${info.range || '—'}${info.conc ? ' · concentration' : ''}${info.book && info.book !== 'SRD' ? ' · ' + info.book : ''}`,
     r: [
       ...(info.atk ? [['Spell attack', sc ? (sc.atk >= 0 ? '+' : '') + sc.atk : '—']] : []),
@@ -361,6 +363,7 @@ function sheetSlot(a, c, opts = {}) {
   };
   if (a.free) t.free = 1;
   if (row && !man) {
+    if (row.slot) Object.assign(t, { ic: row.slot.icon, k: row.slot.kind === 'feat' ? 'feat' : 'abil' }); // TM1.9.0
     t.m = row.does || t.m;
     t.r.push(...[['Target', String(row.target || '—')], ...(row.roll && row.roll !== '-' ? [['Roll', String(row.roll).replace('save:', '') + (/^save/.test(row.roll) ? ' save' : '')]] : []), ['From', String(row.book || '')]]);
     if (!a.save && /^save:/.test(row.roll || '')) t.save = row.roll.slice(5, 8).toLowerCase();

@@ -16,8 +16,9 @@ import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { characterFileText, readCharacterFile } from './import.js';
-import { DM } from './bar-state.js';
-import { setBookSlots } from '../../rules/srd/load.js';
+import { DM, B } from './bar-state.js';
+import { setBookSlots, loadSlots } from '../../rules/srd/load.js';
+import { rowOf } from '../../rules/blocks/row.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
@@ -121,15 +122,21 @@ async function bookSlots(gh) {
   }
 }
 /** The rules rows one character needs (its spells and the features its sheet names), for its player's bar. */
-function rulesFor(c) {
+function rulesFor(c, t) {
   const M = TABLE.rulesMap;
-  if (!M || !c) return undefined;
   const out = [];
-  for (const s of c.spells || []) {
+  if (M && c) for (const s of c.spells || []) {
     const r = M.get(s.n.replace(/^zzz_\s*/i, '').trim().toLowerCase());
     if (r && out.length < 80) out.push(r);
   }
-  return out;
+  // TM1.9.0: the DM's book and custom slots this player added from the + catalogue (SRD ones are on their screen)
+  const ax = (t && t.sh && t.sh.ax) || [];
+  if (ax.length && !B.aslots) loadSlots(true).then((set) => ((B.aslots ||= set), sendSheet(t))).catch(() => {});
+  for (const id of ax) {
+    const s = B.aslots && B.aslots.get(id);
+    if (s && s.src !== 'SRD' && s.for !== 'monster' && out.length < 80 && !out.some((r) => r.slot && r.slot.id === id)) out.push(rowOf(s));
+  }
+  return M || out.length ? out : undefined;
 }
 /** Read the characters folder once: a character newer in the repo replaces this browser's copy. */
 async function syncRepo() {
@@ -400,18 +407,25 @@ function mergeSh(t, sh) {
   return out;
 }
 function applyPatch(t, patch, byDm) {
+  if (patch.sh) logAdded(t, sheetState(t.sh).ax || [], sheetState(patch.sh).ax || []);
   if (patch.sh) t.sh = sheetState({ ...sheetState(t.sh), ...patch.sh });
   if (patch.hp !== undefined || patch.thp !== undefined) setCharHp(t, patch.hp !== undefined ? patch.hp : t.hp, patch.thp);
   TABLE.tokChanged();
   sendSheet(t);
   if (byDm) refreshSheet();
 }
+// TM1.9.0: the game log says what a character added from the + catalogue or took off
+function logAdded(t, was, now) {
+  const name = (id) => (B.aslots && B.aslots.get(id) && B.aslots.get(id).name) || id.replace(/^[a-z]+\./, '');
+  for (const id of now) if (!was.includes(id)) log(t, [[t.nm, 1], [' added '], [name(id), 1], [' to their bar']]);
+  for (const id of was) if (!now.includes(id)) log(t, [[t.nm, 1], [' took '], [name(id), 1], [' off their bar']]);
+}
 /** Send a player their own sheet (the player whose token it is). */
 export function sendSheet(t) {
   const { RS, rsTo } = TABLE;
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
-  const rx = rulesFor(c);
+  const rx = rulesFor(c, t);
   for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}) });
   seen.sig.set(t.id, sigOf(t));
 }

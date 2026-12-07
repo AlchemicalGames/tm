@@ -34,6 +34,7 @@ export const BAR_CSS = `
 #dnSlots::-webkit-scrollbar{width:6px}#dnSlots::-webkit-scrollbar-thumb{background:#4a5262;border-radius:3px}
 #dnSlots .aslot{all:unset;box-sizing:border-box;width:52px;height:36px;border-radius:7px;background:#232731;border:1px solid #333a47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;position:relative;color:var(--kc)}
 #dnSlots .aslot svg{width:16px;height:16px}
+#dnSlots .plus{all:unset;box-sizing:border-box;width:22px;height:36px;border:1px dashed #4a5263;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#98a0ad;font-size:16px;cursor:pointer}#dnSlots .plus:hover{color:var(--hi);border-color:var(--hi)}
 #dnSlots .aslot span{font-size:8.8px;color:var(--text);line-height:1;max-width:49px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dnSlots .aslot:hover,#dnSlots .aslot:focus-visible{border-color:var(--hi);background:#2a2f3a}
 #dnSlots .aslot.aiming{border-color:var(--hi);background:#2b2618;box-shadow:0 0 8px #f3dcab55}

@@ -83,7 +83,8 @@ const MON = slotFile('monster');
 const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
 const SPELLS = JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) => Object.fromEntries(KEYS.map((k, i) => [k, r[i]])));
 const MONSTERS = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64'))).m;
-const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' ? undefined : v)));
+// TM1.9.0: the slot's own icon (`ic`) comes only from the file, like its animation
+const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' ? undefined : v)));
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 
 test('the aslot files are well formed and name real recipes', () => {

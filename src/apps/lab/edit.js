@@ -11,6 +11,7 @@ import { rulesOf } from '../../rules/blocks/read.js';
 import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
+import { ICONS2, kindColour } from '../../plugins/dnd/icons-2.js';
 import { R } from '../../engine/anim/engine.js';
 import MAIN from '../../rules/slots/main.slots.json';
 import MON from '../../rules/slots/monster.slots.json';
@@ -147,7 +148,7 @@ export async function startEdit(lab) {
     del.disabled = pub.has(id);
     status.textContent = pub.has(id) ? (book.has(id) ? 'Your change to the app’s own slot (saved in your library).' : 'The app’s own slot: a change is saved as yours in your library.') : book.has(id) ? 'A slot in your library.' : 'A new slot (not saved yet).';
     checks(cur.draft);
-    formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: ICONS, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
+    formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: { ...ICONS, ...ICONS2 }, kindColour, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
     counts();
   }
   function resetCur() {

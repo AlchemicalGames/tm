@@ -204,7 +204,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     const cards = [];
     for (const k of ['a', 'b', 'r', 't'])
       for (const t of T[k] || []) {
-        if ((k !== 't' && t.k !== 'abil') || seen.has(t.n)) continue;
+        if ((k !== 't' && t.k !== 'abil' && t.k !== 'feat') || seen.has(t.n)) continue;
         seen.add(t.n);
         const [w, col] = WHERE[k];
         cards.push(`<div class="fc"><div class="fh"><b>${esc(t.n)}</b>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}<span class="where" style="color:${col};border-color:${col}">${w}</span></div>${t.m ? `<div class="fm">${markRules(esc(String(t.m).slice(0, 220)))}</div>` : ''}</div>`);

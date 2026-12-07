@@ -367,6 +367,8 @@ export function sheetState(s) {
   // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
   if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].slice(0, 100);
   if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 12);
+  // TM1.9.0: slots added from the + catalogue (slot ids: spell.shield, book.alert, custom.x and so on)
+  if (Array.isArray(o.ax)) out.ax = [...new Set(o.ax.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
   return out;
 }
 

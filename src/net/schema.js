@@ -122,6 +122,8 @@ export const DOWN = {
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
+  // TM1.9.0: the + catalogue's list for a player: the DM's book and custom slots (name, kind, level, timing, one line)
+  cat: shape({ list: arr(1500, (e) => obj(e) && str(120)(e.id) && str(80)(e.n) && JSON.stringify(e).length < 400) }),
 };
 
 export const UP = {
@@ -161,6 +163,7 @@ export const UP = {
     { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40) }), // TM1.0.2: contests, pushes, Turn Undead; several targets; the slot cast with
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
+  cat: shape(), // TM1.9.0: a player opened the + catalogue
 };
 
 const TABLES = { down: DOWN, up: UP };

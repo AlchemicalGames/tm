@@ -1,0 +1,97 @@
+// TM1.9.0: more slot icons, in the same hand-drawn 24 × 24 style as icons.js (currentColor: the slot colours them by
+// kind). They load at the first click or key (action-bar.js), so neither first download grows; until then a slot
+// shows the plain icon its kind or spell has always had.
+import { KINDS } from '../../rules/actions.js';
+import { ICONS } from './icons.js';
+
+const S = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
+const F = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+export const ICONS2 = {
+  // weapons
+  dagger: S('<path d="M16 4l4 4-9 9-3-1-1-3zM8 13l3 3M6 15l3 3M4 20l3-3"/>'),
+  axe: S('<path d="M5 21 15 11M12 8c1-3 4-5 8-5-1 4-1 7-4 9-2 1-3 0-4-4z"/>'),
+  hammer: S('<path d="M5 21l9-9M11 6l4-3 6 6-3 4zM13 8l3 3"/>'),
+  spear: S('<path d="M4 20 17 7M17 7l-1-4 5 1-4 3zM15 9l3 3"/>'),
+  staff: S('<path d="M6 21 16 8"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M20 3l1-1M21 7h1"/>'),
+  sling: S('<path d="M4 4c3 6 5 9 8 10s6-1 8-4"/><circle cx="12" cy="14" r="2"/>'),
+  whip: S('<path d="M4 20l3-3M7 17c4-4 2-9 6-11s7 1 6 5-5 4-7 2"/>'),
+  // natural attacks
+  claw: S('<path d="M6 4c1 5 0 9-2 13M11 3c1 6 1 11-1 17M16 4c1 5 1 9-1 13M20 6c0 4 0 7-2 10"/>'),
+  tail: S('<path d="M3 18c4 0 6-2 7-5s3-6 7-6 4 3 2 5-4 1-4-1M17 7l3-3"/>'),
+  horn: S('<path d="M5 20c2-8 6-13 14-16-2 4-4 7-6 9s-5 5-8 7zM8 15l3 2"/>'),
+  sting: S('<path d="M4 6c4 0 7 2 9 5s4 7 7 8M17 18l3 1-1-3M8 8l-1 3M11 10l-2 2"/>'),
+  tentacle: S('<path d="M6 21c0-5 2-8 5-10s4-5 2-7-5 0-4 3M10 21c1-3 3-5 6-6s4-3 3-5"/>', '<circle cx="11" cy="16" r=".9" fill="currentColor"/>'),
+  breath: S('<path d="M3 12h4M7 12c3-4 6-6 10-6M7 12c3 4 6 6 10 6M10 12h11M17 6l3-1M17 18l3 1"/>'),
+  web: S('<path d="M12 3v18M3 12h18M5.5 5.5l13 13M18.5 5.5l-13 13M8 12a4 4 0 0 1 4-4 4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4"/>'),
+  slam: S('<path d="M8 3v7M12 3v7M16 3v7M6 10h12l-1 4H7zM4 20l3-3M20 20l-3-3M12 21v-4"/>'),
+  // damage types
+  fire: S('<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-2 2.5-3.5 2.5-5 1 1.5 2.5 3 2.5 5A2.5 2.5 0 0 1 12 21"/>'),
+  frost: S('<path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>'),
+  lightning: S('<path d="M13 2 6 13h5l-2 9 8-12h-5l2-8z"/>'),
+  acid: S('<path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10zM5 20h2M17 20h2"/>', '<circle cx="10" cy="14" r="1" fill="currentColor"/>'),
+  poison: S('<path d="M9 3h6M10 3v5l-4 7a4 4 0 0 0 3.5 6h5a4 4 0 0 0 3.5-6l-4-7V3"/>', '<circle cx="10.5" cy="16" r="1" fill="currentColor"/><circle cx="13.5" cy="14" r=".8" fill="currentColor"/>'),
+  necrotic: S('<path d="M12 3c-4 0-7 3-7 7 0 3 2 4 2 6v2h10v-2c0-2 2-3 2-6 0-4-3-7-7-7zM9 21h6M10 18v3M14 18v3"/>', '<circle cx="9.5" cy="11" r="1.4" fill="currentColor"/><circle cx="14.5" cy="11" r="1.4" fill="currentColor"/>'),
+  radiant: S('<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'),
+  thunder: S('<path d="M3 12h2M7 8v8M10 5v14M13 8v8M16 10v4M19 11v2"/>'),
+  psychic: S('<path d="M12 4c-4 0-7 3-7 6.5 0 2 1 3.5 2 4.5v4h5M12 4c4 0 7 3 7 6.5 0 2-1 3.5-2 4.5v4h-5"/><path d="M9 11c1-2 5-2 6 0M9 14c1 1 5 1 6 0"/>'),
+  force: S('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8l4 2.2v4.6L12 17l-4-2.2v-4.6z"/>'),
+  // defence and wards
+  shield: S('<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'),
+  ward: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'),
+  armour: S('<path d="M8 3h8l3 3-2 3v11H7V9L5 6zM8 3c1 2 3 3 4 3s3-1 4-3M12 6v14"/>'),
+  // minds and senses
+  charm: S('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M15 3l2 2M19 4l-1 2"/>'),
+  sleep: S('<path d="M19 14a8 8 0 1 1-9-11 6 6 0 0 0 9 11z"/><path d="M15 3h4l-4 4h4"/>'),
+  fear: S('<path d="M12 3a8 8 0 0 0-8 8v9l3-2 2 2 3-2 3 2 2-2 3 2v-9a8 8 0 0 0-8-8z"/><path d="M9 10v2M15 10v2M10 16c1-1 3-1 4 0"/>'),
+  ear: S('<path d="M7 9a5 5 0 0 1 10 0c0 3-2 4-3 6s-1 5-4 5a3 3 0 0 1-3-3M10 9a2 2 0 0 1 4 0c0 1-1 2-2 2"/>'),
+  speak: S('<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'),
+  music: S('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  command: S('<path d="M4 9v6h3l6 4V5L7 9zM16 9c1 1 1 5 0 6M19 7c2 2 2 8 0 10"/>'),
+  // moving and changing
+  teleport: S('<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M8 15c2-4 3-5 8-6" stroke-dasharray="2 2.5"/>'),
+  wings: S('<path d="M12 9c-2-4-6-5-10-4 1 4 4 7 8 7M12 9c2-4 6-5 10-4-1 4-4 7-8 7M12 9v11M9 13c-2 2-4 3-6 3M15 13c2 2 4 3 6 3"/>'),
+  jump: S('<path d="M4 20h16M6 20c2-10 10-14 12-14M15 3l3 3-4 1"/>'),
+  climb: S('<path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/>'),
+  swim: S('<path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M14 11l-3-4h-4"/><circle cx="17" cy="6" r="2"/>'),
+  beast: S('<path d="M4 9l3-5 3 4h4l3-4 3 5v5c0 4-4 7-8 7s-8-3-8-7z"/><path d="M9 13h.01M15 13h.01M11 17h2"/>'),
+  grow: S('<path d="M4 20 20 4M20 4h-6M20 4v6M4 20h6M4 20v-6"/>'),
+  shrink: S('<path d="M14 10 20 4M14 10h5M14 10V5M10 14l-6 6M10 14H5M10 14v5"/>'),
+  mask: S('<path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1 0 7-3 12-9 12S3 13 3 6z"/><path d="M7 10c1-1 2-1 3 0M14 10c1-1 2-1 3 0M10 15c1 .7 3 .7 4 0"/>'),
+  mirror: S('<rect x="6" y="3" width="12" height="15" rx="6"/><path d="M12 18v3M9 21h6M9 8l3-2M9 12l6-4"/>'),
+  // the world
+  summon: S('<circle cx="12" cy="16" r="5"/><path d="M12 11V3M9 6l3-3 3 3M8 16h8"/>', '<circle cx="12" cy="16" r="1.3" fill="currentColor"/>'),
+  skull: S('<path d="M12 3a7 7 0 0 0-7 7c0 3 1.5 4.5 2.5 5.5V19h9v-3.5c1-1 2.5-2.5 2.5-5.5a7 7 0 0 0-7-7zM10 19v2M14 19v2"/>', '<circle cx="9.5" cy="11" r="1.5" fill="currentColor"/><circle cx="14.5" cy="11" r="1.5" fill="currentColor"/>'),
+  hand: S('<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-6.5 7-2.5 0-4-1.5-5-3.5L4 14a1.5 1.5 0 0 1 2.6-1.5L8 15"/>'),
+  chain: S('<rect x="3" y="9" width="9" height="6" rx="3"/><rect x="12" y="9" width="9" height="6" rx="3"/>'),
+  potion: S('<path d="M10 3h4M10 3v5l-4 5a5 5 0 1 0 12 0l-4-5V3M7 14h10"/>'),
+  light: S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>'),
+  dark: F('M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z'),
+  wall: S('<path d="M3 6h18v13H3zM3 10.5h18M3 15h18M8 6v4.5M14 6v4.5M11 10.5V15M17 10.5V15M8 15v4M14 15v4"/>'),
+  cloud: S('<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17 18z"/>'),
+  plant: S('<path d="M12 21V10M12 13c-4 0-7-3-7-7 4 0 7 3 7 7zM12 10c0-4 3-7 7-7 0 4-3 7-7 7z"/>'),
+  earth: S('<path d="M3 20l5-9 3 4 4-8 6 13z"/><path d="M8 11l1.5 2.5"/>'),
+  water: S('<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>'),
+  wind: S('<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/>'),
+  ice: S('<path d="M12 2l3 6-3 14-3-14zM5 9l4 3-2 8M19 9l-4 3 2 8"/>'),
+  // time, buffs and the rest
+  time: S('<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>'),
+  buff: S('<path d="M12 21V7M7 12l5-5 5 5M7 17l5-5 5 5"/>'),
+  debuff: S('<path d="M12 3v14M7 12l5 5 5-5M7 7l5 5 5-5"/>'),
+  bless: S('<path d="M12 3v18M7 8h10"/><path d="M5 4l1.5 1.5M19 4l-1.5 1.5"/>'),
+  key: S('<circle cx="8" cy="8" r="4.5"/><path d="M11.5 11.5 20 20M16 16l2-2M18.5 18.5l1.5-1.5"/>'),
+  trap: S('<path d="M3 17h18M5 17l2-6 2 6 2-6 2 6 2-6 2 6 2-6 1 6"/>'),
+  dice: S('<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
+  coin: S('<ellipse cx="12" cy="12" rx="8" ry="9"/><path d="M12 7v10M9.5 9.5c0-1 1-2 2.5-2s2.5 1 2.5 2-1 1.5-2.5 1.5-2.5.7-2.5 2 1 2 2.5 2 2.5-1 2.5-2"/>'),
+  tool: S('<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/>'),
+  horse: S('<path d="M7 21v-6l-3-2 3-5c1-3 4-5 8-5l1 3 4 2-1 3-3-1-2 4v7"/>'),
+  door: S('<path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="12.5" r="1" fill="currentColor"/>'),
+};
+
+// a slot file's kind → the bar's kind (its colour in rules/actions.js KINDS: attack red, spell blue, ability orange,
+// interaction green, combat move yellow, trait cream, feat purple, item teal)
+export const FILE_KIND = { attack: 'atk', spell: 'spell', ability: 'abil', feat: 'feat', trait: 'trait', item: 'item', move: 'mech', interaction: 'int', monster: 'abil', legendary: 'abil', lair: 'abil' };
+/** A slot's colour: its own `colour`, else its kind's. */
+export const kindColour = (s) => (s && s.colour) || (KINDS[FILE_KIND[s && s.kind]] || KINDS.abil).c;
+/** A slot's icon, coloured by kind, as HTML (the Lab's list, the + catalogue). */
+export const iconHtml = (s) => `<i class="sic" style="color:${kindColour(s)}">${ICONS2[s && s.icon] || ICONS[s && s.icon] || ICONS[BAR_ICON[FILE_KIND[s && s.kind]]] || ICONS.abil}</i>`;
+const BAR_ICON = { atk: 'sword', spell: 'spell', abil: 'abil', feat: 'star', trait: 'book', item: 'use', mech: 'dash', int: 'use' };

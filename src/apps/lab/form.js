@@ -133,6 +133,7 @@ export function slotForm(draft, ctx) {
     // who it is: always shown
     const icons = el('div', { class: 'icons', attrs: { role: 'radiogroup', 'aria-label': 'Icon' } }, Object.entries(ctx.icons).map(([k, svg]) => {
       const b = el('button', { class: 'ic' + (draft.icon === k ? ' on' : ''), attrs: { type: 'button', title: k, 'aria-label': k }, data: { icon: k } });
+      if (ctx.kindColour) b.style.color = ctx.kindColour(draft); // TM1.9.0: coloured by the slot's kind
       b.innerHTML = svg;
       b.addEventListener('click', () => {
         put(draft, 'icon', draft.icon === k ? undefined : k);

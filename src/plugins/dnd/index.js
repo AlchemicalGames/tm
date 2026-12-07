@@ -106,6 +106,10 @@ export const plugin = {
         startDmPlay().then((m) => m.fromPlayer(p, d));
         return true;
       }
+      if (DN.role === 'dm' && d.t === 'cat') {
+        import('./bar-add.js').then((m) => m.catFor(p)); // TM1.9.0: the + catalogue
+        return true;
+      }
       if (DN.role !== 'dm' || (d.t !== 'char' && d.t !== 'chset')) return false;
       dmNow((m) => m.fromPlayer(p, d));
       return true;
@@ -153,6 +157,7 @@ export const plugin = {
         startPlay().then((p) => p.message(m));
         return true;
       }
+      if (DN.role === 'player' && m.t === 'cat') return dispatchEvent(new CustomEvent('tm1:cat', { detail: m.list })); // TM1.9.0
       if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;
       if (m.t === 'sheet') {
         DN.sheet = m;

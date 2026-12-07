@@ -33,6 +33,7 @@ export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
 export function applyMonsterSlot(t, slot) {
   const R = (slot && slot.rules) || {};
   let changed = false;
+  if (slot && slot.icon) t.ic = slot.icon; // TM1.9.0: the file's icon (icons-2.js, once loaded)
   for (const k of MONSTER_RULES)
     if (k in R && !same(t[k], R[k])) {
       if (R[k] === null && t[k] === undefined) continue;

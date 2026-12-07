@@ -31,6 +31,10 @@ import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 
 export { setDmApi } from './bar-state.js';
+// TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
+let more = null;
+export const barMore = () => (more ||= import('./bar-add.js').then((m) => (m.start(BAR, B), m)));
+const added = (T, t, ax) => (ax && ax.length ? (barMore(), B.add ? B.add(T, t, ax) : T) : T);
 const monSpeed = (t, m) => (t.spd > 0 ? t.spd : +((/(\d+)\s*ft/.exec((m && m.sp) || '') || [0, 30])[1]));
 const SHAPE = {
   a: '<circle cx="8" cy="8" r="7" fill="var(--act)"/>',
@@ -94,7 +98,9 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
       draw();
     }
   });
+  addEventListener('keydown', barMore, { once: true });
   addEventListener('pointerdown', (e) => {
+    barMore();
     if (!e.target.closest('#dnRefund')) menu.hidden = true;
   });
   addEventListener('tm1:verdict', (e) => onVerdict(e.detail));
@@ -138,7 +144,7 @@ function pcActor(t, c, stIn, F) {
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // TM1.0.5: an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, aslots: summoned(t, characterSlots(c, B.srd, opts())), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
@@ -146,7 +152,7 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, aslots: summoned(t, { t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* TM1.0.5 (item 17): spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
@@ -355,8 +361,9 @@ function draw(A = actor()) {
   const list = tabList(A, B.tab);
   if (B.tab === 't' && !legendary(A)) {
     box.className = 'aslots traits';
-    box.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="chip" data-i="${i}" aria-label="${esc(t.n)}">${ICONS[t.i] || ICONS.star}${esc(t.n)}${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</button>`).join('')
+    box.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="chip" data-i="${i}" aria-label="${esc(t.n)}">${ICONS[t.ic] || ICONS[t.i] || ICONS.star}${esc(t.n)}${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</button>`).join('')
       : '<p class="note">Nothing always-on found on this sheet.</p>';
+    box.innerHTML += PLUS;
     return;
   }
   const off = A.fighting && !A.mine && B.tab !== 'r' && B.tab !== 't';
@@ -370,10 +377,10 @@ function draw(A = actor()) {
   // TM1.0.4: the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are slots
   const aslot = (t, i) => {
       const pay = canPay(t, payInfo(A));
-      const icon = ICONS[t.i] || ICONS.spell;
+      const icon = ICONS[t.ic] || ICONS[t.i] || ICONS.spell;
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
-      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : ''].filter(Boolean).join(' ');
+      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
@@ -382,9 +389,10 @@ function draw(A = actor()) {
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
-  box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}</div>` +
+  box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}${PLUS}</div>` +
     (std.length ? `<div class="std">${std.join('')}</div>` : '');
 }
+const PLUS = '<button type="button" class="plus" title="Add a slot (the catalogue)" aria-label="Add a slot">+</button>';
 // TM1.0.4: the actions everyone has, drawn small on the bottom row
 const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
 // item 9: the orb of what a slot costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
@@ -525,6 +533,7 @@ function onClick(e) {
     draw();
     return;
   }
+  if (e.target.closest('.plus')) return void barMore().then((m) => m.open(B.tab));
   const orb = e.target.closest('.orb');
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back
   if (e.target.closest('.chip')) return;

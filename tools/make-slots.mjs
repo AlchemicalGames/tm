@@ -4,6 +4,7 @@
 //   src/rules/slots/monster.slots.json  every SRD monster's actions, reactions and legendary actions
 // Usage: node tools/make-slots.mjs
 import { writeFile, mkdir } from 'node:fs/promises';
+import { fillIcons } from './pick-icons.mjs';
 import { gunzipSync } from 'node:zlib';
 import { SPELLS_GZ } from '../src/rules/srd/spells-data.js';
 import { SRD_GZ } from '../src/apps/table/srd-data.js';
@@ -99,7 +100,9 @@ const NOTES = {
 };
 const withNotes = (t) => (NOTES[t.id] ? { ...t, always: [...(t.always || []), { b: 'note', say: NOTES[t.id] }] } : t);
 // TM1.0.8: written as effect blocks (src/rules/blocks/convert.js); rules/blocks/read.js gives the same rules back
-const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots: slots.map(fromRules).map(withNotes) }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+// TM1.9.0: every slot gets its icon (tools/pick-icons.mjs)
+const withIcons = (list) => (fillIcons(list), list);
+const file = (name, slots) => JSON.stringify({ file: name, made: 'tools/make-slots.mjs from SRD 5.1 (CC BY 4.0)', slots: withIcons(slots.map(fromRules).map(withNotes)) }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
 await writeFile(new URL('main.slots.json', out), file('main', main));
 await writeFile(new URL('monster.slots.json', out), file('monster', mons));
 console.log(`main.slots.json: ${main.length} slots · monster.slots.json: ${mons.length} slots`);

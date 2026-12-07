@@ -12,6 +12,7 @@ import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { notImplemented } from '../../rules/blocks/index.js';
+import { iconHtml } from '../../plugins/dnd/icons-2.js';
 
 const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
 #lab{display:grid;grid-template-columns:minmax(260px,22vw) 1fr;height:100vh}
@@ -20,8 +21,8 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab a{color:#e3b866}#lab input{margin:0 12px 8px;padding:8px 10px;border-radius:8px;border:1px solid #39404d;background:#0f1216;color:inherit;font:inherit}
 #lab .tabs{display:flex;gap:4px;padding:0 12px 8px}#lab .tabs button{flex:1}
 #lab #list{overflow:auto;flex:1;padding-bottom:12px}#lab .it{display:block;width:100%;text-align:left;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
-#lab .it:hover{background:#222833}#lab .it.on{background:#2d3442}#lab .it small{display:block;color:#98a0ad;font-size:12px}
-#lab .it.ni>span{color:#6c7380}#lab .it.ni small{color:#5d6470}#lab .it.var{padding-left:30px}#lab .it.grp>span::before{content:'▸';display:inline-block;width:16px;color:#98a0ad;transition:transform .12s}#lab .it.grp.open>span::before{transform:rotate(90deg)}
+#lab .it:hover{background:#222833}#lab .it.on{background:#2d3442}#lab .it small{display:block;color:#98a0ad;font-size:12px}#lab .it{padding-left:42px;position:relative}#lab .it.var{padding-left:58px}#lab .sic{position:absolute;left:12px;top:50%;width:22px;height:22px;margin-top:-11px}#lab .it.var .sic{left:28px}#lab .sic svg{width:22px;height:22px}#lab .it.ni .sic{opacity:.45}
+#lab .it.ni>span{color:#6c7380}#lab .it.ni small{color:#5d6470}#lab .it.grp>span::before{content:'▸';display:inline-block;width:16px;color:#98a0ad;transition:transform .12s}#lab .it.grp.open>span::before{transform:rotate(90deg)}
 #lab main{position:relative;min-width:0}#lab canvas{width:100%;height:100%;display:block;touch-action:none}
 #lab .bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(18,21,27,.92);padding:10px;border-radius:12px;border:1px solid #2a2f3a}
 #lab .bar .who{flex-basis:100%;color:#c9c2b2;font-size:14px}#lab .bar .who b{color:#f2d48a}
@@ -245,6 +246,7 @@ function fill() {
   const one = ([key, name, sub, item], cls = '') => {
     const ni = item.slot && notImplemented(item.slot);
     const b = el('button', { class: 'it' + cls + (ni ? ' ni' : '') + (isOn(item) ? ' on' : ''), attrs: ni ? { title: 'Not implemented yet: the table doesn’t act on it' } : {}, data: { key } }, [el('span', { text: cls && item.slot && item.slot.from ? item.slot.from : name }), el('small', { text: sub })]);
+    if (item.slot) b.insertAdjacentHTML('afterbegin', iconHtml(item.slot)); // TM1.9.0: its icon, coloured by kind
     b.addEventListener('click', () => {
       sel = item;
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
@@ -271,6 +273,7 @@ function fill() {
     const allNi = rs.every((r) => notImplemented(r[3].slot));
     const g = el('button', { class: 'it grp' + (open ? ' open' : '') + (allNi ? ' ni' : ''), attrs: { 'aria-expanded': String(open), title: open ? 'Hide the variants' : 'Show the variants' }, data: { group: k } },
       [el('span', { text: rs[0][1] }), el('small', { text: rs[0][3].slot.kind + ' · ' + rs.length + ' variants' })]);
+    g.insertAdjacentHTML('afterbegin', iconHtml(rs[0][3].slot));
     g.addEventListener('click', () => {
       if (opened.has(k)) opened.delete(k);
       else opened.add(k);
