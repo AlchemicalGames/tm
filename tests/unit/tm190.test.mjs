@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { ICONS } from '../../src/plugins/dnd/icons.js';
-import { ICONS2, kindColour } from '../../src/plugins/dnd/icons-2.js';
+import { ICONS2, kindColour, COLOUR } from '../../src/plugins/dnd/icons-2.js';
 import { KINDS } from '../../src/rules/actions.js';
 import { BLOCKS, statusOf } from '../../src/rules/blocks/index.js';
 import { pickIcon } from '../../tools/pick-icons.mjs';
@@ -19,6 +19,7 @@ test('every slot has an icon that exists, coloured by its kind', () => {
   assert.equal(kindColour({ kind: 'feat' }), KINDS.feat.c);
   assert.equal(kindColour({ kind: 'item' }), KINDS.item.c);
   assert.notEqual(KINDS.feat.c, KINDS.item.c);
+  for (const k in KINDS) assert.equal(COLOUR[k], KINDS[k].c, `${k}: icons-2.js keeps the same colours as KINDS`);
 });
 
 test('the icon picker: by name first, then damage type, then kind', () => {

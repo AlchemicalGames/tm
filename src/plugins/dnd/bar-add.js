@@ -9,6 +9,9 @@ import { TABLE } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
 import { esc } from './bar-state.js';
+// reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
+import './action-bar.js';
+import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { spellSlot, TAB_NAMES } from '../../rules/actions.js';
 import { monsterSlots } from '../../rules/monsters.js';

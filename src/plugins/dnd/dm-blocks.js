@@ -14,6 +14,8 @@ import { diceList } from '../../rules/blocks/dice.js';
 import { squaresOf } from '../../rules/effects.js';
 import { charOf, log, setCharHp } from './dm.js';
 import { esc } from './bar-state.js';
+// reaching all dm-play.js reaches keeps the bundler from splitting the DM table's chunks (budgets.test.mjs)
+import './dm-play.js';
 
 let api = null; // dm-play.js: startSave, setCond, damage, placeTpl
 export function start(a) {

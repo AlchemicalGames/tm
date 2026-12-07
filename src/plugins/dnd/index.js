@@ -74,7 +74,7 @@ export const plugin = {
       const b = document.getElementById('rulesBtn');
       if (b) b.onclick = () => dmNow((m) => m.togglePanel());
       const cu = document.getElementById('customBtn'); // TM1.9.0: Game → Custom abilities
-      if (cu) cu.onclick = () => import('./custom.js').then((m) => m.customPanel());
+      if (cu) cu.onclick = () => import('./custom.js').then((m) => m.customPanel(DN));
       // the DM's characters need the DM part once remote play is on (turns, opportunity attacks, players' sheets)
       setInterval(() => {
         if (!dmPart && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) loadDm();
@@ -85,7 +85,7 @@ export const plugin = {
   hooks: {
     // TM1.9.0: the custom abilities loaded into this game go in its saves and come back with them
     session: () => (DN.role === 'dm' && DN.custom ? { custom: DN.custom } : {}),
-    open: (S) => DN.role === 'dm' && S && S.custom && import('./custom.js').then((m) => m.useCustom(S.custom)),
+    open: (S) => DN.role === 'dm' && S && S.custom && import('./custom.js').then((m) => m.useCustom(S.custom, DN)),
     key: (e, k) => {
       if (DN.role !== 'dm' || e.ctrlKey || e.metaKey || e.altKey || (k !== 'c' && k !== 'C')) return false;
       dmNow((m) => m.togglePanel());

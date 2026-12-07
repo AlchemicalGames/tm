@@ -31,7 +31,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.0.6 (on purpose): 528 → 530 (measured 528.8): the dock on the left with its pulse and chime, death saves on the bar,
 // reactions before the verdict, dimmed tiles with the reason, Stand up and reconnecting (monsters' Multiattack and
 // alternate damage moved to bar-mon.js, DM table only, to keep it down).
-const PLAYER_KB = 530;
+// TM1.9.0 (on purpose): 530 → 531 (measured 530.5): the + at the end of each bar tab and the catalogue list it asks the
+// DM for, added slots on the bar, Move for a movable effect (the catalogue itself, its icons and Remove load at the first +).
+const PLAYER_KB = 531;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

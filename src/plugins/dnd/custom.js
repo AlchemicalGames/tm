@@ -4,9 +4,11 @@
 // any creature's bar. Loaded when the menu item is used or a game with custom abilities opens.
 import { TABLE } from '../table-api.js';
 import { dock } from '../play/index.js';
-import { setCustomSlots } from '../../rules/srd/load.js';
-import { DN } from './index.js';
-import { esc } from './bar-state.js';
+import { loadSlots } from '../../rules/srd/load.js';
+// the plug-in's state comes in with each call (importing index.js would split the first downloads' chunks)
+let DN = { custom: null };
+// its own esc: importing bar-state.js would split that file off the first download's chunks (budgets.test.mjs)
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** The Lab's Custom mode keeps the DM's custom abilities in this browser under this key (apps/lab/custom.js). */
 export const STORE = 'tm1:custom-slots';
@@ -32,17 +34,25 @@ export function browserCustom() {
 }
 
 /** Use these custom abilities in this game (null takes them out). */
-export function useCustom(file) {
+export function useCustom(file, dn = DN) {
+  DN = dn;
+  const old = DN.custom;
   const f = file ? customFile(file) : null;
   DN.custom = f && f.slots.length ? f : null;
-  setCustomSlots(DN.custom);
+  // over everything else in the slot set (the SRD, the DM's books); the old ones come out
+  const now = DN.custom;
+  loadSlots(true).then((set) => {
+    for (const s of (old && old.slots) || []) if (now === DN.custom) set.delete(s.id);
+    if (now && now === DN.custom) set.add(now);
+  }).catch(() => {});
   if (TABLE.saveSession) TABLE.saveSession();
 }
 
 const CSS = `#dnCustom{padding:10px 12px}#dnCustom h4{margin:0 0 4px}#dnCustom .sub{color:#b9b2a3;font-size:12.5px;margin-bottom:8px}#dnCustom .row{display:flex;gap:6px;flex-wrap:wrap}#dnCustom ul{margin:4px 0 8px 16px;padding:0;max-height:120px;overflow:auto;font-size:12.5px}`;
 let box = null;
 /** Game → Custom abilities: what this game has, and Use this browser's / Open a file / Take them out / Make or edit. */
-export function customPanel() {
+export function customPanel(dn = DN) {
+  DN = dn;
   if (!box) {
     const st = document.createElement('style');
     st.textContent = CSS;

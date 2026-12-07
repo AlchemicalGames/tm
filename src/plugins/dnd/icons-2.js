@@ -1,7 +1,6 @@
 // TM1.9.0: more slot icons, in the same hand-drawn 24 × 24 style as icons.js (currentColor: the slot colours them by
 // kind). They load at the first click or key (action-bar.js), so neither first download grows; until then a slot
 // shows the plain icon its kind or spell has always had.
-import { KINDS } from '../../rules/actions.js';
 import { ICONS } from './icons.js';
 
 const S = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
@@ -91,7 +90,10 @@ export const ICONS2 = {
 // interaction green, combat move yellow, trait cream, feat purple, item teal)
 export const FILE_KIND = { attack: 'atk', spell: 'spell', ability: 'abil', feat: 'feat', trait: 'trait', item: 'item', move: 'mech', interaction: 'int', monster: 'abil', legendary: 'abil', lair: 'abil' };
 /** A slot's colour: its own `colour`, else its kind's. */
-export const kindColour = (s) => (s && s.colour) || (KINDS[FILE_KIND[s && s.kind]] || KINDS.abil).c;
+export const kindColour = (s) => (s && s.colour) || COLOUR[FILE_KIND[s && s.kind]] || COLOUR.abil;
+// the same colours as rules/actions.js KINDS (tests/unit/tm190.test.mjs checks): the Lab doesn't load the bar's rules,
+// and importing them here would split the first downloads' chunks (budgets.test.mjs)
+export const COLOUR = { atk: '#ef5a50', spell: '#5aa9ff', abil: '#f39a3d', int: '#5cc970', mech: '#e6c84a', trait: '#d8d2c2', feat: '#b78cf2', item: '#3cc4b4' };
 /** A slot's icon, coloured by kind, as HTML (the Lab's list, the + catalogue). */
 export const iconHtml = (s) => `<i class="sic" style="color:${kindColour(s)}">${ICONS2[s && s.icon] || ICONS[s && s.icon] || ICONS[BAR_ICON[FILE_KIND[s && s.kind]]] || ICONS.abil}</i>`;
 const BAR_ICON = { atk: 'sword', spell: 'spell', abil: 'abil', feat: 'star', trait: 'book', item: 'use', mech: 'dash', int: 'use' };
