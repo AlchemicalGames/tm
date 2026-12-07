@@ -88,7 +88,7 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   // View → Grid: the grid toggles, the menu closes, and View is lit while the grid is on
   const was = await page.evaluate(() => document.getElementById('gridBtn').classList.contains('on'));
   await page.click('#viewMenuBtn');
-  assert.ok(await page.isVisible('#viewMenu'));
+  await page.waitForSelector('#viewMenu', { state: 'visible' }); // the menus load at the first click
   await page.click('#gridBtn');
   await page.waitForFunction((w) => document.getElementById('gridBtn').classList.contains('on') === w, !was, { timeout: 5000 });
   assert.equal(await page.isVisible('#viewMenu'), false);

@@ -40,6 +40,7 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   // the Map menu holds the once-a-session buttons
   assert.equal(await page.isVisible('#openBtn'), false);
   await page.click('#mapMenuBtn');
+  await page.waitForSelector('#mapMenu', { state: 'visible' }); // the menus load at the first click
   for (const id of ['openBtn', 'editBtn', 'loadGameBtn', 'fitBtn', 'fsBtn', 'resetBtn']) assert.ok(await page.isVisible('#' + id), id + ' in the menu');
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#mapMenu'), false, 'Esc closes it');
@@ -99,7 +100,7 @@ test('quick tooltips with the key; hold ? for every key, a tap still opens Contr
   await page.keyboard.down('Shift');
   await page.keyboard.down('?');
   assert.ok(await until(() => page.isVisible('#tmKeys'), 2000));
-  const keys = await page.evaluate(() => [...document.querySelectorAll('#tmKeys .kb')].map((k) => k.textContent));
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#tmKeys .kb, #tmKeys .g b')].map((k) => k.textContent)); // TM1.0.8.1: menu items' keys are in the card
   for (const k of ['G', 'D', 'T', 'M', 'A', 'P', 'I', 'Ctrl+S']) assert.ok(keys.includes(k), k + ' shown: ' + keys.join(' '));
   await page.keyboard.up('?');
   await page.keyboard.up('Shift');

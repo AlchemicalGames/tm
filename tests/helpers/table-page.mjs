@@ -59,7 +59,9 @@ export function tableApp(page) {
 
 /** TM1.0.8.1: click a DM bar item (#gridBtn, #tvBtn…), opening its menu first when it sits in a closed one. */
 export async function barClick(page, sel) {
-  await page.evaluate((s) => {
+  // a menu item clicked just before closes its menu a moment later (setTimeout 0): let that happen first
+  await page.evaluate(async (s) => {
+    await new Promise((r) => setTimeout(r, 30));
     const m = document.querySelector(s) && document.querySelector(s).closest('.bmenu');
     if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
   }, sel);

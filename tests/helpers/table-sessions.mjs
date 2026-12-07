@@ -173,7 +173,7 @@ export const SESSIONS = [
       ['drag', [[6.5, 6.5], [7.5, 9], [8.5, 13.5]], { steps: 6 }]]],
     ['save the game and load it back: combat goes on', [['call', "gameLoad(JSON.stringify(gameSnap('t')),'t.game.json')"], ['wait', 600]]],
     // TM1.0.4 (on purpose): End combat is the toolbar's swords button now (the panel's row is still there, out of sight)
-    ['end combat', [['ui', '#tokBtn'], ['ui', '#cbBtn'], ['key', 'Escape']]],
+    ['end combat', [['ui', '#tokBtn'], ['ui', '#cbBtn'], ['wait', 50], ['key', 'Escape']]], // TM1.0.8.1: the Game menu closes first
   ] },
   { name: 'a game saved by v63', acts: [
     ['open', [...CALM, ['open']]],
@@ -221,8 +221,16 @@ export async function playSession(page, session, app) {
     else if (kind === 'ui') {
       // TM1.0.8.1: the DM bar's buttons sit in menus on TM1 (v63's bar has none): open the menu first
       const sel = await panelSel(page, a);
-      await page.evaluate((q) => {
-        const m = document.querySelector(q) && document.querySelector(q).closest('.bmenu');
+      // a menu item clicked just before closes its menu a moment later (setTimeout 0): let that happen first
+      await page.evaluate(async (q) => {
+        await new Promise((r) => setTimeout(r, 30));
+        let e;
+        try {
+          e = document.querySelector(q);
+        } catch {
+          return; // a Playwright-only selector (:text…): never a bar button
+        }
+        const m = e && e.closest('.bmenu');
         if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
       }, sel);
       await page.click(sel);

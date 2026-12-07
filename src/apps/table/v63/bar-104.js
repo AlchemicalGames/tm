@@ -10,42 +10,14 @@ import { showGridPanel, toast, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { renderTokPanel } from './tv-2.js';
 
-// TM1.0.8.1: the bar is five menus (Map, View, Game, Tools, Screen); one open at a time, and a group's button is lit
-// while anything inside it is on (the grid, the ruler, an open panel…)
-const MENUS = [...document.querySelectorAll('#bar .mapM')].map((box) => ({ box, btn: box.querySelector(':scope>button'), menu: box.querySelector('[role="menu"]') }));
-function showMenu(m, on) {
-  for (const o of MENUS) if (o !== m && !o.menu.hidden) showMenu(o, false);
-  m.menu.hidden = !on;
-  m.btn.setAttribute('aria-expanded', on);
-  m.btn.classList.toggle('lit', on);
-  if (on) wake();
+// TM1.0.8.1: the bar's five menus and the one-side-window rule: the DM's screen only, loaded at the first click or key
+// (the table's download has no room). A group button clicked before then opens its menu once it's in.
+if (vs.ROLE === 'dm') {
+  let menus;
+  const load = () => menus || (menus = import('./bar-menus.js').then((m) => m.start($, wake)));
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, load, { capture: true, once: true });
+  for (const b of document.querySelectorAll('#bar .mapM>button')) b.onclick = () => load().then(() => b.click());
 }
-const litSync = () => {
-  for (const m of MENUS) if (m.btn.classList.contains('gmb')) m.btn.classList.toggle('has', !!m.menu.querySelector('.mi.on,.mi[aria-pressed="true"]'));
-};
-for (const m of MENUS) {
-  m.btn.onclick = () => showMenu(m, m.menu.hidden);
-  m.menu.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    // Reset asks for a second click: the menu stays open for it
-    setTimeout(() => {
-      if (!(b.id === 'resetBtn' && b.classList.contains('armed'))) showMenu(m, false);
-    }, 0);
-  });
-  new MutationObserver(litSync).observe(m.menu, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
-}
-litSync();
-addEventListener('pointerdown', (e) => {
-  for (const m of MENUS) if (!m.menu.hidden && !m.box.contains(e.target)) showMenu(m, false);
-}, true);
-addEventListener('keydown', (e) => {
-  const m = MENUS.find((o) => !o.menu.hidden);
-  if (e.key === 'Escape' && m) {
-    showMenu(m, false);
-    e.stopImmediatePropagation();
-  }
-}, true);
 $('loadGameBtn').onclick = () => gameFilePick();
 
 /* ---------- combat and save game ---------- */
@@ -117,3 +89,4 @@ if (chip)
     selectTab('world');
   }, true);
 selectTab('look');
+

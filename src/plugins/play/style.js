@@ -36,9 +36,8 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 .hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:#232731;border:1px solid #333a47;color:var(--text);font:600 12.5px var(--fb);cursor:pointer;padding:0}
 .hudBig svg{width:20px;height:20px;color:var(--hi);flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
 .hudBig:hover{border-color:var(--hi)}.hudBig.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
-/* the one right-hand panel (Sheet, Rules, Tools, Log; TM1.0.8.1: and the DM table's own panels and Controls) */
-body.hudOn #helpCard{transform:none!important;padding:14px 16px;border-radius:12px}body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}
-body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules,body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudTop)!important;
+/* the one right-hand panel (Sheet, Rules, Tools, Log) */
+body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudTop)!important;
   bottom:calc(var(--hudB) + 20px)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
 .hudPanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.55);padding:6px;overflow:auto;display:flex;flex-direction:column;gap:1px}
 .hudPanel .hd{display:flex;align-items:center;gap:8px;padding:8px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font:600 15px var(--fd);color:var(--hi)}

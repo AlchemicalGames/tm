@@ -45,7 +45,13 @@ export function showKeys(extra) {
     if (!r) continue;
     h += `<span class="kb" style="left:${(r.left + r.width / 2) / z}px;top:${r.bottom / z}px">${esc(k.replace(/\s*(?:,|\bor\b|·).*$/, ''))}</span>`;
   }
-  const list = typeof extra === 'function' ? extra() : extra;
+  const list = [...((typeof extra === 'function' ? extra() : extra) || [])];
+  // TM1.0.8.1: the items in the DM bar's closed menus have no button on screen: their keys go in the card
+  for (const el of document.querySelectorAll('.bmenu[hidden] .mi')) {
+    const k = keyOf(el);
+    const n = el.querySelector(':scope > span');
+    if (k && n && !el.hidden) list.push([n.textContent, k]);
+  }
   if (list && list.length) h += `<div class="card"><h3>Keys without a button</h3><div class="g">${list.map(([n, k]) => `<div><span>${esc(n)}</span><b>${esc(k)}</b></div>`).join('')}</div><small>Let go of ? to hide this. A quick tap of ? opens the full list.</small></div>`;
   keys.innerHTML = h;
   keys.hidden = false;
