@@ -134,7 +134,9 @@ function rulesFor(c, t) {
   if (ax.length && !B.aslots) loadSlots(true).then((set) => ((B.aslots ||= set), sendSheet(t))).catch(() => {});
   for (const id of ax) {
     const s = B.aslots && B.aslots.get(id);
-    if (s && s.src !== 'SRD' && s.for !== 'monster' && out.length < 80 && !out.some((r) => r.slot && r.slot.id === id)) out.push(rowOf(s));
+    // a monster attack (Wild Shape, Polymorph: the player has no monster data) goes without its DCs, which stay the DM’s
+    const z = s && s.for === 'monster' ? JSON.parse(JSON.stringify(s, (k, v) => (k === 'dc' ? undefined : v))) : s;
+    if (z && (z.src !== 'SRD' || z.for === 'monster') && out.length < 80 && !out.some((r) => r.slot && r.slot.id === id)) out.push(rowOf(z));
   }
   return M || out.length ? out : undefined;
 }

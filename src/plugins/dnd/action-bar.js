@@ -34,7 +34,8 @@ export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
 let more = null;
 export const barMore = () => (more ||= import('./bar-add.js').then((m) => (m.start(BAR, B), m)));
-const added = (T, t, ax) => (ax && ax.length ? (barMore(), B.add ? B.add(T, t, ax) : T) : T);
+const px = (t) => !!t && TABLE.V.tpls.some((q) => q.own === t.id && q.pm > 0); // TM1.9.0: a movable effect of theirs
+const added = (T, t, ax, c) => ((ax && ax.length) || px(t) ? (barMore(), B.add ? B.add(T, t, ax || [], c) : T) : T);
 const monSpeed = (t, m) => (t.spd > 0 ? t.spd : +((/(\d+)\s*ft/.exec((m && m.sp) || '') || [0, 30])[1]));
 const SHAPE = {
   a: '<circle cx="8" cy="8" r="7" fill="var(--act)"/>',
@@ -98,9 +99,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
       draw();
     }
   });
-  addEventListener('keydown', barMore, { once: true });
   addEventListener('pointerdown', (e) => {
-    barMore();
     if (!e.target.closest('#dnRefund')) menu.hidden = true;
   });
   addEventListener('tm1:verdict', (e) => onVerdict(e.detail));
@@ -144,7 +143,7 @@ function pcActor(t, c, stIn, F) {
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // TM1.0.5: an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
   const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
@@ -552,6 +551,7 @@ function onClick(e) {
   const A = actor();
   const t = A && tabList(A, B.tab)[+el.dataset.i];
   if (!t) return;
+  if (t.run) return void t.run(A, t); // TM1.9.0: Move (a movable effect), bar-add.js
   document.getElementById('dnTip').hidden = true;
   // TM1.0.6 (N12, N8): asks first when the Attack action's attacks are used, or the creature can't act
   const why = askWhy(A, t);

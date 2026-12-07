@@ -24,6 +24,18 @@ let api = null;
 export function spellsStart(a) {
   api = a;
 }
+// TM1.9.0: summons, movable effects, forms, illusions, compulsions and lasting zones (dm-blocks.js, loaded at the first
+// spell or when a saved game has some)
+let bk = null;
+const BK = () => import('./dm-blocks.js').then((m) => (bk || (m.start(api), (bk = m)), m));
+/** castFor: a spell's blocks; returns what its save round does with a failed save. */
+export function blocks(me, sp, d, targets, dc) {
+  BK().then((m) => m.onCast(me, sp, d, targets, dc));
+  return (t) => BK().then((m) => m.onFail(me, sp, t, dc));
+}
+export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
+/** logUse: an ability used from a bar (Wild Shape). */
+export const used = (t, what) => /wild shape/i.test(what) && BK().then((m) => m.onCast(t, 'Wild Shape', {}, [t], 0));
 const now = () => (PL.clock ? PL.clock.s : 0);
 const key = (sp) => String(sp || '').toLowerCase().trim();
 const cellsOf = (T) => new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
@@ -98,11 +110,13 @@ export function onTurn(t, prev) {
     api.startSave({ targets: [prev.id], a: R.a, dc: R.dc, why: `${R.why} (end of turn)`.slice(0, 70), from: R.from, endOn: R.c });
   } else if (prev && prev.rsv) delete prev.rsv;
   if (t) auraSaves(t, 'start');
+  if (bk) bk.onTurn(t, prev);
 }
 /** A token was moved (was: where from): entering an aura, and Spike Growth's thorns along the way. */
 export function onMoved(t, was) {
   if (!t || !was) return;
   auraSaves(t, 'enter', was);
+  if (bk) bk.onMoved(t, was);
   for (const T of TABLE.V.tpls || []) {
     if (key(T.nm) !== 'spike growth' || T.lv !== t.lv) continue;
     const n = squaresInside(was, t, cellsOf(T));
@@ -137,6 +151,8 @@ function auraSaves(t, why, was) {
 }
 /** Once a second: Spiritual Weapons whose minute is over go away. */
 export function tick() {
+  if (bk) bk.tick();
+  else if (TABLE.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || TABLE.V.tpls.some((T) => T.zn || T.dif || T.pe)) BK(); // a saved game's
   const L = TABLE.V.tokens;
   const gone = L.filter((o) => o.sw && (o.swEnd || 0) <= now());
   if (!gone.length) return;

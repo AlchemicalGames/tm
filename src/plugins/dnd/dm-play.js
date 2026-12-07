@@ -17,7 +17,7 @@ import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
-import { spellsStart, onCast, AURAS, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
+import { spellsStart, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
 void actAs;
@@ -34,6 +34,7 @@ const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export { castFor }; // TM1.0.5: for tests and the console
+export const blocksNow = () => import('./dm-blocks.js'); // TM1.9.0: for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
@@ -50,7 +51,7 @@ export function dmPlayStart() {
   hooks.welcome.push(resend); // TM1.0.6 (N11)
   // TM1.0.5 (item 17): the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, log, damage, placeTpl });
-  Object.assign(SP, { onCast, AURAS });
+  Object.assign(SP, { onCast, AURAS, blocks, pxmv });
   hooks.moved.push(spellsMoved);
   setInterval(spellsTick, 1000);
   loadSpells().then((s) => setSrd(s)).catch(() => {});
@@ -203,6 +204,7 @@ export function logUse(t, what, tgt, ic = '') {
   const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
   log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
   if (!hidden) announce(t, what, ic);
+  used(t, what); // TM1.9.0: Wild Shape
 }
 /** TM1.0.1 (A6): an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
@@ -240,6 +242,7 @@ export function fromPlayer(p, d) {
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
   if (d.k === 'turn') return turnUndead(me, d.dc || 0);
+  if (d.k === 'pxmv') return void pxmv(me, d); // TM1.9.0: a player moved their Flaming Sphere, Mage Hand…
   if (d.k === 'react') return reactedFrom(me, d); // TM1.0.6 (A6, C4): Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'use') {
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
@@ -274,10 +277,10 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '' }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '', onFail = null }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpl, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpl, onFail, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = TABLE.tokById(tid);
     if (!t) continue;
@@ -342,6 +345,7 @@ function onRoll(roll) {
   }
   // TM1.0.5 (item 17): Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
   // repeat save that succeeds ends it
+  if (t && r.dc && row.total < r.dc && r.onFail) r.onFail(t); // TM1.9.0: Polymorph, Command…
   if (t && r.dc && r.repeat && row.total < r.dc && r.cond) t.rsv = { c: r.cond, a: r.a, dc: r.dc, why: r.why, from: r.from };
   if (t && r.dc && r.endOn && row.total >= r.dc) {
     setCond(t, r.endOn, 0, null);

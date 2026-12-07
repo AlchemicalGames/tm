@@ -366,10 +366,10 @@ new ResizeObserver(() => (fit(), redraw())).observe(cv); // TM1.0.8.1: the grid 
 
 // ---- TM1.0.8: Edit mode
 const editLib = () => import('./edit.js');
-async function startEditing() {
+async function startEditing(custom = false) {
   if (ed) return ed;
   editBtn.disabled = true;
-  say('Loading your library’s slots…');
+  say(custom ? 'Loading your custom abilities…' : 'Loading your library’s slots…');
   try {
     const m = await editLib();
     labEl.classList.add('editing');
@@ -383,9 +383,9 @@ async function startEditing() {
       replay: () => sel && sel.slot && play(lastEnd),
       playRecipe: () => sel && sel.slot && play(lastEnd),
       say, refresh: fill,
-    });
+    }, { custom: custom === true });
     editBtn.hidden = true;
-    say('');
+    if (custom !== true) say('');
     fit();
     redraw();
     document.body.dataset.editing = '1';
@@ -397,12 +397,15 @@ async function startEditing() {
   }
   return ed;
 }
-editBtn.addEventListener('click', startEditing);
+editBtn.addEventListener('click', () => startEditing());
 addEventListener('beforeunload', (e) => {
   if (ed && ed.unsaved()) e.preventDefault();
 });
 const wantEdit = new URLSearchParams(location.search).has('edit');
-editLib().then((m) => m.canEdit()).then((ok) => {
+// TM1.9.0: ?custom=1 (the home page's Custom abilities card, the DM table's Game → Custom abilities): Custom mode, no key
+const wantCustom = new URLSearchParams(location.search).has('custom');
+if (wantCustom) startEditing(true);
+else editLib().then((m) => m.canEdit()).then((ok) => {
   editBtn.hidden = !ok;
   if (ok && wantEdit) startEditing();
 }).catch(() => {});
@@ -429,6 +432,7 @@ globalThis.tmLab = {
   recipes: () => Object.keys(R).length,
   where: (id) => [G.ox + TOK[id].x * G.S, G.oy + TOK[id].y * G.S], // in the canvas
   edit: () => startEditing(), // TM1.0.8
+  custom: () => startEditing(true), // TM1.9.0
   editor: () => ed,
   selected: () => sel && sel.slot,
   token: (id) => ({ x: TOK[id].x, y: TOK[id].y }),

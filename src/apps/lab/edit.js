@@ -18,6 +18,9 @@ import MON from '../../rules/slots/monster.slots.json';
 import { slotForm } from './form.js';
 
 const PATH = 'slots/books.slots.json';
+// TM1.9.0: Custom mode (no GitHub key): the DM's custom abilities, kept in this browser under this key (the DM table's
+// Game → Custom abilities reads it: plugins/dnd/custom.js STORE) and in a custom.slots.json he downloads
+const CUSTOM_KEY = 'tm1:custom-slots';
 const settings = createSettings({});
 const library = docsAt(createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => settings.get('gh-sha', {}) || {}, writeShas: (s) => settings.set('gh-sha', s) }));
 
@@ -42,7 +45,7 @@ const fileText = (made, slots) => JSON.stringify({ file: 'books', made, slots },
  * Start Edit mode. `lab`: { panel, filters, setRows(fn), select(slot), replay(), say(text), refresh() } from the Lab page.
  * Resolves once the book slots are loaded.
  */
-export async function startEdit(lab) {
+export async function startEdit(lab, { custom = false } = {}) {
   const pub = new Map();
   for (const [file, F] of [['main', MAIN], ['monster', MON]]) for (const s of F.slots) pub.set(s.id, { file, s });
   let book = new Map(); // id -> slot as saved in the repo
@@ -52,7 +55,7 @@ export async function startEdit(lab) {
   const removed = new Set(); // ids to take out of the book file on save
   let cur = null; // { id, draft }
 
-  const loaded = await library.loadDocAt(PATH);
+  const loaded = custom ? { text: localStorage.getItem(CUSTOM_KEY) || '', sha: null } : await library.loadDocAt(PATH);
   sha = loaded.sha;
   if (loaded.text) {
     const data = JSON.parse(loaded.text);
@@ -62,7 +65,8 @@ export async function startEdit(lab) {
 
   // what a slot is now: an unsaved edit, else the book's, else the public one
   const now = (id) => edits.get(id) || (!removed.has(id) && book.get(id)) || (pub.get(id) && pub.get(id).s) || null;
-  const fileOf = (id) => (pub.has(id) ? pub.get(id).file : 'books');
+  const fileOf = (id) => (pub.has(id) ? pub.get(id).file : custom ? 'custom' : 'books');
+  const PRE = custom ? 'custom.' : 'book.';
   const mark = (id) => (edits.has(id) || removed.has(id) ? '● ' : '') + (!pub.has(id) && !book.has(id) ? 'new · ' : pub.has(id) && book.has(id) && !removed.has(id) ? 'edited · ' : '');
   const show = (s) => ({ ...s, rules: s.for ? rulesOf(s) : undefined });
   const allIds = () => [...new Set([...pub.keys(), ...book.keys(), ...edits.keys()])].filter((id) => now(id));
@@ -75,7 +79,7 @@ export async function startEdit(lab) {
     return s;
   };
   lab.filters.replaceChildren(
-    pick('file', 'File', [['', 'All files'], ['main', 'Main'], ['monster', 'Monsters'], ['books', 'Books'], ['edited', 'Changed']]),
+    pick('file', 'File', [['', 'All files'], ['main', 'Main'], ['monster', 'Monsters'], custom ? ['custom', 'Custom'] : ['books', 'Books'], ['edited', custom ? 'Custom and changed' : 'Changed']]),
     pick('kind', 'Kind', [['', 'All kinds'], ...['spell', 'attack', 'ability', 'feat', 'trait', 'move', 'monster', 'legendary', 'interaction'].map((k) => [k, k])]),
     pick('when', 'Timing', [['', 'Any timing'], ['action', 'Action'], ['bonus', 'Bonus'], ['reaction', 'Reaction'], ['passive', 'Always on'], ['legendary', 'Legendary'], ['long', 'Long']]),
     pick('level', 'Spell level', [['', 'Any level'], ...Array.from({ length: 10 }, (_, i) => [String(i), i ? 'Level ' + i : 'Cantrip'])]),
@@ -101,12 +105,14 @@ export async function startEdit(lab) {
     b.addEventListener('click', fn);
     return b;
   };
-  const save = btn('Save', 'Save every changed slot to the library (slots/books.slots.json)', () => saveAll());
+  const save = btn('Save', custom ? 'Save your custom abilities in this browser' : 'Save every changed slot to the library (slots/books.slots.json)', () => saveAll());
+  const down = btn('Download', 'Download your custom abilities as custom.slots.json (to load into a game or keep)', () => download());
+  const up = btn('Open', 'Open a custom.slots.json: its abilities join yours (the same id replaces yours)', () => openFile());
   const reset = btn('Reset', 'Back to the app’s own version of this slot (removes your change when you save)', () => resetCur());
   const del = btn('Delete', 'Delete this slot (when you save)', () => deleteCur());
   const copy = btn('Copy', 'A new slot copied from this one', () => newSlot(cur && now(cur.id)));
   const fresh = btn('New', 'A new blank slot', () => newSlot(null));
-  lab.panel.replaceChildren(el('div', { class: 'eh' }, [title, el('div', { class: 'line' }, [fresh, copy, reset, del, save])]), idBox, status, warns, formBox);
+  lab.panel.replaceChildren(el('div', { class: 'eh' }, [title, el('div', { class: 'line' }, custom ? [fresh, copy, del, save, down, up] : [fresh, copy, reset, del, save])]), idBox, status, warns, formBox);
   idBox.hidden = true;
   idBox.addEventListener('change', () => renameCur(idBox.value.trim()));
 
@@ -125,6 +131,17 @@ export async function startEdit(lab) {
   let replayT = 0;
   function changed() {
     if (!cur) return;
+    // TM1.9.0, Custom mode: the app's own slots stay as they are; changing one makes a custom copy of it
+    if (custom && pub.has(cur.id)) {
+      const id = freeId(cur.draft.name);
+      const mon = cur.draft.for === 'monster';
+      cur = { id, draft: { ...cur.draft, id, src: 'custom', ...(mon ? { for: 'feature', kind: cur.draft.kind === 'attack' ? 'attack' : 'ability' } : {}) } };
+      idBox.hidden = false;
+      idBox.value = id;
+      del.disabled = false;
+      status.textContent = 'A custom copy of the app’s slot (not saved yet).';
+      lab.say('Changing the app’s own slot made a custom copy of it.');
+    }
     edits.set(cur.id, cur.draft);
     removed.delete(cur.id);
     title.textContent = cur.draft.name || cur.id;
@@ -146,7 +163,7 @@ export async function startEdit(lab) {
     idBox.value = id;
     reset.disabled = !(pub.has(id) && (book.has(id) || edits.has(id)) );
     del.disabled = pub.has(id);
-    status.textContent = pub.has(id) ? (book.has(id) ? 'Your change to the app’s own slot (saved in your library).' : 'The app’s own slot: a change is saved as yours in your library.') : book.has(id) ? 'A slot in your library.' : 'A new slot (not saved yet).';
+    status.textContent = custom ? (pub.has(id) ? 'The app’s own slot: a change makes a custom copy of it.' : book.has(id) ? 'One of your custom abilities.' : 'A new custom ability (not saved yet).') : pub.has(id) ? (book.has(id) ? 'Your change to the app’s own slot (saved in your library).' : 'The app’s own slot: a change is saved as yours in your library.') : book.has(id) ? 'A slot in your library.' : 'A new slot (not saved yet).';
     checks(cur.draft);
     formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: { ...ICONS, ...ICONS2 }, kindColour, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
     counts();
@@ -173,15 +190,21 @@ export async function startEdit(lab) {
     counts();
   }
   function newSlot(from) {
-    const base = from ? bare(from) : { name: 'New slot', src: 'custom', kind: 'spell', when: 'action', level: 1, for: 'spell', cast: '1 action', always: [] };
+    const base = from ? bare(from) : { name: custom ? 'New ability' : 'New slot', src: 'custom', kind: custom ? 'ability' : 'spell', when: 'action', level: custom ? 0 : 1, for: custom ? 'feature' : 'spell', cast: '1 action', always: [] };
     if (from) base.name = from.name + ' (copy)';
-    let id = 'book.' + slug(base.name);
-    for (let n = 2; now(id); n++) id = 'book.' + slug(base.name) + '-' + n;
+    if (custom) base.src = 'custom';
+    if (custom && base.for === 'monster') base.for = 'feature';
+    const id = freeId(base.name);
     base.id = id;
     edits.set(id, base);
     open(id);
     lab.refresh();
     lab.select(show(base));
+  }
+  function freeId(name) {
+    let id = PRE + slug(name);
+    for (let n = 2; now(id) || edits.has(id); n++) id = PRE + slug(name) + '-' + n;
+    return id;
   }
   function renameCur(id) {
     if (!cur || !id || id === cur.id || pub.has(cur.id) || book.has(cur.id)) return;
@@ -199,6 +222,7 @@ export async function startEdit(lab) {
 
   async function saveAll(force = false) {
     if (!edits.size && !removed.size) return;
+    if (custom) return saveCustom();
     save.disabled = true;
     lab.say('Saving…');
     const names = [...edits.values()].map((s) => s.name).slice(0, 6).join(', ');
@@ -240,6 +264,57 @@ export async function startEdit(lab) {
     status.after(box);
   }
 
+  // ---- TM1.9.0: Custom mode saves in this browser; Download and Open move them as a file
+  const customText = (list) => JSON.stringify({ file: 'custom', made: 'the Lab’s Custom mode', slots: list }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
+  const many = (n) => n + (n === 1 ? ' custom ability' : ' custom abilities');
+  function saveCustom() {
+    const out = new Map(book);
+    for (const id of removed) out.delete(id);
+    for (const [id, s] of edits) out.set(id, clone(s));
+    try {
+      localStorage.setItem(CUSTOM_KEY, customText([...out.values()]));
+    } catch {
+      return lab.say('Not saved: this browser’s storage is full or switched off.');
+    }
+    book = out;
+    edits.clear();
+    removed.clear();
+    lab.say(`Saved in this browser: ${many(book.size)}. On the DM table: Game → Custom abilities.`);
+    if (cur && now(cur.id)) open(cur.id);
+    lab.refresh();
+    counts();
+  }
+  function download() {
+    const out = new Map(book);
+    for (const id of removed) out.delete(id);
+    for (const [id, s] of edits) out.set(id, clone(s));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([customText([...out.values()])], { type: 'application/json' }));
+    a.download = 'custom.slots.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function openFile() {
+    const f = document.createElement('input');
+    f.type = 'file';
+    f.accept = '.json,application/json';
+    f.onchange = () => f.files[0] && f.files[0].text().then((t) => {
+      let list;
+      try {
+        list = (JSON.parse(t).slots || []).filter((s) => s && typeof s.id === 'string' && /^custom\./.test(s.id) && s.name);
+      } catch {
+        list = null;
+      }
+      if (!list || !list.length) return lab.say('That isn’t a custom abilities file.');
+      for (const s of list) edits.set(s.id, clone(s));
+      lab.say(`${many(list.length)} opened (Save keeps them in this browser).`);
+      lab.refresh();
+      counts();
+    });
+    f.click();
+  }
+
+  if (custom) lab.say(book.size ? `${many(book.size)} in this browser. Pick one, or New, or change any slot to make a custom copy.` : 'No custom abilities yet: New makes one, and changing any slot makes a custom copy of it.');
   counts();
   lab.refresh();
   return {

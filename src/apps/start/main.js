@@ -14,6 +14,8 @@ const PAGES = [
   { page: 'table', icon: 'swords', title: 'DM table', text: 'Run a session' },
   { page: 'tv', icon: 'tv', title: 'Players’ TV', text: 'The second screen, in the same browser' },
   { page: 'lab', icon: 'spark', title: 'Lab', text: 'Try every spell, attack and animation on a test grid' }, // TM1.0.7
+  // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
+  { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },
 ];
 
 /** The map the DM table had open last (its remembered session), or ''. */
@@ -45,8 +47,8 @@ if (last)
     el('a', { class: 'btn primary', text: 'Run at the table', attrs: { href: pageHref('table') }, data: { continue: 'table' } }),
   ]));
 main.append(
-  el('div', { class: 'card-row' }, PAGES.map(({ page, icon: name, title, text }) =>
-    el('a', { class: 'card', attrs: { href: pageHref(page) }, data: { page } }, [icon(name, 28), el('h2', { text: title }), el('p', { text })]))),
+  el('div', { class: 'card-row' }, PAGES.map(({ page, key, q, icon: name, title, text }) =>
+    el('a', { class: 'card', attrs: { href: pageHref(page) + (q || '') }, data: { page: key || page } }, [icon(name, 28), el('h2', { text: title }), el('p', { text })]))),
 );
 // TM1.0.5: the plain Map editor and DM table cards open with no map (the editor's New / Open prompt, the table's
 // Open a map / Load game card); only the Continue card's buttons bring the last map back. The page reads (and

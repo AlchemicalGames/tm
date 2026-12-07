@@ -32,6 +32,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
     <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
   <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save"><span>Save game</span><kbd>Ctrl+S</kbd></button>
   <button class="mi" id="tokBtn" role="menuitem" data-icon="token"><span>Creatures</span><kbd>K</kbd></button>
+  <button class="mi" id="customBtn" role="menuitem" data-icon="book"><span>Custom abilities</span></button>
   </div></div>
   <div class="sep"></div>
   <div class="mapM"><button class="ib wide gmb" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>

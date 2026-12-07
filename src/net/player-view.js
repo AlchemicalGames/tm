@@ -56,7 +56,7 @@ export function playerView(S, viewer) {
     sprung: mapped(S.sprung),
     seeds: (S.seeds || []).filter((e) => ix.has(e[0])).map((e) => [ix.get(e[0]), e[1]]),
     tokens: (S.tokens || []).filter((t) => t.k === 'p' || viewer.tokensSeen.has(t.id)).map((t) => tokenForPlayers(t, viewer)),
-    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)),
+    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => (T.ill ? (({ ill, ...o }) => (void ill, o))(T) : T)), // TM1.9.0: an illusion looks real
   };
   if (viewer.gore) out.gore = viewer.gore;
   else delete out.gore;

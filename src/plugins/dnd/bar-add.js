@@ -15,6 +15,7 @@ import { monsterSlots } from '../../rules/monsters.js';
 import { slug, monsterSlotId } from '../../rules/slot-apply.js';
 import { rowOf } from '../../rules/blocks/row.js';
 import { statusOf } from '../../rules/blocks/index.js';
+import { diceList } from '../../rules/blocks/dice.js';
 
 let BAR = null;
 let B = null;
@@ -51,6 +52,17 @@ export function start(bar, b) {
   });
   ready().then(() => BAR.redraw()).catch(() => {});
   BAR.redraw();
+  // an added book or custom slot can arrive after it was added (its row comes with the next sheet; the DM loads
+  // custom abilities later): redraw when the rows or the slot set change
+  let seen = '';
+  setInterval(() => {
+    const M = B.rulesOf ? B.rulesOf() : null;
+    const key = (M ? M.size + ':' + [...M.keys()].join('|') : '') + '/' + (B.aslots ? B.aslots.size : 0) + '/' + TABLE.V.tpls.filter((q) => q.pm > 0).map((q) => q.id + q.own).join(',');
+    if (key !== seen) {
+      seen = key;
+      BAR.redraw();
+    }
+  }, 700);
 }
 
 // the slot set and the SRD spells, which every added slot is built from
@@ -76,7 +88,7 @@ const TAB_OF = { action: 'a', free: 'a', bonus: 'b', reaction: 'r', legendary: '
 const tabOf = (s, mon) => (s.when === 'legendary' && !mon ? 'a' : TAB_OF[s.when] || 't');
 
 /** The bar's slots plus the ones added to this creature (`ax`: slot ids), each in the tab its timing says. */
-export function addTo(T, tok, ax) {
+export function addTo(T, tok, ax, c = null) {
   if (!B.aslots) return T;
   const out = { ...T };
   const mon = !!(tok && tok.k !== 'p');
@@ -84,28 +96,54 @@ export function addTo(T, tok, ax) {
   for (const id of ax) {
     const s = slotOf(id);
     if (!s) continue;
-    const t = build(s, tok, mon);
+    const t = build(s, mon, c);
     if (!t || have.has(t.n.toLowerCase())) continue; // the sheet already has it
     const k = t.tab || tabOf(s, mon);
     const tab = k === 'l' && !out.l ? 'a' : k;
     out[tab] = [...(out[tab] || []), t];
   }
+  // TM1.9.0: a movable effect of theirs on the map (Flaming Sphere, Mage Hand…): Move it, on the bonus action tab
+  for (const T of tok ? TABLE.V.tpls.filter((q) => q.own === tok.id && q.pm > 0) : []) {
+    out.b = [...(out.b || []), { id: 'px:' + T.id, i: 'teleport', k: 'abil', n: `Move ${T.nm || 'it'}`, m: `Move ${T.nm || 'it'} up to ${T.pm} ft: click where it goes.`, r: [['Moves', T.pm + ' ft']], ann: 1, run: () => moveIt(T) }];
+  }
   return out;
 }
+// click a spot on the map: the effect goes there (a player's page asks the DM table, which moves it)
+function moveIt(T) {
+  TABLE.toast(`Click where ${T.nm || 'it'} goes (up to ${T.pm} ft). Esc cancels.`);
+  const off = () => {
+    removeEventListener('pointerdown', go, true);
+    removeEventListener('keydown', esc1, true);
+  };
+  const esc1 = (e) => e.key === 'Escape' && off();
+  const go = (e) => {
+    if (e.button !== 0 || e.target.closest('#dnBar,#dnCat,.round,button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    off();
+    const p = TABLE.toWorldPt(e);
+    if (B.role === 'dm') {
+      T.x = p.x;
+      T.y = p.y;
+      TABLE.tokChanged();
+    } else B.toDm({ t: 'act', k: 'pxmv', id: T.id, x: Math.round(p.x), y: Math.round(p.y) });
+  };
+  addEventListener('pointerdown', go, true);
+  addEventListener('keydown', esc1, true);
+}
 
-function build(s, tok, mon) {
+function build(s, mon, c) {
   const base = { add: s.id, ic: s.icon, fromCat: 1 };
   // a monster's action: built the way that monster's own bar builds it
   if (s.for === 'monster') {
     const SRD = TABLE.vs && TABLE.vs.SRD;
     const key = SRD && Object.keys(SRD.m).find((k) => slug(SRD.m[k].n) === s.id.split('/')[0]);
-    if (!key) return null;
+    if (!key) return beastAttack(s, base); // TM1.9.0: a player's page (no monster data): Wild Shape's, Polymorph's attacks
     const m = SRD.m[key];
     const T = monsterSlots(m, B.srd, TABLE.SPELLS || [], B.aslots);
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
-  const c = BAR.actor() && BAR.actor().c;
   const lc = String(s.name).toLowerCase();
   const rules = new Map(B.rulesOf && B.rulesOf() ? B.rulesOf() : []);
   if (s.src !== 'SRD' || s.for !== 'spell') rules.set(lc, rowOf(s));
@@ -121,6 +159,17 @@ function build(s, tok, mon) {
   // what the table doesn't work out: a slot that says what it does, for the DM to handle (rules help, never enforce)
   return { ...base, id: '+:' + s.id, i: 'abil', k: FILE_KIND[s.kind] || 'abil', n: s.name, m: s.does || '', r: s.from ? [['From', s.from]] : [], ann: 1, tab: tabOf(s, mon),
     ...(s.roll && s.roll.save ? { save: s.roll.save } : {}), ...(statusOf(s) === 'note' ? { nomech: 'dm' } : {}) };
+}
+
+// a monster's attack from its slot alone, the way a weapon on a sheet is built
+function beastAttack(s, base) {
+  if (!s.roll || !s.roll.attack) return null;
+  const d = (s.hit || []).find((b) => b.b === 'damage');
+  const dmg = d ? `${d.dice || ''}${d.bonus ? (d.bonus > 0 ? '+' : '') + d.bonus : ''} ${d.type || ''}`.trim() : '';
+  const hit = s.roll.bonus || 0;
+  const rng = (s.range && s.range.ft) || 5;
+  return { ...base, id: '+:' + s.id, i: s.icon || 'claw', k: 'atk', n: s.name, m: `${s.from ? s.from + ': ' : ''}${s.roll.attack === 'r' ? 'Ranged' : 'Melee'} attack · ${rng} ft`, r: [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
+    aim: 'foe', rng, ranged: s.roll.attack === 'r', hit, dmg, atk: 1, tab: 'a', dice: (d && diceList(d.dice || '')) || [] };
 }
 
 // ---- the catalogue

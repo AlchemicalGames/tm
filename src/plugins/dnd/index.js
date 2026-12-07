@@ -17,6 +17,7 @@ export const DN = {
   sent: '', // a player: the join (token) it was sent for
   sheet: null, // a player: the latest 'sheet' message (kept until the sheet part is loaded)
   btn: null, // a player: unused since TM1.0 (the Sheet button is the screen layout's)
+  custom: null, // TM1.9.0, the DM: the custom abilities loaded into this game (custom.js)
 };
 // TM1.0: the Sheet button is the screen layout's (play plug-in, bottom-right); its right-hand panel is the sheet. The
 // Action bar, save pop-ups and the movement lock are player-play.js (a player) and dm-play.js (the DM table).
@@ -72,6 +73,8 @@ export const plugin = {
     else {
       const b = document.getElementById('rulesBtn');
       if (b) b.onclick = () => dmNow((m) => m.togglePanel());
+      const cu = document.getElementById('customBtn'); // TM1.9.0: Game → Custom abilities
+      if (cu) cu.onclick = () => import('./custom.js').then((m) => m.customPanel());
       // the DM's characters need the DM part once remote play is on (turns, opportunity attacks, players' sheets)
       setInterval(() => {
         if (!dmPart && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) loadDm();
@@ -80,6 +83,9 @@ export const plugin = {
     }
   },
   hooks: {
+    // TM1.9.0: the custom abilities loaded into this game go in its saves and come back with them
+    session: () => (DN.role === 'dm' && DN.custom ? { custom: DN.custom } : {}),
+    open: (S) => DN.role === 'dm' && S && S.custom && import('./custom.js').then((m) => m.useCustom(S.custom)),
     key: (e, k) => {
       if (DN.role !== 'dm' || e.ctrlKey || e.metaKey || e.altKey || (k !== 'c' && k !== 'C')) return false;
       dmNow((m) => m.togglePanel());
