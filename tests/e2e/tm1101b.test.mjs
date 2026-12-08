@@ -52,3 +52,18 @@ test('S4: a constrictor’s hit grapples and restrains (escape DC kept from the 
   await dm.close();
   await page.close();
 });
+
+test('S19: a turn that starts before the player’s HUD shows still opens the bar on Action', async () => {
+  const { dm, link } = await R.host();
+  const { page, tok } = await R.join('Wiz', link);
+  await run(page, 'L.rpSend({ t: "char", c: arg })', WIZ);
+  // as on a slow join: the turn comes before the HUD (hud.js would put the class straight back, so hold it off)
+  await page.evaluate(() => { const c = document.body.classList; window.__tg = c.toggle; c.toggle = (k, v) => (k === 'hudOn' ? false : window.__tg.call(c, k, v)); c.remove('hudOn'); });
+  await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
+  assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'his turn');
+  await sleep(900); // the bar ticks every 400 ms while hidden
+  await page.evaluate(() => { delete document.body.classList.toggle; });
+  assert.ok(await until(() => page.evaluate(() => document.querySelector('#dnBar .tab[data-k="a"]')?.classList.contains('on'))), 'the bar opens on Action');
+  await dm.close();
+  await page.close();
+});

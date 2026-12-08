@@ -281,9 +281,6 @@ function tick() {
   if (turnKey !== B.turnKey) {
     B.turnKey = turnKey;
     const cur = F.on ? TABLE.tokById(F.cur) : null;
-    // the bar opens on Action when your turn starts and shows Reaction during other turns (locked: never otherwise)
-    const mine = A && A.t && A.t.id === F.cur;
-    if (B.tab !== 't' || mine) B.tab = !F.on || mine ? 'a' : 'r';
     if (B.role === 'dm' && cur && cur.k !== 'p') {
       const was = B.mon.get(cur.id);
       B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: cur.x, py: cur.y, rs: was ? { ...was.rs, lg: 0 } : {} }); // its uses stay; legendary actions come back
@@ -292,6 +289,13 @@ function tick() {
     if (B.actAs && !(cur && cur.id === B.actAs) && cur && B.playing.has(cur.id)) B.actAs = ''; // an away player's turn: the bar jumps to them
     hideNext();
     if (aiming()) cancelAim();
+  }
+  // the bar opens on Action when your turn starts and shows Reaction during other turns (locked: never otherwise);
+  // TM1.10.1: chosen once the bar shows, so a turn that started before a player's sheet arrived still opens on Action
+  if (show && B.tabKey !== turnKey) {
+    B.tabKey = turnKey;
+    const mine = A && A.t && A.t.id === F.cur;
+    if (B.tab !== 't' || mine) B.tab = !F.on || mine ? 'a' : 'r';
   }
   // TM1.10.1 (S19): turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
   if (!show) {
