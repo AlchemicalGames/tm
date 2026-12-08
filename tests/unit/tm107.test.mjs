@@ -89,7 +89,13 @@ const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k 
 export const FIXED = new Set(['Heal', 'Moonbeam', 'Aid', 'Color Spray', 'Sleep', 'Conjure Elemental', 'Conjure Fey', 'Conjure Celestial', 'Mass Suggestion', 'Arcane Hand', // TM1.10.1 (S10): upcasts from the rule
   'Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modify Memory', 'Produce Flame', 'Vampiric Touch', 'Flame Blade',
   'Blindness/Deafness', 'Hideous Laughter', 'Slow', 'Sunburst', 'Hold Person', 'Hold Monster', 'Phantasmal Killer', 'Weird', 'Dominate Beast', 'Dominate Person', 'Dominate Monster', 'Flesh to Stone', 'Sunbeam',
-  'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement']);
+  'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement',
+  // TM1.10.1 stage D: slot data fixed from the audit rows (tests/unit/tm1101d.test.mjs)
+  'Bestow Curse', 'Black Tentacles', 'Blade Barrier', 'Call Lightning', 'Calm Emotions', 'Chain Lightning', 'Compulsion', 'Confusion',
+  'Contagion', 'Control Water', 'Delayed Blast Fireball', 'Dimension Door', 'Divine Word', 'Earthquake', 'Enhance Ability', 'Enthrall',
+  'Eyebite', 'Flaming Sphere', 'Greater Invisibility', 'Guardian of Faith', 'Gust of Wind', 'Holy Aura', 'Hypnotic Pattern',
+  'Meld Into Stone', 'Mislead', 'Power Word Stun', 'Prismatic Wall', 'Resilient Sphere', 'Seeming', 'Spike Growth',
+  'Storm of Vengeance', 'Teleport', 'Wish']);
 /** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */
 // TM1.10.1 stage B: riders the stat-block text can't give (swallowing, attaching, at-0 lists, notes for the DM)
 const STAGE_B = new Set(['balor/m:Longsword', 'bearded-devil/m:Beard', 'bearded-devil/m:Glaive', 'behir/m:Swallow', 
@@ -102,7 +108,17 @@ const STAGE_B = new Set(['balor/m:Longsword', 'bearded-devil/m:Beard', 'bearded-
   'swarm-of-centipedes/m:Bites', 'tarrasque/m:Swallow', 'vampire-bat-form/m:Bite', 'vampire-spawn/m:Bite', 
   'vampire-spawn/m:Claws', 'vampire-vampire-form/m:Bite', 'vampire-vampire-form/m:Unarmed Strike', 
   'vrock/m:Spores (Recharge 6)']);
-const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat') || STAGE_B.has(s.id);
+// TM1.10.1 stage D: slot data fixed from the SRD text by hand (ranges, areas, half damage, riders, notes for the DM)
+const STAGE_D = new Set(['aboleth/l:Psychic Drain (Costs 2 Actions)', 'aboleth/m:Tentacle', 'air-elemental/m:Whirlwind (Recharge 4–6)',
+  'darkmantle/m:Darkness Aura (1/Day)', 'djinni/m:Create Whirlwind', 'dretch/m:Fetid Cloud (1/Day)', 'gelatinous-cube/m:Engulf',
+  'ghost/m:Possession (Recharge 6)', 'giant-octopus/m:Ink Cloud (Recharges after a short rest or long rest)', 'giant-rat-diseased/m:Bite',
+  'gibbering-mouther/m:Blinding Spittle (Recharge 5–6)', 'ice-devil/m:Wall of Ice', 'kraken/l:Ink Cloud (Costs 3 Actions)', 'kraken/m:Bite',
+  'kraken/m:Fling', 'kraken/m:Lightning Storm', 'lich/l:Disrupt Life (Costs 3 Actions)', 'mummy-lord/l:Blasphemous Word (Costs 2 Actions)',
+  'mummy-lord/m:Dreadful Glare', 'mummy/m:Dreadful Glare', 'octopus/m:Ink Cloud (Recharges after a short rest or long rest)',
+  'otyugh/m:Tentacle Slam', 'rust-monster/m:Antennae', 'sea-hag/m:Death Glare', 'shambling-mound/m:Engulf',
+  'solar/l:Blinding Gaze (Costs 3 Actions)', 'solar/l:Searing Burst (Costs 2 Actions)', 'sprite/m:Heart Sight',
+  'storm-giant/m:Lightning Strike (Recharge 5–6)', 'water-elemental/m:Whelm (Recharge 4–6)']);
+const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat') || STAGE_B.has(s.id) || STAGE_D.has(s.id) || /: (Sleep|Repulsion) Breath$/.test(s.id);
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 
 test('the aslot files are well formed and name real recipes', () => {

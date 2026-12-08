@@ -40,6 +40,13 @@ test('blocks give back the rules they were made from (no note blocks)', () => {
     if (!rules) continue;
     const plain = JSON.parse(JSON.stringify(s));
     if (s.for !== 'action') for (const k of ['hit', 'fail', 'always']) if (plain[k]) plain[k] = plain[k].filter((b) => b.b !== 'note');
+    // TM1.10.1 stage D: a spell's blocks the table only shows the DM (choose, advantage, ongoing…; acts: false) and its
+    // miss list have no rules to give back, like notes; an empty aim (self only) is written back as no aim
+    if (s.for === 'spell') {
+      for (const k of ['hit', 'fail', 'always']) if (plain[k]) plain[k] = plain[k].filter((b) => BLOCKS[b.b].acts);
+      delete plain.miss;
+      if (plain.aim === '') delete plain.aim;
+    }
     // TM1.9.0: the blocks tools/add-blocks.mjs adds (summon, proxy, transform…) have no old rules to give back
     const NEW = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone']);
     for (const k of ['hit', 'fail', 'always']) if (plain[k]) plain[k] = plain[k].filter((b) => !NEW.has(b.b));
