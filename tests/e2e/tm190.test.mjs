@@ -191,7 +191,7 @@ test('TM1.9.0: summons, Polymorph and back at 0 HP, Command, a movable sphere, d
   // Spike Growth: walking through it costs double
   const sp = await areaFor(dm, tok, 'Spike Growth', -4, 10);
   await cast(dm, tok, { sp: 'Spike Growth', tpl: sp });
-  assert.ok(await until(() => run(dm, 'return V.tpls.find((q) => q.id === arg).dif === 1', sp)), 'difficult ground');
+  assert.ok(await until(() => run(dm, 'return V.tpls.find((q) => q.id === arg).dif === 2', sp)), 'difficult ground');
   const ft0 = await run(dm, 'return (t.tokById(arg).sh || {}).ft || 0', tok);
   const at = await run(dm, 'const me = t.tokById(arg); return [me.x, me.y]', tok);
   await run(page, 'L.rpSend({ t: "move", id: arg.tok, x: arg.x, y: arg.y })', { tok, x: at[0] - 8 * 48, y: at[1] });

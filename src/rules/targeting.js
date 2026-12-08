@@ -279,6 +279,8 @@ function condAfter(text, save) {
 }
 const condFromRow = (effect) => COND_WORDS.find((w) => new RegExp('\\b' + w + '\\b', 'i').test(effect || '')) || '';
 
+/** A spell's damage as words: "2d8 bludgeoning + 4d6 cold" (every part, TM1.10.1). */
+export const dmgSay = (d) => [d, ...(d.more || [])].map((p, i) => `${(!i && d.n) || p.dice.length}d${p.dice[0]}${p.bonus ? ' + ' + p.bonus : ''} ${p.type}`).join(' + ');
 /** The dice a spell rolls for damage cast at `slot` by a character of `level`: { dice, bonus, type, darts }. */
 export function scaledDamage(info, slot, level) {
   if (!info.dmg) return null;
@@ -291,7 +293,11 @@ export function scaledDamage(info, slot, level) {
     if (info.up.per === 'dmg' && info.up.dice.length) for (let i = 0; i < Math.floor(above / (info.up.every || 1)); i++) dice = dice.concat(info.up.dice);
     if (info.up.per === 'darts') darts += above;
   }
-  return { dice: dice.slice(0, 40), bonus: info.dmg.bonus + (info.up && info.up.per === 'dmg' && info.up.add ? info.up.add * above : 0), type: info.dmg.type, darts };
+  const bonus = info.dmg.bonus + (info.up && info.up.per === 'dmg' && info.up.add ? info.up.add * above : 0);
+  // TM1.10.1 (S2): a second damage type (Flame Strike's radiant) is its own part; the upcast goes on the first
+  const parts = info.dmg.more && [{ dice, bonus, type: info.dmg.type }, ...info.dmg.more];
+  const all = parts || [{ dice, bonus }];
+  return { dice: all.flatMap((p) => p.dice).slice(0, 40), bonus: all.reduce((n, p) => n + p.bonus, 0), type: info.dmg.type, darts, ...(parts && { parts }) };
 }
 /** The healing a spell rolls at `slot`: { dice, bonus } (the spellcasting modifier added when the spell says so). */
 export function scaledHeal(info, slot, c) {
@@ -332,9 +338,9 @@ export function detailRows(info) {
   const where = info.aim === 'area' && A ? `${A.ft}-ft ${A.wall ? 'wall' : A.sh}${A.from === 'self' ? ' from you' : ''}${info.rng ? ` · range ${info.rng} ft` : ''}`
     : info.aim === '' ? 'Self' : info.aim === 'point' ? `A point within ${info.rng} ft` : `${info.multi ? `Up to ${info.multi.n}${info.multi.again ? ' (same one again allowed)' : ''}` : 'One'} ${info.aim === 'ally' ? 'ally' : info.aim === 'any' ? 'creature' : 'enemy'} within ${info.rng} ft`;
   const roll = info.atk ? `${info.atk === 'm' ? 'Melee' : 'Ranged'} spell attack` : info.save ? `${info.save.toUpperCase()} save${info.half ? ' (half on a success)' : ''}` : info.dmg ? 'Hits automatically' : 'No roll';
-  const eff = [info.dmg ? `${info.dmg.n || info.dmg.dice.length}d${info.dmg.dice[0]}${info.dmg.bonus ? ' + ' + info.dmg.bonus : ''} ${info.dmg.type}` : '',
+  const eff = [info.dmg ? dmgSay(info.dmg) : '',
     info.heal ? `heals ${info.heal.dice.length ? `${info.heal.dice.length}d${info.heal.dice[0]}` : ''}${info.heal.bonus ? (info.heal.dice.length ? ' + ' : '') + info.heal.bonus : ''}${info.heal.mod ? ' + mod' : ''}` : '',
-    info.temp ? 'temporary HP' : '', info.cond ? info.cond : ''].filter(Boolean).join(', ');
+    info.temp ? 'temporary HP' : '', info.cond ? [info.cond, ...(info.also || [])].join(' and ') : ''].filter(Boolean).join(', ');
   return [['Target', where], ['Roll', roll], ...(eff ? [['Effect', eff]] : []), ['Time', String(info.time || '—')], ['Lasts', `${info.dur || 'Instantaneous'}${info.conc ? ' (concentration)' : ''}`]];
 }
 export { parseDamage };

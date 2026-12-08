@@ -192,16 +192,21 @@ const DO = {
     }
   },
   terrain({ b, me, sp, T }) {
-    if (T && b.difficult) T.dif = 1;
-    say(me, `: ${sp} — ${b.what || 'the ground changes'}${b.difficult ? ' (difficult terrain: each foot costs 2)' : ''}`);
+    if (T && b.difficult) T.dif = difOf(b);
+    say(me, `: ${sp} — ${b.what || 'the ground changes'}${b.difficult ? ` (difficult terrain: each foot costs ${difOf(b)})` : ''}`);
     TABLE.tokChanged();
   },
-  zone({ me, sp, T, dc }) {
+  zone({ b, me, sp, T, dc }) {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13 });
+    if (b.difficult) T.dif = difOf(b); // TM1.10.1 (S15): the zone's own ground and sight
+    if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (tokens-3.js fxHides)
     TABLE.tokChanged();
   },
 };
+
+/** How many feet each foot of a difficult area costs: 2, or what the block says (Plant Growth: 4). */
+const difOf = (b) => (b.cost > 2 ? Math.min(8, b.cost) : 2);
 
 // ---- summons
 function summon(me, key, n, b, sp) {
@@ -304,7 +309,7 @@ async function zoneRun(T, t, when) {
     if (b.b === 'save') {
       const dm = (b.fail || []).find((x) => x.b === 'damage');
       const cd = (b.fail || []).find((x) => x.b === 'condition');
-      api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd ? 60 : 0, spell: true,
+      api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: true, // TM1.10.1 (S9): until removed unless it says
         ...(dm ? { spellDmg: true, spec: { dice: diceList(dm.dice) || [], bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
       const note = (b.fail || []).find((x) => x.b === 'note');
       if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
@@ -340,11 +345,12 @@ export function onMoved(t, was) {
     if (!T.dif) continue;
     const n = crossed(was, t, cells);
     if (!n) continue;
+    const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // TM1.10.1 (S15): Plant Growth and Wall of Thorns cost 4 ft per foot
     if (t.sh) {
-      t.sh = { ...t.sh, ft: (t.sh.ft || 0) + n * 5 };
+      t.sh = { ...t.sh, ft: (t.sh.ft || 0) + ft };
       TABLE.tokChanged();
     }
-    say(t, ` crossed ${n * 5} ft of difficult ground (${T.nm}): +${n * 5} ft of movement`, true);
+    say(t, ` crossed ${n * 5} ft of difficult ground (${T.nm}): +${ft} ft of movement`, true);
   }
 }
 function crossed(a, b, cells) {

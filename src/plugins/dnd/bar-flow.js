@@ -204,6 +204,10 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     if (t.mark && tgt) cond(A, tgt, t.mark, 1);
     if (t.turn) turnUndead(A, t);
     else if (t.save && tgt && B.role === 'dm') startSaveFor(A, t, tgt, t.save, null);
+    // TM1.10.1 (S5): a monster action whose save or damage needs no roll to hit (Enslave, the Charms, Psychic Drain)
+    else if (t.rider && tgt && B.role === 'dm' && !(t.parts && t.parts.length)) startSaveFor(A, t, tgt, t.rider.a, t.rider);
+    // its damage rolls straight away (the DM's verdict as usual); its rider's save comes with the damage
+    if (t.parts && t.parts.length && tgt && B.role === 'dm' && !t.save) damage(A, t, tgt, { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts }, false);
     // a save from a feature (Stunning Strike, Telekinetic): the sheet's DC (or 8 + proficiency + Wisdom for ki) goes
     // to the DM table, hidden from players
     if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab.wis) || 10) / 2) - 5, c: t.cond || '' });
@@ -490,8 +494,8 @@ export function log(A, t, tgt, noRoll = false) {
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
   DM.startSave({
-    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? rider.dur : 0,
-    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '',
+    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
+    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
   });
 }
 export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);

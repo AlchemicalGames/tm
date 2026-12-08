@@ -10,14 +10,17 @@ const put = (out, k, v) => {
   if (v && (!Array.isArray(v) || v.length)) out[k] = v;
 };
 
+const WHEN = { start: 'start of its turn', dmg: 'when damaged', action: 'as an action' };
+const repBlock = (r) => ({ b: 'save.repeat', ...(WHEN[r.when] ? { when: WHEN[r.when] } : {}), ...(r.dmg ? { fail: r.dmg.map(dmgBlock) } : {}) });
 function spellBlocks(R) {
   const effects = [];
-  if (R.dmg) effects.push(dmgBlock(R.dmg));
+  if (R.dmg) effects.push(dmgBlock(R.dmg), ...(R.dmg.more || []).map(dmgBlock)); // TM1.10.1 (S2): every damage type
   if (R.heal) effects.push(pool('heal', R.heal));
   if (R.temp) effects.push(pool('tempHP', R.temp));
-  if (R.cond) effects.push({ b: 'condition', cond: R.cond });
+  if (R.cond) effects.push({ b: 'condition', cond: R.cond, ...(R.cdur ? { dur: R.cdur } : {}) }, ...(R.also || []).map((cond) => ({ b: 'condition', cond })));
   if (R.buff) effects.push({ b: 'buff', look: R.buff });
   if (R.onHit) effects.push({ b: 'damage.rider', dice: diceText(R.onHit.dice), type: R.onHit.type || '' });
+  if (R.rep) effects.push(repBlock(R.rep));
   if (R.smite) effects.push({ b: 'smite', dice: diceText(R.smite.dice), type: R.smite.type || '', save: R.smite.save || '', cond: R.smite.cond || '' });
   const out = {
     cast: R.time,
@@ -41,8 +44,9 @@ function spellBlocks(R) {
 
 function saveBlock(r) {
   const fail = [];
-  if (r.cond) fail.push({ b: 'condition', cond: r.cond });
+  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}) });
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
+  if (r.rep) fail.push(repBlock(r.rep));
   const out = { b: 'save', a: r.a, dc: r.dc };
   if (r.half) out.half = true;
   if (r.dur) out.dur = r.dur;

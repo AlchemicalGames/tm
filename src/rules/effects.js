@@ -155,7 +155,7 @@ export const LOOKS = {
   raging: 'rage', concentrating: 'conc', prone: 'prone', paralyzed: 'frozen', stunned: 'static', restrained: 'chains', grappled: 'chains',
   blinded: 'dark', frightened: 'shake', charmed: 'hearts', poisoned: 'bubbles', invisible: 'shimmer', unconscious: 'grey', incapacitated: 'grey',
   blessed: 'gold', baned: 'wisps', shielded: 'shield', sfaith: 'shield', marmor: 'shield', hasted: 'streaks', slowed: 'ripple',
-  marked: 'mark', hexed: 'mark', outlined: 'outline', dodging: 'after', hidden: 'hidden', inspired: 'note', helped: 'gold', heroic: 'gold', aided: 'gold',
+  marked: 'mark', hexed: 'mark', outlined: 'outline', dodging: 'after', hidden: 'hidden', inspired: 'note', helped: 'gold', heroic: 'gold', aided: 'gold', warded: 'shield', sanct: 'gold', bark: 'shield', dward: 'gold',
 };
 export function looksOf(t, max = 3) {
   const out = [];

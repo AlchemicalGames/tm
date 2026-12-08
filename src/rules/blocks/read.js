@@ -7,7 +7,20 @@ const list = (v) => (Array.isArray(v) ? v : []);
 /** Every block in a slot's result lists, in order: hit, fail, save, always. */
 export const blocksOf = (s) => [...list(s.hit), ...list(s.fail), ...list(s.save), ...list(s.always)];
 const first = (s, b) => blocksOf(s).find((x) => x && x.b === b) || null;
+/** TM1.10.1 (S2): the other blocks of a kind in the same result list as the first (Ice Storm's cold, Flame Strike's radiant). */
+function others(s, b, one) {
+  const L = one ? [s.hit, s.fail, s.save, s.always].map(list).find((l) => l.includes(one)) : null;
+  return L ? L.filter((x) => x && x.b === b && x !== one) : [];
+}
 const dice = (b) => diceList(b.dice) || [];
+/** TM1.10.1 (S3): a save.repeat block as the table reads it: { when: 'end' | 'start' | 'dmg' | 'action', dmg: [parts] }. */
+const WHEN = { 'start of its turn': 'start', 'when damaged': 'dmg', 'as an action': 'action' };
+export function repOf(L) {
+  const b = list(L).find((x) => x && x.b === 'save.repeat');
+  if (!b) return null;
+  const d = list(b.fail).filter((x) => x.b === 'damage').map(part);
+  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}) };
+}
 
 /** The rules a spell slot gives (the fields rules/slots.js SPELL_RULES and SPELL_AREA). */
 function spellRules(s) {
@@ -20,6 +33,8 @@ function spellRules(s) {
   const extra = first(s, 'damage.rider');
   const smite = first(s, 'smite');
   const sc = s.scale || {};
+  const more = others(s, 'damage', dmg);
+  const also = others(s, 'condition', cond).filter((x) => !x.self && x.cond !== cond.cond).map((x) => x.cond);
   const pool = (b) => ({ dice: dice(b), bonus: b.bonus || 0, mod: b.mod ? 1 : 0, ...(b.pool ? { pool: 1 } : {}) });
   return {
     lvl: s.level || 0,
@@ -30,10 +45,13 @@ function spellRules(s) {
     rng: (s.range && s.range.ft) || 0,
     save: R.save || '',
     atk: R.attack || '',
-    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '' } : null,
+    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...(more.length ? { more: more.map(part) } : {}) } : null,
     heal: heal ? pool(heal) : null,
     temp: temp ? pool(temp) : null,
     cond: cond ? cond.cond : '',
+    ...(cond && cond.dur ? { cdur: cond.dur } : {}),
+    ...(also.length ? { also } : {}),
+    ...(repOf(s.fail) ? { rep: repOf(s.fail) } : {}),
     up: sc.slot ? JSON.parse(JSON.stringify(sc.slot)) : null,
     scale: sc.cantrip ? 'c' : '',
     half: !!R.half,
@@ -41,7 +59,7 @@ function spellRules(s) {
     onHit: extra ? { dice: dice(extra), type: extra.type || '' } : null,
     smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '' } : null,
     area: s.area ? { ...s.area } : null,
-    aim: s.aim || '',
+    ...('aim' in s ? { aim: s.aim || '' } : {}), // TM1.10.1 (S8): no aim in the slot keeps the one spellInfo works out (Produce Flame)
   };
 }
 
@@ -60,7 +78,9 @@ function rider(sv) {
   const fail = list(sv.fail);
   const c = fail.find((x) => x.b === 'condition');
   const out = { dc: sv.dc, a: sv.a, cond: c ? c.cond : '', dmg: fail.filter((x) => x.b === 'damage').map(part), half: !!sv.half, dur: sv.dur || 0 };
+  if (c && c.dur) out.cdur = c.dur;
   if (sv.at0) out.at0 = sv.at0;
+  if (repOf(fail)) out.rep = repOf(fail);
   return out;
 }
 

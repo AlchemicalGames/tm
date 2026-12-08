@@ -23,6 +23,8 @@ let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
 let srd = [];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
+/** TM1.10.1 (S9): how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
+export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
 const monOf = (t) => (t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon]) || null;
 const playerOf = (t) => {
   if (!t || !TABLE.RS || !TABLE.RS.on) return null;
@@ -30,12 +32,21 @@ const playerOf = (t) => {
   return null;
 };
 
+/** TM1.10.1 (S18): saves waiting on an attack spell's hit, by caster: { at, go }. A miss or a minute passing drops it. */
+const HIT = new Map();
+function onHit(m) {
+  const P = m && m.from && HIT.get(m.from);
+  if (!P || !['hit', 'crit', 'miss'].includes(m.v)) return;
+  HIT.delete(m.from);
+  if (m.v !== 'miss' && Date.now() - P.at < 60000) P.go();
+}
 export function actsStart(fns, spells) {
   api = fns;
   srd = spells || [];
   hooks.roll.push(onRoll);
   hooks.moved.push(moved);
   hooks.moved.push(drag); // TM1.0.6 (N9)
+  addEventListener('tm1:verdict', (e) => onHit(e.detail));
   hooks.oaDm.push(offerOA); // TM1.0.6 (A3): a party member with no screen: the DM gets the offer
   selectWire();
   setInterval(tick, 250);
@@ -144,9 +155,12 @@ export function castFor(me, d) {
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const sid = api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond ? dur || 60 : 0, half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
-      spec, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: !!more.repeat, always: !!more.always, cc, onFail,
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
+      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: I.rep || !!more.repeat, always: !!more.always, cc, onFail,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
+    // TM1.10.1 (S18): an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
+    if (I.atk) return void HIT.set(me.id, { at: Date.now(), go: save });
+    const sid = save();
     if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half: !!I.half });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
 }
@@ -183,6 +197,7 @@ export function placeTpl(caster, S) {
   const N = { id: TABLE.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: TABLE.DMGC && TABLE.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
   if (S.fx && TABLE.FX && TABLE.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
+  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = caster.sz || 1; // TM1.10.1 (S12): from the edge of its space
   if (caster.lv === mapScene.cur && TABLE.fxSound) {
     TABLE.fxSound(N);
     TABLE.fxFire(N);
@@ -198,7 +213,8 @@ export function placeTpl(caster, S) {
  * art on the map (`old`: Entangle, Sleet Storm, Wall of Fire…) keeps that art: only the creatures' numbers play.
  */
 function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
-  const m = { kind: 'area', x: T.x, y: T.y, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
+  const h = T.o ? (T.o * CELL) / 2 : 0; // TM1.10.1 (S12): from the edge of the caster's space, as the template
+  const m = { kind: 'area', x: T.x + Math.cos(T.ang || 0) * h, y: T.y + Math.sin(T.ang || 0) * h, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
     ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
@@ -229,7 +245,7 @@ export function areaAction(mon, aslot, tplId, sid) {
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: R.dur || (R.cond ? 60 : 0), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId, repeat: R.rep || false });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {

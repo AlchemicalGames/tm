@@ -516,7 +516,7 @@ export function rsSpell(p, t, T) {
   let x = +T.x,
     y = +T.y;
   const ang = isFinite(+T.ang) ? +T.ang : 0;
-  const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation';
+  const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // TM1.10.1 (S12): self cube
   if (atTok) {
     x = t.x;
     y = t.y;
@@ -559,6 +559,7 @@ export function rsSpell(p, t, T) {
   };
   if (fx) N.fx = fx;
   if (T.sh === 'emanation') N.tok = t.id;
+  else if (atTok) N.o = Math.max(1, Math.min(4, t.sz || 1)); // starts at the edge of the caster's space
   if (t.lv === mapScene.cur) {
     fxSound(N);
     fxFire(N);

@@ -26,7 +26,7 @@ export const BLOCKS = {
   noHeal: { label: "Can't regain hit points", group: 'Hit points', acts: false, fields: [f('until', 'text', 'Until')], say: (b) => `can't regain HP${b.until ? ' until ' + b.until : ''}` },
   maxHP: { label: 'Hit point maximum', group: 'Hit points', acts: false, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Change'), f('until', 'text', 'Until')], say: (b) => `max HP ${b.bonus >= 0 ? '+' : ''}${b.bonus || ''}${b.dice ? ' ' + b.dice : ''}` },
   save: { label: 'Saving throw', group: 'Rolls', acts: true, fields: [f('a', 'ability', 'Ability'), f('dc', 'int', 'DC (monsters)'), f('half', 'bool', 'Half damage on a save'), f('dur', 'seconds', 'Lasts'), f('at0', 'cond', 'Condition at 0 HP'), f('fail', 'blocks', 'On a failed save')], say: (b) => `${(b.a || '').toUpperCase()} save` },
-  'save.repeat': { label: 'Repeat the save', group: 'Rolls', acts: false, fields: [f('when', 'pick', 'When', { of: ['end of its turn', 'start of its turn', 'when damaged', 'as an action'] })], say: (b) => `save again ${b.when || ''}`.trim() },
+  'save.repeat': { label: 'Repeat the save', group: 'Rolls', acts: true, fields: [f('when', 'pick', 'When', { of: ['end of its turn', 'start of its turn', 'when damaged', 'as an action'] }), f('fail', 'blocks', 'On a failed repeat')], say: (b) => `save again ${b.when || 'at the end of its turns'}`.trim() }, // TM1.10.1 (S3): acts
   contest: { label: 'Contest', group: 'Rolls', acts: true, fields: [f('what', 'pick', 'Kind', { of: ['grapple', 'shove', 'escape', 'other'] }), f('skill', 'skill', 'Your skill'), f('vs', 'skill', 'Their skill')], say: (b) => `contest: ${b.what || b.skill || ''}` },
   check: { label: 'Ability check', group: 'Rolls', acts: true, fields: [f('skill', 'skill', 'Skill'), f('or', 'skill', 'Or')], say: (b) => `${b.skill}${b.or ? ' or ' + b.or : ''} check` },
   advantage: { label: 'Advantage / disadvantage', group: 'Rolls', acts: false, fields: [f('dis', 'bool', 'Disadvantage'), f('on', 'pick', 'On', { of: ['attacks by it', 'attacks against it', 'saves', 'checks', 'initiative'] }), f('what', 'text', 'Which (ability, skill, vs…)')], say: (b) => `${b.dis ? 'disadvantage' : 'advantage'} on ${b.on || 'rolls'}` },
@@ -34,7 +34,8 @@ export const BLOCKS = {
   reroll: { label: 'Reroll', group: 'Rolls', acts: false, fields: [f('on', 'text', 'Which roll'), f('keep', 'pick', 'Keep', { of: ['higher', 'lower', 'new'] })], say: (b) => `reroll ${b.on || ''}`.trim() },
   minMax: { label: 'Maximise / minimum roll', group: 'Rolls', acts: false, fields: [f('max', 'bool', 'Maximise'), f('min', 'int', 'Treat lower as')], say: (b) => (b.max ? 'maximised dice' : `rolls below ${b.min} count as ${b.min}`) },
   crit: { label: 'Critical hits', group: 'Rolls', acts: false, fields: [f('range', 'int', 'Crits on'), f('dice', 'int', 'Extra dice')], say: (b) => `crit on ${b.range || 20}+` },
-  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself')], say: (b) => b.cond },
+  // TM1.10.1 (S9): its own duration (6 = until the end of the next turn); none: the spell's, or until removed (prone: until it stands)
+  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts')], say: (b) => b.cond },
   exhaustion: { label: 'Exhaustion', group: 'Conditions', acts: false, fields: [f('n', 'int', 'Levels (±)')], say: (b) => `${b.n >= 0 ? '+' : ''}${b.n} exhaustion` },
   end: { label: 'End an effect', group: 'Conditions', acts: false, fields: [f('what', 'text', 'Ends (condition, spell, curse…)')], say: (b) => `ends ${b.what || 'an effect'}` },
   buff: { label: 'Named buff', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Buff')], say: (b) => b.look },
@@ -46,10 +47,10 @@ export const BLOCKS = {
   forcedMove: { label: 'Push / pull', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('dir', 'pick', 'Direction', { of: ['away', 'toward'] }), f('prone', 'bool', 'Then prone')], say: (b) => `${b.dir === 'toward' ? 'pull' : 'push'} ${b.ft || 0} ft` },
   teleport: { label: 'Teleport', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('who', 'pick', 'Who', { of: ['self', 'target', 'swap'] }), f('see', 'bool', 'Must see the spot')], say: (b) => `teleport ${b.ft || 0} ft` },
   selfMove: { label: 'Move without provoking', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('toward', 'bool', 'Toward the target')], say: (b) => `move ${b.ft || 0} ft` },
-  zone: { label: 'Lasting area', group: 'Areas', acts: true, fields: [f('enter', 'blocks', 'On entering'), f('start', 'blocks', 'Starting a turn in it'), f('end', 'blocks', 'Ending a turn in it'), f('difficult', 'bool', 'Difficult terrain'), f('obscures', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] }), f('moves', 'bool', 'Moves with its creature')], say: () => 'lasting area' }, // TM1.9.0: acts (dm-blocks.js)
+  zone: { label: 'Lasting area', group: 'Areas', acts: true, fields: [f('enter', 'blocks', 'On entering'), f('start', 'blocks', 'Starting a turn in it'), f('end', 'blocks', 'Ending a turn in it'), f('difficult', 'bool', 'Difficult terrain'), f('cost', 'int', 'Each foot costs (ft)'), f('obscures', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] }), f('moves', 'bool', 'Moves with its creature')], say: () => 'lasting area' }, // TM1.9.0: acts (dm-blocks.js)
   wall: { label: 'Wall', group: 'Areas', acts: false, fields: [f('hp', 'int', 'HP per section'), f('ac', 'int', 'AC'), f('blocks', 'pick', 'Blocks', { of: ['', 'sight', 'movement', 'both'] })], say: () => 'wall' },
   light: { label: 'Light / darkness / obscurement', group: 'Areas', acts: false, fields: [f('bright', 'int', 'Bright ft'), f('dim', 'int', 'Dim ft'), f('dark', 'bool', 'Magical darkness'), f('obscure', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] })], say: (b) => (b.dark ? 'magical darkness' : `light ${b.bright || 0}/${b.dim || 0} ft`) },
-  terrain: { label: 'Terrain / objects', group: 'Areas', acts: true, fields: [f('what', 'text', 'What it makes or breaks'), f('difficult', 'bool', 'Difficult terrain')], say: (b) => (b.what || 'reshapes the ground') + (b.difficult ? ' (difficult)' : '') }, // TM1.9.0: acts (dm-blocks.js)
+  terrain: { label: 'Terrain / objects', group: 'Areas', acts: true, fields: [f('what', 'text', 'What it makes or breaks'), f('difficult', 'bool', 'Difficult terrain'), f('cost', 'int', 'Each foot costs (ft)')], say: (b) => (b.what || 'reshapes the ground') + (b.difficult ? ' (difficult)' : '') }, // TM1.9.0: acts (dm-blocks.js)
   sense: { label: 'Senses', group: 'Senses', acts: false, fields: [f('sense', 'pick', 'Sense', { of: ['darkvision', 'blindsight', 'truesight', 'tremorsense', 'see invisible'] }), f('ft', 'int', 'Range ft')], say: (b) => `${b.sense} ${b.ft || ''}`.trim() },
   invisible: { label: 'Invisible / hidden', group: 'Senses', acts: false, fields: [f('greater', 'bool', 'Stays when attacking')], say: (b) => (b.greater ? 'invisible (stays)' : 'invisible until it attacks or casts') },
   illusion: { label: 'Illusion', group: 'Senses', acts: true, fields: [f('look', 'pick', 'Looks like', { of: ['any', 'object', 'self'] }), f('size', 'int', 'Up to ft'), f('n', 'int', 'Copies (self)'), f('only', 'bool', 'Only the target sees it'), f('check', 'skill', 'Seen through with')], say: (b) => (b.look === 'self' ? 'illusory copies' : 'illusion') }, // TM1.9.0: acts (dm-blocks.js)
@@ -97,15 +98,25 @@ export function walk(slot) {
 
 /** The blocks of a slot the table doesn't work out yet: the DM's notes. */
 /** 'full' | 'part' | 'note' for one slot (TM1.0.8; TM1.0.8.1: a slot ticked Not implemented counts as a note). */
+// TM1.10.1 (S1): honest. A roll or an area on its own is only 'part' (the table rolls or places it, the DM does the
+// rest); a save with nothing on a failure is 'part'; a monster's block counts only where the monster bar reads it.
 export function statusOf(s) {
   if (s.ni === true) return 'note';
   if (s.for === 'action') return 'full'; // the bar's standard actions: worked out by the table's own code
-  const all = walk(s).map(({ block }) => block);
-  const acts = all.filter((b) => BLOCKS[b.b] && BLOCKS[b.b].acts && b.b !== 'note');
-  const rolls = !!(s.roll && (s.roll.attack || s.roll.save));
-  if (!acts.length && !rolls && !(s.area && s.aim === 'area')) return 'note';
-  return all.length > acts.length ? 'part' : 'full';
+  const all = walk(s);
+  const acts = all.filter(({ block: b, path }) => BLOCKS[b.b] && BLOCKS[b.b].acts && b.b !== 'note' && (s.for !== 'monster' || monsterReads(b, path)));
+  const R = s.roll || {};
+  const rolls = !!(R.attack || R.save);
+  if (!acts.length) return rolls || (s.area && s.aim === 'area') ? 'part' : 'note';
+  if (all.length > acts.length) return 'part';
+  const has = (k) => Array.isArray(s[k]) && s[k].length;
+  if (R.save && !has('fail') && !all.some(({ block: b }) => b.b === 'damage')) return 'part'; // a save that does nothing
+  if (R.attack && !has('hit')) return 'part';
+  return 'full';
 }
+// what the DM's monster bar reads (blocks/read.js monsterRules): damage and other damage, a save and what it does on a fail
+const MONSTER_READS = new Set(['damage', 'alt', 'save', 'save.repeat']);
+const monsterReads = (b, path) => MONSTER_READS.has(b.b) || (b.b === 'condition' && /(^|\.)fail\./.test(path));
 /** TM1.0.8.1: whether a slot is Not implemented — its own tickbox (`ni`) when set, else whether it's only a DM note. */
 export const notImplemented = (s) => !!s && (typeof s.ni === 'boolean' ? s.ni : statusOf(s) === 'note');
 export const notesOf = (slot) => walk(slot).filter(({ block }) => !(BLOCKS[block.b] && BLOCKS[block.b].acts)).map(({ block }) => block);

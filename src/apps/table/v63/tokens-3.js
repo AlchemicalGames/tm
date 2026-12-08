@@ -288,7 +288,7 @@ export function fxHides(x, y) {
   for (const T of V.tpls) {
     if (T.lv !== mapScene.cur) continue;
     const F = fxOf(T);
-    if (!F || !F.obsc) continue;
+    if (!(F && F.obsc) && !T.obs) continue; // TM1.10.1 (S15): or a heavily obscuring zone from a slot
     if (T.gone && T.gone.includes(key)) continue;
     if (tplIn(T, x, y)) return true;
   }

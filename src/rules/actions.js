@@ -5,7 +5,7 @@
 // anything, the callers only show it.
 import { mod, parseDamage, classesOf } from './character.js';
 import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
-import { spellInfo, detailRows, areaOf as areaOfText, presetOf } from './targeting.js';
+import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
 
 /** Slot kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
@@ -195,9 +195,11 @@ function weaponSlot(w, i, c) {
     aim: 'foe', rng: r.rng, lng: r.lng, ranged, hit: w.hit, dmg: w.dmg, w: i, atk: 1, light: LIGHT.test(w.n + ' ' + w.notes), dice: d.dice,
   };
 }
+const walksSummon = (s) => ['always', 'fail', 'hit'].some((k) => (s[k] || []).some((b) => b && b.b === 'summon'));
 const tabOfTime = (time) => {
   const t = String(time || '').toLowerCase();
-  if (/bonus|\bba\b|^1ba$/.test(t)) return 'b';
+  if (/^[fh]$/.test(t)) return 'a'; // TM1.10.1 (S11): a book feature's letters: F free, H on a hit (P, M: not on the bar)
+  if (/bonus|\bba\b|^1ba$|^b$/.test(t)) return 'b';
   if (/reaction|^1r$|\br\b/.test(t)) return 'r';
   if (/action|^1a$|\ba\b/.test(t)) return 'a';
   return '';
@@ -218,11 +220,13 @@ export function spellSlot(s, srd, c, opts = {}) {
   // TM1.0.7: the spell's slot (src/rules/slots/main.slots.json) holds its rules; an edited value there wins
   const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, (!!row && !own) || preset) : null;
   if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
-  const tab = tabOfTime(info.time);
-  if (!tab) return null; // 1 minute, 10 minutes… — not a combat slot
+  // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (TM1.10.1, S11: Prayer of Healing)
+  const works = info.heal || info.temp || (own && walksSummon(own)); // wards and glyphs work later, not on the cast
+  const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
+  if (!tab) return null;
   const sc = c && c.sc;
   const area = info.area;
-  const dmgText = info.dmg ? `${info.dmg.dice.length}d${info.dmg.dice[0]}${info.dmg.bonus ? ' + ' + info.dmg.bonus : ''} ${info.dmg.type} damage` : '';
+  const dmgText = info.dmg ? dmgSay({ ...info.dmg, n: 0 }) + ' damage' : '';
   return {
     id: 's:' + s.n, ic: (own || aslot || 0).icon, i: area ? 'burst' : info.heal ? 'heal' : info.atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
     m: `${s.lvl ? ordinal(s.lvl) + '-level spell' : 'Cantrip'} · ${info.range || '—'}${info.conc ? ' · concentration' : ''}${info.book && info.book !== 'SRD' ? ' · ' + info.book : ''}`,

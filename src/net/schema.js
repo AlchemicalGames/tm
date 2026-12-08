@@ -144,7 +144,7 @@ export const UP = {
   ping: shape({ x: num(-1e7, 1e7), y: num(-1e7, 1e7) }),
   ruler: shape({ pts: nul(arr(40, point)) }),
   spell: shape({ T: (T) => obj(T) && shape({ sh: str(20) },
-    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)) })(T) }),
+    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)), o: isNum })(T) }),
   spellDel: shape({ id }),
   init: shape({ v: num(-100, 1000) }),
   endturn: shape(),

@@ -97,6 +97,10 @@ export const CONDS = [
   ['empowered', 'Empowered', 'Em', '#ff9a5a'],
   ['heroic', 'Heroism', 'Hr', '#ffe9a8'],
   ['aided', 'Aid', 'Ai', '#ffe9a8'],
+  ['warded', 'Protection from Evil and Good', 'PE', '#ffe9a8'], // TM1.10.1 (S14)
+  ['sanct', 'Sanctuary', 'Sa', '#ffe9a8'],
+  ['bark', 'Barkskin', 'Bk', '#7fe08a'],
+  ['dward', 'Death Ward', 'DW', '#ffe9a8'],
   ['bloodied', 'Bloodied', 'Bd', '#ff5a48'],
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];
@@ -624,7 +628,10 @@ export function tplOrigin(T) {
     const L = vs.ROLE === 'tv' && vs.LIVE && vs.LIVE.drag && vs.LIVE.drag.id === t.id ? vs.LIVE.drag.to : null;
     return L ? { x: L[0], y: L[1], t } : { x: t.x, y: t.y, t };
   }
-  return { x: T.x, y: T.y };
+  // TM1.10.1 (S12): a cone, line or self cube cast by a creature (`o`: its size in squares) starts at the edge of its space
+  const h = ((T.o || 0) * CELL) / 2,
+    a = T.ang || 0;
+  return { x: T.x + Math.cos(a) * h, y: T.y + Math.sin(a) * h };
 }
 export function tplIn(T, px, py) {
   const O = tplOrigin(T);

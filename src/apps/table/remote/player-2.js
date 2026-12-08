@@ -461,6 +461,7 @@ export function rpAimAt(p, first) {
     T = { id: 'aim', lv: mapScene.cur, sh: S.sh, x: t.x, y: t.y, ang: 0, ft: S.ft, w: S.w || 5, dmg: S.dmg, nm: S.nm };
     if (S.fx) T.fx = S.fx;
     if (S.sh === 'emanation') T.tok = t.id;
+    else if (atTok) T.o = t.sz || 1; // TM1.10.1 (S12): from the edge of its space
     if (!atTok) {
       const q = fxSnap(T, p);
       T.x = q[0];

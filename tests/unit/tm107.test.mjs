@@ -85,6 +85,12 @@ const SPELLS = JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) 
 const MONSTERS = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64'))).m;
 // TM1.9.0: the slot's own icon (`ic`) comes only from the file, like its animation
 const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' ? undefined : v)));
+// TM1.10.1: slots fixed on purpose from the audit (project notes: slot-audit.md); they no longer read like the SRD text
+export const FIXED = new Set(['Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modify Memory', 'Produce Flame', 'Vampiric Touch', 'Flame Blade',
+  'Blindness/Deafness', 'Hideous Laughter', 'Slow', 'Sunburst', 'Hold Person', 'Hold Monster', 'Phantasmal Killer', 'Weird', 'Dominate Beast', 'Dominate Person', 'Dominate Monster', 'Flesh to Stone', 'Sunbeam',
+  'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement']);
+/** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */
+const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat');
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 
 test('the aslot files are well formed and name real recipes', () => {
@@ -97,13 +103,13 @@ test('the aslot files are well formed and name real recipes', () => {
 test('every SRD spell reads the same from its aslot as from the SRD text (no caster, a wizard 11, a preset)', () => {
   const aslots = slotSet(MAIN);
   const presets = [{ n: 'Fireball', sh: 'sphere', ft: 25, w: 5, from: 'point' }];
-  for (const s of SPELLS)
+  for (const s of SPELLS.filter((x) => !FIXED.has(x.n)))
     for (const [c, opts] of [[null, {}], [WIZ, {}], [WIZ, { presets }]])
       assert.deepEqual(noAnim(spellSlot(s, s, c, { ...opts, aslots })), noAnim(spellSlot(s, s, c, opts)), s.n);
 });
 
 test('every SRD monster’s actions read the same from their slots', () => {
-  const aslots = slotSet(MON, MAIN);
+  const aslots = slotSet({ ...MON, slots: MON.slots.filter((x) => !FIXED_MON(x)) }, { ...MAIN, slots: MAIN.slots.filter((x) => !FIXED.has(x.name)) });
   for (const m of Object.values(MONSTERS)) assert.deepEqual(noAnim(monsterSlots(m, SPELLS, [], aslots)), noAnim(monsterSlots(m, SPELLS, [])), m.n);
 });
 

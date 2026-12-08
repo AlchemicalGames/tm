@@ -105,12 +105,20 @@ const playerOf = (t) => {
 
 /** A creature's turn starts (prev: whose turn just ended): repeat saves for prev, aura saves for t. */
 export function onTurn(t, prev) {
-  if (prev && prev.rsv && (prev.cond || []).includes(prev.rsv.c)) {
-    const R = prev.rsv;
-    api.startSave({ targets: [prev.id], a: R.a, dc: R.dc, why: `${R.why} (end of turn)`.slice(0, 70), from: R.from, endOn: R.c });
-  } else if (prev && prev.rsv) delete prev.rsv;
+  if (prev && prev.rsv && (prev.rsv.when || 'end') === 'end') repeatSave(prev, 'end of turn');
+  if (t && t.rsv && t.rsv.when === 'start') repeatSave(t, 'start of turn');
   if (t) auraSaves(t, 'start');
   if (bk) bk.onTurn(t, prev);
+}
+/**
+ * A failed save's repeat (TM1.10.1, S3): the save again; a success ends the condition, a failure may hurt (Phantasmal
+ * Killer). Gone once the condition is (the DM took it off, or it ended).
+ */
+export function repeatSave(t, why) {
+  const R = t.rsv;
+  if (!R) return;
+  if (!(t.cond || []).includes(R.c)) return void delete t.rsv;
+  api.startSave({ targets: [t.id], a: R.a, dc: R.dc, why: `${R.why} (${why})`.slice(0, 70), from: R.from, endOn: R.c, endAlso: R.also || null, dmg: R.dmg || null });
 }
 /** A token was moved (was: where from): entering an aura, and Spike Growth's thorns along the way. */
 export function onMoved(t, was) {

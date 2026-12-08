@@ -17,7 +17,7 @@ import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
-import { spellsStart, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
+import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
 void actAs;
@@ -277,10 +277,10 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '', onFail = null }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '', onFail = null, parts = null, also = null, endAlso = null }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpl, onFail, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpl, onFail, dparts: parts, also, endAlso, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = TABLE.tokById(tid);
     if (!t) continue;
@@ -323,6 +323,7 @@ function onRoll(roll) {
   if (!r) return false;
   if (/damage/i.test(roll.label)) {
     r.dmgTotal = roll.total;
+    if (r.dparts) r.parts = splitParts(r.dparts, roll); // TM1.10.1 (S2): Flame Strike's fire and radiant judged apart
     if (r.auto && allIn(r)) applyDamage(r); // TM1.0.5 (item 24): the panel's own Roll damage lays it on as it lands
     else if (r.auto) r.pend = true; // TM1.0.6 (A1): once every save is in
     draw();
@@ -339,16 +340,19 @@ function onRoll(roll) {
   if (t && r.dc && row.total < r.dc && r.cond) {
     if (r.cond.startsWith('-')) setCond(t, r.cond.slice(1), 0, null);
     else {
-      setCond(t, r.cond, 1, TABLE.tokById(r.from), r.dur || 0);
-      concTag(t, r.cond, r.cc); // TM1.0.6 (N2): ends with the caster's concentration
+      for (const c of [r.cond, ...(r.also || [])]) {
+        setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 0);
+        concTag(t, c, r.cc); // TM1.0.6 (N2): ends with the caster's concentration
+      }
     }
   }
   // TM1.0.5 (item 17): Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
   // repeat save that succeeds ends it
   if (t && r.dc && row.total < r.dc && r.onFail) r.onFail(t); // TM1.9.0: Polymorph, Command…
-  if (t && r.dc && r.repeat && row.total < r.dc && r.cond) t.rsv = { c: r.cond, a: r.a, dc: r.dc, why: r.why, from: r.from };
+  // TM1.10.1 (S3): `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
+  if (t && r.dc && r.repeat && row.total < r.dc && r.cond) t.rsv = { c: r.cond, ...(r.also ? { also: r.also } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
   if (t && r.dc && r.endOn && row.total >= r.dc) {
-    setCond(t, r.endOn, 0, null);
+    for (const c of [r.endOn, ...(r.endAlso || [])]) setCond(t, c, 0, null);
     delete t.rsv;
     log(t, [[t.nm || 'Someone', 1], [` shakes it off: no longer ${TABLE.CONDMAP[r.endOn] ? TABLE.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !TABLE.tokPlayers(t));
   }
@@ -407,6 +411,7 @@ async function rollDamage(r) {
   r.rolling = false;
   if (roll && r.dmgTotal === null) {
     r.dmgTotal = roll.total;
+    if (r.dparts || d.parts) r.parts = splitParts(r.dparts || d.parts, roll);
     if (allIn(r)) applyDamage(r);
     else r.pend = true; // TM1.0.6 (A1): held until every save is in
   }
@@ -443,7 +448,7 @@ function rerollRow(r, id) {
   const t = TABLE.tokById(id);
   if (!row || !t || row.again) return;
   row.again = true;
-  if (r.cond && !r.cond.startsWith('-') && (t.cond || []).includes(r.cond)) setCond(t, r.cond, 0, null);
+  if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
   const p = playerOf(t);
   row.total = null;
@@ -468,7 +473,7 @@ function useLegendary(r, id) {
   const t = TABLE.tokById(id);
   if (!row || !t || row.lr || !spendLegendary(t)) return;
   row.lr = true;
-  if (r.cond && !r.cond.startsWith('-')) setCond(t, r.cond, 0, null);
+  if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
   log(t, [[t.nm || 'Someone', 1], [' uses Legendary Resistance: the save succeeds']], true);
   draw();
@@ -544,6 +549,7 @@ function draw() {
 
 // concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage
 function onDamage(t, dmg) {
+  if (dmg > 0 && t.rsv && t.rsv.when === 'dmg') repeatSave(t, 'damaged'); // TM1.10.1 (S3): Hideous Laughter, the Charms
   if (!(dmg > 0) || !(t.cond || []).includes('concentrating')) return;
   startSave({ targets: [t.id], a: 'con', dc: Math.max(10, Math.floor(dmg / 2)), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
 }
