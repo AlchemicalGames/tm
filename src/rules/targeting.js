@@ -288,11 +288,8 @@ export function scaledDamage(info, slot, level) {
   let darts = info.multi && info.multi.again ? info.multi.n : 1;
   if (info.scale === 'c' && info.n.toLowerCase() !== 'eldritch blast') dice = Array(cantripTier(level)).fill(0).flatMap(() => info.dmg.dice);
   const above = Math.max(0, (slot || info.lvl) - info.lvl);
-  if (info.up && above) {
-    // TM1.0.5: "for every two slot levels" (Spiritual Weapon, Shadow Blade…) adds once per two levels
-    if (info.up.per === 'dmg' && info.up.dice.length) for (let i = 0; i < Math.floor(above / (info.up.every || 1)); i++) dice = dice.concat(info.up.dice);
-    if (info.up.per === 'darts') darts += above;
-  }
+  dice = dice.concat(upDice(info, slot));
+  if (info.up && info.up.per === 'darts') darts += above;
   const bonus = info.dmg.bonus + (info.up && info.up.per === 'dmg' && info.up.add ? info.up.add * above : 0);
   // TM1.10.1 (S2): a second damage type (Flame Strike's radiant) is its own part; the upcast goes on the first
   const parts = info.dmg.more && [{ dice, bonus, type: info.dmg.type }, ...info.dmg.more];
@@ -304,11 +301,20 @@ export function scaledHeal(info, slot, c) {
   if (!info.heal) return null;
   let dice = info.heal.dice.slice();
   const above = Math.max(0, (slot || info.lvl) - info.lvl);
-  if (info.up && info.up.per === 'heal' && info.up.dice.length) for (let i = 0; i < above; i++) dice = dice.concat(info.up.dice);
+  const u = info.up && info.up.per === 'heal' ? info.up : null;
+  if (u && u.dice.length) for (let i = 0; i < above; i++) dice = dice.concat(u.dice);
   const sc = c && c.sc;
   const m = info.heal.mod && c && c.ab ? mod(c.ab[(sc && sc.ab ? sc.ab : 'wis').toLowerCase()] || 10) : 0;
-  return { dice: dice.slice(0, 40), bonus: info.heal.bonus + m, pool: !!info.heal.pool };
+  return { dice: dice.slice(0, 40), bonus: info.heal.bonus + m + (u ? (u.add || 0) * above : 0), pool: !!info.heal.pool }; // TM1.10.1 (S10): Heal's +10
 }
+/** TM1.10.1 (S10): the extra damage dice cast at `slot` ("for every two slot levels" adds once per two). */
+export function upDice(info, slot) {
+  const u = info.up;
+  const n = u && u.per === 'dmg' && u.dice && u.dice.length ? Math.floor(Math.max(0, (slot || info.lvl) - info.lvl) / (u.every || 1)) : 0;
+  return Array(n).fill(u && u.dice).flat();
+}
+/** A smite spell's dice at `slot` (Branding Smite +1d6 a level), with its own damage type. */
+export const scaledSmite = (info, slot) => ({ ...info.smite, dice: info.smite.dice.concat(upDice(info, slot)) });
 /** How many targets at `slot` (more creatures or darts when cast higher). */
 export function targetsAt(info, slot) {
   const base = info.multi ? info.multi.n : 1;

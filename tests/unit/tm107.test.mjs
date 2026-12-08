@@ -86,7 +86,8 @@ const MONSTERS = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64'))).m;
 // TM1.9.0: the slot's own icon (`ic`) comes only from the file, like its animation
 const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' ? undefined : v)));
 // TM1.10.1: slots fixed on purpose from the audit (project notes: slot-audit.md); they no longer read like the SRD text
-export const FIXED = new Set(['Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modify Memory', 'Produce Flame', 'Vampiric Touch', 'Flame Blade',
+export const FIXED = new Set(['Heal', 'Moonbeam', 'Aid', 'Color Spray', 'Sleep', 'Conjure Elemental', 'Conjure Fey', 'Conjure Celestial', 'Mass Suggestion', 'Arcane Hand', // TM1.10.1 (S10): upcasts from the rule
+  'Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modify Memory', 'Produce Flame', 'Vampiric Touch', 'Flame Blade',
   'Blindness/Deafness', 'Hideous Laughter', 'Slow', 'Sunburst', 'Hold Person', 'Hold Monster', 'Phantasmal Killer', 'Weird', 'Dominate Beast', 'Dominate Person', 'Dominate Monster', 'Flesh to Stone', 'Sunbeam',
   'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement']);
 /** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */

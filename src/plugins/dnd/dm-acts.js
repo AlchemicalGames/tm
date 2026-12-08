@@ -8,6 +8,7 @@ import { TABLE } from '../table-api.js';
 import { PL, loadLive, fx, dock } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
+import { repeatAt } from '../../rules/upcast.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
 import { escapeDc } from './dm-riders.js'; // TM1.10.1 (S4)
@@ -157,7 +158,7 @@ export function castFor(me, d) {
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
     const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
-      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: I.rep || !!more.repeat, always: !!more.always, cc, onFail,
+      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always, cc, onFail,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
     // TM1.10.1 (S18): an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), go: save });

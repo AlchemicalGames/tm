@@ -10,7 +10,7 @@ import { TABLE } from '../table-api.js';
 import { loadLive } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, maneuverDC, KINDS } from '../../rules/actions.js';
 import { parseDamage, slotsLeft, classLevel, SKILLS } from '../../rules/character.js';
-import { scaledDamage, scaledHeal, targetsAt, cantripTier } from '../../rules/targeting.js';
+import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, rageBonus, sneakDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
@@ -83,13 +83,7 @@ export function use(A, t, tab, slot = 0) {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
     if (levels.length > 1) return chooseSlot(A, t, levels, (L) => use(A, t, tab, L));
   }
-  // TM1.10.1 (S19): a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent)
-  const ms = A.kind === 'mon' && !slot && t.cost && /^ms(\d)$/.exec(Object.keys(t.cost)[0] || '');
-  if (ms) {
-    const P = BAR.payInfo(A);
-    const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((L) => L >= +ms[1] && (P.max['ms' + L] || 0) > (P.res['ms' + L] || 0));
-    if (levels.length && (levels[0] > +ms[1] || (levels.length > 1 && t.info && t.info.up))) return chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1 } }, tab, L));
-  }
+  if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // TM1.10.1 (S19): which of its slots (bar-mon.js)
   const at = slot || (t.cost && t.cost.slot) || 0;
   if (t.aim === 'area') return placeArea(A, t, tab, at);
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
@@ -102,7 +96,7 @@ export function use(A, t, tab, slot = 0) {
     B.armed = t;
     BAR.redraw();
     const pw = powerFeat(A, t);
-    const count = t.flurry ? 1 : t.multi ? targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at) : 1;
+    const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // TM1.10.1 (S10): Cause Fear's extra creatures
     startAim({
       from: (t.swFrom && TABLE.tokById(t.swFrom)) || A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // TM1.0.6 (N4, C5): spell attacks get the same advantage, disadvantage and automatic criticals as weapons
@@ -236,8 +230,8 @@ async function spell(A, t, tab, tgt, slot) {
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
   const at = slot || t.lv || 0;
   if (I.smite) {
-    // a smite: armed now, its dice go on the next weapon hit
-    B.smite = { n: t.n, dice: I.smite.dice, type: I.smite.type, cond: I.smite.cond, save: I.save };
+    // a smite: armed now, its dice (upcast, TM1.10.1) go on the next weapon hit
+    B.smite = { ...scaledSmite(I, at), n: t.n, save: I.save };
     cast(A, t, null, { slot: at });
     TABLE.toast(`${t.n} is ready: it goes on your next weapon hit.`, true);
     return;
@@ -412,7 +406,6 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
     for (let i = 0; i < smiteDice(extra.smite, undead); i++) more.push(8);
     spend(A, { cost: { slot: extra.smite }, free: 1 }, 'a', extra.smite);
   }
-  if (extra.smiteSpell) more.push(...extra.smiteSpell.dice);
   // TM1.0.6 (N13): Improved Divine Smite — paladin 11+: every melee weapon hit deals an extra 1d8 radiant
   if (A.kind === 'pc' && A.c && t.k === 'atk' && !t.ranged && classLevel(A.c, 'paladin') >= 11) more.push(8);
   // Hunter's Mark, Hex (on the target, from this attacker) and riders while they last (Spirit Shroud, Divine Favor…)
@@ -425,7 +418,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(raging ? [{ v: raging, k: 'Rage' }] : []), ...(extra.power ? [{ v: 10, k: 'Power attack' }] : [])];
   if (dice.length) {
     const types = d.parts && d.parts.length > 1 ? ' (' + d.parts.map((p) => p.type).join(' + ') + ')' : '';
-    const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}: ${crit ? 'critical ' : ''}damage${man ? ' + ' + man.n : ''}${extra.smiteSpell ? ' + ' + extra.smiteSpell.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
+    const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}: ${crit ? 'critical ' : ''}damage${man ? ' + ' + man.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
     if (r) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
@@ -438,6 +431,9 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   if (man && man.save && tgt && A.kind === 'pc') saveFrom(A, man.n, tgt, man.save, maneuverDC(A.c), man.cond || '', man.man);
   if (man && tgt && ['goading attack', 'distracting strike'].includes(man.man)) cond(A, tgt, man.man === 'goading attack' ? 'goaded' : 'distracted', 1, man.man === 'goading attack' ? { gd: A.t.id } : null);
   if (man && man.man === 'pushing attack' && tgt) push(A, tgt, 3);
+  // TM1.10.1 (S10): a smite spell's dice are their own roll, so the DM judges their type apart from the weapon's
+  const sm = extra.smiteSpell;
+  if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
   if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
   // a monster's attack with a save in it (the wolf's bite: Strength save or prone)
   if (t.rider && B.role === 'dm') startSaveFor(A, t, tgt, t.rider.a, t.rider);

@@ -1,7 +1,8 @@
 // TM1.0.6: a monster's Multiattack (moved out of bar-flow.js so a joined player never downloads it). Only the DM table
 // plays monsters: dm-play.js hands it to the Action bar through setDmApi.
-import { B, esc } from './bar-state.js';
+import { B, BAR, esc } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
+import { chooseSlot } from './bar-more.js';
 
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
 export function multiattack(A, t) {
@@ -54,4 +55,15 @@ export function altButtons(A, t, btns, crit, hit) {
     if (sug) btns[0][1] = false;
     btns.push([`${crit ? 'Critical, ' : ''}${esc(alt.when.replace(/ to make a melee attack/i, ''))}`, sug, () => hit({ ...t, n: `${t.n} (${alt.when})`.slice(0, 60) }, d2)]);
   }
+}
+
+/** TM1.10.1 (S19): a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent). True when it asked. */
+export function msSlot(A, t, tab) {
+  const ms = t.cost && /^ms(\d)$/.exec(Object.keys(t.cost)[0] || '');
+  if (!ms) return false;
+  const P = BAR.payInfo(A);
+  const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((L) => L >= +ms[1] && (P.max['ms' + L] || 0) > (P.res['ms' + L] || 0));
+  if (!(levels.length && (levels[0] > +ms[1] || (levels.length > 1 && t.info && t.info.up)))) return false;
+  chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1 } }, tab, L));
+  return true;
 }

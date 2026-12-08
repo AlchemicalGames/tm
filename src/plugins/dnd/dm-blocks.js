@@ -11,6 +11,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
+import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
 import { charOf, log, setCharHp } from './dm.js';
 import { esc } from './bar-state.js';
@@ -196,9 +197,9 @@ const DO = {
     say(me, `: ${sp} — ${b.what || 'the ground changes'}${b.difficult ? ` (difficult terrain: each foot costs ${difOf(b)})` : ''}`);
     TABLE.tokChanged();
   },
-  zone({ b, me, sp, T, dc }) {
+  zone({ b, me, sp, T, dc, d }) {
     if (!T) return;
-    Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13 });
+    Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
     if (b.difficult) T.dif = difOf(b); // TM1.10.1 (S15): the zone's own ground and sight
     if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (tokens-3.js fxHides)
     TABLE.tokChanged();
@@ -305,17 +306,18 @@ async function zoneRun(T, t, when) {
   t.zst[k] = stamp();
   const by = TABLE.tokById(T.own);
   const why = `${(by && by.nm) || 'Someone'}: ${T.zn}`.slice(0, 70);
+  const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // TM1.10.1 (S10): cast higher, every turn's damage is too
   for (const b of list) {
     if (b.b === 'save') {
       const dm = (b.fail || []).find((x) => x.b === 'damage');
       const cd = (b.fail || []).find((x) => x.b === 'condition');
       api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: true, // TM1.10.1 (S9): until removed unless it says
-        ...(dm ? { spellDmg: true, spec: { dice: diceList(dm.dice) || [], bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
+        ...(dm ? { spellDmg: true, spec: { dice: (diceList(dm.dice) || []).concat(up), bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
       const note = (b.fail || []).find((x) => x.b === 'note');
       if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
     } else if (b.b === 'damage') {
       const live = await loadLive();
-      const r = live.dm.dmRoll({ dice: diceList(b.dice) || [], bonus: b.bonus ? [b.bonus] : [], label: `${T.zn}: ${t.nm || 'someone'}`.slice(0, 80), who: by ? by.id : undefined, secret: true });
+      const r = live.dm.dmRoll({ dice: (diceList(b.dice) || []).concat(up), bonus: b.bonus ? [b.bonus] : [], label: `${T.zn}: ${t.nm || 'someone'}`.slice(0, 80), who: by ? by.id : undefined, secret: true });
       if (r && r.total > 0) api.damage(t, r.total, { who: whoOf(by ? by.id : 'dm'), label: T.zn });
     }
   }
