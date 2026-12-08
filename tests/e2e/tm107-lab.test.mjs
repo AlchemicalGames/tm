@@ -31,10 +31,13 @@ test('TM1.0.7: the Lab lists every slot and plays them on the test grid; tokens 
   // the list: search, pick, play
   await page.fill('#lab input[type="search"]', 'fireball');
   assert.ok(await page.isVisible('#list .it:has(span:text-is("Fireball"))'));
+  // TM1.11.0: a slot picked in the list goes on the test table's bar (the real DM table, in a frame), ready to aim
+  await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 30000 });
   await page.click('#list .it:has(span:text-is("Fireball"))');
-  await page.waitForTimeout(300);
-  const fb = await page.evaluate(() => window.tmLab.played());
-  assert.ok(fb.some((p) => p.recipe === 'fireball' && p.ok), JSON.stringify(fb) + (await page.textContent('#lab .msg')));
+  const frame = page.frameLocator('#lab iframe');
+  await frame.locator('#dnAimBan:has-text("Fireball")').waitFor({ timeout: 10000 });
+  await frame.locator('#dnAimBan button:has-text("Cancel")').click();
+  // the old grid still plays every slot's animation with each ending (the Animations tab's canvas)
   for (const [slot, recipe] of [['Fire Bolt', 'firebolt'], ['Cure Wounds', 'curewounds'], ['Scimitar', 'melee'], ['Shortbow', 'shot'], ['Burning Hands', 'burninghands']]) {
     assert.ok(await page.evaluate((n) => window.tmLab.pick(n), slot), slot + ' is listed');
     for (const end of ['hit', 'crit', 'dodged', 'blocked', 'kill']) await page.evaluate((e) => window.tmLab.play(e), end);

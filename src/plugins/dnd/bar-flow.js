@@ -526,6 +526,9 @@ export function showNext(A, html, buttons, cls = '', mans = null, pre = null) {
   });
   document.body.append(el);
   B.next = el;
+  // TM1.11.0: the Lab's table rolls the damage or healing by itself (with the maneuver picked beforehand, if any)
+  const i = TABLE.lab ? buttons.findIndex(([n, main]) => main && /^Roll (critical )?(damage|healing)/.test(n)) : -1;
+  if (i >= 0) setTimeout(() => B.next === el && (el.querySelector('[data-m].primary') || el.querySelector(`[data-i="${i}"]`)).click(), 400);
   return el;
 }
 export function hideNext() {

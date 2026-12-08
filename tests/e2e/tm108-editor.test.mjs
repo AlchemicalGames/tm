@@ -79,10 +79,17 @@ test('TM1.0.8: the slot editor edits a slot, replays it, saves it with the confl
   assert.ok(await page.isVisible('#edit .warns li:has-text("isn\'t dice")'), 'a warning for dice that don’t parse');
   await dice.fill('3d10');
   await page.waitForFunction(() => window.tmLab.selected() && window.tmLab.selected().rules.dmg.dice.length === 3);
-  await page.waitForTimeout(300);
-  const last = (await page.evaluate(() => window.tmLab.played())).at(-1);
-  assert.equal(last.name, 'Fire Bolt');
-  assert.ok(+last.dmg.replace('−', '') >= 3, `replayed with 3d10: ${last.dmg}`);
+  // TM1.11.0: the test table uses the edited slot at once
+  let onTable = false;
+  for (let i = 0; i < 60 && !onTable; i++) {
+    onTable = await page.evaluate(async () => {
+      const T = window.tmLab.table();
+      const s = T && (await T.slot('spell.fire-bolt'));
+      return !!(s && s.hit && s.hit[0] && s.hit[0].dice === '3d10');
+    });
+    if (!onTable) await page.waitForTimeout(250);
+  }
+  assert.ok(onTable, 'the test table has the edited Fire Bolt');
   // add a condition to its hit list
   await page.selectOption('#edit select[aria-label="Add an effect to On a hit"]', 'condition');
   await page.selectOption('#edit .bc[data-block="condition"] select', 'prone');

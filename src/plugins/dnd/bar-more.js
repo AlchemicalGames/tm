@@ -17,6 +17,7 @@ const sid = () => 'c' + Math.random().toString(36).slice(2, 9);
 
 /** Which slot? (more than one level free and the spell does more cast higher) */
 export function chooseSlot(A, t, levels, then) {
+  if (TABLE.lab) return then(levels[0]); // TM1.11.0: the Lab casts with the lowest free slot, without asking
   const I = t.info || {};
   const what = (L) => {
     const d = I.dmg ? scaledDamage(I, L, A.c ? A.c.lvl : 1) : null;

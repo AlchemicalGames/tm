@@ -10,7 +10,7 @@ import { showWarning } from '../../ui/shell.js';
 const SAVE_WARNING = 'Settings can’t be saved in this browser, so the session and options won’t be remembered. '
   + 'Check that the browser isn’t in a private window.';
 
-export const settings = createSettings({ onError: () => showWarning(SAVE_WARNING) });
+export let settings = createSettings({ onError: () => showWarning(SAVE_WARNING) });
 
 // keys whose values are kept in IndexedDB (big); everything else is a small setting
 const BIG = new Set(['viewer-session-map', 'characters']); // TM0.9: the DM's saved characters
@@ -18,7 +18,8 @@ const big = new Map();
 let storage = null;
 
 /** Read the big values before the viewer code starts (it reads them synchronously, as v63 read localStorage). */
-export async function loadPrefs(store) {
+export async function loadPrefs(store, lab = false) {
+  if (lab) return void (settings = createSettings({ backend: readOnly() })); // TM1.11.0: the Lab's table keeps nothing
   storage = store;
   for (const key of BIG) {
     try {
@@ -53,3 +54,19 @@ export const prefs = {
     settings.set(name, value);
   },
 };
+
+// TM1.11.0: the Lab's table (table.html?lab) reads this browser's settings (the library's key among them), but every
+// change stays in memory, so the DM's own session, characters and options are never touched
+function readOnly() {
+  const mem = new Map();
+  const real = globalThis.localStorage;
+  return {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : real.getItem(k)),
+    setItem: (k, v) => void mem.set(k, String(v)),
+    removeItem: (k) => void mem.set(k, null),
+    key: (i) => real.key(i),
+    get length() {
+      return real.length;
+    },
+  };
+}

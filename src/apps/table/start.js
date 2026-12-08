@@ -32,7 +32,9 @@ export async function startTable(role) {
 
   const page = await bootPage(role === 'dm' ? 'dm' : role);
   const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('./frame.js'), import('./net-link.js')]);
-  await prefs.loadPrefs(page.storage);
+  // TM1.11.0: the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
+  const lab = role === 'dm' && /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
+  await prefs.loadPrefs(page.storage, !!lab);
   // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
   // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
@@ -63,7 +65,7 @@ export async function startTable(role) {
   // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: files.github }, role, plugins.START_ORDER);
+  plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: lab ? lab.readOnly(files.github) : files.github }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
   // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
@@ -116,6 +118,7 @@ export async function startTable(role) {
     if (link.RP.code) await remote.rpBoot();
     else noJoinCode($);
   } else if (vs.ROLE === 'tv') table.tvBoot();
+  else if (lab) await lab.start(table, scene, link);
   else if (handoff) {
     table.restore(true);
     if (table.openMap(handoff.text, handoff.name)) vs.libId = handoff.id || null;
@@ -140,8 +143,8 @@ export async function startTable(role) {
         ['Lock the TV view', 'L'], ['Level up / down', 'PgUp · PgDn'], ['Settings', ','], ['Close a panel', 'Esc']],
     });
     table.setMarkers(table.markersDefault()); // TM1.0.5: on for the DM's own screen from the start (item 2)
-    table.tvSend({ t: 'dmhello' });
-    remote.rsBootDm();
+    if (!lab) table.tvSend({ t: 'dmhello' });
+    if (!lab) remote.rsBootDm();
   }
   table.draw();
   table.wake();

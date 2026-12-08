@@ -78,6 +78,18 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
       if (h || ++tries > 10 || open.get(key) !== box) clearInterval(again);
     }, 500);
   }
+  if (TABLE.lab) labDecide(box);
+}
+// TM1.11.0: the Lab's table decides by itself (every attack hits, damage is applied), once the dnd buttons are in
+function labDecide(box, tries = 0) {
+  setTimeout(() => {
+    if (open.get(box.key) !== box) return;
+    const r = box.rolls[0];
+    const B = box.hook && box.hook.buttons;
+    if (!B && (r.to || r.pend) && tries < 12) return labDecide(box, tries + 1);
+    const v = B ? ['hit', 'apply'].find((k) => B.some((x) => x[1] === k)) || (B.find((x) => x[2]) || B[0])[1] : null;
+    decide(box, 'show', v);
+  }, 250);
 }
 
 function draw(box, keepInput = false) {

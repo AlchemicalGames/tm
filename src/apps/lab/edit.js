@@ -33,6 +33,17 @@ export async function canEdit() {
   }
 }
 
+/** TM1.11.0: the library's book slots, read only (null when it isn't connected or has none): the Lab lists them at once. */
+export async function readBooks() {
+  try {
+    const d = await library.loadDocAt(PATH);
+    const data = d && d.text ? JSON.parse(d.text) : null;
+    return data && Array.isArray(data.slots) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const bare = (s) => {
   const { rules, ...rest } = s;

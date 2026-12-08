@@ -41,6 +41,7 @@ function startDmPlay() {
 }
 /** TM1.0.5: the DM's play part once remote play has started it (tests and the console). */
 export const dmPlayNow = () => dmPlay;
+export { startDmPlay }; // TM1.11.0: the Lab's table starts it at once
 let dmPart = null;
 let dmReady = null;
 let playerPart = null;

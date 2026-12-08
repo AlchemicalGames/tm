@@ -5,6 +5,11 @@
 // Tokens drag; a click picks the target, a right-click (or Shift-click) the one acting.
 // TM1.0.8: Edit (only when the map library's token can write to the repo, or ?edit=1 asks for it) opens the slot
 // editor beside the grid (edit.js, loaded then): every change replays here at once.
+// TM1.11.0: the Slots tab plays on the real DM table (table.html?lab in a frame: apps/table/lab-mode.js), with the
+// table's own action bar. Each sample character has a sample bar; a slot picked here is used by whoever acts (it goes
+// on their bar first). Nothing waits for a click: attacks hit, saves fail, damage rolls and lands. A floating list
+// beside the bar shows every step of the last play. The book slots load at once when the library is connected (read
+// only). The Animations tab keeps the plain grid above.
 import { el } from '../../ui/dom.js';
 import { bootPage, pageHref } from '../boot.js';
 import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
@@ -45,7 +50,12 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab button.x{border:0;background:none;color:#98a0ad;font-size:18px;cursor:pointer;padding:0 4px}#lab button.x:hover{color:#ff8a7a}
 #lab .warns{margin:6px 0;padding-left:18px;color:#ffcf7a;font-size:13px}#lab .status{color:#98a0ad;font-size:13px;margin:4px 0}
 #lab .conflict{border:1px solid #d29a4a;border-radius:9px;padding:8px;margin:6px 0;background:#2a2218}#lab .conflict p{margin:0 0 6px}
-#lab button.b:disabled{opacity:.45;cursor:default}`;
+#lab button.b:disabled{opacity:.45;cursor:default}
+#lab iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0f1216}#lab main{overflow:hidden}#lab [hidden]{display:none!important}
+#lab .steps{position:absolute;right:12px;bottom:12px;width:min(340px,38%);max-height:46%;display:flex;flex-direction:column;background:rgba(18,21,27,.95);border:1px solid #2a2f3a;border-radius:12px;font-size:13px;box-shadow:0 8px 24px #0008}
+#lab .steps header{padding:7px 8px 5px 12px;gap:6px}#lab .steps h2{font-size:13px;margin:0;flex:1;color:#c9c2b2;font-weight:600}#lab .steps button.b{padding:3px 8px;font-size:12px}
+#lab .steps ol{margin:0;padding:2px 12px 10px 30px;overflow:auto}#lab .steps li{margin:3px 0;line-height:1.35}#lab .steps li i{color:#98a0ad;font-style:normal}
+#lab .steps.min ol,#lab .steps.min p{display:none}#lab .steps p{margin:0;padding:2px 12px 10px;color:#98a0ad}`;
 
 const ENDS = [['hit', 'Hit'], ['crit', 'Critical'], ['kill', 'Kill'], ['blocked', 'Blocked'], ['dodged', 'Dodged'], ['fumble', 'Fumble'],
   ['save', 'Saved'], ['fail', 'Failed save'], ['resisted', 'Resisted'], ['immune', 'Immune']];
@@ -60,9 +70,9 @@ let to = 'O';
 let point = null; // [x, y] in squares when a square is the target
 let timer = 0;
 const played = []; // for tests: { name, recipe, end, ok }
-let lastEnd = 'hit';
 let rowsHook = null; // TM1.0.8: the editor's list (with its filters and marks)
 let ed = null; // the editor, once Edit is on
+const bookIds = new Set(); // TM1.11.0: the slots that came from the library's book file
 
 for (const [id, [x, y, colour, name, pc]] of Object.entries(START)) TOK[id] = { id, name, colour, pc, x, y, scale: 1, rs: blankRS() };
 
@@ -70,7 +80,7 @@ for (const [id, [x, y, colour, name, pc]] of Object.entries(START)) TOK[id] = { 
 const COLS = 14;
 const ROWS = 9;
 function fit() {
-  const r = cv.getBoundingClientRect();
+  const r = (cv.hidden ? cv.parentElement : cv).getBoundingClientRect(); // TM1.11.0: hidden on the Slots tab, it still plays
   dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr);
   cv.height = Math.round(r.height * dpr);
@@ -194,7 +204,6 @@ function within(o, ux, uy, x, r, sh) {
 function play(end) {
   if (!sel) return say('Pick a slot or an animation from the list.');
   if (sel.slot && notImplemented(sel.slot)) return say(`${sel.slot.name} isn’t implemented yet: the table leaves it to the DM.`);
-  lastEnd = end;
   let name;
   let params;
   if (sel.combo) {
@@ -240,7 +249,7 @@ function fill() {
   const rows = tab === 'slots' && rowsHook
     ? rowsHook(q)
     : tab === 'slots'
-    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name)).map((t) => [t.id, t.name, (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
+    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name)).map((t) => [t.id, t.name, (bookIds.has(t.id) ? 'Your library · ' : '') + (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
     : COMBOS.filter((c) => !q || (c[0] + ' ' + c[1]).toLowerCase().includes(q)).map((c) => [c[3] + c[1], c[1], c[0] + ' · ' + c[2], { combo: c }]);
   const isOn = (item) => sel && (sel.id ? sel.id === item.id : (sel.slot || sel.combo) === (item.slot || item.combo));
   const one = ([key, name, sub, item], cls = '') => {
@@ -252,7 +261,10 @@ function fill() {
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
       b.classList.add('on');
       if (ed && item.id) ed.open(item.id);
-      play('hit');
+      if (item.slot) {
+        say(notImplemented(item.slot) ? `${item.slot.name} isn’t implemented yet: on the bar it’s a note for the DM.` : '');
+        useOnTable(item.slot.id);
+      } else play('hit');
     });
     return b;
   };
@@ -304,9 +316,18 @@ const filters = el('div', { id: 'filters' });
 filters.hidden = true;
 const panel = el('aside', { id: 'edit', attrs: { 'aria-label': 'Slot editor' } });
 panel.hidden = true;
+// TM1.11.0: the real DM table in a frame (the Slots tab), its Reset, and the steps of the last play
+const tableEl = el('iframe', { attrs: { src: pageHref('table') + '?lab', title: 'Test table' } });
+const resetBtn = el('button', { class: 'b', text: 'Reset', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
+const animBar = el('div', { class: 'bar' }, [who, ...ends, reduced]);
+const stepList = el('ol');
+const stepHead = el('h2', { text: 'Steps' });
+const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button', title: 'Copy these steps' } });
+const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
+const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, filters, list]),
-  el('main', {}, [cv, msg, el('div', { class: 'bar' }, [who, ...ends, reduced])]),
+  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, filters, list]),
+  el('main', {}, [tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);
 document.body.append(labEl);
@@ -316,8 +337,18 @@ tabs.addEventListener('click', (e) => {
   tab = k;
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
   find.placeholder = k === 'slots' ? 'Search slots…' : 'Search animations…';
+  showTab();
   fill();
 });
+function showTab() {
+  const t = tab === 'slots';
+  tableEl.style.visibility = t ? '' : 'hidden'; // kept its size: the table's canvases never go to 0 × 0
+  stepsEl.hidden = !t;
+  cv.hidden = t;
+  animBar.hidden = t;
+  resetBtn.hidden = !t;
+  if (!t) (fit(), redraw());
+}
 find.addEventListener('input', fill);
 
 // tokens: drag to move; a click aims; a right-click (or Shift-click) acts as that token
@@ -376,12 +407,13 @@ async function startEditing(custom = false) {
     panel.hidden = false;
     tab = 'slots';
     tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'slots'));
+    showTab();
     ed = await m.startEdit({
       panel, filters,
       setRows: (fn) => (rowsHook = fn),
       select: (slot) => (sel = { ...(sel || {}), slot }),
-      replay: () => sel && sel.slot && play(lastEnd),
-      playRecipe: () => sel && sel.slot && play(lastEnd),
+      replay: () => sel && sel.slot && toTable(sel.slot), // TM1.11.0: the table uses the edited slot from now on
+      playRecipe: () => sel && sel.slot && (toTable(sel.slot), useOnTable(sel.slot.id)),
       say, refresh: fill,
     }, { custom: custom === true });
     editBtn.hidden = true;
@@ -411,12 +443,19 @@ else editLib().then((m) => m.canEdit()).then((ok) => {
 }).catch(() => {});
 fit();
 whoText();
+showTab();
 fill();
 redraw();
-loadSlots(true).then((T) => {
+// TM1.11.0: the book slots too, at once (read only) when the map library is connected
+Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null)]).then(([T, books]) => {
+  if (books) {
+    T.add(books);
+    for (const b of books.slots) if (b && b.id) bookIds.add(b.id);
+  }
   slots = [...T.values()].filter((t) => t.kind !== 'move' && t.kind !== 'interaction').sort((a, b) => a.name.localeCompare(b.name));
   fill();
   document.body.dataset.slots = String(slots.length);
+  if (books) document.body.dataset.books = String(bookIds.size);
 });
 bootPage('lab');
 
@@ -436,4 +475,74 @@ globalThis.tmLab = {
   editor: () => ed,
   selected: () => sel && sel.slot,
   token: (id) => ({ x: TOK[id].x, y: TOK[id].y }),
+  table: () => tableApi(), // TM1.11.0: the test table's own (lab-mode.js), once it is ready
+  steps: () => plays.map((p) => p.slice()),
 };
+
+// ---- TM1.11.0: the test table
+let ready = false;
+const waiting = [];
+const tableApi = () => (ready && tableEl.contentWindow && tableEl.contentWindow.tmLab) || null;
+const onTable = (fn) => (tableApi() ? fn(tableApi()) : waiting.push(fn));
+function useOnTable(id) {
+  onTable((T) => T.use(id).then((ok) => ok || say('That slot can’t go on this creature’s bar.')));
+}
+let pushT = 0;
+function toTable(slot) {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => onTable((T) => T.setSlot(JSON.parse(JSON.stringify(slot)))), 250);
+}
+resetBtn.addEventListener('click', () => onTable((T) => (T.reset(), say('Everyone is back to full.'))));
+// the steps: a pause of 3 s or more starts a new play; the list shows the last one
+const plays = [];
+let lastStep = 0;
+const textOf = (e) => (Array.isArray(e.text) ? e.text.map((x) => (Array.isArray(x) ? x[0] : x)).join('') : String(e.text || '')).replace(' rolled (secret) ', ' rolled ');
+function stepLine(e) {
+  const r = e.roll;
+  const dice = r && Array.isArray(r.res) ? r.res.map((v, i) => (i === r.drop ? `(${v})` : v)).join(' + ') : '';
+  const bonus = r && Array.isArray(r.bonus) ? r.bonus.map((b) => ` ${b.v < 0 ? '−' : '+'} ${Math.abs(b.v)} ${b.k}`).join('') : '';
+  return { text: textOf(e), roll: r ? `${dice}${bonus} = ${e.res}` : '' };
+}
+function addStep(e) {
+  if (/ · shown$/.test(textOf(e))) return; // the reveal box's line: the roll is already in the list
+  const now = Date.now();
+  if (!plays.length || now - lastStep > 3000) plays.push([]);
+  lastStep = now;
+  // a roll is logged just after what it caused (the damage it laid on): it goes before those lines
+  const P = plays[plays.length - 1];
+  const x = { ...stepLine(e), at: performance.now() };
+  let i = P.length;
+  if (x.roll) while (i > 0 && !P[i - 1].roll && x.at - P[i - 1].at < 4) i--;
+  P.splice(i, 0, x);
+  if (plays.length > 30) plays.shift();
+  drawSteps();
+}
+function drawSteps() {
+  const p = plays[plays.length - 1] || [];
+  stepHead.textContent = p.length ? `Last play · ${p.length} step${p.length > 1 ? 's' : ''}` : 'Steps';
+  stepsEl.querySelector('p').hidden = !!p.length;
+  stepList.replaceChildren(...p.map((x) => {
+    const li = el('li', { text: x.text });
+    if (x.roll) li.append(' ', el('i', { text: x.roll }));
+    return li;
+  }));
+  stepList.scrollTop = stepList.scrollHeight;
+}
+copyBtn.addEventListener('click', () => {
+  const p = plays[plays.length - 1] || [];
+  navigator.clipboard.writeText(p.map((x, i) => `${i + 1}. ${x.text}${x.roll ? ' (' + x.roll + ')' : ''}`).join('\n')).then(() => say('Steps copied.'), () => say('Couldn’t copy.'));
+});
+minBtn.addEventListener('click', () => {
+  const m = stepsEl.classList.toggle('min');
+  minBtn.textContent = m ? '+' : '–';
+});
+addEventListener('message', (ev) => {
+  const m = ev.data;
+  if (ev.source !== tableEl.contentWindow || !m || !m.lab) return;
+  if (m.t === 'ready') {
+    ready = true;
+    document.body.dataset.table = 'ready';
+    for (const fn of waiting.splice(0)) fn(tableApi());
+  }
+  if (m.t === 'step' && m.e) addStep(m.e);
+});

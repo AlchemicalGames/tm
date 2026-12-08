@@ -562,13 +562,13 @@ function onClick(e) {
   document.getElementById('dnTip').hidden = true;
   // TM1.0.6 (N12, N8): asks first when the Attack action's attacks are used, or the creature can't act
   const why = askWhy(A, t);
-  if (why && B.warned !== 'w:' + t.id && B.warned !== t.id) {
+  if (why && !TABLE.lab && B.warned !== 'w:' + t.id && B.warned !== t.id) {
     B.warned = 'w:' + t.id;
     TABLE.toast(`${why}. Click again to do it anyway.`, true);
     return;
   }
   const pay = canPay(t, payInfo(A));
-  if (!pay.ok && B.warned !== t.id && !(t.alt && altLeft(A, t))) {
+  if (!pay.ok && !TABLE.lab && B.warned !== t.id && !(t.alt && altLeft(A, t))) {
     B.warned = t.id;
     TABLE.toast(`${pay.why}. Click again to do it anyway.`, true);
     return;

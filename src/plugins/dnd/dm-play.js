@@ -314,6 +314,12 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
       draw();
     });
   }
+  // TM1.11.0: the Lab's table rolls the saves (every one fails) and the damage, and lays it on, by itself
+  if (TABLE.lab) {
+    r.auto = true;
+    setTimeout(() => rollFor(r), 300);
+    setTimeout(() => r.dmgTotal === null && rollDamage(r), 1500); // unless the bar's Roll damage (rolled by itself) got there first
+  }
   draw();
   return id;
 }
@@ -340,7 +346,7 @@ function onRoll(roll) {
   }
   const row = r.rows.find((x) => x.id === roll.who.id) || (roll.who.id === 'dm' ? r.rows.find((x) => x.st === 'dm' && x.total === null) : null);
   if (!row) return true;
-  row.total = roll.total;
+  row.total = TABLE.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // TM1.11.0: in the Lab every save fails
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
   if (r.dc) saveRolled(r.sid, row.id, row.total >= r.dc); // TM1.0.8: its animation can play; TM1.10.1 (S17): any save's
@@ -406,7 +412,7 @@ async function rollFor(r) {
     if (r.spell && magicResistant(t)) mo.adv.push('Magic Resistance'); // TM1.0.6 (A5)
     const adv = mo.adv.length && !mo.dis.length ? 1 : mo.dis.length && !mo.adv.length ? -1 : 0;
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // TM1.0.5: Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true }); // TM1.0.6 (B1): the results are on the panel, no Show/Hide box
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(TABLE.lab && r.dc ? { under: r.dc } : {}) }); // TM1.0.6 (B1): the results are on the panel, no Show/Hide box
   }
 }
 // TM1.0.5 (item 24): the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here

@@ -67,7 +67,7 @@ function wire() {
     // TM1.0.2: a spot (a summons, an object): anywhere in range
     if (A.aslot.aim === 'point' && !t) {
       const ft = Math.max(Math.abs(p.x - A.from.x), Math.abs(p.y - A.from.y)) / CELL * 5;
-      if (ft > (A.aslot.rng || 5) + 2.5 && A.warned !== 'pt') {
+      if (ft > (A.aslot.rng || 5) + 2.5 && A.warned !== 'pt' && !TABLE.lab) { // TM1.11.0: the Lab never asks twice
         A.warned = 'pt';
         TABLE.toast(`Out of range (${Math.round(ft)} / ${A.aslot.rng || 5} ft) — click again to do it anyway.`, true);
         return;
@@ -79,7 +79,7 @@ function wire() {
     }
     if (!t) return;
     const v = verdict(t);
-    if (!v.ok && A.warned !== t.id) {
+    if (!v.ok && A.warned !== t.id && !TABLE.lab) {
       A.warned = t.id;
       TABLE.toast(`${v.why} — click again to do it anyway.`, true);
       return;
@@ -304,7 +304,7 @@ function areaHover(p) {
 }
 function areaClick(p) {
   const q = areaAt(p);
-  if (areaOut(q) && A.warned !== 'area') {
+  if (areaOut(q) && A.warned !== 'area' && !TABLE.lab) {
     A.warned = 'area';
     TABLE.toast(`Out of range — click again to place it anyway.`, true);
     return;

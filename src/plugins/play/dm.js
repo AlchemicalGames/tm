@@ -4,7 +4,7 @@ import { TABLE } from '../table-api.js';
 import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
-import { cleanRequest, rollDice } from '../../rules/dice.js';
+import { cleanRequest, rollDice, forceTotal } from '../../rules/dice.js';
 import { LOG_SEND, addEntry, forPlayers, makeEntry } from '../../rules/game-log.js';
 import { canRoll, groupResult, leaveOut, lockGroup, markRolling, newGroup } from '../../rules/group-roll.js';
 import { CELL, STAMPS } from '../../stamps/art/index.js';
@@ -50,6 +50,7 @@ export function dmPack() {
 /** Add to the log; players get it unless it is secret. */
 export function addLog(e) {
   addEntry(PL.log, e);
+  if (TABLE.lab) TABLE.lab.step(e); // TM1.11.0: the Lab lists every step
   if (!e.secret && active()) toPlayers({ t: 'log', add: [e] });
   if (PL.stage) PL.stage.logChanged();
 }
@@ -208,7 +209,9 @@ export function dmRoll(request) {
   const req = cleanRequest(request);
   if (!req.dice.length) return null;
   // TM0.9: a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
-  const roll = { ...rollDice(req), id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
+  const r0 = rollDice(req);
+  const r1 = request.under && r0.total >= request.under ? forceTotal(r0, request.under - 1) : r0; // TM1.11.0: the Lab's saves fail
+  const roll = { ...r1, id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
   if (request.secret === true || !active()) publish(roll, true);
   else publish(roll, true, { batch: typeof request.batch === 'string' ? request.batch : '' });
   return roll;

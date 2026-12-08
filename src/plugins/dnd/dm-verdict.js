@@ -171,6 +171,7 @@ function open(roll, kind) {
   host.append(box.el);
   draw(box);
   follow(); // TM1.0.5 fix: the target's ring shows with the pop-up, not up to 50 ms later
+  if (TABLE.lab) setTimeout(() => boxes.includes(box) && choose(box, kind === 'atk' ? 'hit' : 'apply'), 300); // TM1.11.0: the Lab
 }
 function draw(box) {
   const { roll, kind, tgt } = box;
