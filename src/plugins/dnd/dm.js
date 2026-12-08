@@ -11,6 +11,7 @@ import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { addStyle } from './style.js';
+import { DM_CSS } from './dm-style.js';
 import { attachTips, markRules } from './tips.js';
 import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
@@ -30,9 +31,9 @@ let sheetUi = null;
 const seen = { turn: null, pos: new Map(), sig: new Map() };
 let n = 0;
 const newId = () => 'c' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
-
 export function dmStart() {
   addStyle();
+  document.head.append(Object.assign(document.createElement('style'), { textContent: DM_CSS })); // TM1.10.1
   attachTips();
   try {
     const raw = JSON.parse(TABLE.prefs.getItem(KEY) || '{}');

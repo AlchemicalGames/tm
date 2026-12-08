@@ -33,7 +33,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // alternate damage moved to bar-mon.js, DM table only, to keep it down).
 // TM1.9.0 (on purpose): 530 → 531 (measured 530.5): the + at the end of each bar tab and the catalogue list it asks the
 // DM for, added slots on the bar, Move for a movable effect (the catalogue itself, its icons and Remove load at the first +).
-const PLAYER_KB = 531;
+// TM1.10.1 (on purpose, the DM's call): 531 → 545 (measured 530.2, plus the tile worker on CI), so a release isn't held up by
+// a few bytes.
+const PLAYER_KB = 545;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

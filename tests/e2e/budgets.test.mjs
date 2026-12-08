@@ -14,7 +14,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // gzip KB; the table's 600 is the build plan's. The others are what TM0.7 needs plus a little room, so growth is noticed.
 // TM1.0.4 (on purpose): the table 600 → 604 for the reviewed toolbar, the Settings tabs and the quick tooltips on every
 // page (the Controls card's words now load when it first opens, which paid for most of it).
-const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 604, 'tv.html': 410 };
+// TM1.10.1 (on purpose, the DM's call): the table 604 → 620, so a release isn't held up by a few bytes; the DM table's own
+// code should still load lazily where it can.
+const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 620, 'tv.html': 410 };
 
 let server;
 let browser;

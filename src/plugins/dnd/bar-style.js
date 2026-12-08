@@ -53,10 +53,6 @@ export const BAR_CSS = `
 #dnSlots .aslot.nomech svg{opacity:.75}
 #dnTip .ft.nm{color:#e6c84a}
 /* TM1.0.2 (item 17): "Acting as" above the DM's bar */
-#dnActAs{position:fixed;left:calc(50% - 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 100%;z-index:11;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 4px;border-radius:14px;background:rgba(22,24,30,.94);border:1px solid #c99a4b;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
-#dnActAs[hidden]{display:none}#dnActAs b{color:#f3dcab}
-#dnActAs .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 9px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1408}
-#dnActAs button{font:600 11px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:10px;padding:2px 8px;cursor:pointer}#dnActAs button.on{border-color:#c99a4b;color:#f3dcab}
 #dnAreaSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
 #dnNext input{width:52px;font:inherit;padding:2px 4px;border-radius:6px;border:1px solid #3a404d;background:#12141a;color:#e6e2d6}
 #dnSlots .note,#dnSlots .wait{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted);line-height:14px}
