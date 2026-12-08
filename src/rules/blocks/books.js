@@ -37,6 +37,8 @@ export function fromBookRow(row) {
     const info = spellInfo({ n: row.n, lvl: row.lvl }, null, row, [], null);
     const rules = {};
     for (const k of [...SPELL_RULES, ...SPELL_AREA]) rules[k] = info[k] === undefined ? null : info[k];
+    // TM1.10.1 (S13): a levelled spell's save for damage takes half on a success unless its row says it doesn't
+    if (row.lvl > 0 && rules.save && rules.dmg && !/no damage|takes? none|unaffected on a success/i.test(`${row.effect || ''} ${row.does || ''}`)) rules.half = true;
     const s = fromRules({ id: 'spell.' + slug(row.n), ...who, kind: 'spell', when: whenOf(row.time), level: row.lvl, conc: !!info.conc, rules });
     return { ...s, target: row.target, does: row.does, ...(row.check ? { check: 1 } : {}), book: { area: row.area, roll: row.roll, effect: row.effect, scale: row.scale } };
   }

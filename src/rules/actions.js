@@ -1,6 +1,6 @@
 // TM1.0: what a creature can do on its turn, for the Action bar (locked design: tm1/mockups/hud-1.0-mockup.html). Pure
 // functions: the slots a character or an SRD monster has, sorted into the Action, Bonus action and Reaction tabs; class
-// counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; save riders in monster
+// counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
 import { mod, parseDamage, classesOf } from './character.js';
@@ -154,33 +154,16 @@ function oneClass(T, c, k, L) {
 export function rangeOf(text) {
   const t = String(text || '');
   const r = /(?:range\s*\(?\s*)?(\d+)\s*\/\s*(\d+)/i.exec(t);
-  if (r && /range|ranged|thrown|ammunition|\//i.test(t)) return { rng: +r[1], lng: +r[2], ranged: !/melee/i.test(t) || /ranged/i.test(t) };
+  // TM1.10.1 (S13): a monster's "Melee or Ranged Weapon Attack" is melee within reach and thrown beyond, like a javelin
+  if (r && /range|ranged|thrown|ammunition|\//i.test(t)) return { rng: +r[1], lng: +r[2], ranged: !/melee or ranged/i.test(t) && (!/melee/i.test(t) || /ranged/i.test(t)) };
+  const one = /ranged[^.]*?range\s*(\d+)\s*f(?:ee)?t/i.exec(t); // TM1.10.1 (S13): "Ranged Spell Attack: … range 150 ft."
+  if (one) return { rng: +one[1], lng: 0, ranged: true };
   const reach = /reach\s*(\d+)/i.exec(t);
   return { rng: reach ? +reach[1] : /\breach\b/i.test(t) ? 10 : 5, lng: 0, ranged: false };
 }
 
 /** A spell's area from its SRD text (TM1.0.2: rules/targeting.js, which also reads walls and "within N feet of a point"). */
 export const areaOf = areaOfText;
-const ABIL = { STR: 'str', DEX: 'dex', CON: 'con', INT: 'int', WIS: 'wis', CHA: 'cha', strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
-const COND_WORDS = ['prone', 'grappled', 'restrained', 'poisoned', 'paralyzed', 'stunned', 'frightened', 'charmed', 'blinded', 'deafened', 'incapacitated', 'unconscious', 'petrified'];
-/** A save in an attack or feature's text ("must succeed on a DC 11 Strength saving throw or be knocked prone") →
- *  { dc, a: 'str', cond: 'prone' | '', dmg: [{ dice, bonus, type }] (damage on a failed save), half }, or null. */
-export function saveRider(text) {
-  const t = String(text || '').replace(/−/g, '-');
-  const m = /DC\s*(\d+)\s+(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving throw/i.exec(t);
-  if (!m) return null;
-  const after = t.slice(m.index + m[0].length, m.index + m[0].length + 220);
-  const cond = COND_WORDS.find((w) => new RegExp('\\b' + w + '\\b', 'i').test(after)) || '';
-  const dmg = [];
-  // TM1.0.6 (A7): damage that comes later (once swallowed, at the start of each turn, every 10 minutes) isn't the save's
-  const now = after.split(/swallowed|at the start of each|every d+ (?:minutes|hours)|while (?:poisoned|swallowed)/i)[0];
-  for (const d of now.matchAll(/(\d+)\s*\(([^)]*d[^)]*)\)\s*([a-z]+)?\s*damage/gi)) dmg.push({ ...parseDamage(d[2]), type: (d[3] || '').toLowerCase() });
-  const dur = /for 1 minute/i.test(after) ? 60 : /for 1 hour/i.test(after) ? 3600 : /until the end of/i.test(after) ? 6 : 0;
-  // TM1.0.6 (C3): a condition that only comes with 0 hit points (the giant spider's poison: stable, poisoned, paralyzed)
-  const at0 = /reduces the target to 0 hit points/i.test(after) ? cond : '';
-  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond: at0 ? '' : cond, dmg, half: /half as much/i.test(after), dur, ...(at0 ? { at0 } : {}) };
-}
-
 // a weapon from a character's sheet
 function weaponSlot(w, i, c) {
   const r = rangeOf(w.notes + ' ' + w.n);
@@ -448,6 +431,8 @@ export function canPay(aslot, { slots = [], res = {}, max = {} } = {}) {
   }
   for (const k in cost) {
     if (!(k in max)) return { ok: false, why: 'Not available' };
+    const ms = /^ms(\d)$/.exec(k); // TM1.10.1 (S19): a monster's spent spell level, with a higher slot free
+    if (ms && (res[k] || 0) + cost[k] > max[k] && [6, 7, 8, 9, 2, 3, 4, 5].some((L) => L > +ms[1] && (max['ms' + L] || 0) > (res['ms' + L] || 0))) continue;
     if ((res[k] || 0) + cost[k] > max[k]) return { ok: false, why: `Not enough ${k === 'ki' ? 'ki' : 'uses'} left` };
   }
   return { ok: true };

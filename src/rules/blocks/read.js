@@ -73,12 +73,19 @@ export function damageSay(parts) {
   }).join(' + ');
 }
 
-/** A save block as a monster's rider: { dc, a, cond, dmg, half, dur, at0 }. */
+// TM1.10.1 (S4): what a monster's hit or failed save does besides its damage and first condition (blocks the DM table
+// carries out in dm-riders.js: more conditions, a grapple's escape DC, damage each turn, a pull; the rest become notes)
+const FX = (L) => L.filter((x) => x && !['damage', 'alt', 'save', 'save.repeat'].includes(x.b));
+/** A save block as a monster's rider: { dc, a, cond, also, dmg, half, dur, at0, fx }. */
 function rider(sv) {
   const fail = list(sv.fail);
   const c = fail.find((x) => x.b === 'condition');
   const out = { dc: sv.dc, a: sv.a, cond: c ? c.cond : '', dmg: fail.filter((x) => x.b === 'damage').map(part), half: !!sv.half, dur: sv.dur || 0 };
   if (c && c.dur) out.cdur = c.dur;
+  const also = fail.filter((x) => x.b === 'condition' && x !== c).map((x) => x.cond);
+  if (also.length) out.also = also;
+  const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition');
+  if (fx.length) out.fx = fx;
   if (sv.at0) out.at0 = sv.at0;
   if (repOf(fail)) out.rep = repOf(fail);
   return out;
@@ -105,6 +112,10 @@ function monsterRules(s) {
     lng: (s.range && s.range.long) || 0,
     ranged: R.attack === 'r',
   };
+  const on = R.attack ? FX(own).filter((x) => x.b !== 'crit') : [];
+  if (on.length) out.on = on; // TM1.10.1 (S4): grappled (escape DC), restrained, damage each turn, a pull, notes
+  const crit = own.find((x) => x.b === 'crit' && x.dice > 0);
+  if (crit) out.critX = crit.dice; // the balor's longsword: its dice once more on a critical hit
   const alts = own.filter((x) => x.b === 'alt').map((x) => ({ i: x.i, when: x.when, part: part(x) }));
   if (alts.length) out.alts = alts;
   if (R.save) {

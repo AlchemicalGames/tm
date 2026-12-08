@@ -8,10 +8,16 @@ export function multiattack(A, t) {
   // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
   const pre = t.pre && A.aslots.a.find((y) => y.n === t.pre);
   if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
-    B.queue = [() => attacks(A, t)];
+    B.queue = [() => choose(A, t)];
     use(A, { ...pre, free: 1 }, 'a');
-  }], ['Just the attacks', false, () => attacks(A, t)]]);
-  attacks(A, t);
+  }], ['Just the attacks', false, () => choose(A, t)]]);
+  choose(A, t);
+}
+// TM1.10.1 (S19): "two longsword attacks or two longbow attacks": the DM picks one set
+const say = (c) => c.map((x) => (x.times > 1 ? `${x.n} ×${x.times}` : x.n)).join(', ');
+function choose(A, t) {
+  if (!t.opts || t.opts.length < 2) return attacks(A, t);
+  showNext(A, `${esc(t.n)}: which attacks?`, t.opts.map((c, i) => [esc(say(c)), !i, () => attacks(A, { ...t, chain: c })]));
 }
 async function attacks(A, t) {
   const chain = [];
@@ -33,6 +39,9 @@ async function attacks(A, t) {
   if (!aslots.length) return log(A, t, null, true);
   const total = aslots.length;
   B.queue = aslots.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
+  // TM1.10.1 (S19): "…and, if it can, uses its Blinding Spittle": offered once the attacks are done
+  const post = t.post && A.aslots.a.find((y) => y.n === t.post);
+  if (post) B.queue.push(() => showNext(A, `${esc(t.n)}: ${esc(post.n)} too?`, [[esc(post.n), true, () => use(A, { ...post, free: 1 }, 'a')], ['Done', false, () => {}]]));
   logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
   use(A, { ...aslots[0], chainAtk: total }, 'a');
 }

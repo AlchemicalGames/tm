@@ -47,7 +47,11 @@ test('blocks give back the rules they were made from (no note blocks)', () => {
     for (const k of ['hit', 'fail', 'always']) if (plain[k] && !plain[k].length) delete plain[k];
     const { for: _f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack, ...who } = plain;
     void [_f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack];
-    assert.deepEqual(fromRules({ ...who, rules }), plain, s.id);
+    // TM1.10.1 (S4): a hit's notes ride in its rules (the DM reads them when it lands); compared without them, as above
+    const back = fromRules({ ...who, rules });
+    if (back.hit) back.hit = back.hit.filter((b) => b.b !== 'note');
+    if (back.hit && !back.hit.length) delete back.hit;
+    assert.deepEqual(back, plain, s.id);
   }
 });
 

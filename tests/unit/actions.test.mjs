@@ -2,7 +2,8 @@
 // spell areas and save riders from the SRD text, distances, and advantage/disadvantage from conditions.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areaOf, attackMods, attacksPerAction, canPay, characterSlots, feetBetween, rangeOf, resourcesOf, saveRider } from '../../src/rules/actions.js';
+import { areaOf, attackMods, attacksPerAction, canPay, characterSlots, feetBetween, rangeOf, resourcesOf } from '../../src/rules/actions.js';
+import { saveRider } from '../../src/rules/mon-fx.js';
 import { monsterSlots } from '../../src/rules/monsters.js';
 import { cleanCharacter } from '../../src/rules/character.js';
 

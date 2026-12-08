@@ -17,6 +17,7 @@ import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
+import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js'; // TM1.10.1 (S4)
 import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
@@ -35,12 +36,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 export { castFor }; // TM1.0.5: for tests and the console
 export const blocksNow = () => import('./dm-blocks.js'); // TM1.9.0: for tests and the console
+export const ridersNow = () => import('./dm-riders.js'); // TM1.10.1: for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => TABLE.rulesMap || null });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons, onHit, onFail, flatHit }); // monsters' bars: the DM table only
+  ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
   hooks.addTo.push(addTo);
@@ -117,6 +120,7 @@ export function setCond(t, c, on, by, dur = 0) {
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !TABLE.tokPlayers(t));
   }
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
+  if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // TM1.10.1 (S4): what the grapple held ends
   // TM1.0.6 (N2): concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
   if (on && LOSES.includes(c) && t.cond.includes('concentrating')) setCond(t, 'concentrating', 0, null);
@@ -432,7 +436,7 @@ function applyDamage(r) {
     const D = rowDamage(r, t, passedOf(r, row)); // TM1.0.6: resistances, Evasion (TM1.0.5: Heat Metal lands anyway)
     row.got = D.n;
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why });
-    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) setCond(t, r.at0, 1, TABLE.tokById(r.from), r.dur || 3600); // TM1.0.6 (C3)
+    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 3600); // TM1.10.1: a list (poisoned and paralyzed) // TM1.0.6 (C3)
   }
   r.applied = true;
   draw();
@@ -565,6 +569,8 @@ function onTurn(t) {
   const prev = lastTurn && lastTurn !== t.id ? TABLE.tokById(lastTurn) : null;
   lastTurn = t.id;
   spellsTurn(t, prev);
+  ridersTurn(t, prev); // TM1.10.1 (S4): damage each turn from a monster's hit
+  legendaryOffer(prev, B, actAs); // TM1.10.1 (S19)
 }
 let lastTurn = '';
 

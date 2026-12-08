@@ -17,7 +17,7 @@ import { loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
-import { acMods } from '../../rules/effects.js';
+import { acMods, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -163,7 +163,7 @@ function summoned(t, aslots) {
   const add = [];
   const sw = TABLE.V.tokens.find((x) => x.sw === t.id);
   const swT = sw && find(/^spiritual weapon$/i);
-  if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 60 });
+  if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 25, swFrom: sw.id }); // TM1.10.1 (S19): from the weapon: 20 ft move, then 5 ft
   const hot = t.hmT && TABLE.tokById(t.hmT);
   const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
   if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
@@ -176,7 +176,8 @@ function inGuardians(t) {
     if (!/^spirit guardians$/i.test(T.nm || '') || T.lv !== t.lv || T.tok === t.id) continue;
     const caster = TABLE.tokById(T.tok || T.own);
     if (caster && (caster.k === 'p') === (t.k === 'p')) continue;
-    if (TABLE.tplCells(T).some(([x, y]) => x === Math.floor(t.x / CELL) && y === Math.floor(t.y / CELL))) return true;
+    const sq = new Set(squaresOf(t, CELL)); // TM1.10.1 (S19): a Large creature is in it when any of its squares is
+    if (TABLE.tplCells(T).some(([x, y]) => sq.has(x + ',' + y))) return true;
   }
   return false;
 }
@@ -214,7 +215,7 @@ function outOf(A) {
   return c ? `${A.t.nm || 'They'} ${c === 'unconscious' ? 'is unconscious' : 'is ' + c}: no actions or reactions` : '';
 }
 function askWhy(A, t) {
-  if (B.tab !== 't' && outOf(A)) return outOf(A);
+  if ((B.tab !== 't' || legendary(A)) && outOf(A)) return outOf(A); // TM1.10.1 (S19): no legendary actions either
   if (t.atk && B.tab === 'a' && A.fighting && used(A, 'a') && !t.chainAtk) {
     const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
     return `Your Attack action’s ${per > 1 ? per + ' attacks are' : 'attack is'} used`;
@@ -275,10 +276,6 @@ function tick() {
   const show = on && (B.role === 'player' ? !!A : true);
   B.el.hidden = !show;
   actAsLabel(show ? A : null);
-  if (!show) {
-    if (aiming()) cancelAim();
-    return;
-  }
   const F = combat();
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey) {
@@ -295,6 +292,11 @@ function tick() {
     if (B.actAs && !(cur && cur.id === B.actAs) && cur && B.playing.has(cur.id)) B.actAs = ''; // an away player's turn: the bar jumps to them
     hideNext();
     if (aiming()) cancelAim();
+  }
+  // TM1.10.1 (S19): turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
+  if (!show) {
+    if (aiming()) cancelAim();
+    return;
   }
   // a monster's movement on its turn (the DM moves it): squares count 5 ft each
   if (A && A.kind === 'mon') {
@@ -365,10 +367,11 @@ function draw(A = actor()) {
     box.innerHTML += PLUS;
     return;
   }
-  const off = A.fighting && !A.mine && B.tab !== 'r' && B.tab !== 't';
-  const out = outOf(A);
-  box.className = 'aslots' + (used(A, B.tab) || off || (out && B.tab !== 't') ? ' dim' : '');
-  box.title = out && B.tab !== 't' ? out : ''; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
+  const lg = B.tab === 't' && legendary(A); // TM1.10.1 (S19): legendary actions: not on its own turn, not while it can't act
+  const off = A.fighting && (lg ? A.mine : !A.mine && B.tab !== 'r' && B.tab !== 't');
+  const out = B.tab !== 't' || lg ? outOf(A) : '';
+  box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
+  box.title = out; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
   const sup = A.kind === 'pc' && A.c ? supDie(A.c, A.st.sh.rs.sup || 0) : 0;

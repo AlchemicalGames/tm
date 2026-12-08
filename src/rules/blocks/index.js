@@ -35,7 +35,7 @@ export const BLOCKS = {
   minMax: { label: 'Maximise / minimum roll', group: 'Rolls', acts: false, fields: [f('max', 'bool', 'Maximise'), f('min', 'int', 'Treat lower as')], say: (b) => (b.max ? 'maximised dice' : `rolls below ${b.min} count as ${b.min}`) },
   crit: { label: 'Critical hits', group: 'Rolls', acts: false, fields: [f('range', 'int', 'Crits on'), f('dice', 'int', 'Extra dice')], say: (b) => `crit on ${b.range || 20}+` },
   // TM1.10.1 (S9): its own duration (6 = until the end of the next turn); none: the spell's, or until removed (prone: until it stands)
-  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts')], say: (b) => b.cond },
+  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('escape', 'int', 'Escape DC (grapple, web)')], say: (b) => b.cond + (b.escape ? ` (escape DC ${b.escape})` : '') }, // TM1.10.1 (S4): escape
   exhaustion: { label: 'Exhaustion', group: 'Conditions', acts: false, fields: [f('n', 'int', 'Levels (±)')], say: (b) => `${b.n >= 0 ? '+' : ''}${b.n} exhaustion` },
   end: { label: 'End an effect', group: 'Conditions', acts: false, fields: [f('what', 'text', 'Ends (condition, spell, curse…)')], say: (b) => `ends ${b.what || 'an effect'}` },
   buff: { label: 'Named buff', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Buff')], say: (b) => b.look },
@@ -63,7 +63,8 @@ export const BLOCKS = {
   kill: { label: 'Hit-point threshold / kill', group: 'Creatures', acts: false, fields: [f('below', 'int', 'At or below HP'), f('pool', 'dice', 'HP pool')], say: (b) => (b.below ? `dies at ${b.below} HP or less` : `${b.pool} HP pool`) },
   revive: { label: 'Revive / drop to 1', group: 'Creatures', acts: false, fields: [f('how', 'pick', 'How', { of: ['drop to 1', 'stabilise', 'return to life'] })], say: (b) => b.how || 'revive' },
   compel: { label: 'Compel', group: 'Creatures', acts: true, fields: [f('what', 'text', 'Does what'), f('control', 'bool', 'The caster controls it'), f('dur', 'seconds', 'Lasts')], say: (b) => b.what || 'compelled' }, // TM1.9.0: acts (dm-blocks.js)
-  ongoing: { label: 'Damage each turn', group: 'Damage', acts: false, fields: [...DMG, f('ends', 'text', 'Ends on')], say: (b) => `${dmg(b)} each turn` },
+  // TM1.10.1 (S4): the monster bar works it out (dm-riders.js): the DM rolls it at that turn, or ends it
+  ongoing: { label: 'Damage each turn', group: 'Damage', acts: false, fields: [...DMG, f('when', 'pick', 'When', { of: ['start of its turn', 'end of its turn', "start of the attacker's turn"] }), f('while', 'cond', 'While it is'), f('ends', 'text', 'Ends on')], say: (b) => `${dmg(b)} each turn${b.ends ? ' until ' + b.ends : ''}` },
   retaliate: { label: 'Hurts whoever hits it', group: 'Damage', acts: false, fields: DMG, say: (b) => `${dmg(b)} to attackers` },
   mark: { label: 'Mark a target', group: 'Conditions', acts: false, fields: [f('moves', 'bool', 'Move it when the target drops')], say: () => 'marks a target' },
   resource: { label: 'Spend / restore a resource', group: 'Resources', acts: false, fields: [f('res', 'text', 'Resource'), f('n', 'int', 'Amount (±)')], say: (b) => `${b.n >= 0 ? '+' : ''}${b.n || 0} ${b.res || ''}`.trim() },
@@ -104,7 +105,7 @@ export function statusOf(s) {
   if (s.ni === true) return 'note';
   if (s.for === 'action') return 'full'; // the bar's standard actions: worked out by the table's own code
   const all = walk(s);
-  const acts = all.filter(({ block: b, path }) => BLOCKS[b.b] && BLOCKS[b.b].acts && b.b !== 'note' && (s.for !== 'monster' || monsterReads(b, path)));
+  const acts = all.filter(({ block: b, path }) => BLOCKS[b.b] && b.b !== 'note' && (s.for === 'monster' ? monsterReads(b, path) : BLOCKS[b.b].acts));
   const R = s.roll || {};
   const rolls = !!(R.attack || R.save);
   if (!acts.length) return rolls || (s.area && s.aim === 'area') ? 'part' : 'note';
@@ -114,9 +115,10 @@ export function statusOf(s) {
   if (R.attack && !has('hit')) return 'part';
   return 'full';
 }
-// what the DM's monster bar reads (blocks/read.js monsterRules): damage and other damage, a save and what it does on a fail
-const MONSTER_READS = new Set(['damage', 'alt', 'save', 'save.repeat']);
-const monsterReads = (b, path) => MONSTER_READS.has(b.b) || (b.b === 'condition' && /(^|\.)fail\./.test(path));
+// what the DM's monster bar reads (blocks/read.js monsterRules): damage and other damage, a save and what it does on a
+// fail; TM1.10.1 (S4): conditions on a hit or a fail (escape DCs), damage each turn, a push or pull, critical dice
+const MONSTER_READS = new Set(['damage', 'alt', 'save', 'save.repeat', 'ongoing', 'forcedMove', 'crit']);
+const monsterReads = (b, path) => MONSTER_READS.has(b.b) || (b.b === 'condition' && /(^|\.)(fail|hit)\./.test(path) && !b.self);
 /** TM1.0.8.1: whether a slot is Not implemented — its own tickbox (`ni`) when set, else whether it's only a DM note. */
 export const notImplemented = (s) => !!s && (typeof s.ni === 'boolean' ? s.ni : statusOf(s) === 'note');
 export const notesOf = (slot) => walk(slot).filter(({ block }) => !(BLOCKS[block.b] && BLOCKS[block.b].acts)).map(({ block }) => block);
@@ -135,7 +137,7 @@ export function checkBlocks(slot) {
       if (v === undefined || v === '' || v === null) continue;
       if (fl.kind === 'dice' && diceList(v) === null) out.push(`${path}.${fl.k}: "${v}" isn't dice (like 2d6)`);
       if (fl.kind === 'dtype' && !DAMAGE_TYPES.includes(v)) out.push(`${path}.${fl.k}: unknown damage type "${v}"`);
-      if (fl.kind === 'cond' && !CONDITIONS.includes(v)) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
+      if (fl.kind === 'cond' && [].concat(v).some((x) => !CONDITIONS.includes(x))) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
       if (fl.kind === 'ability' && !ABILITIES.includes(v)) out.push(`${path}.${fl.k}: unknown ability "${v}"`);
       if (fl.kind === 'int' && typeof v !== 'number') out.push(`${path}.${fl.k}: should be a number`);
       if (fl.kind === 'pick' && !fl.of.includes(v)) out.push(`${path}.${fl.k}: "${v}" isn't one of ${fl.of.filter(Boolean).join(', ')}`);

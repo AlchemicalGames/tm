@@ -90,7 +90,18 @@ export const FIXED = new Set(['Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modi
   'Blindness/Deafness', 'Hideous Laughter', 'Slow', 'Sunburst', 'Hold Person', 'Hold Monster', 'Phantasmal Killer', 'Weird', 'Dominate Beast', 'Dominate Person', 'Dominate Monster', 'Flesh to Stone', 'Sunbeam',
   'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement']);
 /** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */
-const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat');
+// TM1.10.1 stage B: riders the stat-block text can't give (swallowing, attaching, at-0 lists, notes for the DM)
+const STAGE_B = new Set(['balor/m:Longsword', 'bearded-devil/m:Beard', 'bearded-devil/m:Glaive', 'behir/m:Swallow', 
+  'clay-golem/m:Slam', 'cloaker/m:Bite', 'cockatrice/m:Bite', 'couatl/m:Bite', 'darkmantle/m:Crush', 
+  'death-dog/m:Bite', 'drow/m:Hand Crossbow', 'giant-centipede/m:Bite', 'giant-spider/m:Bite', 'giant-wasp/m:Sting', 
+  'giant-wolf-spider/m:Bite', 'gray-ooze/m:Pseudopod', 'homunculus/m:Bite', 'horned-devil/m:Tail', 
+  'lamia/m:Intoxicating Touch', 'merrow/m:Harpoon', 'otyugh/m:Bite', 'phase-spider/m:Bite', 'pit-fiend/m:Bite', 
+  'pseudodragon/m:Sting', 'rakshasa/m:Claw', 'remorhaz/m:Swallow', 'rug-of-smothering/m:Smother', 
+  'shadow/m:Strength Drain', 'solar/m:Slaying Longbow', 'sprite/m:Shortbow', 'stirge/m:Blood Drain', 
+  'swarm-of-centipedes/m:Bites', 'tarrasque/m:Swallow', 'vampire-bat-form/m:Bite', 'vampire-spawn/m:Bite', 
+  'vampire-spawn/m:Claws', 'vampire-vampire-form/m:Bite', 'vampire-vampire-form/m:Unarmed Strike', 
+  'vrock/m:Spores (Recharge 6)']);
+const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat') || STAGE_B.has(s.id);
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 
 test('the aslot files are well formed and name real recipes', () => {

@@ -12,7 +12,7 @@ export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save'
 /** …and its area and aim, which the table's presets and the DM's book rows replace. */
 export const SPELL_AREA = ['area', 'aim'];
 /** A monster action's rules. */
-export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc'];
+export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX'];
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));

@@ -45,7 +45,9 @@ function spellBlocks(R) {
 function saveBlock(r) {
   const fail = [];
   if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}) });
+  for (const c of r.also || []) fail.push({ b: 'condition', cond: c });
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
+  for (const b of r.fx || []) fail.push(JSON.parse(JSON.stringify(b)));
   if (r.rep) fail.push(repBlock(r.rep));
   const out = { b: 'save', a: r.a, dc: r.dc };
   if (r.half) out.half = true;
@@ -67,6 +69,8 @@ function monsterBlocks(R) {
   for (const a of R.alts || []) own.push({ ...dmgBlock(a.part), b: 'alt', i: a.i, when: a.when });
   if (R.hit !== null && R.hit !== undefined) {
     out.roll = { attack: R.ranged ? 'r' : 'm', bonus: R.hit };
+    for (const b of R.on || []) own.push(JSON.parse(JSON.stringify(b)));
+    if (R.critX) own.push({ b: 'crit', dice: R.critX });
     if (R.rider) own.push(saveBlock(R.rider));
     put(out, 'hit', own);
   } else if (R.save) {

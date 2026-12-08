@@ -182,8 +182,9 @@ export async function contest(A, t, tab, tgt) {
   const kind = t.contest;
   let other = tgt;
   if (kind === 'escape') {
-    other = A.t.gb ? TABLE.tokById(A.t.gb) : null;
-    if (!(A.t.cond || []).includes('grappled')) TABLE.toast('You aren’t grappled (the DM can still settle it).', true);
+    const held = (A.t.cond || []).includes('restrained'); // TM1.10.1 (S4): a web holds with no grappler
+    other = A.t.gb ? TABLE.tokById(A.t.gb) : held ? A.t : null;
+    if (!held && !(A.t.cond || []).includes('grappled')) TABLE.toast('You aren’t grappled (the DM can still settle it).', true);
   }
   if (!other) {
     TABLE.toast(kind === 'escape' ? 'Nobody is grappling you on the map: tell the DM.' : 'Pick a creature first.', true);

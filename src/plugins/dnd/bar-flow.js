@@ -83,6 +83,13 @@ export function use(A, t, tab, slot = 0) {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
     if (levels.length > 1) return chooseSlot(A, t, levels, (L) => use(A, t, tab, L));
   }
+  // TM1.10.1 (S19): a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent)
+  const ms = A.kind === 'mon' && !slot && t.cost && /^ms(\d)$/.exec(Object.keys(t.cost)[0] || '');
+  if (ms) {
+    const P = BAR.payInfo(A);
+    const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((L) => L >= +ms[1] && (P.max['ms' + L] || 0) > (P.res['ms' + L] || 0));
+    if (levels.length && (levels[0] > +ms[1] || (levels.length > 1 && t.info && t.info.up))) return chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1 } }, tab, L));
+  }
   const at = slot || (t.cost && t.cost.slot) || 0;
   if (t.aim === 'area') return placeArea(A, t, tab, at);
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
@@ -97,7 +104,7 @@ export function use(A, t, tab, slot = 0) {
     const pw = powerFeat(A, t);
     const count = t.flurry ? 1 : t.multi ? targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at) : 1;
     startAim({
-      from: A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      from: (t.swFrom && TABLE.tokById(t.swFrom)) || A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // TM1.0.6 (N4, C5): spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
@@ -148,7 +155,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const power = !!(pick && pick.power && powerFeat(A, t));
     const bonus = [{ v: atkV, k: t.spellAtk ? 'Spell attack' : 'to hit' }, ...(power ? [{ v: -5, k: powerFeat(A, t) }] : [])];
     const label = (extra.label || `${t.n} ${t.spellAtk ? 'spell attack' : 'attack'} vs ${nm(tgt)}`).slice(0, 80);
-    const fx = t.lng && /thrown/i.test(t.m || '') && pick && pick.ft > 5 ? 't' : fxOf(t);
+    const fx = t.lng && /thrown|melee or ranged/i.test(t.m || '') && pick && pick.ft > 5 ? 't' : fxOf(t);
     let req = { dice: [20], bonus, adv: (pick && pick.adv) || 0, label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
     req = withMods(A, req, 'atk', '', tgt);
     if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // Help is used up by this attack
@@ -326,6 +333,7 @@ export function onVerdict(m) {
   const crit = m.v === 'crit';
   const d = t.parts && t.parts.length ? { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts } : spellDice(A, t);
   if (!d.dice.length && !d.bonus && !t.rider) {
+    if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // TM1.10.1 (S4): a web: restrained, nothing to roll
     hideNext();
     nextQueued();
     return;
@@ -377,11 +385,11 @@ export function spellRider(A, t) {
 // a spell attack's damage at this character's level (cantrips) or the slot it was cast with
 function spellDice(A, t) {
   if (t.info && t.info.dmg) {
-    const d = scaledDamage(t.info, t.castAt || t.lv, A.c ? A.c.lvl || 1 : 1);
+    const d = scaledDamage(t.info, t.castAt || t.lv, A.c ? A.c.lvl || 1 : t.clvl || 1); // TM1.10.1 (S19): a monster's spellcaster level
     return { dice: d.dice, bonus: d.bonus + spellRider(A, t), type: d.type };
   }
   const d = parseDamage(t.dmg || t.dmgText || '');
-  if (t.k === 'spell' && !t.lv && d.dice.length && /increases|cantrip/i.test(t.f || '')) d.dice = Array(cantripTier(A.c ? A.c.lvl : 1)).fill(0).flatMap(() => d.dice);
+  if (t.k === 'spell' && !t.lv && d.dice.length && /increases|cantrip/i.test(t.f || '')) d.dice = Array(cantripTier(A.c ? A.c.lvl : t.clvl || 1)).fill(0).flatMap(() => d.dice);
   return d;
 }
 export async function damage(A, t, tgt, d, crit, extra = {}) {
@@ -411,7 +419,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   for (const m of markDice(A.t, tgt)) more.push(m.n);
   if ((A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice) more.push(...A.t.ew.dice);
   dice = dice.concat(more);
-  if (crit) dice = dice.concat(d.dice, more);
+  if (crit) dice = dice.concat(d.dice, more, ...Array(t.critX || 0).fill(d.dice)); // TM1.10.1: the balor's three times
   const bonus = t.offhand ? Math.min(0, d.bonus) : d.bonus;
   const raging = A.kind === 'pc' && (A.t.cond || []).includes('raging') && !t.ranged && t.k === 'atk' ? rageBonus(A.c) : 0;
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(raging ? [{ v: raging, k: 'Rage' }] : []), ...(extra.power ? [{ v: 10, k: 'Power attack' }] : [])];
@@ -422,7 +430,10 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
     }
-  } else nextQueued();
+  } else {
+    if (d.bonus > 0 && tgt && DM.flatHit) DM.flatHit(A, t, tgt, d.bonus); // TM1.10.1 (S13): "1 piercing damage"
+    nextQueued();
+  }
   // a maneuver's save (Trip: Strength or prone), against the maneuver DC, which stays hidden from players
   if (man && man.save && tgt && A.kind === 'pc') saveFrom(A, man.n, tgt, man.save, maneuverDC(A.c), man.cond || '', man.man);
   if (man && tgt && ['goading attack', 'distracting strike'].includes(man.man)) cond(A, tgt, man.man === 'goading attack' ? 'goaded' : 'distracted', 1, man.man === 'goading attack' ? { gd: A.t.id } : null);
@@ -430,6 +441,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
   // a monster's attack with a save in it (the wolf's bite: Strength save or prone)
   if (t.rider && B.role === 'dm') startSaveFor(A, t, tgt, t.rider.a, t.rider);
+  if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // TM1.10.1 (S4): grappled, restrained, damage each turn…
 }
 // Sweeping Attack: a second creature within 5 ft of the first takes the die (if the attack would hit it: the DM decides)
 function sweep(A, t, first, die) {
@@ -496,6 +508,7 @@ export function startSaveFor(A, t, tgt, a, rider) {
   DM.startSave({
     targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
     dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
+    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null, // TM1.10.1 (S4)
   });
 }
 export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);

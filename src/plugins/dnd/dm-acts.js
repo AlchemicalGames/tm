@@ -10,6 +10,7 @@ import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
+import { escapeDc } from './dm-riders.js'; // TM1.10.1 (S4)
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { charOf, log, hooks } from './dm.js';
@@ -152,11 +153,11 @@ export function castFor(me, d) {
     // TM1.0.5 (item 24): cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
     const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {}; // TM1.0.5 (item 17)
-    const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me)) : null);
+    const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
     const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
-      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: I.rep || !!more.repeat, always: !!more.always, cc, onFail,
+      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: I.rep || !!more.repeat, always: !!more.always, cc, onFail,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
     // TM1.10.1 (S18): an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), go: save });
@@ -254,12 +255,13 @@ export function healArea(caster, tplId, n, max, rid, spell) {
 }
 
 // ---- shoves and pushes: the token slides straight away, square by square, and stops at a wall
-export function push(from, tgt, squares) {
+export function push(from, tgt, squares, toward = false) {
   const solid = TABLE.isSolidCell || (() => false);
-  const st = pushStep(from, tgt, 1);
+  const st = pushStep(from, tgt, toward ? -1 : 1); // TM1.10.1 (S4): or a pull, which stops next to the puller
   let x = tgt.x;
   let y = tgt.y;
   for (let i = 0; i < squares; i++) {
+    if (toward && gapFt({ ...tgt, x, y }, from, CELL) <= 5) break;
     const nx = x + st.dx * CELL;
     const ny = y + st.dy * CELL;
     if (solid(Math.floor(nx / CELL), Math.floor(ny / CELL)) || nx < 0 || ny < 0 || nx > mapScene.cols * CELL || ny > mapScene.rows * CELL) break;
@@ -270,7 +272,7 @@ export function push(from, tgt, squares) {
   tgt.x = x;
   tgt.y = y;
   tgt.forced = 1; // moved by someone else: no opportunity attacks for it
-  log(tgt, [[tgt.nm || 'Someone', 1], [` is pushed ${squares * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !TABLE.tokPlayers(tgt));
+  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${Math.round(Math.hypot(x - tgt.x, y - tgt.y) / CELL) * 5 || squares * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !TABLE.tokPlayers(tgt));
   TABLE.tokChanged();
   TABLE.draw();
 }
@@ -295,6 +297,12 @@ export async function contest(from, msg) {
   const kind = msg.c;
   const r = { kind, a: from.id, d: to.id, at: null, dt: null, sid: msg.sid, made: Date.now() };
   C.set(msg.sid, r);
+  // TM1.10.1 (S4): a monster's grapple or web has its own escape DC: the check is against it (a tie fails)
+  if (kind === 'escape' && escapeDc(from)) {
+    r.dt = escapeDc(from) - 1;
+    r.dc = 1;
+    return draw();
+  }
   const why = kind === 'escape' ? `${from.nm || 'Someone'} tries to escape your grapple` : `${from.nm || 'Someone'} tries to ${kind} you`;
   const p = playerOf(to);
   if (p) {
@@ -341,9 +349,9 @@ function settle(r) {
   draw();
   if (!a || !d) return;
   const win = contestWinner(r.at, r.dt) === 'attacker';
-  const said = `${r.at} vs ${r.dt}`;
+  const said = r.dc ? `${r.at}` : `${r.at} vs ${r.dt}`; // an escape DC stays the DM's
   const W = { grapple: win ? 'grapples' : 'fails to grapple', shove: win ? 'shoves' : 'fails to shove', escape: win ? 'escapes from' : 'fails to escape' }[r.kind];
-  api.logUse(a, `${W} ${r.kind === 'escape' ? d.nm || 'the grappler' : d.nm || 'it'} (${said})`, null, r.kind === 'escape' ? 'esc' : r.kind === 'grapple' ? 'grap' : 'shove');
+  api.logUse(a, `${W} ${r.kind === 'escape' ? (d === a ? 'the hold' : d.nm || 'the grappler') : d.nm || 'it'} (${said})`, null, r.kind === 'escape' ? 'esc' : r.kind === 'grapple' ? 'grap' : 'shove');
   if (!win) return;
   if (r.kind === 'grapple') {
     d.gb = a.id;
@@ -352,6 +360,7 @@ function settle(r) {
   if (r.kind === 'escape') {
     delete a.gb;
     api.setCond(a, 'grappled', 0, d);
+    if (a.gres) api.setCond(a, 'restrained', 0, null); // TM1.10.1 (S4): a web, or the grapple's restraint
   }
   if (r.kind === 'shove') {
     const p = playerOf(a);

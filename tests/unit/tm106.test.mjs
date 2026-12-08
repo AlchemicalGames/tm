@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { damageParts, multiChain, multiFirst } from '../../src/rules/monsters.js';
-import { resourcesOf, saveRider } from '../../src/rules/actions.js';
+import { resourcesOf } from '../../src/rules/actions.js';
+import { saveRider } from '../../src/rules/mon-fx.js';
 import { squaresOf } from '../../src/rules/effects.js';
 import { upcastOf, scaledDamage, spellInfo } from '../../src/rules/targeting.js';
 import { loadSpells, unpack } from '../../src/rules/srd/load.js';
