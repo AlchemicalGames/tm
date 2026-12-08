@@ -26,7 +26,7 @@ async function playAttack(s, end, rid, dmg = '') {
   const [base, own] = String(s.fx || 'm').split('@');
   const [k, type] = base.split(':');
   const miss = end === 'dodged' && k !== 'm' ? 1.6 : 0;
-  const params = { atk: s.from, tgt: s.to, end, type: k === 's' ? type || 'force' : 'physical', dmg, half: dmg, miss, fx: s.fx || '' };
+  const params = { atk: s.from, tgt: s.to, end, type: type || (k === 's' ? 'force' : 'physical'), dmg, half: dmg, miss, fx: s.fx || '' }; // TM1.10.1 (S6): a monster's acid bite is green
   if (!at(s.from) || !at(s.to)) return false;
   const a = await anim();
   const ok = a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
@@ -516,6 +516,7 @@ export function message(m) {
     if (m.kind === 'atk') return attack({ from: m.from, to: m.to, fx: m.fx, rid: m.rid });
     if (m.kind === 'save1') return void saveSpell(m);
     if (m.kind === 'saved') return void saveIn(m);
+    if (m.kind === 'own') return void own(m);
     if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
     if (m.kind === 'area' && area(m)) return;
     if (m.kind === 'puff') {
@@ -563,7 +564,11 @@ async function land(m) {
     shown = await playAttack(h, end, h.rid, n ? '−' + n : '');
   } else if (heal && n && !animOff() && at(m.to)) {
     const a = await anim();
-    shown = a.animPlay('heal', { tgt: m.to, heal: '+' + n + (m.temp ? ' temp' : '') }, seedOf(m.rid || m.to), { quick: quick() });
+    const pend = heals.get(m.to);
+    heals.delete(m.to);
+    const rec = pend && performance.now() - pend.at < 60000 ? pend.rec : '';
+    const P = { atk: pend && at(pend.from) ? pend.from : m.to, tgt: m.to, tgts: [m.to], heal: '+' + n + (m.temp ? ' temp' : ''), type: 'healing' };
+    shown = (rec && a.animPlay(rec, { ...P, ...near(P.tgt) }, seedOf(m.rid || m.to), { quick: quick() })) || a.animPlay('heal', P, seedOf(m.rid || m.to), { quick: quick() }); // TM1.10.1 (S6)
   }
   if (shown) return played(m, heal, n, mine);
   // TM1.0.5 (item 20): no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
@@ -601,8 +606,8 @@ const TYPED = ['fire', 'cold', 'lightning', 'radiant', 'necrotic', 'acid', 'pois
 function area(m) {
   if (animOff() || !m.from || !at(m.from)) return false;
   if (m.old && !m.hold) return true; // its lasting art on the map is the whole show
-  const A = { m, got: new Map(), t: 0 };
-  if (!m.hold) {
+  const A = { m, got: new Map(), res: new Map(), t: 0 };
+  if (!m.hold && !m.ok) {
     playArea(A);
     return true;
   }
@@ -614,6 +619,7 @@ function area(m) {
 function areaHit(A, m) {
   A.got.set(m.to, m);
   clearTimeout(A.t);
+  if (A.m.ok) return areaReady(A);
   // every creature in it has its damage: play; else give the rest a moment (some may never come: out of sight)
   A.t = setTimeout(() => playArea(A), (A.m.tgts || []).every((id) => A.got.has(id)) ? 100 : 1500);
 }
@@ -631,7 +637,9 @@ async function playArea(A) {
   const per = {};
   for (const id of tgts) {
     const n = A.got.has(id) ? Math.abs(A.got.get(id).n || 0) : -1;
-    per[id] = { end: n === 0 ? 'save' : 'hit', dmg: n > 0 ? '−' + n : '' };
+    const ok = A.res.get(id); // TM1.10.1 (S17): its save, when the area asked for one
+    const dmg = n > 0 ? '−' + n : '';
+    per[id] = { end: ok === true || n === 0 ? 'save' : n > 0 ? 'hit' : ok === false ? 'fail' : 'hit', dmg, half: dmg };
   }
   const params = { atk: m.from, from: reach ? [x, y] : centre, pt: centre, tgt: centre, tgts, per, r, w: (m.w || 5) / 5,
     shape: m.sh === 'square' ? 'cube' : m.sh === 'ring' ? 'emanation' : m.sh || 'sphere', type: TYPED.includes(m.dmg) ? m.dmg : 'force' };
@@ -655,7 +663,38 @@ function saveSpell(m) {
   if (saves.length > 6) playSaves(saves[0]);
   S.t = setTimeout(() => playSaves(S), 45000); // the saves never came in: play it as it is
 }
+// TM1.10.1 (S17): an area with saves plays once every save is in (and the damage that can come has landed)
+function areaReady(A) {
+  clearTimeout(A.t);
+  const tgts = A.m.tgts || [];
+  const all = tgts.every((id) => A.res.has(id));
+  const dmgDone = !A.m.hold || tgts.every((id) => A.got.has(id));
+  A.t = setTimeout(() => playArea(A), all && dmgDone ? 100 : all ? 2500 : 45000);
+}
+/** TM1.10.1 (S6): a slot's own animation with no roll (a buff, a summons, a contest won), straight away. */
+const heals = new Map(); // target id -> a healing slot's own recipe waiting for the healing to land { rec, from, at }
+async function own(m) {
+  const rec = String(m.fx || '').split('@')[1];
+  if (rec && m.hold && (m.tgts || [])[0]) return void heals.set(m.tgts[0], { rec, from: m.from, at: performance.now() });
+  if (animOff() || !rec || !m.from || !at(m.from)) return;
+  const tgts = (m.tgts || []).filter((id) => at(id));
+  const tgt = tgts[0] || m.from;
+  (await anim()).animPlay(rec, { atk: m.from, tgt, tgt2: tgts[1] || tgt, tgts: tgts.length ? tgts : [m.from], type: TYPED.includes(m.dmg) ? m.dmg : 'force', end: 'hit', dmg: '', half: '', miss: 0, ...near(tgt, tgts) }, seedOf((m.rid || '') + m.from + rec), { quick: quick() });
+}
+// points near a token (in squares) for recipes that place something: pt (a step beyond it), pt2, pts (one per target)
+function near(id, ids = [id]) {
+  const t = TABLE.tokById(id);
+  const x = t ? t.x / CELL : 0;
+  const y = t ? t.y / CELL : 0;
+  const pts = ids.map((i) => TABLE.tokById(i)).filter(Boolean).map((q) => [q.x / CELL + 0.8, q.y / CELL]);
+  return { pt: [x + 1, y], pt2: [x + 2, y], pt3: [x + 2, y + 1], pts: pts.length ? pts : [[x + 1, y]], from: [x, y], r: 2, w: 1, shape: 'sphere' };
+}
 function saveIn(m) {
+  const A = areas.find((x) => x.m.ok && x.m.rid === m.rid); // (an area's ok: it waits for saves)
+  if (A && m.to) {
+    A.res.set(m.to, !!m.ok);
+    return areaReady(A);
+  }
   const S = saves.find((x) => x.m.rid === m.rid);
   if (!S || !m.to) return;
   S.res.set(m.to, !!m.ok);
@@ -712,9 +751,10 @@ const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export function announce(m) {
   const who = m.nm || (TABLE.tokById(m.who) || {}).nm || 'Someone';
   banner(`<b>${esc(who)}</b> — ${esc(m.act)}`, 'ann', m.svg || ICON);
-  if (m.who) add({ kind: 'flash', to: m.who, col: '#f3dcab', dur: 600 });
-  if (m.who) add({ kind: 'icon', to: m.who, ic: m.ic || 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
   SOUND.chime();
+  if (!m.who || (m.ic === '@' && !animOff())) return; // TM1.10.1 (S6): '@' — its own animation comes as an fx message
+  add({ kind: 'flash', to: m.who, col: '#f3dcab', dur: 600 });
+  add({ kind: 'icon', to: m.who, ic: m.ic && m.ic !== '@' ? m.ic : 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
 }
 /** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
 export const stuckArrows = () => import('./auras.js').then((m) => m.stuckArrows());

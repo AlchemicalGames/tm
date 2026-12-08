@@ -498,8 +498,10 @@ export const logUse = (A, what) => (B.role === 'player' ? B.toDm({ t: 'act', k: 
 export function log(A, t, tgt, noRoll = false) {
   const ann = noRoll || (!t.chk && (t.hit === undefined || t.hit === null) && !t.heal);
   const txt = String(t.ann && typeof t.ann === 'string' ? t.ann : t.n).slice(0, 80);
-  if (B.role === 'player') B.toDm({ t: 'act', k: 'use', txt, tab: B.tab, ...(tgt ? { to: tgt.id } : {}), ...(ann ? { c: String(t.i || '').slice(0, 12) } : {}) });
-  else if (DM.logUse) DM.logUse(A.t, txt, tgt, ann ? t.i : '');
+  // TM1.10.1 (S6): a slot with its own animation plays it ('@recipe'); spells, saves and healing play theirs elsewhere
+  const ic = String((t.anim && t.anim.use && !t.heal && !t.save && !t.rider && t.k !== 'spell' ? '@' + t.anim.use : ann && t.i) || '').slice(0, 16);
+  if (B.role === 'player') B.toDm({ t: 'act', k: 'use', txt, tab: B.tab, ...(tgt ? { to: tgt.id } : {}), ...(ic ? { c: ic } : {}) });
+  else if (DM.logUse) DM.logUse(A.t, txt, tgt, ic);
 }
 // TM1.10.1: a monster's save (bar-mon.js startSaveFor, the DM table only)
 export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);

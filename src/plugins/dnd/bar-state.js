@@ -26,6 +26,7 @@ export const fxOf = (t) => {
     const ty = (TYPES.exec(t.dmgText || t.dmg || '') || [])[1];
     return 's' + (ty ? ':' + ty.toLowerCase() : '') + own;
   }
-  return (t.ranged ? 'r' : 'm') + own;
+  const mt = (t.parts || []).map((p) => p.type).find((y) => /^(acid|cold|fire|force|lig|nec|poi|psy|rad|thu)/.test(y)); // TM1.10.1 (S6): its colour
+  return (t.ranged ? 'r' : 'm') + (mt ? ':' + mt : '') + own;
 };
 export const typeOf = (text) => ((TYPES.exec(text || '') || [])[1] || 'other').toLowerCase();

@@ -414,7 +414,13 @@ function landed(t, n, roll) {
   }
 }
 /** Healing landed: "+8" over the creature on every screen (players and NPCs), green plusses, the heal sound. */
-export function healed(t, n, by, { rid = '', temp = false } = {}) {
+export function healed(t, n, by, { rid = '', temp = false, fx: own = '' } = {}) {
+  // TM1.10.1 (S6): the healing slot's own animation goes first, held, and plays with the number when this lands
+  if (own && by && by.id) {
+    const o = { t: 'fx', kind: 'own', from: by.id, fx: '@' + own, tgts: [t.id], hold: 1 };
+    if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend(o);
+    fx().then((f) => f.message(o));
+  }
   const m = { t: 'hit', to: t.id, n: -Math.min(9999, n), heal: 1, ...(temp ? { temp: 1 } : {}), ...(t.k !== 'p' ? { mon: 1 } : {}), by: String((by && by.nm) || 'Someone').slice(0, 64), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
   fx().then((f) => f.message(m));

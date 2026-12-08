@@ -5,7 +5,7 @@
 // shove, escape: item 18), Lay on Hands and potions (item 22).
 import { TABLE } from '../table-api.js';
 import { resourcesOf } from '../../rules/actions.js';
-import { scaledDamage, scaledHeal, targetsAt } from '../../rules/targeting.js';
+import { scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { betterEscape, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startArea } from './aim.js';
@@ -32,8 +32,8 @@ export function chooseSlot(A, t, levels, then) {
 export function placeArea(A, t, tab, slot) {
   const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
   const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
-  const preset = (B.presets || []).find((s) => String(s[0]).toLowerCase() === String(t.n).toLowerCase());
-  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset[4] : type, fx: preset ? preset[5] || null : null, self: a.from === 'self' && a.sh !== 'emanation' };
+  const preset = presetOf(t.n, B.presets); // TM1.10.1: Black Tentacles keeps its art
+  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
   const done = (tplId) => afterArea(A, t, tab, slot, tplId);
   if (B.role === 'dm') {
     startArea({ from: A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',

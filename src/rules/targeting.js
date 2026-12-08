@@ -77,8 +77,8 @@ export function areaFromRow(s) {
 
 /** The table's spell-area preset with this name ([name, shape, ft, w, damage type, lasting effect]), or null. */
 export function presetOf(name, presets = []) {
-  const n = String(name || '').toLowerCase();
-  const p = (presets || []).find((s) => String(s[0]).toLowerCase() === n);
+  const k = (x) => String(x || '').toLowerCase().replace(/^\w+'s /, ''); // TM1.10.1: "Evard's Black Tentacles" is the SRD's "Black Tentacles"
+  const p = (presets || []).find((s) => k(s[0]) === k(name));
   return p ? { sh: p[1], ft: p[2], w: p[3] || 5, dmg: p[4], fx: p[5] || null, from: p[1] === 'cone' || p[1] === 'line' || p[1] === 'emanation' ? 'self' : 'point' } : null;
 }
 

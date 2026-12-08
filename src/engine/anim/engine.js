@@ -15,6 +15,19 @@ export const R = RECIPES;
 /** Params a recipe falls back on when the caller leaves them out. */
 export const DEF = { type: 'physical', dmg: '', half: '', heal: '', end: 'hit', miss: 0, style: 'slash' };
 
+/**
+ * TM1.10.1 (S6): the targets and points a recipe may name that its caller didn't give, from the ones it did: t1–t3 and
+ * tgt2 (one per target, repeating the first), pt (the target's square), pt2, pt3 and pts beside it. So a slot's own
+ * recipe (Magic Missile's three darts, a wall's corners) plays on any path at the table.
+ */
+export function places(Q) {
+  const pos = (v) => (Array.isArray(v) ? v : TOK[v] ? [TOK[v].x, TOK[v].y] : null);
+  const T = (Q.tgts || []).filter((id) => TOK[id]);
+  const t = typeof Q.tgt === 'string' ? Q.tgt : T[0] || Q.atk;
+  const pt = pos(Q.pt) || pos(Q.tgt) || pos(Q.atk) || [0, 0];
+  return { tgt2: T[1] || t, t1: T[0] || t, t2: T[1] || t, t3: T[2] || T[0] || t, pt, pt2: [pt[0] + 1, pt[1]], pt3: [pt[0] + 1, pt[1] + 1], pts: T.length ? T.map(pos) : [pt], tgts: T.length ? T : [t] };
+}
+
 const layerOf = (def, s) => (typeof def.layer === 'function' ? def.layer(s) : def.layer);
 
 /** Fill `$name` (whole value) and `$name` inside text from the params. */
@@ -119,7 +132,7 @@ export function clearAll() {
 export function run(recipe, params = {}, seed) {
   seed = seed ?? ((Math.random() * 1e9) | 0);
   const rng = mulberry(seed);
-  const Pm = { ...DEF, ...params };
+  const Pm = { ...DEF, ...places(params), ...params };
   const steps = typeof recipe === 'string' ? R[recipe] : recipe;
   if (!steps) throw Error('no recipe ' + recipe);
   const out = [];

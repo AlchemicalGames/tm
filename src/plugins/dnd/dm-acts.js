@@ -119,7 +119,7 @@ export function castFor(me, d) {
       TABLE.goreAsh(T);
       TABLE.tokChanged();
     }
-    if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl });
+    if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
   }
   if (!targets.length && t.aim === '') targets = [me];
   const onFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // TM1.9.0: summons, forms, compulsions, zones
@@ -157,7 +157,7 @@ export function castFor(me, d) {
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always, cc, onFail,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
     // TM1.10.1 (S18): an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
@@ -165,6 +165,9 @@ export function castFor(me, d) {
     const sid = save();
     if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half: !!I.half });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
+  // TM1.10.1 (S6): a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
+  // its own where it lands
+  if (!I.save && !I.atk && !d.tpl && !I.heal && !I.temp && t.anim && t.anim.use) ownFx(me, targets.length ? targets : [me], t.anim);
 }
 async function noSave(me, t, I, targets, slot, tag = () => {}) {
   const n = t.n.toLowerCase();
@@ -214,10 +217,11 @@ export function placeTpl(caster, S) {
  * they can see) and its slot's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves. A lasting area with its own
  * art on the map (`old`: Entangle, Sleet Storm, Wall of Fire…) keeps that art: only the creatures' numbers play.
  */
-function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
+// TM1.10.1 (S17): ok on an area means it waits for its saves (shown as Saved on those who made them)
+function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
   const h = T.o ? (T.o * CELL) / 2 : 0; // TM1.10.1 (S12): from the edge of the caster's space, as the template
   const m = { kind: 'area', x: T.x + Math.cos(T.ang || 0) * h, y: T.y + Math.sin(T.ang || 0) * h, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
-    ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
+    ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(sv && rid ? { ok: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
@@ -226,12 +230,24 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid }) {
  * TM1.0.8: a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
  * is in (saveRolled) and its damage has landed, then plays it once per target with the right ending.
  */
-function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
+export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
   const m = { kind: 'save1', from: by.id, rid: String(rid).slice(0, 40), ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(dmg ? { dmg: String(dmg).slice(0, 20) } : {}), ...(hold ? { hold: 1 } : {}), ...(half ? { half: 1 } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
   if (TABLE.RS && TABLE.RS.on && seen.length) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
+/** TM1.10.1 (S6): a slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
+export function ownFx(by, targets, anim) {
+  if (!anim || !anim.use) return;
+  const m = { t: 'fx', kind: 'own', from: by.id, fx: '@' + String(anim.use).slice(0, 30), tgts: targets.slice(0, 20).map((x) => x.id) };
+  fx().then((f) => f.message(m));
+  if (TABLE.RS && TABLE.RS.on && (by.k === 'p' || (TABLE.tokPlayers(by) && !by.hide))) TABLE.tvSend({ ...m, tgts: targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide)).slice(0, 20).map((x) => x.id) });
+}
+/** TM1.10.1 (S6): the recipe a creature's spell or ability plays (healing that lands plays its slot's own). */
+export const animOf = (me, sp) => {
+  const t = sp ? slotFor(me, sp) : null;
+  return t && t.anim && t.anim.use ? String(t.anim.use).slice(0, 30) : '';
+};
 /** TM1.0.8: one creature's save is in (for the save spell's animation, if one is waiting). */
 export function saveRolled(sid, to, saved) {
   const m = { t: 'fx', kind: 'saved', rid: String(sid).slice(0, 40), to, ...(saved ? { ok: 1 } : {}) };
@@ -243,11 +259,11 @@ export function saveRolled(sid, to, saved) {
 export function areaAction(mon, aslot, tplId, sid) {
   const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
   const T = TABLE.V.tpls.find((q) => q.id === tplId);
-  if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId });
+  if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId, sv: !!(aslot.rider && aslot.rider.a) });
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid, at0: R.at0 || '', tpl: tplId, repeat: R.rep || false });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid: sid || tplId, at0: R.at0 || '', tpl: tplId, repeat: R.rep || false });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {
@@ -354,6 +370,7 @@ function settle(r) {
   const W = { grapple: win ? 'grapples' : 'fails to grapple', shove: win ? 'shoves' : 'fails to shove', escape: win ? 'escapes from' : 'fails to escape' }[r.kind];
   api.logUse(a, `${W} ${r.kind === 'escape' ? (d === a ? 'the hold' : d.nm || 'the grappler') : d.nm || 'it'} (${said})`, null, r.kind === 'escape' ? 'esc' : r.kind === 'grapple' ? 'grap' : 'shove');
   if (!win) return;
+  if (r.kind !== 'shove') ownFx(a, [d], { use: r.kind === 'escape' ? 'escape' : 'grapple' }); // TM1.10.1 (S6)
   if (r.kind === 'grapple') {
     d.gb = a.id;
     api.setCond(d, 'grappled', 1, a);
@@ -371,6 +388,7 @@ function settle(r) {
 }
 /** The shove's winner (the DM's side): knock prone or push 5 ft. */
 export function shoveDone(a, d, how) {
+  ownFx(a, [d], { use: how === 'push' ? 'shovepush' : 'shoveprone' }); // TM1.10.1 (S6)
   if (how === 'push') push(a, d, 1);
   else api.setCond(d, 'prone', 1, a);
 }

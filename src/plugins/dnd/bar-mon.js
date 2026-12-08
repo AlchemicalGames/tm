@@ -73,11 +73,13 @@ export function msSlot(A, t, tab) {
 // TM1.10.1: moved from bar-flow.js (the DM table only), reached through DM.saveFor
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
-  DM.startSave({
+  const sid = DM.startSave({
     targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
     dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
     also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null, // TM1.10.1 (S4)
   });
+  const dmg = rider && rider.dmg && rider.dmg[0];
+  if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) }); // TM1.10.1 (S6)
 }
 
 // TM1.10.1: moved from bar-flow.js; a monster's turn starts (the DM table): Recharge 5–6 rolled for anything spent (item 19 step 4)

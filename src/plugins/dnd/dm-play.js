@@ -14,7 +14,7 @@ import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applyShee
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, saveRolled, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
 import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js'; // TM1.10.1 (S4)
@@ -42,7 +42,7 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => TABLE.rulesMap || null });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
@@ -201,15 +201,20 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
   }
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
   log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide));
-  healed(t, gained, by, { rid, temp: kind === 'temp' }); // TM1.0.2: everyone sees "+8" (green plusses, the heal sound) once the dice land
+  healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // TM1.0.2: everyone sees "+8" (green plusses, the heal sound) once the dice land
   TABLE.tokChanged();
 }
 export function logUse(t, what, tgt, ic = '') {
   const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
   log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
-  if (!hidden) announce(t, what, ic);
+  // TM1.10.1 (S6): an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
+  const rec = String(ic).startsWith('@') ? ic.slice(1) : /shield|uncanny/i.test(what) ? '' : ANN[ic];
+  if (!hidden && rec) ownFx(t, [tgt || t], { use: rec });
+  if (!hidden) announce(t, what, rec ? '@' : ic);
   used(t, what); // TM1.9.0: Wild Shape
 }
+// TM1.10.1 (S6): the plain actions' animations, by their icon (Shield and Uncanny Dodge share Dodge's icon)
+const ANN = { dash: 'dash', dis: 'disengage', dodge: 'dodgeup', hide: 'hide', help: 'help', search: 'search', use: 'useobject', ready: 'ready' };
 /** TM1.0.1 (A6): an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
   const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
@@ -338,7 +343,7 @@ function onRoll(roll) {
   row.total = roll.total;
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
-  if (r.dc && r.spell) saveRolled(r.sid, row.id, row.total >= r.dc); // TM1.0.8: its animation can play
+  if (r.dc) saveRolled(r.sid, row.id, row.total >= r.dc); // TM1.0.8: its animation can play; TM1.10.1 (S17): any save's
   // a failed save: the condition lands (or concentration ends) — the DM can undo it from the token menu
   const t = TABLE.tokById(row.id);
   if (t && r.dc && row.total < r.dc && r.cond) {

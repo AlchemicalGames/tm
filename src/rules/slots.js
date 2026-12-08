@@ -77,6 +77,7 @@ export function featureBits(s, c) {
   if (s.range && s.range.ft) out.rng = s.range.ft;
   if (R.dc) out.dc = R.dc;
   if (s.dcAb) out.dcAb = s.dcAb;
+  if (s.anim && s.anim.use) out.anim = s.anim; // TM1.10.1 (S6): its own animation
   const cost = String(s.cost || '');
   const n = +((/(\d+)/.exec(cost) || [0, 1])[1]);
   const per = /^(\d+|prof|str|dex|con|int|wis|cha)\s*\/\s*(short|long)/i.exec(cost);

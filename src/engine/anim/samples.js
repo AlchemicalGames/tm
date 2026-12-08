@@ -66,7 +66,7 @@ export const COMBOS=[
  ['Melee','Slash (sword)','Lean back, lunge, slash.','melee',{}],['Melee','Thrust (rapier)','A quick stab.','melee',{style:'thrust'}],['Melee','Smash (maul)','Heavy overhead; floor cracks, small shake.','smash',{dmg:'11'}],
  ['Melee','Flurry','Three quick strikes, three numbers.','flurry',{}],['Melee','Unarmed','Fist pop and rings.','unarmed',{dmg:'3'}],
  ['Monster','Claw','Three rake marks.','claw',{atk:'G',tgt:'F',dmg:'6'}],['Monster','Bite','Jaws snap shut.','bite',{atk:'G',tgt:'F',dmg:'8'}],['Monster','Tail sweep','A wide arc.','tail',{atk:'G',tgt:'F'}],
- ['Monster','Gore','A long charge and horn streak.','gore',{atk:'G',tgt:'F',dmg:'9'}],['Monster','Fire breath','Build-up, a long cone, everyone in it burns.','breath',{atk:'O',tgt:'F',tgts:['F','G'],dmg:'24'}],
+ ['Monster','Gore','A long charge and horn streak.','gore',{atk:'G',tgt:'F',dmg:'9'}],['Monster','Fire breath','Build-up, its own cone or line in its own colour; everyone in it burns or saves.','breath',{atk:'O',from:[9.5,3.5],pt:[6.5,4],tgts:['F','G'],per:{F:{end:'hit',dmg:'24',half:'12'},G:{end:'save',dmg:'12',half:'12'}},r:6,w:1,shape:'cone',type:'fire'}],
  ['Monster','Swallow','Bite, then the target is pulled in.','swallow',{atk:'G',tgt:'F'}],['Monster','Frightful Presence','A roar; everyone nearby shakes.','frightful',{atk:'O',tgt:'F',tgts:['F','W','R']}],
  ['Monster','Life drain','Claw, then life streams back to the monster.','lifedrain',{atk:'G',tgt:'F'}],
  ['Ranged','Bow','Glint, arcing arrow, it sticks.','bow',{atk:'R',tgt:'O',dmg:'8'}],['Ranged','Bow, dodged','The orc sidesteps; the arrow sticks in the floor.','bow',{atk:'R',tgt:'O',end:'dodged',miss:1.6}],

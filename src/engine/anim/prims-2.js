@@ -54,8 +54,9 @@ P.zone={layer:s=>['fog','stink','darkness','sleet'].includes(s.style)?3:0,dur:s=
 };
 
 // wall: line walls as in the app (fire, ice, stone, thorns) plus force
-export const WC={fire:'#ff8a2a',ice:'#9fd8ff',stone:'#8a8680',force:'#a98bff',thorns:'#6a5030'};
-P.wall={layer:2,dur:s=>s.dur||4500,snd:s=>({fire:'roar',ice:'sizzle',stone:'rumble',force:'hum',thorns:'rumble'})[s.style],
+export const WC={fire:'#ff8a2a',ice:'#9fd8ff',stone:'#8a8680',force:'#a98bff',thorns:'#6a5030',prism:'#ffffff'};
+const PRISM=['#ff4040','#ff9a30','#ffe040','#50d060','#4090ff','#5a50d0','#b060e0']; // TM1.10.1: Prismatic Wall's seven layers
+P.wall={layer:2,dur:s=>s.dur||4500,snd:s=>({fire:'roar',ice:'sizzle',stone:'rumble',force:'hum',thorns:'rumble',prism:'shimmer'})[s.style],
   init(e){const s=e.s;if(!WC[s.style])throw Error('wall style '+s.style);e.A=pt(s.from);e.B=pt(s.to)},
   draw(e,k){const s=e.s,c=col(s,WC[s.style]),ax=X(e.A.x),ay=Y(e.A.y),bx=X(e.B.x),by=Y(e.B.y),L=Math.hypot(bx-ax,by-ay),ang=Math.atan2(by-ay,bx-ax),h=ease.out(Math.min(1,k/.15)),a=life(k,.03,.12),t=e.age,th=S*.14;
     ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);ctx.globalAlpha=a;const n=Math.max(4,Math.round(L/(S*.18)));
@@ -67,6 +68,7 @@ P.wall={layer:2,dur:s=>s.dur||4500,snd:s=>({fire:'roar',ice:'sizzle',stone:'rumb
       case 'force':{const g=ctx.createLinearGradient(0,0,L,0);for(let i=0;i<=6;i++)g.addColorStop(i/6,rgba(c,.12+.12*Math.sin(t/200+i*1.3)));ctx.fillStyle=g;ctx.fillRect(0,-th*.6,L,th*1.2);
         ctx.strokeStyle=rgba(c,.9);ctx.lineWidth=2;ctx.shadowColor=c;ctx.shadowBlur=10;line(0,-th*.6,L,-th*.6);line(0,th*.6,L,th*.6);ctx.shadowBlur=0;
         ctx.strokeStyle=rgba('#ffffff',.25);ctx.lineWidth=1;for(let i=0;i<n;i++){const px=((i/n*L)+t*.03)%L;line(px,-th*.6,px+S*.12,th*.6)}break}
+      case 'prism':for(let i=0;i<7;i++){ctx.fillStyle=rgba(PRISM[i],(.45+.2*Math.sin(t/180+i))*h);ctx.fillRect(0,(-th*1.4+i*th*.4)*h,L,th*.4*h)}ctx.strokeStyle=rgba('#ffffff',.6);ctx.lineWidth=1.5;ctx.strokeRect(0,-th*1.4*h,L,th*2.8*h);break;
       case 'thorns':ctx.strokeStyle=rgba(c,.95);ctx.lineWidth=2.5;for(let i=0;i<n;i++){const px=i/n*L;line(px,-th*1.3*h,px+S*.25,th*1.3*h);line(px+S*.25,-th*1.3*h,px,th*1.3*h)}
         ctx.fillStyle='#d8c8a0';for(let i=0;i<n*2;i++)tri(i/n/2*L,0,i/n/2*L+3,-5*h,i/n/2*L+6,0);break;
     }
