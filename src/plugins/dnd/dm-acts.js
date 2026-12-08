@@ -514,7 +514,7 @@ function tick() {
   for (const g of TABLE.V.tokens) {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;
     const h = TABLE.tokById(g.gb);
-    if (!h || (h.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c)) || h.lv !== g.lv || gapFt(g, h, CELL) > 10) {
+    if (!h || (h.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c)) || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // TM1.10.1 (S20): out of its reach
       delete g.gb;
       api.setCond(g, 'grappled', 0, null);
     }

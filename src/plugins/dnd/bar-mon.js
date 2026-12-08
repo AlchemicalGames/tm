@@ -1,6 +1,8 @@
 // TM1.0.6: a monster's Multiattack (moved out of bar-flow.js so a joined player never downloads it). Only the DM table
 // plays monsters: dm-play.js hands it to the Action bar through setDmApi.
-import { B, BAR, esc } from './bar-state.js';
+import { TABLE } from '../table-api.js';
+import { loadLive } from '../play/index.js';
+import { B, BAR, DM, esc } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
 import { chooseSlot } from './bar-more.js';
 
@@ -66,4 +68,32 @@ export function msSlot(A, t, tab) {
   if (!(levels.length && (levels[0] > +ms[1] || (levels.length > 1 && t.info && t.info.up)))) return false;
   chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1 } }, tab, L));
   return true;
+}
+
+// TM1.10.1: moved from bar-flow.js (the DM table only), reached through DM.saveFor
+export function startSaveFor(A, t, tgt, a, rider) {
+  if (!DM.startSave) return;
+  DM.startSave({
+    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
+    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
+    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null, // TM1.10.1 (S4)
+  });
+}
+
+// TM1.10.1: moved from bar-flow.js; a monster's turn starts (the DM table): Recharge 5–6 rolled for anything spent (item 19 step 4)
+export async function turnStarted(t, ms) {
+  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  if (!m || !DM.logUse) return;
+  for (const [n] of m.ac2 || []) {
+    const lo = +((/recharge (\d)/i.exec(n) || [0, 0])[1]);
+    const id = 'rc' + n.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6);
+    if (!lo || !(ms.rs[id] > 0)) continue;
+    const live = await loadLive();
+    const r = live.dm.dmRoll({ dice: [6], bonus: [], label: `${n.replace(/\s*\(.*\)$/, '')}: recharge (${lo}–6)`, who: t.id, secret: true });
+    if (r && r.total >= lo) {
+      ms.rs[id] = 0;
+      TABLE.toast(`${t.nm || 'Monster'}: ${n.replace(/\s*\(.*\)$/, '')} recharged (${r.total}).`, true);
+    }
+  }
+  BAR.redraw();
 }

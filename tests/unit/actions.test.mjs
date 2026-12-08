@@ -63,7 +63,7 @@ test('TM1.0: monsters — SRD attacks, save riders, bonus actions from traits', 
   assert.ok(T.a.find((t) => t.n === 'Hide').bon === 4, 'checks use the monster\'s skills');
   const goblin = { n: 'Goblin', ab: [8, 14, 10, 10, 8, 8], tr: [['Nimble Escape', 'The goblin can take the Disengage or Hide action as a bonus action on each of its turns.']], ac2: [['Shortbow', 'Ranged Weapon Attack: +4 to hit, range 80/320 ft., one target. Hit: 5 (1d6 + 2) piercing damage.']] };
   const G = monsterSlots(goblin);
-  assert.deepEqual(G.b.map((t) => t.n), ['Nimble Escape: Disengage', 'Nimble Escape: Hide']);
+  assert.deepEqual(G.b.map((t) => t.n), ['Shove', 'Nimble Escape: Disengage', 'Nimble Escape: Hide'], 'TM1.10.1 (S20): Shove is a bonus action for monsters too');
   assert.deepEqual([G.a[0].rng, G.a[0].lng, G.a[0].ranged], [80, 320, true]);
   const spider = saveRider('Hit: 7 (1d8 + 3) piercing damage, and the target must make a DC 11 Constitution saving throw, taking 9 (2d8) poison damage on a failed save, or half as much damage on a successful one.');
   assert.deepEqual([spider.dc, spider.a, spider.half, spider.dmg[0].dice], [11, 'con', true, [8, 8]]);

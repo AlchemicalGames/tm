@@ -136,8 +136,10 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const b = A.kind === 'pc' ? (A.c && A.c.sk ? A.c.sk[t.chk] || 0 : 0) : t.bon || 0;
     spend(A, t, tab);
     const req = withMods(A, { dice: [20], bonus: b ? [{ v: b, k: cap(t.chk) }] : [], label: what, ...to }, 'check', t.chk === 'athletics' ? 'str' : '');
+    if (t.self === 'hidden') req.label = `${what}: Stealth (the DM decides)`; // TM1.10.1 (S20)
     if (reliable(A, t.chk)) req.label = `${req.label} (Reliable Talent: a d20 under 10 counts as 10)`.slice(0, 80); // TM1.0.6
     roll(A, req);
+    if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // TM1.10.1 (S20): Help on a check is used up
     if (t.self) cond(A, A.t, t.self, 1);
     log(A, t, tgt);
     return;
@@ -152,7 +154,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const fx = t.lng && /thrown|melee or ranged/i.test(t.m || '') && pick && pick.ft > 5 ? 't' : fxOf(t);
     let req = { dice: [20], bonus, adv: (pick && pick.adv) || 0, label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
     req = withMods(A, req, 'atk', '', tgt);
-    if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // Help is used up by this attack
+    for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; TM1.10.1 (S20): attacking reveals you
     // Feinting Attack: advantage on this attack, and its die goes on the damage
     if ((A.t.cond || []).includes('feinting')) {
       cond(A, A.t, 'feinting', 0);
@@ -211,7 +213,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     if (t.parts && t.parts.length && tgt && B.role === 'dm' && !t.save) damage(A, t, tgt, { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts }, false);
     // a save from a feature (Stunning Strike, Telekinetic): the sheet's DC (or 8 + proficiency + Wisdom for ki) goes
     // to the DM table, hidden from players
-    if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab.wis) || 10) / 2) - 5, c: t.cond || '' });
+    if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb || 'wis']) || 10) / 2) - 5, c: t.cond || '' }); // TM1.10.1 (S16): dcAb
     // a die the feature rolls on its own (Deflect Missiles' 1d10…)
     if (!t.save && t.fromSheet && t.dice === undefined && /\b\d*d(4|6|8|10|12)\b/i.test(t.pdf || '') && !t.supDie && /reduce|regain|roll|add/i.test(t.pdf || '')) {
       const m = /\b(\d*)d(4|6|8|10|12)\s*(?:\+\s*(\d+))?/i.exec(t.pdf);
@@ -413,7 +415,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   if ((A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice) more.push(...A.t.ew.dice);
   dice = dice.concat(more);
   if (crit) dice = dice.concat(d.dice, more, ...Array(t.critX || 0).fill(d.dice)); // TM1.10.1: the balor's three times
-  const bonus = t.offhand ? Math.min(0, d.bonus) : d.bonus;
+  const bonus = t.offhand ? (t.offAb === undefined ? Math.min(0, d.bonus) : d.bonus - t.offAb) : d.bonus;
   const raging = A.kind === 'pc' && (A.t.cond || []).includes('raging') && !t.ranged && t.k === 'atk' ? rageBonus(A.c) : 0;
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(raging ? [{ v: raging, k: 'Rage' }] : []), ...(extra.power ? [{ v: 10, k: 'Power attack' }] : [])];
   if (dice.length) {
@@ -499,34 +501,10 @@ export function log(A, t, tgt, noRoll = false) {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'use', txt, tab: B.tab, ...(tgt ? { to: tgt.id } : {}), ...(ann ? { c: String(t.i || '').slice(0, 12) } : {}) });
   else if (DM.logUse) DM.logUse(A.t, txt, tgt, ann ? t.i : '');
 }
-export function startSaveFor(A, t, tgt, a, rider) {
-  if (!DM.startSave) return;
-  DM.startSave({
-    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
-    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
-    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null, // TM1.10.1 (S4)
-  });
-}
+// TM1.10.1: a monster's save (bar-mon.js startSaveFor, the DM table only)
+export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);
 export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);
 export const patch = (A, fn) => BAR.patch(A, fn);
-
-// a monster's turn starts (the DM table): Recharge 5–6 rolled for anything spent (item 19 step 4)
-export async function turnStarted(t, ms) {
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
-  if (!m || !DM.logUse) return;
-  for (const [n] of m.ac2 || []) {
-    const lo = +((/recharge (\d)/i.exec(n) || [0, 0])[1]);
-    const id = 'rc' + n.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6);
-    if (!lo || !(ms.rs[id] > 0)) continue;
-    const live = await loadLive();
-    const r = live.dm.dmRoll({ dice: [6], bonus: [], label: `${n.replace(/\s*\(.*\)$/, '')}: recharge (${lo}–6)`, who: t.id, secret: true });
-    if (r && r.total >= lo) {
-      ms.rs[id] = 0;
-      TABLE.toast(`${t.nm || 'Monster'}: ${n.replace(/\s*\(.*\)$/, '')} recharged (${r.total}).`, true);
-    }
-  }
-  BAR.redraw();
-}
 
 // ---- the follow-up chip above the bar: "waiting on the DM", then Roll damage (and maneuvers) after his verdict
 export function showNext(A, html, buttons, cls = '', mans = null, pre = null) {

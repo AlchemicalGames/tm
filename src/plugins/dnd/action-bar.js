@@ -26,7 +26,7 @@ import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
 import { B, DM, BAR, esc, ORD } from './bar-state.js';
-import { use, hideNext, onVerdict, turnStarted, cond } from './bar-flow.js';
+import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 
@@ -287,7 +287,7 @@ function tick() {
     if (B.role === 'dm' && cur && cur.k !== 'p') {
       const was = B.mon.get(cur.id);
       B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: cur.x, py: cur.y, rs: was ? { ...was.rs, lg: 0 } : {} }); // its uses stay; legendary actions come back
-      turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
+      if (DM.turnStarted) DM.turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
     }
     if (B.actAs && !(cur && cur.id === B.actAs) && cur && B.playing.has(cur.id)) B.actAs = ''; // an away player's turn: the bar jumps to them
     hideNext();

@@ -194,7 +194,7 @@ export async function contest(A, t, tab, tgt) {
   if (warn) TABLE.toast(warn, true);
   spend(A, t, tab);
   const id = sid();
-  const sk = A.kind === 'pc' ? (A.c && A.c.sk) || {} : { athletics: t.bon || 0, acrobatics: 0 };
+  const sk = A.kind === 'pc' ? (A.c && A.c.sk) || {} : { athletics: t.bon || 0, acrobatics: t.acr || 0 };
   const pick = kind === 'escape' ? betterEscape(sk.athletics || 0, sk.acrobatics || 0) : { k: 'athletics', v: sk.athletics || 0 };
   const msg = { t: 'act', k: 'contest', c: kind, to: other.id, sid: id, a: pick.k === 'athletics' ? 'str' : 'dex' };
   if (B.role === 'player') B.toDm(msg);

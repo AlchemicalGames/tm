@@ -5,7 +5,7 @@
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
 import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
-import { resourcesOf } from '../../rules/actions.js';
+import { resourcesOf, rangeOf } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -507,14 +507,16 @@ export function hasScreen(t) {
   return false;
 }
 // ---- turns, movement and opportunity attacks (called each time the table's state goes out)
-const reach = (a, b) => {
-  // within 5 ft: the tokens' squares touch (sizes count)
+const reach = (a, b, ft = 5) => {
+  // within 5 ft: the tokens' squares touch (sizes count); TM1.10.1 (S20): 10 ft with a reach weapon
   const ra = (a.sz || 1) * CELL / 2;
   const rb = (b.sz || 1) * CELL / 2;
   const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
   const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
-  return Math.max(dx, dy) < CELL * 0.5;
+  return Math.max(dx, dy) < CELL * (ft / 5 - 0.5);
 };
+/** TM1.10.1 (S20): a character's reach: its longest melee weapon (a glaive, a whip: 10 ft), else 5 ft. */
+export const pcReach = (c) => Math.max(5, ...((c && c.atk) || []).map((w) => rangeOf(`${w.notes || ''} ${w.n || ''}`)).filter((r) => !r.ranged).map((r) => r.rng));
 export function tick() {
   const { V, CB, RS } = TABLE;
   if (!V.loaded) return;
@@ -555,11 +557,13 @@ export function tick() {
       for (const p of RS.pl.values()) {
         const pt = p.on && p.tok && TABLE.tokById(p.tok);
         if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || !canReact(pt, sheetState(pt.sh).r)) continue;
-        if (reach(from, pt) && !reach(t, pt)) TABLE.rsTo(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
+        const ft = pcReach(charOf(pt));
+        if (reach(from, pt, ft) && !reach(t, pt, ft)) TABLE.rsTo(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
       }
       for (const pt of V.tokens) {
         if (pt.k !== 'p' || !pt.ch || pt.lv !== t.lv || hasScreen(pt) || !(pt.hp > 0) || !canReact(pt, sheetState(pt.sh).r)) continue;
-        if (reach(from, pt) && !reach(t, pt)) for (const fn of hooks.oaDm) fn(pt, t);
+        const ft = pcReach(charOf(pt));
+        if (reach(from, pt, ft) && !reach(t, pt, ft)) for (const fn of hooks.oaDm) fn(pt, t);
       }
     }
   }
@@ -579,7 +583,7 @@ function onRest(kind) {
   for (const t of TABLE.V.tokens) {
     const c = t.k === 'p' && t.ch && CH.get(t.ch);
     if (!c) continue;
-    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id));
+    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k))]); // TM1.10.1 (S16): features' short-rest uses
     t.sh = r.sh;
     setCharHp(t, r.hp, r.thp);
     sendSheet(t);

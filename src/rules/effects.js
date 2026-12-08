@@ -6,6 +6,8 @@
 import { classLevel, mod } from './character.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
+/** TM1.10.1 (S20): Dodge is lost while incapacitated or at speed 0. */
+export const dodges = (t) => has(t, 'dodging') && !['incapacitated', 'grappled', 'restrained', 'paralyzed', 'stunned', 'petrified', 'unconscious'].some((c) => has(t, c));
 
 /** Rage damage (2014): +2, +3 from 9th barbarian level, +4 from 16th. */
 export const rageBonus = (c) => {
@@ -37,10 +39,10 @@ export function rollMods(roller, kind, ab = '', target = null) {
   if (has(roller, 'resisted') && kind === 'save') out.dice.push({ n: 4, k: 'Resistance', sign: 1, use: 'resisted' });
   if (kind === 'atk' && has(roller, 'heated')) out.dis.push('heat metal'); // holding the red-hot object
   if (has(roller, 'raging') && ab === 'str' && kind !== 'atk') out.adv.push('rage');
-  if (has(roller, 'dodging') && kind === 'save' && ab === 'dex') out.adv.push('dodging');
+  if (dodges(roller) && kind === 'save' && ab === 'dex') out.adv.push('dodging');
   if (has(roller, 'hasted') && kind === 'save' && ab === 'dex') out.adv.push('haste');
   if (has(roller, 'slowed') && kind === 'save' && ab === 'dex') out.bonus = [...(out.bonus || []), { v: -2, k: 'Slow' }];
-  if (kind === 'atk' && has(roller, 'helped')) out.adv.push('help');
+  if ((kind === 'atk' || kind === 'check') && has(roller, 'helped')) out.adv.push('help'); // TM1.10.1 (S20): checks too
   if (kind === 'atk' && target && has(target, 'outlined')) out.adv.push('faerie fire');
   if (kind === 'atk' && target && has(target, 'distracted')) out.adv.push('distracted');
   if (kind === 'atk' && has(roller, 'feinting')) out.adv.push('feint');

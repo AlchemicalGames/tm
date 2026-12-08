@@ -42,6 +42,11 @@ export function mountSheet(root, o) {
       req.label = `${req.label} + ${use === 'guided' ? 'Guidance' : 'Resistance'}`.slice(0, 80);
       if (o.setCond) o.setCond(use, false);
     }
+    // TM1.10.1 (S20): Help on an ability check: advantage, then used up
+    if (t && (what.k === 'check' || what.k === 'skill') && (t.cond || []).includes('helped')) {
+      req.adv = 1;
+      if (o.setCond) o.setCond('helped', false);
+    }
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
       req.adv = ui.adv;
       ui.adv = 0;

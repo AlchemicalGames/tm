@@ -6,7 +6,7 @@
 import { mod, parseDamage, classesOf } from './character.js';
 import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
-import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
+import { inspirationDie, layOnHandsPool, sneakDice, dodges } from './effects.js';
 
 /** Slot kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
@@ -32,7 +32,7 @@ export const STANDARD = [
   { id: 'shove', i: 'shove', k: 'mech', n: 'Shove', m: 'Replaces one attack. Your Athletics against the target’s Athletics or Acrobatics (its choice); a tie goes to the target. On a win push it 5 ft away or knock it prone.', aim: 'foe', rng: 5, contest: 'shove', atk: 1 },
   { id: 'escape', i: 'esc', k: 'mech', n: 'Escape a grapple', m: 'Your Athletics or Acrobatics (the better one is picked) against the grappler’s Athletics; a win ends grappled.', contest: 'escape' },
   { id: 'ready', i: 'ready', k: 'mech', n: 'Ready', m: 'Pick a trigger and an action (or a spell); when the trigger happens you can use your reaction to do it.', nomech: 'tell', ann: 'readied an action — tell the DM the trigger' },
-  { id: 'help', i: 'help', k: 'int', n: 'Help', m: 'An ally gets advantage on their next check for a task, or on their next attack against a creature within 5 ft of you.', aim: 'ally', rng: 5, give: 'helped' },
+  { id: 'help', i: 'help', k: 'int', n: 'Help', m: 'An ally gets advantage on their next check for a task, or on their next attack against a creature within 5 ft of you.', aim: 'ally', rng: 300, give: 'helped' },
   { id: 'hide', i: 'hide', k: 'int', n: 'Hide', m: 'A Dexterity (Stealth) check, when you’re out of sight.', chk: 'stealth', self: 'hidden' },
   { id: 'search', i: 'search', k: 'int', n: 'Search', m: 'A Wisdom (Perception) or Intelligence (Investigation) check to find something.', chk: 'perception', chk2: 'investigation' },
   { id: 'object', i: 'use', k: 'int', n: 'Use an object', m: 'Drink a potion, light a torch, pull a lever, open a chest — anything that needs your action.', nomech: 'tell', potion: 1 },
@@ -303,7 +303,10 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   if (light.length >= 2 || (light.length === 1 && /\b2\b|two|pair|\(x2\)/i.test((c.atk[light[0].w] || {}).n || ''))) {
     const w = light[light.length > 1 ? 1 : 0];
     const d = parseDamage(w.dmg);
-    T.b.unshift({ ...w, id: 'offhand', n: 'Off-hand ' + w.n, m: 'Two-weapon fighting: after you attack with a light melee weapon, attack with the other one. No ability bonus to damage unless it’s negative.', atk: 0, offhand: 1,
+    // TM1.10.1 (S20): only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
+    const ab = (k) => mod((c.ab && c.ab[k]) || 10);
+    const offAb = /two-weapon fighting/i.test(c.feats || '') ? 0 : Math.max(0, /finesse/i.test((c.atk[w.w] || {}).notes || '') ? Math.max(ab('str'), ab('dex')) : ab('str'));
+    T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: 'Two-weapon fighting: after you attack with a light melee weapon, attack with the other one. No ability bonus to damage unless it’s negative.', atk: 0, offhand: 1,
       r: [['To hit', w.r[0][1]], ['Damage', d.dice.length ? d.dice.map((x) => 'd' + x).join('+').replace(/^d/, '1d') + (d.type ? ' ' + d.type : '') : w.dmg]] });
   }
   for (const t of moved.b) push('b', t);
@@ -355,6 +358,7 @@ function sheetSlot(a, c, opts = {}) {
     t.r.push(...[['Target', String(row.target || '—')], ...(row.roll && row.roll !== '-' ? [['Roll', String(row.roll).replace('save:', '') + (/^save/.test(row.roll) ? ' save' : '')]] : []), ['From', String(row.book || '')]]);
     if (!a.save && /^save:/.test(row.roll || '')) t.save = row.roll.slice(5, 8).toLowerCase();
     if (!a.rng && (row.target === 'one' || /^allies|^ally/.test(row.target || ''))) Object.assign(t, { aim: /^ally|^allies/.test(row.target) ? 'ally' : 'foe', rng: 30 });
+    if (row.slot && opts.aslots && opts.aslots.feat) opts.aslots.feat(row.slot, c, t); // TM1.10.1 (S16): rules/slots.js, with the slot files
   }
   if (man) {
     t.man = a.man;
@@ -408,7 +412,9 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'restrained')) minus.push('you are restrained');
   if (has(attacker, 'frightened')) minus.push('you are frightened');
   if (has(target, 'invisible')) minus.push('target invisible');
-  if (has(target, 'dodging')) minus.push('target is dodging');
+  if (dodges(target)) minus.push('target is dodging');
+  if (has(attacker, 'hidden')) plus.push('you are hidden'); // TM1.10.1 (S20): unseen attacker
+  if (has(target, 'hidden')) minus.push('target hidden');
   if (has(target, 'blinded')) plus.push('target blinded');
   if (has(target, 'restrained')) plus.push('target restrained');
   for (const c of ['paralyzed', 'stunned', 'unconscious', 'petrified']) if (has(target, c)) plus.push('target ' + c);
@@ -421,10 +427,12 @@ export function attackMods(attacker, target, aslot, ft) {
   return { adv, why, crit };
 }
 
+
 /** Whether a slot can be paid for now (spell slots, class counters), and the reason when it can't. */
-export function canPay(aslot, { slots = [], res = {}, max = {} } = {}) {
+export function canPay(aslot, { slots = [], res = {}, max: max0 = {} } = {}) {
   const cost = aslot && aslot.cost;
   if (!cost) return { ok: true };
+  const max = aslot.uses ? { ...max0, [aslot.uses.id]: aslot.uses.max } : max0; // TM1.10.1 (S16): a feature's own uses
   if (cost.slot) {
     const free = slots.filter((s) => s.lvl >= cost.slot && s.used < s.n);
     return free.length ? { ok: true, lvl: free[0].lvl, pact: !!free[0].pact } : { ok: false, why: `No ${ordinal(cost.slot)}-level slots left` };

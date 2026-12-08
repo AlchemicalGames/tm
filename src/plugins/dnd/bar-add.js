@@ -14,6 +14,7 @@ import './action-bar.js';
 import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { spellSlot, TAB_NAMES } from '../../rules/actions.js';
+import { featureBits } from '../../rules/slots.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { slug, monsterSlotId } from '../../rules/slot-apply.js';
 import { rowOf } from '../../rules/blocks/row.js';
@@ -135,6 +136,7 @@ function moveIt(T) {
   addEventListener('keydown', esc1, true);
 }
 
+const feat = (s, c) => featureBits(s, c); // TM1.10.1 (S16)
 function build(s, mon, c) {
   const base = { add: s.id, ic: s.icon, fromCat: 1 };
   // a monster's action: built the way that monster's own bar builds it
@@ -155,13 +157,13 @@ function build(s, mon, c) {
     const srd = s.for === 'spell' && s.src === 'SRD' ? (B.srd || []).find((x) => x.n.toLowerCase() === lc) : null;
     const t = spellSlot({ n: s.name, lvl: s.level || 0, ...(srd ? {} : { time: s.cast || '' }) }, srd || null, c, { presets: B.presets, rules, aslots: B.aslots });
     if (t) {
-      if (s.kind !== 'spell') Object.assign(t, { k: FILE_KIND[s.kind] || 'abil', cost: null, lv: 0, m: s.does || t.m });
+      if (s.kind !== 'spell') Object.assign(t, { k: FILE_KIND[s.kind] || 'abil', cost: null, lv: 0, m: s.does || t.m }, feat(s, c)); // TM1.10.1 (S16)
       return { ...t, ...base, id: '+:' + s.id, tab: mon && s.when === 'legendary' ? 'l' : t.tab };
     }
   }
   // what the table doesn't work out: a slot that says what it does, for the DM to handle (rules help, never enforce)
   return { ...base, id: '+:' + s.id, i: 'abil', k: FILE_KIND[s.kind] || 'abil', n: s.name, m: s.does || '', r: s.from ? [['From', s.from]] : [], ann: 1, tab: tabOf(s, mon),
-    ...(s.roll && s.roll.save ? { save: s.roll.save } : {}), ...(statusOf(s) === 'note' ? { nomech: 'dm' } : {}) };
+    ...(s.roll && s.roll.save ? { save: s.roll.save } : {}), ...(statusOf(s) === 'note' ? { nomech: 'dm' } : {}), ...(s.for === 'feature' ? feat(s, c) : {}) };
 }
 
 // a monster's attack from its slot alone, the way a weapon on a sheet is built

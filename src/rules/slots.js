@@ -39,6 +39,13 @@ export function slotSet(...files) {
     const r = s && s.for ? rulesOf(s) : null;
     if (r) applySpellSlot(info, { rules: r }, { fixedArea });
   };
+  // TM1.10.1 (S16): a feature the sheet names gets its slot's range, DC, uses (the sheet's own counter wins) and attack
+  out.feat = (s, c, t) => {
+    const f = featureBits(s, c);
+    if (t.cost) delete f.cost;
+    Object.assign(t, f);
+    if (f.hit !== undefined) t.r.push(['To hit', (f.hit >= 0 ? '+' : '') + f.hit], ['Damage', f.dmg || '—']);
+  };
   return out;
 }
 
@@ -55,3 +62,40 @@ export function checkSlot(t, recipes = null) {
   if (recipes && t.anim) for (const [k, r] of Object.entries(t.anim)) if (!recipes[r]) out.push(`${t.id}: anim.${k} names a missing recipe ${r}`);
   return out;
 }
+
+/**
+ * TM1.10.1 (S16): what a book feature's slot gives the bar: its range, a fixed DC or the ability its DC uses (8 +
+ * proficiency + that modifier), its uses ("1 channel divinity", "2 ki", "prof / long rest": a counter of its own, 'us' or
+ * 'ul' + a hash of its id, back on a short or long rest) and, for roll.attack m / r, a weapon-style attack: proficiency + roll.ab
+ * (else STR, DEX for r) to hit, its hit damage + that modifier. Here (not rules/actions.js) so it stays out of a player's
+ * first download: the bar reaches it through the slot set (`set.feat`), the + catalogue imports it.
+ */
+export function featureBits(s, c) {
+  const R = s.roll || {};
+  const ab = (k) => Math.floor((((c && c.ab && c.ab[k]) || 10) - 10) / 2);
+  const out = {};
+  if (s.range && s.range.ft) out.rng = s.range.ft;
+  if (R.dc) out.dc = R.dc;
+  if (s.dcAb) out.dcAb = s.dcAb;
+  const cost = String(s.cost || '');
+  const n = +((/(\d+)/.exec(cost) || [0, 1])[1]);
+  const per = /^(\d+|prof|str|dex|con|int|wis|cha)\s*\/\s*(short|long)/i.exec(cost);
+  if (/channel divinity/i.test(cost)) out.cost = { cd: 1 };
+  else if (/\bki\b/i.test(cost)) out.cost = { ki: n };
+  else if (/sorcery/i.test(cost)) out.cost = { sp: n };
+  else if (/superiority/i.test(cost)) out.cost = { sup: 1 };
+  else if (per) {
+    const k = per[1].toLowerCase();
+    const id = (per[2].toLowerCase() === 'short' ? 'us' : 'ul') + [...String(s.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36).slice(-6); // a counter id the sheet keeps (8 letters at most)
+    out.cost = { [id]: 1 };
+    out.uses = { id, max: k === 'prof' ? (c && c.prof) || 2 : /\d/.test(k) ? +k : Math.max(1, ab(k)) };
+  }
+  if (c && /^[mr]$/.test(R.attack || '')) {
+    const m = ab(R.ab || (R.attack === 'r' ? 'dex' : 'str'));
+    const d = list(s.hit).find((b) => b.b === 'damage') || {};
+    const b = (d.bonus || 0) + m;
+    Object.assign(out, { k: 'atk', aim: 'foe', rng: out.rng || 5, ranged: R.attack === 'r', hit: (c.prof || 2) + m, dmg: `${d.dice || ''}${b ? (b > 0 ? '+' : '') + b : ''} ${d.type || ''}`.trim(), spellAtk: 0, info: null, atk: 0 });
+  }
+  return out;
+}
+const list = (v) => (Array.isArray(v) ? v : []);

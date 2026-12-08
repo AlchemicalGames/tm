@@ -269,7 +269,11 @@ export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
       T[t.tab].push(t);
     }
   }
-  for (const s of STANDARD) T.a.push({ ...s, bon: s.chk ? bon(s.chk) : undefined });
+  // TM1.10.1 (S20): grapple, shove and escape roll its own Athletics (and Acrobatics); Shove is a bonus action for everyone
+  const ct = (s) => (s.contest ? { bon: bon('athletics'), acr: bon('acrobatics') } : { bon: s.chk ? bon(s.chk) : undefined });
+  for (const s of STANDARD) T.a.push({ ...s, ...ct(s) });
+  const sh = STANDARD.find((s) => s.id === 'shove');
+  T.b.push({ ...sh, ...ct(sh), id: 'shove-b', atk: 0, ann: 1 });
   for (const [n, text] of m.tr || []) {
     if (!/as a bonus action/i.test(text)) continue;
     if (/Disengage or Hide/i.test(text)) {
