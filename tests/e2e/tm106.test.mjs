@@ -74,6 +74,7 @@ test('A3, N1, section 7: a dropped player’s save goes to the DM; a downed play
   await run(dm, 'const D = await T.fx.dnd.loadDm(); const b = t.tokById(arg); D.setCharHp(b, 0); b.cond = [...new Set([...(b.cond || []), "unconscious"])]; t.tokChanged(); D.sendSheet(b);', tok);
   assert.ok(await until(() => page.isVisible('.aslots.down .dsRoll')), 'Roll death save on their bar');
   // A3: a save waits for them, they drop, and the DM gets it ("yours to roll")
+  assert.ok(await until(() => run(dm, 'return !!T.fx.dnd.dmPlayNow()')), 'the DM’s play part has started'); // (a slow runner: it loads lazily)
   await run(dm, 'const m = await T.fx.dnd.dmPlayNow(); m.startSave({ targets: [arg], a: "dex", dc: 13, why: "Test: a save" })', tok);
   assert.ok(await until(() => page.isVisible('.dnSaveP')), 'their save pop-up');
   await page.context().close();
