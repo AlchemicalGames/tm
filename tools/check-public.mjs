@@ -20,7 +20,17 @@ const CHECKS = [
   // TM1.14.0: the Battle Master maneuvers and the PHB feats are book mechanics: they live only in the private
   // slots/books-features.slots.json. A table of them (or a slot of one) coming back into this repo fails here
   ['a book maneuver or feat table (books-features belongs in the private maps repo)', /['"](commanders strike|precision attack|trip attack|pushing attack|menacing attack|disarming attack|goading attack|distracting strike|feinting attack|lunging attack|maneuvering attack|sweeping attack|evasive footwork|riposte|parry|rally|great weapon master|sharpshooter|sentinel|polearm master|lucky|war caster|mage slayer|shield master|crossbow expert)['"]\s*:\s*\{|"group"\s*:\s*"Maneuver"|"file"\s*:\s*"books-features"/i],
+  // TM1.15.0: the DM's book monsters (monsters/books.monsters.json, slots/books-monsters.slots.json) are private too
+  ['a book monster file (books-monsters belongs in the private maps repo)', /"file"\s*:\s*"books-monsters"|"(bk|src)"\s*:\s*"(MM|MotM|VRGtR|LMoP)"/],
 ];
+// TM1.15.0: with the private repo beside this one, no book monster's stat block ("n": "<its name>") may be in here
+try {
+  const books = JSON.parse(await readFile(join(REPO, '..', 'tm-maps', 'monsters', 'books.monsters.json'), 'utf8'));
+  const names = Object.values(books.m || {}).map((m) => m.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (names.length) CHECKS.push(['a book monster\'s stat block', new RegExp(`"n"\\s*:\\s*"(${names.join('|')})"`)]);
+} catch {
+  // no private repo here (CI): the file markers above still guard
+}
 for (const word of (process.env.TM_PRIVATE_WORDS || '').split(',').map((entry) => entry.trim()).filter(Boolean)) {
   CHECKS.push([`the private word "${word}"`, new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')]);
 }

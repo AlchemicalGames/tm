@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM1.14.0';
-export const MILESTONE = 'Book features as slots: feats, maneuvers, subclass features and race traits from the library; reactions from trigger blocks; Subclass and Feats pickers in the Lab';
+export const APP_VERSION = 'TM1.15.0';
+export const MILESTONE = 'Effect icons and popups, the monster picker and Bestiary, the training dummy, and book monsters from the library';
