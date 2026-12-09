@@ -17,6 +17,9 @@ const CHECKS = [
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   // TM1.0.2 (item 23): the rules from the DM's own books live only in the private maps repo (rules/*.json)
   ['the private rules data (the private maps repo rules/)', /Private: [\w-]+\/tm-maps only|"rules":\s*"5E 2014"/],
+  // TM1.14.0: the Battle Master maneuvers and the PHB feats are book mechanics: they live only in the private
+  // slots/books-features.slots.json. A table of them (or a slot of one) coming back into this repo fails here
+  ['a book maneuver or feat table (books-features belongs in the private maps repo)', /['"](commanders strike|precision attack|trip attack|pushing attack|menacing attack|disarming attack|goading attack|distracting strike|feinting attack|lunging attack|maneuvering attack|sweeping attack|evasive footwork|riposte|parry|rally|great weapon master|sharpshooter|sentinel|polearm master|lucky|war caster|mage slayer|shield master|crossbow expert)['"]\s*:\s*\{|"group"\s*:\s*"Maneuver"|"file"\s*:\s*"books-features"/i],
 ];
 for (const word of (process.env.TM_PRIVATE_WORDS || '').split(',').map((entry) => entry.trim()).filter(Boolean)) {
   CHECKS.push([`the private word "${word}"`, new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')]);

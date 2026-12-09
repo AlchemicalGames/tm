@@ -98,16 +98,18 @@ export function reactAttack(targetId, { label = '', die = 0, cost = null, manNam
   return true;
 }
 const T = (m, who, die) => ({
-  riposte: [`${who} missed you`, `Riposte? Attack it with your reaction and add ${die} to the damage (1 superiority die).`, 'Riposte'],
-  sentinel: [`${who} attacked someone else`, `Sentinel: attack ${who} with your reaction?`, 'Attack'],
+  // TM1.14.0: a reaction slot offered at its moment (its trigger block): an attack, a damage reduction or anything else
+  strike: [`${who}${MOMENT[m.on] || ''}`, `${esc(m.sn || 'Reaction')}? Attack ${who} with your reaction${m.d ? ` (+d${m.d} damage, 1 superiority die)` : ''}.`, 'Attack'],
+  reduce: [`${who} hit you`, `${esc(m.sn || 'Reaction')}? Reduce the damage by ${m.d ? 'd' + m.d : 'the roll'} (your reaction).`, esc(m.sn || 'Use it')],
+  slot: [`${who}${MOMENT[m.on] || ''}`, `Use ${esc(m.sn || 'your reaction')}?`, 'Use it'],
   commander: [`${who}: Commander’s Strike`, `Make an attack with your reaction (+${die} damage).`, 'Attack'],
-  parry: [`${who} hit you in melee`, `Parry? Reduce the damage by ${die} + your Dexterity (1 superiority die).`, 'Parry'],
   shield: [`${who} hit you`, `Shield? +5 AC until your next turn (a 1st-level slot and your reaction)${m.n ? ` — the ${m.n} would then miss` : ''}.`, 'Cast Shield'],
   uncanny: [`${who} hit you`, `Uncanny Dodge? Halve the damage (${m.n}) with your reaction.`, 'Halve it'],
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
   death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'], // TM1.0.6 (N1)
 }[m.kind]);
+const MOMENT = { missed: ' missed you', hit: ' hit you', attacked: ' is attacking you', 'ally attacked': ' attacked someone else', damaged: ' hurt you', 'enters reach': ' came into your reach' };
 /** TM1.0.6 (N1): a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
 export async function deathRoll(A) {
   if (!A || A.kind !== 'pc') return;
@@ -154,9 +156,11 @@ export function prompt(m) {
     // the reaction is gone: other offers for the same moment go away
     for (const o of document.querySelectorAll('.dnPrompt')) if (m.rid && o.dataset.k.endsWith(':' + m.rid)) o.remove();
     if (m.kind === 'death') return void deathRoll(A);
-    if (m.kind === 'parry') {
-      const t = A.aslots.r.find((x) => x.man === 'parry');
-      if (t) act(A, t, 'r', null);
+    // TM1.14.0: the slot itself (by id): Parry rolls its reduction and gives the damage back; anything else is used as
+    // from the bar (its cost, its note to the DM)
+    if (m.kind === 'reduce' || m.kind === 'slot') {
+      const t = A.aslots.r.find((x) => x.id === m.sid);
+      if (t) act(A, t, 'r', m.kind === 'slot' && m.id && TABLE.tokById(m.id) ? { t: TABLE.tokById(m.id) } : null);
       return;
     }
     if (m.kind === 'shield') {
@@ -196,7 +200,8 @@ export function prompt(m) {
         }, cancel: () => {} });
       return;
     }
-    reactAttack(m.id, { label: m.kind === 'riposte' ? 'Riposte' : 'Sentinel', die: m.kind === 'riposte' ? m.d || 8 : 0, cost: m.kind === 'riposte' ? { sup: 1 } : null, nm: m.nm });
+    const t = m.kind === 'strike' && A.aslots.r.find((x) => x.id === m.sid);
+    reactAttack(m.id, { label: (t && t.n) || m.sn || 'Reaction', die: m.d || 0, cost: (t && t.cost) || null, nm: m.nm });
   };
 }
 /** An enemy is leaving this player's reach: an opportunity attack (the DM decides the hit, as for any attack). */

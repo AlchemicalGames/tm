@@ -239,10 +239,11 @@ function verdict(roll, v, t) {
   const from = roll.who && TABLE.tokById(roll.who.id);
   const words = { hit: 'hit', crit: 'a critical hit', miss: 'a miss' }[v];
   log(from || { nm: roll.who.nm }, [[roll.who.nm, 1], [`: ${roll.label.replace(/\s*\(.*$/, '')} — `], [`the DM called it ${words}`, 1]], !!(from && from.k !== 'p' && !TABLE.tokPlayers(from)));
-  // Sentinel: an opportunity attack that hits stops the creature
-  if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && /\bsentinel\b/i.test((charOf(from) || {}).feats || '')) api.setCond(t, 'stopped', 1, from, 6);
-  // Riposte: a monster's melee attack on a player missed, and their reaction is free
-  if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && !/r|t|s/.test(String(roll.fx || 'm')[0])) offer(t, 'riposte', from);
+  // TM1.14.0: an opportunity attack that hits stops the creature when a feature says so (Sentinel's slot)
+  if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && CLS.read && CLS.read.oaStops(charOf(from))) api.setCond(t, 'stopped', 1, from, 6);
+  // TM1.14.0: a monster's melee attack on a player missed: their reactions for that moment (Riposte, Tipsy Sway…)
+  if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && !/r|t|s/.test(String(roll.fx || 'm')[0])) offerSlots(t, 'missed', from);
+  if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') offerSlots(t, 'hit', from);
   // TM1.0.2: Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     const c = charOf(t);
@@ -270,6 +271,7 @@ function early(roll, atk, t, from) {
     if (hasShield(c) && ac && nat !== 20 && roll.total >= ac && roll.total < ac + 5 && !(t.cond || []).includes('shielded')) {
       if (offer(t, 'shield', from, { n: Math.min(9999, roll.total), rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait';
     }
+    offerSlots(t, 'attacked', from); // TM1.14.0: Warding Flare, a luck point against the attacker…
   } else {
     const fxk = String(roll.fx || 'm')[0];
     const n = Math.min(9999, roll.total);
@@ -319,18 +321,42 @@ function afterReactions(rid, total) {
   return x.uncanny === 'yes' ? Math.floor(n / 2) : n;
 }
 export const reactions = () => [...RX.entries()].map(([rid, x]) => ({ rid, ...x }));
-/** Offer a player a reaction they have (Riposte, Sentinel, Parry) — only if the sheet has it and the reaction is free. */
+/** TM1.14.0: offer a player every reaction slot they have for this moment (their trigger blocks): an attack with it
+ *  ('strike': Riposte, Sentinel, Brace, Polearm Master), a damage reduction ('reduce': Parry) or anything else ('slot').
+ *  Uncanny Dodge, Deflect Missiles and Shield keep their own offers (the DM's suggestion waits for them). */
+export function offerSlots(t, on, other, extra = {}) {
+  const c = charOf(t);
+  if (!c || !CLS.read || sheetState(t.sh).r || (!playerOf(t) && t.k !== 'p')) return false;
+  let any = false;
+  for (const x of CLS.read.reactsTo(c, on)) {
+    if (x.halve || (x.reduce && on === 'ranged hit')) continue;
+    if (x.cost && !canPayRes(t, c, x.cost)) continue;
+    const kind = x.wpn ? 'strike' : x.reduce ? 'reduce' : 'slot';
+    const d = (x.ownRide && x.ownRide.sup) || (x.reduce && x.reduce.sup) ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0;
+    if (offer(t, kind, other, { ...extra, on, sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64), ...(d ? { d } : {}) }, true)) any = true;
+  }
+  return any;
+}
+// a cost the character can still pay from their counters (superiority dice, ki, a feature's own uses)
+function canPayRes(t, c, cost) {
+  const used = sheetState(t.sh).rs || {};
+  const pools = resourcesOf(c);
+  return Object.entries(cost).every(([k, n]) => {
+    const p = pools.find((r) => r.id === k);
+    return !p || p.max - (used[k] || 0) >= n;
+  });
+}
+/** Offer a player a reaction they have (Uncanny Dodge, Deflect Missiles, Shield, a trigger slot) — only if the reaction is free. */
 function offer(t, kind, other, extra = {}, known = false) {
   const p = playerOf(t);
   const c = charOf(t);
   if (!c || sheetState(t.sh).r || (!p && t.k !== 'p')) return;
-  const names = [...readSheet(c).acts.map((a) => norm(a.n)), ...readSheet(c).feats.map((f) => norm(f))];
-  const want = { riposte: 'riposte', sentinel: 'sentinel', parry: 'parry', uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
+  const names = readSheet(c).acts.map((a) => norm(a.n));
+  const want = { uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
   // TM1.13.0: Uncanny Dodge and Deflect Missiles from the class slots' trigger blocks (a rogue 5+, a monk 3+, a Hunter 15+)
-  if (!known && !names.some((n) => n.startsWith(want)) && !((kind === 'uncanny' || kind === 'deflect') && CLS.read && CLS.read.reacts(c, kind))) return;
-  if ((kind === 'riposte' || kind === 'parry') && !resourcesOf(c).some((r) => r.id === 'sup' && r.max > (sheetState(t.sh).rs.sup || 0))) return;
+  if (!known && !(want && names.some((n) => n.startsWith(want))) && !((kind === 'uncanny' || kind === 'deflect') && CLS.read && CLS.read.reacts(c, kind))) return;
   const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
-    d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra };
+    d: 0, ...extra };
   if (p) sent(t, msg);
   else dmPrompt(t, msg); // TM1.0.6 (A3): no screen (dropped out, in person, nobody plays it): the DM's pop-up
   return true;
@@ -392,13 +418,13 @@ export function commander(me, ally) {
   }
   TABLE.rsTo(p, { t: 'prompt', kind: 'commander', id: me.id, nm: String(me.nm || 'An ally').slice(0, 64), d: c ? supDie(c, Math.max(0, (sheetState(me.sh).rs.sup || 1) - 1)) : 8 });
 }
-// a monster attacks someone: a Sentinel next to it (not the target) may strike back
+// a monster attacks someone: a player next to it (not the target) with an 'ally attacked' reaction (Sentinel, Protection)
 function sentinels(from, to) {
   if (!from || from.k === 'p') return;
   for (const t of TABLE.V.tokens) {
     if (t.k !== 'p' || t.id === (to && to.id) || t.lv !== from.lv || !(t.hp > 0)) continue;
     const ft = Math.max(Math.abs(t.x - from.x), Math.abs(t.y - from.y)) / CELL;
-    if (ft <= ((t.sz || 1) + (from.sz || 1)) / 2 + 0.05) offer(t, 'sentinel', from);
+    if (ft <= ((t.sz || 1) + (from.sz || 1)) / 2 + 0.05) offerSlots(t, 'ally attacked', from);
   }
 }
 // damage landed on a token (hook from dm.js): players see it (A4); Parry is offered for melee damage
@@ -413,7 +439,7 @@ function landed(t, n, roll) {
   const from = roll && roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
   if (!mon && n > 0 && from && from.k !== 'p') {
     const ranged = /r|t/.test(String(roll.fx || 'm')[0]);
-    if (!/r|t|s/.test(String(roll.fx || 'm')[0])) offer(t, 'parry', from, { n });
+    if (!/r|t|s/.test(String(roll.fx || 'm')[0])) offerSlots(t, 'damaged', from, { n }); // TM1.14.0: Parry and the like
     void ranged; // TM1.0.6 (C4): Uncanny Dodge and Deflect Missiles are offered on the damage pop-up, before it lands
   }
 }

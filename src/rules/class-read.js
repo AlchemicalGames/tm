@@ -25,7 +25,8 @@ export function atLevel(spec, L) {
   }
   return num(out);
 }
-const ab = (c, k) => mod((c && c.ab && c.ab[k]) || 10);
+const ab = (c, k) => (k === 'strdex' ? Math.max(ab(c, 'str'), ab(c, 'dex')) : mod((c && c.ab && c.ab[k]) || 10));
+const dcOf = (c, k) => 8 + ((c && c.prof) || 2) + ab(c, k || 'wis');
 const sides = (dice) => {
   const out = [];
   for (const [, n, d] of String(dice || '').matchAll(/(\d*)d(\d+)/g)) for (let i = 0; i < (+n || 1); i++) out.push(+d);
@@ -44,6 +45,17 @@ export function useClasses(files) {
   memo.key = null;
   CLS.read = READ;
 }
+/** TM1.14.0: the DM's book features (his library's slots/books-features.slots.json, or the rows the DM table sends a
+ *  player): each one acts when the sheet names it. Never part of the app: it only comes from the library. */
+export function useBooks(slots) {
+  const have = new Map((BOOKS.slots || []).map((s) => [s.id, s]));
+  for (const s of list(slots)) if (s && s.id && s.name) have.set(s.id, s);
+  BOOKS.slots = [...have.values()];
+  registerFx(BOOKS.slots);
+  memo.key = null;
+  CLS.read = READ;
+}
+const BOOKS = { slots: [] };
 
 // ---- which features a character has
 const memo = { key: null, v: null };
@@ -51,7 +63,7 @@ const sheetText = (c) => ' ' + norm(`${(c && c.feats) || ''} ${(c && c.acts) || 
 const named = (s, T) => [s.name, ...list(s.aka)].some((n) => T.includes(' ' + norm(n) + ' '));
 /** [{ s: slot, L: its class's level, k: class }] for every class feature this character has. */
 export function featuresOf(c) {
-  const key = c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}` : '';
+  const key = (c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}` : '') + '|' + BOOKS.slots.length;
   if (memo.key === key && memo.v) return memo.v;
   const out = [];
   const T = sheetText(c);
@@ -60,6 +72,13 @@ export function featuresOf(c) {
     if (!f) continue;
     const sub = T.includes(' ' + norm(f.subName) + ' ') || f.slots.some((s) => s.sub && s.lvl <= L && named(s, T));
     for (const s of f.slots) if (s.lvl <= L && (!s.sub || sub) && (!s.opt || named(s, T))) out.push({ s, L, k });
+  }
+  // TM1.14.0: a book feature when the sheet names it, at its class's level (else the character's)
+  const cl = classesOf(c && c.cls, c && c.lvl);
+  for (const s of BOOKS.slots) {
+    if (s.base || !named(s, T)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
+    const k = s.cls && cl.find((x) => x.k === s.cls);
+    out.push({ s, L: k ? k.lvl : (c && c.lvl) || 1, k: s.cls || 'books' });
   }
   memo.key = key;
   memo.v = out;
@@ -80,7 +99,12 @@ export function poolsOf(c) {
   const out = new Map();
   for (const { s, L } of featuresOf(c)) for (const b of list(s.always)) {
     if (b.b !== 'resource' || !b.max) continue;
-    out.set(b.res, { kind: b.red ? 'rd' : 'g', dice: [], id: b.res, n: b.label || s.name, max: poolMax(b.max, c, L), per: String(atLevel(b.per, L)) });
+    const max = poolMax(b.max, c, L);
+    const was = out.get(b.res);
+    // TM1.14.0: a pool of dice (superiority dice: d8 by level); a second source adds its own (Martial Adept: one d6)
+    const dice = b.die ? Array(max).fill(+atLevel(b.die, L)) : [];
+    if (was && b.die && was.dice.length) out.set(b.res, { ...was, max: was.max + max, dice: [...was.dice, ...dice].sort((x, y) => y - x) });
+    else out.set(b.res, { kind: b.red ? 'rd' : 'g', dice, id: b.res, n: b.label || s.name, max, per: String(atLevel(b.per, L)) });
   }
   return [...out.values()];
 }
@@ -94,9 +118,12 @@ function rideOf(r, s, L, c) {
   const d = sides(r.dice);
   const dice = n && d.length ? Array(n).fill(d[0]) : d;
   const o = { n: s.name, dice, type: r.type || '', what: r.what || '' };
-  for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto']) if (r[k]) o[k] = r[k];
+  for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto', 'mark']) if (r[k]) o[k] = r[k];
   if (r.bonus) o.bonus = ab(c, r.bonus);
-  if (r.save) o.dc = 8 + ((c && c.prof) || 2) + ab(c, s.dcAb || 'wis');
+  if (r.save) o.dc = dcOf(c, s.dcAb);
+  if (r.dice === 'sup') o.sup = 1; // TM1.14.0: a superiority die (the bar rolls the next one left)
+  if (r.when === 'before the roll') o.pre = 1; // added to the attack roll while the DM decides (Precision Attack)
+  if (r.sweep) o.sweep = 1;
   return o;
 }
 /** One class slot as the bar's slot. */
@@ -114,7 +141,8 @@ export function barOf(s, L, c) {
   if (fc) o.cond = fc.cond;
   if (s.dcAb && o.save) o.dcAb = s.dcAb;
   if (s.area) o.area = s.area;
-  if (s.rolls) o.rolls = [+(s.rolls === 'die' ? v('die') : s.rolls)];
+  if (s.rolls === 'sup') o.supRoll = 1;
+  else if (s.rolls) o.rolls = [+(s.rolls === 'die' ? v('die') : s.rolls)];
   if (s.aka) o.aka = s.aka;
   if (s.anim) o.anim = s.anim;
   let look = '';
@@ -132,7 +160,10 @@ export function barOf(s, L, c) {
         const bonus = (b.lvl ? L * b.lvl : 0) + (String(b.bonus || '').startsWith('@') ? +v(b.bonus.slice(1)) : +(b.bonus || 0));
         o.heal = d.length > 1 ? [d[0], bonus, d.length] : [d[0] || 0, bonus];
       }
-    } else if (b.b === 'tempHP') o.temp = Math.max(1, (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0));
+    } else if (b.b === 'tempHP') {
+      if (b.dice === 'sup') o.supTemp = ab(c, b.ab || 'cha'); // Rally: the superiority die + Charisma
+      else o.temp = Math.max(1, (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0));
+    }
     else if (b.b === 'buff') {
       if (b.self) {
         look = b.look;
@@ -144,7 +175,8 @@ export function barOf(s, L, c) {
     } else if (b.b === 'condition' && b.self) o.selfs = [...(o.selfs || []), b.cond];
     else if (b.b === 'grant' && b.slot === 'action') o.surge = 1;
     else if (b.b === 'invoke') {
-      if (b.slots === 'action.unarmed') {
+      if (b.slots === 'ally attack') o.allyAtk = 1; // TM1.14.0: Commander's Strike
+      else if (b.slots === 'action.unarmed') {
         Object.assign(o, { aim: o.aim || 'foe', rng: o.rng || 5, unarmed: 1 });
         if (b.n > 1) o.flurry = b.n;
       } else if (actionSlot(b.slots)) Object.assign(o, actionRules(actionSlot(b.slots)));
@@ -162,11 +194,16 @@ export function barOf(s, L, c) {
     } else if (b.b === 'trigger') o.trig = b.on;
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
-      else o.reduce = { dice: sides(b.dice), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
+      else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
     } else if (b.b === 'end') o.cure = String(b.what).split(',');
     else if (b.b === 'attack') o.wpn = b.kind || 'melee';
+    else if (b.b === 'condition' && !b.self) o.cond = b.cond;
   }
   const rides = list(s.hit).filter((b) => b.b === 'rider' && !b.auto).map((r) => rideOf(r, s, L, c));
+  // TM1.14.0: a reaction attack's own rider (Riposte, Brace: the superiority die on its hit)
+  const own = list(s.hit).find((b) => b.b === 'rider' && b.auto && o.wpn);
+  if (own) o.ownRide = rideOf(own, s, L, c);
+  if (o.save && s.dcAb) o.dc = dcOf(c, s.dcAb);
   if (rides.length) {
     o.ride = rides;
     if (rides[0].need === 'advantage or ally') o.sneak = rides[0].dice.length;
@@ -199,6 +236,16 @@ export function reacts(c, kind) {
   const r = barSlots(c).r;
   return kind === 'uncanny' ? r.some((t) => t.trig === 'hit' && t.halve) : kind === 'deflect' ? r.some((t) => t.trig === 'ranged hit' && t.reduce) : false;
 }
+/** TM1.14.0: the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
+ *  [{ label, hit, bonus, what: 'heavy' | 'ranged' | '', title }]. */
+export const togglesOf = (c) => featuresOf(c).flatMap(({ s }) => [...list(s.always), ...list(s.hit)].filter((b) => b.b === 'toggle').map((b) => ({ label: b.label || '−5 / +10', hit: b.hit || 0, bonus: b.bonus || 0, what: b.what || '', title: s.name })));
+/** TM1.14.0: the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
+export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
+/** TM1.14.0: the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
+export const reactsTo = (c, on) => barSlots(c).r.filter((t) => t.trig === on);
+/** TM1.14.0: whether this character's opportunity attacks stop a creature they hit (a speed-0 block on a hit: Sentinel),
+ *  and whether they get them even when it disengaged. */
+export const oaStops = (c) => !!c && featuresOf(c).some(({ s }) => list(s.hit).some((b) => b.b === 'speed' && b.zero));
 /** Every class file loaded (the Lab), each slot once. */
 /** TM1.13.0: a book recipe on a class slot (`base`: Divine Strike for another domain), as the bar's slot at the
  *  character's level in that class; null when that class file isn't loaded or the character has no level in it. */
@@ -207,6 +254,8 @@ export function recipe(id, c) {
   const k = s && classesOf(c.cls, c.lvl).find((x) => x.k === s.cls);
   return k ? barOf(s, k.lvl, c) : null;
 }
+/** TM1.14.0: the book features in use (the Lab's pickers). */
+export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
-const READ = { bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+const READ = { oaStops, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

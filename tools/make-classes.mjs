@@ -181,7 +181,7 @@ F(5, 'Stunning Strike', 'rider', 'stun', 'When you hit with a melee weapon attac
 F(3, 'Deflect Missiles', 'reaction', 'catch', 'When a ranged weapon attack hits you: reduce the damage by 1d10 + Dex + level; at 0 you can catch it and throw it back for 1 ki.', {
   key: 'deflect', blocks: [trig('ranged hit'), { b: 'damageReduce', dice: '1d10', ab: 'dex', lvl: true }],
 });
-F(4, 'Slow Fall', 'reaction', 'fall', 'When you fall: reduce the falling damage by five times your monk level.', { key: 'slowfall', nomech: 'tell', blocks: [trig('damaged'), tell('Slow Fall: falling damage reduced.')] });
+F(4, 'Slow Fall', 'reaction', 'fall', 'When you fall: reduce the falling damage by five times your monk level.', { key: 'slowfall', nomech: 'tell', blocks: [trig('falls'), tell('Slow Fall: falling damage reduced.')] });
 F(1, 'Unarmored Defense', 'passive', 'sent', 'Without armour or a shield: AC 10 + Dexterity + Wisdom.', { aka: ['Unarmored Defense (Monk)'] });
 F(2, 'Ki', 'passive', 'star', '{lvl} ki points, back on a short rest. Ki save DC: 8 + proficiency + Wisdom.', { aka: ['Ki Points'], blocks: [pool('ki', 'Ki', 'level', 'short')] });
 F(2, 'Unarmored Movement', 'passive', 'dash', '+{um} ft speed without armour or a shield.', { scale: { um: '10@2,15@6,20@10,25@14,30@18' } });

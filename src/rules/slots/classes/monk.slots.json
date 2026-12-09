@@ -183,7 +183,7 @@
    "always": [
     {
      "b": "trigger",
-     "on": "damaged"
+     "on": "falls"
     },
     {
      "b": "note",

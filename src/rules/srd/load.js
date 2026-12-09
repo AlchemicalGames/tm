@@ -28,6 +28,7 @@ export const loadSlots = (dm) =>
   (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null, import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, main, mon, weapons, items]) => {
     const set = T.slotSet(ACTIONS, main.default, mon && mon.default, weapons.default, items.default); // TM1.12.0: weapons and items // TM1.12.0: the actions everyone has (in the first download)
     if (books) set.add(books);
+    if (bookFeats) set.add(bookFeats);
     for (const f of classFiles) set.add(f);
     return set;
   }));
@@ -71,6 +72,21 @@ export function needClasses(c) {
 /** Every class file (the Lab). */
 export const loadAllClasses = () => needClasses({ cls: Object.keys(CLASS_FILES).map((k) => k + ' 20').join(' / ') }) || Promise.resolve();
 
+// TM1.14.0: the DM's book features (his library's slots/books-features.slots.json on the DM table; on a player's page,
+// the rows of their own features the DM table sends with their sheet): they act through the class reader when a sheet
+// names them. Never part of the app.
+let bookFeats = null;
+let bookKey = '';
+/** Use these book feature slots: a promise once the class reader has them (or null when nothing changed). */
+export function setBookFeatures(file) {
+  const list = file && Array.isArray(file.slots) ? file.slots : [];
+  const key = list.map((s) => s.id).join(',');
+  if (!list.length || key === bookKey) return null;
+  bookKey = key;
+  bookFeats = { file: 'books-features', slots: list };
+  if (slots) slots.then((set) => set.add(bookFeats)).catch(() => {});
+  return import('../class-read.js').then((R) => R.useBooks(list));
+}
 // TM1.0.8: the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
 // the public ones, now or as soon as the set loads
 let books = null;

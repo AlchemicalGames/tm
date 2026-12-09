@@ -34,15 +34,18 @@ export async function canEdit() {
 }
 
 /** TM1.11.0: the library's book slots, read only (null when it isn't connected or has none): the Lab lists them at once. */
-export async function readBooks() {
+export async function readBooks(path = PATH) {
   try {
-    const d = await library.loadDocAt(PATH);
+    const d = await library.loadDocAt(path);
     const data = d && d.text ? JSON.parse(d.text) : null;
     return data && Array.isArray(data.slots) ? data : null;
   } catch {
     return null;
   }
 }
+
+/** TM1.14.0: the library's book features (feats, maneuvers, subclass features, race traits), read only. */
+export const readBookFeatures = () => readBooks('slots/books-features.slots.json');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const bare = (s) => {

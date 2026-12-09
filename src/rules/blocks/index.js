@@ -10,7 +10,7 @@ export const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grap
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const SKILLS = ['acrobatics', 'animal handling', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight of hand', 'stealth', 'survival'];
 
-// field kinds: dice ("2d6"), int, text, bool, dtype (a damage type), cond, ability, skill, pick:[…] (one of a list),
+// field kinds: dice ("2d6"; TM1.14.0: "sup" is the next superiority die), int, text, bool, dtype (a damage type), cond, ability, skill, pick:[…] (one of a list),
 // blocks (a nested list of blocks), seconds (a duration)
 const f = (k, kind, label, extra = {}) => ({ k, kind, label, ...extra });
 const DMG = [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('type', 'dtype', 'Type')];
@@ -77,9 +77,9 @@ export const BLOCKS = {
   // with "2@1,3@3"), or, with `item`, one of the item itself from the character's gear (potions, ammunition)
   resource: { label: 'Spend / restore a resource', group: 'Resources', acts: true, fields: [f('res', 'text', 'Resource'), f('n', 'int', 'Amount (±)'), f('max', 'text', 'Pool size (3, prof, cha, 2@1,3@5…)'), f('per', 'pick', 'Back on', { of: ['', 'short', 'long', 'dawn'], scaled: true }), f('label', 'text', 'Counter name'), f('red', 'bool', 'Shown as limited uses'), f('item', 'bool', 'Uses up the item')], say: (b) => (b.item ? 'uses up the item' : `${b.n >= 0 ? '+' : ''}${b.n || 0} ${b.res || ''}`.trim()) },
   // TM1.12.0: a reaction waiting for its moment (rules/blocks/use.js triggered)
-  trigger: { label: 'Reaction trigger', group: 'Slots', acts: true, fields: [f('on', 'pick', 'When', { of: ['leaves reach', 'enters reach', 'hit', 'missed', 'attacked', 'ally attacked', 'ranged hit', 'damaged', 'spell cast', 'kill'] }), f('ft', 'int', 'Within ft')], say: (b) => `reaction: ${b.on || 'a trigger'}` },
+  trigger: { label: 'Reaction trigger', group: 'Slots', acts: true, fields: [f('on', 'pick', 'When', { of: ['leaves reach', 'enters reach', 'hit', 'missed', 'attacked', 'ally attacked', 'ranged hit', 'damaged', 'spell cast', 'kill', 'falls'] }), f('ft', 'int', 'Within ft')], say: (b) => `reaction: ${b.on || 'a trigger'}` },
   // TM1.12.0: something added to an attack (`smite` upgraded): before the roll (+ to hit) or after a hit (a die, a save, a push)
-  rider: { label: 'Attack rider', group: 'Damage', acts: true, fields: [f('when', 'pick', 'When', { of: ['after a hit', 'before the roll'] }), f('hit', 'int', '+ to hit'), f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail'), f('push', 'int', 'Push ft'), f('n', 'text', 'How many dice (or @scale)'), f('what', 'text', 'Only on (weapon, melee, finesse, ranged…)'), f('once', 'pick', 'Once', { of: ['', 'turn'] })], say: (b) => [b.hit ? `+${b.hit} to hit` : '', b.dice ? `+${dmg(b)}` : '', b.save ? `${b.save.toUpperCase()} save${b.cond ? ' or ' + b.cond : ''}` : '', b.push ? `push ${b.push} ft` : ''].filter(Boolean).join(', ') || 'rider' },
+  rider: { label: 'Attack rider', group: 'Damage', acts: true, fields: [f('when', 'pick', 'When', { of: ['after a hit', 'before the roll'] }), f('hit', 'int', '+ to hit'), f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail'), f('push', 'int', 'Push ft'), f('n', 'text', 'How many dice (or @scale)'), f('what', 'text', 'Only on (weapon, melee, finesse, ranged…)'), f('once', 'pick', 'Once', { of: ['', 'turn'] }), f('mark', 'text', 'Marker left on the target')], say: (b) => [b.hit ? `+${b.hit} to hit` : '', b.dice ? `+${dmg(b)}` : '', b.save ? `${b.save.toUpperCase()} save${b.cond ? ' or ' + b.cond : ''}` : '', b.push ? `push ${b.push} ft` : ''].filter(Boolean).join(', ') || 'rider' },
   // TM1.12.0: a choice made before an attack (versatile two hands, throw, −5 / +10)
   toggle: { label: 'Choice before the attack', group: 'Damage', acts: true, fields: [f('label', 'text', 'Button'), f('hit', 'int', '± to hit'), f('dice', 'dice', 'Damage dice instead'), f('bonus', 'int', '± damage'), f('thrown', 'bool', 'Thrown (uses the long range)')], say: (b) => b.label || 'a choice' },
   // TM1.12.0: a weapon attack (rules/blocks/use.js weaponOf): ability, dice, properties, range, ammunition, crits
@@ -151,7 +151,7 @@ export function checkBlocks(slot) {
     for (const fl of def.fields) {
       const v = b[fl.k];
       if (v === undefined || v === '' || v === null) continue;
-      if (fl.kind === 'dice' && diceList(String(v).replace(/^-/, '')) === null) out.push(`${path}.${fl.k}: "${v}" isn't dice (like 2d6)`);
+      if (fl.kind === 'dice' && v !== 'sup' && diceList(String(v).replace(/^-/, '')) === null) out.push(`${path}.${fl.k}: "${v}" isn't dice (like 2d6)`);
       if (fl.kind === 'dtype' && v !== '?' && String(v).split(/\s*,\s*/).some((x) => !DAMAGE_TYPES.includes(x))) out.push(`${path}.${fl.k}: unknown damage type "${v}"`);
       if (fl.kind === 'cond' && [].concat(v).some((x) => !CONDITIONS.includes(x))) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
       if (fl.kind === 'ability' && !ABILITIES.includes(v)) out.push(`${path}.${fl.k}: unknown ability "${v}"`);

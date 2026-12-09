@@ -53,13 +53,18 @@ function report(m) {
 const SUB = { barbarian: 'Path of the Berserker', bard: 'College of Lore', cleric: 'Life Domain', druid: 'Circle of the Land', fighter: 'Champion', monk: 'Way of the Open Hand', paladin: 'Oath of Devotion', ranger: 'Hunter', rogue: 'Thief', sorcerer: 'Draconic Bloodline', warlock: 'The Fiend', wizard: 'School of Evocation' };
 function api(bar, play, dm) {
   return {
-    /** TM1.13.0: the first party member becomes a made-up character of this class and level ('' for the sample party). */
-    async party(k, L = 5) {
+    /** TM1.13.0: the first party member becomes a made-up character of this class and level ('' for the sample party).
+     *  TM1.14.0: `sub`: a book subclass (its features up to that level; a Battle Master knows every maneuver), `feats`:
+     *  book feats and traits by name (the library's book features, when it's connected). */
+    async party(k, L = 5, sub = '', feats = []) {
       const t = T.V.tokens.find((x) => x.id === 'F');
       let c = PARTY.F;
       if (k) {
-        const { allClassSlots } = await import('../../rules/class-read.js');
-        c = labSheet(k, Math.max(1, Math.min(20, L | 0)), { slots: allClassSlots().filter((s) => s.cls === k), subName: SUB[k] });
+        const { allClassSlots, bookFeatures } = await import('../../rules/class-read.js');
+        const lv = Math.max(1, Math.min(20, L | 0));
+        const want = new Set(feats);
+        const extra = bookFeatures().filter((s) => (sub && s.cls === k && s.sub === sub && (s.lvl || 0) <= lv) || want.has(s.name) || (sub === 'battle master' && lv >= 3 && s.group === 'Maneuver'));
+        c = labSheet(k, lv, { slots: allClassSlots().filter((s) => s.cls === k && !(sub && s.sub)), subName: sub ? sub.replace(/(^|\s)\S/g, (x) => x.toUpperCase()) : SUB[k], extra });
       }
       Object.assign(t, { nm: c.nm, hp: c.hp, hpMax: c.hp, thp: 0, cond: [] });
       dm.fromPlayer({ tok: 'F' }, { t: 'char', c: { ...c } });
@@ -67,6 +72,12 @@ function api(bar, play, dm) {
       bar.actAs('F');
       T.tokChanged();
       return c.cls;
+    },
+    /** TM1.14.0: use these book feature slots (tests: made-up ones; the real ones come from the library). */
+    async books(slots) {
+      const { setBookFeatures } = await import('../../rules/srd/load.js');
+      await setBookFeatures({ slots });
+      return slots.length;
     },
     /** Act as this token (its bar shows). */
     actAs: (id) => bar.actAs(id),

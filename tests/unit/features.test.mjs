@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields, cleanCharacter, classesOf, profByLevel, multiclassSlots } from '../../src/rules/character.js';
 import { characterSlots, resourcesOf, attacksPerAction, maneuverDC, supDie } from '../../src/rules/actions.js';
-import { splitFeatures, sheetFeatures, joinBoxes, whenOf, costOf, dieOf, saveOf, superiority } from '../../src/rules/features.js';
+import { splitFeatures, sheetFeatures, joinBoxes, whenOf, costOf, dieOf, saveOf } from '../../src/rules/features.js';
 import { acNow, itemsOf } from '../../src/rules/gear.js';
 import { rollDice, forceTotal } from '../../src/rules/dice.js';
 import { makePdf, BATTLE_MASTER, WIZARD_20 } from '../helpers/ddb-pdf.mjs';
@@ -41,18 +41,17 @@ test('TM1.0.1 B2: the features reader (cut boxes, uses, when, cost, die) and sup
   assert.deepEqual(costOf(F[0].txt), { sup: 1 });
   assert.equal(dieOf(F[0].txt), 10);
   assert.deepEqual(saveOf('must succeed on a Strength saving throw (DC 15) or'), { a: 'str', dc: 15 });
-  assert.deepEqual(superiority(3), { n: 4, die: 8 });
-  assert.deepEqual(superiority(10), { n: 5, die: 10 });
-  assert.deepEqual(superiority(18), { n: 6, die: 12 });
+  // TM1.14.0: superiority dice by level come from the book feature's slot (private); the sheet's own count stays
   const c = await brakk();
   const sup = resourcesOf(c).find((r) => r.id === 'sup');
   assert.deepEqual(sup.dice, [8, 8, 8, 8, 6], '4d8 from Combat Superiority and a d6 from Superior Technique');
   assert.equal(supDie(c, 0), 8);
   assert.equal(supDie(c, 4), 6, 'the d6 is the last one');
   const T = characterSlots(c, []);
+  // TM1.14.0: without the library's book features, maneuvers are the sheet's own words and costs (tm1140 tests the slots)
   const trip = T.a.find((t) => t.n === 'Trip Attack');
-  assert.ok(trip && trip.fromSheet && trip.when === 'hit' && trip.save === 'str' && trip.cost.sup === 1);
-  assert.ok(T.r.find((t) => t.n === 'Riposte' && t.when === 'missed'));
+  assert.ok(trip && trip.fromSheet && trip.cost.sup === 1);
+  assert.ok(T.r.find((t) => t.n === 'Riposte'));
   assert.ok(T.r.find((t) => t.n === 'Sentinel Attack'), 'the feat’s reaction, by its sheet name');
   // the hover card shows the player's own words
   assert.match(T.r.find((t) => t.n === 'Riposte').pdf, /misses you with a melee attack/);

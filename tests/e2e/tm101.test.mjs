@@ -68,15 +68,13 @@ test('TM1.0.1 A1/A2: the DM decides the hit — "Did it hit?" with the target ca
   assert.equal(await page.locator('#dnNext button:has-text("Roll damage")').count(), 0);
   await dm.click('#dnConfirm [data-v="hit"]');
   assert.ok(await until(() => page.isVisible('#dnNext button:has-text("Roll damage")')), 'Hit: Roll damage appears');
-  assert.match(await page.textContent('#dnNext'), /Add a maneuver\?[\s\S]*Trip/, 'maneuvers that ride on a hit are offered');
+  // TM1.14.0 (changed on purpose): maneuvers are the library's book features (private); without it, a hit offers none
+  // (tm1140 plays made-up ones)
+  assert.doesNotMatch(await page.textContent('#dnNext'), /Add a maneuver\?/, 'no maneuvers without the library');
   assert.ok(await until(async () => !(await page.isVisible('#plStage .plFly'))), 'the held result plays out');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => /the DM called it hit/.test(e.text.map((x) => x[0]).join("")))')), 'the log records the DM’s verdict');
-  // Trip: the superiority die is added to the damage, a d8 spent, and the goblin saves against the hidden maneuver DC
-  await page.click('#dnNext .man button:has-text("Trip")');
+  await page.click('#dnNext button:has-text("Roll damage")');
   assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the damage pop-up');
-  assert.match(await dm.textContent('#dnConfirm .plConfirm'), /damage \+ Trip Attack/);
-  assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).sup === 1', tok)), 'one superiority die spent');
-  assert.ok(await until(() => dm.evaluate(() => /Strength save · DC 13/.test(document.getElementById('dnSaves')?.textContent || ''))), 'the save, DC 13, for the DM only');
   assert.equal(await dm.getAttribute('#dnConfirm .sug', 'data-v'), 'apply');
   await dm.click('#dnConfirm [data-v="apply"]');
   assert.ok(await until(async () => !(await page.isVisible('#dnNext'))), 'the damage was applied: the player’s line goes');
@@ -160,7 +158,9 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   assert.match(await dm.textContent('#dnConfirm .plConfirm'), /opportunity attack/);
   assert.equal(await dm.locator('#dnConfirm [data-v]').count(), 3);
   await dm.click('#dnConfirm [data-v="hit"]');
-  assert.ok(await until(() => run(dm, 'return t.tokById("g1").cond.includes("stopped")')), 'Sentinel: a hit stops the creature');
+  // TM1.14.0 (changed on purpose): Sentinel's stop is its book slot's (private); without the library the hit doesn't stop it
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(await run(dm, 'return t.tokById("g1").cond.includes("stopped")'), false, 'no Sentinel stop without the library');
   assert.deepEqual(R.problems, []);
 });
 

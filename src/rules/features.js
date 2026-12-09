@@ -178,50 +178,6 @@ export function splitActions(acts) {
   return out;
 }
 
-// ---- the built-in list (names and when the app offers them; short wording of our own)
-/** Battle Master maneuvers: `when`: 'hit' (after the DM says Hit, adds the die to damage) | 'atk' (adds the die to the
- *  attack roll) | 'missed' (a reaction when a melee attack misses you) | 'dmg' (a reaction when you take melee damage) |
- *  'action' | 'bonus' | 'move'. `save`: the target's save against the maneuver DC. */
-export const MANEUVERS = {
-  'commanders strike': { tab: 'a', when: 'action', i: 'cmd', m: 'Give up one of your attacks and your bonus action: an ally attacks with their reaction and adds your superiority die to its damage.', ally: 1, alsoB: 1 },
-  'precision attack': { tab: 'a', when: 'atk', i: 'prec', m: 'Add your superiority die to an attack roll (before the DM decides).' },
-  'trip attack': { tab: 'a', when: 'hit', i: 'trip', m: 'On a hit: add the die to the damage; a Large or smaller target makes a Strength save or falls prone.', save: 'str', cond: 'prone' },
-  'pushing attack': { tab: 'a', when: 'hit', i: 'shove', m: 'On a hit: add the die to the damage; a Large or smaller target makes a Strength save or is pushed up to 15 ft away.', save: 'str' },
-  'menacing attack': { tab: 'a', when: 'hit', i: 'scare', m: 'On a hit: add the die to the damage; the target makes a Wisdom save or is frightened of you until the end of your next turn.', save: 'wis', cond: 'frightened', dur: 6 },
-  'disarming attack': { tab: 'a', when: 'hit', i: 'disarm', m: 'On a hit: add the die to the damage; the target makes a Strength save or drops what it holds.', save: 'str' },
-  'goading attack': { tab: 'a', when: 'hit', i: 'scare', m: 'On a hit: add the die to the damage; the target makes a Wisdom save or has disadvantage attacking anyone but you.', save: 'wis' },
-  'distracting strike': { tab: 'a', when: 'hit', i: 'prec', m: 'On a hit: add the die to the damage; the next attack on the target by someone else has advantage.' },
-  'feinting attack': { tab: 'b', when: 'bonus', i: 'prec', m: 'Bonus action: advantage on your next attack against a creature within 5 ft this turn; add the die to its damage on a hit.' },
-  'lunging attack': { tab: 'a', when: 'hit', i: 'dash', m: 'Reach 5 ft further for one melee attack; add the die to its damage on a hit.' },
-  'maneuvering attack': { tab: 'a', when: 'hit', i: 'dash', m: 'On a hit: add the die to the damage; an ally can move half their speed without provoking the target.' },
-  'riposte': { tab: 'r', when: 'missed', i: 'ripo', m: 'Reaction when a creature misses you with a melee attack: attack it, adding the die to the damage on a hit.' },
-  'parry': { tab: 'r', when: 'dmg', i: 'dodge', m: 'Reaction when you take melee damage: reduce it by the die + your Dexterity modifier.' },
-  'rally': { tab: 'b', when: 'bonus', i: 'heal', m: 'Bonus action: an ally who can see or hear you gains temporary HP equal to the die + your Charisma modifier.', ally: 1 },
-  'sweeping attack': { tab: 'a', when: 'hit', i: 'sword', m: 'On a melee hit: another creature within 5 ft of the target may take the die as damage if your roll would hit it.' },
-  'evasive footwork': { tab: 'a', when: 'move', i: 'dis', m: 'When you move: add the die to your AC until you stop moving.' },
-};
-/** Common feats: `react` names a reaction the app offers; `toggle` a −5/+10 switch on attacks; `luck` a counter. */
-export const FEATS = {
-  'sentinel': { m: 'Your opportunity attacks stop the target (speed 0); Disengage doesn’t help them; you can strike back when a creature next to you attacks someone else.', react: 'Sentinel strike' },
-  'polearm master': { m: 'A bonus-action attack with the butt end (d4); opportunity attacks when a creature enters your reach.', bonusAtk: 'Butt end', d: 4 },
-  'great weapon master': { m: 'A heavy melee weapon attack can take −5 to hit for +10 damage; a crit or a kill gives a bonus-action attack.', toggle: 'heavy' },
-  'sharpshooter': { m: 'A ranged weapon attack can take −5 to hit for +10 damage; no disadvantage at long range; cover doesn’t count.', toggle: 'ranged' },
-  'shield master': { m: 'Shove with your shield as a bonus action after you attack; add your shield to Dexterity saves.' },
-  'war caster': { m: 'Advantage on concentration saves; cast a spell as an opportunity attack.' },
-  'crossbow expert': { m: 'No disadvantage for ranged attacks next to enemies; a hand crossbow attack as a bonus action.' },
-  'lucky': { m: 'Three luck points a day: roll another d20 for an attack, check or save (yours or one against you).', luck: 3 },
-  'mage slayer': { m: 'A reaction attack against a spellcaster next to you; advantage on saves against their spells.' },
-  'alert': { m: '+5 initiative; you can’t be surprised; hidden attackers don’t get advantage against you.' },
-  'tough': { m: 'Two more hit points per level.' },
-  'mobile': { m: '+10 ft speed; Dash ignores difficult terrain; no opportunity attacks from creatures you attacked.' },
-};
-
-/** Superiority dice by Battle Master level: { n, die } (d8 at 3, d10 at 10, d12 at 18; 4 dice, 5 at 7, 6 at 15). */
-export function superiority(bmLevel) {
-  if (bmLevel < 3) return { n: 0, die: 0 };
-  return { n: bmLevel >= 15 ? 6 : bmLevel >= 7 ? 5 : 4, die: bmLevel >= 18 ? 12 : bmLevel >= 10 ? 10 : 8 };
-}
-
 // ---- everything together: the resources, action slots and traits a character's sheet gives them
 const RES_IDS = [[/^ki( points)?$/, 'ki'], [/^superiority dic?e/, 'sup'], [/^sorcery points?$/, 'sp'], [/^rage$/, 'rage'], [/^second wind$/, 'sw'],
   [/^action surge$/, 'as'], [/^bardic inspiration$/, 'bi'], [/^channel divinity/, 'cd'], [/^wild shape$/, 'ws'], [/^(lucky|luck points?)$/, 'luck'],
@@ -287,15 +243,12 @@ export function sheetFeatures(c) {
       if (f.pick) traits.push({ n: f.pick, sub: f.cls || f.sec, txt: f.txt || f.n });
       if (SUBCLASS_PARENT.test(key) && !f.txt) continue;
     }
-    const man = MANEUVERS[key];
-    const ft = FEATS[key.replace(/ (strength|dexterity|constitution|intelligence|wisdom|charisma)$/, '')];
     const w = whenOf(f.txt);
     const own = f.uses.find((u) => !u.n || norm(u.n) === key);
     // a feature that names its own actions (Ki: Flurry of Blows…; Martial Arts: Unarmed Strike) is not a slot itself
     const container = f.uses.some((u) => u.n && !u.max && norm(u.n) !== key) && !(own && own.tab);
-    const tab = man ? man.tab : container || f.sec === 'feat' ? '' : (own && own.tab) || w.tab;
-    const cost = man ? { sup: 1 } : costOf(f.txt);
-    if (ft) traits.push({ n: f.n, sub: 'feat', txt: f.txt || ft.m, feat: key });
+    const tab = container || f.sec === 'feat' ? '' : (own && own.tab) || w.tab;
+    const cost = costOf(f.txt);
     // named actions under this feature ("Ki: Flurry of Blows, Patient Defense…", "Martial Arts: Unarmed Strike")
     for (const u of f.uses) {
       if (!u.n || u.max || norm(u.n) === key) continue;
@@ -303,11 +256,6 @@ export function sheetFeatures(c) {
       const tb = u.tab || whenOf(txt).tab;
       if (!tb) continue;
       addAct({ id: featId(u.n), n: u.n, tab: tb, txt, cost: costOf(txt), die: dieOf(txt), save: saveOf(txt), rng: reachOf(txt), i: iconFor(u.n, txt), parent: f.n });
-    }
-    if (ft) continue;
-    if (man) {
-      addAct({ id: featId(f.n), n: f.n, tab: man.tab, txt: f.txt, cost: { sup: 1 }, die: 0, save: man.save ? { a: man.save, dc: 0 } : null, i: man.i, man: key, when: man.when, ally: !!man.ally, alsoB: !!man.alsoB });
-      continue;
     }
     if (tab) {
       addAct({ id: featId(f.n), n: f.n, tab, txt: textOf(f.n, f.txt), cost, die: dieOf(f.txt), save: saveOf(f.txt), rng: reachOf(f.txt), i: iconFor(f.n, f.txt), use: own && own.max ? featId(f.n) : '' });
@@ -344,10 +292,6 @@ export function sheetFeatures(c) {
     if (!res.has('sup')) res.set('sup', r);
     r.dice.push(+tech[1]);
     r.max = r.dice.length;
-  }
-  for (const f of feat) {
-    const ft = FEATS[norm(f).replace(/ (strength|dexterity|constitution|intelligence|wisdom|charisma)$/, '')];
-    if (ft && ft.luck) addRes('Lucky', ft.luck, 'long', true);
   }
   return { res: [...res.values()], acts, traits, feats: feat };
 }

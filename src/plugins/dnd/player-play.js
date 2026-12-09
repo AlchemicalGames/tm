@@ -6,6 +6,8 @@ import { hudPanel, dock } from '../play/index.js';
 import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
+import { setBookFeatures } from '../../rules/srd/load.js';
+import { BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { pulse } from './pulse.js';
 
@@ -26,6 +28,10 @@ export function playerPlayStart(DN, loadPlayer) {
     if (list !== rxKey) {
       rxKey = list;
       rx = list ? new Map(list.filter((r) => r && typeof r.n === 'string').map((r) => [r.n.toLowerCase(), r])) : null;
+      // TM1.14.0: their book features (feats, maneuvers, subclass features) act through the class reader
+      const feats = (list || []).map((r) => r && r.slot).filter((s) => s && s.for === 'feature' && /^book\./.test(String(s.id)));
+      const p = feats.length ? setBookFeatures({ slots: feats }) : null;
+      if (p) p.then(() => BAR.redraw && BAR.redraw()).catch(() => {});
     }
     return rx;
   };

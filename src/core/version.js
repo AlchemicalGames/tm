@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM1.13.0';
-export const MILESTONE = 'The SRD class features are slots: every class and subclass, Metamagic, riders on a hit, and a class and level picker in the Lab';
+export const APP_VERSION = 'TM1.14.0';
+export const MILESTONE = 'Book features as slots: feats, maneuvers, subclass features and race traits from the library; reactions from trigger blocks; Subclass and Feats pickers in the Lab';

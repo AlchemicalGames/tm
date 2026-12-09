@@ -331,11 +331,32 @@ const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'pal
 const clsSel = el('select', { attrs: { 'aria-label': 'Class', title: 'Class of the first party member' } }, [el('option', { text: 'Sample party', attrs: { value: '' } }), ...CLASSES.map((k) => el('option', { text: k[0].toUpperCase() + k.slice(1), attrs: { value: k } }))]);
 const lvlIn = el('input', { attrs: { type: 'number', min: '1', max: '20', value: '5', 'aria-label': 'Level', title: 'Level (1–20)' } });
 const quick = [1, 5, 11, 17].map((L) => el('button', { class: 'b', text: String(L), attrs: { type: 'button', title: `Level ${L}` }, data: { lvl: String(L) } }));
-const pickParty = () => onTable((T) => T.party(clsSel.value, +lvlIn.value || 5).then((n) => say(clsSel.value ? `The fighter’s token is now a ${n}.` : 'The sample party is back.')));
-clsSel.addEventListener('change', pickParty);
+// TM1.14.0: a subclass (the SRD one, or a book one when the library is connected) and feats from the books
+let bookFeats = [];
+const subSel = el('select', { attrs: { 'aria-label': 'Subclass', title: 'Subclass (book ones need the library)' } });
+const featSel = el('select', { attrs: { 'aria-label': 'Add a feat', title: 'Add a feat or trait from the books (needs the library)' } });
+const featList = el('span', { class: 'feats' });
+const picked = new Set();
+const cap = (s) => String(s).replace(/(^|\s)\S/g, (x) => x.toUpperCase());
+function fillPicks() {
+  const k = clsSel.value;
+  const subs = [...new Set(bookFeats.filter((s) => s.cls === k && s.sub).map((s) => s.sub))].sort();
+  subSel.replaceChildren(el('option', { text: 'SRD subclass', attrs: { value: '' } }), ...subs.map((x) => el('option', { text: cap(x), attrs: { value: x } })));
+  subSel.hidden = !k || !subs.length;
+  const feats = bookFeats.filter((s) => (s.kind === 'feat' || s.kind === 'trait') && !picked.has(s.name)).map((s) => s.name).sort();
+  featSel.replaceChildren(el('option', { text: '+ Feat', attrs: { value: '' } }), ...feats.map((n) => el('option', { text: n, attrs: { value: n } })));
+  featSel.hidden = !k || !bookFeats.length;
+  featList.replaceChildren(...[...picked].map((n) => el('button', { class: 'b', text: n + ' ×', attrs: { type: 'button', title: `Take ${n} off` }, data: { feat: n } })));
+}
+featSel.addEventListener('change', () => { if (featSel.value) picked.add(featSel.value); fillPicks(); pickParty(); });
+featList.addEventListener('click', (e) => { const b = e.target.closest('[data-feat]'); if (b) { picked.delete(b.dataset.feat); fillPicks(); pickParty(); } });
+subSel.addEventListener('change', () => pickParty());
+const pickParty = () => onTable((T) => T.party(clsSel.value, +lvlIn.value || 5, subSel.value, [...picked]).then((n) => say(clsSel.value ? `The fighter’s token is now a ${n}.` : 'The sample party is back.')));
+clsSel.addEventListener('change', () => { subSel.value = ''; fillPicks(); pickParty(); });
 lvlIn.addEventListener('change', () => clsSel.value && pickParty());
 for (const b of quick) b.addEventListener('click', () => { lvlIn.value = b.dataset.lvl; if (clsSel.value) pickParty(); });
-const partyBar = el('div', { class: 'bar party' }, [el('span', { text: 'Class' }), clsSel, el('span', { text: 'Level' }), lvlIn, ...quick]);
+const partyBar = el('div', { class: 'bar party' }, [el('span', { text: 'Class' }), clsSel, subSel, el('span', { text: 'Level' }), lvlIn, ...quick, featSel, featList]);
+fillPicks();
 const stepList = el('ol');
 const stepHead = el('h2', { text: 'Steps' });
 const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button', title: 'Copy these steps' } });
@@ -465,7 +486,7 @@ showTab();
 fill();
 redraw();
 // TM1.11.0: the book slots too, at once (read only) when the map library is connected
-Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null), import('../../rules/slots/lab.slots.json')]).then(([T, books, labFile]) => {
+Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null), import('../../rules/slots/lab.slots.json'), wantCustom ? null : editLib().then((m) => m.readBookFeatures()).catch(() => null)]).then(([T, books, labFile, feats]) => {
   // TM1.12.0: the Lab's own test slots (one per new block), on the test table too
   const tests = (labFile.default || labFile).slots;
   T.add({ slots: tests });
@@ -473,6 +494,13 @@ Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBo
   if (books) {
     T.add(books);
     for (const b of books.slots) if (b && b.id) bookIds.add(b.id);
+  }
+  // TM1.14.0: the book features too, and the Subclass and Feats pickers from them
+  if (feats) {
+    T.add(feats);
+    for (const b of feats.slots) if (b && b.id) bookIds.add(b.id);
+    bookFeats = feats.slots;
+    fillPicks();
   }
   slots = [...T.values()].sort((a, b) => a.name.localeCompare(b.name));
   fill();

@@ -112,7 +112,9 @@ export function labSheet(k, L, file) {
   const dc = D.cast ? 8 + prof + mod(ab[D.cast]) : 0;
   const spells = D.cast ? (SP[k] || []).flatMap((names, lv) => (lv <= top ? names.map((n) => spell(n, lv, SAVE[n] ? `${SAVE[n].toUpperCase()} ${dc}` : '')) : [])) : [];
   const own = file.slots.filter((s) => s.lvl <= L);
-  const feats = [`=== ${k.toUpperCase()} FEATURES ===`, `* ${file.subName} • SRD`, ...own.map((s) => `* ${s.name} • SRD\n${String(s.does || '').replace(/\{\w+\}/g, '')}`)].join('\n\n');
+  // TM1.14.0: book features picked in the Lab (a subclass's, feats), named like a sheet names them
+  const more = (file.extra || []).map((s) => `* ${s.name} • ${s.src || 'BOOK'}\n${String(s.does || '').replace(/\{\w+\}/g, '')}`);
+  const feats = [`=== ${k.toUpperCase()} FEATURES ===`, `* ${file.subName} • SRD`, ...own.map((s) => `* ${s.name} • SRD\n${String(s.does || '').replace(/\{\w+\}/g, '')}`), ...more].join('\n\n');
   const hp = D.hd + mod(ab.con) + (L - 1) * (D.hd / 2 + 1 + mod(ab.con));
   const nm = k[0].toUpperCase() + k.slice(1);
   const c = sheet({ lvl: L, nm, cls: `${nm} ${L}`, ab, svp: D.sv, skp: ['perception', 'athletics', 'stealth'], hp, ac: D.ac(ab), hdie: D.hd, atk, spells, slots, feats,

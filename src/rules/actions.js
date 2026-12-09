@@ -3,8 +3,8 @@
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
-import { mod, parseDamage, classesOf } from './character.js';
-import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
+import { mod, parseDamage } from './character.js';
+import { sheetFeatures, norm } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { CLS } from './blocks/cls.js';
 import { fxAgainst, registerFx } from './blocks/fx.js';
@@ -64,12 +64,6 @@ export function resourcesOf(c) {
   const out = new Map();
   const put = (r) => out.set(r.id, { kind: 'g', dice: [], ...r });
   if (CLS.read) for (const r of CLS.read.pools(c)) put(r);
-  // a Battle Master the sheet names but doesn't count dice for (TM1.14.0 moves it to the book slots)
-  const F = classesOf(c && c.cls, c && c.lvl).find((x) => x.k === 'fighter');
-  if (F && F.lvl >= 3 && /battle master|combat superiority/i.test((c && c.feats) || '')) {
-    const s = superiority(F.lvl);
-    put({ id: 'sup', n: 'Superiority', max: s.n, per: 'short', dice: Array(s.n).fill(s.die) });
-  }
   // spells a feat lets them cast once a day without a slot ("1/LR" in the spell's notes)
   for (const [i, sp] of ((c && c.spells) || []).entries()) if (/\b1\s*\/\s*LR\b/i.test(sp.notes || '')) put({ id: 'fr' + i, n: sp.n.replace(/^zzz_\s*/i, ''), max: 1, per: 'long', kind: 'rd', free: 1 });
   for (const r of sheetOf(c).res) {
@@ -85,7 +79,7 @@ export function supDie(c, used) {
   const left = r.dice.slice().sort((a, b) => b - a).slice(used || 0);
   return left[0] || r.dice[r.dice.length - 1];
 }
-/** Maneuver save DC: 8 + proficiency + Strength or Dexterity (the higher). */
+/** Maneuver save DC: 8 + proficiency + Strength or Dexterity (the higher). TM1.14.0: maneuvers are book slots. */
 export const maneuverDC = (c) => 8 + ((c && c.prof) || 2) + Math.max(mod((c && c.ab && c.ab.str) || 10), mod((c && c.ab && c.ab.dex) || 10));
 
 // the sheet, read once per character text (the bar asks many times a second)
@@ -215,6 +209,12 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     known.add(tab + k);
     T[tab].push(t);
   };
+  // TM1.14.0: a feature's choice before the attack (Great Weapon Master on heavy melee weapons, Sharpshooter on ranged)
+  const togs = CLS.read && CLS.read.toggles ? CLS.read.toggles(c) : [];
+  for (const w of weapons) for (const g of togs) {
+    const fits = g.what === 'ranged' ? !!w.ranged : g.what === 'heavy' ? !w.ranged && /heavy/i.test((w.props || '') + ' ' + (w.m || '')) : true;
+    if (fits && !(w.tog || []).some((x) => x.label === g.label)) w.tog = [...(w.tog || []), g];
+  }
   for (const w of weapons) push('a', w);
   // TM1.12.0: everyone has an unarmed strike (actions.slots.json): proficiency + STR to hit, 1 + STR bludgeoning.
   // TM1.13.0: a monk's is the Martial Arts die + the better of STR and DEX
@@ -277,66 +277,41 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     push('b', fromPdf(armed(m)));
   }
   for (const t of extra.b) push('b', t);
-  // feats the app knows: Polearm Master's butt-end attack
-  const feats = new Set(sheet.feats.map((f) => norm(f).replace(/ (strength|dexterity|constitution|intelligence|wisdom|charisma)$/, '')));
-  if (/polearm master/i.test(c.feats || '')) feats.add('polearm master');
-  if (/\bsentinel\b/i.test(c.feats || '')) feats.add('sentinel');
-  if (feats.has('polearm master')) {
-    const pole = weapons.find((w) => /glaive|halberd|quarterstaff|spear|pike/i.test(w.n)) || weapons[0];
-    if (pole) push('b', { ...pole, id: 'butt', n: 'Butt end', m: 'Polearm Master: after you attack with a glaive, halberd, quarterstaff or spear, a bonus-action attack with the other end (d4 bludgeoning).', dmg: '1d4 bludgeoning', atk: 0, i: 'sword' });
-  }
   // Shove: a bonus action for everyone (the DM's table rule)
   push('b', { ...SHOVE_B, bon: (c.sk && c.sk.athletics) || 0 });
   push('r', OPPORTUNITY);
   for (const t of moved.r) push('r', t);
   for (const t of ct.r) push('r', fromPdf(armed(t)));
   for (const t of extra.r) push('r', t);
-  if (feats.has('sentinel') && !T.r.some((t) => /sentinel/i.test(t.n))) {
-    push('r', { ...(melee || {}), id: 'sentinel', i: 'sent', k: melee ? 'atk' : 'abil', n: 'Sentinel strike', m: 'Sentinel: when a creature within 5 ft attacks someone else, attack it.', aim: 'foe', rng: 5, atk: 0 });
-  }
   push('r', READIED);
   // the Traits tab: what is always on (their own words on hover), and the maneuver DC
-  for (const t of sheet.traits) T.t.push({ id: 't:' + norm(t.n), i: traitIcon(t), k: 'trait', n: t.n, sub: t.sub, m: FEATS[t.feat] ? FEATS[t.feat].m : '', pdf: t.txt, fromSheet: 1 });
+  for (const t of sheet.traits) T.t.push({ id: 't:' + norm(t.n), i: traitIcon(t), k: 'trait', n: t.n, sub: t.sub, m: '', pdf: t.txt, fromSheet: 1 });
   if (resourcesOf(c).some((r) => r.id === 'sup')) T.t.push({ id: 't:mdc', i: 'eye', k: 'trait', n: `Maneuver DC ${maneuverDC(c)}`, sub: 'battle master', m: '8 + proficiency + Strength or Dexterity: what targets save against (in play only the DM sees it).' });
   return T;
 }
 const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 
-// a slot for something the sheet names that the app doesn't know by name (or a maneuver it does)
+// a slot for something the sheet names that the app doesn't know by name (TM1.14.0: maneuvers are book slots)
 function sheetSlot(a, c, opts = {}) {
-  const man = a.man ? MANEUVERS[a.man] : null;
   // TM1.0.2 (item 23): what the rules data from the DM's books says about it (our own words), when the sheet names it
   const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) || null : null;
   const ab = (k) => mod((c.ab && c.ab[k]) || 10);
   const t = {
-    id: 'x:' + a.id, i: a.i || 'star', k: 'abil', n: a.n, m: man ? man.m : '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
+    id: 'x:' + a.id, i: a.i || 'star', k: 'abil', n: a.n, m: '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
     r: [...(a.cost && a.cost.sup ? [['Costs', '1 superiority die']] : []), ...(a.die && !a.cost ? [['Rolls', 'd' + a.die]] : [])], ann: 1,
   };
   if (a.free) t.free = 1;
   // TM1.13.0: a book slot that is a recipe on a class slot (Divine Strike for a Tempest cleric) acts as that slot, with
   // the book's words
   const base = row && row.slot && row.slot.base && CLS.read ? CLS.read.recipe(row.slot.base, c) : null;
-  if (base && !man) return { ...base, id: 'x:' + a.id, n: a.n, m: row.does || base.m, pdf: a.txt, fromSheet: 1, r: [['From', String(row.book || '')]] };
-  if (row && !man) {
+  if (base) return { ...base, id: 'x:' + a.id, n: a.n, m: row.does || base.m, pdf: a.txt, fromSheet: 1, r: [['From', String(row.book || '')]] };
+  if (row) {
     if (row.slot) Object.assign(t, { ic: row.slot.icon, k: row.slot.kind === 'feat' ? 'feat' : 'abil' }); // TM1.9.0
     t.m = row.does || t.m;
     t.r.push(...[['Target', String(row.target || '—')], ...(row.roll && row.roll !== '-' ? [['Roll', String(row.roll).replace('save:', '') + (/^save/.test(row.roll) ? ' save' : '')]] : []), ['From', String(row.book || '')]]);
     if (!a.save && /^save:/.test(row.roll || '')) t.save = row.roll.slice(5, 8).toLowerCase();
     if (!a.rng && (row.target === 'one' || /^allies|^ally/.test(row.target || ''))) Object.assign(t, { aim: /^ally|^allies/.test(row.target) ? 'ally' : 'foe', rng: 30 });
     if (row.slot && opts.aslots && opts.aslots.feat) opts.aslots.feat(row.slot, c, t); // TM1.10.1 (S16): rules/slots.js, with the slot files
-  }
-  if (man) {
-    t.man = a.man;
-    t.when = man.when;
-    t.supDie = 1;
-    if (man.save) t.save = man.save;
-    if (man.cond) t.cond = man.cond;
-    if (man.dur) t.dur = man.dur;
-    if (man.ally) Object.assign(t, { aim: 'ally', rng: 60 });
-    if (man.alsoB) t.alsoB = 1;
-    if (man.when === 'hit' || man.when === 'atk') t.r.push(['Offered', man.when === 'hit' ? 'after the DM says Hit' : 'while the DM decides']);
-    if (man.when === 'missed' || man.when === 'dmg') t.r.push(['Offered', man.when === 'missed' ? 'when a melee attack on you misses' : 'when you take melee damage']);
-    return t;
   }
   // a save in the sheet's words: the DC comes from the sheet (Stunning Strike's "DC 13") and goes to the DM, hidden
   if (a.save) Object.assign(t, { save: a.save.a, dc: a.save.dc });
