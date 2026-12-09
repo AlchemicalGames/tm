@@ -9,6 +9,8 @@
 // areas the party can see, no hit points (a "bloodied" flag instead), no monster stat block names, blood only where
 // the party can see, object numbers translated to the players' copy of the map.
 
+import { fxWords } from '../rules/effect-words.js';
+
 /**
  * @param {object[]} objects  the level's objects (the DM's copy)
  * @param {{found: Set<number>, sprung: Set<number>, seeds: Map<number, number>|Set<number>}} secrets  this level's
@@ -58,6 +60,10 @@ export function playerView(S, viewer) {
     tokens: (S.tokens || []).filter((t) => t.k === 'p' || viewer.tokensSeen.has(t.id)).map((t) => tokenForPlayers(t, viewer)),
     tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => (T.ill ? (({ ill, ...o }) => (void ill, o))(T) : T)), // TM1.9.0: an illusion looks real
   };
+  // TM1.15.0: the words for the slot effects on the tokens this player sees (the effect popups), never a slot file
+  const fxw = fxWords(out.tokens);
+  if (Object.keys(fxw).length) out.fxw = fxw;
+  else delete out.fxw;
   if (viewer.gore) out.gore = viewer.gore;
   else delete out.gore;
   return out;
@@ -70,6 +76,7 @@ function tokenForPlayers(t, viewer) {
     r = rest;
     if (viewer.bloodied.has(t.id)) r.bl = 1;
   }
+  if (r.rsv && r.rsv.dc) r = { ...r, rsv: (({ dc, ...o }) => (void dc, o))(r.rsv) }; // TM1.15.0: a repeat save's DC stays with the DM
   if (t.k === 'p') return r;
   r = { ...r };
   delete r.mon; // players never learn which monster's stats a token uses

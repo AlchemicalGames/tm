@@ -60,6 +60,11 @@ export const plugin = {
   start() {
     PL.role = TABLE.RP ? 'player' : 'dm';
     if (PL.role === 'dm') PL.fxOff = (TABLE.prefs && TABLE.prefs.getItem('fxOff')) === '1'; // TM1.0.2: the DM's animations switch
+    // TM1.15.0: the effect popups' "3 rounds left" (the table's effect-hover.js asks)
+    TABLE.vs.fxClock = () =>
+      PL.role === 'dm'
+        ? { now: PL.clock ? PL.clock.s : 0, combat: !!(TABLE.CB && TABLE.CB.on && TABLE.CB.started) }
+        : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) };
   },
   hooks: {
     // the game clock and log travel in the session and game saves, remote play or not

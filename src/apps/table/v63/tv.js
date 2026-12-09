@@ -22,6 +22,7 @@ import { addPing } from './speed.js';
 import { SCARC } from './tokens-2.js';
 import { TV, freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';
 import { hideTokMenu, renderTokPanel, renderTplPanel, syncTvUI } from './tv-2.js';
+import { takeFxw } from './effect-hover.js';
 
 import { touchFog } from '../../../engine/level-scene.js';
 import { validate } from '../../../net/schema.js';
@@ -285,6 +286,7 @@ export function tvApply(S) {
     return;
   }
   cbRecv(S.cb || null);
+  takeFxw(S.fxw); // TM1.15.0: words for effects this screen has no slot for
   V.tokens = Array.isArray(S.tokens) ? S.tokens : [];
   V.tpls = Array.isArray(S.tpls) ? S.tpls : [];
   {

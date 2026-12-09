@@ -13,6 +13,7 @@ import { toWorldPt, toast } from './session.js';
 import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tokens.js';
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';
+import { badgeUnder } from './effect-hover.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
 
@@ -538,6 +539,7 @@ export function monCardHover(e) {
     monCardHide(false);
     return;
   }
+  if (badgeUnder(e)) return void monCardHide(false); // TM1.15.0: an effect's own popup instead
   const t = tokAt(toWorldPt(e)),
     ok = t && t.k !== 'p' && (dmOn() || e.shiftKey) && monOf(t);
   if (!ok) {

@@ -14,6 +14,7 @@ import { V, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
 import { saveSession } from './session.js';
 import { fxCol, fxHides, fxName, measureTxt } from './tokens-3.js';
+import { drawBadges } from './tok-badges.js';
 import { liveSend } from './tv.js';
 import { isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
@@ -102,6 +103,7 @@ export const CONDS = [
   ['bark', 'Barkskin', 'Bk', '#7fe08a'],
   ['dward', 'Death Ward', 'DW', '#ffe9a8'],
   ['bloodied', 'Bloodied', 'Bd', '#ff5a48'],
+  ['dmgtaken', 'Damage taken', 'Dt', '#ff9a5a'], // TM1.15.0: the training dummy's running total
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];
 export const CONDMAP = Object.fromEntries(CONDS.map((c) => [c[0], c]));
@@ -425,29 +427,7 @@ export function drawTok(g, s, t, x, y, o) {
     g.stroke();
     g.setLineDash([]);
   }
-  const cs = (t.cond || []).filter((c) => c !== 'dead' && CONDMAP[c]);
-  if (cs.length) {
-    const br = Math.max(R * 0.27, 6.5 / s),
-      n = cs.length,
-      step = Math.min(0.6, 2.9 / n);
-    g.globalAlpha = o.fade ? 0.6 : 1;
-    cs.forEach((c, j) => {
-      const a = -Math.PI / 2 + (j - (n - 1) / 2) * step,
-        bx = Math.cos(a) * R * 1.04,
-        by = Math.sin(a) * R * 1.04,
-        col = CONDMAP[c][3];
-      g.fillStyle = 'rgba(20,22,27,.95)';
-      g.beginPath();
-      g.arc(bx, by, br, 0, TAU);
-      g.fill();
-      g.strokeStyle = col;
-      g.lineWidth = Math.max(br * 0.16, 1 / s);
-      g.stroke();
-      g.fillStyle = col;
-      g.font = '700 ' + (br * 0.95).toFixed(2) + 'px "IBM Plex Sans",system-ui,sans-serif';
-      g.fillText(CONDMAP[c][2], bx, by + br * 0.06);
-    });
-  }
+  drawBadges(g, t, R, s, CONDMAP, o.fade); // TM1.15.0: icons, tok-badges.js
   if (o.hp && t.hpMax > 0) tokHpBar(g, s, t, R, o.fade);
   if (o.label && t.nm && s * CELL >= 40) {
     g.globalAlpha = o.fade ? 0.6 : 1;

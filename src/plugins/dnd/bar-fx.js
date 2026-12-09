@@ -1,0 +1,68 @@
+// TM1.15.0: the row of effect icons above the action bar (tm1.15.0-plan.md, A4): the shown creature's effects (a
+// player's own token; the DM's: whoever they act as), right-aligned over the bar so the DM's "acting as" label keeps its
+// place. Up to 8 show; a "+3" chip opens the rest. Hovering a chip opens the same popup as a badge on the map
+// (fx-pop.js, loaded the first time). Never HP or a DC: the popup only says what effect-info.js says.
+import { TABLE } from '../table-api.js';
+import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
+
+const CSS = `#dnFx{position:fixed;left:calc(50% + 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:translateX(-100%) scale(var(--ui,1));
+transform-origin:100% 100%;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:5px;max-width:330px;z-index:10}#dnFx[hidden]{display:none}
+#dnFx .fx{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#14161b;border:1.5px solid;box-shadow:0 2px 6px rgba(0,0,0,.5);
+font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif;cursor:default;padding:0}#dnFx .more{color:#cfcabd;border-color:#4a5262;cursor:pointer}
+#dnFx:not(.all) .fx.x{display:none}`;
+const MAX = 8;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let el = null;
+let tok = null;
+let popP = null;
+const pop = () => (popP ||= import('./fx-pop.js'));
+function make() {
+  const st = document.createElement('style');
+  st.textContent = CSS;
+  document.head.append(st);
+  el = document.createElement('div');
+  el.id = 'dnFx';
+  el.hidden = true;
+  el.setAttribute('aria-label', 'Effects');
+  document.body.append(el);
+  el.addEventListener('pointerover', (e) => {
+    const b = e.target.closest('.fx[data-c]');
+    if (!b || !tok) return;
+    const r = b.getBoundingClientRect();
+    const ctx = TABLE.vs.fxCtx ? TABLE.vs.fxCtx() : { condMap: TABLE.CONDMAP };
+    pop().then((m) => m.showFx(tok, b.dataset.c, ctx, r.left, r.top - 4));
+  });
+  el.addEventListener('pointerout', (e) => {
+    if (e.target.closest('.fx[data-c]')) pop().then((m) => m.hideFx());
+  });
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('.more')) el.classList.toggle('all');
+  });
+}
+
+/** The effects a token shows (its badges, without Dead). */
+export const shownEffects = (t, condMap) => ((t && t.cond) || []).filter((c) => c !== 'dead' && condMap[c]);
+
+/** Draw the row for token t (null: hide it). */
+export function fxRow(t, show = true) {
+  const map = TABLE.CONDMAP || {};
+  const cs = show && t ? shownEffects(t, map) : [];
+  if (!cs.length) {
+    if (el) el.hidden = true;
+    tok = null;
+    return;
+  }
+  if (!el) make();
+  tok = t;
+  const sig = t.id + '|' + cs.join(',');
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig;
+    el.innerHTML =
+      cs.map((c, i) => {
+        const [, n, ab, col] = map[c];
+        return `<button type="button" class="fx${i >= MAX ? ' x' : ''}" data-c="${esc(c)}" aria-label="${esc(n)}" style="border-color:${col};color:${col}">${effectIconSvg(iconKey(c), col, 17) || esc(ab)}</button>`;
+      }).join('') + (cs.length > MAX ? `<button type="button" class="fx more" title="Show all effects">+${cs.length - MAX}</button>` : '');
+  }
+  el.hidden = false;
+}

@@ -30,6 +30,7 @@ import { B, DM, BAR, esc, ORD } from './bar-state.js';
 import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
+import { fxRow } from './bar-fx.js';
 
 export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
@@ -297,6 +298,7 @@ function tick() {
   const show = on && (B.role === 'player' ? !!A : true);
   B.el.hidden = !show;
   actAsLabel(show ? A : null);
+  fxRow(show && A ? A.t : null); // TM1.15.0: the effect icons above the bar
   const F = combat();
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey) {
