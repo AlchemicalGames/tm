@@ -1,7 +1,7 @@
 // TM1.0.8: what the slot files cover — for each file, how many slots the table works out in full, in part (some blocks
 // are DM notes), or not at all (a DM note). Replaces the old mechanics audit and action table.
 // Usage: node tools/slot-coverage.mjs [maps repo folder] [--md] [--list note|part]
-//   with a maps repo folder it also counts its slots/books.slots.json and books-features.slots.json (private: never commit its output to this repo)
+//   with a maps repo folder it also counts its slots/books.slots.json , books-features.slots.json and books-monsters.slots.json (private: never commit its output to this repo)
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +43,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (maps) files.books = JSON.parse(await readFile(join(maps, 'slots', 'books.slots.json'), 'utf8')).slots;
   // TM1.14.0: the book features' own file
   if (maps) files['books-features'] = JSON.parse(await readFile(join(maps, 'slots', 'books-features.slots.json'), 'utf8').catch(() => '{"slots":[]}')).slots;
+  if (maps) files['books-monsters'] = JSON.parse(await readFile(join(maps, 'slots', 'books-monsters.slots.json'), 'utf8').catch(() => '{"slots":[]}')).slots;
   const pc = (n, t) => (t ? Math.round((100 * n) / t) + '%' : '—');
   if (md) {
     console.log('| File | Kind | Slots | Worked out | In part | DM note |\n|---|---|---|---|---|---|');

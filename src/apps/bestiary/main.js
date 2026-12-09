@@ -46,23 +46,25 @@ const listBox = el('div', { class: 'bstList' });
 const one = el('div', { class: 'bstOne', attrs: { 'aria-live': 'polite' } }, [el('p', { class: 'hint', text: 'Pick a monster to see its stat block.' })]);
 main.append(el('p', {}, [el('a', { text: '← Home', attrs: { href: pageHref('index') } })]), note, el('div', { class: 'bstWrap' }, [listBox, one]));
 
-const D = await srd();
-const show = (k) => {
-  one.innerHTML = statBlockHtml(D.m[k]);
-  one.scrollTop = 0;
-  document.body.dataset.shown = k;
-};
-const lister = monBrowser({ monsters: D.m, icons: D.i, onPick: show });
-listBox.append(lister.el);
-note.textContent = 'The SRD 5.1 monsters (CC BY 4.0) and the training dummy.';
-document.body.dataset.monsters = String(Object.keys(D.m).length);
-bookMonsters().then((M) => {
-  if (!M) return;
-  let n = 0;
-  for (const [k, m] of Object.entries(M)) if (!D.m[k]) (D.m[k] = m), n++;
-  if (!n) return;
-  lister.refresh(D.m);
-  note.textContent = `The SRD 5.1 monsters (CC BY 4.0), the training dummy and ${n} monsters from your books (your library).`;
+// (no top-level await: the single-file backup build bundles pages as iife)
+srd().then((D) => {
+  const show = (k) => {
+    one.innerHTML = statBlockHtml(D.m[k]);
+    one.scrollTop = 0;
+    document.body.dataset.shown = k;
+  };
+  const lister = monBrowser({ monsters: D.m, icons: D.i, onPick: show });
+  listBox.append(lister.el);
+  note.textContent = 'The SRD 5.1 monsters (CC BY 4.0) and the training dummy.';
   document.body.dataset.monsters = String(Object.keys(D.m).length);
+  bookMonsters().then((M) => {
+    if (!M) return;
+    let n = 0;
+    for (const [k, m] of Object.entries(M)) if (!D.m[k]) (D.m[k] = m), n++;
+    if (!n) return;
+    lister.refresh(D.m);
+    note.textContent = `The SRD 5.1 monsters (CC BY 4.0), the training dummy and ${n} monsters from your books (your library).`;
+    document.body.dataset.monsters = String(Object.keys(D.m).length);
+  });
+  bootPage('bestiary');
 });
-bootPage('bestiary');
