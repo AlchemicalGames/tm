@@ -14,6 +14,7 @@ import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tok
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';
 import { badgeUnder } from './effect-hover.js';
+import { addDummy, hpWords } from './dummy.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
 
@@ -41,6 +42,7 @@ export function srdLoad() {
         st = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
       const D = JSON.parse(await new Response(st).text()),
         N = new Map();
+      addDummy(D); // TM1.15.0: the training dummy
       for (const k in D.m) {
         const n = D.m[k].n.toLowerCase();
         N.set(n, k);
@@ -340,7 +342,7 @@ export function monMenu(M, t, cx, cy) {
           ' \u00b7 AC ' +
           m.ac.split(' (')[0] +
           ' \u00b7 ' +
-          m.hp +
+          hpWords(m) +
           ' HP (' +
           m.hd +
           ') \u00b7 speed ' +
@@ -435,7 +437,7 @@ export function monCardHtml(m, t, pin) {
     t.nm && monBase(t.nm) !== m.n.toLowerCase()
       ? mcEsc(t.nm) + ' <small>(' + mcEsc(m.n) + ')</small>'
       : mcEsc(t.nm || m.n);
-  const hp = t.hpMax > 0 ? '<b>' + t.hp + '</b> / ' + t.hpMax : String(m.hp),
+  const hp = t.hpMax > 0 ? '<b>' + t.hp + '</b> / ' + t.hpMax : hpWords(m),
     cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => CONDMAP[c][1]);
   const ln = (k, v, c) =>
     v ? '<div class="mcL' + (c ? ' ' + c : '') + '"><b>' + k + '</b> ' + mcEsc(v) + '</div>' : '';

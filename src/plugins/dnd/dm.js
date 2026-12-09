@@ -644,7 +644,14 @@ export function damage(t, dmg, roll) {
   damageNow(t, dmg, roll);
 }
 function damageNow(t, dmg, roll) {
-  if (t.k === 'p' && t.ch) {
+  if (t.mon === 'dummy' && !(t.hpMax > 0)) {
+    // TM1.15.0: the training dummy never falls; its Damage taken effect adds the damage up (removing it starts again)
+    if (!(t.cond || []).includes('dmgtaken')) (t.cond = [...(t.cond || []), 'dmgtaken']), (t.dmgT = 0);
+    t.dmgT = (t.dmgT || 0) + dmg;
+    t.dmgL = dmg;
+    TABLE.tokChanged();
+    log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${t.dmgT} in all)`]], !TABLE.tokPlayers(t) || !!t.hide);
+  } else if (t.k === 'p' && t.ch) {
     const before = t.hp;
     const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
     // TM1.0.6 (N1): what's left after reaching 0 (temporary HP soak first); at max HP or more, the DM is asked

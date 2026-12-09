@@ -325,6 +325,7 @@ panel.hidden = true;
 // TM1.11.0: the real DM table in a frame (the Slots tab), its Reset, and the steps of the last play
 const tableEl = el('iframe', { attrs: { src: pageHref('table') + '?lab', title: 'Test table' } });
 const resetBtn = el('button', { class: 'b', text: 'Reset', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
+const dummyBtn = el('button', { class: 'b', text: 'Dummy', attrs: { type: 'button', title: 'Add a training dummy (AC 0, never falls; counts the damage it takes)' } }); // TM1.15.0
 const animBar = el('div', { class: 'bar' }, [who, ...ends, reduced]);
 // TM1.13.0: the class and level picker: the first party member becomes that class at that level (any 1–20)
 const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
@@ -363,7 +364,7 @@ const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button'
 const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, fileSel, filters, list]),
+  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, dummyBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, fileSel, filters, list]),
   el('main', {}, [partyBar, tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);
@@ -385,6 +386,7 @@ function showTab() {
   animBar.hidden = t;
   partyBar.hidden = !t;
   resetBtn.hidden = !t;
+  dummyBtn.hidden = !t;
   if (!t) (fit(), redraw());
 }
 find.addEventListener('input', fill);
@@ -542,6 +544,7 @@ function toTable(slot) {
   clearTimeout(pushT);
   pushT = setTimeout(() => onTable((T) => T.setSlot(JSON.parse(JSON.stringify(slot)))), 250);
 }
+dummyBtn.addEventListener('click', () => onTable((T) => (T.dummy(), say('A training dummy is on the grid.'))));
 resetBtn.addEventListener('click', () => onTable((T) => (T.reset(), say('Everyone is back to full.'))));
 // the steps: a pause of 3 s or more starts a new play; the list shows the last one
 const plays = [];

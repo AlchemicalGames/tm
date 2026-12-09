@@ -16,9 +16,25 @@ const CSS = `body.lab #bar,body.lab #toolbar,body.lab #hudClock,body.lab #hudBtn
 export const readOnly = (gh) => new Proxy(gh, { get: (o, k) => (/^(save|remove|forget|write)/i.test(String(k)) ? undefined : o[k]) });
 
 let T = null;
+let S = null;
+let dummies = 0;
+/** TM1.15.0: a training dummy at (x, y) on the grid (or the first free square of the right-hand columns). */
+function addDummy(table, scene, x, y) {
+  const taken = (cx, cy) => table.V.tokens.some((t) => Math.floor(t.x / CELL) === cx && Math.floor(t.y / CELL) === cy);
+  if (x === undefined || taken(x, y)) {
+    const spot = [];
+    for (let cx = 11; cx < MAP.cols && !spot.length; cx++) for (let cy = 1; cy < MAP.rows - 1; cy++) if (!taken(cx, cy)) { spot.push(cx, cy); break; }
+    [x, y] = spot.length ? spot : [12, 1];
+  }
+  dummies++;
+  const id = 'D' + (dummies > 1 ? dummies : '');
+  table.V.tokens.push({ id, k: 'm', nm: dummies > 1 ? `Training Dummy ${dummies}` : 'Training Dummy', mon: 'dummy', sz: 1, col: '#8a7a5a', cond: [], hide: false, lv: scene.mapScene.cur, x: (x + 0.5) * CELL, y: (y + 0.5) * CELL });
+  return id;
+}
 /** Open the Lab's grid, put the party and the monsters on it and start play (start.js, instead of the last session). */
 export async function start(table, scene, link) {
   T = table;
+  S = scene;
   document.body.classList.add('lab');
   const st = document.createElement('style');
   st.textContent = CSS;
@@ -30,6 +46,7 @@ export async function start(table, scene, link) {
     const hp = pc ? PARTY[id].hp : (m && parseInt(m.hp, 10)) || 10;
     table.V.tokens.push({ id, k: pc ? 'p' : 'm', nm, ...(m ? { mon: MONSTER[id] } : {}), sz: 1, col, pc: pc ? col : undefined, cond: [], hide: false, lv: scene.mapScene.cur, x: (x + 0.5) * CELL, y: (y + 0.5) * CELL, hp, hpMax: hp });
   }
+  addDummy(table, scene, 11, 4); // TM1.15.0: a training dummy on the grid from the start
   table.tokChanged();
   link.RS.on = true; // play is on (the HUD, the bar, saves), with nobody to send anything to
   const bar = await import('../../plugins/dnd/bar-lab.js');
@@ -83,12 +100,20 @@ function api(bar, play, dm) {
     actAs: (id) => bar.actAs(id),
     /** Put a slot (by id) on the acting token's bar and use it (aiming as at the table). */
     use: (id) => bar.labUse(id),
+    /** TM1.15.0: one more training dummy on the grid; returns its token id. */
+    dummy() {
+      const id = addDummy(T, S);
+      T.tokChanged();
+      return id;
+    },
     /** Refill everything: HP, uses, spell slots, the turn's actions; conditions and effects off. */
     reset() {
       for (const t of T.V.tokens) {
         t.hp = t.hpMax;
         t.thp = 0;
         t.cond = [];
+        delete t.dmgT; // TM1.15.0: a dummy's count starts again
+        delete t.dmgL;
       }
       T.V.tpls.length = 0;
       bar.labReset();

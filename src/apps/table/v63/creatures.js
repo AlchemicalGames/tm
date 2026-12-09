@@ -7,6 +7,7 @@ import { $ } from './basics.js';
 import { cbPanelRow } from './combat.js';
 import { gameRow } from './game-2.js';
 import { SZN, SZW, monFind, monOf, monPlaceItem, srdLoad } from './monsters.js';
+import { hpWords } from './dummy.js';
 import { V } from './rooms.js';
 import { TOK_COLS, mkEl, tokChanged, tokId } from './tokens.js';
 import { numbered, partyFile, partyTok, placeParty, saveFileOut, saveParty, startPlace } from './tv.js';
@@ -264,7 +265,7 @@ function monSection(P) {
       .slice(0, 8);
     for (const [, m] of hits) {
       const r = mkEl('button', 'ctHit');
-      r.append(mkEl('b', null, m.n), mkEl('span', null, `CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${m.hp} HP`));
+      r.append(mkEl('b', null, m.n), mkEl('span', null, `CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${hpWords(m)} HP`));
       // on the press (the search box keeps the focus, so its change event doesn't redraw the list under the click)
       r.onpointerdown = (e) => {
         e.preventDefault();
@@ -278,13 +279,13 @@ function monSection(P) {
     const k = vs.SRD ? monFind(mn.value) : null,
       m = k ? vs.SRD.m[k] : null;
     info.textContent = m
-      ? `${m.n}: ${SZW[m.z]} ${m.t} · CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${m.hp} HP (${m.hd})`
+      ? `${m.n}: ${SZW[m.z]} ${m.t} · CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${hpWords(m)} HP (${m.hd})`
       : vs.SRD ? 'Search the SRD monsters (Goblin, Owlbear, Young Red Dragon…), or give any name of your own.' : '';
     roll.hidden = !m;
-    if (m && !fill && !hpI.value) hpI.value = m.hp; // a monster's name already in the box gets its HP too
+    if (m && !fill && !hpI.value && !m.inf) hpI.value = m.hp; // a monster's name already in the box gets its HP too
     if (m && fill) {
       setSz(SZN[m.z] === 0.5 ? 'T' : m.z === 'S' ? 'S' : SIZES.includes(m.z) ? m.z : 'M');
-      hpI.value = m.hp;
+      hpI.value = m.inf ? '' : m.hp;
       ks.value = 'm';
       S.kind = 'm';
     }
