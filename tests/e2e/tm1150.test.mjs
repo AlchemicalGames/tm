@@ -130,7 +130,7 @@ test('TM1.15.0: the DM table\'s Browse fills the Creatures panel', async () => {
   assert.equal(await F.getAttribute('#monBrowse .mlR[data-k]', 'data-k'), 'dummy', 'the dummy is first');
   await F.selectOption('#monBrowse select[data-f="ty"]', 'dragon');
   await F.selectOption('#monBrowse select[data-f="lo"]', '10');
-  await F.click('#monBrowse .mlR[data-k="adult-red-dragon"]');
+  await F.$eval('#monBrowse .mlR[data-k="adult-red-dragon"]', (b) => b.click()); // (Playwright's click waits forever on CSS zoom)
   assert.equal(await F.inputValue('#tokPanel input[aria-label="Name"]'), 'Adult Red Dragon');
   assert.match(await F.textContent('#tokPanel .mInfo'), /Huge dragon · CR 17/);
   assert.match(await F.textContent('#ctPlace'), /Place an adult red dragon/);

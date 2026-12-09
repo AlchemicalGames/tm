@@ -258,7 +258,7 @@ function monSection(P) {
       base = mn.value.trim() || 'Monster',
       k = vs.SRD ? monFind(base) : null,
       nm = k ? vs.SRD.m[k].n : base;
-    pb.textContent = `Place ${n === 1 ? (k ? 'a ' + nm.toLowerCase() : nm) : n + ' ' + (k ? plural(nm.toLowerCase()) : nm)}`;
+    pb.textContent = `Place ${n === 1 ? (k ? (/^[aeiou]/i.test(nm) ? 'an ' : 'a ') + nm.toLowerCase() : nm) : n + ' ' + (k ? plural(nm.toLowerCase()) : nm)}`;
   };
   // the monster search: names containing what's typed, those starting with it first
   const list = () => {
