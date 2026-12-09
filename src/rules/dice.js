@@ -30,6 +30,10 @@ export function cleanRequest(q) {
     const neg = [...new Set(q.neg.filter((i) => Number.isInteger(i) && i >= 0 && i < dice.length && dice[i] !== 20))].slice(0, 4);
     if (neg.length) extra.neg = neg;
   }
+  // TM1.12.0: rerolls (rollDice)
+  if (q && Number.isInteger(q.rr) && q.rr >= 1 && q.rr <= 19) extra.rr = q.rr;
+  if (q && Number.isInteger(q.rd) && q.rd >= 1 && q.rd <= 11) extra.rd = q.rd;
+  if (q && Number.isInteger(q.mn) && q.mn >= 2 && q.mn <= 20) extra.mn = q.mn;
   // advantage and disadvantage need one d20 to double
   if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label, ...extra };
   return { dice, bonus, adv, label, ...extra };
@@ -52,6 +56,15 @@ export function rollDice(request, random = Math.random) {
     if (neg) neg = neg.map((j) => (j > i ? j + 1 : j));
   }
   const res = dice.map((n) => 1 + Math.floor(random() * n));
+  // TM1.12.0 (reroll block): a d20 (`rr`) or a damage die (`rd`) showing that or less is rolled again once, the new one
+  // staying (Halfling Lucky, Great Weapon Fighting); `mn`: a d20 under it counts as it (Reliable Talent)
+  const rer = [];
+  if (q.rr || q.rd)
+    res.forEach((v, i) => {
+      const le = dice[i] === 20 ? q.rr : q.rd;
+      if (le && v <= le && !(neg && neg.includes(i))) (res[i] = 1 + Math.floor(random() * dice[i])), rer.push(i);
+    });
+  if (q.mn) res.forEach((v, i) => dice[i] === 20 && v < q.mn && (res[i] = q.mn));
   if (q.adv) {
     const i = keep;
     const better = q.adv === 1 ? res[i + 1] > res[i] : res[i + 1] < res[i];
@@ -60,7 +73,7 @@ export function rollDice(request, random = Math.random) {
   }
   const natural = res.reduce((sum, v, i) => (i === drop ? sum : neg && neg.includes(i) ? sum - v : sum + v), 0);
   const total = natural + q.bonus.reduce((sum, b) => sum + b.v, 0);
-  return { ...q, ...(neg ? { neg } : {}), dice, res, keep, drop, natural, total };
+  return { ...q, ...(neg ? { neg } : {}), ...(rer.length ? { rer } : {}), dice, res, keep, drop, natural, total };
 }
 
 /** The main d20 of a roll (for nat 20 / nat 1), or null. */

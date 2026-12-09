@@ -90,7 +90,7 @@ export default [
   js.configs.recommended,
   {
     files: ['src/**/*.js'],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: globals.browser },
     rules: sharedRules,
   },
   ...layerRules,
@@ -99,12 +99,12 @@ export default [
   oneScheduler,
   {
     files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: globals.browser },
     rules: sharedRules,
   },
   {
     files: ['tools/**/*.mjs', 'tests/**/*.mjs', '*.mjs'],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
     rules: sharedRules,
   },
 ];

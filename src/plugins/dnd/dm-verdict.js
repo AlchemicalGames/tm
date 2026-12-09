@@ -10,6 +10,7 @@
 // miss fly past), and when damage lands `hit` (the hit player sees it, everyone else a floating number; monsters' HP
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
 import { TABLE } from '../table-api.js';
+import { fxDef } from '../../rules/blocks/fx.js';
 import { PL, fx, loadReveal, dock } from '../play/index.js';
 import { sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
@@ -76,6 +77,8 @@ export function defOf(t) {
     }
   }
   if ((t.cond || []).includes('raging')) out.res.push('bludgeoning', 'piercing', 'slashing');
+  const f = fxDef(t); // TM1.12.0: lasting effects' defence blocks (Potion of Resistance…)
+  for (const k of ['res', 'imm', 'vul']) out[k].push(...f[k]);
   return out;
 }
 function cardHTML(t) {

@@ -5,7 +5,7 @@
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
 import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
-import { resourcesOf, rangeOf } from '../../rules/actions.js';
+import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -553,7 +553,7 @@ export function tick() {
     // push); never one the players can't see (hidden by the DM, invisible): its id isn't sent; only to a player who can
     // react (not paralyzed, stunned, unconscious or incapacitated); party members with no screen: the DM is offered it
     const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!TABLE.tokPlayers || TABLE.tokPlayers(t, was.x, was.y)); // seen where it was, in reach
-    if (fighting && cur === t.id && seenBy && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
+    if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !(t.cond || []).includes('disengaged') && !t.forced && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {
         const pt = p.on && p.tok && TABLE.tokById(p.tok);

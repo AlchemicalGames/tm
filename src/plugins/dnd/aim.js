@@ -37,6 +37,16 @@ function wire() {
   ban.addEventListener('click', (e) => {
     if (e.target.closest('.x')) cancelAim();
     if (e.target.closest('.done') && A && A.picks && A.picks.length) return finish(A.picks[0]);
+    // TM1.12.0: a choice before the attack (toggle blocks: two hands, throw); one with its own dice turns the others off
+    const tg = e.target.closest('[data-tg]');
+    if (tg && A && A.toggles) {
+      const g = A.toggles[+tg.dataset.tg];
+      g.on = !g.on;
+      if (g.on && g.dice) for (const o of A.toggles) if (o !== g && o.dice) o.on = false;
+      if (A.togSet) A.togSet(A.toggles);
+      banner();
+      return;
+    }
     const pw = e.target.closest('[data-pw]');
     if (pw && A && A.power) {
       A.power.on = !A.power.on;
@@ -84,7 +94,7 @@ function wire() {
       TABLE.toast(`${v.why} — click again to do it anyway.`, true);
       return;
     }
-    const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on) };
+    const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on), tog: togOf(A.toggles) };
     // TM1.0.2 (item 19 step 3): several targets — the same one again for darts, rays and beams
     if ((A.count || 1) > 1) {
       if (!A.again && A.picks.some((q) => q.t.id === t.id)) return TABLE.toast(`${t.nm || 'That creature'} is already picked.`, true);
@@ -136,6 +146,12 @@ function candidateAt(p) {
  * Start picking. opts: { from (token), slot, colour, want: 'foe' | 'ally', isFoe(t), label(t, ft) → html, pick({ t, ft }),
  * cancel(), title } — `label` adds the attack's numbers to the hover note.
  */
+/** TM1.12.0: the toggles that are on, as one: { label, hit, bonus, dice, thrown } or null. */
+function togOf(L) {
+  const on = (L || []).filter((g) => g.on);
+  if (!on.length) return null;
+  return { label: on.map((g) => g.label).join(' + ').slice(0, 30), hit: on.reduce((n, g) => n + (g.hit || 0), 0), bonus: on.reduce((n, g) => n + (g.bonus || 0), 0), ...(on.find((g) => g.dice) ? { dice: on.find((g) => g.dice).dice } : {}), ...(on.some((g) => g.thrown) ? { thrown: 1 } : {}) };
+}
 export function startAim(opts) {
   wire();
   if (A) cancelAim();
@@ -154,6 +170,7 @@ function banner() {
   ban.style.setProperty('--kc', A.colour);
   ban.innerHTML = `<span>${A.title ? esc(A.title) + ': ' : ''}<b style="color:${A.colour}">${esc(A.aslot.n)}</b>: ${what}</span>` +
     (atk ? `<span class="adv">${[[0, 'Normal'], [1, 'Advantage'], [-1, 'Disadvantage']].map(([v, n]) => `<button data-adv="${v}" class="${A.forced && A.force === v ? 'on' : ''}" title="Roll this way whatever the rules say">${n}</button>`).join('')}</span>` : '') +
+    (A.toggles ? A.toggles.map((g, i) => `<button data-tg="${i}" class="pw${g.on ? ' on' : ''}" title="${esc(g.label)}${g.dice ? ': ' + esc(g.dice) + ' damage' : ''}${g.thrown ? ': a thrown attack' : ''}">${esc(g.label)}</button>`).join('') : '') +
     (A.power ? `<button data-pw="1" class="pw${A.power.on ? ' on' : ''}" title="${esc(A.power.title)}">${esc(A.power.label)}</button>` : '') +
     (many && A.picks.length ? '<button class="done" type="button">Done</button>' : '') +
     '<small>Right-click or Esc to cancel</small><button class="x" type="button">Cancel</button>';

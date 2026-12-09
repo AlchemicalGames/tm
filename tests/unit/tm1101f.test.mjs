@@ -30,8 +30,8 @@ test('S20: Dodge is lost while incapacitated or at speed 0', () => {
 });
 
 test('S20: Help works on ability checks too, and from any distance', () => {
-  assert.deepEqual(rollMods({ cond: ['helped'] }, 'check', 'str').adv, ['help']);
-  assert.deepEqual(rollMods({ cond: ['helped'] }, 'atk').adv, ['help']);
+  assert.deepEqual(rollMods({ cond: ['helped'] }, 'check', 'str').adv, ['helped']);
+  assert.deepEqual(rollMods({ cond: ['helped'] }, 'atk').adv, ['helped']);
   const help = characterSlots(null).a.find((t) => t.id === 'help');
   assert.ok(help.rng > 5);
 });

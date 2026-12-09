@@ -19,7 +19,8 @@ import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
 import { acMods, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
-import { loadSpells, loadSlots } from '../../rules/srd/load.js';
+import { loadSpells, loadSlots, loadGear } from '../../rules/srd/load.js';
+import { FX } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
@@ -257,7 +258,19 @@ const isNew = (A, t) => A.kind === 'pc' && !A.byDm && t.fromSheet && !seenSet(A)
 
 // ---- once in a while: turns, monsters' movement, redraws
 let spellsAsked = false;
+// TM1.12.0: the markers of the slots' lasting effects (Flying, Enlarged…) get a name on the token
+const addConds = () => {
+  for (const [m, e] of FX) if (!TABLE.CONDMAP[m]) TABLE.CONDMAP[m] = [m, e.n, e.n.slice(0, 2), '#9fe0c0'];
+};
+let gearAsked = false;
 function wantSpells(A) {
+  // TM1.12.0: a character with no spells still gets its weapons' properties and its items (the small weapon and item files)
+  if (!gearAsked && !spellsAsked && A && A.kind === 'pc' && A.c && !(A.c.spells && A.c.spells.length) && !B.aslots) {
+    gearAsked = true;
+    loadGear().then((set) => {
+      if (!B.aslots) (B.aslots = set), addConds(), (lastSig = ''), draw();
+    }).catch(() => {});
+  }
   if (spellsAsked || !A || (A.kind === 'pc' && !(A.c && A.c.spells && A.c.spells.length))) return;
   spellsAsked = true;
   // TM1.0.7: the spells and their slots arrive together, so a spell never shows without its slot (an edited slot
@@ -265,6 +278,7 @@ function wantSpells(A) {
   Promise.all([loadSpells(), loadSlots(B.role === 'dm').catch(() => null)]).then(([s, aslots]) => {
     B.srd = s;
     B.aslots = aslots;
+    addConds();
     lastSig = '';
     draw();
   }).catch(() => {});

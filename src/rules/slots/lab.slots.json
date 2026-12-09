@@ -1,0 +1,12 @@
+{
+  "file": "lab",
+  "made": "TM1.12.0: test slots for the Lab only (one per new block), by hand",
+  "slots": [
+    {"id":"lab.reroll","name":"Test: reroll ones","src":"Lab","kind":"ability","when":"bonus","icon":"dice","does":"Until your next turn, a 1 on a d20 is rolled again once, and damage dice of 1 or 2 on melee attacks too.","for":"feature","always":[{"b":"buff","look":"lab-reroll","n":"Test reroll","self":true,"dur":6,"has":[{"b":"reroll","on":"d20","le":1},{"b":"reroll","on":"damage dice","le":2,"what":"melee"}]}]},
+    {"id":"lab.bonus","name":"Test: +2 and 1d4","src":"Lab","kind":"ability","when":"bonus","icon":"bless","does":"For 1 minute: +2 to attack rolls, +1d4 damage with weapons, and advantage on Strength checks.","for":"feature","always":[{"b":"buff","look":"lab-bonus","n":"Test bonus","self":true,"dur":60,"has":[{"b":"bonus","to":"attack","n":2},{"b":"bonus","to":"damage","dice":"1d4","what":"weapon"},{"b":"advantage","on":"checks","what":"str"}]}]},
+    {"id":"lab.guard","name":"Test: guard","src":"Lab","kind":"ability","when":"bonus","icon":"shield","does":"For 1 minute: +2 AC and resistance to fire.","for":"feature","always":[{"b":"buff","look":"lab-guard","n":"Test guard","self":true,"dur":60,"has":[{"b":"ac","bonus":2},{"b":"defence","kind":"resistance","type":"fire"}]}]},
+    {"id":"lab.rider","name":"Test: shoving strike","src":"Lab","kind":"attack","when":"action","icon":"sword","does":"A melee attack (1d8 + 3 bludgeoning); a hit adds 1d6 thunder and pushes the target 10 ft.","for":"feature","hit":[{"b":"attack","kind":"melee","ab":"str","dice":"1d8","type":"bludgeoning"},{"b":"rider","when":"after a hit","dice":"1d6","type":"thunder","push":10}]},
+    {"id":"lab.toggle","name":"Test: heavy swing","src":"Lab","kind":"attack","when":"action","icon":"axe","does":"A melee attack (1d8 slashing); you can choose −5 to hit for +10 damage, or two hands for 1d10.","for":"feature","hit":[{"b":"attack","kind":"melee","ab":"str","dice":"1d8","type":"slashing"}],"always":[{"b":"toggle","label":"Two hands","dice":"1d10"},{"b":"toggle","label":"−5 / +10","hit":-5,"bonus":10}]},
+    {"id":"lab.uses","name":"Test: three uses","src":"Lab","kind":"ability","when":"bonus","icon":"heal","does":"Three uses per long rest: regain 1d10 + 2 hit points.","for":"feature","always":[{"b":"resource","res":"labx","max":"3","per":"long","n":-1},{"b":"heal","dice":"1d10","bonus":2}]}
+  ]
+}

@@ -6,7 +6,10 @@
 import { mod, parseDamage, classesOf } from './character.js';
 import { sheetFeatures, norm, MANEUVERS, FEATS, superiority } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
-import { inspirationDie, layOnHandsPool, sneakDice, dodges } from './effects.js';
+import { inspirationDie, layOnHandsPool, sneakDice } from './effects.js';
+import { fxAgainst, registerFx } from './blocks/fx.js';
+import { barAction } from './blocks/act-read.js';
+import ACTIONS_FILE from './slots/actions.slots.json' with { type: 'json' };
 
 /** Slot kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
@@ -23,22 +26,28 @@ export const KINDS = {
 export const TABS = ['a', 'b', 'r', 't'];
 export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction', t: 'Traits' };
 
-// The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). `chk` rolls a check at once.
-export const STANDARD = [
-  { id: 'dash', i: 'dash', k: 'mech', n: 'Dash', m: 'Extra movement equal to your speed, for this turn.', dash: 1 },
-  { id: 'disengage', i: 'dis', k: 'mech', n: 'Disengage', m: 'Your movement doesn’t provoke opportunity attacks for the rest of this turn.', dis: 1 },
-  { id: 'dodge', i: 'dodge', k: 'mech', n: 'Dodge', m: 'Until your next turn, attacks against you have disadvantage (if you can see the attacker) and you make Dexterity saves with advantage.' },
-  { id: 'grapple', i: 'grap', k: 'mech', n: 'Grapple', m: 'Replaces one attack (needs a free hand). Your Athletics against the target’s Athletics or Acrobatics (its choice); a tie goes to the target. On a win it is grappled (speed 0). The target can be at most one size larger.', aim: 'foe', rng: 5, contest: 'grapple', atk: 1 },
-  { id: 'shove', i: 'shove', k: 'mech', n: 'Shove', m: 'Replaces one attack. Your Athletics against the target’s Athletics or Acrobatics (its choice); a tie goes to the target. On a win push it 5 ft away or knock it prone.', aim: 'foe', rng: 5, contest: 'shove', atk: 1 },
-  { id: 'escape', i: 'esc', k: 'mech', n: 'Escape a grapple', m: 'Your Athletics or Acrobatics (the better one is picked) against the grappler’s Athletics; a win ends grappled.', contest: 'escape' },
-  { id: 'ready', i: 'ready', k: 'mech', n: 'Ready', m: 'Pick a trigger and an action (or a spell); when the trigger happens you can use your reaction to do it.', nomech: 'tell', ann: 'readied an action — tell the DM the trigger' },
-  { id: 'help', i: 'help', k: 'int', n: 'Help', m: 'An ally gets advantage on their next check for a task, or on their next attack against a creature within 5 ft of you.', aim: 'ally', rng: 300, give: 'helped' },
-  { id: 'hide', i: 'hide', k: 'int', n: 'Hide', m: 'A Dexterity (Stealth) check, when you’re out of sight.', chk: 'stealth', self: 'hidden' },
-  { id: 'search', i: 'search', k: 'int', n: 'Search', m: 'A Wisdom (Perception) or Intelligence (Investigation) check to find something.', chk: 'perception', chk2: 'investigation' },
-  { id: 'object', i: 'use', k: 'int', n: 'Use an object', m: 'Drink a potion, light a torch, pull a lever, open a chest — anything that needs your action.', nomech: 'tell', potion: 1 },
-];
-export const OPPORTUNITY = { id: 'opportunity', i: 'opp', k: 'atk', n: 'Opportunity attack', m: 'When a creature you can see leaves your reach, one melee attack against it.', aim: 'foe', rng: 5 };
-export const READIED = { id: 'readied', i: 'ready', k: 'mech', n: 'Readied action', m: 'When the trigger you picked with Ready happens, do the readied action.', nomech: 'tell' };
+// The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). TM1.12.0: they are slots in
+// slots/actions.slots.json, which comes with the bar (tm1.12.0-plan.md Q2); a book slot with the same id replaces one
+// at the table. `chk` rolls a check at once. Their lasting effects (Dodge, Help) are registered for blocks/fx.js here.
+export const ACTION_SLOTS = ACTIONS_FILE.slots;
+registerFx(ACTION_SLOTS);
+/** An action everyone has, as the bar's slot ('dash', 'shove-b', 'unarmed'…), or null. */
+export function actionSlot(id) {
+  const s = ACTION_SLOTS.find((x) => x.id === 'action.' + id);
+  if (!s) return null;
+  const t = barAction(s);
+  delete t.tab;
+  return t;
+}
+const onBar = (when) => ACTION_SLOTS.filter((s) => s.when === when && !s.bar).map((s) => actionSlot(s.id.slice(7)));
+/** TM1.12.0: whether the opportunity attack is offered: its slot (the DM's book slot with its id wins) waits for "leaves reach". */
+export const oaTrigger = (set) => {
+  const s = (set && set.get('action.opportunity')) || ACTION_SLOTS.find((x) => x.id === 'action.opportunity');
+  return !!s && [...(s.always || []), ...(s.hit || [])].some((b) => b && b.b === 'trigger' && b.on === 'leaves reach');
+};
+export const STANDARD = onBar('action').filter((t) => t.id !== 'unarmed');
+export const OPPORTUNITY = actionSlot('opportunity');
+export const READIED = actionSlot('readied');
 const LIGHT = /\b(dagger|shortsword|short sword|handaxe|scimitar|light hammer|sickle|club)\b|\blight\b/i;
 
 /** Attacks one Attack action makes (Extra Attack, 2014). TM1.0.1: each class by its own level (multiclass). */
@@ -236,8 +245,7 @@ const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : '
  */
 export function characterSlots(c, srdSpells = [], opts = {}) {
   const T = { a: [], b: [], r: [], t: [] };
-  const SHOVE_B = { ...STANDARD.find((s) => s.id === 'shove'), id: 'shove-b', m: 'Push a creature 5 ft away or knock it prone: Athletics against its Athletics or Acrobatics.', atk: 0,
-    f: 'Normally needs Shield Master; at this table everyone can.', ann: 1 };
+  const SHOVE_B = actionSlot('shove-b'); // The DM's table rule (TM1.12.0: from the actions file)
   if (!c) {
     for (const s of STANDARD) T.a.push(s);
     T.b.push(SHOVE_B);
@@ -255,6 +263,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   const moved = { b: [], r: [] };
   for (const [i, w] of rows) {
     const aslot = weaponSlot(w, i, c);
+    if (opts.aslots && opts.aslots.arm) opts.aslots.arm(aslot); // TM1.12.0: its SRD weapon's properties (weapons.slots.json)
     const a = act.get(norm(w.n));
     if (a && (a.tab === 'b' || a.tab === 'r') && !/^unarmed strike/i.test(w.n)) {
       moved[a.tab].push({ ...aslot, cost: a.cost, pdf: a.txt, fromSheet: 1, atk: 0 });
@@ -269,6 +278,13 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     T[tab].push(t);
   };
   for (const w of weapons) push('a', w);
+  // TM1.12.0: everyone has an unarmed strike (actions.slots.json): proficiency + STR to hit, 1 + STR bludgeoning
+  if (!rows.some(([, w]) => /^unarmed strike/i.test(w.n))) {
+    const u = actionSlot('unarmed');
+    const str = mod((c.ab && c.ab.str) || 10);
+    const hit = (c.prof || 2) + str;
+    push('a', { ...u, i: 'fist', hit, dmg: `${Math.max(1, 1 + str)} bludgeoning`, r: [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', `${Math.max(1, 1 + str)} bludgeoning`]], atk: 1, dice: [], ranged: false, unarmedStrike: 1 });
+  }
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
   const spells = (c.spells || []).map((s, i) => {
     const name = s.n.replace(/^zzz_\s*/i, '').trim(); // D&D Beyond lists some swapped spells with a "zzz_" in front
@@ -305,8 +321,8 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     const d = parseDamage(w.dmg);
     // TM1.10.1 (S20): only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
     const ab = (k) => mod((c.ab && c.ab[k]) || 10);
-    const offAb = /two-weapon fighting/i.test(c.feats || '') ? 0 : Math.max(0, /finesse/i.test((c.atk[w.w] || {}).notes || '') ? Math.max(ab('str'), ab('dex')) : ab('str'));
-    T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: 'Two-weapon fighting: after you attack with a light melee weapon, attack with the other one. No ability bonus to damage unless it’s negative.', atk: 0, offhand: 1,
+    const offAb = /two-weapon fighting/i.test(c.feats || '') ? 0 : Math.max(0, /finesse/i.test(((c.atk[w.w] || {}).notes || '') + ' ' + (w.props || '')) ? Math.max(ab('str'), ab('dex')) : ab('str'));
+    T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: actionSlot('offhand').m, atk: 0, offhand: 1, // TM1.12.0: its words from actions.slots.json
       r: [['To hit', w.r[0][1]], ['Damage', d.dice.length ? d.dice.map((x) => 'd' + x).join('+').replace(/^d/, '1d') + (d.type ? ' ' + d.type : '') : w.dmg]] });
   }
   for (const t of moved.b) push('b', t);
@@ -412,7 +428,9 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'restrained')) minus.push('you are restrained');
   if (has(attacker, 'frightened')) minus.push('you are frightened');
   if (has(target, 'invisible')) minus.push('target invisible');
-  if (dodges(target)) minus.push('target is dodging');
+  const fa = fxAgainst(target); // TM1.12.0: Dodge and other lasting effects (blocks/fx.js)
+  plus.push(...fa.adv);
+  minus.push(...fa.dis);
   if (has(attacker, 'hidden')) plus.push('you are hidden'); // TM1.10.1 (S20): unseen attacker
   if (has(target, 'hidden')) minus.push('target hidden');
   if (has(target, 'blinded')) plus.push('target blinded');

@@ -2,6 +2,7 @@
 // list holding damage, a save holding a condition…); the bar, the aiming and the DM's rolls read the same rules
 // they always have, made here from those blocks. The DM still decides every result. Pure functions.
 import { diceList, diceText } from './dice.js';
+import { actionRules } from './act-read.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 /** Every block in a slot's result lists, in order: hit, fail, save, always. */
@@ -31,7 +32,7 @@ function spellRules(s) {
   const cond = first(s, 'condition');
   const buff = first(s, 'buff');
   const extra = first(s, 'damage.rider');
-  const smite = first(s, 'smite');
+  const smite = first(s, 'smite') || first(s, 'rider'); // TM1.12.0: the rider block is the upgraded smite
   const sc = s.scale || {};
   const more = others(s, 'damage', dmg);
   const also = others(s, 'condition', cond).filter((x) => !x.self && x.cond !== cond.cond).map((x) => x.cond);
@@ -57,7 +58,7 @@ function spellRules(s) {
     half: !!R.half,
     buff: buff ? buff.look : '',
     onHit: extra ? { dice: dice(extra), type: extra.type || '' } : null,
-    smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '' } : null,
+    smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
     area: s.area ? { ...s.area } : null,
     ...('aim' in s ? { aim: s.aim || '' } : {}), // TM1.10.1 (S8): no aim in the slot keeps the one spellInfo works out (Produce Flame)
   };
@@ -123,31 +124,6 @@ function monsterRules(s) {
     out.dc = R.dc;
   }
   return out;
-}
-
-/** The rules a standard action's slot gives (Dash, Grapple, Help…). */
-function actionRules(s) {
-  const out = {};
-  if (s.aim) out.aim = s.aim;
-  if (s.range && s.range.ft) out.rng = s.range.ft;
-  for (const b of blocksOf(s)) {
-    if (b.b === 'speed' && b.dash) out.dash = 1;
-    else if (b.b === 'disengage') out.dis = 1;
-    else if (b.b === 'contest') out.contest = b.what;
-    else if (b.b === 'check') {
-      out.chk = b.skill;
-      if (b.or) out.chk2 = b.or;
-    } else if (b.b === 'buff') out.give = b.look;
-    else if (b.b === 'condition' && b.self) out.self = b.cond;
-    else if (b.b === 'note') {
-      if (b.tell) out.nomech = 'tell';
-      if (b.say) out.ann = b.say;
-    } else if (b.b === 'item' && b.potion) out.potion = 1;
-  }
-  if (s.replacesAttack) out.atk = 1;
-  // the order the bar's code has always had them in
-  const ORDER = ['dash', 'dis', 'aim', 'rng', 'contest', 'atk', 'nomech', 'ann', 'give', 'chk', 'self', 'chk2', 'potion'];
-  return Object.fromEntries(ORDER.filter((k) => k in out).map((k) => [k, out[k]]));
 }
 
 /** The rules a slot gives the table, or null for a slot whose `for` the table doesn't read this way (book slots). */

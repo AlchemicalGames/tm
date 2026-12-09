@@ -47,13 +47,13 @@ for (const where of ['rules', 'dist/rules', 'src/rules/books']) {
 }
 // TM1.0.7: the public slot files hold SRD slots only (books.slots.json lives in the private maps repo)
 for (const name of (await readdir(join(REPO, 'src/rules/slots')).catch(() => [])).filter((f) => /\.json$/.test(f))) {
-  if (!/^(main|monster|items|bestiary)\./.test(name)) {
+  if (!/^(main|monster|items|bestiary|actions|weapons|lab)./.test(name)) { // TM1.12.0: actions, weapons, the Lab tests
     problems++;
     console.error(`src/rules/slots/${name}: only the public SRD slot files belong here`);
     continue;
   }
   for (const t of JSON.parse(await readFile(join(REPO, 'src/rules/slots', name), 'utf8')).slots || [])
-    if (t.src !== 'SRD') {
+    if (t.src !== 'SRD' && !(name.startsWith('lab.') && t.src === 'Lab')) { // the Lab's made-up test slots
       problems++;
       console.error(`src/rules/slots/${name}: slot ${t.id} is from ${t.src || 'an unknown source'}, not the SRD`);
     }

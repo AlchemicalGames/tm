@@ -7,6 +7,8 @@
 
 import { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot } from './slot-apply.js';
 import { rulesOf } from './blocks/read.js';
+import { matchSlot, weaponBits, weaponSlotOf, carried, ammoLeft } from './blocks/use.js';
+import { registerFx } from './blocks/fx.js';
 
 export { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot };
 
@@ -33,7 +35,27 @@ export function slotSet(...files) {
   // TM1.0.8: another file's slots over these (the DM's book slots), a later id replacing an earlier one
   out.add = (file) => {
     for (const [id, t] of mergeSlots(file)) out.set(id, t);
+    registerFx((file && file.slots) || []);
+    byFor.clear();
   };
+  const byFor = new Map(); // weapon / item slots, kept between bar redraws
+  const of = (k) => byFor.get(k) || byFor.set(k, [...out.values()].filter((t) => t.for === k)).get(k);
+  registerFx([...out.values()]); // TM1.12.0: every lasting effect in these files (blocks/fx.js)
+  // TM1.12.0: a sheet's weapon row gets its SRD weapon's properties, range, reach, ammunition and choices (its own
+  // to-hit and damage stay); a name the weapons don't know is left as it is
+  out.arm = (w) => {
+    const s = /^unarmed strike/i.test(w.n) ? out.get('action.unarmed') : matchSlot(of('weapon'), w.n, 'weapon');
+    if (!s) return w;
+    const b = weaponBits(s, w.n);
+    if (!b.ranged && w.rng > b.rng && !/thrown/.test(b.props)) b.rng = w.rng; // a longer reach the sheet knows
+    Object.assign(w, b, { r: [...(w.r || []).filter((x) => x[0] !== 'Properties'), ...(b.props ? [['Properties', b.props]] : [])] });
+    return w;
+  };
+  /** A weapon or attack slot as a bar slot with worked-out numbers (no sheet row). */
+  out.weaponSlot = (s, c, name) => weaponSlotOf(s, c, name);
+  /** The item slots a character carries, with how many are left. */
+  out.carried = (gear, used) => carried(of('item'), gear, used);
+  out.ammo = ammoLeft;
   // TM1.0.8: a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
   out.apply = (info, s, fixedArea) => {
     const r = s && s.for ? rulesOf(s) : null;

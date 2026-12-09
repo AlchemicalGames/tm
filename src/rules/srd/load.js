@@ -17,13 +17,24 @@ export function loadSpells() {
   return spells;
 }
 
+import ACTIONS from '../slots/actions.slots.json' with { type: 'json' };
+
 // TM1.0.7: the slot files (src/rules/slots), each its own download: the main slots (spells, standard actions) with the
 // spells, the monster slots on the DM table only
 let slots = null;
 /** The slot set (rules/slots.js slotSet), with the monsters' slots when `dm`. */
 export const loadSlots = (dm) =>
-  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null]).then(([T, main, mon]) => {
-    const set = T.slotSet(main.default, mon && mon.default);
+  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null, import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, main, mon, weapons, items]) => {
+    const set = T.slotSet(ACTIONS, main.default, mon && mon.default, weapons.default, items.default); // TM1.12.0: weapons and items // TM1.12.0: the actions everyone has (in the first download)
+    if (books) set.add(books);
+    return set;
+  }));
+// TM1.12.0: a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
+// weapons and items, the whole set once it loads
+let gear = null;
+export const loadGear = () =>
+  slots || (gear ||= Promise.all([import('../slots.js'), import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, weapons, items]) => {
+    const set = T.slotSet(ACTIONS, weapons.default, items.default);
     if (books) set.add(books);
     return set;
   }));

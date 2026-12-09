@@ -26,7 +26,7 @@ export function coverage(slots) {
 const here = fileURLToPath(new URL('..', import.meta.url));
 export async function publicFiles() {
   const out = {};
-  for (const f of ['main', 'monster']) out[f] = JSON.parse(await readFile(join(here, 'src/rules/slots', f + '.slots.json'), 'utf8')).slots;
+  for (const f of ['actions', 'weapons', 'items', 'main', 'monster']) out[f] = JSON.parse(await readFile(join(here, 'src/rules/slots', f + '.slots.json'), 'utf8')).slots;
   return out;
 }
 

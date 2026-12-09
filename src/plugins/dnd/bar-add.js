@@ -19,6 +19,7 @@ import { monsterSlots } from '../../rules/monsters.js';
 import { slug, monsterSlotId } from '../../rules/slot-apply.js';
 import { rowOf } from '../../rules/blocks/row.js';
 import { statusOf } from '../../rules/blocks/index.js';
+import { barAction } from '../../rules/blocks/act-read.js';
 import { diceList } from '../../rules/blocks/dice.js';
 
 let BAR = null;
@@ -149,6 +150,12 @@ function build(s, mon, c) {
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
+  // TM1.12.0: a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
+  if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a' };
+  // an item with no attack goes on the bar as Use an object, picking that item
+  if (s.for === 'item') return { ...base, id: '+:' + s.id, i: 'use', k: 'item', n: s.name, m: s.does || '', r: [], itemId: s.id, tab: 'a' };
+  // TM1.12.0: a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is
+  if (s.for === 'feature' && (s.always || []).some((b) => b && b.b === 'buff' && b.self)) return { ...barAction(s), ...base, id: '+:' + s.id, k: FILE_KIND[s.kind] || 'abil', ...(s.for === 'feature' ? feat(s, c) : {}) };
   const lc = String(s.name).toLowerCase();
   const rules = new Map(B.rulesOf && B.rulesOf() ? B.rulesOf() : []);
   if (s.src !== 'SRD' || s.for !== 'spell') rules.set(lc, rowOf(s));
@@ -187,7 +194,7 @@ function entries() {
   const out = [];
   const dm = B.role === 'dm';
   for (const s of (B.aslots && B.aslots.values()) || []) {
-    if (!s || s.for === 'action' || (!dm && s.for === 'monster')) continue;
+    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || (!dm && s.for === 'monster')) continue; // TM1.12.0: the improvised weapon can be added
     out.push(entry(s));
   }
   if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);

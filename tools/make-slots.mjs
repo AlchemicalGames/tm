@@ -1,6 +1,6 @@
 // TM1.0.7: makes the public slot files from what the app reads out of the SRD today (run once; then the files are
 // the source and are edited by hand or by the slot editor):
-//   src/rules/slots/main.slots.json     standard actions and every SRD spell
+//   src/rules/slots/main.slots.json     every SRD spell (TM1.12.0: the actions everyone has are actions.slots.json, by hand)
 //   src/rules/slots/monster.slots.json  every SRD monster's actions, reactions and legendary actions
 // Usage: node tools/make-slots.mjs
 import { writeFile, mkdir } from 'node:fs/promises';
@@ -9,7 +9,6 @@ import { gunzipSync } from 'node:zlib';
 import { SPELLS_GZ } from '../src/rules/srd/spells-data.js';
 import { SRD_GZ } from '../src/apps/table/srd-data.js';
 import { spellInfo } from '../src/rules/targeting.js';
-import { STANDARD, OPPORTUNITY, READIED } from '../src/rules/actions.js';
 import { monsterSlots } from '../src/rules/monsters.js';
 import { spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES } from '../src/rules/slots.js';
 import { fromRules } from '../src/rules/blocks/convert.js';
@@ -54,12 +53,8 @@ const monsterAnim = (t) => {
   return 'melee';
 };
 
-// ---- main: standard actions, then every SRD spell
+// ---- main: every SRD spell
 const main = [];
-for (const s of [...STANDARD, OPPORTUNITY, READIED]) {
-  const { id, n, m, k, i, ...rules } = s;
-  main.push({ id: 'action.' + id, name: n, src: 'SRD', kind: k === 'int' ? 'interaction' : 'move', when: id === 'opportunity' || id === 'readied' ? 'reaction' : 'action', icon: i, does: m, rules });
-}
 for (const s of spells) {
   const info = spellInfo(s, s, null, [], null);
   const anim = SPELL_ANIM[s.n];

@@ -3,6 +3,7 @@
 // asked for through `set` (a player's page sends them to the DM; the DM applies them straight away). Rules help, never
 // enforce: everything is a button the player can press or not, and every number can be changed.
 import { ABILITIES, ABILITY_NAMES, SKILLS, applyHp, classKeyOf, deathSave, mod, rollRequest, sheetState, signed, slotsLeft } from '../../rules/character.js';
+import { fxRoll, SKILL_AB } from '../../rules/blocks/fx.js';
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
@@ -42,10 +43,17 @@ export function mountSheet(root, o) {
       req.label = `${req.label} + ${use === 'guided' ? 'Guidance' : 'Resistance'}`.slice(0, 80);
       if (o.setCond) o.setCond(use, false);
     }
-    // TM1.10.1 (S20): Help on an ability check: advantage, then used up
-    if (t && (what.k === 'check' || what.k === 'skill') && (t.cond || []).includes('helped')) {
-      req.adv = 1;
-      if (o.setCond) o.setCond('helped', false);
+    // TM1.12.0: checks and saves are slots too (actions.slots.json): lasting effects change them as they change the bar's
+    // rolls (Help's advantage, then used up — TM1.10.1 S20; a potion's advantage on Strength checks; Reliable Talent…)
+    const kind = what.k === 'skill' ? 'check' : what.k;
+    if (t && ['check', 'save', 'init'].includes(kind)) {
+      const f = fxRoll(t, kind, { ab: what.a || SKILL_AB[what.s] || '', skill: what.s || '' });
+      if (f.adv.length || f.dis.length) req.adv = f.adv.length && !f.dis.length ? 1 : f.dis.length && !f.adv.length ? -1 : 0;
+      req.bonus = [...(req.bonus || []), ...f.bonus].slice(0, 6);
+      for (const d of f.dice) req.dice = [...req.dice, d.n];
+      if (f.rr) req.rr = f.rr;
+      if (f.mn) req.mn = f.mn;
+      if (o.setCond) for (const m of f.use) o.setCond(m, false);
     }
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
       req.adv = ui.adv;

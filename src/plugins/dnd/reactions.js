@@ -6,7 +6,7 @@
 // picks prone or a 5-ft push.
 import { loadLive, dock } from '../play/index.js';
 import { TABLE } from '../table-api.js';
-import { attackMods, KINDS } from '../../rules/actions.js';
+import { attackMods, KINDS, actionSlot } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
 import { d20Of } from '../../rules/dice.js';
 import { startAim } from './aim.js';
@@ -111,7 +111,7 @@ const T = (m, who, die) => ({
 /** TM1.0.6 (N1): a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
 export async function deathRoll(A) {
   if (!A || A.kind !== 'pc') return;
-  const r = await roll(A, { dice: [20], bonus: [], label: 'Death save' });
+  const r = await roll(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }); // TM1.12.0: its slot
   if (!r) return;
   const out = deathSave(A.st.sh.ds, d20Of(r));
   patch(A, (sh) => {

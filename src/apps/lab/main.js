@@ -240,6 +240,11 @@ const msg = el('div', { class: 'msg' });
 const say = (text) => (msg.textContent = text);
 const list = el('div', { id: 'list' });
 const find = el('input', { attrs: { type: 'search', placeholder: 'Search slots…', 'aria-label': 'Search' } });
+// TM1.12.0: which slot file (the actions everyone has, weapons, items, spells and monsters, your library)
+const FILES = [['', 'All files'], ['action', 'Actions'], ['weapon', 'Weapons'], ['item', 'Items'], ['main', 'Spells, features, monsters'], ['book', 'Your library'], ['lab', 'Lab tests']];
+const fileOf = (t) => (bookIds.has(t.id) ? 'book' : /^(action|weapon|item|lab)./.test(t.id) ? t.id.split('.')[0] : 'main');
+const fileSel = el('select', { attrs: { 'aria-label': 'Slot file', title: 'Slot file' } }, FILES.map(([v, n]) => el('option', { text: n, attrs: { value: v } })));
+fileSel.id = 'labFile';
 const who = el('div', { class: 'who' });
 const tabBtn = (k, text) => el('button', { class: 'b' + (k === tab ? ' on' : ''), text, data: { tab: k } });
 const tabs = el('div', { class: 'tabs' }, [tabBtn('slots', 'Slots'), tabBtn('anims', 'Animations')]);
@@ -249,7 +254,7 @@ function fill() {
   const rows = tab === 'slots' && rowsHook
     ? rowsHook(q)
     : tab === 'slots'
-    ? slots.filter((t) => !q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name)).map((t) => [t.id, t.name, (bookIds.has(t.id) ? 'Your library · ' : '') + (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
+    ? slots.filter((t) => (!fileSel.value || fileOf(t) === fileSel.value) && (!q || (t.name + ' ' + (t.from || '') + ' ' + t.kind).toLowerCase().includes(q))).sort((x, y) => x.name.localeCompare(y.name)).map((t) => [t.id, t.name, (bookIds.has(t.id) ? 'Your library · ' : '') + (t.from ? t.from + ' · ' : '') + t.kind + (t.anim ? ' · ' + t.anim.use : ''), { slot: t }])
     : COMBOS.filter((c) => !q || (c[0] + ' ' + c[1]).toLowerCase().includes(q)).map((c) => [c[3] + c[1], c[1], c[0] + ' · ' + c[2], { combo: c }]);
   const isOn = (item) => sel && (sel.id ? sel.id === item.id : (sel.slot || sel.combo) === (item.slot || item.combo));
   const one = ([key, name, sub, item], cls = '') => {
@@ -326,7 +331,7 @@ const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button'
 const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, filters, list]),
+  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, fileSel, filters, list]),
   el('main', {}, [tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);
@@ -350,6 +355,7 @@ function showTab() {
   if (!t) (fit(), redraw());
 }
 find.addEventListener('input', fill);
+fileSel.addEventListener('change', fill);
 
 // tokens: drag to move; a click aims; a right-click (or Shift-click) acts as that token
 let drag = null;
@@ -447,12 +453,16 @@ showTab();
 fill();
 redraw();
 // TM1.11.0: the book slots too, at once (read only) when the map library is connected
-Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null)]).then(([T, books]) => {
+Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null), import('../../rules/slots/lab.slots.json')]).then(([T, books, labFile]) => {
+  // TM1.12.0: the Lab's own test slots (one per new block), on the test table too
+  const tests = (labFile.default || labFile).slots;
+  T.add({ slots: tests });
+  onTable((A) => tests.forEach((x) => A.setSlot(JSON.parse(JSON.stringify(x)))));
   if (books) {
     T.add(books);
     for (const b of books.slots) if (b && b.id) bookIds.add(b.id);
   }
-  slots = [...T.values()].filter((t) => t.kind !== 'move' && t.kind !== 'interaction').sort((a, b) => a.name.localeCompare(b.name));
+  slots = [...T.values()].sort((a, b) => a.name.localeCompare(b.name));
   fill();
   document.body.dataset.slots = String(slots.length);
   if (books) document.body.dataset.books = String(bookIds.size);

@@ -23,7 +23,7 @@ export async function labUse(id) {
   if (!A0) return false;
   const add = await barMore();
   const [set, srd] = await Promise.all([loadSlots(true), loadSpells()]);
-  if (!B.aslots) B.aslots = set; // the bar may not have asked for them yet
+  if (B.aslots !== set) B.aslots = set; // the bar may not have asked for them yet (or has only the weapons and items: TM1.12.0)
   if (!B.srd || !B.srd.length) B.srd = srd;
   const s = set.get(id);
   if (!s) return false;

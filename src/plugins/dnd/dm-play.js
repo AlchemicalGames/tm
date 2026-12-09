@@ -3,10 +3,11 @@
 // concentration checks, conditions with durations on the game clock, Dodge until the next turn, and a small pulse and
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { TABLE } from '../table-api.js';
+import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
 import { ABILITY_NAMES, sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
-import { DURATIONS } from '../../rules/actions.js';
+import { DURATIONS, ACTION_SLOTS } from '../../rules/actions.js';
 import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -106,7 +107,10 @@ function openSheet() {
 // ---- conditions
 /** Add or remove a condition or marker on a token (an action, a spell, a save); `dur` seconds on the clock (0 = until
  *  removed). Logs it, and the token pulses on every screen that sees it. */
-export function setCond(t, c, on, by, dur = 0) {
+export function setCond(t, c, on, by, dur0 = 0) {
+  const fe = fxOf(c); // TM1.12.0: a slot's lasting effect: its marker (Flying, Resistance (fire)…) and how long it lasts
+  if (fe && !TABLE.CONDMAP[c]) TABLE.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
+  const dur = dur0 || (on && fe && fe.dur) || 0;
   if (!t || !TABLE.CONDMAP[c]) return;
   t.cond = t.cond || [];
   const has = t.cond.includes(c);
@@ -233,7 +237,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
-    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' ? 6 : 0);
+    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // TM1.12.0: du — an item's own duration
     return;
   }
   if (d.k === 'heal') {
@@ -566,14 +570,17 @@ function draw() {
 function onDamage(t, dmg) {
   if (dmg > 0 && t.rsv && t.rsv.when === 'dmg') repeatSave(t, 'damaged'); // TM1.10.1 (S3): Hideous Laughter, the Charms
   if (!(dmg > 0) || !(t.cond || []).includes('concentrating')) return;
-  startSave({ targets: [t.id], a: 'con', dc: Math.max(10, Math.floor(dmg / 2)), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
+  startSave({ targets: [t.id], a: 'con', dc: Math.max(concDC(), Math.floor(dmg / 2)), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
 }
+// TM1.12.0: the concentration save's lowest DC, from its slot (actions.slots.json)
+const concDC = () => ((ACTION_SLOTS.find((s) => s.id === 'action.concentration') || {}).always || []).reduce((n, b) => (b.b === 'save' && b.dc) || n, 10);
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
   if (!t) return;
-  for (const c of ['dodging', 'shielded', 'reckless']) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
-  // Disengage and Feinting last until the end of the turn they were used in
-  for (const o of TABLE.V.tokens) if (o !== t) for (const c of ['disengaged', 'feinting']) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
+  // TM1.12.0: and any lasting effect that ends at the start of its next turn (blocks/fx.js)
+  for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
+  // Disengage and Feinting last until the end of the turn they were used in (TM1.12.0: and the effects that say so)
+  for (const o of TABLE.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
   if (t.forced) delete t.forced;
   offerDeath(t); // TM1.0.6 (N1): a downed character's turn starts with a death save
   // TM1.0.5 (item 17): the one whose turn just ended repeats a Hold save; auras ask the new one for theirs

@@ -122,8 +122,9 @@ const FIXED_MON = (s) => JSON.stringify(s).includes('save.repeat') || STAGE_B.ha
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 
 test('the aslot files are well formed and name real recipes', () => {
-  const aslots = slotSet(MAIN, MON);
-  assert.equal(aslots.size, MAIN.slots.length + MON.slots.length, 'ids are unique');
+  const ACT = JSON.parse(readFileSync(new URL('../../src/rules/slots/actions.slots.json', import.meta.url), 'utf8')); // TM1.12.0: the actions everyone has
+  const aslots = slotSet(ACT, MAIN, MON);
+  assert.equal(aslots.size, ACT.slots.length + MAIN.slots.length + MON.slots.length, 'ids are unique');
   for (const t of aslots.values()) assert.deepEqual(checkAll(t, RECIPES), []);
   assert.ok(aslots.get('spell.fireball') && aslots.get('goblin/m:Scimitar') && aslots.get('action.dash'));
 });

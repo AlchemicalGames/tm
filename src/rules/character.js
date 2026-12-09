@@ -369,6 +369,12 @@ export function sheetState(s) {
   if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 12);
   // TM1.9.0: slots added from the + catalogue (slot ids: spell.shield, book.alert, custom.x and so on)
   if (Array.isArray(o.ax)) out.ax = [...new Set(o.ax.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
+  // TM1.12.0: items used up (item slot ids, "ammo.arrow"…): how many of each
+  if (o.iu && typeof o.iu === 'object') {
+    const iu = {};
+    for (const k of Object.keys(o.iu).slice(0, 16)) if (/^[a-z0-9.-]{1,40}$/.test(k) && clampInt(o.iu[k], 0, 999, 0)) iu[k] = clampInt(o.iu[k], 0, 999, 0);
+    if (Object.keys(iu).length) out.iu = iu;
+  }
   return out;
 }
 

@@ -4,6 +4,7 @@
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
 import { classLevel, mod } from './character.js';
+import { fxRoll, fxAc, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 /** TM1.10.1 (S20): Dodge is lost while incapacitated or at speed 0. */
@@ -30,7 +31,7 @@ export const inspirationDie = (c) => {
  * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
  * sign }], adv: [reasons], dis: [reasons] }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
  */
-export function rollMods(roller, kind, ab = '', target = null) {
+export function rollMods(roller, kind, ab = '', target = null, aslot = null) {
   const out = { dice: [], adv: [], dis: [] };
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
   if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
@@ -39,10 +40,8 @@ export function rollMods(roller, kind, ab = '', target = null) {
   if (has(roller, 'resisted') && kind === 'save') out.dice.push({ n: 4, k: 'Resistance', sign: 1, use: 'resisted' });
   if (kind === 'atk' && has(roller, 'heated')) out.dis.push('heat metal'); // holding the red-hot object
   if (has(roller, 'raging') && ab === 'str' && kind !== 'atk') out.adv.push('rage');
-  if (dodges(roller) && kind === 'save' && ab === 'dex') out.adv.push('dodging');
   if (has(roller, 'hasted') && kind === 'save' && ab === 'dex') out.adv.push('haste');
   if (has(roller, 'slowed') && kind === 'save' && ab === 'dex') out.bonus = [...(out.bonus || []), { v: -2, k: 'Slow' }];
-  if ((kind === 'atk' || kind === 'check') && has(roller, 'helped')) out.adv.push('help'); // TM1.10.1 (S20): checks too
   if (kind === 'atk' && target && has(target, 'outlined')) out.adv.push('faerie fire');
   if (kind === 'atk' && target && has(target, 'distracted')) out.adv.push('distracted');
   if (kind === 'atk' && has(roller, 'feinting')) out.adv.push('feint');
@@ -50,6 +49,15 @@ export function rollMods(roller, kind, ab = '', target = null) {
   if (kind === 'atk' && target && has(target, 'reckless')) out.adv.push('target reckless');
   if (kind === 'atk' && has(roller, 'goaded') && target && target.id !== roller.gd) out.dis.push('goaded'); // only against others than the goader
   out.bonus = out.bonus || [];
+  // TM1.12.0: what the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
+  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot });
+  out.adv.push(...f.adv);
+  out.dis.push(...f.dis);
+  out.bonus.push(...f.bonus);
+  out.dice.push(...f.dice);
+  out.used = f.use; // markers this roll uses up (Help)
+  if (f.rr) out.rr = f.rr;
+  if (f.mn) out.mn = f.mn;
   return out;
 }
 /** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. */
@@ -61,6 +69,8 @@ export function acMods(t, footwork = 0) {
   if (has(t, 'hasted')) (v += 2, why.push('Haste +2'));
   if (has(t, 'slowed')) (v -= 2, why.push('Slow −2'));
   if (footwork) (v += footwork, why.push(`Evasive Footwork +${footwork}`));
+  const f = fxAc(t); // TM1.12.0: lasting effects' AC blocks
+  if (f.v) (v += f.v, why.push(...f.why));
   return { v, why };
 }
 /** Mage Armor: 13 + DEX when no armour is worn (else the AC from gear stands). */
