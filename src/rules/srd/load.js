@@ -29,6 +29,7 @@ export const loadSlots = (dm) =>
     const set = T.slotSet(ACTIONS, main.default, mon && mon.default, weapons.default, items.default); // TM1.12.0: weapons and items // TM1.12.0: the actions everyone has (in the first download)
     if (books) set.add(books);
     if (bookFeats) set.add(bookFeats);
+    if (bookMons) set.add(bookMons);
     for (const f of classFiles) set.add(f);
     return set;
   }));
@@ -86,6 +87,13 @@ export function setBookFeatures(file) {
   bookFeats = { file: 'books-features', slots: list };
   if (slots) slots.then((set) => set.add(bookFeats)).catch(() => {});
   return import('../class-read.js').then((R) => R.useBooks(list));
+}
+// TM1.15.0: the DM's book monsters' actions (his library's slots/books-monsters.slots.json), on the DM table only
+let bookMons = null;
+export function setBookMonsterSlots(file) {
+  if (!file || !Array.isArray(file.slots)) return;
+  bookMons = file;
+  if (slots) slots.then((set) => set.add(file)).catch(() => {});
 }
 // TM1.0.8: the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
 // the public ones, now or as soon as the set loads

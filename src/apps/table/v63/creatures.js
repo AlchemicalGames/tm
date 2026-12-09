@@ -17,6 +17,7 @@ import { mapScene } from '../../../engine/scene/index.js';
 const S = renderTokPanel; // what the panel remembers between renders: tab, last, hp, roll, hid, sz, kind
 const SIZES = ['T', 'S', 'M', 'L', 'H', 'G'];
 const EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const LIST = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
 const DIE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>';
 
 export function render() {
@@ -182,7 +183,13 @@ function monSection(P) {
   cnt.style.width = '56px';
   cnt.title = 'How many';
   cnt.setAttribute('aria-label', 'How many');
-  sr.append(mn, cnt);
+  // TM1.15.0: Browse: every monster as a list with filters (mon-browse.js, loaded when first opened)
+  const br = mkEl('button', 'ic ctBrowse');
+  br.innerHTML = LIST;
+  br.title = 'Browse monsters: filter by CR, type, size and book';
+  br.setAttribute('aria-label', 'Browse monsters');
+  br.onclick = () => import('./mon-browse.js').then((m) => m.openBrowse((k) => { if (vs.SRD && vs.SRD.m[k]) { mn.value = vs.SRD.m[k].n; S.last = mn.value; sync(true); } }));
+  sr.append(mn, br, cnt);
   P.append(sr);
   const res = mkEl('div', 'ctRes');
   P.append(res);

@@ -657,3 +657,20 @@ export function goreKind(t) {
   if (ty === 'ooze' || ty === 'elemental' || ty === 'plant' || ty === 'swarm') return -1;
   return 0;
 }
+// TM1.15.0: the DM's book monsters (his library's monsters/books.monsters.json, part D of tm1.15.0-plan.md) join the
+// list: the picker, the search, the stat card and the monster slots all find them by name like the SRD's.
+export async function addMonsters(M) {
+  const D = await srdLoad();
+  if (!D || !M) return 0;
+  let n = 0;
+  for (const [k, m] of Object.entries(M)) {
+    if (!m || !m.n || D.m[k]) continue;
+    D.m[k] = m;
+    const nm = m.n.toLowerCase();
+    if (!vs.SRDN.has(nm)) vs.SRDN.set(nm, k);
+    n++;
+  }
+  const L = $('srdList');
+  if (n && L) L.remove(), srdList();
+  return n;
+}

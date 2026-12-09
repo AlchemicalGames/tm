@@ -3,7 +3,7 @@
 import { TABLE } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
 import { norm } from '../../rules/features.js';
-import { setBookSlots, loadSlots, setBookFeatures } from '../../rules/srd/load.js';
+import { setBookSlots, loadSlots, setBookFeatures, setBookMonsterSlots } from '../../rules/srd/load.js';
 import { rowOf } from '../../rules/blocks/row.js';
 import { sendSheet } from './dm.js';
 
@@ -27,6 +27,8 @@ export async function loadRules() {
     TABLE.bookFeatures = feats;
     const fp = setBookFeatures(feats);
     if (fp) fp.then(() => BAR.redraw && BAR.redraw()).catch(() => {});
+    // TM1.15.0: the book monsters (the picker, the search, stat cards) and their actions as slots
+    bookMonsters(gh).catch(() => {});
     if (feats) for (const s of feats.slots || []) {
       const row = rowOf(s);
       if (row && !map.has(row.n.toLowerCase())) map.set(row.n.toLowerCase(), row);
@@ -50,6 +52,15 @@ export async function loadRules() {
   } catch (e) {
     if (e && e.code !== 'missing') console.error('rules: library', e);
   }
+}
+/** TM1.15.0: the library's monsters/books.monsters.json joins the monster list, its slots the slot set. */
+async function bookMonsters(gh) {
+  const f = (await gh.listDocs('monsters')).find((x) => x.name === 'books.monsters.json');
+  const data = f ? JSON.parse(await gh.loadDoc(f.path)) : null;
+  if (!data || !data.m) return;
+  setBookMonsterSlots(await bookSlots(gh, 'books-monsters.slots.json'));
+  if (TABLE.addMonsters) await TABLE.addMonsters(data.m);
+  TABLE.bookMonsters = Object.keys(data.m).length;
 }
 /** The DM's book slots file, or null when there is none. */
 async function bookSlots(gh, name = 'books.slots.json') {

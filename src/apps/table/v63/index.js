@@ -523,6 +523,7 @@ export {
   rollDice,
   srdList,
   srdLoad,
+  addMonsters,
 } from './monsters.js';
 export {
   drawGore,
