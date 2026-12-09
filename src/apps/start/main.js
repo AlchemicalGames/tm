@@ -13,6 +13,7 @@ const PAGES = [
   { page: 'editor', icon: 'edit', title: 'Map editor', text: 'Build and edit maps' },
   { page: 'table', icon: 'swords', title: 'DM table', text: 'Run a session' },
   { page: 'tv', icon: 'tv', title: 'Players’ TV', text: 'The second screen, in the same browser' },
+  { page: 'bestiary', icon: 'book', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
   { page: 'lab', icon: 'spark', title: 'Lab', text: 'Try every spell, attack and animation on a test grid' }, // TM1.0.7
   // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
   { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },

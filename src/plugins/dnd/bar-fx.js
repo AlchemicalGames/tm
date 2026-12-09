@@ -49,6 +49,7 @@ export function fxRow(t, show = true) {
   const map = TABLE.CONDMAP || {};
   const cs = show && t ? shownEffects(t, map) : [];
   if (!cs.length) {
+    if (el && !el.hidden && popP) popP.then((m) => m.hideFx()); // its effect went while hovered
     if (el) el.hidden = true;
     tok = null;
     return;
@@ -57,6 +58,7 @@ export function fxRow(t, show = true) {
   tok = t;
   const sig = t.id + '|' + cs.join(',');
   if (el.dataset.sig !== sig) {
+    if (el.dataset.sig && popP) popP.then((m) => m.hideFx());
     el.dataset.sig = sig;
     el.innerHTML =
       cs.map((c, i) => {

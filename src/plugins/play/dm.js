@@ -140,7 +140,8 @@ function logMove(t, ft) {
 }
 function logConditions(t, before, after) {
   const secret = !playersSee(t);
-  const nice = (c) => String(c).replace(/^./, (x) => x.toUpperCase());
+  // TM1.15.0: the effect's own name (Damage taken, Shield of Faith), not its key
+  const nice = (c) => (TABLE.CONDMAP && TABLE.CONDMAP[c] ? TABLE.CONDMAP[c][1] : String(c).replace(/^./, (x) => x.toUpperCase()));
   for (const c of after)
     if (!before.includes(c))
       addLog(entry({ kind: 'condition', who: whoOf(t.id), text: c === 'dead' ? [[t.nm, 1], [' died']] : [[t.nm, 1], [' is now '], [nice(c), 1]], secret }));

@@ -47,16 +47,23 @@ const pop = () => (popP ||= import('../../../plugins/dnd/fx-pop.js'));
 let shown = false;
 let want = '';
 let hold = 0;
+let watch = 0;
 function show(hit, x, y) {
   const key = (want = hit.t.id + '|' + hit.c);
   pop().then((m) => {
     if (want !== key) return; // the pointer moved off before the popup loaded
     m.showFx(hit.t, hit.c, fxCtx(), x, y);
     shown = true;
+    // the effect ends (a reset, a save, time) while the pointer rests on it: the popup goes too
+    clearInterval(watch);
+    watch = setInterval(() => {
+      if (!(hit.t.cond || []).includes(hit.c) || !V.tokens.includes(hit.t)) hide();
+    }, 400);
   });
 }
 function hide() {
   want = '';
+  clearInterval(watch);
   if (!shown) return;
   shown = false;
   pop().then((m) => m.hideFx());
@@ -70,6 +77,7 @@ function hide() {
     else hide();
   });
   view.addEventListener('pointerleave', hide);
+  document.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && hide(), true); // any click, anywhere
   view.addEventListener('wheel', hide, { passive: true });
   // touch: press and hold a badge
   view.addEventListener('pointerdown', (e) => {

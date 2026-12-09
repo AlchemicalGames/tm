@@ -108,7 +108,7 @@ export function effectInfo(t, c, ctx = {}) {
   if (!left) {
     const fe = fxOf(c);
     const ends = (fe && fe.ends) || (sent && sent[2]) || '';
-    left = ends ? `until ${ends}` : base === 'bloodied' ? 'until healed above half' : base === 'dmgtaken' ? 'until removed' : 'until removed';
+    left = ends ? `until ${ends}` : base === 'bloodied' ? 'until healed above half' : base === 'concentrating' ? 'until it stops concentrating' : 'until removed';
   }
   return { key: c, n, col: (row && row[3]) || '#9fe0c0', ab: (row && row[2]) || n.slice(0, 2), lines, left };
 }

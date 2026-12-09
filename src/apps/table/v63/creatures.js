@@ -7,7 +7,7 @@ import { $ } from './basics.js';
 import { cbPanelRow } from './combat.js';
 import { gameRow } from './game-2.js';
 import { SZN, SZW, monFind, monOf, monPlaceItem, srdLoad } from './monsters.js';
-import { hpWords } from './dummy.js';
+import { hpWords } from '../../../rules/dummy.js';
 import { V } from './rooms.js';
 import { TOK_COLS, mkEl, tokChanged, tokId } from './tokens.js';
 import { numbered, partyFile, partyTok, placeParty, saveFileOut, saveParty, startPlace } from './tv.js';

@@ -23,6 +23,7 @@ const PAGES = {
   'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true, tileWorker: true },
   'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true, tileWorker: true },
   'lab.html': { entry: 'lab', source: 'src/apps/lab/main.js', ownStyle: true }, // TM1.0.7: the Lab (animations and tiles on a test grid)
+  'bestiary.html': { entry: 'bestiary', source: 'src/apps/bestiary/main.js' }, // TM1.15.0: every monster with its stat block
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true, tileWorker: true },
 };
 const STYLE_SOURCE = 'src/ui/base.css';

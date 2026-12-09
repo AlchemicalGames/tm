@@ -14,7 +14,7 @@ import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tok
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';
 import { badgeUnder } from './effect-hover.js';
-import { addDummy, hpWords } from './dummy.js';
+import { addDummy, hpWords } from '../../../rules/dummy.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
 
