@@ -1,6 +1,7 @@
 // TM1.0.5: Mage Armor's AC (item 17), Guidance / Resistance / Heat Metal on rolls, Cunning Action as one slot, the
 // spells' numbers (Spiritual Weapon's and Agonizing Blast's riders, the auras' upcast dice, Spike Growth's squares), Toll
 // the Dead's message, the bigger interface size (item 18) and the sound defaults (item 12).
+import '../helpers/classes.mjs'; // TM1.13.0: the class features are slots (loaded lazily in the browser)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { characterSlots, spellSlot } from '../../src/rules/actions.js';
@@ -48,9 +49,10 @@ test('item 17: Cunning Action is one bonus-action aslot with three choices', () 
   const B = characterSlots(rogue, []).b;
   const ca = B.find((t) => t.id === 'cunning');
   assert.ok(ca, 'one aslot');
-  assert.deepEqual(ca.pick3.map((o) => o.id), ['cunning-dash', 'cunning-dis', 'cunning-hide']);
+  // TM1.13.0 (on purpose): the three choices are the actions file's Dash, Disengage and Hide (a choose block)
+  assert.deepEqual(ca.choose.map(([n]) => n), ['Dash', 'Disengage', 'Hide']);
   assert.ok(!B.some((t) => /^cunning-/.test(t.id)), 'the three old aslots are gone from the bar');
-  assert.ok(ca.pick3[0].dash && ca.pick3[1].dis && ca.pick3[2].chk === 'stealth');
+  assert.ok(ca.choose[0][1].dash && ca.choose[1][1].dis && ca.choose[2][1].chk === 'stealth');
 });
 
 test('item 17: the spells’ own numbers — Spiritual Weapon upcast, Heat Metal, Hold Monster, the areas', () => {

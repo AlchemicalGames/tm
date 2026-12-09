@@ -1,0 +1,460 @@
+{
+ "file": "classes/warlock",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "warlock",
+ "sub": "fiend",
+ "subName": "The Fiend",
+ "slots": [
+  {
+   "id": "class.warlock.eldritch-invocations",
+   "name": "Eldritch Invocations",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "The invocations you know.",
+   "always": [
+    {
+     "b": "note",
+     "say": "The sheet lists which.",
+     "dm": true
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.agonizing-blast",
+   "name": "Agonizing Blast",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Add Charisma to the damage of each Eldritch Blast beam.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Agonizing Blast"
+   ]
+  },
+  {
+   "id": "class.warlock.armor-of-shadows",
+   "name": "Armor of Shadows",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "star",
+   "does": "Cast Mage Armor on yourself at will, without a slot.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Armor of Shadows"
+   ],
+   "always": [
+    {
+     "b": "note",
+     "say": "Armor of Shadows: cast at will.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.beast-speech",
+   "name": "Beast Speech",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Cast Speak with Animals at will.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Beast Speech"
+   ]
+  },
+  {
+   "id": "class.warlock.devils-sight",
+   "name": "Devil’s Sight",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "See normally in darkness, magical or not, to 120 ft.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Devil’s Sight"
+   ]
+  },
+  {
+   "id": "class.warlock.eldritch-sight",
+   "name": "Eldritch Sight",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Cast Detect Magic at will.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Eldritch Sight"
+   ]
+  },
+  {
+   "id": "class.warlock.eldritch-spear",
+   "name": "Eldritch Spear",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Eldritch Blast’s range is 300 ft.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Eldritch Spear"
+   ]
+  },
+  {
+   "id": "class.warlock.fiendish-vigor",
+   "name": "Fiendish Vigor",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "star",
+   "does": "Cast False Life on yourself at will (as a 1st-level spell).",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Fiendish Vigor"
+   ],
+   "always": [
+    {
+     "b": "note",
+     "say": "Fiendish Vigor: cast at will.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.mask-of-many-faces",
+   "name": "Mask of Many Faces",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Cast Disguise Self at will.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Mask of Many Faces"
+   ]
+  },
+  {
+   "id": "class.warlock.misty-visions",
+   "name": "Misty Visions",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Cast Silent Image at will.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Misty Visions"
+   ]
+  },
+  {
+   "id": "class.warlock.repelling-blast",
+   "name": "Repelling Blast",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 2,
+   "when": "rider",
+   "icon": "bolt",
+   "does": "An Eldritch Blast beam that hits pushes the creature up to 10 ft away.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Repelling Blast"
+   ],
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "eldritch blast",
+     "push": 10
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.thirsting-blade",
+   "name": "Thirsting Blade",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "star",
+   "does": "Attack twice with your pact weapon when you take the Attack action.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Thirsting Blade"
+   ],
+   "scale": {
+    "attacks": "2@5"
+   }
+  },
+  {
+   "id": "class.warlock.lifedrinker",
+   "name": "Lifedrinker",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 12,
+   "when": "passive",
+   "icon": "star",
+   "does": "Pact weapon hits deal extra necrotic damage equal to your Charisma modifier.",
+   "opt": "inv",
+   "aka": [
+    "Eldritch Invocations: Lifedrinker"
+   ]
+  },
+  {
+   "id": "class.warlock.pact-of-the-blade",
+   "name": "Pact of the Blade",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 3,
+   "when": "action",
+   "icon": "sword",
+   "does": "Make your pact weapon appear in your hand (you are proficient with it).",
+   "opt": "pact",
+   "always": [
+    {
+     "b": "note",
+     "say": "Pact weapon summoned.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.pact-of-the-chain",
+   "name": "Pact of the Chain",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "paw",
+   "does": "Find Familiar with special forms; your familiar can attack with its reaction when you give up an attack.",
+   "opt": "pact"
+  },
+  {
+   "id": "class.warlock.pact-of-the-tome",
+   "name": "Pact of the Tome",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "book",
+   "does": "A Book of Shadows with three cantrips from any class.",
+   "opt": "pact"
+  },
+  {
+   "id": "class.warlock.mystic-arcanum",
+   "name": "Mystic Arcanum",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 11,
+   "when": "passive",
+   "icon": "star",
+   "does": "One spell each of 6th, 7th, 8th and 9th level (as you level), once per long rest each."
+  },
+  {
+   "id": "class.warlock.eldritch-master",
+   "name": "Eldritch Master",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "",
+   "lvl": 20,
+   "when": "free",
+   "icon": "star",
+   "does": "Once per long rest, 1 minute of entreating your patron gives back all your Pact Magic slots.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "em",
+     "label": "Eldritch Master",
+     "max": "1",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "em",
+     "n": 1
+    },
+    {
+     "b": "resource",
+     "res": "pact",
+     "n": -99
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.dark-ones-blessing",
+   "name": "Dark One’s Blessing",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "fiend",
+   "lvl": 1,
+   "when": "free",
+   "icon": "bless",
+   "does": "When you drop a hostile creature to 0 HP: temporary HP equal to Charisma + warlock level (at least 1).",
+   "anim": {
+    "use": "buff"
+   },
+   "always": [
+    {
+     "b": "trigger",
+     "on": "kill"
+    },
+    {
+     "b": "tempHP",
+     "ab": "cha",
+     "lvl": true
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.dark-ones-own-luck",
+   "name": "Dark One’s Own Luck",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "fiend",
+   "lvl": 6,
+   "when": "free",
+   "icon": "dice",
+   "does": "Add a d10 to an ability check or a save. Once per short rest.",
+   "rolls": "10",
+   "always": [
+    {
+     "b": "resource",
+     "res": "dol",
+     "label": "Own Luck",
+     "max": "1",
+     "per": "short",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "dol",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "id": "class.warlock.fiendish-resilience",
+   "name": "Fiendish Resilience",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "fiend",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "sent",
+   "does": "After each rest, choose a damage type: resistance to it (not from magical or silver weapons)."
+  },
+  {
+   "id": "class.warlock.hurl-through-hell",
+   "name": "Hurl Through Hell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "warlock",
+   "sub": "fiend",
+   "lvl": 14,
+   "when": "rider",
+   "icon": "fear",
+   "does": "Once per long rest, when you hit with an attack: the creature is hurled through the lower planes until the end of your next turn; a non-fiend takes 10d10 psychic when it returns.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "hth",
+     "label": "Hurl",
+     "max": "1",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "hth",
+     "n": 1
+    }
+   ],
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "10d10",
+     "type": "psychic",
+     "what": "attack",
+     "note": "gone until the end of your next turn"
+    }
+   ]
+  }
+ ]
+}

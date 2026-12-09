@@ -2,15 +2,18 @@
 // the remote spell tool — self-origin cubes start at the caster now — and the DM with his own placement, both with a
 // range ring and an out-of-range warning: item 19 steps 1 and 4), several targets (Magic Missile's darts, Scorching
 // Ray's rays, Bless, Bane, Aid, Mass Healing Word: step 3), which slot to cast with (step 6), contested checks (grapple,
-// shove, escape: item 18), Lay on Hands and potions (item 22).
+// shove, escape: item 18), Lay on Hands and potions (item 22). TM1.13.0: Preserve Life, Metamagic, getting spell slots
+// back (Arcane Recovery, Natural Recovery, Eldritch Master) and Flexible Casting.
 import { TABLE } from '../table-api.js';
 import { resourcesOf } from '../../rules/actions.js';
+import { slotsLeft } from '../../rules/character.js';
+import { CLS } from '../../rules/blocks/cls.js';
 import { scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { betterEscape, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startArea } from './aim.js';
 import { B, DM, BAR, esc, nm, ORD, typeOf } from './bar-state.js';
-import { roll, withMods, act, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { roll, withMods, act, use, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 
 const SKILL = { athletics: 'Athletics', acrobatics: 'Acrobatics' };
 const sid = () => 'c' + Math.random().toString(36).slice(2, 9);
@@ -212,15 +215,27 @@ function sizeOfTok(t) {
 }
 
 // ---- Lay on Hands (item 22): how many points from the pool; 5 cure a disease or poison
+// TM1.13.0: Preserve Life the same way, from this use's own budget (shared out over several clicks this turn, each
+// creature up to half its HP maximum; the Channel Divinity is spent once)
 export function layOnHands(A, t, tab, tgt) {
-  const r = A.c && resourcesOf(A.c).find((x) => x.id === 'loh');
-  const left = r ? Math.max(0, r.max - (A.st.sh.rs.loh || 0)) : 0;
   const who = tgt || A.t;
+  const pres = t.preserve ? (B.pres && B.pres.k === B.turnKey + A.t.id ? B.pres : (B.pres = { k: B.turnKey + A.t.id, left: t.preserve, paid: false })) : null;
+  const r = !pres && A.c && resourcesOf(A.c).find((x) => x.id === 'loh');
+  const left = pres ? Math.min(pres.left, Math.max(0, Math.floor((who.hpMax || 0) / 2) - (who.hp || 0))) : r ? Math.max(0, r.max - (A.st.sh.rs.loh || 0)) : 0;
   const el = showNext(A, `${esc(t.n)} on ${esc(nm(who))}: <span class="keep"><input type="number" min="1" max="${left}" value="${Math.min(left, Math.max(1, (who.hpMax || 0) - (who.hp || 0)) || 5)}" aria-label="Points from the pool"></span> of ${left} left`,
-    [['Heal', true, (box) => go(+box.querySelector('input').value, false)], ['Cure (5)', false, () => go(5, true)], ['Cancel', false, () => {}]]);
+    [['Heal', true, (box) => go(+box.querySelector('input').value, false)], ...(pres ? [] : [['Cure (5)', false, () => go(5, true)]]), ['Cancel', false, () => {}]]);
   const go = (n, cure) => {
     n = Math.max(0, Math.min(left, Math.round(n || 0)));
     if (!n) return;
+    if (pres) {
+      if (!pres.paid) spend(A, t, tab);
+      pres.paid = true;
+      pres.left -= n;
+      heal(A, who, n, { spell: t.n });
+      log(A, t, who, true);
+      if (pres.left > 0) TABLE.toast(`${t.n}: ${pres.left} HP left to share this turn (click it again for another creature).`, true);
+      return;
+    }
     spend(A, { ...t, cost: null }, tab);
     BAR.patch(A, (sh) => { sh.rs.loh = (sh.rs.loh || 0) + n; });
     if (cure) {
@@ -245,5 +260,67 @@ export function potion(A, t, tab) {
     spend(A, t, tab);
     log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
   }]]);
+}
+// ---- TM1.13.0: Metamagic — a sorcerer's options for this spell, each spending sorcery points; false when none fits
+const POINTS = [0, 2, 3, 5, 6, 7]; // Flexible Casting: a slot of this level costs
+export function metamagic(A, t, tab, slot) {
+  const sp = resourcesOf(A.c).find((r) => r.id === 'sp');
+  const left = sp ? sp.max - (A.st.sh.rs.sp || 0) : 0;
+  const one = t.aim && t.aim !== 'area' && !t.area && !(t.info && t.info.multi);
+  const I = t.info || {};
+  const fit = { careful: !!t.save, heightened: !!t.save, empowered: !!I.dmg, quickened: tab === 'a', twinned: one, distant: true, extended: true, subtle: true };
+  const opts = CLS.read.metas(A.c).map((m) => ({ ...m, cost: m.sp || Math.max(1, t.lv || 0) })).filter((m) => fit[m.k] && m.cost <= left);
+  if (!opts.length) return false;
+  showNext(A, `${esc(t.n)}: Metamagic?`, [['None', true, () => use(A, { ...t, meta: 'none' }, tab, slot)], ...opts.map((m) => [`${m.n.replace(/ Spell$/, '')} (${m.cost} SP)`, false, () => {
+    BAR.patch(A, (sh) => { sh.rs.sp = (sh.rs.sp || 0) + m.cost; });
+    const t2 = { ...t, meta: m.k, n: t.n };
+    if (m.k === 'distant') t2.rng = (t.rng || 5) <= 5 ? 30 : t.rng * 2;
+    if (m.k === 'twinned') t2.info = { ...I, multi: { n: 2 } };
+    log(A, { ...t, n: `${m.n}: ${t.n}`, ann: `${m.n}: ${t.n}` }, null, true);
+    use(A, t2, m.k === 'quickened' ? 'b' : tab, slot);
+  }])]);
+  return true;
+}
+// ---- TM1.13.0: spent spell slots back (Arcane Recovery, Natural Recovery: levels adding up to the budget, none 6th or
+// higher; Eldritch Master: every Pact Magic slot)
+export function recover(A, t, tab) {
+  if (t.recover.pact) {
+    spend(A, t, tab);
+    BAR.patch(A, (sh) => { sh.ps = 0; });
+    return log(A, t, null, true);
+  }
+  let left = t.recover.up;
+  let paid = false;
+  const used = Object.fromEntries(slotsLeft(A.c, A.st.sh).filter((x) => !x.pact).map((x) => [x.lvl, x.used]));
+  const step = () => {
+    const can = Object.keys(used).map(Number).filter((L) => used[L] > 0 && L <= Math.min(5, left));
+    if (!can.length) return paid ? log(A, t, null, true) : TABLE.toast(`${t.n}: no spent slot of ${Math.min(5, left)}th level or lower.`, true);
+    showNext(A, `${esc(t.n)}: ${left} level${left > 1 ? 's' : ''} to get back`, [...can.map((L) => [`${ORD[L]} (${used[L]} spent)`, false, () => {
+      if (!paid) spend(A, t, tab);
+      paid = true;
+      used[L] -= 1;
+      left -= L;
+      BAR.patch(A, (sh) => { sh.sl[L] = Math.max(0, (sh.sl[L] || 0) - 1); });
+      setTimeout(step, 50);
+    }]), ['Done', true, () => paid && log(A, t, null, true)]]);
+  };
+  step();
+}
+/** TM1.13.0: Flexible Casting — a slot into sorcery points (its level), or points into a slot (it gives a spent one back). */
+export function flexible(A, t, tab) {
+  const sp = resourcesOf(A.c).find((r) => r.id === 'sp');
+  const spent = A.st.sh.rs.sp || 0;
+  const left = sp ? sp.max - spent : 0;
+  const S = slotsLeft(A.c, A.st.sh).filter((x) => !x.pact);
+  const go = (f, what) => () => {
+    spend(A, { ...t, cost: null }, tab);
+    BAR.patch(A, f);
+    log(A, { ...t, ann: `${t.n}: ${what}` }, null, true);
+  };
+  showNext(A, `${esc(t.n)}:`, [
+    ...S.filter((x) => x.used < x.n && spent > 0).map((x) => [`${ORD[x.lvl]} slot → ${x.lvl} pt`, false, go((sh) => { sh.sl[x.lvl] = (sh.sl[x.lvl] || 0) + 1; sh.rs.sp = Math.max(0, (sh.rs.sp || 0) - x.lvl); }, `a ${ORD[x.lvl]}-level slot into points`)]),
+    ...S.filter((x) => x.lvl <= 5 && x.used > 0 && POINTS[x.lvl] <= left).map((x) => [`${POINTS[x.lvl]} pt → ${ORD[x.lvl]} slot`, false, go((sh) => { sh.rs.sp = (sh.rs.sp || 0) + POINTS[x.lvl]; sh.sl[x.lvl] = Math.max(0, (sh.sl[x.lvl] || 0) - 1); }, `points into a ${ORD[x.lvl]}-level slot`)]),
+    ['Cancel', true, () => {}],
+  ]);
 }
 export { hideNext, nextQueued };

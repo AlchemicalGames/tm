@@ -1,0 +1,231 @@
+{
+ "file": "classes/cleric",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "cleric",
+ "sub": "life",
+ "subName": "Life Domain",
+ "slots": [
+  {
+   "id": "class.cleric.channel-divinity",
+   "name": "Channel Divinity",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sun",
+   "does": "Uses of Channel Divinity: {cd} per short rest.",
+   "scale": {
+    "cd": "1@2,2@6,3@18"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "label": "Channel",
+     "max": "1@2,2@6,3@18",
+     "per": "short"
+    }
+   ]
+  },
+  {
+   "id": "class.cleric.turn-undead",
+   "name": "Turn Undead",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "sun",
+   "does": "Channel Divinity: each undead within 30 ft that can see or hear you makes a Wisdom save or is turned for 1 minute.",
+   "key": "turn",
+   "aka": [
+    "Channel Divinity: Turn Undead"
+   ],
+   "only": "undead",
+   "roll": {
+    "save": "wis"
+   },
+   "area": {
+    "sh": "emanation",
+    "ft": 30,
+    "w": 5,
+    "from": "self"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "n": 1
+    }
+   ],
+   "fail": [
+    {
+     "b": "compel",
+     "what": "turned: it moves away from you and can’t come near",
+     "dur": 60
+    }
+   ]
+  },
+  {
+   "id": "class.cleric.destroy-undead",
+   "name": "Destroy Undead",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sun",
+   "does": "An undead of CR {cr} or lower that fails the save against Turn Undead is destroyed.",
+   "scale": {
+    "cr": "1/2@5,1@8,2@11,3@14,4@17"
+   }
+  },
+  {
+   "id": "class.cleric.divine-intervention",
+   "name": "Divine Intervention",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "",
+   "lvl": 10,
+   "when": "action",
+   "icon": "sun",
+   "does": "Ask your god for help: roll d100; at or under your cleric level, it comes (the DM says how). Then not again for 7 days.",
+   "rolls": "100",
+   "anim": {
+    "use": "selfaura"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "di",
+     "label": "Intervention",
+     "max": "1",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "di",
+     "n": 1
+    },
+    {
+     "b": "note",
+     "say": "Divine Intervention: the DM decides what the god does.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.cleric.disciple-of-life",
+   "name": "Disciple of Life",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "life",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "heal",
+   "does": "Your healing spells of 1st level or higher heal an extra 2 + the spell’s level."
+  },
+  {
+   "id": "class.cleric.preserve-life",
+   "name": "Preserve Life",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "life",
+   "lvl": 2,
+   "when": "action",
+   "icon": "heal",
+   "does": "Channel Divinity: share out up to {pl} HP among creatures within 30 ft, none above half its maximum HP.",
+   "aka": [
+    "Channel Divinity: Preserve Life"
+   ],
+   "scale": {
+    "pl": "10@2,15@3,20@4,25@5,30@6,35@7,40@8,45@9,50@10,55@11,60@12,65@13,70@14,75@15,80@16,85@17,90@18,95@19,100@20"
+   },
+   "aim": "ally",
+   "range": {
+    "ft": 30
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "n": 1
+    },
+    {
+     "b": "heal",
+     "budget": "pl"
+    }
+   ]
+  },
+  {
+   "id": "class.cleric.blessed-healer",
+   "name": "Blessed Healer",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "life",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "heal",
+   "does": "When a spell of yours heals someone else, you regain 2 + the spell’s level HP."
+  },
+  {
+   "id": "class.cleric.divine-strike",
+   "name": "Divine Strike",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "life",
+   "lvl": 8,
+   "when": "rider",
+   "icon": "sun",
+   "does": "Once on each of your turns, when you hit with a weapon: +{ds}d8 radiant.",
+   "scale": {
+    "ds": "1@8,2@14"
+   },
+   "anim": {
+    "use": "smite"
+   },
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "d8",
+     "n": "@ds",
+     "type": "radiant",
+     "what": "weapon",
+     "once": "turn"
+    }
+   ]
+  },
+  {
+   "id": "class.cleric.supreme-healing",
+   "name": "Supreme Healing",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "cleric",
+   "sub": "life",
+   "lvl": 17,
+   "when": "passive",
+   "icon": "heal",
+   "does": "Your healing spells’ dice count as their highest numbers."
+  }
+ ]
+}

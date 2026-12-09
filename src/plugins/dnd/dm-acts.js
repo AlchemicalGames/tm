@@ -293,12 +293,15 @@ export function push(from, tgt, squares, toward = false) {
   TABLE.tokChanged();
   TABLE.draw();
 }
-/** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. */
-export function turnUndead(cleric, dc) {
-  const near = TABLE.V.tokens.filter((x) => x.lv === cleric.lv && x.k !== 'p' && /undead/i.test((monOf(x) || {}).t || '') && gapFt(cleric, x, CELL) <= 30 && !(x.cond || []).includes('dead'));
-  api.logUse(cleric, 'Turn Undead', null, 'sun');
-  if (!near.length) return TABLE.toast('Turn Undead: no undead within 30 ft.', true);
-  api.startSave({ targets: near.map((x) => x.id), a: 'wis', dc, why: `${cleric.nm || 'Someone'}: Turn Undead`, cond: 'turned', dur: 60, from: cleric.id });
+/** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. TM1.13.0: Turn the Unholy (a
+ *  paladin of Devotion) turns fiends too. */
+export function turnUndead(cleric, dc, name = '') {
+  const n = /unholy/i.test(name) ? 'Turn the Unholy' : 'Turn Undead';
+  const kinds = n === 'Turn the Unholy' ? /undead|fiend/i : /undead/i;
+  const near = TABLE.V.tokens.filter((x) => x.lv === cleric.lv && x.k !== 'p' && kinds.test((monOf(x) || {}).t || '') && gapFt(cleric, x, CELL) <= 30 && !(x.cond || []).includes('dead'));
+  api.logUse(cleric, n, null, 'sun');
+  if (!near.length) return TABLE.toast(`${n}: no ${n === 'Turn Undead' ? 'undead' : 'fiends or undead'} within 30 ft.`, true);
+  api.startSave({ targets: near.map((x) => x.id), a: 'wis', dc, why: `${cleric.nm || 'Someone'}: ${n}`, cond: 'turned', dur: 60, from: cleric.id });
 }
 
 // ---- contested checks (item 18)

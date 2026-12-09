@@ -6,7 +6,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
-const SKIP = new Set(['node_modules', 'dist', 'dist-single', '.git', 'package-lock.json',
+const SKIP = new Set(['node_modules', 'test-results', 'dist', 'dist-single', '.git', 'package-lock.json',
   // a third-party font used by the picture tests; its built-in licence text names the font's authors
   'DejaVuSans.ttf',
   // PeerJS (MIT, vendored unchanged): its built-in package description lists its contributors

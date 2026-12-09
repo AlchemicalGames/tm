@@ -12,7 +12,8 @@
 import { TABLE } from '../table-api.js';
 import { fxDef } from '../../rules/blocks/fx.js';
 import { PL, fx, loadReveal, dock } from '../play/index.js';
-import { sheetState, classLevel } from '../../rules/character.js';
+import { sheetState } from '../../rules/character.js';
+import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
 import { acMods, gapFt } from '../../rules/effects.js';
@@ -76,7 +77,6 @@ export function defOf(t) {
       if (/vulnerab/i.test(part)) take(out.vul, part);
     }
   }
-  if ((t.cond || []).includes('raging')) out.res.push('bludgeoning', 'piercing', 'slashing');
   const f = fxDef(t); // TM1.12.0: lasting effects' defence blocks (Potion of Resistance…)
   for (const k of ['res', 'imm', 'vul']) out[k].push(...f[k]);
   return out;
@@ -326,8 +326,8 @@ function offer(t, kind, other, extra = {}, known = false) {
   if (!c || sheetState(t.sh).r || (!p && t.k !== 'p')) return;
   const names = [...readSheet(c).acts.map((a) => norm(a.n)), ...readSheet(c).feats.map((f) => norm(f))];
   const want = { riposte: 'riposte', sentinel: 'sentinel', parry: 'parry', uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
-  const cls = (k, L) => classLevel(c, k) >= L;
-  if (!known && !names.some((n) => n.startsWith(want)) && !(kind === 'uncanny' && cls('rogue', 5)) && !(kind === 'deflect' && cls('monk', 3))) return;
+  // TM1.13.0: Uncanny Dodge and Deflect Missiles from the class slots' trigger blocks (a rogue 5+, a monk 3+, a Hunter 15+)
+  if (!known && !names.some((n) => n.startsWith(want)) && !((kind === 'uncanny' || kind === 'deflect') && CLS.read && CLS.read.reacts(c, kind))) return;
   if ((kind === 'riposte' || kind === 'parry') && !resourcesOf(c).some((r) => r.id === 'sup' && r.max > (sheetState(t.sh).rs.sup || 0))) return;
   const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
     d: kind === 'riposte' || kind === 'parry' ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0, ...extra };

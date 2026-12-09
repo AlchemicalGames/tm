@@ -19,7 +19,7 @@ import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
 import { acMods, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
-import { loadSpells, loadSlots, loadGear } from '../../rules/srd/load.js';
+import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, AIM_CSS } from './aim.js';
@@ -283,9 +283,16 @@ function wantSpells(A) {
     draw();
   }).catch(() => {});
 }
+// TM1.13.0: the class files of every character this screen shows (a player: their own; the DM: each party member's)
+function wantClasses(A) {
+  const go = (c) => { const p = c && needClasses(c); if (p) p.then(() => { lastSig = ''; draw(); }); };
+  if (A && A.kind === 'pc') go(A.c);
+  if (B.role === 'dm' && DM.charOf) for (const t of TABLE.V.tokens) if (t.k === 'p') go(DM.charOf(t));
+}
 function tick() {
   const on = document.body.classList.contains('hudOn');
   const A = on ? actor() : null;
+  wantClasses(A);
   wantSpells(A || (B.role === 'dm' && on ? {} : null));
   const show = on && (B.role === 'player' ? !!A : true);
   B.el.hidden = !show;

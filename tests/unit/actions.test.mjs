@@ -1,5 +1,6 @@
 // TM1.0: the Action bar's rules (src/rules/actions.js): slots per character and monster, Extra Attack, class counters,
 // spell areas and save riders from the SRD text, distances, and advantage/disadvantage from conditions.
+import '../helpers/classes.mjs'; // TM1.13.0: the class features are slots (loaded lazily in the browser)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { areaOf, attackMods, attacksPerAction, canPay, characterSlots, feetBetween, rangeOf, resourcesOf } from '../../src/rules/actions.js';

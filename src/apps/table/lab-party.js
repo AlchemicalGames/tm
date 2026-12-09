@@ -5,11 +5,11 @@ const SK_AB = { acrobatics: 'dex', animal: 'wis', arcana: 'int', athletics: 'str
 const mod = (n) => Math.floor((n - 10) / 2);
 const spell = (n, lvl, save = '') => ({ n, lvl, src: '', save, time: '', range: '', comp: '', dur: '', notes: '' });
 
-function sheet({ nm, cls, ab, svp, skp, ske = [], hp, ac, speed = 30, hdie, atk, sc = null, spells = [], slots = {}, feats, acts = '', gear = [], pc }) {
-  const prof = 3;
+function sheet({ lvl = 5, nm, cls, ab, svp, skp, ske = [], hp, ac, speed = 30, hdie, atk, sc = null, spells = [], slots = {}, feats, acts = '', gear = [], pc }) {
+  const prof = 2 + Math.floor((lvl - 1) / 4);
   const sv = Object.fromEntries(Object.entries(ab).map(([k, v]) => [k, mod(v) + (svp.includes(k) ? prof : 0)]));
   const sk = Object.fromEntries(SK.map((k) => [k, mod(ab[SK_AB[k]]) + (ske.includes(k) ? 2 * prof : skp.includes(k) ? prof : 0)]));
-  return { v: 1, id: '', nm, cls, lvl: 5, race: 'Human', bg: '', align: '', ab, sv, svp, sk, skp, ske, prof, ac, hp, speed, spd: `${speed} ft. (Walking)`, init: mod(ab.dex), hdie, hdn: 5,
+  return { v: 1, id: '', nm, cls, lvl, race: 'Human', bg: '', align: '', ab, sv, svp, sk, skp, ske, prof, ac, hp, speed, spd: `${speed} ft. (Walking)`, init: mod(ab.dex), hdie, hdn: lvl,
     pas: { per: 10 + sk.perception, ins: 10 + sk.insight, inv: 10 + sk.investigation }, senses: '', def: '', profs: '', atk, sc, spells, slots, pact: null, feats, acts, gear, src: 'lab', pc, pd: '', at: 0 };
 }
 
@@ -48,3 +48,75 @@ export const PARTY = {
     gear: [{ n: 'Leather Armor', q: 1 }, { n: 'Shortsword', q: 1 }, { n: 'Shortbow', q: 1 }, { n: 'Dagger', q: 2 }, { n: 'Thieves’ Tools', q: 1 }, { n: 'Arrows', q: 20 }, { n: 'Potion of Climbing', q: 1 }, { n: 'Caltrops', q: 1 }],
   }),
 };
+
+// ---- TM1.13.0: a character of any SRD class at any level (the Lab's class and level picker), made up from the class
+// file: its features (with the SRD subclass and every option named, so all of them show), a weapon or two, and the
+// spells and slots a caster of that level has. Not a real build: enough to see each feature on the bar.
+const C = {
+  barbarian: { ab: [16, 14, 16, 8, 12, 10], sv: ['str', 'con'], hd: 12, ac: (a) => 10 + mod(a.dex) + mod(a.con), w: ['Greataxe', 'Handaxe'] },
+  bard: { ab: [8, 14, 14, 12, 10, 16], sv: ['dex', 'cha'], hd: 8, ac: (a) => 11 + mod(a.dex), w: ['Rapier'], cast: 'cha', full: 1 },
+  cleric: { ab: [14, 10, 14, 10, 16, 12], sv: ['wis', 'cha'], hd: 8, ac: () => 18, w: ['Mace'], cast: 'wis', full: 1 },
+  druid: { ab: [10, 14, 14, 12, 16, 8], sv: ['int', 'wis'], hd: 8, ac: (a) => 13 + mod(a.dex), w: ['Quarterstaff'], cast: 'wis', full: 1 },
+  fighter: { ab: [16, 14, 16, 10, 12, 8], sv: ['str', 'con'], hd: 10, ac: () => 18, w: ['Longsword', 'Heavy Crossbow'] },
+  monk: { ab: [10, 16, 14, 10, 16, 8], sv: ['str', 'dex'], hd: 8, ac: (a) => 10 + mod(a.dex) + mod(a.wis), w: ['Shortsword'] },
+  paladin: { ab: [16, 10, 14, 8, 10, 16], sv: ['wis', 'cha'], hd: 10, ac: () => 18, w: ['Longsword', 'Javelin'], cast: 'cha', half: 1 },
+  ranger: { ab: [12, 16, 14, 10, 14, 8], sv: ['str', 'dex'], hd: 10, ac: (a) => 14 + Math.min(2, mod(a.dex)), w: ['Longbow', 'Shortsword'], cast: 'wis', half: 1 },
+  rogue: { ab: [10, 16, 14, 12, 12, 12], sv: ['dex', 'int'], hd: 8, ac: (a) => 11 + mod(a.dex), w: ['Shortsword', 'Shortbow', 'Dagger'] },
+  sorcerer: { ab: [8, 14, 14, 10, 12, 16], sv: ['con', 'cha'], hd: 6, ac: (a) => 13 + mod(a.dex), w: ['Dagger'], cast: 'cha', full: 1 },
+  warlock: { ab: [8, 14, 14, 10, 12, 16], sv: ['wis', 'cha'], hd: 8, ac: (a) => 11 + mod(a.dex), w: ['Dagger'], cast: 'cha', pact: 1 },
+  wizard: { ab: [8, 14, 14, 16, 12, 10], sv: ['int', 'wis'], hd: 6, ac: (a) => 10 + mod(a.dex), w: ['Dagger'], cast: 'int', full: 1 },
+};
+const W = {
+  Greataxe: ['1d12', 'Slashing', 'Martial, Heavy, Two-Handed', 'str'], Handaxe: ['1d6', 'Slashing', 'Simple, Light, Thrown, Range (20/60)', 'str'],
+  Rapier: ['1d8', 'Piercing', 'Martial, Finesse', 'dex'], Mace: ['1d6', 'Bludgeoning', 'Simple', 'str'], Quarterstaff: ['1d6', 'Bludgeoning', 'Simple, Versatile', 'str'],
+  Longsword: ['1d8', 'Slashing', 'Martial, Versatile', 'str'], 'Heavy Crossbow': ['1d10', 'Piercing', 'Martial, Heavy, Loading, Range (100/400)', 'dex'],
+  Shortsword: ['1d6', 'Piercing', 'Martial, Finesse, Light', 'dex'], Javelin: ['1d6', 'Piercing', 'Simple, Thrown, Range (30/120)', 'str'],
+  Longbow: ['1d8', 'Piercing', 'Martial, Heavy, Two-Handed, Range (150/600)', 'dex'], Shortbow: ['1d6', 'Piercing', 'Simple, Range (80/320)', 'dex'],
+  Dagger: ['1d4', 'Piercing', 'Simple, Finesse, Light, Thrown, Range (20/60)', 'dex'],
+};
+// a few SRD spells each class knows, by spell level (cantrips first), with the ability their save uses
+const SP = {
+  bard: [['Vicious Mockery'], ['Healing Word', 'Thunderwave'], ['Hold Person'], ['Hypnotic Pattern'], ['Polymorph'], ['Mass Cure Wounds']],
+  cleric: [['Sacred Flame'], ['Bless', 'Cure Wounds', 'Guiding Bolt'], ['Spiritual Weapon', 'Hold Person'], ['Spirit Guardians'], ['Guardian of Faith'], ['Flame Strike']],
+  druid: [['Produce Flame'], ['Entangle', 'Healing Word'], ['Moonbeam'], ['Call Lightning'], ['Ice Storm'], ['Insect Plague']],
+  paladin: [[], ['Bless', 'Cure Wounds'], ['Branding Smite'], ['Revivify'], ['Death Ward'], ['Destructive Wave']],
+  ranger: [[], ['Hunter’s Mark', 'Cure Wounds'], ['Spike Growth'], ['Lightning Arrow'], ['Freedom of Movement'], ['Swift Quiver']],
+  sorcerer: [['Fire Bolt', 'Ray of Frost'], ['Magic Missile', 'Shield'], ['Scorching Ray', 'Hold Person'], ['Fireball'], ['Ice Storm'], ['Cone of Cold']],
+  warlock: [['Eldritch Blast'], ['Hex', 'Armor of Agathys'], ['Misty Step'], ['Hunger of Hadar'], ['Blight'], ['Hold Monster']],
+  wizard: [['Fire Bolt', 'Shocking Grasp'], ['Magic Missile', 'Shield', 'Burning Hands'], ['Scorching Ray', 'Web'], ['Fireball', 'Counterspell'], ['Ice Storm'], ['Cone of Cold']],
+};
+const SAVE = { 'Vicious Mockery': 'wis', Thunderwave: 'con', 'Hold Person': 'wis', 'Hypnotic Pattern': 'wis', 'Sacred Flame': 'dex', 'Spirit Guardians': 'wis', 'Guardian of Faith': 'dex', 'Flame Strike': 'dex',
+  Entangle: 'str', Moonbeam: 'con', 'Call Lightning': 'dex', 'Ice Storm': 'dex', 'Insect Plague': 'con', 'Destructive Wave': 'con', 'Spike Growth': 'dex', 'Lightning Arrow': 'dex', 'Burning Hands': 'dex',
+  Web: 'dex', Fireball: 'dex', 'Cone of Cold': 'con', 'Hunger of Hadar': 'dex', Blight: 'con', 'Hold Monster': 'wis' };
+const FULL = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]];
+const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+
+/** A made-up sheet for class k at level L; file is { slots, subName } (that class's slots, for its features). */
+export function labSheet(k, L, file) {
+  const D = C[k];
+  const main = D.cast || (D.ab[1] > D.ab[0] ? 'dex' : 'str');
+  const ab = Object.fromEntries(AB.map((a, i) => [a, Math.min(20, D.ab[i] + (a === main ? 2 * Math.min(2, Math.floor(L / 4)) : 0))])); // improvements to the main ability
+  const prof = 2 + Math.floor((L - 1) / 4);
+  const atk = D.w.map((n) => {
+    const [d, t, notes, a] = W[n];
+    const m = mod(ab[/Finesse/.test(notes) && ab.dex > ab.str ? 'dex' : a]);
+    return { n, hit: m + prof, dmg: `${d}+${m} ${t}`, notes };
+  });
+  let slots = {};
+  let pact = null;
+  if (D.full) slots = Object.fromEntries(FULL[L].map((n, i) => [i + 1, n]));
+  if (D.half && L >= 2) slots = Object.fromEntries(FULL[Math.ceil(L / 2)].map((n, i) => [i + 1, n]));
+  if (D.pact) pact = { lvl: Math.min(5, Math.ceil(L / 2)), n: L >= 17 ? 4 : L >= 11 ? 3 : L >= 2 ? 2 : 1 };
+  const top = D.pact ? pact.lvl : Object.keys(slots).length;
+  const dc = D.cast ? 8 + prof + mod(ab[D.cast]) : 0;
+  const spells = D.cast ? (SP[k] || []).flatMap((names, lv) => (lv <= top ? names.map((n) => spell(n, lv, SAVE[n] ? `${SAVE[n].toUpperCase()} ${dc}` : '')) : [])) : [];
+  const own = file.slots.filter((s) => s.lvl <= L);
+  const feats = [`=== ${k.toUpperCase()} FEATURES ===`, `* ${file.subName} • SRD`, ...own.map((s) => `* ${s.name} • SRD\n${String(s.does || '').replace(/\{\w+\}/g, '')}`)].join('\n\n');
+  const hp = D.hd + mod(ab.con) + (L - 1) * (D.hd / 2 + 1 + mod(ab.con));
+  const nm = k[0].toUpperCase() + k.slice(1);
+  const c = sheet({ lvl: L, nm, cls: `${nm} ${L}`, ab, svp: D.sv, skp: ['perception', 'athletics', 'stealth'], hp, ac: D.ac(ab), hdie: D.hd, atk, spells, slots, feats,
+    sc: D.cast ? { ab: D.cast.toUpperCase(), dc, atk: prof + mod(ab[D.cast]), cls: nm } : null, gear: [...D.w.map((n) => ({ n, q: 1 })), { n: 'Potion of Healing', q: 1 }], pc: '#3f7fd8' });
+  c.pact = pact;
+  return c;
+}

@@ -8,7 +8,7 @@ export const B = {
   playing: new Set(), // TM1.0.2 (item 17, DM): players' characters the DM plays while their player is away (their turns jump here)
   queue: [], // TM1.0.2: what to do next once this attack is settled (Multiattack's chain, Scorching Ray's rays…)
   smite: null, // TM1.0.2: a smite spell waiting for the next weapon hit ({ n, dice, type, save, cond })
-  sneakTurn: '', // TM1.0.2: the turn Sneak Attack was used in
+  once: {}, // TM1.13.0: slot id → the turn its once-a-turn rider was used in (Sneak Attack, Divine Strike…)
 };
 // the DM table's side (dm-play.js fills it in on the DM table; a player's page never loads that file)
 export const DM = {};

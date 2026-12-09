@@ -1,0 +1,336 @@
+{
+ "file": "classes/barbarian",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "barbarian",
+ "sub": "berserker",
+ "subName": "Path of the Berserker",
+ "slots": [
+  {
+   "id": "class.barbarian.rage",
+   "name": "Rage",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 1,
+   "when": "bonus",
+   "icon": "rage",
+   "does": "Advantage on Strength checks and saves, bonus melee damage, resistance to bludgeoning, piercing and slashing. 1 minute.",
+   "key": "rage",
+   "ann": true,
+   "scale": {
+    "dmg": "2@1,3@9,4@16"
+   },
+   "anim": {
+    "use": "buff"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "rage",
+     "label": "Rage",
+     "max": "2@1,3@3,4@6,5@12,6@17,99@20",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "rage",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "raging",
+     "n": "Rage",
+     "self": true,
+     "dur": 60,
+     "ends": "no attack or damage",
+     "has": [
+      {
+       "b": "advantage",
+       "on": "checks",
+       "what": "str"
+      },
+      {
+       "b": "advantage",
+       "on": "saves",
+       "what": "str"
+      },
+      {
+       "b": "defence",
+       "kind": "resistance",
+       "type": "bludgeoning,piercing,slashing"
+      },
+      {
+       "b": "bonus",
+       "to": "damage",
+       "n": "2@1,3@9,4@16",
+       "what": "str"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "class.barbarian.reckless-attack",
+   "name": "Reckless Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "rage",
+   "does": "Your Strength melee attacks this turn have advantage; attacks against you have advantage until your next turn.",
+   "key": "reckless",
+   "free": true,
+   "anim": {
+    "use": "buff"
+   },
+   "always": [
+    {
+     "b": "buff",
+     "look": "reckless",
+     "n": "Reckless",
+     "self": true,
+     "ends": "start of your next turn",
+     "has": [
+      {
+       "b": "advantage",
+       "on": "attacks by it",
+       "what": "str"
+      },
+      {
+       "b": "advantage",
+       "on": "attacks against it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "class.barbarian.danger-sense",
+   "name": "Danger Sense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "eye",
+   "does": "Advantage on Dexterity saves against effects you can see (traps, spells), unless you are blinded, deafened or incapacitated."
+  },
+  {
+   "id": "class.barbarian.extra-attack",
+   "name": "Extra Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Attack {attacks} times when you take the Attack action.",
+   "scale": {
+    "attacks": "2@5"
+   }
+  },
+  {
+   "id": "class.barbarian.fast-movement",
+   "name": "Fast Movement",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "dash",
+   "does": "+10 ft speed while you wear no heavy armour."
+  },
+  {
+   "id": "class.barbarian.feral-instinct",
+   "name": "Feral Instinct",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "eye",
+   "does": "Advantage on initiative; if surprised, you can still act on your first turn if you rage first."
+  },
+  {
+   "id": "class.barbarian.brutal-critical",
+   "name": "Brutal Critical",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 9,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Roll {brutal} more weapon damage die on a melee critical hit.",
+   "scale": {
+    "brutal": "1@9,2@13,3@17"
+   }
+  },
+  {
+   "id": "class.barbarian.relentless-rage",
+   "name": "Relentless Rage",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 11,
+   "when": "passive",
+   "icon": "rage",
+   "does": "While raging, when you drop to 0 HP and don’t die outright: a DC 10 Constitution save (+5 each time after) leaves you at 1 HP instead."
+  },
+  {
+   "id": "class.barbarian.persistent-rage",
+   "name": "Persistent Rage",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "rage",
+   "does": "Your rage only ends early if you fall unconscious or choose to end it."
+  },
+  {
+   "id": "class.barbarian.indomitable-might",
+   "name": "Indomitable Might",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "rage",
+   "does": "A Strength check that totals less than your Strength score counts as your Strength score."
+  },
+  {
+   "id": "class.barbarian.primal-champion",
+   "name": "Primal Champion",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "rage",
+   "does": "Strength and Constitution +4 (up to 24)."
+  },
+  {
+   "id": "class.barbarian.frenzy",
+   "name": "Frenzy",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "berserker",
+   "lvl": 3,
+   "when": "bonus",
+   "icon": "rage",
+   "does": "While in a frenzied rage: one melee weapon attack as a bonus action on each of your turns. One level of exhaustion when the rage ends.",
+   "aka": [
+    "Frenzied Rage"
+   ],
+   "anim": {
+    "use": "buff"
+   },
+   "always": [
+    {
+     "b": "attack",
+     "kind": "melee",
+     "extra": false
+    },
+    {
+     "b": "note",
+     "say": "Exhaustion when this rage ends.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.barbarian.mindless-rage",
+   "name": "Mindless Rage",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "berserker",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "rage",
+   "does": "You can’t be charmed or frightened while raging (it is suspended if it was on you)."
+  },
+  {
+   "id": "class.barbarian.intimidating-presence",
+   "name": "Intimidating Presence",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "berserker",
+   "lvl": 10,
+   "when": "action",
+   "icon": "fear",
+   "does": "A creature within 30 ft that can see or hear you makes a Wisdom save or is frightened of you until the end of your next turn.",
+   "aim": "foe",
+   "range": {
+    "ft": 30
+   },
+   "roll": {
+    "save": "wis"
+   },
+   "dcAb": "cha",
+   "anim": {
+    "use": "wordshout"
+   },
+   "fail": [
+    {
+     "b": "condition",
+     "cond": "frightened",
+     "dur": 6
+    }
+   ]
+  },
+  {
+   "id": "class.barbarian.retaliation",
+   "name": "Retaliation",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "barbarian",
+   "sub": "berserker",
+   "lvl": 14,
+   "when": "reaction",
+   "icon": "sword",
+   "does": "When a creature within 5 ft damages you: one melee weapon attack against it.",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "damaged",
+     "ft": 5
+    },
+    {
+     "b": "attack",
+     "kind": "melee"
+    }
+   ]
+  }
+ ]
+}

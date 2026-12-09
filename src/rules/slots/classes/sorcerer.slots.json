@@ -1,0 +1,353 @@
+{
+ "file": "classes/sorcerer",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "sorcerer",
+ "sub": "draconic",
+ "subName": "Draconic Bloodline",
+ "slots": [
+  {
+   "id": "class.sorcerer.font-of-magic",
+   "name": "Font of Magic",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "{lvl} sorcery points, back on a long rest.",
+   "aka": [
+    "Sorcery Points"
+   ],
+   "always": [
+    {
+     "b": "resource",
+     "res": "sp",
+     "label": "Sorcery",
+     "max": "level",
+     "per": "long"
+    }
+   ]
+  },
+  {
+   "id": "class.sorcerer.flexible-casting",
+   "name": "Flexible Casting",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 2,
+   "when": "bonus",
+   "icon": "star",
+   "does": "Turn a spell slot into sorcery points (its level), or sorcery points into a slot: 1st 2, 2nd 3, 3rd 5, 4th 6, 5th 7.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "sp",
+     "convert": "slot"
+    }
+   ]
+  },
+  {
+   "id": "class.sorcerer.careful-spell",
+   "name": "Careful Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "1 sorcery point: Choose up to your Charisma modifier creatures: they succeed on the spell’s save.",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Careful Spell",
+    "Metamagic - Careful Spell"
+   ],
+   "meta": {
+    "sp": 1,
+    "k": "careful"
+   }
+  },
+  {
+   "id": "class.sorcerer.distant-spell",
+   "name": "Distant Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "1 sorcery point: Double the spell’s range (touch becomes 30 ft).",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Distant Spell",
+    "Metamagic - Distant Spell"
+   ],
+   "meta": {
+    "sp": 1,
+    "k": "distant"
+   }
+  },
+  {
+   "id": "class.sorcerer.empowered-spell",
+   "name": "Empowered Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "1 sorcery point: Reroll up to your Charisma modifier damage dice (you can use it with another Metamagic).",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Empowered Spell",
+    "Metamagic - Empowered Spell"
+   ],
+   "meta": {
+    "sp": 1,
+    "k": "empowered"
+   }
+  },
+  {
+   "id": "class.sorcerer.extended-spell",
+   "name": "Extended Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "1 sorcery point: Double a duration of 1 minute or more (up to 24 hours).",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Extended Spell",
+    "Metamagic - Extended Spell"
+   ],
+   "meta": {
+    "sp": 1,
+    "k": "extended"
+   }
+  },
+  {
+   "id": "class.sorcerer.heightened-spell",
+   "name": "Heightened Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "3 sorcery points: One target has disadvantage on its first save against the spell.",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Heightened Spell",
+    "Metamagic - Heightened Spell"
+   ],
+   "meta": {
+    "sp": 3,
+    "k": "heightened"
+   }
+  },
+  {
+   "id": "class.sorcerer.quickened-spell",
+   "name": "Quickened Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "2 sorcery points: A spell that takes an action takes a bonus action.",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Quickened Spell",
+    "Metamagic - Quickened Spell"
+   ],
+   "meta": {
+    "sp": 2,
+    "k": "quickened"
+   }
+  },
+  {
+   "id": "class.sorcerer.subtle-spell",
+   "name": "Subtle Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "1 sorcery point: No verbal or somatic parts.",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Subtle Spell",
+    "Metamagic - Subtle Spell"
+   ],
+   "meta": {
+    "sp": 1,
+    "k": "subtle"
+   }
+  },
+  {
+   "id": "class.sorcerer.twinned-spell",
+   "name": "Twinned Spell",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "star",
+   "does": "Spell level in sorcery points: A spell that targets one creature (and not only you) targets a second one; costs the spell’s level (1 for a cantrip).",
+   "opt": "meta",
+   "aka": [
+    "Metamagic: Twinned Spell",
+    "Metamagic - Twinned Spell"
+   ],
+   "meta": {
+    "sp": 0,
+    "k": "twinned"
+   }
+  },
+  {
+   "id": "class.sorcerer.sorcerous-restoration",
+   "name": "Sorcerous Restoration",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "star",
+   "does": "Regain 4 sorcery points on a short rest."
+  },
+  {
+   "id": "class.sorcerer.draconic-resilience",
+   "name": "Draconic Resilience",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "draconic",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sent",
+   "does": "+1 HP per sorcerer level; without armour, AC 13 + Dexterity."
+  },
+  {
+   "id": "class.sorcerer.dragon-ancestor",
+   "name": "Dragon Ancestor",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "draconic",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "star",
+   "does": "You speak Draconic; double proficiency on Charisma checks with dragons."
+  },
+  {
+   "id": "class.sorcerer.elemental-affinity",
+   "name": "Elemental Affinity",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "draconic",
+   "lvl": 6,
+   "when": "free",
+   "icon": "star",
+   "does": "Add Charisma to one damage roll of a spell of your ancestry’s type; 1 sorcery point: resistance to that type for 1 hour.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "sp",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "eaff",
+     "n": "Elemental Affinity",
+     "self": true,
+     "dur": 3600,
+     "has": [
+      {
+       "b": "defence",
+       "kind": "resistance",
+       "type": "?"
+      }
+     ]
+    },
+    {
+     "b": "choose",
+     "of": "acid,cold,fire,lightning,poison"
+    }
+   ]
+  },
+  {
+   "id": "class.sorcerer.dragon-wings",
+   "name": "Dragon Wings",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "draconic",
+   "lvl": 14,
+   "when": "bonus",
+   "icon": "star",
+   "does": "Sprout wings: a flying speed equal to your speed (not in armour made without room for them).",
+   "always": [
+    {
+     "b": "buff",
+     "look": "wings",
+     "n": "Dragon Wings",
+     "self": true
+    }
+   ]
+  },
+  {
+   "id": "class.sorcerer.draconic-presence",
+   "name": "Draconic Presence",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "sorcerer",
+   "sub": "draconic",
+   "lvl": 18,
+   "when": "action",
+   "icon": "fear",
+   "does": "5 sorcery points: for 1 minute (concentration), each hostile creature that starts its turn within 60 ft makes a Wisdom save or is charmed or frightened (you choose).",
+   "always": [
+    {
+     "b": "resource",
+     "res": "sp",
+     "n": 5
+    },
+    {
+     "b": "note",
+     "say": "Draconic Presence: Wisdom saves within 60 ft.",
+     "tell": true
+    }
+   ]
+  }
+ ]
+}

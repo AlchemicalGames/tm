@@ -7,7 +7,8 @@ import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
 import { ABILITY_NAMES, sheetState, classLevel } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
-import { DURATIONS, ACTION_SLOTS } from '../../rules/actions.js';
+import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
+import { CLS } from '../../rules/blocks/cls.js';
 import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -254,7 +255,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'prone' || d.c === 'push') return shoveDone(me, tgt, d.c);
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
-  if (d.k === 'turn') return turnUndead(me, d.dc || 0);
+  if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // TM1.13.0: Turn the Unholy by its name
   if (d.k === 'pxmv') return void pxmv(me, d); // TM1.9.0: a player moved their Flaming Sphere, Mage Hand…
   if (d.k === 'react') return reactedFrom(me, d); // TM1.0.6 (A6, C4): Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'use') {
@@ -456,16 +457,30 @@ function applyDamage(r) {
   r.applied = true;
   draw();
 }
-// TM1.0.6: Indomitable (fighter 9+) or Diamond Soul (monk 14+, 1 ki): a failed save is rolled again
-const rerollWhy = (t) => {
+// TM1.0.6: Indomitable (fighter 9+) or Diamond Soul (monk 14+, 1 ki): a failed save is rolled again. TM1.13.0: from the
+// class slots' reroll blocks, while a use (or ki) is left; rolling again spends it
+const rerollOf = (t) => {
   const c = t && t.k === 'p' && charOf(t);
-  if (!c) return '';
-  return classLevel(c, 'fighter') >= 9 ? 'Indomitable' : classLevel(c, 'monk') >= 14 ? 'Diamond Soul (1 ki)' : '';
+  if (!c || !CLS.read) return null;
+  const sh = sheetState(t.sh);
+  const pools = resourcesOf(c);
+  return CLS.read.saveRerolls(c).find((x) => { const p = pools.find((r) => r.id === x.res); return p && (sh.rs[x.res] || 0) < p.max; }) || null;
+};
+const rerollWhy = (t) => {
+  const x = rerollOf(t);
+  return x ? (x.res === 'ki' ? `${x.n} (1 ki)` : x.n) : '';
 };
 function rerollRow(r, id) {
   const row = r.rows.find((x) => x.id === id);
   const t = TABLE.tokById(id);
   if (!row || !t || row.again) return;
+  const why = rerollWhy(t);
+  const x = rerollOf(t);
+  if (x) {
+    const sh = sheetState(t.sh);
+    sh.rs[x.res] = (sh.rs[x.res] || 0) + 1;
+    applySheet(t, sh);
+  }
   row.again = true;
   if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
@@ -473,8 +488,8 @@ function rerollRow(r, id) {
   row.total = null;
   row.nat = null;
   row.st = p ? 'wait' : 'dm';
-  if (p) TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${rerollWhy(t)}: roll again)`.slice(0, 70) });
-  log(t, [[t.nm || 'Someone', 1], [` uses ${rerollWhy(t)} to roll the save again`]], true);
+  if (p) TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why}: roll again)`.slice(0, 70) });
+  log(t, [[t.nm || 'Someone', 1], [` uses ${why} to roll the save again`]], true);
   draw();
 }
 // a raging barbarian (11+) drops to 0: a Constitution save, DC 10 (+5 each time until a rest), for 1 HP instead

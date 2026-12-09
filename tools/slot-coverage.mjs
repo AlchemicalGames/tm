@@ -2,7 +2,7 @@
 // are DM notes), or not at all (a DM note). Replaces the old mechanics audit and action table.
 // Usage: node tools/slot-coverage.mjs [maps repo folder] [--md] [--list note|part]
 //   with a maps repo folder it also counts its slots/books.slots.json (private: never commit its output to this repo)
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { statusOf } from '../src/rules/blocks/index.js';
@@ -27,6 +27,10 @@ const here = fileURLToPath(new URL('..', import.meta.url));
 export async function publicFiles() {
   const out = {};
   for (const f of ['actions', 'weapons', 'items', 'main', 'monster']) out[f] = JSON.parse(await readFile(join(here, 'src/rules/slots', f + '.slots.json'), 'utf8')).slots;
+  // TM1.13.0: the class features, one file per class
+  const dir = join(here, 'src/rules/slots/classes');
+  out.classes = [];
+  for (const f of (await readdir(dir)).filter((x) => x.endsWith('.slots.json')).sort()) out.classes.push(...JSON.parse(await readFile(join(dir, f), 'utf8')).slots);
   return out;
 }
 

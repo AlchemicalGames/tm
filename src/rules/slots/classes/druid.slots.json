@@ -1,0 +1,164 @@
+{
+ "file": "classes/druid",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "druid",
+ "sub": "land",
+ "subName": "Circle of the Land",
+ "slots": [
+  {
+   "id": "class.druid.wild-shape",
+   "name": "Wild Shape",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "paw",
+   "does": "Turn into a beast you have seen.",
+   "key": "wild",
+   "nomech": "dm",
+   "scale": {
+    "cr": "1/4@2,1/2@4,1@8"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ws",
+     "label": "Wild Shape",
+     "max": "2@2,99@20",
+     "per": "short",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "ws",
+     "n": 1
+    },
+    {
+     "b": "transform",
+     "into": "a beast you have seen",
+     "type": "beast",
+     "cr": "druid",
+     "self": true,
+     "dur": 3600
+    }
+   ]
+  },
+  {
+   "id": "class.druid.timeless-body",
+   "name": "Timeless Body",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "plant",
+   "does": "You age 1 year for every 10 that pass."
+  },
+  {
+   "id": "class.druid.beast-spells",
+   "name": "Beast Spells",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "paw",
+   "does": "You can cast spells in Wild Shape (verbal and somatic parts)."
+  },
+  {
+   "id": "class.druid.archdruid",
+   "name": "Archdruid",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "paw",
+   "does": "Wild Shape as often as you like; ignore verbal, somatic and cheap material parts of druid spells."
+  },
+  {
+   "id": "class.druid.natural-recovery",
+   "name": "Natural Recovery",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "land",
+   "lvl": 2,
+   "when": "free",
+   "icon": "plant",
+   "does": "Once a day during a short rest: get back spent spell slots adding up to {half} levels (none 6th or higher).",
+   "scale": {
+    "half": "1@2,2@3,3@5,4@7,5@9,6@11,7@13,8@15,9@17,10@19"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "nr",
+     "label": "Nat. Recovery",
+     "max": "1",
+     "per": "long"
+    },
+    {
+     "b": "resource",
+     "res": "nr",
+     "n": 1
+    },
+    {
+     "b": "resource",
+     "res": "slot",
+     "n": -1,
+     "up": "half"
+    }
+   ]
+  },
+  {
+   "id": "class.druid.lands-stride",
+   "name": "Land’s Stride",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "land",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "plant",
+   "does": "Nonmagical difficult terrain costs you no extra movement; advantage on saves against magical plants."
+  },
+  {
+   "id": "class.druid.natures-ward",
+   "name": "Nature’s Ward",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "land",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "plant",
+   "does": "You can’t be charmed or frightened by elementals or fey, and are immune to poison and disease."
+  },
+  {
+   "id": "class.druid.natures-sanctuary",
+   "name": "Nature’s Sanctuary",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "druid",
+   "sub": "land",
+   "lvl": 14,
+   "when": "passive",
+   "icon": "plant",
+   "does": "Beasts and plants must make a Wisdom save to attack you."
+  }
+ ]
+}

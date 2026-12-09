@@ -52,6 +52,7 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab .conflict{border:1px solid #d29a4a;border-radius:9px;padding:8px;margin:6px 0;background:#2a2218}#lab .conflict p{margin:0 0 6px}
 #lab button.b:disabled{opacity:.45;cursor:default}
 #lab iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0f1216}#lab main{overflow:hidden}#lab [hidden]{display:none!important}
+#lab .bar.party{top:12px;bottom:auto;right:auto;z-index:2;padding:6px 10px;color:#c9c2b2;font-size:13px}#lab .bar.party select,#lab .bar.party input{background:#1d2230;color:#eee;border:1px solid #3a4150;border-radius:6px;padding:3px 6px}#lab .bar.party input{width:4em}
 #lab .steps{position:absolute;right:12px;bottom:12px;width:min(340px,38%);max-height:46%;display:flex;flex-direction:column;background:rgba(18,21,27,.95);border:1px solid #2a2f3a;border-radius:12px;font-size:13px;box-shadow:0 8px 24px #0008}
 #lab .steps header{padding:7px 8px 5px 12px;gap:6px}#lab .steps h2{font-size:13px;margin:0;flex:1;color:#c9c2b2;font-weight:600}#lab .steps button.b{padding:3px 8px;font-size:12px}
 #lab .steps ol{margin:0;padding:2px 12px 10px 30px;overflow:auto}#lab .steps li{margin:3px 0;line-height:1.35}#lab .steps li i{color:#98a0ad;font-style:normal}
@@ -325,6 +326,16 @@ panel.hidden = true;
 const tableEl = el('iframe', { attrs: { src: pageHref('table') + '?lab', title: 'Test table' } });
 const resetBtn = el('button', { class: 'b', text: 'Reset', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
 const animBar = el('div', { class: 'bar' }, [who, ...ends, reduced]);
+// TM1.13.0: the class and level picker: the first party member becomes that class at that level (any 1–20)
+const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
+const clsSel = el('select', { attrs: { 'aria-label': 'Class', title: 'Class of the first party member' } }, [el('option', { text: 'Sample party', attrs: { value: '' } }), ...CLASSES.map((k) => el('option', { text: k[0].toUpperCase() + k.slice(1), attrs: { value: k } }))]);
+const lvlIn = el('input', { attrs: { type: 'number', min: '1', max: '20', value: '5', 'aria-label': 'Level', title: 'Level (1–20)' } });
+const quick = [1, 5, 11, 17].map((L) => el('button', { class: 'b', text: String(L), attrs: { type: 'button', title: `Level ${L}` }, data: { lvl: String(L) } }));
+const pickParty = () => onTable((T) => T.party(clsSel.value, +lvlIn.value || 5).then((n) => say(clsSel.value ? `The fighter’s token is now a ${n}.` : 'The sample party is back.')));
+clsSel.addEventListener('change', pickParty);
+lvlIn.addEventListener('change', () => clsSel.value && pickParty());
+for (const b of quick) b.addEventListener('click', () => { lvlIn.value = b.dataset.lvl; if (clsSel.value) pickParty(); });
+const partyBar = el('div', { class: 'bar party' }, [el('span', { text: 'Class' }), clsSel, el('span', { text: 'Level' }), lvlIn, ...quick]);
 const stepList = el('ol');
 const stepHead = el('h2', { text: 'Steps' });
 const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button', title: 'Copy these steps' } });
@@ -332,7 +343,7 @@ const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', 
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
   el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, fileSel, filters, list]),
-  el('main', {}, [tableEl, cv, msg, animBar, stepsEl]),
+  el('main', {}, [partyBar, tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);
 document.body.append(labEl);
@@ -351,6 +362,7 @@ function showTab() {
   stepsEl.hidden = !t;
   cv.hidden = t;
   animBar.hidden = t;
+  partyBar.hidden = !t;
   resetBtn.hidden = !t;
   if (!t) (fit(), redraw());
 }

@@ -3,35 +3,23 @@
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
-import { classLevel, mod } from './character.js';
+import { mod } from './character.js';
 import { fxRoll, fxAc, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 /** TM1.10.1 (S20): Dodge is lost while incapacitated or at speed 0. */
 export const dodges = (t) => has(t, 'dodging') && !['incapacitated', 'grappled', 'restrained', 'paralyzed', 'stunned', 'petrified', 'unconscious'].some((c) => has(t, c));
 
-/** Rage damage (2014): +2, +3 from 9th barbarian level, +4 from 16th. */
-export const rageBonus = (c) => {
-  const L = classLevel(c, 'barbarian');
-  return L >= 16 ? 4 : L >= 9 ? 3 : 2;
-};
-/** Sneak Attack dice: ceil(rogue level / 2) d6. */
-export const sneakDice = (c) => Math.ceil(Math.max(1, classLevel(c, 'rogue')) / 2);
 /** Divine Smite dice: 2d8 + 1d8 per slot level above 1st (max 5d8), +1d8 against undead or fiends. */
 export const smiteDice = (slot, fiendOrUndead) => Math.min(5, 1 + Math.max(1, slot)) + (fiendOrUndead ? 1 : 0);
-/** Lay on Hands pool: 5 × paladin level. */
-export const layOnHandsPool = (c) => 5 * classLevel(c, 'paladin');
-/** Bardic Inspiration die by bard level: d6, d8 at 5th, d10 at 10th, d12 at 15th. */
-export const inspirationDie = (c) => {
-  const L = classLevel(c, 'bard');
-  return L >= 15 ? 12 : L >= 10 ? 10 : L >= 5 ? 8 : 6;
-};
+// TM1.13.0: Rage's bonus, Sneak Attack's dice, the Lay on Hands pool and the inspiration die are in the class slots
+// (slots/classes/*.slots.json, rules/class-read.js); rage and Reckless Attack act through their lasting effects (blocks/fx.js).
 
 /**
  * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
  * sign }], adv: [reasons], dis: [reasons] }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
  */
-export function rollMods(roller, kind, ab = '', target = null, aslot = null) {
+export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null) {
   const out = { dice: [], adv: [], dis: [] };
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
   if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
@@ -39,18 +27,15 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null) {
   if (has(roller, 'guided') && kind === 'check') out.dice.push({ n: 4, k: 'Guidance', sign: 1, use: 'guided' });
   if (has(roller, 'resisted') && kind === 'save') out.dice.push({ n: 4, k: 'Resistance', sign: 1, use: 'resisted' });
   if (kind === 'atk' && has(roller, 'heated')) out.dis.push('heat metal'); // holding the red-hot object
-  if (has(roller, 'raging') && ab === 'str' && kind !== 'atk') out.adv.push('rage');
   if (has(roller, 'hasted') && kind === 'save' && ab === 'dex') out.adv.push('haste');
   if (has(roller, 'slowed') && kind === 'save' && ab === 'dex') out.bonus = [...(out.bonus || []), { v: -2, k: 'Slow' }];
   if (kind === 'atk' && target && has(target, 'outlined')) out.adv.push('faerie fire');
   if (kind === 'atk' && target && has(target, 'distracted')) out.adv.push('distracted');
   if (kind === 'atk' && has(roller, 'feinting')) out.adv.push('feint');
-  if (kind === 'atk' && has(roller, 'reckless')) out.adv.push('reckless');
-  if (kind === 'atk' && target && has(target, 'reckless')) out.adv.push('target reckless');
   if (kind === 'atk' && has(roller, 'goaded') && target && target.id !== roller.gd) out.dis.push('goaded'); // only against others than the goader
   out.bonus = out.bonus || [];
   // TM1.12.0: what the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
-  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot });
+  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c }); // TM1.13.0: c for bonuses by level
   out.adv.push(...f.adv);
   out.dis.push(...f.dis);
   out.bonus.push(...f.bonus);

@@ -1,0 +1,527 @@
+{
+ "file": "classes/monk",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "monk",
+ "sub": "open-hand",
+ "subName": "Way of the Open Hand",
+ "slots": [
+  {
+   "id": "class.monk.martial-arts",
+   "name": "Martial Arts",
+   "src": "SRD",
+   "for": "class",
+   "kind": "attack",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 1,
+   "when": "bonus",
+   "icon": "fist",
+   "does": "After you take the Attack action with an unarmed strike or a monk weapon: one unarmed strike.",
+   "key": "martial",
+   "scale": {
+    "die": "4@1,6@5,8@11,10@17"
+   },
+   "always": [
+    {
+     "b": "invoke",
+     "slots": "action.unarmed",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "id": "class.monk.flurry-of-blows",
+   "name": "Flurry of Blows",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 2,
+   "when": "bonus",
+   "icon": "flurry",
+   "does": "1 ki: right after the Attack action, two unarmed strikes.",
+   "key": "flurry",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 1
+    },
+    {
+     "b": "invoke",
+     "slots": "action.unarmed",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "id": "class.monk.patient-defense",
+   "name": "Patient Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 2,
+   "when": "bonus",
+   "icon": "dodge",
+   "does": "1 ki: take the Dodge action.",
+   "key": "patient",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "dodging",
+     "self": true
+    }
+   ]
+  },
+  {
+   "id": "class.monk.step-of-the-wind",
+   "name": "Step of the Wind",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 2,
+   "when": "bonus",
+   "icon": "dash",
+   "does": "1 ki: Disengage or Dash, and your jump distance doubles this turn.",
+   "key": "stepwind",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 1
+    },
+    {
+     "b": "choose",
+     "of": "action.dash,action.disengage"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.stunning-strike",
+   "name": "Stunning Strike",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 5,
+   "when": "rider",
+   "icon": "stun",
+   "does": "When you hit with a melee weapon attack, 1 ki: the target makes a Constitution save or is stunned until the end of your next turn.",
+   "key": "stun",
+   "dcAb": "wis",
+   "anim": {
+    "use": "smite"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 1
+    }
+   ],
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "melee",
+     "save": "con",
+     "cond": "stunned"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.deflect-missiles",
+   "name": "Deflect Missiles",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 3,
+   "when": "reaction",
+   "icon": "catch",
+   "does": "When a ranged weapon attack hits you: reduce the damage by 1d10 + Dex + level; at 0 you can catch it and throw it back for 1 ki.",
+   "key": "deflect",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "ranged hit"
+    },
+    {
+     "b": "damageReduce",
+     "dice": "1d10",
+     "ab": "dex",
+     "lvl": true
+    }
+   ]
+  },
+  {
+   "id": "class.monk.slow-fall",
+   "name": "Slow Fall",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 4,
+   "when": "reaction",
+   "icon": "fall",
+   "does": "When you fall: reduce the falling damage by five times your monk level.",
+   "key": "slowfall",
+   "nomech": "tell",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "damaged"
+    },
+    {
+     "b": "note",
+     "say": "Slow Fall: falling damage reduced.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.monk.unarmored-defense",
+   "name": "Unarmored Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sent",
+   "does": "Without armour or a shield: AC 10 + Dexterity + Wisdom.",
+   "aka": [
+    "Unarmored Defense (Monk)"
+   ]
+  },
+  {
+   "id": "class.monk.ki",
+   "name": "Ki",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "{lvl} ki points, back on a short rest. Ki save DC: 8 + proficiency + Wisdom.",
+   "aka": [
+    "Ki Points"
+   ],
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "label": "Ki",
+     "max": "level",
+     "per": "short"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.unarmored-movement",
+   "name": "Unarmored Movement",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "dash",
+   "does": "+{um} ft speed without armour or a shield.",
+   "scale": {
+    "um": "10@2,15@6,20@10,25@14,30@18"
+   }
+  },
+  {
+   "id": "class.monk.extra-attack",
+   "name": "Extra Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Attack {attacks} times when you take the Attack action.",
+   "scale": {
+    "attacks": "2@5"
+   }
+  },
+  {
+   "id": "class.monk.ki-empowered-strikes",
+   "name": "Ki-Empowered Strikes",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "fist",
+   "does": "Your unarmed strikes count as magical."
+  },
+  {
+   "id": "class.monk.evasion",
+   "name": "Evasion",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "dodge",
+   "does": "A Dexterity save for half damage: no damage on a success, half on a failure."
+  },
+  {
+   "id": "class.monk.stillness-of-mind",
+   "name": "Stillness of Mind",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 7,
+   "when": "action",
+   "icon": "aware",
+   "does": "End one effect on yourself that makes you charmed or frightened.",
+   "always": [
+    {
+     "b": "end",
+     "what": "charmed,frightened"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.purity-of-body",
+   "name": "Purity of Body",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "heal",
+   "does": "Immune to disease and poison."
+  },
+  {
+   "id": "class.monk.diamond-soul",
+   "name": "Diamond Soul",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 14,
+   "when": "passive",
+   "icon": "sent",
+   "does": "Proficient in every save; 1 ki: roll a failed save again.",
+   "always": [
+    {
+     "b": "reroll",
+     "on": "d20",
+     "what": "failed save",
+     "cost": "ki"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.timeless-body",
+   "name": "Timeless Body",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "aware",
+   "does": "No frailty of old age; you need no food or water."
+  },
+  {
+   "id": "class.monk.empty-body",
+   "name": "Empty Body",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 18,
+   "when": "action",
+   "icon": "hidden",
+   "does": "4 ki: invisible for 1 minute, with resistance to all damage but force.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 4
+    },
+    {
+     "b": "buff",
+     "look": "emptybody",
+     "n": "Empty Body",
+     "self": true,
+     "dur": 60,
+     "has": [
+      {
+       "b": "defence",
+       "kind": "resistance",
+       "type": "acid,bludgeoning,cold,fire,lightning,necrotic,piercing,poison,psychic,radiant,slashing,thunder"
+      }
+     ]
+    },
+    {
+     "b": "condition",
+     "cond": "invisible",
+     "self": true,
+     "dur": 60
+    }
+   ]
+  },
+  {
+   "id": "class.monk.perfect-self",
+   "name": "Perfect Self",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "star",
+   "does": "With no ki left when you roll initiative, you regain 4."
+  },
+  {
+   "id": "class.monk.open-hand-technique",
+   "name": "Open Hand Technique",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "open-hand",
+   "lvl": 3,
+   "when": "rider",
+   "icon": "fist",
+   "does": "When you hit with a Flurry of Blows strike: knock it prone (Dexterity save), push it 15 ft (Strength save), or it can’t take reactions until the end of your next turn.",
+   "dcAb": "wis",
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "flurry",
+     "label": "prone",
+     "save": "dex",
+     "cond": "prone"
+    },
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "flurry",
+     "label": "push 15 ft",
+     "save": "str",
+     "push": 15
+    },
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "flurry",
+     "label": "no reactions",
+     "note": "no reactions until the end of your next turn"
+    }
+   ]
+  },
+  {
+   "id": "class.monk.wholeness-of-body",
+   "name": "Wholeness of Body",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "open-hand",
+   "lvl": 6,
+   "when": "action",
+   "icon": "heal",
+   "does": "Regain three times your monk level in HP. Once per long rest.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "wb",
+     "label": "Wholeness",
+     "max": "1",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "wb",
+     "n": 1
+    },
+    {
+     "b": "heal",
+     "lvl": 3
+    }
+   ]
+  },
+  {
+   "id": "class.monk.tranquility",
+   "name": "Tranquility",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "open-hand",
+   "lvl": 11,
+   "when": "passive",
+   "icon": "aware",
+   "does": "After a long rest you are under Sanctuary (Wisdom save DC as your ki DC) until you attack or cast at someone."
+  },
+  {
+   "id": "class.monk.quivering-palm",
+   "name": "Quivering Palm",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "monk",
+   "sub": "open-hand",
+   "lvl": 17,
+   "when": "rider",
+   "icon": "fist",
+   "does": "3 ki on an unarmed hit: set deadly vibrations. Later, as an action, end them: a Constitution save or drop to 0 HP (10d10 necrotic on a success).",
+   "dcAb": "wis",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": 3
+    }
+   ],
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "unarmed",
+     "note": "vibrations set: end them later with an action (CON save or 0 HP; 10d10 necrotic on a success)"
+    }
+   ]
+  }
+ ]
+}

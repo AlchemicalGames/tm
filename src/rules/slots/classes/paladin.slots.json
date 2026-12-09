@@ -1,0 +1,478 @@
+{
+ "file": "classes/paladin",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "paladin",
+ "sub": "devotion",
+ "subName": "Oath of Devotion",
+ "slots": [
+  {
+   "id": "class.paladin.channel-divinity",
+   "name": "Channel Divinity",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "sun",
+   "does": "One use of Channel Divinity per short rest.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "label": "Channel",
+     "max": "1",
+     "per": "short"
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.lay-on-hands",
+   "name": "Lay on Hands",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 1,
+   "when": "action",
+   "icon": "heal",
+   "does": "Touch a creature and restore HP from your pool (5 × paladin level); 5 points cure a disease or poison.",
+   "key": "layon",
+   "aim": "ally",
+   "range": {
+    "ft": 5
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "loh",
+     "label": "Lay on Hands",
+     "max": "5*level",
+     "per": "long"
+    },
+    {
+     "b": "heal",
+     "pool": true
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.divine-smite",
+   "name": "Divine Smite",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 2,
+   "when": "rider",
+   "icon": "sun",
+   "does": "After a melee weapon hit, spend a spell slot: +2d8 radiant, +1d8 for each slot level above 1st (most 5d8), +1d8 against undead or fiends.",
+   "key": "smite",
+   "anim": {
+    "use": "smite"
+   },
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "2d8",
+     "type": "radiant",
+     "perSlot": true,
+     "vs": "undead,fiend",
+     "what": "melee weapon"
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.divine-sense",
+   "name": "Divine Sense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 1,
+   "when": "action",
+   "icon": "eye",
+   "does": "Until the end of your next turn you know where celestials, fiends and undead within 60 ft are. 1 + Charisma modifier times per long rest.",
+   "scale": {
+    "ds": ""
+   },
+   "anim": {
+    "use": "sense"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ds",
+     "label": "Divine Sense",
+     "max": "cha+1",
+     "per": "long"
+    },
+    {
+     "b": "resource",
+     "res": "ds",
+     "n": 1
+    },
+    {
+     "b": "note",
+     "say": "Divine Sense: the DM says what is within 60 ft.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.defense",
+   "name": "Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sent",
+   "does": "+1 AC while you wear armour.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Defense"
+   ]
+  },
+  {
+   "id": "class.paladin.dueling",
+   "name": "Dueling",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sword",
+   "does": "+2 damage with a melee weapon held in one hand and no other weapon.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Dueling"
+   ]
+  },
+  {
+   "id": "class.paladin.great-weapon-fighting",
+   "name": "Great Weapon Fighting",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sword",
+   "does": "With a two-handed or versatile melee weapon held in two hands, reroll a damage die of 1 or 2 once.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Great Weapon Fighting"
+   ]
+  },
+  {
+   "id": "class.paladin.protection",
+   "name": "Protection",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 2,
+   "when": "reaction",
+   "icon": "sent",
+   "does": "With a shield: when a creature you can see attacks someone else within 5 ft of you, give that attack disadvantage.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Protection"
+   ],
+   "always": [
+    {
+     "b": "trigger",
+     "on": "ally attacked",
+     "ft": 5
+    },
+    {
+     "b": "note",
+     "say": "Disadvantage on that attack (you need a shield).",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.divine-health",
+   "name": "Divine Health",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "heal",
+   "does": "Immune to disease."
+  },
+  {
+   "id": "class.paladin.extra-attack",
+   "name": "Extra Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Attack {attacks} times when you take the Attack action.",
+   "scale": {
+    "attacks": "2@5"
+   }
+  },
+  {
+   "id": "class.paladin.aura-of-protection",
+   "name": "Aura of Protection",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "sent",
+   "does": "You and allies within {aura} ft add your Charisma modifier to saving throws while you are conscious.",
+   "scale": {
+    "aura": "10@6,30@18"
+   }
+  },
+  {
+   "id": "class.paladin.aura-of-courage",
+   "name": "Aura of Courage",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "sent",
+   "does": "You and allies within {aura} ft can’t be frightened while you are conscious.",
+   "scale": {
+    "aura": "10@10,30@18"
+   }
+  },
+  {
+   "id": "class.paladin.improved-divine-smite",
+   "name": "Improved Divine Smite",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 11,
+   "when": "passive",
+   "icon": "sun",
+   "does": "Every melee weapon hit deals an extra 1d8 radiant.",
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "1d8",
+     "type": "radiant",
+     "what": "melee weapon",
+     "auto": true
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.cleansing-touch",
+   "name": "Cleansing Touch",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "",
+   "lvl": 14,
+   "when": "action",
+   "icon": "heal",
+   "does": "End one spell on yourself or a willing creature you touch. Charisma modifier times per long rest.",
+   "aim": "ally",
+   "range": {
+    "ft": 5
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ct",
+     "label": "Cleansing",
+     "max": "cha",
+     "per": "long"
+    },
+    {
+     "b": "resource",
+     "res": "ct",
+     "n": 1
+    },
+    {
+     "b": "note",
+     "say": "Cleansing Touch: the DM ends a spell on the target.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.sacred-weapon",
+   "name": "Sacred Weapon",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "devotion",
+   "lvl": 3,
+   "when": "action",
+   "icon": "bless",
+   "does": "Channel Divinity: for 1 minute add your Charisma modifier to weapon attack rolls; the weapon sheds bright light.",
+   "aka": [
+    "Channel Divinity: Sacred Weapon"
+   ],
+   "anim": {
+    "use": "conjureitem"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "sacredw",
+     "n": "Sacred Weapon",
+     "self": true,
+     "dur": 60,
+     "has": [
+      {
+       "b": "bonus",
+       "to": "attack",
+       "n": "cha",
+       "what": "weapon"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.turn-the-unholy",
+   "name": "Turn the Unholy",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "devotion",
+   "lvl": 3,
+   "when": "action",
+   "icon": "bless",
+   "does": "Channel Divinity: each fiend or undead within 30 ft that can hear you makes a Wisdom save or is turned for 1 minute.",
+   "aka": [
+    "Channel Divinity: Turn the Unholy"
+   ],
+   "only": "fiend,undead",
+   "roll": {
+    "save": "wis"
+   },
+   "area": {
+    "sh": "emanation",
+    "ft": 30,
+    "w": 5,
+    "from": "self"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "cd",
+     "n": 1
+    }
+   ],
+   "fail": [
+    {
+     "b": "compel",
+     "what": "turned: it moves away from you and can’t come near",
+     "dur": 60
+    }
+   ]
+  },
+  {
+   "id": "class.paladin.aura-of-devotion",
+   "name": "Aura of Devotion",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "devotion",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "sent",
+   "does": "You and allies within {aura} ft can’t be charmed while you are conscious.",
+   "scale": {
+    "aura": "10@7,30@18"
+   }
+  },
+  {
+   "id": "class.paladin.purity-of-spirit",
+   "name": "Purity of Spirit",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "devotion",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "sent",
+   "does": "You are always under Protection from Evil and Good."
+  },
+  {
+   "id": "class.paladin.holy-nimbus",
+   "name": "Holy Nimbus",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "paladin",
+   "sub": "devotion",
+   "lvl": 20,
+   "when": "action",
+   "icon": "sun",
+   "does": "For 1 minute: bright light 30 ft; an enemy starting its turn in it takes 10 radiant; advantage on saves against fiends’ and undead’s spells.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "hn",
+     "label": "Holy Nimbus",
+     "max": "1",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "hn",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "nimbus",
+     "n": "Holy Nimbus",
+     "self": true,
+     "dur": 60
+    },
+    {
+     "b": "note",
+     "say": "Holy Nimbus: 10 radiant to each enemy that starts its turn within 30 ft.",
+     "tell": true
+    }
+   ]
+  }
+ ]
+}

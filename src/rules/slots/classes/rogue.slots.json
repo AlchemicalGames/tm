@@ -1,0 +1,279 @@
+{
+ "file": "classes/rogue",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "rogue",
+ "sub": "thief",
+ "subName": "Thief",
+ "slots": [
+  {
+   "id": "class.rogue.sneak-attack",
+   "name": "Sneak Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 1,
+   "when": "rider",
+   "icon": "dagger",
+   "does": "Once per turn, after a hit with a finesse or ranged weapon when you have advantage or an ally is next to the target: +{sneak}d6.",
+   "key": "sneak",
+   "scale": {
+    "sneak": "1@1,2@3,3@5,4@7,5@9,6@11,7@13,8@15,9@17,10@19"
+   },
+   "anim": {
+    "use": "selfaura"
+   },
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "d6",
+     "n": "@sneak",
+     "what": "finesse,ranged",
+     "once": "turn",
+     "need": "advantage or ally"
+    }
+   ]
+  },
+  {
+   "id": "class.rogue.cunning-action",
+   "name": "Cunning Action",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 2,
+   "when": "bonus",
+   "icon": "dash",
+   "does": "Dash, Disengage or Hide as a bonus action.",
+   "key": "cunning",
+   "always": [
+    {
+     "b": "choose",
+     "of": "action.dash,action.disengage,action.hide"
+    }
+   ]
+  },
+  {
+   "id": "class.rogue.uncanny-dodge",
+   "name": "Uncanny Dodge",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 5,
+   "when": "reaction",
+   "icon": "dodge",
+   "does": "When an attacker you can see hits you: halve the damage.",
+   "key": "uncanny",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "hit"
+    },
+    {
+     "b": "damageReduce",
+     "half": true
+    }
+   ]
+  },
+  {
+   "id": "class.rogue.expertise",
+   "name": "Expertise",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "star",
+   "does": "Double your proficiency bonus for your chosen skills."
+  },
+  {
+   "id": "class.rogue.thieves-cant",
+   "name": "Thieves’ Cant",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "book",
+   "does": "A secret mix of slang and signs other rogues understand."
+  },
+  {
+   "id": "class.rogue.evasion",
+   "name": "Evasion",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "dodge",
+   "does": "A Dexterity save for half damage: no damage on a success, half on a failure."
+  },
+  {
+   "id": "class.rogue.reliable-talent",
+   "name": "Reliable Talent",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 11,
+   "when": "passive",
+   "icon": "star",
+   "does": "A d20 under 10 counts as 10 on checks with skills you are proficient in."
+  },
+  {
+   "id": "class.rogue.blindsense",
+   "name": "Blindsense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 14,
+   "when": "passive",
+   "icon": "eye",
+   "does": "If you can hear, you know where hidden or invisible creatures within 10 ft are."
+  },
+  {
+   "id": "class.rogue.slippery-mind",
+   "name": "Slippery Mind",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "aware",
+   "does": "Proficiency in Wisdom saves."
+  },
+  {
+   "id": "class.rogue.elusive",
+   "name": "Elusive",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "dodge",
+   "does": "No attack roll against you has advantage while you aren’t incapacitated."
+  },
+  {
+   "id": "class.rogue.stroke-of-luck",
+   "name": "Stroke of Luck",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "",
+   "lvl": 20,
+   "when": "free",
+   "icon": "dice",
+   "does": "Turn a miss into a hit, or a failed ability check into a 20. Once per short rest.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "sl",
+     "label": "Stroke of Luck",
+     "max": "1",
+     "per": "short",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "sl",
+     "n": 1
+    },
+    {
+     "b": "note",
+     "say": "Stroke of Luck: the miss is a hit (or the check a 20).",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.rogue.fast-hands",
+   "name": "Fast Hands",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "thief",
+   "lvl": 3,
+   "when": "bonus",
+   "icon": "hand",
+   "does": "A Sleight of Hand check, thieves’ tools, or Use an Object as a bonus action.",
+   "always": [
+    {
+     "b": "choose",
+     "of": "action.object,check:sleight"
+    }
+   ]
+  },
+  {
+   "id": "class.rogue.second-story-work",
+   "name": "Second-Story Work",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "thief",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "dash",
+   "does": "Climbing costs no extra movement; longer running jumps."
+  },
+  {
+   "id": "class.rogue.supreme-sneak",
+   "name": "Supreme Sneak",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "thief",
+   "lvl": 9,
+   "when": "passive",
+   "icon": "hidden",
+   "does": "Advantage on Stealth if you move no more than half your speed."
+  },
+  {
+   "id": "class.rogue.use-magic-device",
+   "name": "Use Magic Device",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "thief",
+   "lvl": 13,
+   "when": "passive",
+   "icon": "star",
+   "does": "Ignore class, race and level requirements on magic items."
+  },
+  {
+   "id": "class.rogue.thiefs-reflexes",
+   "name": "Thief’s Reflexes",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "rogue",
+   "sub": "thief",
+   "lvl": 17,
+   "when": "passive",
+   "icon": "dash",
+   "does": "Two turns in the first round of combat (the second at your initiative − 10)."
+  }
+ ]
+}

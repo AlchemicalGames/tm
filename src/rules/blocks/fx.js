@@ -16,7 +16,7 @@ export function registerFx(slots) {
     for (const b of list(L)) {
       if (!b || typeof b !== 'object') continue;
       if (b.b === 'buff' && b.look && (list(b.has).length || b.ends || b.lost || b.n)) {
-        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id });
+        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '' });
         out.push(b.look);
       }
       if (b.b === 'save') go(b.fail, s);
@@ -56,6 +56,19 @@ export function fits(what, ctx = {}) {
     (a && x === 'melee' && !a.ranged && !a.spellAtk) || (a && x === 'ranged' && !!a.ranged) || (a && x === 'spell' && (a.k === 'spell' || !!a.spellAtk)) ||
     (a && x === 'weapon' && a.w !== undefined) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.w !== undefined));
 }
+// TM1.13.0: a bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for
+// the character `c` (a number stays as it is; without a character it counts 0)
+const AB = /^(str|dex|con|int|wis|cha)$/;
+function amount(v, e, c) {
+  if (typeof v === 'number' || !v) return +v || 0;
+  if (!c) return 0;
+  if (AB.test(v)) return Math.floor((((c.ab && c.ab[v]) || 10) - 10) / 2);
+  const m = new RegExp(e.cls + '\\s+(\\d+)', 'i').exec(String(c.cls || ''));
+  const L = m ? +m[1] : +c.lvl || 1;
+  let out = 0;
+  for (const [, n, at] of String(v).matchAll(/(-?\d+)@(\d+)/g)) if (L >= +at) out = +n;
+  return out;
+}
 const KIND = { atk: 'attack', save: 'save', check: 'check', init: 'initiative', dmg: 'damage' };
 const ON = { atk: 'attacks by it', save: 'saves', check: 'checks', init: 'initiative' };
 const sidesOf = (d) => {
@@ -77,7 +90,8 @@ export function fxRoll(roller, kind, ctx = {}) {
       if (!b) continue;
       if (b.b === 'advantage' && b.on === ON[kind] && fits(b.what, c)) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
       else if (b.b === 'bonus' && b.to === KIND[kind] && fits(b.what, c)) {
-        if (b.n) out.bonus.push({ v: b.n, k: e.n });
+        const n = amount(b.n, e, ctx.c);
+        if (n) out.bonus.push({ v: n, k: e.n });
         const d = sidesOf(b.dice);
         if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n, sign: d.sign * (b.n < 0 ? -1 : 1) });
         used = true;
@@ -118,12 +132,13 @@ export function fxDef(t) {
   return out;
 }
 /** Extra damage from the attacker's markers for this attack: { bonus: [{ v, k }], dice: [{ n, k }], rd: reroll damage dice of this or less }. */
-export function fxDamage(attacker, aslot) {
+export function fxDamage(attacker, aslot, ch = null) {
   const out = { bonus: [], dice: [], rd: 0 };
   const c = { aslot, kind: 'damage' };
   for (const [, e] of active(attacker)) for (const b of e.has) {
     if (b && b.b === 'bonus' && b.to === 'damage' && fits(b.what, c)) {
-      if (b.n) out.bonus.push({ v: b.n, k: e.n });
+      const n = amount(b.n, e, ch);
+      if (n) out.bonus.push({ v: n, k: e.n });
       const d = sidesOf(b.dice);
       if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n });
     }

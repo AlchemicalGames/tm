@@ -1,0 +1,440 @@
+{
+ "file": "classes/ranger",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "ranger",
+ "sub": "hunter",
+ "subName": "Hunter",
+ "slots": [
+  {
+   "id": "class.ranger.primeval-awareness",
+   "name": "Primeval Awareness",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 3,
+   "when": "action",
+   "icon": "aware",
+   "does": "Spend a spell slot: for 1 minute per slot level, sense certain creature types within 1 mile.",
+   "key": "primeval",
+   "nomech": "tell",
+   "always": [
+    {
+     "b": "resource",
+     "res": "slot",
+     "n": 1
+    },
+    {
+     "b": "note",
+     "say": "Primeval Awareness: the DM says which kinds are near.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.favored-enemy",
+   "name": "Favored Enemy",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "eye",
+   "does": "Advantage on Survival to track your favored enemies and on Intelligence checks to recall facts about them."
+  },
+  {
+   "id": "class.ranger.natural-explorer",
+   "name": "Natural Explorer",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "plant",
+   "does": "In your favored terrain: travel and foraging benefits."
+  },
+  {
+   "id": "class.ranger.archery",
+   "name": "Archery",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "bow",
+   "does": "+2 to hit with ranged weapon attacks.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Archery"
+   ]
+  },
+  {
+   "id": "class.ranger.defense",
+   "name": "Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sent",
+   "does": "+1 AC while you wear armour.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Defense"
+   ]
+  },
+  {
+   "id": "class.ranger.dueling",
+   "name": "Dueling",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sword",
+   "does": "+2 damage with a melee weapon held in one hand and no other weapon.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Dueling"
+   ]
+  },
+  {
+   "id": "class.ranger.two-weapon-fighting",
+   "name": "Two-Weapon Fighting",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Add your ability modifier to the damage of your off-hand attack.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Two-Weapon Fighting"
+   ]
+  },
+  {
+   "id": "class.ranger.extra-attack",
+   "name": "Extra Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Attack {attacks} times when you take the Attack action.",
+   "scale": {
+    "attacks": "2@5"
+   }
+  },
+  {
+   "id": "class.ranger.lands-stride",
+   "name": "Land’s Stride",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 8,
+   "when": "passive",
+   "icon": "plant",
+   "does": "Nonmagical difficult terrain costs you no extra movement."
+  },
+  {
+   "id": "class.ranger.hide-in-plain-sight",
+   "name": "Hide in Plain Sight",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "hidden",
+   "does": "Spend 1 minute camouflaging: +10 to Stealth while you stay still."
+  },
+  {
+   "id": "class.ranger.vanish",
+   "name": "Vanish",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 14,
+   "when": "bonus",
+   "icon": "hide",
+   "does": "Hide as a bonus action; you can’t be tracked by nonmagical means.",
+   "anim": {
+    "use": "vanish"
+   },
+   "always": [
+    {
+     "b": "invoke",
+     "slots": "action.hide",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.feral-senses",
+   "name": "Feral Senses",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "eye",
+   "does": "No disadvantage attacking creatures you can’t see; you know where invisible creatures within 30 ft are."
+  },
+  {
+   "id": "class.ranger.foe-slayer",
+   "name": "Foe Slayer",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "",
+   "lvl": 20,
+   "when": "rider",
+   "icon": "aware",
+   "does": "Once on each of your turns: add your Wisdom modifier to an attack or damage roll against a favored enemy.",
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "what": "weapon",
+     "once": "turn",
+     "bonus": "wis"
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.colossus-slayer",
+   "name": "Colossus Slayer",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 3,
+   "when": "rider",
+   "icon": "aware",
+   "does": "Once on each of your turns, when you hit a creature that is below its HP maximum with a weapon: +1d8.",
+   "opt": "hunter3",
+   "hit": [
+    {
+     "b": "rider",
+     "when": "after a hit",
+     "dice": "d8",
+     "n": 1,
+     "what": "weapon",
+     "once": "turn"
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.giant-killer",
+   "name": "Giant Killer",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 3,
+   "when": "reaction",
+   "icon": "sword",
+   "does": "When a Large or larger creature within 5 ft hits or misses you: attack it.",
+   "opt": "hunter3",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "attacked",
+     "ft": 5
+    },
+    {
+     "b": "attack",
+     "kind": "melee"
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.horde-breaker",
+   "name": "Horde Breaker",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Once on each of your turns, one more attack with the same weapon against another creature within 5 ft of the first.",
+   "opt": "hunter3"
+  },
+  {
+   "id": "class.ranger.escape-the-horde",
+   "name": "Escape the Horde",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "dodge",
+   "does": "Opportunity attacks against you have disadvantage.",
+   "opt": "hunter7"
+  },
+  {
+   "id": "class.ranger.multiattack-defense",
+   "name": "Multiattack Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "sent",
+   "does": "After a creature hits you, +4 AC against its other attacks this turn.",
+   "opt": "hunter7"
+  },
+  {
+   "id": "class.ranger.steel-will",
+   "name": "Steel Will",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "sent",
+   "does": "Advantage on saves against being frightened.",
+   "opt": "hunter7"
+  },
+  {
+   "id": "class.ranger.volley",
+   "name": "Volley",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 11,
+   "when": "action",
+   "icon": "bow",
+   "does": "A ranged attack against every creature within 10 ft of a point you can see in range (one roll each).",
+   "opt": "hunter11",
+   "always": [
+    {
+     "b": "note",
+     "say": "Volley: one ranged attack against each creature near the point.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.whirlwind-attack",
+   "name": "Whirlwind Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 11,
+   "when": "action",
+   "icon": "sword",
+   "does": "A melee attack against every creature within 5 ft of you (one roll each).",
+   "opt": "hunter11",
+   "always": [
+    {
+     "b": "note",
+     "say": "Whirlwind Attack: one melee attack against each creature next to you.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.evasion",
+   "name": "Evasion",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "dodge",
+   "does": "A Dexterity save for half damage: no damage on a success, half on a failure.",
+   "opt": "hunter15"
+  },
+  {
+   "id": "class.ranger.stand-against-the-tide",
+   "name": "Stand Against the Tide",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 15,
+   "when": "reaction",
+   "icon": "sent",
+   "does": "When a hostile creature misses you with a melee attack: it repeats the attack against another creature of your choice.",
+   "opt": "hunter15",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "missed"
+    },
+    {
+     "b": "note",
+     "say": "Stand Against the Tide: the attack goes to another creature.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.ranger.uncanny-dodge",
+   "name": "Uncanny Dodge",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "ranger",
+   "sub": "hunter",
+   "lvl": 15,
+   "when": "reaction",
+   "icon": "dodge",
+   "does": "When an attacker you can see hits you: halve the damage.",
+   "opt": "hunter15",
+   "always": [
+    {
+     "b": "trigger",
+     "on": "hit"
+    },
+    {
+     "b": "damageReduce",
+     "half": true
+    }
+   ]
+  }
+ ]
+}

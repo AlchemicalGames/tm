@@ -1,0 +1,307 @@
+{
+ "file": "classes/fighter",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "fighter",
+ "sub": "champion",
+ "subName": "Champion",
+ "slots": [
+  {
+   "id": "class.fighter.second-wind",
+   "name": "Second Wind",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "bonus",
+   "icon": "heal",
+   "does": "Regain 1d10 + your fighter level HP. Once per short rest.",
+   "key": "secondwind",
+   "ann": true,
+   "always": [
+    {
+     "b": "resource",
+     "res": "sw",
+     "label": "Second Wind",
+     "max": "1",
+     "per": "short",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "sw",
+     "n": 1
+    },
+    {
+     "b": "heal",
+     "dice": "1d10",
+     "lvl": 1
+    }
+   ]
+  },
+  {
+   "id": "class.fighter.action-surge",
+   "name": "Action Surge",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 2,
+   "when": "action",
+   "icon": "surge",
+   "does": "Take one more action this turn. Once per short rest.",
+   "key": "surge",
+   "free": true,
+   "ann": true,
+   "always": [
+    {
+     "b": "resource",
+     "res": "as",
+     "label": "Action Surge",
+     "max": "1@2,2@17",
+     "per": "short",
+     "red": true
+    },
+    {
+     "b": "resource",
+     "res": "as",
+     "n": 1
+    },
+    {
+     "b": "grant",
+     "slot": "action",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "id": "class.fighter.archery",
+   "name": "Archery",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "bow",
+   "does": "+2 to hit with ranged weapon attacks.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Archery"
+   ]
+  },
+  {
+   "id": "class.fighter.defense",
+   "name": "Defense",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sent",
+   "does": "+1 AC while you wear armour.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Defense"
+   ]
+  },
+  {
+   "id": "class.fighter.dueling",
+   "name": "Dueling",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sword",
+   "does": "+2 damage with a melee weapon held in one hand and no other weapon.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Dueling"
+   ]
+  },
+  {
+   "id": "class.fighter.great-weapon-fighting",
+   "name": "Great Weapon Fighting",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sword",
+   "does": "With a two-handed or versatile melee weapon held in two hands, reroll a damage die of 1 or 2 once.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Great Weapon Fighting"
+   ]
+  },
+  {
+   "id": "class.fighter.protection",
+   "name": "Protection",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "reaction",
+   "icon": "sent",
+   "does": "With a shield: when a creature you can see attacks someone else within 5 ft of you, give that attack disadvantage.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Protection"
+   ],
+   "always": [
+    {
+     "b": "trigger",
+     "on": "ally attacked",
+     "ft": 5
+    },
+    {
+     "b": "note",
+     "say": "Disadvantage on that attack (you need a shield).",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.fighter.two-weapon-fighting",
+   "name": "Two-Weapon Fighting",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 1,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Add your ability modifier to the damage of your off-hand attack.",
+   "opt": "style",
+   "aka": [
+    "Fighting Style: Two-Weapon Fighting"
+   ]
+  },
+  {
+   "id": "class.fighter.extra-attack",
+   "name": "Extra Attack",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Attack {attacks} times when you take the Attack action.",
+   "scale": {
+    "attacks": "2@5,3@11,4@20"
+   }
+  },
+  {
+   "id": "class.fighter.indomitable",
+   "name": "Indomitable",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "",
+   "lvl": 9,
+   "when": "passive",
+   "icon": "sent",
+   "does": "Roll a failed saving throw again (the new roll stands). {ind} per long rest.",
+   "scale": {
+    "ind": "1@9,2@13,3@17"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ind",
+     "label": "Indomitable",
+     "max": "1@9,2@13,3@17",
+     "per": "long",
+     "red": true
+    },
+    {
+     "b": "reroll",
+     "on": "d20",
+     "what": "failed save",
+     "cost": "ind"
+    }
+   ]
+  },
+  {
+   "id": "class.fighter.improved-critical",
+   "name": "Improved Critical",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "champion",
+   "lvl": 3,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Your weapon attacks score a critical hit on a roll of 19 or 20."
+  },
+  {
+   "id": "class.fighter.remarkable-athlete",
+   "name": "Remarkable Athlete",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "champion",
+   "lvl": 7,
+   "when": "passive",
+   "icon": "dash",
+   "does": "Add half your proficiency bonus to Strength, Dexterity and Constitution checks you aren’t proficient in; longer running jumps."
+  },
+  {
+   "id": "class.fighter.additional-fighting-style",
+   "name": "Additional Fighting Style",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "champion",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Choose a second fighting style."
+  },
+  {
+   "id": "class.fighter.superior-critical",
+   "name": "Superior Critical",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "champion",
+   "lvl": 15,
+   "when": "passive",
+   "icon": "sword",
+   "does": "Your weapon attacks score a critical hit on a roll of 18 to 20."
+  },
+  {
+   "id": "class.fighter.survivor",
+   "name": "Survivor",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "fighter",
+   "sub": "champion",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "heal",
+   "does": "At the start of each of your turns, with no more than half your HP and at least 1: regain 5 + Constitution modifier HP."
+  }
+ ]
+}

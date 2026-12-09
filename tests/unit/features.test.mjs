@@ -1,5 +1,6 @@
 // TM1.0.1: what a character's sheet really has (multiclass, the Features & Traits reader, superiority dice, the Traits
 // tab, maneuvers and feats), gear and AC, and the DM's "Modify and show" dice. Made-up sheets only.
+import '../helpers/classes.mjs'; // TM1.13.0: the class features are slots (loaded lazily in the browser)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPdfFields } from '../../src/library/pdf-fields.js';

@@ -4,7 +4,7 @@
 // hits, every save fails, the DM's rolls show at once and damage rolls itself (B.auto, read by the bar and the DM's
 // side of play). Nothing is saved: the settings are read only (prefs.js) and so is the map library (readOnly below).
 // lab.html drives it through `tmLab` and hears every step of a play as a 'tm1:lab' message.
-import { PARTY } from './lab-party.js';
+import { PARTY, labSheet } from './lab-party.js';
 import { START } from '../../engine/anim/samples.js';
 import { CELL } from '../../stamps/art/index.js';
 
@@ -36,10 +36,12 @@ export async function start(table, scene, link) {
   bar.labMode((e) => report({ t: 'step', e: JSON.parse(JSON.stringify(e)) }));
   const dnd = await import('../../plugins/dnd/index.js');
   const dm = await dnd.loadDm();
+  const { loadAllClasses } = await import('../../rules/srd/load.js');
+  await loadAllClasses(); // TM1.13.0: every class's features, for the class and level picker
   for (const id of Object.keys(PARTY)) dm.fromPlayer({ tok: id }, { t: 'char', c: { ...PARTY[id] } });
   const play = await dnd.startDmPlay();
   bar.actAs('W');
-  globalThis.tmLab = api(bar, play);
+  globalThis.tmLab = api(bar, play, dm);
   report({ t: 'ready' });
 }
 
@@ -48,8 +50,24 @@ function report(m) {
   if (parent !== globalThis) parent.postMessage({ lab: 1, ...m }, location.origin);
 }
 
-function api(bar, play) {
+const SUB = { barbarian: 'Path of the Berserker', bard: 'College of Lore', cleric: 'Life Domain', druid: 'Circle of the Land', fighter: 'Champion', monk: 'Way of the Open Hand', paladin: 'Oath of Devotion', ranger: 'Hunter', rogue: 'Thief', sorcerer: 'Draconic Bloodline', warlock: 'The Fiend', wizard: 'School of Evocation' };
+function api(bar, play, dm) {
   return {
+    /** TM1.13.0: the first party member becomes a made-up character of this class and level ('' for the sample party). */
+    async party(k, L = 5) {
+      const t = T.V.tokens.find((x) => x.id === 'F');
+      let c = PARTY.F;
+      if (k) {
+        const { allClassSlots } = await import('../../rules/class-read.js');
+        c = labSheet(k, Math.max(1, Math.min(20, L | 0)), { slots: allClassSlots().filter((s) => s.cls === k), subName: SUB[k] });
+      }
+      Object.assign(t, { nm: c.nm, hp: c.hp, hpMax: c.hp, thp: 0, cond: [] });
+      dm.fromPlayer({ tok: 'F' }, { t: 'char', c: { ...c } });
+      bar.labReset();
+      bar.actAs('F');
+      T.tokChanged();
+      return c.cls;
+    },
     /** Act as this token (its bar shows). */
     actAs: (id) => bar.actAs(id),
     /** Put a slot (by id) on the acting token's bar and use it (aiming as at the table). */

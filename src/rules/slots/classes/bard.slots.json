@@ -1,0 +1,169 @@
+{
+ "file": "classes/bard",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "bard",
+ "sub": "lore",
+ "subName": "College of Lore",
+ "slots": [
+  {
+   "id": "class.bard.bardic-inspiration",
+   "name": "Bardic Inspiration",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 1,
+   "when": "bonus",
+   "icon": "star",
+   "does": "A creature within 60 ft that can hear you gets a d{die} to add to one roll in the next 10 minutes.",
+   "key": "binsp",
+   "aim": "ally",
+   "range": {
+    "ft": 60
+   },
+   "scale": {
+    "die": "6@1,8@5,10@10,12@15"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "bi",
+     "label": "Inspiration",
+     "max": "cha",
+     "per": "long@1,short@5"
+    },
+    {
+     "b": "resource",
+     "res": "bi",
+     "n": 1
+    },
+    {
+     "b": "buff",
+     "look": "inspired"
+    }
+   ]
+  },
+  {
+   "id": "class.bard.jack-of-all-trades",
+   "name": "Jack of All Trades",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "star",
+   "does": "Add half your proficiency bonus to ability checks you aren’t proficient in."
+  },
+  {
+   "id": "class.bard.song-of-rest",
+   "name": "Song of Rest",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "heal",
+   "does": "During a short rest, allies who spend Hit Dice regain an extra d{song} HP.",
+   "scale": {
+    "song": "6@2,8@9,10@13,12@17"
+   }
+  },
+  {
+   "id": "class.bard.font-of-inspiration",
+   "name": "Font of Inspiration",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 5,
+   "when": "passive",
+   "icon": "star",
+   "does": "Bardic Inspiration comes back on a short rest too."
+  },
+  {
+   "id": "class.bard.countercharm",
+   "name": "Countercharm",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 6,
+   "when": "action",
+   "icon": "charm",
+   "does": "Until the end of your next turn, you and allies within 30 ft that hear you have advantage on saves against being frightened or charmed.",
+   "anim": {
+    "use": "song"
+   },
+   "always": [
+    {
+     "b": "note",
+     "say": "Countercharm: advantage on saves against charm and fear nearby.",
+     "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.bard.cutting-words",
+   "name": "Cutting Words",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "lore",
+   "lvl": 3,
+   "when": "reaction",
+   "icon": "star",
+   "does": "When a creature you can see within 60 ft makes an attack roll, an ability check or a damage roll: spend an inspiration and subtract the die from it.",
+   "rolls": "die",
+   "scale": {
+    "die": "6@3,8@5,10@10,12@15"
+   },
+   "anim": {
+    "use": "wordshout"
+   },
+   "always": [
+    {
+     "b": "trigger",
+     "on": "attacked",
+     "ft": 60
+    },
+    {
+     "b": "resource",
+     "res": "bi",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "id": "class.bard.peerless-skill",
+   "name": "Peerless Skill",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "lore",
+   "lvl": 14,
+   "when": "free",
+   "icon": "star",
+   "does": "When you make an ability check: spend an inspiration and add the die to it.",
+   "rolls": "die",
+   "scale": {
+    "die": "12@14"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "bi",
+     "n": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 // TM1.0.6: a monster's damage after a save belongs to the rider (not the hit); alternate damage; Multiattack chains
 // (Frightful Presence first, a Hydra's heads); big creatures in areas (every square they fill); upcasting read from the
 // text (False Life, Wall of Ice); Archdruid's unlimited Wild Shape; the new network messages (reactions, death saves).
+import '../helpers/classes.mjs'; // TM1.13.0: the class features are slots (loaded lazily in the browser)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { damageParts, multiChain, multiFirst } from '../../src/rules/monsters.js';

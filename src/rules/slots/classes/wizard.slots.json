@@ -1,0 +1,144 @@
+{
+ "file": "classes/wizard",
+ "made": "tools/make-classes.mjs (TM1.13.0)",
+ "cls": "wizard",
+ "sub": "evocation",
+ "subName": "School of Evocation",
+ "slots": [
+  {
+   "id": "class.wizard.arcane-recovery",
+   "name": "Arcane Recovery",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "",
+   "lvl": 1,
+   "when": "free",
+   "icon": "book",
+   "does": "Once a day during a short rest: get back spent spell slots adding up to {half} levels (none 6th or higher).",
+   "key": "arcrec",
+   "scale": {
+    "half": "1@1,2@3,3@5,4@7,5@9,6@11,7@13,8@15,9@17,10@19"
+   },
+   "always": [
+    {
+     "b": "resource",
+     "res": "ar",
+     "label": "Arcane Rec.",
+     "max": "1",
+     "per": "long"
+    },
+    {
+     "b": "resource",
+     "res": "ar",
+     "n": 1
+    },
+    {
+     "b": "resource",
+     "res": "slot",
+     "n": -1,
+     "up": "half"
+    }
+   ]
+  },
+  {
+   "id": "class.wizard.spell-mastery",
+   "name": "Spell Mastery",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "",
+   "lvl": 18,
+   "when": "passive",
+   "icon": "book",
+   "does": "Cast one 1st-level and one 2nd-level spell you chose at their lowest level without a slot."
+  },
+  {
+   "id": "class.wizard.signature-spells",
+   "name": "Signature Spells",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "book",
+   "does": "Two 3rd-level spells always prepared; each once per short rest without a slot."
+  },
+  {
+   "id": "class.wizard.evocation-savant",
+   "name": "Evocation Savant",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "evocation",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "book",
+   "does": "Copying evocation spells costs half the gold and time."
+  },
+  {
+   "id": "class.wizard.sculpt-spells",
+   "name": "Sculpt Spells",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "evocation",
+   "lvl": 2,
+   "when": "passive",
+   "icon": "burst",
+   "does": "When you cast an evocation spell, choose up to 1 + its level creatures you can see: they succeed on its save and take no damage if they would take half."
+  },
+  {
+   "id": "class.wizard.potent-cantrip",
+   "name": "Potent Cantrip",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "evocation",
+   "lvl": 6,
+   "when": "passive",
+   "icon": "bolt",
+   "does": "A creature that succeeds on the save of your damaging cantrip still takes half damage."
+  },
+  {
+   "id": "class.wizard.empowered-evocation",
+   "name": "Empowered Evocation",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "evocation",
+   "lvl": 10,
+   "when": "passive",
+   "icon": "burst",
+   "does": "Add Intelligence to one damage roll of your wizard evocation spells."
+  },
+  {
+   "id": "class.wizard.overchannel",
+   "name": "Overchannel",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "wizard",
+   "sub": "evocation",
+   "lvl": 14,
+   "when": "free",
+   "icon": "burst",
+   "does": "Your next wizard spell of 5th level or lower that deals damage deals the most it can. After the first use per long rest, it hurts you (2d12 necrotic per spell level, more each time).",
+   "always": [
+    {
+     "b": "note",
+     "say": "Overchannel: this spell’s damage dice count as their highest.",
+     "tell": true
+    }
+   ]
+  }
+ ]
+}

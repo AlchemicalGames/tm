@@ -2,12 +2,14 @@
 // part of the test run — no SRD spell slot and no monster action may fail it), monsters' stat blocks (item 19 step 4),
 // the numbers behind effects, contests, heals and opportunity attacks (items 4, 13, 18, 21, 22), Bane's die, the
 // private rules rows (item 23, with made-up rows) and the smooth interface size (item 2).
+import '../helpers/classes.mjs'; // TM1.13.0: the class features are slots (loaded lazily in the browser)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spellSlot, characterSlots } from '../../src/rules/actions.js';
 import { monsterSlots, monsterSpells, monsterResources, multiChain, damageParts } from '../../src/rules/monsters.js';
 import { spellInfo, areaOf, areaFromRow, missingFields, scaledDamage, scaledHeal, targetsAt } from '../../src/rules/targeting.js';
-import { contestWinner, heal, rageBonus, leavesReach, rollMods, markDice, sizeWarning, betterEscape, looksOf, smiteDice, pushStep } from '../../src/rules/effects.js';
+import { fxDamage } from '../../src/rules/blocks/fx.js';
+import { contestWinner, heal, leavesReach, rollMods, markDice, sizeWarning, betterEscape, looksOf, smiteDice, pushStep } from '../../src/rules/effects.js';
 import { rollDice, cleanRequest } from '../../src/rules/dice.js';
 import { cleanCharacter } from '../../src/rules/character.js';
 import { loadSpells, unpack } from '../../src/rules/srd/load.js';
@@ -168,7 +170,8 @@ test('TM1.0.2 items 13, 18, 22: the numbers behind effects, contests and heals',
   assert.equal(heal({ hp: 5, hpMax: 10, thp: 6 }, 4, 'temp').thp, 6, 'temporary HP don’t stack: the higher stays');
   assert.deepEqual([heal({ hp: 5, hpMax: 10 }, 5, 'max').hp, heal({ hp: 5, hpMax: 10 }, 5, 'max').hpMax], [10, 15], 'Aid');
   const barb = (L) => cleanCharacter({ nm: 'B', cls: `Barbarian ${L}`, lvl: L });
-  assert.deepEqual([rageBonus(barb(3)), rageBonus(barb(9)), rageBonus(barb(16))], [2, 3, 4]);
+  // TM1.13.0: Rage's bonus is its lasting effect's, by barbarian level (tm1130.test.mjs)
+  assert.deepEqual([3, 9, 16].map((L) => fxDamage({ cond: ['raging'] }, { k: 'atk', w: 0 }, barb(L)).bonus[0].v), [2, 3, 4]);
   assert.equal(smiteDice(1, false), 2);
   assert.equal(smiteDice(4, true), 6);
   const m = rollMods({ cond: ['blessed', 'dodging'] }, 'save', 'dex');

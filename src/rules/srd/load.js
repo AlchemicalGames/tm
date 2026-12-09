@@ -18,6 +18,7 @@ export function loadSpells() {
 }
 
 import ACTIONS from '../slots/actions.slots.json' with { type: 'json' };
+import { classesOf } from '../character.js';
 
 // TM1.0.7: the slot files (src/rules/slots), each its own download: the main slots (spells, standard actions) with the
 // spells, the monster slots on the DM table only
@@ -27,6 +28,7 @@ export const loadSlots = (dm) =>
   (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null, import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, main, mon, weapons, items]) => {
     const set = T.slotSet(ACTIONS, main.default, mon && mon.default, weapons.default, items.default); // TM1.12.0: weapons and items // TM1.12.0: the actions everyone has (in the first download)
     if (books) set.add(books);
+    for (const f of classFiles) set.add(f);
     return set;
   }));
 // TM1.12.0: a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
@@ -36,8 +38,39 @@ export const loadGear = () =>
   slots || (gear ||= Promise.all([import('../slots.js'), import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, weapons, items]) => {
     const set = T.slotSet(ACTIONS, weapons.default, items.default);
     if (books) set.add(books);
+    for (const f of classFiles) set.add(f);
     return set;
   }));
+// TM1.13.0: the class features (slots/classes/*.slots.json), one file per class, each loaded only when a character of
+// that class needs it (a player downloads only their own class's), with their reader (rules/class-read.js)
+const CLASS_FILES = {
+  barbarian: () => import('../slots/classes/barbarian.slots.json'), bard: () => import('../slots/classes/bard.slots.json'),
+  cleric: () => import('../slots/classes/cleric.slots.json'), druid: () => import('../slots/classes/druid.slots.json'),
+  fighter: () => import('../slots/classes/fighter.slots.json'), monk: () => import('../slots/classes/monk.slots.json'),
+  paladin: () => import('../slots/classes/paladin.slots.json'), ranger: () => import('../slots/classes/ranger.slots.json'),
+  rogue: () => import('../slots/classes/rogue.slots.json'), sorcerer: () => import('../slots/classes/sorcerer.slots.json'),
+  warlock: () => import('../slots/classes/warlock.slots.json'), wizard: () => import('../slots/classes/wizard.slots.json'),
+};
+const asked = new Set();
+const classFiles = [];
+/** Load the class files this character needs and haven't been asked for: a promise once they're in use, or null. */
+export function needClasses(c) {
+  const keys = classesOf(c && c.cls, c && c.lvl).map((x) => x.k).filter((k) => CLASS_FILES[k] && !asked.has(k));
+  if (!keys.length) return null;
+  for (const k of keys) asked.add(k);
+  return Promise.all([import('../class-read.js'), ...keys.map((k) => CLASS_FILES[k]())]).then(([R, ...got]) => {
+    const files = got.map((f) => f.default);
+    R.useClasses(files);
+    classFiles.push(...files);
+    for (const f of files) {
+      if (slots) slots.then((set) => set.add(f)).catch(() => {});
+      else if (gear) gear.then((set) => set.add(f)).catch(() => {});
+    }
+  }).catch(() => { for (const k of keys) asked.delete(k); });
+}
+/** Every class file (the Lab). */
+export const loadAllClasses = () => needClasses({ cls: Object.keys(CLASS_FILES).map((k) => k + ' 20').join(' / ') }) || Promise.resolve();
+
 // TM1.0.8: the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
 // the public ones, now or as soon as the set loads
 let books = null;

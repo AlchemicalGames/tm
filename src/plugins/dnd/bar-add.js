@@ -194,7 +194,7 @@ function entries() {
   const out = [];
   const dm = B.role === 'dm';
   for (const s of (B.aslots && B.aslots.values()) || []) {
-    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || (!dm && s.for === 'monster')) continue; // TM1.12.0: the improvised weapon can be added
+    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || s.for === 'class' || (!dm && s.for === 'monster')) continue; // TM1.13.0: class features come from the class and level // TM1.12.0: the improvised weapon can be added
     out.push(entry(s));
   }
   if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);
