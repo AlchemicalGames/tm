@@ -123,6 +123,20 @@ export const DND_CSS = `
 .dnSheet .hdr{position:relative}.dnSheet .pmenu{position:absolute;right:26px;top:100%;z-index:5;display:flex;flex-direction:column;min-width:150px;padding:4px;background:#1c1f26;border:1px solid #3a404d;border-radius:9px;box-shadow:0 10px 26px #0009}
 .dnSheet .pmenu button{all:unset;cursor:pointer;padding:7px 10px;border-radius:6px;font-size:13px;color:#e6e2d6}.dnSheet .pmenu button:hover{background:#2a2f3a}
 .dnSheet .stabs button{min-width:0;font-size:9.5px;overflow:hidden}
+/* TM1.17.1: every skill fits at the default size (about 730 px of sheet at 1080p): a slimmer header, stats, HP box and tabs,
+   the six abilities in one row, skill rows 20 px */
+.dnSheet .hdr{gap:8px}.dnSheet .av{width:30px;height:30px;font-size:12px}.dnSheet .hdr h3{font-size:16px;line-height:1.2}
+.dnSheet .hdr .sub{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnSheet .hdr button.ic{width:28px;height:26px}
+.dnSheet .top{margin:5px 0;gap:4px}.dnSheet .stat{padding:1px 4px}.dnSheet .stat b{font-size:13.5px;line-height:1.2}.dnSheet .stat small{display:block;font-size:8px;line-height:1.2}
+.dnSheet .hp{padding:4px 6px}.dnSheet .hpNum{font-size:14px}.dnSheet .hpNum small{font-size:10.5px}.dnSheet .hpBar{height:6px;margin:2px 0 3px}
+.dnSheet .hpRow input{height:22px;width:48px}.dnSheet .hp .hpRow .ic{width:24px;height:22px}
+.dnSheet .rsRow{margin:5px 0 0;gap:2px 10px;font-size:10.5px}
+.dnSheet .stabs{margin-top:6px}.dnSheet .stabs button{height:34px;gap:1px;font-size:9px}.dnSheet .stabs svg{width:13px;height:13px}
+.dnSheet .pane h4{margin:6px 0 3px;font-size:10.5px}
+.dnSheet .abil{grid-template-columns:repeat(6,1fr);gap:4px}.dnSheet .ab>small{padding:2px 0 1px;font-size:8.5px;letter-spacing:.03em}
+.dnSheet .abT,.dnSheet .ab .sv{padding:1px 0 2px}.dnSheet .abT b,.dnSheet .ab .sv b{font-size:13px;line-height:1.2}
+.dnSheet .abT i,.dnSheet .ab .sv i{font-size:7px;letter-spacing:.03em}
+.dnSheet .skills .li{height:20px;font-size:12.5px}.dnSheet .skills .li .r{width:24px;height:18px}.dnSheet .skills .li .r svg{width:13px;height:13px}
 `;
 
 let added = false;

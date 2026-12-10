@@ -16,7 +16,8 @@ const autoScale = (width, height) => {
  */
 // TM1.0.5 (item 18): about 1.35 times bigger than that (the owner found it too small to read): 1.33 on a 1920 × 1080 window
 export const UI_REF = [1440, 800];
-export const smoothScale = (width, height) => (width < 900 ? 1 : Math.max(0.6, Math.min(4, Math.round(Math.min(width / UI_REF[0], height / UI_REF[1]) * 100) / 100)));
+// TM1.17.1: never above 2.2 by itself (a 4K screen: 220%, so the sheet clears the Action bar); the Size slider goes to 2.5
+export const smoothScale = (width, height) => (width < 900 ? 1 : Math.max(0.6, Math.min(2.2, Math.round(Math.min(width / UI_REF[0], height / UI_REF[1]) * 100) / 100)));
 
 /**
  * createUiScale({ read, save, cap, smooth })
