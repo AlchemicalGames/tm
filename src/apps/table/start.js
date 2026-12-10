@@ -38,7 +38,8 @@ export async function startTable(role) {
   // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
   // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
-  const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1400 : null);
+  // TM1.17.0: the bar is 900 wide and centred, the dice bar 300 at the left: about 1540 px (the buttons went to the top)
+  const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1540 : null);
   // TM1.0.2 (item 2): the DM's screen and the players' scale smoothly with the window (not the in-person TV)
   const uiScale = createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
   frame.setRole(role);

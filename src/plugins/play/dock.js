@@ -10,7 +10,7 @@ import { TABLE } from '../table-api.js';
 let D = null;
 let hover = false;
 let touchAt = 0;
-const NUDGE = 10000;
+const NUDGE = 5000; // TM1.17.0 (I): every 5 s (was 10), and the pill above the bar too
 const CSS = `#plDock{position:fixed;left:12px;bottom:200px;width:320px;zoom:var(--ui,1);z-index:33;display:flex;flex-direction:column;gap:8px;
 max-height:60vh;overflow-y:auto;overflow-x:hidden;pointer-events:none;scrollbar-width:thin}
 #plDock>*{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;zoom:1!important;margin:0!important;pointer-events:auto;width:auto!important;max-width:100%!important;box-sizing:border-box;flex:none}
@@ -18,8 +18,9 @@ max-height:60vh;overflow-y:auto;overflow-x:hidden;pointer-events:none;scrollbar-
 #plDock .plConfirm{width:auto;max-width:100%}#plDock .plConfirm .tc .top{flex-wrap:wrap;row-gap:0}
 /* TM1.17.0: a roll card is 330 px on its own; in the dock (300–320 px) it takes the dock's width, so its right side isn't cut off */
 #plDock .round,#plDock .dnSaveP,#plDock>#dnApply,#plDock>#dnOa,#plDock>#dnConfirm>*,#plDock>#plReveal>*{border:2px solid #e0b25c!important;box-shadow:0 0 0 3px #c99a4b33,0 10px 28px rgba(0,0,0,.6)!important}
-#plDock .plPulse,#plDock>.plPulse>*{animation:plDockPulse 1.6s ease-out 1}
-@keyframes plDockPulse{0%{box-shadow:0 0 0 0 #ffd84acc,0 10px 28px rgba(0,0,0,.6)}40%{box-shadow:0 0 0 9px #ffd84a55,0 10px 28px rgba(0,0,0,.6)}100%{box-shadow:0 0 0 3px #c99a4b33,0 10px 28px rgba(0,0,0,.6)}}
+/* TM1.17.0 (I): an inside ring that the dock's edges can't clip, and a brief glow */
+.plPulse,#plDock>.plPulse>*{animation:plDockPulse 1.6s ease-out 1!important}
+@keyframes plDockPulse{0%{outline:3px solid #ffd84a;outline-offset:-3px;filter:brightness(1.35)}45%{outline:3px solid #ffd84acc;outline-offset:-3px;filter:brightness(1.12)}100%{outline:3px solid #ffd84a00;outline-offset:-3px;filter:none}}
 body.hudPhone #plDock{left:50%;bottom:auto!important;top:60px;transform:translateX(-50%);zoom:1;width:min(360px,calc(100vw - 16px))!important;max-height:calc(100vh - 220px)!important}`;
 
 const shown = (e) => !!e && !e.hidden && e.isConnected && e.getClientRects().length > 0 && !!e.firstElementChild;
@@ -27,7 +28,7 @@ const shown = (e) => !!e && !e.hidden && e.isConnected && e.getClientRects().len
 export function awaits(el) {
   if (!shown(el)) return false;
   if (el.dataset.await) return el.dataset.await === '1';
-  for (const b of el.querySelectorAll('button.primary,button.sug')) if (!b.disabled && b.getClientRects().length) return true;
+  for (const b of el.querySelectorAll('button.primary,button.sug,button.plMain,button.go')) if (!b.disabled && b.getClientRects().length) return true;
   return false;
 }
 function pulse(el) {
@@ -64,8 +65,10 @@ function place() {
 function loop() {
   place();
   const now = Date.now();
-  const calm = hover || now - touchAt < NUDGE;
-  for (const el of D.children) {
+  const touched = now - touchAt < NUDGE;
+  const next = document.getElementById('dnNext'); // the Roll damage pill above the bar
+  for (const el of [...D.children, ...(next ? [next] : [])]) {
+    const calm = touched || el.matches(':hover') || (hover && el.parentNode === D);
     if (!awaits(el)) {
       el.nudgeAt = 0;
       continue;
@@ -81,25 +84,28 @@ function loop() {
     }
   }
 }
+/** TM1.17.0 (I): start the nudges (and the dock) before the first docked pop-up: the Roll pill above the bar needs them. */
+export function nudges() {
+  if (D) return;
+  const st = document.createElement('style');
+  st.textContent = CSS;
+  document.head.append(st);
+  D = document.createElement('div');
+  D.id = 'plDock';
+  D.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') touchAt = Date.now();
+    else hover = true;
+  });
+  D.addEventListener('pointerleave', () => (hover = false));
+  D.addEventListener('touchstart', () => (touchAt = Date.now()), { passive: true });
+  document.body.append(D);
+  setInterval(loop, 500);
+  addEventListener('resize', place);
+}
 /** Put a pop-up's box into the dock, at the bottom (the newest last). A box that arrives (or comes back) pulses. */
 export function dock(el) {
   if (!el) return el;
-  if (!D) {
-    const st = document.createElement('style');
-    st.textContent = CSS;
-    document.head.append(st);
-    D = document.createElement('div');
-    D.id = 'plDock';
-    D.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'touch') touchAt = Date.now();
-      else hover = true;
-    });
-    D.addEventListener('pointerleave', () => (hover = false));
-    D.addEventListener('touchstart', () => (touchAt = Date.now()), { passive: true });
-    document.body.append(D);
-    setInterval(loop, 500);
-    addEventListener('resize', place);
-  }
+  nudges();
   const fresh = el.parentNode !== D || el !== D.lastElementChild || !el.dockSeen;
   if (el.parentNode !== D || el !== D.lastElementChild) D.append(el);
   place();

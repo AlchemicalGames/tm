@@ -36,13 +36,13 @@ export function useItem(A, t, tab) {
   if (s) runItem(A, t, tab, { s, n: s.name });
 }
 /** Drink, throw or use an item: its blocks, then one fewer left. */
-async function runItem(A, t, tab, { s, n }) {
+export async function runItem(A, t, tab, { s, n }) {
   const set = B.aslots;
   const L = [...list(s.hit), ...list(s.always)];
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
     const w = { ...set.weaponSlot(s, A.c || {}, s.name), on: list(s.hit).filter((b) => b.b !== 'attack' && b.b !== 'note'), item: s.id };
-    if (A.kind === 'pc' && A.c) count(A, s.id);
+    count(A, s.id);
     return use(A, w, tab);
   }
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
@@ -51,7 +51,7 @@ async function runItem(A, t, tab, { s, n }) {
 }
 async function apply(A, t, tab, s, n, L, pickd) {
   spend(A, t, tab);
-  if (A.kind === 'pc' && A.c && L.some((b) => b.b === 'resource' && b.item)) count(A, s.id);
+  if (L.some((b) => b.b === 'resource' && b.item)) count(A, s.id); // TM1.17.0: monsters' items count down too
   for (const b of L) {
     if (b.b === 'heal') {
       const dice = [];

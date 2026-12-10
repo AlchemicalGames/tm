@@ -12,6 +12,7 @@ import { scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targe
 import { betterEscape, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startArea } from './aim.js';
+import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, esc, nm, ORD, typeOf } from './bar-state.js';
 import { roll, withMods, act, use, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 

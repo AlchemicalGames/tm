@@ -64,7 +64,10 @@ export function buildHud() {
     const b = e.target.closest('[data-p]');
     if (b) openPanel(b.dataset.p);
   });
-  document.body.append(btns);
+  // TM1.17.0: on the DM table the four buttons sit in the DM toolbar (its menus left, the buttons right); a player's
+  // page has them alone at the top right
+  const dmBar = PL.role === 'dm' && document.getElementById('bar');
+  (dmBar || document.body).append(btns);
   setPanel('tools', toolsPanel());
   setPanel('log', {
     open: () => stage().then((s) => s.toggleLog(true)),
@@ -191,6 +194,14 @@ function toolsPanel() {
         });
         el.addEventListener('click', (e) => {
           if (e.target.closest('.x')) return openPanel('tools');
+          // TM1.17.0 (J): the next d20 rolled from the sheet (it was on the sheet)
+          const nx = e.target.closest('[data-nx]');
+          if (nx) {
+            if (+nx.dataset.nx) document.body.dataset.nextAdv = nx.dataset.nx;
+            else delete document.body.dataset.nextAdv;
+            return nextSync(el);
+          }
+          if (e.target.closest('#hudWinReset')) return void import('../../ui/float-win.js').then((m) => (m.resetWindows(), TABLE.toast('Every window is back in its place.', true)));
           if (e.target.closest('#hudUiAuto') && TABLE.uiScale) {
             TABLE.uiScale.set('auto');
             return uiSync(el);
@@ -204,12 +215,16 @@ function toolsPanel() {
           it[3]();
         });
         document.body.append(el);
+        addEventListener('tm1:nextd20', () => nextSync(el));
       }
       el.innerHTML = `<div class="hd">${ICON.tools}<span>Tools</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
         (TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="200" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
-        items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('');
+        '<div class="nxRow" title="The next d20 you roll from your character sheet">Next d20<button type="button" data-nx="0">Normal</button><button type="button" data-nx="1" title="Advantage: roll two d20s, keep the higher">▲ Adv.</button><button type="button" data-nx="-1" title="Disadvantage: roll two d20s, keep the lower">▼ Dis.</button></div>' +
+        items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('') +
+        '<button type="button" class="tl" id="hudWinReset" title="Every window you moved or resized goes back where it started"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>Put all windows back</button>';
       el.hidden = false;
       uiSync(el);
+      nextSync(el);
     },
     close() {
       if (el) el.hidden = true;
@@ -218,6 +233,10 @@ function toolsPanel() {
   };
 }
 
+function nextSync(el) {
+  const v = +document.body.dataset.nextAdv || 0;
+  for (const b of el.querySelectorAll('[data-nx]')) b.classList.toggle('on', +b.dataset.nx === v);
+}
 function uiSync(el) {
   const S = TABLE.uiScale;
   const r = el && el.querySelector('#hudUi');
@@ -272,8 +291,8 @@ function windTitle() {
 }
 
 /**
- * The interface size steps down so the bottom row (dice, the centred Action bar, the buttons) fits: the layout needs
- * about 1400 px at size 1 (TM1.0.1). Phones and portrait tablets get the phone layout instead.
+ * The interface size steps down so the bottom row (dice, the centred Action bar) fits: the layout needs about 1540 px
+ * at size 1 (TM1.17.0; apps/table/start.js). Phones and portrait tablets get the phone layout instead.
  */
 export function fit() {
   const phone = innerWidth < 760 || (innerWidth < 900 && innerHeight > innerWidth);

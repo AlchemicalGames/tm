@@ -22,7 +22,7 @@ import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
-import { cancelAim, aiming, AIM_CSS } from './aim.js';
+import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
@@ -31,6 +31,7 @@ import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
+import { itemsHTML, itemTip, clickItem } from './bar-itab.js';
 
 export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
@@ -43,9 +44,13 @@ const SHAPE = {
   a: '<circle cx="8" cy="8" r="7" fill="var(--act)"/>',
   b: '<path d="M8 1.5 15 14.5H1z" fill="var(--bon)"/>',
   r: '<path d="M8 1 15 8 8 15 1 8z" fill="var(--rea)"/>',
-  t: '<path d="M8 1.2l2 4.4 4.7.5-3.5 3.2 1 4.7L8 11.6 3.8 14l1-4.7L1.3 6.1 6 5.6z" fill="var(--tra)"/>',
+  i: '<path d="M3 5.5h10l1 9H2z M5.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="var(--itm)" stroke-width="1.6"/>',
+  l: '<path d="M8 1.2l2 4.4 4.7.5-3.5 3.2 1 4.7L8 11.6 3.8 14l1-4.7L1.3 6.1 6 5.6z" fill="var(--tra)"/>',
 };
-const TAB_LABEL = { a: 'Action', b: 'Bonus', r: 'Reaction', t: 'Traits' };
+// TM1.17.0: Traits went back to the sheet; the 4th tab is Items, and a monster with legendary actions gets a 5th
+const TAB_LABEL = { a: 'Action', b: 'Bonus', r: 'Reaction', i: 'Items', l: 'Legend.' };
+const TAB_TITLE = { i: 'Items: what you carry. A green circle is an action, an orange triangle a bonus action', l: 'Legendary actions: at the end of another creature’s turn' };
+const OWN_TABS = new Set(['i', 'l']); // tabs that aren't an action of this turn (no refund, kept between turns)
 
 /**
  * Start the bar. role 'player': `sheetOf()` gives { c, st } (the player's character and its state), `toDm(msg)` goes to
@@ -66,7 +71,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.id = 'dnBar';
   el.className = 'hudBar';
   el.hidden = true;
-  el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 't'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_NAMES[k]}${k === 't' ? ' (always on)' : ' (right-click to refund it)'}"><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span>${k === 't' ? '<i class="new" hidden></i>' : ''}</button>`).join('')}</div>
+  el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
 <div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
 <div id="dnRes"><div class="hd">Resources<b id="dnResN"></b></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
@@ -81,6 +86,15 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   const menu = document.getElementById('dnRefund');
   el.addEventListener('click', onClick);
   el.addEventListener('contextmenu', onRight);
+  addEventListener('click', (e) => { // TM1.17.0: opening the Sheet (where the traits are now) puts the new-trait dot out
+    const A = e.target.closest && e.target.closest('#hudBtns [data-p="sheet"]') && actor();
+    if (A) (markSeen(A, (A.aslots.t || []).map((t) => t.n)), (lastSig = ''), draw());
+  }, true);
+  el.addEventListener('wheel', (e) => { // TM1.17.0: a row at a time
+    if (!e.target.closest('#dnSlots .own') || Math.abs(e.deltaY) < 1) return;
+    e.preventDefault();
+    scrollRows(Math.sign(e.deltaY));
+  }, { passive: false });
   el.addEventListener('mouseover', (e) => showTip(e.target.closest('.aslot, .chip, .rr')));
   el.addEventListener('mouseout', (e) => {
     if (e.target.closest('.aslot, .chip, .rr')) tip.hidden = true;
@@ -202,14 +216,14 @@ function actor() {
     if (cur && (cur.k !== 'p' || B.playing.has(cur.id))) t = cur;
   }
   if (!t) return null;
-  if (t.k === 'p') {
+  if (t.k === 'p' || t.npc) { // TM1.17.0: an NPC from Add NPC plays like a character
     const c = DM.charOf ? DM.charOf(t) : null;
     if (!c) return null;
     return pcActor(t, c, { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: t.sh }, F);
   }
   return monActor(t, F);
 }
-const used = (A, k) => !!(A && A.fighting && k !== 't' && A.st.sh[k]);
+const used = (A, k) => !!(A && A.fighting && !OWN_TABS.has(k) && A.st.sh[k]);
 // TM1.0.6 (N8, C10): a creature that can't act (the bar dims and says why; a click still works)
 const OUT = ['paralyzed', 'stunned', 'unconscious', 'incapacitated', 'petrified'];
 function outOf(A) {
@@ -217,7 +231,7 @@ function outOf(A) {
   return c ? `${A.t.nm || 'They'} ${c === 'unconscious' ? 'is unconscious' : 'is ' + c}: no actions or reactions` : '';
 }
 function askWhy(A, t) {
-  if ((B.tab !== 't' || legendary(A)) && outOf(A)) return outOf(A); // TM1.10.1 (S19): no legendary actions either
+  if (outOf(A)) return outOf(A); // TM1.10.1 (S19): no legendary actions (or items) either
   if (t.atk && B.tab === 'a' && A.fighting && used(A, 'a') && !t.chainAtk) {
     const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
     return `Your Attack action’s ${per > 1 ? per + ' attacks are' : 'attack is'} used`;
@@ -225,7 +239,7 @@ function askWhy(A, t) {
   return '';
 }
 const legendary = (A) => A && A.kind === 'mon' && A.aslots.l && A.aslots.l.length;
-const tabList = (A, k) => (k === 't' && legendary(A) ? A.aslots.l : A.aslots[k] || []);
+const tabList = (A, k) => (k === 'i' ? [] : (A.aslots[k] || []).filter((t) => B.house.shove || t.id !== 'shove-b')); // K1: the DM's Shove rule
 
 // ---- NEW tags: what this player has hovered, per character, on this device
 function seenSet(A) {
@@ -318,7 +332,7 @@ function tick() {
   if (show && B.tabKey !== turnKey) {
     B.tabKey = turnKey;
     const mine = A && A.t && A.t.id === F.cur;
-    if (B.tab !== 't' || mine) B.tab = !F.on || mine ? 'a' : 'r';
+    if (!OWN_TABS.has(B.tab) || mine) B.tab = !F.on || mine ? 'a' : 'r';
   }
   // TM1.10.1 (S19): turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
   if (!show) {
@@ -352,19 +366,23 @@ function actAsLabel(A) {
 let lastSig = '';
 function draw(A = actor()) {
   if (!B.el) return;
-  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing]]);
+  if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) B.house = B.sheetOf().hr; // TM1.17.0: the DM's D&D rules
+  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing]]);
   if (sig === lastSig) return;
   lastSig = sig;
-  const traitsNew = A && A.kind === 'pc' && (A.aslots.t || []).some((t) => t.fromSheet && !seenSet(A).has(t.n));
+  // TM1.17.0: new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)
+  const traitsNew = A && A.kind === 'pc' && !A.byDm && (A.aslots.t || []).some((t) => t.fromSheet && !seenSet(A).has(t.n));
+  const sheetB = document.querySelector('#hudBtns [data-p="sheet"]');
+  if (sheetB) sheetB.classList.toggle('newDot', !!traitsNew);
+  if (B.tab === 'l' && !legendary(A)) B.tab = 'i';
   for (const b of B.el.querySelectorAll('.tab')) {
     const k = b.dataset.k;
+    if (k === 'l') b.hidden = !legendary(A);
     b.classList.toggle('on', k === B.tab);
     b.classList.toggle('used', used(A, k));
     b.setAttribute('aria-selected', String(k === B.tab));
-    if (k === 't') b.querySelector('span').textContent = legendary(A) ? 'Legend.' : TAB_LABEL.t;
-    const dot = b.querySelector('.new');
-    if (dot) dot.hidden = !traitsNew;
   }
+  B.el.classList.toggle('five', !!legendary(A));
   const stat = B.el.querySelector('#dnStat');
   const box = B.el.querySelector('#dnSlots');
   if (!A) {
@@ -379,7 +397,7 @@ function draw(A = actor()) {
   stat.innerHTML = statHTML(A);
   resources(A);
   // TM1.0.6 (N1): a downed character's bar is their death saves, not their slots
-  if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 't') {
+  if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 'i') {
     const [s, f] = A.st.sh.ds || [0, 0];
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
     box.className = 'aslots down';
@@ -387,16 +405,14 @@ function draw(A = actor()) {
     return;
   }
   const list = tabList(A, B.tab);
-  if (B.tab === 't' && !legendary(A)) {
-    box.className = 'aslots traits';
-    box.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="chip" data-i="${i}" aria-label="${esc(t.n)}">${ICONS[t.ic] || ICONS[t.i] || ICONS.star}${esc(t.n)}${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</button>`).join('')
-      : '<p class="note">Nothing always-on found on this sheet.</p>';
-    box.innerHTML += PLUS;
-    return;
+  const lg = B.tab === 'l'; // TM1.10.1 (S19): legendary actions: not on its own turn, not while it can't act
+  const off = A.fighting && (lg ? A.mine : !A.mine && B.tab !== 'r');
+  const out = outOf(A);
+  if (B.tab === 'i') { // TM1.17.0: the Items tab (bar-itab.js)
+    box.className = 'aslots split' + (off || out ? ' dim' : '');
+    box.innerHTML = `<div class="own">${itemsHTML(A)}${PLUS}</div>`;
+    return void rowsFit(box);
   }
-  const lg = B.tab === 't' && legendary(A); // TM1.10.1 (S19): legendary actions: not on its own turn, not while it can't act
-  const off = A.fighting && (lg ? A.mine : !A.mine && B.tab !== 'r' && B.tab !== 't');
-  const out = B.tab !== 't' || lg ? outOf(A) : '';
   box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
   box.title = out; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
@@ -420,6 +436,31 @@ function draw(A = actor()) {
   box.className += ' split';
   box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}${PLUS}</div>` +
     (std.length ? `<div class="std">${std.join('')}</div>` : '');
+  rowsFit(box);
+}
+// TM1.17.0: two rows of slots show; more rows get a "▾ 1 more row" pill (and "1/2" on the tab); the wheel or the pill
+// moves a row at a time
+function rowsFit(box) {
+  const own = box.querySelector('.own');
+  const tabC = B.el.querySelector(`.tab[data-k="${B.tab}"] .cnt`);
+  for (const c of B.el.querySelectorAll('.tab .cnt')) c.textContent = '';
+  if (!own) return;
+  const step = 44; // a 40-unit slot and its 4-unit gap
+  const rows = Math.round((own.scrollHeight - 8 + 4) / step);
+  const more = rows - Math.round((own.clientHeight - 8 + 4) / step);
+  const top = Math.round(own.scrollTop / step);
+  const left = Math.max(0, more - top);
+  if (more > 0 && tabC) tabC.textContent = `${Math.min(top + 1, more + 1)}/${more + 1}`;
+  if (left > 0) box.insertAdjacentHTML('beforeend', `<button type="button" class="moreRows" title="Show the next row (the mouse wheel works too)">▾ ${left} more row${left > 1 ? 's' : ''}</button>`);
+  else if (more > 0) box.insertAdjacentHTML('beforeend', '<button type="button" class="moreRows up" title="Back to the first rows">▴ back to the top</button>');
+}
+function scrollRows(d) {
+  const box = B.el.querySelector('#dnSlots');
+  const own = box && box.querySelector('.own');
+  if (!own) return;
+  own.scrollTop = d === 0 ? 0 : own.scrollTop + d * 44;
+  box.querySelector('.moreRows')?.remove();
+  rowsFit(box);
 }
 const PLUS = '<button type="button" class="plus" title="Add a slot (the catalogue)" aria-label="Add a slot">+</button>';
 // TM1.0.4: the actions everyone has, drawn small on the bottom row
@@ -472,20 +513,25 @@ function resRows(A) {
     rows.push({ key: r.id, n: r.n, d: die ? 'd' + die : '', max: r.max, left: Math.max(0, r.max - u), cls: kind,
       why: `${r.n}${r.id === 'sup' && r.dice.length ? ` (${diceSummary(r.dice)})` : ''}: back on a ${r.per} rest${r.free ? ' (a free cast from a feat)' : ''}` });
   }
+  // TM1.17.0: Inspiration, a gold star (the DM clicks an empty one to give it; a player only sees it while they have it)
+  if (B.role === 'dm' || A.t.insp) rows.push({ key: 'insp', n: 'Inspiration', max: 1, left: A.t.insp ? 1 : 0, cls: 'st', star: 1,
+    why: B.role === 'dm' ? 'Inspiration: click the star to give it or take it back' : 'Inspiration: click the star to spend it on your next d20 (advantage)' });
   return rows;
 }
 function resources(A) {
   const list = B.el.querySelector('#dnResL');
   const rows = resRows(A);
-  B.el.querySelector('#dnResN').textContent = rows.length ? rows.reduce((s, r) => s + (r.max >= 99 ? 0 : r.left), 0) + ' left' : '';
+  B.el.querySelector('#dnResN').textContent = rows.length ? rows.reduce((s, r) => s + (r.max >= 99 || r.star ? 0 : r.left), 0) + ' left' : '';
   if (!rows.length) {
     list.innerHTML = `<div class="none">${A && A.kind === 'mon' ? 'No slots or limited uses.' : 'No slots or counters.'}</div>`;
     return;
   }
   list.innerHTML = rows.map((r) => {
-    const many = r.max > 5;
-    const orbs = r.max >= 99 ? `<em title="Unlimited">∞</em><i class="orb ${r.cls}" data-r="${r.key}"></i>` // TM1.0.6 (C13): unlimited
-      : r.max > 7 ? `<em>${r.left}/${r.max}</em><i class="orb ${r.cls}${r.left ? '' : ' e'}" data-r="${r.key}"></i>`
+    const many = false; // TM1.17.0: orbs keep their size and wrap after 5
+    const armed = r.star && B.role === 'player' && document.getElementById('plInsp')?.classList.contains('on');
+    const orbs = r.star ? `<i class="orb star${r.left ? '' : ' e'}${armed ? ' armed' : ''}" data-r="insp">${STAR}</i>`
+      : r.max >= 99 ? `<em title="Unlimited">∞</em><i class="orb ${r.cls}" data-r="${r.key}"></i>` // TM1.0.6 (C13): unlimited
+      : r.max > 10 ?`<em>${r.left}/${r.max}</em><i class="orb ${r.cls}${r.left ? '' : ' e'}" data-r="${r.key}"></i>`
       : Array.from({ length: r.max }, (_, i) => `<i class="orb ${r.cls}${i < r.left ? '' : ' e'}" data-r="${r.key}"></i>`).join('');
     return `<div class="rr${many ? ' many' : ''}" data-r="${r.key}"><small title="${esc(r.n)}">${esc(r.n)}${r.d ? ` <b>${r.d}</b>` : ''}</small><span class="o">${orbs}</span></div>`;
   }).join('');
@@ -517,7 +563,8 @@ function showTip(el) {
     const r = resRows(A).find((x) => x.key === el.dataset.r);
     if (!r) return;
     html = `<h4>${esc(r.n)}${r.d ? ` (${r.d})` : ''}</h4><div class="m">${esc(r.why)}</div><div class="row"><span>Left</span><b>${r.max >= 99 ? 'Unlimited' : `${r.left} of ${r.max}`}</b></div><div class="ft">Click a full orb to spend one, an empty one to give one back.</div>`;
-  } else {
+  } else if (el.dataset.it) html = itemTip(A, +el.dataset.it);
+  else {
     const t = tabList(A, B.tab)[+el.dataset.i];
     if (!t) return;
     if (t.fromSheet) {
@@ -554,14 +601,14 @@ function onClick(e) {
   const tab = e.target.closest('.tab');
   if (tab) {
     B.tab = tab.dataset.k; // a used tab stays grey: only right-click → Refund relights it
-    if (B.tab === 't') {
-      const A = actor();
-      if (A) markSeen(A, (A.aslots.t || []).map((t) => t.n));
-    }
     lastSig = '';
     draw();
     return;
   }
+  const mr = e.target.closest('.moreRows');
+  if (mr) return void scrollRows(mr.classList.contains('up') ? 0 : 1);
+  const it = e.target.closest('.aslot[data-it]');
+  if (it) return void clickItem(actor(), +it.dataset.it);
   if (e.target.closest('.plus')) return void barMore().then((m) => m.open(B.tab));
   const orb = e.target.closest('.orb');
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back
@@ -582,6 +629,8 @@ function onClick(e) {
   const t = A && tabList(A, B.tab)[+el.dataset.i];
   if (!t) return;
   if (t.run) return void t.run(A, t); // TM1.9.0: Move (a movable effect), bar-add.js
+  const aimed = aimSlot(); // TM1.17.0 (H): the slot being aimed, clicked again: back out
+  if (aimed && aimed.n === t.n && (aimed.id || '') === (t.id || '')) return void cancelAim();
   document.getElementById('dnTip').hidden = true;
   // TM1.0.6 (N12, N8): asks first when the Attack action's attacks are used, or the creature can't act
   const why = askWhy(A, t);
@@ -597,7 +646,7 @@ function onClick(e) {
     return;
   }
   B.warned = '';
-  use(A, t, B.tab === 't' ? 'l' : B.tab);
+  use(A, t, B.tab);
 }
 function onRight(e) {
   const orb = e.target.closest('.orb');
@@ -607,7 +656,7 @@ function onRight(e) {
     return;
   }
   const tab = e.target.closest('.tab');
-  if (!tab || tab.dataset.k === 't') return;
+  if (!tab || OWN_TABS.has(tab.dataset.k)) return;
   e.preventDefault();
   const A = actor();
   const k = tab.dataset.k;
@@ -622,6 +671,7 @@ function onRight(e) {
 function spendOrb(key, d) {
   const A = actor();
   if (!A) return;
+  if (key === 'insp') return inspOrb(A);
   const row = resRows(A).find((r) => r.key === key);
   if (!row || (d > 0 && !row.left) || (d < 0 && row.left >= row.max)) return;
   patch(A, (sh) => {
@@ -633,6 +683,16 @@ function spendOrb(key, d) {
   });
 }
 
+const STAR = '<svg viewBox="0 0 16 16"><path d="M8 1.5l2 4.3 4.6.5-3.4 3.1.9 4.6L8 11.7 3.9 14l.9-4.6L1.4 6.3 6 5.8z" fill="currentColor"/></svg>';
+function inspOrb(A) {
+  if (B.role === 'dm') {
+    A.t.insp = A.t.insp ? 0 : 1;
+    TABLE.tokChanged();
+    TABLE.toast(`${A.t.nm || 'They'} ${A.t.insp ? 'gained' : 'lost'} inspiration.`);
+  } else document.getElementById('plInsp')?.click(); // armed for the next d20 (the dice bar's Inspire does the same)
+  lastSig = '';
+  draw();
+}
 // ---- spending: a player's own sheet state goes to the DM table; the DM acting for a player changes the token there (and
 // it goes to the player); a monster's stays here
 function patch(A, fn) {

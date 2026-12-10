@@ -6,17 +6,23 @@
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
-const words = (n) => String(n || '').toLowerCase().replace(/\+\s*\d/g, ' ').replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+// plural to singular, loosely: "Torches" → torch, "Pouches" → pouch, "Arrows" → arrow (never "Handaxes" → handax)
+const one = (w) => (w.length > 4 && /(ch|sh|ss)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const words = (n) => String(n || '').toLowerCase().replace(/\+\s*\d/g, ' ').replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map(one);
 /** "+1" in a name ("Longsword +1", "+2 Shield") → 1. */
 export const magicOf = (n) => +((/\+\s*(\d)\b(?!d)/.exec(String(n || '')) || [])[1] || 0);
 
-/** The slot a name means among these slots of one `for` (weapon, item): every word of the slot's name is in it; the longest wins. */
+/**
+ * The slot a name means among these slots of one `for` (weapon, item): every word of the slot's name (or `match`) is in
+ * it and none of its `not` words (TM1.17.0: the Hammer item never takes a Light Hammer); the longest wins.
+ */
 export function matchSlot(slots, name, kind = 'weapon') {
   const have = new Set(words(name));
   let best = null;
   let n = 0;
   for (const s of slots) {
     if (!s || s.for !== kind) continue;
+    if (s.not && words(s.not).some((x) => have.has(x))) continue;
     const w = words((s.match || s.name));
     if (w.length && w.length >= n && w.every((x) => have.has(x)) && !(best && w.length === n)) (best = s), (n = w.length);
   }

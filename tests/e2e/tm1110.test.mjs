@@ -101,7 +101,7 @@ test('TM1.11.0: the Lab plays on the real table: sample bars, any slot, nothing 
   // Fire Bolt from the list: aimed as at the table; it hits and its damage lands with no click
   await page.fill('#lab input[type="search"]', 'fire bolt');
   await page.click('#list .it:has(span:text-is("Fire Bolt"))');
-  await F.locator('#dnAimBan:has-text("Fire Bolt")').waitFor({ timeout: 10000 });
+  await F.locator('body.dnAiming').waitFor({ timeout: 10000 }); // TM1.17.0: no banner
   const orc = await tok(page, 'O');
   await page.mouse.click(...(await onScreen(page, 'O')));
   await F.waitForFunction((hp) => window.tmTableNow.table.tokById('O').hp < hp, orc.hp, { timeout: 15000 });
@@ -115,7 +115,7 @@ test('TM1.11.0: the Lab plays on the real table: sample bars, any slot, nothing 
   // Hold Person on the Gnoll: the save is rolled, it fails (its die too), the condition lands
   await page.fill('#lab input[type="search"]', 'hold person');
   await page.click('#list .it:has(span:text-is("Hold Person"))');
-  await F.locator('#dnAimBan:has-text("Hold Person")').waitFor({ timeout: 10000 });
+  await F.locator('body.dnAiming').waitFor({ timeout: 10000 });
   await page.mouse.click(...(await onScreen(page, 'G')));
   await F.waitForFunction(() => window.tmTableNow.table.tokById('G').cond.includes('paralyzed'), null, { timeout: 15000 });
   const save = (await page.evaluate(() => window.tmLab.steps())).at(-1).find((s) => /Gnoll rolled Wisdom save/.test(s.text));

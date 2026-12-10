@@ -277,8 +277,8 @@ test('items 6, 14, 19, 22: the round dial before the word; the Creatures panel; 
   await page.click('#hudUiAuto');
   // the Creatures panel: the switch, size letters, the count on the button and the creatures on this level
   await barClick(dm, '#tokBtn');
-  assert.ok(await until(() => dm.isVisible('#tokPanel [data-ct="mon"]')));
-  await dm.click('#tokPanel [data-ct="mon"]');
+  // TM1.17.0 (changed on purpose): Game → Add Creatures opens the monsters' part (Load Party is its own menu item)
+  assert.ok(await until(() => dm.isVisible('#tokPanel .ctHd')));
   await dm.fill('#tokPanel input[aria-label="Name"]', 'gobl');
   assert.ok(await until(() => dm.isVisible('#tokPanel .ctHit')), 'the monster search');
   assert.match(await dm.textContent('#tokPanel .ctHit'), /Goblin.*CR 1\/4 · AC 15 · 7 HP/);

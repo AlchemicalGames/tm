@@ -29,6 +29,9 @@ const MB = 1024 * 1024;
 const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // TM0.9: a character (rules/character.js cleans it fully on the DM table; here only its size and shape are checked)
 const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
+// TM1.17.0: the DM's D&D rules (Settings → Rules)
+const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && Object.keys(v).length === 3;
+const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
@@ -105,7 +108,7 @@ export const DOWN = {
   log: shape({}, { all: arr(300, logEntry), add: arr(20, logEntry) }),
   // TM0.9: a player's own character sheet and its state in this game (HP, temporary HP, slots, this turn); a prompt to
   // make an opportunity attack against a creature leaving their reach
-  sheet: shape({ c: nul(character) }, { st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500) }), // TM1.0.2: rules rows for their spells (the DM's private data)
+  sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500) }), // TM1.0.2: rules rows for their spells (the DM's private data)
   oa: shape({ id, nm: str(64) }),
   // TM1.0: roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
   save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }),
@@ -123,6 +126,8 @@ export const DOWN = {
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
   // TM1.9.0: the + catalogue's list for a player: the DM's book and custom slots (name, kind, level, timing, one line)
+  // TM1.17.0: someone gave this player coins (the Coin Pouch)
+  coins: shape({ from: str(64), coin: coinKey, n: int(1, 1e6) }),
   cat: shape({ list: arr(1500, (e) => obj(e) && str(120)(e.id) && str(80)(e.n) && JSON.stringify(e).length < 400) }),
 };
 
@@ -164,6 +169,7 @@ export const UP = {
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
   cat: shape(), // TM1.9.0: a player opened the + catalogue
+  coins: shape({ to: id, coin: coinKey, n: int(1, 1e6) }), // TM1.17.0: a player gives coins to another
 };
 
 const TABLES = { down: DOWN, up: UP };

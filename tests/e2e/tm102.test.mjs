@@ -45,10 +45,11 @@ test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one 
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => page.isVisible('#dnBar')));
-  // item 1: the Action bar, the dice bar and the buttons have the same height and line up at the top and bottom
-  const [bar, tray, btns] = [await box(page, '#dnBar'), await box(page, '#plTray'), await box(page, '#hudBtns')];
-  assert.ok(Math.abs((bar[3] - bar[1]) - (tray[3] - tray[1])) < 1.5 && Math.abs((bar[3] - bar[1]) - (btns[3] - btns[1])) < 1.5, `heights ${bar[3] - bar[1]} ${tray[3] - tray[1]} ${btns[3] - btns[1]}`);
-  assert.ok(Math.abs(bar[1] - tray[1]) < 1.5 && Math.abs(bar[3] - btns[3]) < 1.5, 'tops and bottoms line up');
+  // item 1: the Action bar and the dice bar have the same height and line up at the top and bottom (TM1.17.0, changed on
+  // purpose: the buttons moved to the top right)
+  const [bar, tray] = [await box(page, '#dnBar'), await box(page, '#plTray')];
+  assert.ok(Math.abs((bar[3] - bar[1]) - (tray[3] - tray[1])) < 1.5, `heights ${bar[3] - bar[1]} ${tray[3] - tray[1]}`);
+  assert.ok(Math.abs(bar[1] - tray[1]) < 1.5 && Math.abs(bar[3] - tray[3]) < 1.5, 'tops and bottoms line up');
   // item 3: click a full superiority orb (spend), then an empty one (give back)
   await page.click('#dnRes .orb[data-r="sup"]:not(.e)');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).sup === 1', tok)), 'spent, on the DM table');
@@ -90,12 +91,11 @@ test('TM1.0.2 items 7, 8: the area spell from a sheet places its area again (Hun
   await page.click('#dnSlots .aslot[aria-label="Hunger of Hadar"]');
   assert.ok(await until(() => run(page, 'return L.RPS.mode === "spell" && L.RPS.spell.sh === "sphere" && L.RPS.spell.ft === 20')), 'a 20-ft sphere follows the mouse');
   await page.keyboard.press('Escape');
-  // a target picker's banner: its Cancel button sits inside the banner
+  // TM1.17.0 (changed on purpose): no target-picker banner; clicking the same slot again backs out
   await page.click('#dnSlots .aslot[aria-label="Grapple"]');
-  assert.ok(await until(() => page.isVisible('#dnAimBan .x')));
-  const [b, x] = [await box(page, '#dnAimBan'), await box(page, '#dnAimBan .x')];
-  assert.ok(x[0] >= b[0] - 0.5 && x[2] <= b[2] + 0.5 && x[1] >= b[1] - 0.5 && x[3] <= b[3] + 0.5, `Cancel ${x} inside ${b}`);
-  await page.click('#dnAimBan .x');
+  assert.ok(await until(() => page.evaluate(() => document.body.classList.contains('dnAiming'))));
+  await page.click('#dnSlots .aslot[aria-label="Grapple"]');
+  assert.ok(await until(() => page.evaluate(() => !document.body.classList.contains('dnAiming'))), 'the same slot again cancels');
   void tok;
   await dm.close();
   await page.close();
@@ -114,7 +114,9 @@ test('TM1.0.2 items 16, 19: Magic Missile rolls its darts; the damage number wai
   });
   await page.click('#dnBar .tab[data-k="a"]');
   await page.click('#dnSlots .aslot[aria-label="Magic Missile"]');
-  if (await page.isVisible('#dnNext')) await page.click('#dnNext button.primary'); // which slot (the lowest)
+  // which slot (the lowest); TM1.17.0: the question's code loads on first use, so wait for it or the aiming
+  await until(() => page.evaluate(() => !!document.querySelector('#dnNext:not([hidden]) button.primary') || document.body.classList.contains('dnAiming')), 5000);
+  if (await page.isVisible('#dnNext button.primary')) await page.click('#dnNext button.primary');
   const [gx, gy] = await onScreen(page, 'g1');
   for (let i = 0; i < 3; i++) {
     await page.mouse.move(gx, gy);

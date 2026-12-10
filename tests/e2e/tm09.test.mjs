@@ -62,8 +62,10 @@ test('a player brings a D&D Beyond PDF: the DM keeps the character, the token ge
   // a skill roll carries the bonus; the DM decides it; everyone's log shows it
   await vex.click('#dnSheetP [data-r="skill"][data-s="athletics"]');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Athletics check/.test(e.text.map((x) => x[0]).join("")) && e.roll.bonus.some((b) => b.v === 6))')), 'Athletics +6');
-  // advantage for the next d20 (rules help: chosen by the player)
-  await vex.click('#dnSheetP [data-adv="1"]');
+  // advantage for the next d20 (rules help: chosen by the player; TM1.17.0, changed on purpose: in Tools → Next d20)
+  await vex.click('#hudBtns [data-p="tools"]');
+  await vex.click('[data-nx="1"]');
+  await vex.click('#hudBtns [data-p="sheet"]');
   await vex.click('#dnSheetP [data-tab="combat"]'); // TM1.0.4: the sheet's tabs
   await vex.click('#dnSheetP [data-r="atk"][data-i="0"]');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Warhammer: attack/.test(e.text.map((x) => x[0]).join("")) && e.roll.dice.length === 2 && e.roll.drop >= 0)')), 'rolled with advantage');
@@ -222,11 +224,9 @@ test('the rules library finds rules, conditions, spells, monsters and items; rul
 });
 
 // ---- TM0.9.1
-const pickFireball = (page) => page.evaluate(() => {
-  const sel = document.querySelector('#rpSpellP select');
-  sel.value = [...sel.options].find((o) => /^Fireball/.test(o.textContent)).value;
-  sel.dispatchEvent(new Event('change'));
-});
+// TM1.17.0 (changed on purpose): no Spell panel; the spell is chosen as the Action bar does (bar-more.js placeArea): the
+// area is set, then spell mode
+const pickFireball = (page) => run(page, 'L.RPS.spell = { nm: "Fireball", sh: "sphere", ft: 20, w: 5, dmg: "fire", fx: null }; document.getElementById("rpSpellB").click(); return 1');
 test('TM1.0: D&D Beyond characters come in by uploading the PDF (the link option is gone: D&D Beyond blocks other sites)', async () => {
   const { dm, link } = await R.host();
   const page = await R.newPage('Vex link');
@@ -296,7 +296,6 @@ test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area 
   await sleep(600);
   assert.deepEqual(await run(page, 'return [...T.table.PRUL.keys()]'), ['me']);
   // spells: pick Fireball, hover the map, click to cast
-  await page.evaluate(() => document.getElementById('rpSpellB').click()); // TM1.0: the old toolbar is hidden (the Action bar casts too)
   await pickFireball(page);
   const box = await page.locator('#view').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40);
@@ -304,7 +303,6 @@ test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area 
   assert.ok(await until(() => run(page, 'return !!(T.table.vs.LIVE && T.table.vs.LIVE.tpl && T.table.vs.LIVE.tpl.nm === "Fireball")')), 'the area follows the mouse before any click');
   await page.mouse.click(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60, { button: 'right' });
   assert.ok(await until(() => run(page, 'return L.RPS.mode === "move" && !(T.table.vs.LIVE && T.table.vs.LIVE.tpl)')), 'a right-click cancels');
-  await page.evaluate(() => document.getElementById('rpSpellB').click()); // TM1.0: the old toolbar is hidden (the Action bar casts too)
   await pickFireball(page);
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);
   await page.mouse.click(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);

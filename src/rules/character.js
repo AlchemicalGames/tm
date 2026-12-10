@@ -36,6 +36,16 @@ const num = (text) => {
   const m = /[+−-]?\s*\d+/.exec(String(text || '').replace('−', '-'));
   return m ? parseInt(m[0].replace(/\s+/g, ''), 10) : NaN;
 };
+/** TM1.17.0: the five coins, smallest first. */
+export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'];
+/** A coin box's text ("1,250", " 30 ") → a whole number ≥ 0 (missing → 0). */
+const coinOf = (v) => clampInt(num(String(v || '').replace(/[,\s]/g, '')), 0, 9999999, 0);
+/** Coins from anywhere (a sheet, a file, an older sheet without them): { cp, sp, ep, gp, pp }, whole numbers ≥ 0. */
+export function cleanCoins(o) {
+  const out = {};
+  for (const k of COINS) out[k] = o && typeof o === 'object' ? clampInt(o[k], 0, 9999999, 0) : 0;
+  return out;
+}
 const LIMITS = { atk: 24, spells: 120, feats: 24000, text: 4000, gear: 80 };
 
 /** Total level from "Warlock 4" or "Fighter 3 / Wizard 2". */
@@ -182,6 +192,12 @@ export function fromDdbFields({ get, fields }) {
     const q = num(get('Eq Qty' + i));
     gear.push({ n, q: Number.isFinite(q) && q > 0 ? q : 1 });
   }
+  // TM1.17.0: coins (D&D Beyond names the boxes CP, SP, EP, GP, PP; close variants too)
+  const coins = {};
+  for (const k of COINS) {
+    const K = k.toUpperCase();
+    coins[k] = coinOf([K, k, K.charAt(0) + 'p', K + ' ', K + '1', K + '0'].map((n) => get(n)).find((v) => String(v || '').trim()));
+  }
   const hd = clip(get('Total'), 20);
   const hdm = /(\d+)\s*d\s*(\d+)/i.exec(hd); // the first class's die; a multiclass sheet says "3d10 + 2d6"
   const hdAll = [...hd.matchAll(/(\d+)\s*d\s*\d+/gi)].reduce((sum, m) => sum + +m[1], 0);
@@ -197,7 +213,7 @@ export function fromDdbFields({ get, fields }) {
     pas: { per: num(get('Passive1')), ins: num(get('Passive2')), inv: num(get('Passive3')) },
     senses: clip(get('AdditionalSenses'), 200), def: clip(get('Defenses'), 300), profs: clip(get('ProficienciesLang'), 1500),
     atk, sc: Number.isFinite(sc.dc) || Number.isFinite(sc.atk) ? sc : null, spells, slots, pact,
-    feats, acts, gear, src: 'ddb-pdf',
+    feats, acts, gear, coins, src: 'ddb-pdf',
   });
 }
 
@@ -250,7 +266,8 @@ export function cleanCharacter(c) {
     atk, sc: sc && (sc.dc || sc.atk) ? sc : null, spells, slots, pact: pact && pact.n ? pact : null,
     feats: clip(c.feats, LIMITS.feats), acts: clip(c.acts, LIMITS.text),
     gear: (Array.isArray(c.gear) ? c.gear : []).slice(0, LIMITS.gear).map((g) => ({ n: clip(g && g.n, 60), q: clampInt(g && g.q, 1, 9999, 1) })).filter((g) => g.n),
-    src: ['ddb-pdf', 'sheet', 'file'].includes(c.src) ? c.src : 'sheet',
+    coins: cleanCoins(c.coins),
+    src: ['ddb-pdf', 'sheet', 'file', 'npc'].includes(c.src) ? c.src : 'sheet', // TM1.17.0: npc, from Add NPC
     pc: typeof c.pc === 'string' && /^#[0-9a-f]{6}$/i.test(c.pc) ? c.pc.toLowerCase() : '',
     pd: typeof c.pd === 'string' && /^[a-z]{1,12}$/.test(c.pd) ? c.pd : '',
     at: clampInt(c.at, 0, 1e13, 0),
@@ -366,7 +383,7 @@ export function sheetState(s) {
   // TM1.0.1 (gear): which of the character's items are equipped (indexes into its gear, then the added ones); unset =
   // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
   if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].slice(0, 100);
-  if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 12);
+  if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 40);
   // TM1.9.0: slots added from the + catalogue (slot ids: spell.shield, book.alert, custom.x and so on)
   if (Array.isArray(o.ax)) out.ax = [...new Set(o.ax.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
   // TM1.12.0: items used up (item slot ids, "ammo.arrow"…): how many of each
@@ -375,6 +392,8 @@ export function sheetState(s) {
     for (const k of Object.keys(o.iu).slice(0, 16)) if (/^[a-z0-9.-]{1,40}$/.test(k) && clampInt(o.iu[k], 0, 999, 0)) iu[k] = clampInt(o.iu[k], 0, 999, 0);
     if (Object.keys(iu).length) out.iu = iu;
   }
+  // TM1.17.0: the coins now (a full replacement for the sheet's, once anything changes them at the table)
+  if (o.coins && typeof o.coins === 'object') out.coins = cleanCoins(o.coins);
   return out;
 }
 

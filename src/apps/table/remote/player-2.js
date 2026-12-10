@@ -49,6 +49,7 @@ import {
   sparkleSfx,
   toWorldPt,
   toast,
+  tplAt,
   tokAt,
   tokById,
   trapSfx,
@@ -285,11 +286,13 @@ export function rpMode(m) {
   if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
   PRUL.delete('me');
   document.body.classList.toggle('rpAim', m === 'spell' || m === 'ping' || m === 'ruler');
-  rpPop(m === 'spell' ? 'spell' : null);
+  // TM1.17.0 (H): no Spell panel: the spell comes from the Action bar and its area follows the mouse (Esc or a
+  // right-click cancels); a lasting spell goes with a right-click on it → Remove
+  rpPop(null);
   rpDmvSync();
   if (m === 'ping') toast('Tap a spot to ping it for everyone.', true);
   else if (m === 'ruler') toast('Drag to measure.', true);
-  else if (m === 'spell') toast(matchMedia('(hover: hover)').matches ? 'Pick a spell: it follows your mouse. Click to cast, right-click to cancel.' : 'Pick a spell, then tap the map to place it and drag to aim.', true);
+  else if (m === 'spell') toast(matchMedia('(hover: hover)').matches ? 'Click to cast it. Esc or right-click cancels.' : 'Tap the map to place it and drag to aim.', true);
   draw();
 }
 // small pop-ups above the toolbar: spells, and the Cast / Cancel bar while aiming
@@ -442,7 +445,7 @@ export function rpCastBar() {
   x.onclick = () => {
     RPS.aim = null;
     if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
-    rpPop('spell');
+    rpSpellCancel();
     draw();
   };
   r.append(c, x);
@@ -719,7 +722,23 @@ export function rpPointer() {
     }
   });
   view.addEventListener('contextmenu', (e) => {
-    if (RPS.mode === 'spell') e.preventDefault(); // TM0.9.1: a right-click cancels the spell instead
+    if (RPS.mode === 'spell') return e.preventDefault(); // TM0.9.1: a right-click cancels the spell instead
+    // TM1.17.0 (H): right-click one of your own lasting spells → Remove
+    const T = V.loaded && RPS.tok ? tplAt(toWorldPt(e)) : null;
+    if (!T || T.own !== RPS.tok) return;
+    e.preventDefault();
+    $('rpTplMenu')?.remove();
+    const m = mkEl('div', 'rpPop');
+    m.id = 'rpTplMenu';
+    Object.assign(m.style, { left: e.clientX + 'px', top: e.clientY + 'px', bottom: 'auto', transform: 'translate(-50%,-110%)', width: 'auto', padding: '6px' });
+    const b = mkEl('button', null, 'Remove ' + (T.nm || 'this spell'));
+    b.onclick = () => {
+      m.remove();
+      rpSend({ t: 'spellDel', id: T.id });
+    };
+    m.append(b);
+    document.body.append(m);
+    setTimeout(() => addEventListener('pointerdown', (ev) => !m.contains(ev.target) && m.remove(), { once: true }), 0);
   });
   let vw = view.clientWidth,
     vh = view.clientHeight; // phone turned / window resized: keep the same spot in the middle

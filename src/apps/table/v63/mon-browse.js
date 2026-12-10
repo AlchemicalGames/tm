@@ -4,8 +4,8 @@
 import { srdLoad } from './monsters.js';
 import { monBrowser } from '../../../ui/mon-list.js';
 
-const CSS = `#monBrowse{position:fixed;z-index:40;right:calc(14px * var(--ui,1));top:calc(70px * var(--ui,1));width:560px;height:min(640px,calc((100vh - 100px) / var(--ui,1)));
-display:flex;flex-direction:column;background:#181b22;border:1px solid #3a404d;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.6);zoom:var(--ui,1);overflow:hidden}
+const CSS = `#monBrowse{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--ui,1));width:min(560px,calc((100vw - 24px) / var(--ui,1)));height:min(640px,calc((100vh - 60px) / var(--ui,1)));
+display:flex;flex-direction:column;background:#181b22;border:1px solid #3a404d;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.6);overflow:hidden} /* TM1.17.0 (E): in the middle of the screen, scaled once (it was zoom and calc × size: twice) */
 #monBrowse[hidden]{display:none}#monBrowse header{display:flex;align-items:center;gap:8px;padding:8px 10px 6px 14px;font:600 13px 'IBM Plex Sans',system-ui,sans-serif;color:#f3dcab}
 #monBrowse header button{margin-left:auto;width:28px;height:28px;border-radius:7px;border:1px solid #3a404d;background:#1b1e25;color:#cfcabd;cursor:pointer;font-size:16px}
 #monBrowse .body{flex:1;min-height:0}`;
@@ -41,6 +41,7 @@ export async function openBrowse(onPick) {
   } else if (box.dataset.n !== String(Object.keys(D.m).length)) lister.refresh(D.m); // book monsters arrived
   box.dataset.n = String(Object.keys(D.m).length);
   box.hidden = false;
+  import('../../../ui/float-win.js').then((m) => m.floatWin(box, 'monBrowse', { handle: 'header' })); // TM1.17.0 (E)
   lister.focus();
 }
 export const browseOpen = () => !!box && !box.hidden;

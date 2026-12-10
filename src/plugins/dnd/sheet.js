@@ -28,7 +28,7 @@ const ORD = ['Cantrips', '1st level', '2nd level', '3rd level', '4th level', '5t
  * Returns { update(c, st) } to redraw with new data (keeps what is open and where it is scrolled).
  */
 export function mountSheet(root, o) {
-  const ui = { adv: 0, open: new Set(), all: false, srd: null, hpIn: '', tab: 'stats' };
+  const ui = { adv: 0, open: new Set(), all: false, srd: null, hpIn: '', tab: 'stats', menu: false };
   let c = o.c;
   let st = o.st;
   const sh = () => sheetState(st.sh);
@@ -55,9 +55,14 @@ export function mountSheet(root, o) {
       if (f.mn) req.mn = f.mn;
       if (o.setCond) for (const m of f.use) o.setCond(m, false);
     }
+    if (!ui.adv && +document.body.dataset.nextAdv) ui.adv = +document.body.dataset.nextAdv; // TM1.17.0 (J): set in Tools
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
       req.adv = ui.adv;
       ui.adv = 0;
+      if (document.body.dataset.nextAdv) {
+        delete document.body.dataset.nextAdv;
+        dispatchEvent(new Event('tm1:nextd20'));
+      }
       draw();
     }
     return o.roll(req);
@@ -106,7 +111,7 @@ export function mountSheet(root, o) {
     const slots = slotsLeft(c, st.sh).map((x) => `<span class="rs" title="${ORD[x.lvl]}${x.pact ? ' pact' : ''} spell slots: ${x.n - x.used} of ${x.n} left">${x.lvl}${x.pact ? 'p' : ''} ${Array.from({ length: x.n }, (_, i) => `<i class="o b${i < x.n - x.used ? '' : ' e'}"></i>`).join('')}</span>`);
     return `<div class="hdr"><div class="av" style="background:${esc(o.colour || '#c99a4b')}">${esc(initials(c.nm))}</div>
 <div class="who"><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div>
-${o.edit ? `<button class="ic" data-f="edit" title="Edit sheet" aria-label="Edit sheet">${I.edit}</button>` : ''}</div>
+${o.edit || o.upload || o.save ? `<button class="ic" data-f="menu" title="Edit sheet, New PDF, Save as file" aria-label="Sheet menu" aria-expanded="${!!ui.menu}">${I.edit}</button>` : ''}${ui.menu ? `<div class="pmenu" role="menu">${o.edit ? '<button data-f="edit" role="menuitem">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" role="menuitem" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save" role="menuitem">Save as file</button>' : ''}</div>` : ''}</div>
 <div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init)}</b><small>Init ${I.d20s}</small></div>
 <div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
@@ -114,9 +119,8 @@ ${o.edit ? `<button class="ic" data-f="edit" title="Edit sheet" aria-label="Edit
 <div class="hpBar"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>
 <div class="hpRow"><input type="number" min="0" max="999" id="dnHpIn" placeholder="0" value="${esc(ui.hpIn)}" aria-label="Amount"><button class="ic dmg" data-hp="dmg" title="Take this much damage (temporary HP goes first)" aria-label="Damage">${I.minus}</button><button class="ic heal" data-hp="heal" title="Heal this much" aria-label="Heal">${I.plus}</button><button class="ic tmp" data-hp="temp" title="Set temporary hit points to this" aria-label="Temp HP">${I.shield}</button>
 <button class="ic" data-r="hd" title="Spend a Hit Die: roll it (plus Constitution) and heal that much" aria-label="Hit Die"${c.hdn - s.hd > 0 ? '' : ' disabled'}>${I.die}</button></div></div>
-${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}${conds()}
-${st.hp <= 0 ? death() : ''}
-<div class="advRow" title="The next d20 you roll from this sheet">Next d20 <button data-adv="0" class="${ui.adv === 0 ? 'on' : ''}">Normal</button><button data-adv="1" class="${ui.adv === 1 ? 'on' : ''}" title="Advantage: roll two d20s, keep the higher">${I.up} Adv.</button><button data-adv="-1" class="${ui.adv === -1 ? 'on' : ''}" title="Disadvantage: roll two d20s, keep the lower">${I.down} Dis.</button></div>`;
+${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}
+${st.hp <= 0 ? death() : ''}`;
   }
   // TM1.0.5 (item 15): conditions on the token as chips (add / remove, turns left), and Inspiration (spend it for advantage
   // on the next d20: the dice glow); the same as the token menu, through the DM table
@@ -133,7 +137,7 @@ ${st.hp <= 0 ? death() : ''}
     const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => !(t.cond || []).includes(x[0]) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>`;
     const I2 = o.insp ? o.insp() : null;
     const insp = I2 ? `<button class="insp${I2.armed ? ' on' : ''}" data-insp="1" ${I2.has ? '' : 'disabled'} title="${I2.has ? (I2.armed ? 'Inspiration will be spent on your next d20 (advantage). Click to keep it.' : I2.dm ? 'Inspiration: click to take it back' : 'Spend inspiration: your next d20 rolls with advantage') : I2.dm ? 'Give inspiration' : 'No inspiration (the DM gives it)'}">★ Inspiration</button>` : '';
-    return `<div class="cndRow">${insp}${chips}${add}</div>`;
+    return `<h4>Conditions</h4><div class="cndRow">${chips || '<span class="note" style="margin:0 6px 0 0">None now.</span>'}${add}</div>${insp ? '' : ''}`;
   }
   function death() {
     const [s, f] = sh().ds;
@@ -231,20 +235,20 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }
   const TABS = [['stats', 'Stats', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['combat', 'Combat', 'M19 3l-9.5 9.5M19 3h2v2l-9.5 9.5M7 13l4 4M5.5 18.5l2-2'],
     ['spells', 'Spells', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'], ['gear', 'Gear', 'M5 9h14l-1.5 11h-11zM9 9V6a3 3 0 0 1 6 0v3'],
-    ['feat', 'Features', 'M12 3l2.6 5.5 6 .7-4.4 4 1.2 6L12 16.3 6.6 19.2l1.2-6-4.4-4 6-.7z']];
+    ['feat', 'Features', 'M12 3l2.6 5.5 6 .7-4.4 4 1.2 6L12 16.3 6.6 19.2l1.2-6-4.4-4 6-.7z'], ['cond', 'Conditions', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16v.5']]; // TM1.17.0 (J)
   function pane() {
     if (ui.tab === 'combat') return attacks() || '<div class="note">No attacks on this sheet.</div>';
     if (ui.tab === 'spells') return spells() || '<div class="note">No spells on this sheet.</div>';
     if (ui.tab === 'gear') return gear();
     if (ui.tab === 'feat') return features();
+    if (ui.tab === 'cond') return conds() || '<div class="note">Conditions show here once this character has a token on the map.</div>';
     return abilities() + skills();
   }
   function draw() {
     const y = root.scrollTop;
     const typing = document.activeElement && document.activeElement.id === 'dnHpIn' && root.contains(document.activeElement);
     root.innerHTML = `<div class="dnSheet"><div class="pin">${hdr()}<div class="stabs" role="tablist">${TABS.map(([k, n, d]) => `<button type="button" role="tab" data-tab="${k}" class="${ui.tab === k ? 'cur' : ''}" aria-selected="${ui.tab === k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('')}</div></div>
-<div class="pane">${pane()}</div>
-<div class="foot">${o.edit ? '<button data-f="edit">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save">Save as file</button>' : ''}</div></div>`;
+<div class="pane">${pane()}</div></div>`;
     root.scrollTop = y;
     if (typing) { // TM1.0.1: keep the cursor in the HP box when the sheet is redrawn while typing
       const box = root.querySelector('#dnHpIn');
@@ -364,6 +368,8 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       return;
     }
     if (d.pic && o.dicePic) return o.dicePic.set(d.pic === 'up');
+    if (d.f === 'menu') return void ((ui.menu = !ui.menu), draw());
+    if (d.f) ui.menu = false;
     if (d.f === 'edit') o.edit();
     if (d.f === 'upload') o.upload();
     if (d.f === 'save') o.save();

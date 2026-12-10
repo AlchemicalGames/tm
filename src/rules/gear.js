@@ -134,3 +134,41 @@ export function unequippedWeapons(c, sh) {
   return off;
 }
 const same = (a, b) => String(a).toLowerCase().replace(/[^a-z]/g, '') === String(b).toLowerCase().replace(/[^a-z]/g, '');
+
+// TM1.17.0: coins. Copper pieces per coin (SRD 5.1); a character's coins are the sheet's until anything at the table
+// changes them, then the table state's `coins` (a whole replacement) wins.
+export const COIN_CP = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
+const COIN_KEYS = Object.keys(COIN_CP);
+const wholeCoins = (o) => Object.fromEntries(COIN_KEYS.map((k) => [k, Math.max(0, Math.floor(+(o && o[k]) || 0))]));
+const countOk = (n) => Number.isInteger(n) && n > 0;
+const isCoin = (k) => COIN_KEYS.includes(k);
+
+/** The coins a character has now: { cp, sp, ep, gp, pp }. */
+export function coinsOf(c, sh) {
+  return wholeCoins(sh && sh.coins && typeof sh.coins === 'object' ? sh.coins : c && c.coins);
+}
+
+/** All the coins' worth in gold pieces (2 gp 5 sp → 2.5). */
+export function coinTotalGp(coins) {
+  const w = wholeCoins(coins);
+  return COIN_KEYS.reduce((s, k) => s + w[k] * COIN_CP[k], 0) / 100;
+}
+
+/** Change n coins of `from` into `to` (10 sp → 1 gp; 1 gp → 10 sp): the new coins, or null when it doesn't come out
+ *  in whole coins or there aren't enough. */
+export function exchange(coins, from, to, n) {
+  if (!isCoin(from) || !isCoin(to) || from === to || !countOk(n)) return null;
+  const w = wholeCoins(coins);
+  const cp = n * COIN_CP[from];
+  if (w[from] < n || cp % COIN_CP[to]) return null;
+  return { ...w, [from]: w[from] - n, [to]: w[to] + cp / COIN_CP[to] };
+}
+
+/** Give n coins of one kind from one purse to another: { from, to } (the new purses), or null when there aren't enough. */
+export function giveCoins(fromCoins, toCoins, coin, n) {
+  if (!isCoin(coin) || !countOk(n)) return null;
+  const a = wholeCoins(fromCoins);
+  if (a[coin] < n) return null;
+  const b = wholeCoins(toCoins);
+  return { from: { ...a, [coin]: a[coin] - n }, to: { ...b, [coin]: b[coin] + n } };
+}

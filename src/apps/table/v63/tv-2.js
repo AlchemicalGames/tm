@@ -469,8 +469,11 @@ export function syncTvUI() {
   const open = !!(TV.win && !TV.win.closed);
   $('tvStat').textContent = TV.linked || open ? 'TV window connected' : 'No TV window yet';
   $('tvStat').classList.toggle('ok', !!(TV.linked || open));
+  // TM1.17.0 (F): One screen ("Your screen", own), Two screens (two), Shared screen (one: the old mirror)
+  $('scrOwn').checked = V.screens === 'own';
   $('scrTwo').checked = V.screens === 'two';
-  $('scrOne').checked = V.screens !== 'two';
+  $('scrOne').checked = V.screens === 'one';
+  for (const e of P.querySelectorAll('.tvOnly')) e.hidden = V.screens !== 'two';
   $('lockChk').checked = !!V.lockTv;
   $('tvBtn').classList.toggle('linked', !!(TV.linked || open));
   if (RS) rsSyncUI();
@@ -488,8 +491,18 @@ $('tokBtn').onclick = () => {
     toast('Open a map first.');
     return;
   }
+  creaturesTab('mon');
+}
+// TM1.17.0 (D): Add Creatures and Load Party are separate windows (the same panel, one part each)
+function creaturesTab(tab) {
+  if (!$('tokPanel').hidden && renderTokPanel.tab !== tab) {
+    renderTokPanel.tab = tab;
+    return renderTokPanel();
+  }
+  renderTokPanel.tab = tab;
   showPanel('tokPanel');
-};
+}
+$('partyBtn').onclick = () => (V.loaded ? creaturesTab('party') : toast('Open a map first.'));;
 $('rulerBtn').onclick = () => setTool(vs.vTool === 'ruler' ? null : 'ruler');
 $('tplBtn').onclick = () => setTool(vs.vTool === 'tpl' ? null : 'tpl');
 $('pingBtn').onclick = () => setTool(vs.vTool === 'ping' ? null : 'ping');
@@ -501,6 +514,10 @@ $('tvBecome').onclick = () => {
 };
 $('scrTwo').onchange = () => setScreens('two');
 $('scrOne').onchange = () => setScreens('one');
+$('scrOwn').onchange = () => {
+  setScreens('own');
+  if ($('rsChk') && !$('rsChk').checked) $('rsChk').click(); // TM1.17.0 (F): your own screen: players join from theirs
+};
 $('lockChk').onchange = (e) => setLock(e.target.checked);
 $('tvFull').onclick = toggleFull;
 $('diagSel').onchange = (e) => {

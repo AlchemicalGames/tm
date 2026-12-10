@@ -523,6 +523,7 @@ export function monCardShow(t, cx, cy, pin) {
   const y = Math.max(8, Math.min(H - r.height - 8, cy - Math.min(r.height * 0.3, 120)));
   C.style.left = x / z + 'px';
   C.style.top = y / z + 'px';
+  if (pin) import('../../../ui/float-win.js').then((fw) => fw.floatWin(C, 'monCard')); // TM1.17.0 (E): a pinned card moves and resizes
 }
 export function monCardHide(pinToo) {
   clearTimeout(MC.t);

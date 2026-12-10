@@ -7,7 +7,7 @@
 // and is announced and logged (item 14). The same flow runs for a player, for the DM acting as anyone (item 17) and for
 // a monster on its turn, so they can't drift.
 import { TABLE } from '../table-api.js';
-import { loadLive } from '../play/index.js';
+import { loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, KINDS } from '../../rules/actions.js';
 import { parseDamage, slotsLeft, classLevel, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
@@ -17,7 +17,8 @@ import { fxDamage } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, esc, nm, fxOf, typeOf, ORD } from './bar-state.js';
-import { contest, layOnHands, potion, chooseSlot, placeArea, castMany, metamagic, recover, flexible } from './bar-more.js';
+// TM1.17.0: the rarer flows (contests, potions, slot levels, areas, Metamagic…) load on first use: a player's first download stays in budget
+const more = (f) => void import('./bar-more.js').then(f);
 import { useObject, useItem, readyPick, ammo } from './bar-items.js';
 
 // ---- rolling: a player's own roll, or the DM's (a monster's, or a character he acts for, shown as theirs)
@@ -74,7 +75,7 @@ export function use(A, t, tab, slot = 0) {
   // TM1.0.5 (item 17): Cunning Action — one slot, three choices
   // TM1.12.0: choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
   if (t.pick === 'action tab') return readyPick(A, t, tab);
-  if (t.pick === 'items') return useObject(A, t, tab, potion);
+  if (t.pick === 'items') return useObject(A, t, tab, (...a) => more((m) => m.potion(...a)));
   if (t.itemId) return useItem(A, t, tab);
   if (t.inv === 'readied' && B.readied && B.readied.who === A.t.id) {
     const x = B.readied.t;
@@ -84,19 +85,19 @@ export function use(A, t, tab, slot = 0) {
   // TM1.13.0: a class slot's choices (Cunning Action, Step of the Wind, Fast Hands…): an action's rules, or a marker
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o], i) => [n, i === 0, () => (o.pick ? use(A, { ...t, ...o, choose: null, cost: null }, tab) : act(A, { ...t, ...o, choose: null }, tab, null))]));
   // TM1.13.0: Metamagic first (a sorcerer with options and points left), then the spell as changed
-  if (t.k === 'spell' && A.kind === 'pc' && !t.meta && CLS.read && CLS.read.metas(A.c).length && metamagic(A, t, tab, slot)) return;
-  if (t.recover) return recover(A, t, tab);
-  if (t.flex) return flexible(A, t, tab);
+  if (t.k === 'spell' && A.kind === 'pc' && !t.meta && CLS.read && CLS.read.metas(A.c).length) return more((m) => m.metamagic(A, t, tab, slot) || use(A, { ...t, meta: 'none' }, tab, slot));
+  if (t.recover) return more((m) => m.recover(A, t, tab));
+  if (t.flex) return more((m) => m.flexible(A, t, tab));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
   if (t.multi && t.id === 'multi' && t.chain && t.chain.length && DM.multiattack) return DM.multiattack(A, t); // TM1.0.6: bar-mon.js (DM table only)
   // item 19 step 6: more than one slot level free and the spell does more when cast higher → which slot?
   if (t.cost && t.cost.slot && t.info && t.info.up && !slot && A.kind === 'pc') {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
-    if (levels.length > 1) return chooseSlot(A, t, levels, (L) => use(A, t, tab, L));
+    if (levels.length > 1) return more((m) => m.chooseSlot(A, t, levels, (L) => use(A, t, tab, L)));
   }
   if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // TM1.10.1 (S19): which of its slots (bar-mon.js)
   const at = slot || (t.cost && t.cost.slot) || 0;
-  if (t.aim === 'area') return placeArea(A, t, tab, at);
+  if (t.aim === 'area') return more((m) => m.placeArea(A, t, tab, at));
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
   if (t.when === 'hit' || t.when === 'atk') {
     B.queued = t;
@@ -117,7 +118,7 @@ export function use(A, t, tab, slot = 0) {
       togSet: (L) => { B.tog = B.tog || {}; for (const g of L) B.tog[t.n + ':' + g.label] = !!g.on; },
       pick: (p, all) => {
         B.armed = null;
-        if (all && all.length > 1) return castMany(A, t, tab, all, at);
+        if (all && all.length > 1) return more((m) => m.castMany(A, t, tab, all, at));
         act(A, t, tab, p, { slot: at });
       },
       cancel: () => {
@@ -142,7 +143,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   const tgt = pick && pick.t;
   const to = tgt ? { to: tgt.id } : {};
   const what = tgt ? `${t.n} vs ${nm(tgt)}` : t.n;
-  if (t.contest) return contest(A, t, tab, tgt);
+  if (t.contest) return more((m) => m.contest(A, t, tab, tgt));
   // a check: Hide, Search
   if (t.chk) {
     const b = A.kind === 'pc' ? (A.c && A.c.sk ? A.c.sk[t.chk] || 0 : 0) : t.bon || 0;
@@ -185,8 +186,8 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   if (t.flurry && !tgt) return log(A, t, null, true);
   if (t.k === 'spell') return spell(A, t, tab, tgt, extra.slot || 0);
   // class abilities, maneuvers, features from the sheet and the rest
-  if (t.loh || t.preserve) return layOnHands(A, t, tab, tgt);
-  if (t.potion && !t.pick) return potion(A, t, tab);
+  if (t.loh || t.preserve) return more((m) => m.layOnHands(A, t, tab, tgt));
+  if (t.potion && !t.pick) return more((m) => m.potion(A, t, tab));
   spend(A, t, tab);
   if (t.heal || t.temp) {
     // TM1.13.0: a flat amount (Wholeness of Body) or temporary HP (Dark One's Blessing) rolls nothing
@@ -570,6 +571,7 @@ export function showNext(A, html, buttons, cls = '', mans = null, pre = null) {
   });
   document.body.append(el);
   B.next = el;
+  nudges(); // TM1.17.0 (I): it pulses every 5 s while it waits
   // TM1.11.0: the Lab's table rolls the damage or healing by itself (with the maneuver picked beforehand, if any)
   const i = TABLE.lab ? buttons.findIndex(([n, main]) => main && /^Roll (critical )?(damage|healing)/.test(n)) : -1;
   if (i >= 0) setTimeout(() => B.next === el && (el.querySelector('[data-m].primary') || el.querySelector(`[data-i="${i}"]`)).click(), 400);

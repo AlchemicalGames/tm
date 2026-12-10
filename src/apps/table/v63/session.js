@@ -216,7 +216,7 @@ export function restore(skipMap) {
       if (typeof o.sound === 'boolean') vs.SFX_ON = o.sound;
       sndLoad(o);
       if (typeof o.anim === 'boolean') sceneVars.ANIM_ON = o.anim;
-      if (o.screens === 'two' || o.screens === 'one') V.screens = o.screens;
+      if (o.screens === 'two' || o.screens === 'one' || o.screens === 'own') V.screens = o.screens;
       if (o.diag === 'alt' || o.diag === '5') V.diag = o.diag;
       if (o.grid && !(+o.grid.opacity === 0.6 && +o.grid.width === 2)) {
         const op = +o.grid.opacity,

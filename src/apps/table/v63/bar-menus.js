@@ -43,7 +43,7 @@ export function start($, wake) {
   /* ---------- TM1.0.8.1: one side window at a time ---------- */
   // Whichever opens (from the bar, the corner buttons or a key), the others close. With remote play on, the table's own
   // panels and Controls sit where the Game log does: from the top row to just above the corner buttons.
-  const SIDE_CSS = `body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudTop)!important;bottom:calc(var(--hudB) + 20px)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
+  const SIDE_CSS = `body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;bottom:var(--hudGap)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
   body.hudOn #helpCard{transform:none!important;padding:14px 16px;border-radius:12px}body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}`;
   const sideCss = document.createElement('style');
   sideCss.textContent = SIDE_CSS;

@@ -652,6 +652,7 @@ export function placeAt(p) {
       if (d.pid) t.pid = d.pid;
       if (d.hp > 0) t.hp = t.hpMax = d.hp;
       if (d.mon) t.mon = d.mon;
+      if (d.ch) Object.assign(t, { ch: d.ch, npc: 1 }); // TM1.17.0 (D): an NPC from Add NPC, with its own sheet
       V.tokens.push(t);
     }
     t.lv = mapScene.cur;

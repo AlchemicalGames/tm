@@ -195,9 +195,9 @@ export const TV = {
   hiAt: 0,
 };
 /* ---------- who sees what ---------- */
-export const dmOn = () => vs.ROLE === 'dm' && (V.markers || V.screens === 'two');
+export const dmOn = () => vs.ROLE === 'dm' && (V.markers || V.screens === 'two' || V.screens === 'own');
 // DM-only things show on THIS screen
-export const peekDark = () => vs.ROLE === 'dm' && V.screens === 'two';
+export const peekDark = () => vs.ROLE === 'dm' && (V.screens === 'two' || V.screens === 'own');
 // dark rooms dimmed, not black, on the DM screen
 export function cellVisible(x, y) {
   if (mapScene.fogOn && !sceneVars.fogRev.has(Math.floor(x / CELL) + ',' + Math.floor(y / CELL))) return false;

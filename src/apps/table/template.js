@@ -27,11 +27,13 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
   </div></div>
   <div class="sep"></div>
-  <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save game, creatures" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
+  <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save game, creatures, NPCs, the party" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="gameMenu" class="bmenu" role="menu" aria-label="Game" hidden>
     <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
   <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save"><span>Save game</span><kbd>Ctrl+S</kbd></button>
-  <button class="mi" id="tokBtn" role="menuitem" data-icon="token"><span>Creatures</span><kbd>K</kbd></button>
+  <button class="mi" id="tokBtn" role="menuitem" data-icon="token" title="Monsters and NPCs from their stat blocks"><span>Add Creatures</span><kbd>K</kbd></button>
+  <button class="mi" id="npcBtn" role="menuitem" data-icon="token" title="Make an NPC: race, class and level, with a sheet you play from the bar"><span>Add NPC</span></button>
+  <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load or save a party file"><span>Load Party</span></button>
   <button class="mi" id="customBtn" role="menuitem" data-icon="book"><span>Custom abilities</span></button>
   </div></div>
   <div class="sep"></div>
@@ -65,11 +67,12 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <h2>Players’ screen</h2>
   <div class="tvH">How are you playing?</div>
   <div class="scrCards">
+    <label class="scrC" title="This screen is yours: traps, secrets, hidden tokens and dark rooms (dimmed) show only here. Players join from their own devices with the link below."><input type="radio" name="scr" id="scrOwn"><svg viewBox="0 0 64 32" aria-hidden="true"><rect x="18" y="2" width="28" height="20" rx="2"/><path d="M26 28h12M32 22v6"/><circle cx="32" cy="12" r="3"/></svg><b>One screen</b><span>Your screen</span></label>
     <label class="scrC" title="This screen is yours. Traps, secrets, hidden tokens and dark rooms (dimmed) show here, never on the TV."><input type="radio" name="scr" id="scrTwo"><svg viewBox="0 0 64 32" aria-hidden="true"><rect x="2" y="4" width="26" height="18" rx="2"/><path d="M10 28h10M15 22v6"/><rect x="36" y="2" width="26" height="20" rx="2"/><path d="M44 28h10M49 22v6"/></svg><b>Two screens</b><span>Laptop + TV</span></label>
-    <label class="scrC" title="Mirror: the players see this screen, so DM-only things stay hidden unless you press T. You can still click a hidden object, secret door or secret stairs where you placed it to reveal it."><input type="radio" name="scr" id="scrOne"><svg viewBox="0 0 64 32" aria-hidden="true"><rect x="18" y="2" width="28" height="20" rx="2"/><path d="M26 28h12M32 22v6"/></svg><b>One screen</b><span>Everyone sees it</span></label>
+    <label class="scrC" title="Shared screen: everyone sees this screen, so DM-only things stay hidden unless you press T. You can still click a hidden object, secret door or secret stairs where you placed it to reveal it."><input type="radio" name="scr" id="scrOne"><svg viewBox="0 0 64 32" aria-hidden="true"><rect x="18" y="2" width="28" height="20" rx="2"/><path d="M26 28h12M32 22v6"/></svg><b>Shared screen</b><span>Everyone sees it</span></label>
   </div>
-  <div class="tvRow"><i class="dot" aria-hidden="true"></i><span id="tvStat" class="stat">No TV window yet</span><button class="primary sm" id="tvOpen">Open TV</button></div>
-  <label class="check" title="Look around here while the TV stays put. A dashed box shows what the TV shows."><input type="checkbox" id="lockChk"> <span>Lock the TV view</span><kbd>L</kbd></label>
+  <div class="tvRow tvOnly"><i class="dot" aria-hidden="true"></i><span id="tvStat" class="stat">No TV window yet</span><button class="primary sm" id="tvOpen">Open TV</button></div>
+  <label class="check tvOnly" title="Look around here while the TV stays put. A dashed box shows what the TV shows."><input type="checkbox" id="lockChk"> <span>Lock the TV view</span><kbd>L</kbd></label>
   <div class="tvH">Remote players</div>
   <label class="check" title="Share a link so players can join from their own browser, with their own character."><input type="checkbox" id="rsChk"> <span>Let players join from their own screens</span></label>
   <div id="rsBox" hidden>
@@ -82,14 +85,14 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 #rsList{display:flex;flex-direction:column;gap:4px;margin:6px 0}.rsP{display:flex;align-items:center;gap:7px}.rsP .rsNm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rsAv{width:26px;height:26px;border-radius:50%;background:#3f8f4f;color:#fff8ea;font:700 11px var(--font-body,system-ui);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;box-shadow:0 0 0 2px #e8f5d8}.rsAv img{width:100%;height:100%;object-fit:cover}
 .rsDot{width:8px;height:8px;border-radius:50%;background:#77746c;flex:none}.rsDot.on{background:#5fd07a}</style>
-  <p class="hint tvFoot" title="If the TV window is blocked by a pop-up blocker: open this app’s link in a second browser window, drag it onto the TV, open the viewer and press “Use this window as the TV” there. Opening tv.html (Players’ screen on the start page) does the same. Both windows must be in the same browser on this computer.">TV window blocked by a pop-up blocker? <button class="lnk" id="tvBecome">Use this window as the TV</button></p>
+  <p class="hint tvFoot tvOnly" title="If the TV window is blocked by a pop-up blocker: open this app’s link in a second browser window, drag it onto the TV, open the viewer and press “Use this window as the TV” there. Opening tv.html (Players’ screen on the start page) does the same. Both windows must be in the same browser on this computer.">TV window blocked by a pop-up blocker? <button class="lnk" id="tvBecome">Use this window as the TV</button></p>
 </div>
 <div id="tokMenu" class="vpop" hidden role="dialog" aria-label="Token"></div>
 <input type="file" id="partyIn" accept=".json,application/json" hidden>
 
-<div id="sndPanel" hidden role="dialog" aria-label="Sound"><div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16" class="on" aria-selected="true">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button></div><div id="sndBody"></div><div class="row"><p class="hint">Saved on this screen only. Sounds play on this computer, never the TV.</p><button id="sndReset">Defaults</button></div></div>
+<div id="sndPanel" hidden role="dialog" aria-label="Sound"><div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16" class="on" aria-selected="true">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button></div><div id="sndBody"></div><div class="row"><p class="hint">Saved on this screen only. Sounds play on this computer, never the TV.</p><button id="sndReset">Defaults</button></div></div>
 <div id="gridPanel" hidden role="dialog" aria-label="Settings">
-  <div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button></div>
+  <div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button></div>
   <section data-gs="look">
   <h2>Interface size</h2>
   <div class="sl" style="grid-template-columns:78px 1fr 44px auto"><label for="uiRange">Size</label><input type="range" id="uiRange" min="70" max="200" step="5"><span class="v" id="uiRangeV"></span><button id="uiAuto" title="Back to the size that fits this window">Auto</button></div>
@@ -118,6 +121,13 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sl" style="grid-template-columns:78px 1fr"><label for="wxStrSel">Look</label><select id="wxStrSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="subtle">Subtle</option><option value="normal">Normal (easier to see)</option></select></div>
   <p class="hint" id="wxNow" style="margin:4px 0"></p>
   <div class="row" id="wxBtns" style="justify-content:flex-start;flex-wrap:wrap;gap:4px;margin:4px 0 4px"><button data-x="r" title="Change by itself every 5 minutes">Random</button><button data-x="k" title="Keep the weather as it is now">Lock</button><button data-x="clear">Clear</button><button data-x="rain">Rain</button><button data-x="snow">Snow</button><button data-x="storm">Storm</button><button data-x="hail">Hail</button><button data-x="fog">Fog</button><button data-x="blizzard">Blizzard</button></div>
+  </section>
+  <section data-gs="dnd" hidden>
+  <h2>D&amp;D rules</h2>
+  <div class="sl" style="grid-template-columns:130px 1fr"><label for="hrPotion" title="What drinking a potion costs (the rules say an action; many tables let it be a bonus action).">Drinking a potion</label><select id="hrPotion" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="b">Bonus action</option><option value="a">Action</option><option value="f">Free</option></select></div>
+  <label class="check" title="Everyone can Shove as a bonus action (normally it needs the Shield Master feat)."><input type="checkbox" id="hrShove" checked> Shove is a bonus action for everyone</label>
+  <label class="check" title="Grapple, shove and escape: both sides roll (Athletics against Athletics or Acrobatics). Off: the check is against the other side's passive score, 10 + the skill."><input type="checkbox" id="hrContest" checked> Grapple, shove and escape are contested checks</label>
+  <p class="hint">The players' bars follow these.</p>
   </section>
   <section data-gs="speed" hidden>
   <h2>Speed</h2>

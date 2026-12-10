@@ -29,21 +29,10 @@ export function render() {
   const moved = mkEl('div', 'moved');
   moved.append(...P.childNodes);
   P.append(moved);
-  const tab = S.tab || 'party';
-  const sw = mkEl('div', 'ctSw');
-  sw.setAttribute('role', 'tablist');
-  for (const [k, l] of [['party', 'Party'], ['mon', 'Monsters & NPCs']]) {
-    const b = mkEl('button', k === tab ? 'on' : '', l);
-    b.dataset.ct = k;
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(k === tab));
-    b.onclick = () => {
-      S.tab = k;
-      render();
-    };
-    sw.append(b);
-  }
-  P.append(sw);
+  // TM1.17.0 (D): Game → Add Creatures (monsters and NPCs' stat blocks) and Game → Load Party are separate windows
+  const tab = S.tab || 'mon';
+  P.setAttribute('aria-label', tab === 'party' ? 'Load Party' : 'Add Creatures');
+  P.append(mkEl('h2', 'ctHd', tab === 'party' ? 'Load Party' : 'Add Creatures'));
   const party = mkEl('div', 'ctParty');
   const mon = mkEl('div', 'ctMon');
   party.hidden = tab !== 'party';

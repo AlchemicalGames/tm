@@ -95,6 +95,7 @@ async function buildSite() {
     logLevel: 'warning',
   });
 
+  if (process.env.TM_META) await writeFile(process.env.TM_META, JSON.stringify(scripts.metafile)); // what is in each chunk, for budget hunts
   const outputFor = (metafile, source) => Object.keys(metafile.outputs)
     .find((output) => metafile.outputs[output].entryPoint === source);
   const styleOutput = outputFor(styles.metafile, STYLE_SOURCE);

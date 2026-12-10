@@ -46,7 +46,8 @@ test('the top bars share one height and line; the initiative bar stays in the to
     g = await geo(dm);
     level(g.row, g.bar, `DM ${width} px: initiative bar and toolbar`);
     assert.ok(g.row.r <= g.bar.l && g.row.l >= g.clock.r, `DM ${width} px: between the clock and the toolbar`);
-    assert.ok(g.icon.h > g.row.h && g.icon.t < g.row.t && g.icon.b > g.row.b, `DM ${width} px: a portrait stands out of the bar`);
+    // TM1.17.0 (changed on purpose): the portraits' tops line up with the bar's top (the screen's top edge is 6 px away); only their bottoms stand out
+    assert.ok(g.icon.h > g.row.h && Math.abs(g.icon.t - g.row.t) < 2.5 && g.icon.b > g.row.b, `DM ${width} px: a portrait stands out of the bar: ${JSON.stringify([g.icon, g.row])}`);
   }
   // a window too narrow for the gap: the initiative bar drops below the toolbar instead of covering it
   await dm.setViewportSize({ width: 900, height: 800 });

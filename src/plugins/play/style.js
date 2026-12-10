@@ -7,13 +7,12 @@ export const PLAY_CSS = `
 /* TM1.0: one bar style (locked: tm1/mockups/hud-1.0-mockup.html). Top bars 52 px, bottom bars 112 px, at size 1. */
 .hudBar{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);box-sizing:border-box}
 .hudBar[hidden],.hudPanel[hidden]{display:none!important}
-body{--hudTop:12px;--hudT:44px;--hudB:108px} /* TM1.0.2 (item 1): the dice bar and the buttons are the Action bar's 108 px too */
+body{--hudGap:6px;--hudTop:6px;--hudT:44px;--hudB:142px;--hudPanTop:calc(var(--hudTop) + var(--hudT) + 8px)} /* TM1.0.2 (item 1): the dice bar is the Action bar's height too. TM1.17.0: 142 tall (2 rows of slots), 6 from the bottom; the top row 6 from the top; windows on the right open below it (--hudPanTop) */
 /* TM1.0.6.1: the top bars are the DM toolbar's 44 px (was 52); on the DM table the Exploring / initiative bar (--hudMid)
    sits in the top row with the clock and the toolbar, and drops below the toolbar only when it would run into them
    (hud.js topRow, body.hudLow); panels on the right still open below the toolbar (--hudTop) */
-body.hudDm{--hudTop:64px;--hudMid:12px}body:not(.hudDm),body.hudPhone{--hudMidX:50%!important}
-body.hudDm.hudLow{--hudMid:64px}
-body.hudDm #hudClock{top:12px} /* TM1.0.5: no map name pill above it now; the clock takes the top-left corner */
+body.hudDm{--hudMid:var(--hudTop)}body:not(.hudDm),body.hudPhone{--hudMidX:50%!important}
+body.hudDm.hudLow{--hudMid:calc(var(--hudTop) + var(--hudT) + 8px)}
 #hudClock{position:fixed;left:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;padding:0 14px 0 6px;z-index:8;zoom:var(--ui,1)}
 #hudClock .hudSplit{width:1px;align-self:stretch;margin:10px 12px;background:var(--line)}
 #hudWind{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:default}#hudWind b{color:var(--hi);font-weight:600}
@@ -25,28 +24,34 @@ body.hudOn #cbBar{left:var(--hudMidX,50%);top:calc(var(--hudMid,var(--hudTop)) *
 body.hudOn #cbBar .cbRow{height:var(--hudT);box-sizing:border-box;border-radius:12px;background:rgba(22,24,30,.93);border-color:#3a404d;padding:0 6px 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:visible}
 body.hudOn #cbBar .cbRd{font-size:12.5px;color:#9d998c;font-weight:500;line-height:1.1;text-align:center}
 /* TM1.0.6.1: bigger portraits that stand out above and below the 44-px bar (the bar no longer shrinks them to fit) */
-body.hudOn #cbBar .cbRow{align-items:center}
+body.hudOn #cbBar .cbRow{align-items:flex-start} /* TM1.17.0: the portraits' tops line up with the bar's top; only their bottoms stick out */
+body.hudOn #cbBar .cbRow>:not(.cbI){align-self:center}body.hudOn #cbBar .cbI{margin-top:-1px}
 body.hudOn #cbBar .cbI{width:48px;height:48px;font-size:14px}
 body.hudOn #cbBar .cbI.cur{width:58px;height:58px;margin-right:2px}
 body.hudOn #cbBar .cbBtn{border-radius:9px;padding:9px 14px;margin-left:8px}
 body.hudOn #cbBar .cbNm{display:none}
 body.hudOn #cbBar .cbHp{position:absolute;left:5px;right:5px;bottom:2px;height:4px;border-radius:2px;background:#000c;overflow:hidden}
 body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
-#hudBtns{position:fixed;right:12px;bottom:12px;height:var(--hudB);display:grid;grid-template-columns:44px 44px;grid-template-rows:1fr 1fr;gap:6px;padding:6px;z-index:9;zoom:var(--ui,1)}
+/* TM1.17.0: the four screen buttons are one row at the top right (on the DM table, inside the DM toolbar, hud.js) */
+#hudBtns{position:fixed;right:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;gap:4px;padding:0 5px;z-index:9;zoom:var(--ui,1)}
+#hudBtns .hudBig{width:36px;height:34px}
+#bar #hudBtns{position:static;height:auto;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;zoom:1;gap:2px}
+#bar #hudBtns::before{content:'';width:1px;height:24px;background:var(--line);margin:0 5px}
 .hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:#232731;border:1px solid #333a47;color:var(--text);font:600 12.5px var(--fb);cursor:pointer;padding:0}
 .hudBig svg{width:20px;height:20px;color:var(--hi);flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
 .hudBig:hover{border-color:var(--hi)}.hudBig.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
 /* the one right-hand panel (Sheet, Rules, Tools, Log) */
-body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudTop)!important;
-  bottom:calc(var(--hudB) + 20px)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
+body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;
+  bottom:var(--hudGap)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
 .hudPanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.55);padding:6px;overflow:auto;display:flex;flex-direction:column;gap:1px}
 .hudPanel .hd{display:flex;align-items:center;gap:8px;padding:8px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font:600 15px var(--fd);color:var(--hi)}
 .hudPanel .hd svg{width:18px;height:18px}.hudPanel .hd .x{margin-left:auto;background:none;border:0;color:var(--muted);font:400 20px var(--fb);cursor:pointer;padding:0 4px}
 .hudPanel .tl{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--text)}
 .hudPanel .tl:hover{background:#2a2f3a}.hudPanel .tl svg{width:17px;height:17px;color:var(--hi);flex:none}
+.hudPanel .nxRow{display:flex;align-items:center;gap:4px;padding:6px 10px;font-size:13px;color:var(--muted)}.hudPanel .nxRow button{margin-left:2px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:#232731;color:var(--text);font:600 11.5px var(--fb);cursor:pointer}.hudPanel .nxRow button.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
 .hudPanel kbd{margin-left:auto;font:11px var(--fb);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
 /* the dice bar, bottom-left: two rows of dice, a narrow Last roll box; the Roll pill floats above */
-#plStack{position:fixed;left:12px;bottom:12px;z-index:9;zoom:var(--ui,1)}
+#plStack{position:fixed;left:12px;bottom:var(--hudGap,6px);z-index:9;zoom:var(--ui,1)}
 #plStack[hidden]{display:none}
 #plStack button{font:inherit;color:var(--text);background:#262b34;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;white-space:nowrap}
 #plStack button:hover{border-color:#5c667f}
@@ -147,7 +152,7 @@ body.hudPhone #plLast{width:auto;flex-direction:row;gap:6px;margin-left:6px;padd
 body.hudPhone #plLast .w{display:none}body.hudPhone #plLast .v{font-size:20px}body.hudPhone #plLast .k{font-size:9px}
 body.hudPhone #plRollPop{bottom:auto;top:-112px}
 body.hudPhone #plStack.open #plRollPop{top:-170px}
-body.hudPhone #hudBtns{right:8px;bottom:8px;height:52px;zoom:1;grid-template-columns:repeat(4,40px);grid-template-rows:1fr;padding:5px;gap:4px}
+body.hudPhone #hudBtns{position:fixed;right:8px;top:auto;bottom:8px;height:52px;zoom:1;padding:5px;gap:4px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}body.hudPhone #hudBtns .hudBig{width:40px;height:40px}body.hudPhone #bar #hudBtns::before{display:none}
 body.hudPhone .hudBig span{display:none}
 body.hudOn.hudPhone .hudPanel,body.hudOn.hudPhone #plLog,body.hudOn.hudPhone #dnSheetP,body.hudOn.hudPhone #hudRules{left:8px!important;right:8px!important;top:8px!important;bottom:8px!important;width:auto!important;zoom:1}
 `;

@@ -2,6 +2,7 @@
 // shapes, as in the locked mockup (tm1/mockups/hud-1.0-mockup.html).
 const S = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
 export const ICONS = {
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3 3 7 3s7-1.3 7-3v-5"/></svg>', // TM1.17.0: the coin pouch
   sword: S('<path d="M19 3l-9.5 9.5M19 3h2v2l-9.5 9.5M7 13l4 4M5.5 18.5l2-2M4 20l1.5-1.5"/>'),
   bow: S('<path d="M5 3c8 2 14 8 16 16M5 3l16 16M3 5l2-2M14 6h4v4"/>'),
   fist: S('<path d="M7 11V8a1.5 1.5 0 0 1 3 0v2M10 10V7a1.5 1.5 0 0 1 3 0v3M13 10V8a1.5 1.5 0 0 1 3 0v4c0 4-2 7-5.5 7S6 17 6 14v-2a1.5 1.5 0 0 1 3 0"/>'),

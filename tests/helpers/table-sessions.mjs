@@ -196,12 +196,13 @@ async function panelSel(page, a) {
   const tm1 = await page.locator('#tokPanel').count() && await page.waitForFunction(() => {
     const P = document.getElementById('tokPanel');
     return !P || P.hidden || P.childElementCount > 0;
-  }).then(() => page.locator('#tokPanel [data-ct]').count());
+  }).then(() => page.locator('#tokPanel .ctHd').count());
   if (!tm1) return a;
   const sel = PANEL_ALIAS[a] || a;
-  for (const tab of ['party', 'mon']) {
+  // TM1.17.0: the halves are Game → Load Party and Game → Add Creatures
+  for (const id of ['partyBtn', 'tokBtn']) {
     if (await page.locator(sel).first().isVisible()) break;
-    await page.click(`#tokPanel [data-ct="${tab}"]`);
+    await page.evaluate((x) => document.getElementById(x).click(), id);
   }
   return sel;
 }

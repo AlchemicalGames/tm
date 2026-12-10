@@ -36,8 +36,9 @@ test('TM1.0.7: the Lab lists every slot and plays them on the test grid; tokens 
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 30000 });
   await page.click('#list .it:has(span:text-is("Fireball"))');
   const frame = page.frameLocator('#lab iframe');
-  await frame.locator('#dnAimBan:has-text("Fireball")').waitFor({ timeout: 10000 });
-  await frame.locator('#dnAimBan button:has-text("Cancel")').click();
+  await frame.locator('body.dnAiming').waitFor({ timeout: 10000 }); // TM1.17.0: no banner; Esc backs out
+  await frame.locator('body').evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  await frame.locator('body:not(.dnAiming)').waitFor({ timeout: 5000 });
   // the old grid still plays every slot's animation with each ending (the Animations tab's canvas)
   for (const [slot, recipe] of [['Fire Bolt', 'firebolt'], ['Cure Wounds', 'curewounds'], ['Scimitar', 'melee'], ['Shortbow', 'shot'], ['Burning Hands', 'burninghands']]) {
     assert.ok(await page.evaluate((n) => window.tmLab.pick(n), slot), slot + ' is listed');

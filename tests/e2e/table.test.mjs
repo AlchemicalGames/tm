@@ -194,6 +194,7 @@ test('the players\' screen: its own page, follows the DM table, never shows DM-o
   await app.open();
   await tableSettled(page);
   await barClick(page, '#tvBtn');
+  await page.click('#scrTwo'); // TM1.17.0 (on purpose): the TV rows show for Laptop + TV (the new default is Your screen)
   const opened = context.waitForEvent('page');
   await page.click('#tvOpen');
   const tv = await opened;

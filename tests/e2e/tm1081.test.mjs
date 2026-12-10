@@ -98,13 +98,13 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   // the key still works without the menu
   await page.keyboard.press('g');
   await page.waitForFunction((w) => document.getElementById('gridBtn').classList.contains('on') === w, was, { timeout: 5000 });
-  // Rules from the Tools menu: it ends above the corner buttons
+  // Rules from the Tools menu: it starts below the buttons (TM1.17.0, changed on purpose: they are at the top right now)
   const st = () => page.evaluate(() => ({ rules: !document.getElementById('rulesPanel').hidden, log: !!document.getElementById('plLog'), help: !document.getElementById('helpCard').hidden }));
   await page.click('#toolMenuBtn');
   await page.click('#rulesBtn');
   await page.waitForFunction(() => !document.getElementById('rulesPanel').hidden);
   const [panel, dock] = await page.evaluate(() => ['rulesPanel', 'hudBtns'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
-  assert.ok(panel.bottom <= dock.top, `Rules ends above the corner buttons: ${panel.bottom} vs ${dock.top}`);
+  assert.ok(panel.top >= dock.bottom, `Rules starts below the buttons: ${panel.top} vs ${dock.bottom}`);
   // the Game log from the corner closes Rules; the corner's Rules opens it again and closes the log; again closes it
   await page.click('#hudBtns [data-p="log"]');
   await page.waitForTimeout(600);
@@ -123,7 +123,7 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   await page.waitForTimeout(800);
   assert.deepEqual(await st(), { rules: false, log: false, help: true });
   const help = await page.evaluate(() => document.getElementById('helpCard').getBoundingClientRect().toJSON());
-  assert.ok(help.width < 420 && help.bottom <= dock.top, `Controls is a side window: ${JSON.stringify(help)}`);
+  assert.ok(help.width < 420 && help.top >= dock.bottom, `Controls is a side window under the buttons: ${JSON.stringify(help)}`);
   assert.deepEqual(problems, []);
   await context.close();
 });

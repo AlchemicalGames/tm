@@ -323,6 +323,12 @@ export async function contest(from, msg) {
     r.dc = 1;
     return draw();
   }
+  // TM1.17.0 (K1): contested checks off: the check is against the other side's passive score (10 + the skill), no roll
+  if (!B.house.contest) {
+    const k = kind === 'escape' ? 'athletics' : skOf(to, 'athletics') >= skOf(to, 'acrobatics') ? 'athletics' : 'acrobatics';
+    r.dt = 10 + skOf(to, k);
+    return draw();
+  }
   const why = kind === 'escape' ? `${from.nm || 'Someone'} tries to escape your grapple` : `${from.nm || 'Someone'} tries to ${kind} you`;
   const p = playerOf(to);
   if (p) {
@@ -333,19 +339,20 @@ export async function contest(from, msg) {
   else await resist(r);
   draw();
 }
+function skOf(to, k) {
+  const c = charOf(to);
+  const m = monOf(to);
+  if (c) return (c.sk && c.sk[k]) || 0;
+  const x = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec((m && m.sk) || '');
+  return x ? +x[1] : Math.floor((((m && m.ab) || [])[k === 'athletics' ? 0 : 1] || 10) / 2) - 5;
+}
 /** The defender's check rolled from the DM table (a monster's at once; a party member with no screen when he presses Roll). */
 async function resist(r) {
   const to = TABLE.tokById(r.d);
   if (!to || r.dt !== null) return;
   r.dmWait = 0;
   const kind = r.kind;
-  const c = charOf(to);
-  const m = monOf(to);
-  const sk = (k) => {
-    if (c) return (c.sk && c.sk[k]) || 0;
-    const x = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec((m && m.sk) || '');
-    return x ? +x[1] : Math.floor((((m && m.ab) || [])[k === 'athletics' ? 0 : 1] || 10) / 2) - 5;
-  };
+  const sk = (k) => skOf(to, k);
   const k = kind === 'escape' || sk('athletics') >= sk('acrobatics') ? 'athletics' : 'acrobatics';
   const live = await loadLive();
   live.dm.dmRoll({ dice: [20], bonus: sk(k) ? [{ v: sk(k), k: k === 'athletics' ? 'Athletics' : 'Acrobatics' }] : [], label: `${to.nm || 'Monster'} resists: ${k === 'athletics' ? 'Athletics' : 'Acrobatics'}`, who: to.id, sid: r.sid });

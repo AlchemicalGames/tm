@@ -164,7 +164,7 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   assert.deepEqual(R.problems, []);
 });
 
-test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the Resources column (scrolling for a wizard 20), AC from gear', async () => {
+test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits (TM1.17.0: on the sheet), the Resources column (scrolling for a wizard 20), AC from gear', async () => {
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
@@ -174,9 +174,11 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   assert.ok(await until(async () => (await page.locator('#dnSlots .aslot[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s aslots arrive');
   const bar = await page.locator('#dnBar').boundingBox();
   const k = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
-  assert.ok(Math.abs(bar.width - 740 * k) < 2 && Math.abs(bar.height - 108 * k) < 2, 'the locked size: ' + JSON.stringify(bar));
-  assert.equal(await page.locator('#dnBar .tab').count(), 4);
-  assert.equal(await page.isVisible('#dnBar .tab[data-k="t"] .new'), true, 'the Traits dot: new things on the sheet');
+  // TM1.17.0 (changed on purpose): 900 × 142; Action, Bonus, Reaction, Items (Legend. only for legendary monsters); the
+  // new-traits dot is on the Sheet button
+  assert.ok(Math.abs(bar.width - 900 * k) < 2 && Math.abs(bar.height - 142 * k) < 2, 'the size: ' + JSON.stringify(bar));
+  assert.equal(await page.locator('#dnBar .tab:not([hidden])').count(), 4);
+  assert.ok(await until(() => page.evaluate(() => document.querySelector('#hudBtns [data-p="sheet"]').classList.contains('newDot'))), 'the traits dot: new things on the sheet');
   // Action: maneuvers from the sheet carry a gold d8 and NEW until hovered
   const trip = page.locator('#dnSlots .aslot[aria-label="Trip Attack"]');
   assert.equal(await trip.locator('.c').textContent(), 'd8');
@@ -192,10 +194,13 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits tab, the R
   await page.click('#dnBar .tab[data-k="r"]');
   const reacts = await names(page);
   assert.ok(reacts.includes('Riposte') && reacts.includes('Sentinel Attack') && reacts.includes('Opportunity attack'), reacts.join());
-  await page.click('#dnBar .tab[data-k="t"]');
-  const traits = await names(page);
-  for (const n of ['Sentinel', 'Battle Master', 'Superior Technique', 'Unarmored Defense', 'Maneuver DC 13']) assert.ok(traits.includes(n), n + ' in ' + traits.join());
-  assert.equal(await page.isVisible('#dnBar .tab[data-k="t"] .new'), false, 'looked at: the dot goes');
+  // TM1.17.0: the traits are on the sheet (Features: What you can do); opening it puts the dot out
+  await page.click('#hudBtns [data-p="sheet"]');
+  assert.ok(await until(() => page.evaluate(() => !document.querySelector('#hudBtns [data-p="sheet"]').classList.contains('newDot'))), 'looked at: the dot goes');
+  await page.click('.dnSheet [data-tab="feat"]');
+  const traits = await page.textContent('.dnSheet .pane');
+  for (const n of ['Sentinel', 'Battle Master', 'Superior Technique', 'Unarmored Defense']) assert.ok(traits.includes(n), n + ' in ' + traits);
+  await page.click('#hudBtns [data-p="sheet"]');
   // the Resources column: superiority d8 ×5 (gold), Rage, Second Wind, Action Surge (red); click spends, right-click gives back
   assert.equal(await page.textContent('#dnRes .rr[data-r="sup"] small'), 'Superiority d8');
   assert.equal(await page.locator('#dnRes .rr[data-r="sup"] .orb.g').count(), 5);

@@ -1,17 +1,7 @@
 // TM1.11.0: the Lab's sample party (made up, SRD 5.1 only): four 5th-level characters whose sheets give each one a
 // sample action bar on the Lab's table (lab-mode.js). The same shape a D&D Beyond PDF gives (rules/character.js).
-const SK = ['acrobatics', 'animal', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight', 'stealth', 'survival'];
-const SK_AB = { acrobatics: 'dex', animal: 'wis', arcana: 'int', athletics: 'str', deception: 'cha', history: 'int', insight: 'wis', intimidation: 'cha', investigation: 'int', medicine: 'wis', nature: 'int', perception: 'wis', performance: 'cha', persuasion: 'cha', religion: 'int', sleight: 'dex', stealth: 'dex', survival: 'wis' };
-const mod = (n) => Math.floor((n - 10) / 2);
-const spell = (n, lvl, save = '') => ({ n, lvl, src: '', save, time: '', range: '', comp: '', dur: '', notes: '' });
-
-function sheet({ lvl = 5, nm, cls, ab, svp, skp, ske = [], hp, ac, speed = 30, hdie, atk, sc = null, spells = [], slots = {}, feats, acts = '', gear = [], pc }) {
-  const prof = 2 + Math.floor((lvl - 1) / 4);
-  const sv = Object.fromEntries(Object.entries(ab).map(([k, v]) => [k, mod(v) + (svp.includes(k) ? prof : 0)]));
-  const sk = Object.fromEntries(SK.map((k) => [k, mod(ab[SK_AB[k]]) + (ske.includes(k) ? 2 * prof : skp.includes(k) ? prof : 0)]));
-  return { v: 1, id: '', nm, cls, lvl, race: 'Human', bg: '', align: '', ab, sv, svp, sk, skp, ske, prof, ac, hp, speed, spd: `${speed} ft. (Walking)`, init: mod(ab.dex), hdie, hdn: lvl,
-    pas: { per: 10 + sk.perception, ins: 10 + sk.insight, inv: 10 + sk.investigation }, senses: '', def: '', profs: '', atk, sc, spells, slots, pact: null, feats, acts, gear, src: 'lab', pc, pd: '', at: 0 };
-}
+import { sheet, spell, mod } from '../../rules/npc-make.js';
+import { FULL, W } from '../../rules/npc-data.js';
 
 /** The four sample characters, by the Lab's token ids. */
 export const PARTY = {
@@ -66,14 +56,6 @@ const C = {
   warlock: { ab: [8, 14, 14, 10, 12, 16], sv: ['wis', 'cha'], hd: 8, ac: (a) => 11 + mod(a.dex), w: ['Dagger'], cast: 'cha', pact: 1 },
   wizard: { ab: [8, 14, 14, 16, 12, 10], sv: ['int', 'wis'], hd: 6, ac: (a) => 10 + mod(a.dex), w: ['Dagger'], cast: 'int', full: 1 },
 };
-const W = {
-  Greataxe: ['1d12', 'Slashing', 'Martial, Heavy, Two-Handed', 'str'], Handaxe: ['1d6', 'Slashing', 'Simple, Light, Thrown, Range (20/60)', 'str'],
-  Rapier: ['1d8', 'Piercing', 'Martial, Finesse', 'dex'], Mace: ['1d6', 'Bludgeoning', 'Simple', 'str'], Quarterstaff: ['1d6', 'Bludgeoning', 'Simple, Versatile', 'str'],
-  Longsword: ['1d8', 'Slashing', 'Martial, Versatile', 'str'], 'Heavy Crossbow': ['1d10', 'Piercing', 'Martial, Heavy, Loading, Range (100/400)', 'dex'],
-  Shortsword: ['1d6', 'Piercing', 'Martial, Finesse, Light', 'dex'], Javelin: ['1d6', 'Piercing', 'Simple, Thrown, Range (30/120)', 'str'],
-  Longbow: ['1d8', 'Piercing', 'Martial, Heavy, Two-Handed, Range (150/600)', 'dex'], Shortbow: ['1d6', 'Piercing', 'Simple, Range (80/320)', 'dex'],
-  Dagger: ['1d4', 'Piercing', 'Simple, Finesse, Light, Thrown, Range (20/60)', 'dex'],
-};
 // a few SRD spells each class knows, by spell level (cantrips first), with the ability their save uses
 const SP = {
   bard: [['Vicious Mockery'], ['Healing Word', 'Thunderwave'], ['Hold Person'], ['Hypnotic Pattern'], ['Polymorph'], ['Mass Cure Wounds']],
@@ -88,8 +70,6 @@ const SP = {
 const SAVE = { 'Vicious Mockery': 'wis', Thunderwave: 'con', 'Hold Person': 'wis', 'Hypnotic Pattern': 'wis', 'Sacred Flame': 'dex', 'Spirit Guardians': 'wis', 'Guardian of Faith': 'dex', 'Flame Strike': 'dex',
   Entangle: 'str', Moonbeam: 'con', 'Call Lightning': 'dex', 'Ice Storm': 'dex', 'Insect Plague': 'con', 'Destructive Wave': 'con', 'Spike Growth': 'dex', 'Lightning Arrow': 'dex', 'Burning Hands': 'dex',
   Web: 'dex', Fireball: 'dex', 'Cone of Cold': 'con', 'Hunger of Hadar': 'dex', Blight: 'con', 'Hold Monster': 'wis' };
-const FULL = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]];
 const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
 /** A made-up sheet for class k at level L; file is { slots, subName } (that class's slots, for its features). */

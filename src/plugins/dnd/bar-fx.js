@@ -5,7 +5,7 @@
 import { TABLE } from '../table-api.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
-const CSS = `#dnFx{position:fixed;left:calc(50% + 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:translateX(-100%) scale(var(--ui,1));
+const CSS = `#dnFx{position:fixed;left:calc(50% + 450px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:translateX(-100%) scale(var(--ui,1));
 transform-origin:100% 100%;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:5px;max-width:330px;z-index:10}#dnFx[hidden]{display:none}
 #dnFx .fx{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#14161b;border:1.5px solid;box-shadow:0 2px 6px rgba(0,0,0,.5);
 font:700 11px/1 'IBM Plex Sans',system-ui,sans-serif;cursor:default;padding:0}#dnFx .more{color:#cfcabd;border-color:#4a5262;cursor:pointer}

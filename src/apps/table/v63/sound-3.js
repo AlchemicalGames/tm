@@ -185,9 +185,10 @@ export function finishTraps() {
   draw();
 }
 export function toggleMarkers() {
-  if (V.screens === 'two') {
+  if (V.screens === 'two' || V.screens === 'own') {
     toast(
-      'Two screens: traps, secrets and hidden tokens always show on this screen and never on the TV. (Switch to Mirror under the TV button for one screen.)',
+      V.screens === 'own' ? 'One screen (your screen): traps, secrets and hidden tokens always show here; players see only their own screens. (Switch to Shared screen under the Screen button if everyone looks at this one.)'
+        : 'Two screens: traps, secrets and hidden tokens always show on this screen and never on the TV. (Switch to Shared screen under the Screen button for one screen everyone sees.)',
     );
     return;
   }

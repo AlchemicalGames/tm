@@ -22,7 +22,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const r = T.view.getBoundingClientRect();
   return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
 }, tokId);
-const tabs = (page) => page.evaluate(() => [...document.querySelectorAll('#dnBar .tab')].map((b) => (b.classList.contains('on') ? 'on ' : '') + (b.classList.contains('used') ? 'used' : '')).map((s) => s.trim()));
+const tabs = (page) => page.evaluate(() => [...document.querySelectorAll('#dnBar .tab:not([hidden])')].map((b) => (b.classList.contains('on') ? 'on ' : '') + (b.classList.contains('used') ? 'used' : '')).map((s) => s.trim()));
 
 test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action bar and the four buttons', async () => {
   const { dm, link } = await R.host();
@@ -38,14 +38,14 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   const dice = await box(page, '#plTray');
   const act = await box(page, '#dnBar');
   const btns = await box(page, '#hudBtns');
-  // TM1.0.1 (changed on purpose): the Action bar is the locked 740 × 108 (tm1/mockups/actionbar-1.0.1-mockup.html); the dice bar
-  // and the buttons stay 112; all three sit on the same bottom line
-  const k = act.width / 740;
-  // TM1.0.2 (item 1, changed on purpose): all three are the Action bar's 108 (the dice bar and the buttons moved from 112)
-  assert.ok(Math.abs(dice.height - btns.height) < 1.5 && Math.abs(act.height - 108 * k) < 1.5 && Math.abs(dice.height - act.height) < 1.5 && Math.abs(dice.y - act.y) < 1.5, 'bottom bars: ' + JSON.stringify([dice, act, btns]));
-  assert.ok(Math.abs(dice.y + dice.height - (act.y + act.height)) < 1.5 && Math.abs(act.y + act.height - (btns.y + btns.height)) < 1.5, 'on one bottom line');
+  // TM1.17.0 (changed on purpose: tm1/mockups/actionbar-1.17.0-mockup.html): the Action bar is 900 × 142 (two rows of slots), the
+  // dice bar its height, both 6 from the bottom; the four buttons are one row at the top right, the clock's height
+  const k = act.width / 900;
+  assert.ok(Math.abs(act.height - 142 * k) < 1.5 && Math.abs(dice.height - act.height) < 1.5 && Math.abs(dice.y - act.y) < 1.5, 'bottom bars: ' + JSON.stringify([dice, act, btns]));
+  assert.ok(Math.abs(dice.y + dice.height - (act.y + act.height)) < 1.5 && Math.abs(800 - (act.y + act.height) - 6 * k) < 1.5, 'on one bottom line, 6 from the bottom');
   assert.ok(Math.abs(act.x + act.width / 2 - 640) < 1.5, 'Action bar centred: ' + JSON.stringify(act));
-  assert.ok(dice.x < 20 && btns.x + btns.width > 1260, 'dice bottom-left, buttons bottom-right');
+  assert.ok(dice.x < 20 && btns.x + btns.width > 1260 && btns.y < 20 && Math.abs(btns.height - clock.height) < 1.5, 'dice bottom-left, buttons top-right: ' + JSON.stringify(btns));
+  assert.ok(Math.abs(clock.y - 6 * k) < 1.5, 'the top gap is the bottom gap: ' + JSON.stringify(clock));
   assert.match(await page.textContent('#hudClock'), /Wind|No wind/);
   // the Roll pill floats above the dice once a die is picked; Clear puts it away
   assert.equal(await page.isVisible('#plRollPop'), false);
@@ -86,22 +86,23 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await until(async () => (await tabs(page))[0] === 'on'), 'the bar opens on Action on her turn');
   // arm, then cancel with Esc: nothing spent
   await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
-  assert.ok(await page.isVisible('#dnAimBan'));
+  const aiming = () => page.evaluate(() => document.body.classList.contains('dnAiming')); // TM1.17.0: no banner
+  assert.ok(await aiming());
   await page.keyboard.press('Escape');
-  assert.equal(await page.isVisible('#dnAimBan'), false);
-  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.0.1: four tabs (Traits)
+  assert.equal(await aiming(), false);
+  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.17.0: Action, Bonus, Reaction, Items (Legend. hidden)
   // arm again: hovering the prone goblin next to her says advantage; a click rolls
   await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   const [gx, gy] = await onScreen(page, 'g1');
   await page.mouse.move(gx, gy);
-  assert.ok(await until(() => page.evaluate(() => /Goblin[\s\S]*5 ft[\s\S]*\+7 to hit[\s\S]*advantage/.test(document.getElementById('dnAimLbl').textContent))), 'hover note');
+  assert.ok(await until(() => page.evaluate(() => /Goblin[\s\S]*5 ft[\s\S]*\+7 to hit[\s\S]*▲ Adv/.test(document.getElementById('dnAimLbl').textContent))), 'hover note');
   await page.mouse.click(gx, gy);
   // TM1.0.1 (changed on purpose): the DM decides the hit; the player waits
   assert.ok(await until(() => page.isVisible('#dnNext')), 'waiting on the DM');
   assert.match(await page.textContent('#dnNext'), /Unarmed Strike vs Goblin[\s\S]*waiting on the DM/);
   assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the DM’s "Did it hit?"');
   // Extra Attack: one of two attacks made, the Action is still lit
-  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.0.1: four tabs (Traits)
+  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.17.0: four tabs (Items)
   assert.ok(await until(() => run(dm, 'return t.tokById(arg).sh.x === 1', tok)), 'one attack counted: ' + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)));
   const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.id || e.className || e.tagName); }, [gx, gy]);
   assert.equal(hit, 'view', 'nothing over the goblin: ' + hit);
@@ -193,10 +194,9 @@ test('TM1.0: the interface steps down on a smaller window; a phone gets the phon
   const k = await small.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')));
   // TM1.0.2 (item 2, changed on purpose): the size follows the window smoothly (1 at 1920 × 1080), never above what fits
   // TM1.0.5 (item 18, changed on purpose): about 1.35 times bigger — the reference window is 1440 × 800 now
-  assert.ok(Math.abs(k - Math.max(0.6, Math.min(1100 / 1440, 760 / 800, 1100 / 1400))) < 0.02, 'interface size ' + k);
+  assert.ok(Math.abs(k - Math.max(0.6, Math.min(1100 / 1440, 760 / 800, 1100 / 1540))) < 0.02, 'interface size ' + k);
   const dice = await box(small.page, '#plTray');
   const act = await box(small.page, '#dnBar');
-  const btns = await box(small.page, '#hudBtns');
-  assert.ok(dice.x + dice.width <= act.x && act.x + act.width <= btns.x, 'nothing overlaps on the bottom row');
+  assert.ok(dice.x + dice.width <= act.x, 'nothing overlaps on the bottom row (TM1.17.0: the buttons are at the top)');
   assert.deepEqual(R.problems, []);
 });

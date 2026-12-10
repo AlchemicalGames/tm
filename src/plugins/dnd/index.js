@@ -63,6 +63,27 @@ export function loadPlayer() {
   return playerPart;
 }
 const dmNow = (fn) => loadDm().then(fn).catch((e) => console.error(e));
+// TM1.17.0 (K1): Settings → Rules (the DM's D&D rules), kept in this browser; the DM part reads them (dm.js setHouse)
+export const HOUSE_KEY = 'dnd-house';
+function houseControls() {
+  const $ = (id) => document.getElementById(id);
+  if (!$('hrPotion')) return;
+  let h = {};
+  try {
+    h = JSON.parse(TABLE.prefs.getItem(HOUSE_KEY) || '{}') || {};
+  } catch {
+    /* the defaults */
+  }
+  $('hrPotion').value = ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b';
+  $('hrShove').checked = h.shove !== 0;
+  $('hrContest').checked = h.contest !== 0;
+  const save = () => {
+    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0 };
+    TABLE.prefs.setItem(HOUSE_KEY, JSON.stringify(v));
+    if (dmReady) dmReady.setHouse(v);
+  };
+  for (const id of ['hrPotion', 'hrShove', 'hrContest']) $(id).addEventListener('change', save);
+}
 
 export const plugin = {
   name: 'dnd',
@@ -74,8 +95,11 @@ export const plugin = {
     else {
       const b = document.getElementById('rulesBtn');
       if (b) b.onclick = () => dmNow((m) => m.togglePanel());
+      houseControls();
       const cu = document.getElementById('customBtn'); // TM1.9.0: Game → Custom abilities
       if (cu) cu.onclick = () => import('./custom.js').then((m) => m.customPanel(DN));
+      const np = document.getElementById('npcBtn'); // TM1.17.0 (D): Game → Add NPC
+      if (np) np.onclick = () => dmNow((dm) => import('./npc-add.js').then((m) => m.openNpc(dm)));
       // the DM's characters need the DM part once remote play is on (turns, opportunity attacks, players' sheets)
       setInterval(() => {
         if (!dmPart && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) loadDm();
@@ -111,6 +135,10 @@ export const plugin = {
     remoteUp: (p, d) => {
       if (DN.role === 'dm' && d.t === 'act') {
         startDmPlay().then((m) => m.fromPlayer(p, d));
+        return true;
+      }
+      if (DN.role === 'dm' && d.t === 'coins') {
+        import('./coin-pouch.js').then((m) => m.giftFrom(p, d)); // TM1.17.0
         return true;
       }
       if (DN.role === 'dm' && d.t === 'cat') {
@@ -164,6 +192,7 @@ export const plugin = {
         startPlay().then((p) => p.message(m));
         return true;
       }
+      if (DN.role === 'player' && m.t === 'coins') return void import('./coin-pouch.js').then((x) => x.gotCoins(m)), true;
       if (DN.role === 'player' && m.t === 'cat') return dispatchEvent(new CustomEvent('tm1:cat', { detail: m.list })); // TM1.9.0
       if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;
       if (m.t === 'sheet') {

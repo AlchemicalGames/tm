@@ -32,7 +32,9 @@ for (const session of SESSIONS) {
   test(`table session "${session.name}" gives the same state and page as v63 after each of its ${session.acts.length} acts`, async () => {
     const golden = GOLDEN.sessions[session.name];
     assert.ok(golden, 'no recording for this session: run tools/golden-v63.mjs table');
-    const { context, page, problems, app } = await openTable(browser, server.url, { viewport: GOLDEN.viewport });
+    // TM1.17.0 (on purpose): a new table starts on Your screen; v63 started on one shared screen, so the sessions start there
+    const setup = "try { localStorage.setItem('tm1:viewer-session-opts', JSON.stringify({ screens: 'one' })); } catch {}";
+    const { context, page, problems, app } = await openTable(browser, server.url, { viewport: GOLDEN.viewport, setup });
     const played = await playSession(page, session, app);
     assert.equal(played.length, golden.length);
     for (let index = 0; index < played.length; index++) {

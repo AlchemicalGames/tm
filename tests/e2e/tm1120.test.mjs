@@ -79,7 +79,7 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   await page.waitForFunction(() => document.body.dataset.table === 'ready' && +document.body.dataset.slots > 0, null, { timeout: 40000 });
   const F = tableFrame(page);
   const listed = () => page.locator('#list .it').count();
-  for (const [v, n] of [['weapon', 37], ['item', 33], ['lab', 6]]) {
+  for (const [v, n] of [['weapon', 37], ['item', 67], ['lab', 6]]) { // TM1.17.0 (on purpose): 34 more items (packs, tools, ammunition…)
     await page.selectOption('#labFile', v);
     assert.equal(await listed(), n, v + ' slots listed');
   }
@@ -100,9 +100,12 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   await page.selectOption('#labFile', 'weapon'); // (monsters' longswords are listed with it otherwise)
   await page.fill('#lab input[type="search"]', 'longsword');
   await page.click('#list .it:has(span:text-is("Longsword"))');
-  await F.locator('#dnAimBan [data-tg]:has-text("Two hands")').waitFor({ timeout: 10000 });
-  await F.click('#dnAimBan [data-tg]:has-text("Two hands")');
-  assert.ok(await F.locator('#dnAimBan [data-tg].on').count(), 'the choice is on');
+  // TM1.17.0 (changed on purpose): the slot's choices are in the right-click pop-up over the target
+  await F.locator('body.dnAiming').waitFor({ timeout: 10000 });
+  await page.mouse.click(...(await onScreen(page, 'O')), { button: 'right' });
+  await F.locator('#dnAimPop [data-tg]:has-text("Two hands")').waitFor({ timeout: 10000 });
+  await F.click('#dnAimPop [data-tg]:has-text("Two hands")');
+  assert.ok(await F.locator('#dnAimPop [data-tg].on').count(), 'the choice is on');
   const orc = await tok(page, 'O');
   await page.mouse.click(...(await onScreen(page, 'O')));
   await F.waitForFunction((hp) => window.tmTableNow.table.tokById('O').hp < hp, orc.hp, { timeout: 15000 });

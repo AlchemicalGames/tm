@@ -24,7 +24,7 @@ export const DM_CSS = `
 #rulesPanel .dnChar .n{flex:1;min-width:0}#rulesPanel .dnChar .n small{display:block;color:var(--muted)}
 #rulesPanel .dnCharAv{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:11px;color:#1a1408}
 #rulesPanel .dnMon{background:#f4ead2;color:#2a1d12;border-radius:8px;padding:10px 12px}
-#dnActAs{position:fixed;left:calc(50% - 370px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 100%;z-index:11;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 4px;border-radius:14px;background:rgba(22,24,30,.94);border:1px solid #c99a4b;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
+#dnActAs{position:fixed;left:calc(50% - 450px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 100%;z-index:11;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 4px;border-radius:14px;background:rgba(22,24,30,.94);border:1px solid #c99a4b;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;white-space:nowrap}
 #dnActAs[hidden]{display:none}#dnActAs b{color:#f3dcab}
 #dnActAs .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 9px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1408}
 #dnActAs button{font:600 11px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:10px;padding:2px 8px;cursor:pointer}#dnActAs button.on{border-color:#c99a4b;color:#f3dcab}

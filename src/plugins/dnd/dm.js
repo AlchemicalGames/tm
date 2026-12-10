@@ -17,7 +17,7 @@ import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { characterFileText, readCharacterFile } from './import.js';
-import { DM, B } from './bar-state.js';
+import { DM, B, BAR } from './bar-state.js';
 import { loadRules, rulesFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { setBookSlots, loadSlots, setBookFeatures } from '../../rules/srd/load.js';
@@ -36,6 +36,11 @@ let n = 0;
 const newId = () => 'c' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
 export function dmStart() {
   addStyle();
+  try {
+    setHouse(JSON.parse(TABLE.prefs.getItem('dnd-house') || 'null'));
+  } catch {
+    /* the defaults */
+  }
   document.head.append(Object.assign(document.createElement('style'), { textContent: DM_CSS })); // TM1.10.1
   attachTips();
   try {
@@ -158,8 +163,11 @@ function drawPanel() {
   else drawCharacters(body);
 }
 /** TM1.0: a party token's character (or null). */
-export const charOf = (t) => (t && t.k === 'p' && t.ch && CH.get(t.ch)) || null;
-const tokOf = (id) => TABLE.V.tokens.find((t) => t.k === 'p' && t.ch === id) || null;
+export const charOf = (t) => (t && (t.k === 'p' || t.npc) && t.ch && CH.get(t.ch)) || null; // TM1.17.0: NPCs from Add NPC too
+const tokOf = (id) => TABLE.V.tokens.find((t) => (t.k === 'p' || t.npc) && t.ch === id) || null;
+/** TM1.17.0 (D): Add NPC keeps its sheet with the characters; Edit opens the sheet editor on it. */
+export const npcChar = (c, id = newId()) => (store({ ...c, id }), id);
+export const editChar = (id) => ((open = { id, editing: true }), (tab = 'chars'), togglePanel(true));
 function drawCharacters(body) {
   const list = [...CH.values()].sort((a, b) => a.nm.localeCompare(b.nm));
   const gh = TABLE.github;
@@ -357,6 +365,12 @@ export function setCharHp(t, hp, thp) {
     t.sh = { ...sheetState(t.sh), ds: [0, 0] };
   }
 }
+/** TM1.17.0 (K1): the DM's D&D rules changed (Settings → Rules): the bars redraw and the players get them with their sheet. */
+export function setHouse(h) {
+  if (!h || typeof h !== 'object') return;
+  B.house = { potion: ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b', shove: h.shove === 0 ? 0 : 1, contest: h.contest === 0 ? 0 : 1 };
+  if (BAR.redraw) BAR.redraw();
+}
 /** TM1.0.2 (item 17): the DM spent or gave back something on a player's character from his bar (acting as them). */
 export function applySheet(t, sh) {
   t.dmAt = Date.now();
@@ -371,6 +385,7 @@ function mergeSh(t, sh) {
   for (const k of ['a', 'b', 'r', 'x', 'ps', 'ft', 'dsh']) out[k] = Math.max(out[k] || 0, cur[k] || 0);
   for (const L in cur.sl) out.sl[L] = Math.max(out.sl[L] || 0, cur.sl[L]);
   for (const k in cur.rs) out.rs[k] = Math.max(out.rs[k] || 0, cur.rs[k]);
+  if (cur.coins) out.coins = cur.coins; // TM1.17.0: coins the DM just moved win
   return out;
 }
 function applyPatch(t, patch, byDm) {
@@ -393,10 +408,10 @@ export function sendSheet(t) {
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
   const rx = rulesFor(c, t);
-  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}) });
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, hr: B.house, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}) });
   seen.sig.set(t.id, sigOf(t));
 }
-const sigOf = (t) => [t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');
+const sigOf = (t) => [JSON.stringify(B.house), t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');
 
 /** A player joined or came back (hook remoteWelcome): their sheet. */
 export function welcome(p) {

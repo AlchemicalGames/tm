@@ -13,7 +13,7 @@ import { CELL, SOLID, STAMPS, UNDER_BG, hash2 } from '../../../stamps/art/index.
 export const V = {
   tokens: [],
   tpls: [],
-  screens: 'one',
+  screens: 'own', // TM1.17.0 (F): One screen (your screen) is the default; 'one' is the Shared screen (the old mirror)
   lockTv: false,
   diag: '5',
   found: new Set(),

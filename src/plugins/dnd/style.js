@@ -113,6 +113,16 @@ export const DND_CSS = `
 .dnSheet .fh{display:flex;align-items:center;gap:8px}.dnSheet .fh small{color:#9d998c;font-size:11px}
 .dnSheet .where{margin-left:auto;font:600 10.5px 'IBM Plex Sans',system-ui,sans-serif;padding:1px 7px;border:1px solid;border-radius:10px;white-space:nowrap}
 .dnSheet .fm{font-size:12px;color:#c9c3b2;margin-top:2px}
+/* TM1.17.0 (J): smaller boxes so all 18 skills fit without scrolling: AC/Init/Speed/Prof −20%, HP −30%, abilities −15%,
+   skill rows −10%; the pencil opens Edit sheet / New PDF / Save as file */
+.dnSheet .top{gap:5px;margin:6px 0 6px}.dnSheet .stat{padding:2px 5px;border-radius:7px}.dnSheet .stat b{font-size:14.5px;line-height:1.25}.dnSheet .stat small{font-size:8.5px}
+.dnSheet .hp{padding:5px 6px}.dnSheet .hpNum{font-size:15px}.dnSheet .hpNum small{font-size:11px}.dnSheet .hp .hd{font-size:10.5px}.dnSheet .hpBar{height:7px;margin:3px 0 4px}
+.dnSheet .hpRow input{height:24px;width:52px;padding:0 6px}.dnSheet .hp .hpRow .ic{width:26px;height:24px}
+.dnSheet .ab b{font-size:14.5px}.dnSheet .ab>small{padding:3px 0 1px;font-size:9px}.dnSheet .ab span{font-size:10px}.dnSheet .ab .sv{padding:2px 0;font-size:10px}
+.dnSheet .skills .li{height:27px}
+.dnSheet .hdr{position:relative}.dnSheet .pmenu{position:absolute;right:26px;top:100%;z-index:5;display:flex;flex-direction:column;min-width:150px;padding:4px;background:#1c1f26;border:1px solid #3a404d;border-radius:9px;box-shadow:0 10px 26px #0009}
+.dnSheet .pmenu button{all:unset;cursor:pointer;padding:7px 10px;border-radius:6px;font-size:13px;color:#e6e2d6}.dnSheet .pmenu button:hover{background:#2a2f3a}
+.dnSheet .stabs button{min-width:0;font-size:9.5px;overflow:hidden}
 `;
 
 let added = false;

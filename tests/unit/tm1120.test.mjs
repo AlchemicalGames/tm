@@ -131,7 +131,7 @@ test('a character’s bar: everyone has an unarmed strike; weapons get their pro
 
 test('items: what a character carries, counted down; ammunition; pools and triggers', () => {
   const gear = [{ n: 'Potion of Greater Healing', q: 2 }, { n: 'Potion of Healing', q: 1 }, { n: 'Healer’s Kit', q: 1 }, { n: 'Arrows', q: 20 }, { n: 'Rope, hempen (50 feet)', q: 1 }];
-  assert.deepEqual(carried(ITEMS.slots, gear, { 'item.potion-of-healing': 1 }).map((x) => [x.s.id, x.q]), [['item.potion-of-greater-healing', 2], ['item.potion-of-healing', 0], ['item.healers-kit', 10]]);
+  assert.deepEqual(carried(ITEMS.slots, gear, { 'item.potion-of-healing': 1 }).map((x) => [x.s.id, x.q]), [['item.potion-of-greater-healing', 2], ['item.potion-of-healing', 0], ['item.healers-kit', 10], ['item.rope-hempen', 1]]);
   assert.equal(ammoLeft(gear, 'arrows', { 'ammo.arrow': 5 }), 15);
   assert.equal(ammoLeft(gear, 'bolts'), null);
   assert.deepEqual(sheetState({ iu: { 'item.potion-of-healing': 2, 'ammo.arrow': 3, 'BAD KEY': 1 } }).iu, { 'item.potion-of-healing': 2, 'ammo.arrow': 3 });

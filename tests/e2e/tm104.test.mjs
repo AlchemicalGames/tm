@@ -128,11 +128,11 @@ test('the Action bar: the actions everyone has are small icons on its bottom row
   const own = await ownNow();
   assert.ok(own.includes('Longsword') && !own.includes('Dash'), own.join());
   assert.equal(await page.isVisible('#dnSlots .std .rl'), false, 'no label in front of them');
-  // the strip is inside the bar (108 high) and the bar is level with the dice bar and the buttons
+  // the strip is inside the bar and the bar is level with the dice bar (TM1.17.0: the buttons are at the top)
   const box = (s) => page.evaluate((x) => { const r = document.querySelector(x).getBoundingClientRect(); return [r.top, r.bottom]; }, s);
   const [bar, strp, tray, btns] = [await box('#dnBar'), await box('#dnSlots .std'), await box('#plTray'), await box('#hudBtns')];
   assert.ok(strp[1] <= bar[1] + 0.5 && strp[0] >= bar[0], 'the strip is inside the bar');
-  assert.ok(Math.abs(bar[0] - tray[0]) < 1.5 && Math.abs(bar[1] - btns[1]) < 1.5, 'level with the other bottom bars');
+  assert.ok(Math.abs(bar[0] - tray[0]) < 1.5 && Math.abs(bar[1] - tray[1]) < 1.5 && btns[1] < bar[0], 'level with the dice bar; the buttons above');
   assert.equal(await page.isVisible('#hudBtns [data-p="sheet"] span'), false, 'Sheet · Rules · Tools · Log are icons');
   // the sheet: Stats first; a roll button on every skill; Check and Save roll
   await page.click('#hudBtns [data-p="sheet"]');

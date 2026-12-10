@@ -187,7 +187,7 @@ function beastAttack(s, base) {
 // ---- the catalogue
 const C = { el: null, tab: 'a', all: false, kind: '', lvl: '', q: '', groups: new Set() };
 const KIND_LABEL = { '': 'Every kind', spell: 'Spells', attack: 'Attacks', ability: 'Abilities', feat: 'Feats', trait: 'Traits', item: 'Items', monster: 'Monster actions' };
-const WHEN_TAB = { a: ['action', 'free'], b: ['bonus'], r: ['reaction'], t: ['passive', 'long', 'free', 'legendary'] };
+const WHEN_TAB = { a: ['action', 'free'], b: ['bonus'], r: ['reaction'], l: ['legendary'] };
 
 /** The catalogue's entries for this screen: [{ id, n, k, lv, w, d, i, src, from }]. */
 function entries() {
@@ -240,6 +240,7 @@ function show(tab) {
   }
   C.el.hidden = false;
   fill();
+  import('../../ui/float-win.js').then((m) => m.floatWin(C.el, 'cat', { handle: '.hd' })); // TM1.17.0 (E)
   C.el.querySelector('input[type=search]').focus();
 }
 function close() {
@@ -249,21 +250,22 @@ function close() {
 const mine = () => {
   const A = BAR.actor();
   if (!A) return null;
+  if (C.tab === 'i') return { A, ax: (A.kind === 'mon' ? A.t.gx : A.st.sh.gx) || [], items: 1 }; // TM1.17.0: items go in by name
   return { A, ax: (A.kind === 'mon' ? A.t.ax : A.st.sh.ax) || [] };
 };
 function fill() {
   const M = mine();
   const d = C.el;
   if (!d) return;
-  d.querySelector('.hd b').textContent = M ? `Add to ${M.A.t.nm || 'your'} bar · ${TAB_NAMES[C.tab] || 'Legendary'}` : 'Add a slot';
+  d.querySelector('.hd b').textContent = M ? `Add to ${M.A.t.nm || 'your'} bar · ${C.tab === 'i' ? 'Items' : TAB_NAMES[C.tab] || 'Legendary'}` : 'Add a slot';
   const box = d.querySelector('.ls');
   if (!M) return void (box.innerHTML = '<p class="note">Pick a creature first.</p>');
   const when = WHEN_TAB[C.tab] || ['legendary'];
   const lvl = C.lvl === '' ? null : +C.lvl;
-  const list = entries().filter((e) => (C.all || when.includes(e.w)) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
+  const list = entries().filter((e) => (C.tab === 'i' ? e.k === 'item' : C.all || when.includes(e.w)) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
     && (lvl === null || (e.k === 'spell' && (e.lv || 0) === lvl)) && (!C.q || (e.n + ' ' + e.from + ' ' + e.d).toLowerCase().includes(C.q)))
     .sort((x, y) => x.n.localeCompare(y.n));
-  const ax = new Set(M.ax);
+  const ax = new Set(M.items ? M.ax.map((n) => itemId(n)) : M.ax);
   const groups = new Map();
   for (const e of list) (groups.get(e.n.toLowerCase() + '|' + e.k) || groups.set(e.n.toLowerCase() + '|' + e.k, []).get(e.n.toLowerCase() + '|' + e.k)).push(e);
   const row = (e, cls = '') => `<div class="row${cls}" role="listitem" title="${esc(e.d)}">${iconHtml({ icon: e.i, kind: e.k })}<div class="tx">${esc(cls ? e.from || e.n : e.n)}<small>${esc(sub(e))}</small></div>` +
@@ -302,7 +304,8 @@ function onListClick(e) {
   if (!b) return;
   const M = mine();
   if (!M) return;
-  setAdded(M.A, b.dataset.id, !M.ax.includes(b.dataset.id));
+  if (M.items) setItem(M.A, slotOf(b.dataset.id)?.name, !M.ax.some((n) => itemId(n) === b.dataset.id));
+  else setAdded(M.A, b.dataset.id, !M.ax.includes(b.dataset.id));
   fill();
 }
 
@@ -318,15 +321,34 @@ export function setAdded(A, id, on) {
   TABLE.toast(`${s ? s.name : 'Slot'} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'the'} bar.`);
 }
 
+// TM1.17.0: an item slot's id from a name added to the Items tab
+const itemId = (n) => (entries().find((e) => e.k === 'item' && e.n.toLowerCase() === String(n).toLowerCase()) || {}).id;
+/** Add one of an item to (or take one off) what this creature carries: `sh.gx` for characters, `t.gx` on a monster's token. */
+export function setItem(A, name, on) {
+  if (!name) return;
+  const next = (gx) => {
+    const g = [...(gx || [])];
+    const i = g.findIndex((n) => n.toLowerCase() === name.toLowerCase());
+    if (on) g.push(name);
+    else if (i >= 0) g.splice(i, 1);
+    return g;
+  };
+  if (A.kind === 'mon') {
+    A.t.gx = next(A.t.gx);
+    if (TABLE.tokChanged) TABLE.tokChanged();
+    BAR.redraw();
+  } else BAR.patch(A, (sh) => (sh.gx = next(sh.gx)));
+  TABLE.toast(`${name} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'their'} items.`);
+}
 // right-click on a slot that was added: Remove
 function onRight(e) {
   const el = e.target.closest('.aslot, .chip');
   if (!el) return;
   const A = BAR.actor();
   if (!A) return;
-  const list = (B.tab === 't' && A.aslots.l && A.kind === 'mon' ? A.aslots.l : A.aslots[B.tab]) || [];
-  const t = list[+el.dataset.i];
-  if (!t || !t.add) return;
+  const it = el.dataset.it != null && B.itemRow ? B.itemRow(A, +el.dataset.it) : null;
+  const t = it ? (it.added ? { n: it.n, item: 1 } : null) : (A.aslots[B.tab] || [])[+el.dataset.i];
+  if (!t || !(t.add || t.item)) return;
   e.preventDefault();
   e.stopPropagation();
   document.getElementById('dnAddMenu')?.remove();
@@ -337,7 +359,8 @@ function onRight(e) {
   m.style.top = e.clientY - 44 + 'px';
   m.querySelector('button').addEventListener('click', () => {
     m.remove();
-    setAdded(A, t.add, false);
+    if (t.item) setItem(A, t.n, false);
+    else setAdded(A, t.add, false);
   });
   document.body.append(m);
 }
