@@ -32,7 +32,7 @@ test('TM1.0.8.1: the Lab lists every slot, groups the variants, greys Not implem
     if (url.pathname === '/repos/o/r') return route.fulfill({ json: { full_name: 'o/r', private: true, permissions: { push: true } } });
     return route.fulfill({ status: 404, json: { message: 'Not Found' } });
   });
-  await page.addInitScript(() => localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })));
+  await page.addInitScript(() => { localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })); localStorage.setItem('tm1:store', '"github"'); });
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => +document.body.dataset.slots > 1000, null, { timeout: 20000 });
   // every slot is there: the last ones alphabetically too (the list used to stop at 300)

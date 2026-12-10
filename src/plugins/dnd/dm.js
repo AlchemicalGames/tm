@@ -22,6 +22,7 @@ import { loadRules, rulesFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { setBookSlots, loadSlots, setBookFeatures } from '../../rules/srd/load.js';
 import { rowOf } from '../../rules/blocks/row.js';
+import { libraryMessage } from '../../library/github.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
@@ -79,27 +80,52 @@ async function pushRepo() {
     }
   }
 }
-/** Read the characters folder once: a character newer in the repo replaces this browser's copy. */
+/**
+ * Read the characters folder once: a character newer in the library replaces this browser's copy. TM1.16.0: the
+ * library is wherever things are saved (a folder, this browser or the repo); a character only this browser has, or
+ * newer here, is copied across, and the custom abilities come back into this browser's copy.
+ */
+let syncHooked = false;
 async function syncRepo() {
   const gh = TABLE.github;
+  if (gh && gh.onConnect && !syncHooked) {
+    syncHooked = true;
+    gh.onConnect(() => syncRepo()); // the place was chosen, or the folder allowed again
+  }
   if (!gh || !gh.connected() || !gh.listDocs) return;
   loadRules();
+  syncCustom(gh);
   try {
+    const there = new Set();
     for (const f of await gh.listDocs('characters')) {
       if (!/\.json$/.test(f.name)) continue;
       const id = f.name.replace(/\.json$/, '');
       try {
         const data = JSON.parse(await gh.loadDoc(f.path));
         const c = cleanCharacter(data && data.character);
+        there.add(id);
         if (c && (!CH.has(id) || (CH.get(id).at || 0) < (c.at || 0))) CH.set(id, { ...c, id });
+        else if (c && (CH.get(id).at || 0) > (c.at || 0)) dirty.add(id);
       } catch {
         // one unreadable file: skip it
       }
     }
     TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
+    for (const id of CH.keys()) if (!there.has(id)) dirty.add(id);
+    if (dirty.size) pushRepo();
     if (panel && !panel.hidden && tab === 'chars') drawPanel();
   } catch (e) {
-    if (e && e.code !== 'missing') console.error('characters: library', e);
+    if (e && e.code === 'folder') TABLE.toast(libraryMessage(e));
+    else if (e && e.code !== 'missing') console.error('characters: library', e);
+  }
+}
+/** TM1.16.0: the Lab's custom abilities from the library, into this browser's copy (Game → Custom abilities reads it). */
+async function syncCustom(gh) {
+  try {
+    const text = await gh.loadDoc('custom/custom-slots.json');
+    if (text) localStorage.setItem('tm1:custom-slots', text);
+  } catch {
+    // none there yet, or not reachable: this browser's copy
   }
 }
 
@@ -146,7 +172,7 @@ ${list.map((c) => {
 <span class="n">${esc(c.nm)}<small>${esc(summaryLine(c))}${t ? ' · on this map' : ''}</small></span>
 <button class="sm" data-c="open">Sheet</button><button class="sm" data-c="file" title="Save as a file">⤓</button><button class="sm" data-c="del" title="Delete (click twice)">✕</button></div>`;
   }).join('')}
-<p class="hint">Characters are kept apart from maps and game saves, so a character plays any map. ${gh && gh.connected() ? 'They are also saved in your map library’s <b>characters</b> folder.' : 'Set up the map library (Open → Library) to keep them in your repo too.'} A player who joins as one of them gets their sheet.</p>`;
+<p class="hint">Characters are kept apart from maps and game saves, so a character plays any map. ${gh && gh.connected() ? 'They are also saved with your maps, in the <b>characters</b> folder.' : 'Choose where your things are saved (Open → Library settings) to keep them with your maps too.'} A player who joins as one of them gets their sheet.</p>`;
   const file = body.querySelector('#dnImp');
   file.onchange = async () => {
     const f = file.files[0];

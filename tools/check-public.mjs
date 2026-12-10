@@ -16,7 +16,7 @@ const CHECKS = [
   ['an email address', /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   // TM1.0.2 (item 23): the rules from the DM's own books live only in the private maps repo (rules/*.json)
-  ['the private rules data (the private maps repo rules/)', /Private: [\w-]+\/tm-maps only|"rules":\s*"5E 2014"/],
+  ['the private rules data (rules/ in the private maps repo)', /Private: [\w-]+\/tm-maps only|"rules":\s*"5E 2014"/],
   // TM1.14.0: the Battle Master maneuvers and the PHB feats are book mechanics: they live only in the private
   // slots/books-features.slots.json. A table of them (or a slot of one) coming back into this repo fails here
   ['a book maneuver or feat table (books-features belongs in the private maps repo)', /['"](commanders strike|precision attack|trip attack|pushing attack|menacing attack|disarming attack|goading attack|distracting strike|feinting attack|lunging attack|maneuvering attack|sweeping attack|evasive footwork|riposte|parry|rally|great weapon master|sharpshooter|sentinel|polearm master|lucky|war caster|mage slayer|shield master|crossbow expert)['"]\s*:\s*\{|"group"\s*:\s*"Maneuver"|"file"\s*:\s*"books-features"/i],
@@ -70,6 +70,34 @@ for (const name of (await readdir(join(REPO, 'src/rules/slots')).catch(() => [])
       problems++;
       console.error(`src/rules/slots/${name}: slot ${t.id} is from ${t.src || 'an unknown source'}, not the SRD`);
     }
+}
+// TM1.16.0: maps/public/ holds the public maps (read only, for everyone) and nothing else under maps/: each must be a
+// plain map file, with no tokens, party, pictures or notes (the DM's own maps stay in the private maps repo)
+for (const name of await readdir(join(REPO, 'maps')).catch(() => [])) {
+  if (name !== 'public') {
+    problems++;
+    console.error(`maps/${name}: only maps/public/ belongs in this repo (your own maps stay in the private repo)`);
+  }
+}
+for (const name of await readdir(join(REPO, 'maps', 'public')).catch(() => [])) {
+  const where = `maps/public/${name}`;
+  let data = null;
+  try {
+    data = /\.json$/.test(name) ? JSON.parse(await readFile(join(REPO, where), 'utf8')) : null;
+  } catch {
+    // reported below
+  }
+  if (name === 'index.json' ? !Array.isArray(data) : !data || !Array.isArray(data.objects)) {
+    problems++;
+    console.error(`${where}: not a public map file`);
+    continue;
+  }
+  if (name === 'index.json') continue;
+  const text = JSON.stringify(data);
+  if (data.tokens || data.party || data.notes || /data:image/.test(text)) {
+    problems++;
+    console.error(`${where}: a public map must not carry tokens, a party, pictures or notes`);
+  }
 }
 for await (const path of walk(REPO)) {
   const text = await readFile(path, 'utf8');

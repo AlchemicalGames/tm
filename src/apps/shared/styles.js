@@ -38,4 +38,20 @@ export const V63_LIBRARY_CSS = `#libModal{position:fixed;inset:0;background:rgba
 .lib-status{margin:0;font-size:13px;color:#f3dcab;min-height:1em}
 .lib-status:empty{display:none}
 .lib-confirm{background:#2b2416;border:1px solid var(--accent,#c99a4b);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
-.lib-sep{height:1px;background:var(--line,#3a404d);margin:2px 0}`;
+.lib-sep{height:1px;background:var(--line,#3a404d);margin:2px 0}
+.lib-choice{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line,#3a404d);border-radius:8px;cursor:pointer}
+.lib-choice.on{border-color:var(--accent,#c99a4b);background:rgba(201,154,75,.08)}
+.lib-choice input{margin-top:3px;accent-color:var(--accent,#c99a4b)}
+.lib-choice-t{display:flex;flex-direction:column;gap:2px}
+.lib-sub{margin:0 0 4px 30px}
+.lib-sub[hidden]{display:none}
+.lib-check{display:flex;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap}
+.lib-check input{accent-color:var(--accent,#c99a4b)}
+.lib-where{text-transform:none;letter-spacing:0}
+.lib-pub{max-height:24vh;min-height:0}`;
+/** TM1.16.0: the dialogs' buttons on the home page (the editor and the table style their own buttons). */
+export const HOME_LIBRARY_CSS = `#libCard{--accent:#c99a4b}
+#libCard button{padding:7px 13px;background:#232731;color:inherit;border:1px solid var(--line,#3a404d);border-radius:6px;font:inherit;cursor:pointer}
+#libCard button:hover,#libCard button:focus-visible{border-color:var(--accent,#c99a4b)}
+#libCard button.primary{background:var(--accent,#c99a4b);color:#1a1d24;border-color:var(--accent,#c99a4b);font-weight:600}
+#libCard button:disabled{opacity:.5;cursor:default}`;

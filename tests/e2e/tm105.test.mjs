@@ -61,7 +61,8 @@ async function forestAt(mood, setup = FAST) {
 
 test('item 1: the start page’s plain Map editor and DM table cards open with no map; Continue opens the last one', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await context.addInitScript("try{localStorage.setItem('tm1:welcomed','1')}catch(e){}");
+  await context.addInitScript("try{localStorage.setItem('tm1:welcomed','1');localStorage.setItem('tm1:store','\"browser\"')}catch(e){}");
+  // TM1.16.0: a place to save is already chosen, so the home page's first-run card stays shut
   const page = await context.newPage();
   await page.goto(server.url + 'table.html');
   await page.waitForSelector('body[data-table="ready"]');

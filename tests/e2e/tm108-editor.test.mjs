@@ -57,7 +57,7 @@ async function openLab(gh, query = '?edit=1') {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('https://api.github.com/**', gh.route);
-  await page.addInitScript(() => localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })));
+  await page.addInitScript(() => { localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })); localStorage.setItem('tm1:store', '"github"'); });
   await page.goto(server.url + 'lab.html' + query);
   return { page, errors };
 }

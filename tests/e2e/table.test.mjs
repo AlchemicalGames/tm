@@ -176,7 +176,7 @@ test('the map library opens maps on the table with the editor\'s settings', asyn
   github.files.set('maps/table-test-abc123.json', TEST_MAP_TEXT);
   github.files.set('maps/index.json', JSON.stringify([{ id: 'table-test-abc123', name: 'Table test', file: 'table-test-abc123.json', updated: 1 }]));
   const { context, page, problems } = await openTable(browser, server.url, {
-    setup: `localStorage.setItem('tm1:gh', ${JSON.stringify(JSON.stringify({ owner: github.owner, repo: github.repo, branch: 'main', token: github.token }))});`,
+    setup: `localStorage.setItem('tm1:gh', ${JSON.stringify(JSON.stringify({ owner: github.owner, repo: github.repo, branch: 'main', token: github.token }))}); localStorage.setItem('tm1:store', '"github"');`,
   });
   await context.route('https://api.github.com/**', (route) => github.fulfil(route));
   await page.click('#startOpen');

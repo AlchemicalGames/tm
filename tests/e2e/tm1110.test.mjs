@@ -49,7 +49,7 @@ async function openPage(gh, path) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('https://api.github.com/**', gh.route);
-  await page.addInitScript(() => localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })));
+  await page.addInitScript(() => { localStorage.setItem('tm1:gh', JSON.stringify({ owner: 'o', repo: 'r', token: 'test-token' })); localStorage.setItem('tm1:store', '"github"'); });
   await page.goto(server.url + path);
   return { page, errors };
 }

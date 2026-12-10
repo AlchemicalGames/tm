@@ -6,7 +6,7 @@
 // The build is deterministic: the same source always gives the same files and the same build id,
 // so the live site can be compared with a local build.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -128,6 +128,8 @@ async function buildSite() {
   }
 
   await writeFile(join(dist, '.nojekyll'), '');
+  // TM1.16.0: the public maps (read only, for everyone) beside the pages: maps/public/index.json and one file per map
+  await cp(join(REPO, 'maps', 'public'), join(dist, 'maps', 'public'), { recursive: true });
   const files = {};
   for (const file of await listFiles(dist)) files[file] = sha256(await readFile(join(dist, file)));
   const version = { version: await appVersion(), build: sha256(JSON.stringify(files)).slice(0, 16), files, sizes };

@@ -1,0 +1,34 @@
+[
+ {
+  "id": "camp",
+  "file": "camp.json",
+  "name": "Camp",
+  "cols": 38,
+  "rows": 22,
+  "count": 641
+ },
+ {
+  "id": "goblin-cave",
+  "file": "goblin-cave.json",
+  "name": "Goblin Cave",
+  "cols": 48,
+  "rows": 34,
+  "count": 687
+ },
+ {
+  "id": "the-wizards-tower",
+  "file": "the-wizards-tower.json",
+  "name": "The Wizard’s Tower",
+  "cols": 46,
+  "rows": 32,
+  "count": 1307
+ },
+ {
+  "id": "thieves-hideout",
+  "file": "thieves-hideout.json",
+  "name": "Thieves’ Hideout",
+  "cols": 44,
+  "rows": 30,
+  "count": 762
+ }
+]

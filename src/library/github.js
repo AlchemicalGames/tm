@@ -12,7 +12,7 @@
 
 export const GITHUB_API = 'https://api.github.com';
 
-/** A library failure. `code` is one of: nodb auth forbidden rate missing conflict network http format. */
+/** A library failure. `code` is one of: nodb folder auth forbidden rate missing conflict network http format. */
 export function libraryError(code) {
   const error = new Error(code);
   error.code = code;
@@ -22,7 +22,8 @@ export function libraryError(code) {
 /** What to tell the user about a failure. */
 export function libraryMessage(error) {
   const code = error && error.code;
-  if (code === 'nodb') return 'Your map library isn’t connected on this computer yet. Use Library settings to connect your GitHub repo.';
+  if (code === 'nodb') return 'Your map library isn’t connected on this computer yet. Use Library settings to choose where your things are saved.';
+  if (code === 'folder') return 'The browser needs your OK to use your save folder again (it asks after it restarts). Open map → Allow folder.';
   if (code === 'auth') return 'GitHub didn’t accept the token (it may have expired). Update it in Library settings.';
   if (code === 'forbidden') return 'The token isn’t allowed to do that. It needs Contents: read and write on the map repo.';
   if (code === 'rate') return 'GitHub is limiting requests right now. Wait a minute and try again.';

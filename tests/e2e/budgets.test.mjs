@@ -30,9 +30,10 @@ after(async () => {
   await server?.close();
 });
 
-async function measure(file, ready) {
+async function measure(file, ready, setup = "localStorage.setItem('tm1:store','\"browser\"');") {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await context.addInitScript(DOWNLOADS_INIT + "try{localStorage.setItem('tm1:welcomed','1')}catch(e){}");
+  // TM1.16.0: a returning visitor (a place to save already chosen); the first visit is measured on its own below
+  await context.addInitScript(DOWNLOADS_INIT + "try{localStorage.setItem('tm1:welcomed','1');" + setup + "}catch(e){}");
   const page = await context.newPage();
   await page.goto(server.url + file);
   await ready(page);
@@ -62,4 +63,13 @@ test('each page downloads no more than its budget', async () => {
     assert.equal(monsters, file === 'table.html', `${file}: the monster data is ${monsters ? '' : 'not '}downloaded`);
   }
   console.log(report.join('\n'));
+});
+
+// TM1.16.0: the very first visit also loads the "where should your things be saved?" card (the library dialogs and
+// the GitHub, folder and browser code): about 24 KB in all, once per browser
+test('the first visit to the start page, with the save-place card, stays small', async () => {
+  const { kb, files } = await measure('index.html', async (page) => {
+    await page.waitForSelector('#libCard');
+  }, '');
+  assert.ok(kb <= 30, `the first visit downloads ${kb.toFixed(1)} KB, budget 30 KB: ${JSON.stringify(files)}`);
 });

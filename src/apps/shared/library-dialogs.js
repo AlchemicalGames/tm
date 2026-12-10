@@ -1,9 +1,11 @@
 // The map library's dialogs: Open map, Save map and Library settings. Shared by the editor and the DM table.
 //
 // Layout, wording and behaviour are v63's (TMELib). Additions: "Add files to library…" also takes a .zip of
-// map files (v63's "Download all" backup), and Library settings offers to copy the old app's settings.
+// map files (v63's "Download all" backup), and Library settings offers to copy the old app's settings. TM1.16.0: Library
+// settings chooses where things are saved, and Open lists the public maps above your own.
 import { readV63LibrarySettings, saveBlob } from '../../library/files.js';
 import { cleanMapName, libraryError, libraryMessage, looksLikeMap, nameFromFile } from '../../library/github.js';
+import { canPickFolder, isPublicId } from '../../library/store.js';
 import { makeZip, readZip } from '../../library/zip.js';
 
 function el(tag, className, text) {
@@ -27,11 +29,13 @@ function ago(time) {
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
- * createLibraryDialogs({ library, readConfig, writeConfig })
- * `library` comes from createLibrary(); readConfig/writeConfig keep { owner, repo, branch, token } in this
- * browser only.
+ * createLibraryDialogs({ library })
+ * TM1.16.0: `library` comes from createStore() (store.js): the user's folder, this browser or a GitHub repo, plus the
+ * public maps. Its readConfig/writeConfig keep the GitHub settings in this browser only.
  */
-export function createLibraryDialogs({ library, readConfig, writeConfig }) {
+export function createLibraryDialogs({ library }) {
+  const readConfig = () => library.readConfig();
+  const writeConfig = (config) => library.writeConfig(config);
   let modal = null;
   let previousFocus = null;
   let captureKeys = null;
@@ -83,11 +87,59 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
     return card;
   }
 
-  /** Library settings: GitHub owner, repo, branch and token, kept in this browser only. onDone() runs on Back or Save. */
-  function settingsDialog(onDone) {
-    const card = shell('Library settings');
-    const saved = readConfig() || {};
-    card.appendChild(el('p', 'lib-note', 'Your maps are kept in a private GitHub repo. The token stays in this browser on this computer only and is never put in a map or a link.'));
+  /**
+   * TM1.16.0: Where your things are saved — a folder on this computer (the default), this browser only (when the
+   * browser has no folder picker) or a GitHub repo. Kept in this browser. onDone() runs on Back or Save;
+   * `first` is the home page's first-run card (no Back until something is chosen).
+   */
+  function settingsDialog(onDone, { first = false } = {}) {
+    const card = shell(first ? 'Where should your things be saved?' : 'Where your things are saved');
+    const kind = library.kind();
+    const saved = kind === 'github' ? readConfig() || {} : {}; // TM1.16.0: nothing is filled in until GitHub is the choice
+    card.appendChild(el('p', 'lib-note', 'Your maps, party, custom abilities and slot edits are saved here. This choice is kept in this browser on this computer.'));
+    const choices = el('div', 'lib-sec');
+    card.appendChild(choices);
+    let picked = null; // a newly picked folder handle
+    const option = (value, title, text) => {
+      const box = el('label', 'lib-choice');
+      const radio = el('input');
+      radio.type = 'radio';
+      radio.name = 'lib-kind';
+      radio.value = value;
+      const words = el('span', 'lib-choice-t');
+      words.append(el('b', null, title), el('span', 'lib-note', text));
+      box.append(radio, words);
+      choices.appendChild(box);
+      return { box, radio };
+    };
+    const folderOK = canPickFolder();
+    const local = folderOK
+      ? option('folder', 'A folder on this computer', 'Nothing leaves your computer. Pick a folder for your maps; the browser asks once each time it restarts before it may use it.')
+      : option('browser', 'This browser only', 'Kept in this browser on this computer. This browser can’t save to a folder, so use Download all in Open map to keep a copy, and Add files to bring them back.');
+    const gh = option('github', 'A GitHub repo', 'Use your maps on several computers. Needs a private repo and a fine-grained token.');
+
+    // the folder
+    const folderRow = el('div', 'lib-actions lib-sub');
+    const pick = el('button', null, 'Choose folder…');
+    const folderLabel = el('span', 'lib-note');
+    folderRow.append(pick, folderLabel);
+    if (folderOK) local.box.after(folderRow);
+    if (kind === 'folder') library.folderName().then((name) => {
+      if (!picked && name) folderLabel.textContent = 'Saving to: ' + name;
+    }).catch(() => {});
+    pick.onclick = async () => {
+      try {
+        picked = await globalThis.showDirectoryPicker({ id: 'tm-save', mode: 'readwrite' });
+        folderLabel.textContent = 'Saving to: ' + picked.name;
+        status.textContent = '';
+      } catch {
+        // the user closed the picker
+      }
+    };
+
+    // the GitHub repo
+    const ghBox = el('div', 'lib-sec lib-sub');
+    gh.box.after(ghBox);
     const field = (label, value, placeholder, type) => {
       const wrapper = el('label', 'lib-field');
       wrapper.style.cssText = 'flex-direction:column;gap:4px';
@@ -97,24 +149,40 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
       input.placeholder = placeholder || '';
       input.autocomplete = 'off';
       input.spellcheck = false;
+      input.setAttribute('aria-label', label);
       wrapper.append(el('span', 'lib-note', label), input);
-      card.appendChild(wrapper);
+      ghBox.appendChild(wrapper);
       return input;
     };
     const owner = field('Repo owner (your GitHub user name)', saved.owner, 'e.g. examplename');
-    const repo = field('Repo name', saved.repo, 'tm-maps');
+    const repo = field('Repo name', saved.repo, 'e.g. my-maps');
     const branch = field('Branch', saved.branch || 'main', 'main');
     const token = field('Fine-grained token (Contents: read and write on this repo only)', '',
       saved.token ? 'Saved on this computer. Paste a new one to replace it.' : 'github_pat_…', 'password');
+    const rememberBox = el('label', 'lib-check');
+    const remember = el('input');
+    remember.type = 'checkbox';
+    remember.checked = saved.remember !== false;
+    remember.setAttribute('aria-label', 'Remember my token');
+    rememberBox.append(remember, el('span', null, 'Remember my token'), el('span', 'lib-note', ' (off: it is kept for this tab only and asked for again next time)'));
+    ghBox.appendChild(rememberBox);
+    ghBox.appendChild(el('p', 'lib-note', 'The token stays in this browser and is never put in a map or a link.'));
+    const ghActions = el('div', 'lib-actions');
+    const test = el('button', null, 'Test connection');
+    const forget = el('button', null, 'Forget token');
+    forget.disabled = !saved.token;
+    ghActions.append(test, forget);
+    ghBox.appendChild(ghActions);
+
     const status = el('p', 'lib-status');
     card.appendChild(status);
 
-    const old = saved.owner ? null : readV63LibrarySettings();
+    const old = kind === 'github' && saved.owner ? null : readV63LibrarySettings();
     if (old) { // optional, and only when the user asks: the old app's settings are read, never changed
       const row = el('div', 'lib-actions');
       const copy = el('button', null, 'Copy the old app’s settings');
       row.append(copy, el('span', 'lib-note', 'The old map editor was connected to a library on this computer.'));
-      card.insertBefore(row, status);
+      ghBox.appendChild(row);
       copy.onclick = () => {
         owner.value = old.owner;
         branch.value = old.branch || 'main';
@@ -125,15 +193,30 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
     }
 
     const actions = el('div', 'lib-actions');
-    const test = el('button', null, 'Test connection');
-    const forget = el('button', null, 'Forget token');
     const back = el('button', null, 'Back');
     const ok = el('button', 'primary', 'Save');
-    forget.disabled = !saved.token;
-    actions.append(test, forget, el('span', 'lib-grow'), back, ok);
+    actions.append(el('span', 'lib-grow'));
+    if (!first || kind) actions.append(back);
+    actions.append(ok);
     card.appendChild(actions);
+
+    const chosen = () => (gh.radio.checked ? 'github' : local.radio.checked ? local.radio.value : null);
+    const show = () => {
+      const k = chosen();
+      folderRow.hidden = k !== 'folder';
+      ghBox.hidden = k !== 'github';
+      local.box.classList.toggle('on', k === local.radio.value);
+      gh.box.classList.toggle('on', k === 'github');
+    };
+    (kind === 'github' ? gh : local).radio.checked = true; // a folder (or this browser) is the default
+    for (const r of [local.radio, gh.radio]) r.addEventListener('change', () => {
+      status.textContent = '';
+      show();
+    });
+    show();
+
     const entered = () => ({ owner: owner.value.trim(), repo: repo.value.trim(), branch: branch.value.trim() || 'main',
-      token: token.value.trim() || saved.token || '' });
+      token: token.value.trim() || saved.token || '', remember: remember.checked });
     test.onclick = async () => {
       const candidate = entered();
       if (!candidate.owner || !candidate.repo || !candidate.token) {
@@ -159,13 +242,32 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
       close();
       if (onDone) onDone();
     };
-    ok.onclick = () => {
-      writeConfig(entered());
-      library.forgetShas();
+    ok.onclick = async () => {
+      const k = chosen();
+      if (k === 'github') {
+        const c = entered();
+        if (!c.owner || !c.repo || !c.token) {
+          status.textContent = 'Fill in the owner, repo name and token first.';
+          return;
+        }
+      }
+      if (k === 'folder' && !picked && kind !== 'folder') {
+        status.textContent = 'Choose a folder first.';
+        pick.focus();
+        return;
+      }
+      ok.disabled = true;
+      try {
+        await library.choose(k, { folder: picked, github: k === 'github' ? entered() : undefined });
+      } catch {
+        ok.disabled = false;
+        status.textContent = 'That couldn’t be saved in this browser. Check that it isn’t a private window.';
+        return;
+      }
       close();
       if (onDone) onDone();
     };
-    (saved.owner ? token : owner).focus();
+    (kind === 'github' ? (saved.owner ? token : owner) : ok).focus();
   }
 
   /** Every map in the library as one zip. Resolves to { status, count, bad }. */
@@ -208,13 +310,26 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
   /** Open: { current: id, onOpen(text, name, id), onLocal(), onDeleted(id) } */
   function openDialog(options) {
     const card = shell('Open map');
+    // TM1.16.0: the public maps (read only: Save makes a copy in your own maps), then your own
+    const pubSection = el('div', 'lib-sec');
+    const pubBox = el('div', 'lib-list lib-pub');
+    pubSection.append(el('h4', null, 'Public Maps'), pubBox);
+    card.appendChild(pubSection);
     const section = el('div', 'lib-sec');
     const head = el('div', 'lib-actions');
     const settingsButton = el('button', 'lib-del', 'Library settings');
-    head.append(el('h4', null, 'Map library'), el('span', 'lib-grow'), settingsButton);
+    settingsButton.title = 'Where your things are saved: a folder, this browser or a GitHub repo';
+    const where = el('span', 'lib-note lib-where');
+    head.append(el('h4', null, 'Your Maps'), where, el('span', 'lib-grow'), settingsButton);
     section.appendChild(head);
+    const kindNow = library.kind();
+    if (kindNow === 'github') where.textContent = '· GitHub: ' + ((readConfig() || {}).repo || '');
+    else if (kindNow === 'browser') where.textContent = '· this browser';
+    else if (kindNow === 'folder') library.folderName().then((n) => {
+      where.textContent = '· folder: ' + n;
+    }).catch(() => {});
     settingsButton.onclick = () => settingsDialog(() => openDialog(options));
-    const box = el('div', 'lib-list');
+    const box = el('div', 'lib-list lib-mine');
     box.appendChild(el('div', 'lib-empty', 'Loading your maps…'));
     section.appendChild(box);
     card.appendChild(section);
@@ -241,7 +356,7 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
     cancel.onclick = close;
     actions.append(local, add, picker, el('span', 'lib-grow'), cancel);
     card.appendChild(actions);
-    card.appendChild(el('p', 'lib-note', 'The map library is shared by the editor and the viewer. Every save is kept in the repo’s history.'));
+    card.appendChild(el('p', 'lib-note', 'Your maps are shared by the editor and the DM table.' + (kindNow === 'github' ? ' Every save is kept in the repo’s history.' : '')));
     const backup = el('div', 'lib-actions');
     backup.style.cssText = 'border-top:1px solid rgba(255,255,255,.1);padding-top:10px;margin-top:2px;align-items:center';
     backup.append(all, el('span', 'lib-note', 'Back up every map to your computer as one .zip'));
@@ -258,10 +373,18 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
         box.textContent = '';
         box.appendChild(el('div', 'lib-empty', libraryMessage(error) + (error.code === 'nodb' ? ' You can still open a map file from your computer.' : '')));
         if (error.code === 'nodb' || error.code === 'auth') {
-          const setUp = el('button', 'primary', 'Set up library…');
+          const setUp = el('button', 'primary', error.code === 'nodb' ? 'Choose where to save…' : 'Set up library…');
           setUp.style.margin = '0 14px 12px';
           setUp.onclick = () => settingsDialog(() => openDialog(options));
           box.appendChild(setUp);
+        }
+        if (error.code === 'folder') { // TM1.16.0: the browser restarted and wants the user's OK for the folder again
+          const allow = el('button', 'primary', 'Allow folder');
+          allow.style.margin = '0 14px 12px';
+          allow.onclick = async () => {
+            if (await library.allow()) refresh();
+          };
+          box.appendChild(allow);
         }
         add.disabled = true;
         all.disabled = true;
@@ -301,7 +424,7 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
           const ask = el('div', 'lib-ask');
           const yes = el('button', null, 'Delete');
           const no = el('button', null, 'Keep');
-          ask.append(el('span', null, 'Delete “' + item.name + '” from the library? It stays in the repo’s history.'), yes, no);
+          ask.append(el('span', null, 'Delete “' + item.name + '” from your maps?' + (kindNow === 'github' ? ' It stays in the repo’s history.' : ' This can’t be undone.')), yes, no);
           row.appendChild(ask);
           no.focus();
           no.onclick = () => refresh();
@@ -322,6 +445,46 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
         box.appendChild(row);
       }
     }
+
+    async function refreshPublic() {
+      pubBox.textContent = '';
+      pubBox.appendChild(el('div', 'lib-empty', 'Loading the public maps…'));
+      let items;
+      try {
+        items = await library.listPublic();
+      } catch {
+        if (!card.isConnected) return;
+        pubBox.textContent = '';
+        pubBox.appendChild(el('div', 'lib-empty', 'The public maps couldn’t be loaded here.'));
+        return;
+      }
+      if (!card.isConnected) return;
+      pubBox.textContent = '';
+      for (const item of items) {
+        const row = el('div', 'lib-row');
+        const open = el('button', 'lib-open');
+        const name = el('span', 'lib-n', item.name);
+        if (item.id === options.current) name.appendChild(el('span', 'lib-cur', 'open now'));
+        open.append(name, el('span', 'lib-m', `${item.cols}×${item.rows} cells · ${plural(item.count, 'object')} · read only`));
+        open.title = 'Anyone can open this map. Save makes a copy in your own maps.';
+        open.onclick = async () => {
+          if (busy) return;
+          busy = true;
+          status.textContent = 'Opening “' + item.name + '”…';
+          try {
+            const map = await library.load(item.id, item.name);
+            close();
+            await options.onOpen(map.text, map.name, map.id);
+          } catch (error) {
+            busy = false;
+            status.textContent = libraryMessage(error);
+          }
+        };
+        row.append(open);
+        pubBox.appendChild(row);
+      }
+    }
+    refreshPublic();
 
     all.onclick = async () => {
       if (busy) return;
@@ -392,8 +555,11 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
   function saveDialog(options) {
     const card = shell('Save map');
     const section = el('div', 'lib-sec');
-    section.appendChild(el('h4', null, 'Map library'));
-    const current = options.current && options.current.id ? options.current : null;
+    section.appendChild(el('h4', null, 'Your Maps'));
+    // TM1.16.0: a public map is read only: it is saved as a new map of your own
+    const fromPublic = options.current && isPublicId(options.current.id) ? options.current : null;
+    const current = options.current && options.current.id && !fromPublic ? options.current : null;
+    if (fromPublic) section.appendChild(el('p', 'lib-note', '“' + fromPublic.name + '” is a public map, so it can’t be changed. Save your version as a new map.'));
     let over = null;
     if (current) {
       over = el('button', 'primary', 'Save over “' + current.name + '”');
@@ -405,7 +571,7 @@ export function createLibraryDialogs({ library, readConfig, writeConfig }) {
     const asNew = el('button', current ? null : 'primary', 'Save as new map');
     input.type = 'text';
     input.maxLength = 80;
-    input.value = current ? current.name + ' (copy)' : cleanMapName(options.suggest || 'Untitled map');
+    input.value = current ? current.name + ' (copy)' : cleanMapName((fromPublic && fromPublic.name) || options.suggest || 'Untitled map');
     input.setAttribute('aria-label', 'Name for the new map');
     field.append(input, asNew);
     section.appendChild(field);

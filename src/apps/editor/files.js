@@ -4,22 +4,18 @@
 // The flow and the wording are v63's. Maps open through the model's loader, so a file that is not a map is
 // refused whole and anything left out (a stamp this version does not know) is counted in the message.
 import { saveBlob } from '../../library/files.js';
-import { createLibrary, libraryMessage } from '../../library/github.js';
+import { libraryMessage } from '../../library/github.js';
+import { createStore, isPublicId } from '../../library/store.js';
 import { pageHref } from '../boot.js';
 import { createLibraryDialogs } from '../shared/library-dialogs.js';
 import { prefs, settings } from './prefs.js';
 import { flushAutosave, mapJson, openMapText } from './session.js';
 import { $, showModal, toast } from './v63/index.js';
 
-// Library settings and the versions last seen stay in this browser only ("tm1:gh", "tm1:gh-sha").
-const readConfig = () => settings.get('gh', {}) || {};
-const writeConfig = (config) => settings.set('gh', config);
-export const library = createLibrary({
-  readConfig,
-  readShas: () => settings.get('gh-sha', {}) || {},
-  writeShas: (shas) => settings.set('gh-sha', shas),
-});
-const dialogs = createLibraryDialogs({ library, readConfig, writeConfig });
+// TM1.16.0: where things are saved (a folder, this browser or a GitHub repo) is chosen once per browser (store.js);
+// its settings stay in this browser only ("tm1:store", "tm1:gh", "tm1:gh-sha").
+export const library = createStore({ settings });
+const dialogs = createLibraryDialogs({ library });
 
 let libCur = null; // the library map this session came from: { id, name }
 try {
@@ -33,7 +29,7 @@ function showLibName() {
   const label = $('libName');
   label.textContent = libCur ? libCur.name : '';
   label.hidden = !libCur;
-  label.title = libCur ? 'Open from the map library: ' + libCur.name : '';
+  label.title = libCur ? (isPublicId(libCur.id) ? 'A public map (read only): Save makes a copy in your own maps' : 'Open from your maps: ' + libCur.name) : '';
 }
 
 /** TM1.0.5: the empty start has no library map; the stored one stays for the Continue card until a save. */
@@ -96,7 +92,7 @@ export const saveDlg = (conflict) => dialogs.saveDialog({
 let quickBusy = false;
 /** Ctrl+S: save straight over the library map this session came from, or ask where to save. */
 export async function quickSave() {
-  if (!libCur) {
+  if (!libCur || isPublicId(libCur.id)) { // TM1.16.0: a public map is saved as a new map of your own
     saveDlg();
     return;
   }
@@ -152,7 +148,7 @@ export function wireFiles() {
       if (libCur && libCur.id === id) setLibCur(null);
     },
     onOpen: (text, name, id) => {
-      openText(text, { id, name }, 'Opened “' + name + '” from the map library', 'That map couldn’t be read');
+      openText(text, { id, name }, 'Opened “' + name + '”' + (isPublicId(id) ? ' (a public map: Save makes your own copy)' : ' from the map library'), 'That map couldn’t be read');
     },
   });
   $('fileIn').onchange = async (event) => {

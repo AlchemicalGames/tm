@@ -63,4 +63,43 @@ main.querySelectorAll('.card[data-page="editor"], .card[data-page="table"]').for
     }
   }));
 // TM1.11.0: the Slots card (TM1.0.8) is gone: the Lab's Edit button opens the same slot editor
+
+// TM1.16.0: where your things are saved. The first time in this browser (no choice kept yet) the choice opens by itself;
+// afterwards a line under the cards says where, with Change (and Allow when the browser wants the folder's OK again).
+const homeSettings = createSettings({ onError: () => {} });
+let store = null;
+const loadStore = () => (store ||= Promise.all([import('../../library/store.js'), import('../shared/library-dialogs.js'), import('../shared/styles.js')])
+  .then(([s, d, css]) => {
+    const style = document.createElement('style');
+    style.textContent = css.V63_LIBRARY_CSS + css.HOME_LIBRARY_CSS;
+    document.head.append(style);
+    const library = s.createStore({ settings: homeSettings });
+    return { library, dialogs: d.createLibraryDialogs({ library }) };
+  }));
+const storeLine = el('p', { class: 'store-line' });
+main.append(storeLine);
+const NAMES = { folder: 'a folder on this computer', browser: 'this browser', github: 'a GitHub repo' };
+async function showStore() {
+  const kind = homeSettings.get('store', null);
+  const change = el('button', { class: 'store-btn', text: kind ? 'Change' : 'Choose…', attrs: { type: 'button', title: 'Where your maps, party and custom abilities are saved' },
+    on: { click: () => openStore(false) } });
+  storeLine.replaceChildren(el('span', { text: kind ? 'Your things are saved in ' + (NAMES[kind] || kind) : 'You haven’t chosen where your things are saved yet' }), change);
+  if (kind !== 'folder') return;
+  const { library } = await loadStore();
+  const name = await library.folderName().catch(() => '');
+  if (name) storeLine.firstChild.textContent = 'Your things are saved in the folder “' + name + '”';
+  if (await library.needsAllow().catch(() => false)) {
+    const allow = el('button', { class: 'store-btn primary', text: 'Allow folder', attrs: { type: 'button', title: 'The browser asks once after it restarts before this page may use your folder' },
+      on: { click: async () => {
+        if (await library.allow()) showStore();
+      } } });
+    storeLine.append(allow);
+  }
+}
+async function openStore(first) {
+  const { dialogs } = await loadStore();
+  dialogs.settingsDialog(() => showStore(), { first });
+}
+showStore();
+if (!homeSettings.get('store', null)) openStore(true);
 bootPage('start');

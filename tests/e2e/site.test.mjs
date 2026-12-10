@@ -116,8 +116,11 @@ test('a storage failure is shown to the user, not hidden', async () => {
   }
 });
 
+// TM1.16.0: a place to save already chosen, so the home page's first-run card stays shut
+const STORE_CHOSEN = "localStorage.setItem('tm1:store', '\"browser\"');";
+
 test('the start page links to the editor and DM table, and they link back', async () => {
-  const { context, page, problems } = await openPage('');
+  const { context, page, problems } = await openPage('', { setup: STORE_CHOSEN });
   assert.equal(await page.getAttribute('body', 'data-ready'), 'start');
   await page.click('a[data-page="table"]');
   await page.waitForSelector('body[data-table="ready"]');
@@ -184,6 +187,7 @@ test('the single-file backup build holds every page in one file', async () => {
   execFileSync(process.execPath, ['tools/build.mjs', '--single'], { cwd: REPO });
   const single = await serveFolder(REPO + 'dist-single');
   const context = await browser.newContext();
+  await context.addInitScript(STORE_CHOSEN);
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));

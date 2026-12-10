@@ -27,8 +27,8 @@ async function srd() {
 async function bookMonsters() {
   try {
     const settings = createSettings({ onError: () => {} });
-    const [{ createLibrary }, { docsAt }] = await Promise.all([import('../../library/github.js'), import('../../library/docs-at.js')]);
-    const lib = docsAt(createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => ({}), writeShas: () => {} }));
+    const { createStore } = await import('../../library/store.js'); // TM1.16.0: wherever things are saved
+    const lib = createStore({ settings });
     const d = await lib.loadDocAt('monsters/books.monsters.json');
     const data = d && d.text ? JSON.parse(d.text) : null;
     return data && data.m ? data.m : null;

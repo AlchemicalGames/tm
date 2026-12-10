@@ -5,8 +5,8 @@
 // the DM table the next time it opens a map or loads a game. Loaded only when Edit is used.
 import { el } from '../../ui/dom.js';
 import { createSettings } from '../../core/settings.js';
-import { createLibrary, libraryMessage } from '../../library/github.js';
-import { docsAt } from '../../library/docs-at.js';
+import { libraryMessage } from '../../library/github.js';
+import { createStore } from '../../library/store.js';
 import { rulesOf } from '../../rules/blocks/read.js';
 import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
@@ -22,7 +22,25 @@ const PATH = 'slots/books.slots.json';
 // Game → Custom abilities reads it: plugins/dnd/custom.js STORE) and in a custom.slots.json he downloads
 const CUSTOM_KEY = 'tm1:custom-slots';
 const settings = createSettings({});
-const library = docsAt(createLibrary({ readConfig: () => settings.get('gh', {}) || {}, readShas: () => settings.get('gh-sha', {}) || {}, writeShas: (s) => settings.set('gh-sha', s) }));
+const library = createStore({ settings }); // TM1.16.0: the slot edits follow where things are saved
+const CUSTOM_PATH = 'custom/custom-slots.json'; // TM1.16.0: the custom abilities beside the maps too
+
+/** The custom abilities: from where things are saved (this browser's copy updated), else this browser's copy. */
+async function loadCustom() {
+  const here = localStorage.getItem(CUSTOM_KEY) || '';
+  if (!library.connected()) return { text: here, sha: null };
+  try {
+    const d = await library.loadDocAt(CUSTOM_PATH);
+    if (d && d.text) {
+      localStorage.setItem(CUSTOM_KEY, d.text);
+      return { text: d.text, sha: null };
+    }
+    if (here) await library.saveDocAt(CUSTOM_PATH, here, null, 'Custom abilities'); // the first time: copy this browser's across
+  } catch {
+    // not reachable now: this browser's copy
+  }
+  return { text: here, sha: null };
+}
 
 /** Whether this browser's library token can write to the repo (the Edit button and the home page's Slots card). */
 export async function canEdit() {
@@ -69,7 +87,7 @@ export async function startEdit(lab, { custom = false } = {}) {
   const removed = new Set(); // ids to take out of the book file on save
   let cur = null; // { id, draft }
 
-  const loaded = custom ? { text: localStorage.getItem(CUSTOM_KEY) || '', sha: null } : await library.loadDocAt(PATH);
+  const loaded = custom ? await loadCustom() : await library.loadDocAt(PATH);
   sha = loaded.sha;
   if (loaded.text) {
     const data = JSON.parse(loaded.text);
@@ -281,19 +299,30 @@ export async function startEdit(lab, { custom = false } = {}) {
   // ---- TM1.9.0: Custom mode saves in this browser; Download and Open move them as a file
   const customText = (list) => JSON.stringify({ file: 'custom', made: 'the Lab’s Custom mode', slots: list }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
   const many = (n) => n + (n === 1 ? ' custom ability' : ' custom abilities');
-  function saveCustom() {
+  async function saveCustom() {
     const out = new Map(book);
     for (const id of removed) out.delete(id);
     for (const [id, s] of edits) out.set(id, clone(s));
+    const text = customText([...out.values()]);
     try {
-      localStorage.setItem(CUSTOM_KEY, customText([...out.values()]));
+      localStorage.setItem(CUSTOM_KEY, text);
     } catch {
       return lab.say('Not saved: this browser’s storage is full or switched off.');
+    }
+    let where = 'Saved in this browser';
+    if (library.connected()) { // TM1.16.0: and where things are saved (a folder, this browser or the repo)
+      try {
+        const latest = await library.loadDocAt(CUSTOM_PATH);
+        await library.saveDocAt(CUSTOM_PATH, text, latest.sha, 'Custom abilities');
+        where = 'Saved';
+      } catch (e) {
+        where = 'Saved in this browser only (' + libraryMessage(e) + ')';
+      }
     }
     book = out;
     edits.clear();
     removed.clear();
-    lab.say(`Saved in this browser: ${many(book.size)}. On the DM table: Game → Custom abilities.`);
+    lab.say(`${where}: ${many(book.size)}. On the DM table: Game → Custom abilities.`);
     if (cur && now(cur.id)) open(cur.id);
     lab.refresh();
     counts();

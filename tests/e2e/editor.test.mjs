@@ -191,13 +191,17 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
   await page.click('#saveBtn');
   assert.match(await page.textContent('#libCard .lib-status'), /isn’t connected on this computer yet/);
   await page.click('#libCard >> text=Library settings…');
-  const fields = page.locator('#libCard input');
-  await fields.nth(0).fill(github.owner);
-  await fields.nth(1).fill(github.repo);
-  await fields.nth(3).fill('a-wrong-token');
+  // TM1.16.0: a folder is the default choice; GitHub shows its fields when chosen
+  assert.equal(await page.isChecked('#libCard input[name=lib-kind]:not([value=github])'), true);
+  await page.check('#libCard input[value=github]');
+  const field = (label) => page.locator(`#libCard input[aria-label^="${label}"]`);
+  assert.equal(await field('Remember my token').isChecked(), true, 'Remember my token is on by default');
+  await field('Repo owner').fill(github.owner);
+  await field('Repo name').fill(github.repo);
+  await field('Fine-grained token').fill('a-wrong-token');
   await page.click('#libCard >> text=Test connection');
   await page.waitForFunction(() => /didn’t accept the token/.test(document.querySelector('#libCard .lib-status').textContent));
-  await fields.nth(3).fill(github.token);
+  await field('Fine-grained token').fill(github.token);
   await page.click('#libCard >> text=Test connection');
   await page.waitForFunction(() => /^Connected to someone\/tm-maps \(private\)\. 0 maps/.test(document.querySelector('#libCard .lib-status').textContent));
   await page.click('#libCard button.primary');
@@ -235,9 +239,9 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
 
   // Open: both maps are listed; open theirs
   await page.keyboard.press('Control+o');
-  await page.waitForSelector('#libCard .lib-row');
-  assert.deepEqual((await page.locator('#libCard .lib-n').allTextContents()).map((name) => name.replace('open now', '')).sort(), ['Test keep', 'Test keep (copy)']);
-  await page.click('#libCard .lib-row:not(:has(.lib-cur)) .lib-open');
+  await page.waitForSelector('#libCard .lib-mine .lib-row');
+  assert.deepEqual((await page.locator('#libCard .lib-mine .lib-n').allTextContents()).map((name) => name.replace('open now', '')).sort(), ['Test keep', 'Test keep (copy)']);
+  await page.click('#libCard .lib-mine .lib-row:not(:has(.lib-cur)) .lib-open');
   await page.waitForFunction(() => document.getElementById('toast').textContent === 'Opened “Test keep” from the map library');
   assert.equal(await page.textContent('#countLbl'), '1 object · 8×8 cells');
 
@@ -248,12 +252,12 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
     { name: 'readme.json', text: '{"not":"a map"}' },
   ])).arrayBuffer());
   await page.keyboard.press('Control+o');
-  await page.waitForSelector('#libCard .lib-row');
+  await page.waitForSelector('#libCard .lib-mine .lib-row');
   await page.setInputFiles('#libCard input[type=file]', [{ name: 'map-library-backup.zip', mimeType: 'application/zip', buffer: zip },
     { name: 'goblin_cave.json', mimeType: 'application/json', buffer: readFileSync(FIXTURES + 'grounds.json') }]);
   await page.waitForFunction(() => /^Added 2 maps to the library\. Skipped 1 file that isn’t a map from this editor: readme\.json\.$/.test(document.querySelector('#libCard .lib-status').textContent));
-  await page.waitForFunction(() => document.querySelectorAll('#libCard .lib-row').length === 4);
-  assert.ok((await page.locator('#libCard .lib-n').allTextContents()).includes('The Boat'));
+  await page.waitForFunction(() => document.querySelectorAll('#libCard .lib-mine .lib-row').length === 4);
+  assert.ok((await page.locator('#libCard .lib-mine .lib-n').allTextContents()).includes('The Boat'));
 
   // Download all: one zip, the index read once
   github.requests.length = 0;
@@ -266,9 +270,9 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
   assert.equal(github.requests.filter((request) => request.method === 'GET' && request.path.endsWith('/maps/index.json')).length, 1);
 
   // Delete asks first
-  await page.click('#libCard .lib-row:has-text("The Boat") >> text=Delete');
+  await page.click('#libCard .lib-mine .lib-row:has-text("The Boat") >> text=Delete');
   await page.click('#libCard .lib-ask button:first-of-type');
-  await page.waitForFunction(() => document.querySelectorAll('#libCard .lib-row').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('#libCard .lib-mine .lib-row').length === 3);
   assert.equal(JSON.parse(github.files.get('maps/index.json')).length, 3);
 
   // the token stays in this browser's settings and nowhere else
@@ -289,15 +293,17 @@ test('Library settings can copy the old app\'s settings, only when asked, and ne
   const { context, page, problems } = await openEditor(browser, server.url, { setup: `localStorage.setItem('tme-gh', ${JSON.stringify(JSON.stringify(old))});` });
   await page.keyboard.press('Control+o');
   await page.click('#libCard >> text=Library settings');
-  const fields = page.locator('#libCard input');
-  assert.equal(await fields.nth(0).inputValue(), '', 'nothing is copied until asked');
+  await page.check('#libCard input[value=github]');
+  const field = (label) => page.locator(`#libCard input[aria-label^="${label}"]`);
+  assert.equal(await field('Repo owner').inputValue(), '', 'nothing is copied until asked');
   await page.click('#libCard >> text=Copy the old app’s settings');
-  assert.deepEqual([await fields.nth(0).inputValue(), await fields.nth(1).inputValue(), await fields.nth(3).inputValue()], ['someone', '', 'old-app-token']);
-  await fields.nth(1).fill('tm-maps');
+  assert.deepEqual([await field('Repo owner').inputValue(), await field('Repo name').inputValue(), await field('Fine-grained token').inputValue()], ['someone', '', 'old-app-token']);
+  await field('Repo name').fill('my-maps');
   await page.click('#libCard button.primary');
-  const state = await page.evaluate(() => ({ old: localStorage.getItem('tme-gh'), now: JSON.parse(localStorage.getItem('tm1:gh')) }));
+  const state = await page.evaluate(() => ({ old: localStorage.getItem('tme-gh'), now: JSON.parse(localStorage.getItem('tm1:gh')), store: JSON.parse(localStorage.getItem('tm1:store')) }));
   assert.equal(state.old, JSON.stringify(old));
-  assert.deepEqual(state.now, { owner: 'someone', repo: 'tm-maps', branch: 'main', token: 'old-app-token' });
+  assert.deepEqual(state.now, { owner: 'someone', repo: 'my-maps', branch: 'main', token: 'old-app-token', remember: true });
+  assert.equal(state.store, 'github');
   assert.deepEqual(problems, []);
   await context.close();
 });
