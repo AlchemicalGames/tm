@@ -9,14 +9,15 @@ import { B, esc } from './bar-state.js';
 import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
-const count = (A, key) => patch(A, (sh) => { sh.iu = { ...(sh.iu || {}), [key]: ((sh.iu && sh.iu[key]) || 0) + 1 }; });
+// TM1.18.0 (H4): using an item no longer counts it down (the player sets counts by hand on the Items tab)
 
 /** Use an object: which item? (the old healing-potion list while the slot files load) */
 export function useObject(A, t, tab, fallback) {
   const set = B.aslots;
   if (!set || !set.carried) return fallback(A, t, tab);
   const sh = (A.st && A.st.sh) || {};
-  const mine = A.kind === 'pc' && A.c ? set.carried(itemsOf(A.c, sh), sh.iu) : [];
+  const qn = sh.qn || {};
+  const mine = A.kind === 'pc' && A.c ? set.carried(itemsOf(A.c, sh), sh.iu).map((x) => (x.s && qn[x.s.id] !== undefined ? { ...x, q: qn[x.s.id] } : x)) : [];
   const any = B.role === 'dm' || !!TABLE.lab;
   const all = () => [...set.values()].filter((s) => s.for === 'item' && !s.bar).map((s) => ({ s, n: s.name, q: 0 }));
   const btn = (x) => [`${esc(x.n)}${x.q ? ` <small>×${x.q}</small>` : ''}`, false, () => runItem(A, t, tab, x)];
@@ -42,7 +43,6 @@ export async function runItem(A, t, tab, { s, n }) {
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
     const w = { ...set.weaponSlot(s, A.c || {}, s.name), on: list(s.hit).filter((b) => b.b !== 'attack' && b.b !== 'note'), item: s.id };
-    count(A, s.id);
     return use(A, w, tab);
   }
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
@@ -51,7 +51,6 @@ export async function runItem(A, t, tab, { s, n }) {
 }
 async function apply(A, t, tab, s, n, L, pickd) {
   spend(A, t, tab);
-  if (L.some((b) => b.b === 'resource' && b.item)) count(A, s.id); // TM1.17.0: monsters' items count down too
   for (const b of L) {
     if (b.b === 'heal') {
       const dice = [];
@@ -78,13 +77,13 @@ export function readyPick(A, t, tab) {
   return showNext(A, `${esc(t.n)}: which action?`, [...opts.map((x, i) => [esc(x.n), i === 0, () => done(x)]), ['Something else', !opts.length, () => done(null)]]);
 }
 
-/** One arrow, bolt, needle or bullet shot: counted on the sheet; at none left the bar says so (it never blocks). */
+/** One arrow, bolt, needle or bullet shot: TM1.18.0 never counted by itself; at none left (set by hand) the bar says so. */
 export function ammo(A, t) {
   const w = String(t.ammo).toLowerCase().replace(/s$/, '');
-  count(A, 'ammo.' + w);
   const set = B.aslots;
   const sh = (A.st && A.st.sh) || {};
-  const left = set && set.ammo && A.c ? set.ammo(itemsOf(A.c, sh), t.ammo, { ...(sh.iu || {}), ['ammo.' + w]: ((sh.iu && sh.iu['ammo.' + w]) || 0) + 1 }) : null;
+  // TM1.18.0 (H4): never counted by itself; the bar only says when the player has set it to none
+  const left = sh.qn && sh.qn['ammo.' + w] !== undefined ? sh.qn['ammo.' + w] : set && set.ammo && A.c ? set.ammo(itemsOf(A.c, sh), t.ammo, sh.iu || {}) : null;
   if (left === 0) {
     TABLE.toast(`${A.t.nm || 'You'}: that was the last of the ${t.ammo} (the DM decides; half can be found after the fight).`, true);
     logUse(A, `${t.n}: out of ${t.ammo}`);

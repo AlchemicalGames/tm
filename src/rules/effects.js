@@ -64,7 +64,8 @@ export const mageArmorAc = (c, wearingArmour) => (wearingArmour ? null : 13 + mo
 export function markDice(attacker, target) {
   const out = [];
   if (!target || !attacker) return out;
-  const by = target.mk || {}; // { marked: casterId, hexed: casterId }
+  // { marked: casterId, hexed: casterId }; TM1.18.0 (G): mkBy (mk is the look key on a player's copy; old saves had mk)
+  const by = target.mkBy || (target.mk && typeof target.mk === 'object' ? target.mk : {});
   if (has(target, 'marked') && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
   if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex' });
   return out;
@@ -170,4 +171,14 @@ export function squaresOf(t, cell) {
   const out = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(x0 + i + ',' + (y0 + j));
   return out;
+}
+/**
+ * TM1.18.0 (G): Hunter's Mark and Hex move to a new creature (a bonus action, no slot) once the one carrying the mark
+ * drops to 0 HP (or is gone), while the caster still concentrates on the spell. buff: 'marked' | 'hexed'.
+ */
+export function markCanMove(caster, tokens, buff, spell) {
+  if (!caster || String(caster.ccSp || '').toLowerCase() !== String(spell || '').toLowerCase()) return false;
+  const owner = (x) => { const by = x.mkBy || (x.mk && typeof x.mk === 'object' ? x.mk : {}); return by[buff] === caster.id; };
+  const down = (x) => has(x, 'dead') || (x.hpMax > 0 && !(x.hp > 0));
+  return !(tokens || []).some((x) => has(x, buff) && owner(x) && !down(x));
 }

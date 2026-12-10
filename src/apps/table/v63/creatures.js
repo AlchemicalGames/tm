@@ -10,7 +10,7 @@ import { SZN, SZW, monFind, monOf, monPlaceItem, srdLoad } from './monsters.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { V } from './rooms.js';
 import { TOK_COLS, mkEl, tokChanged, tokId } from './tokens.js';
-import { numbered, partyFile, partyTok, placeParty, saveFileOut, saveParty, startPlace } from './tv.js';
+import { numbered, partyTok, placeParty, saveParty, startPlace } from './tv.js';
 import { confirmTwice, renderTokPanel, szSelect } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
 
@@ -125,8 +125,7 @@ function partySection(P) {
   P.append(br);
   const fr = mkEl('div', 'row'),
     nw = mkEl('button', 'sm', 'New party'),
-    ld = mkEl('button', 'sm', 'Load party file…'),
-    sv = mkEl('button', 'sm', 'Save party file');
+    ld = mkEl('button', 'sm', 'Load party file…'); // TM1.18.0 (D5): Save party file is gone (Save session keeps the party)
   nw.onclick = () => {
     if (vs.PARTY.members.length && !confirmTwice(nw, 'Click again: start an empty party')) return;
     V.tokens = V.tokens.filter((t) => t.k !== 'p');
@@ -136,9 +135,7 @@ function partySection(P) {
     render();
   };
   ld.onclick = () => $('partyIn').click();
-  sv.onclick = () =>
-    saveFileOut((vs.PARTY.name || 'party').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.party.json', partyFile());
-  fr.append(nw, ld, sv);
+  fr.append(nw, ld);
   P.append(fr);
 }
 

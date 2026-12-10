@@ -4,7 +4,7 @@
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
 import { mod, parseDamage } from './character.js';
-import { sheetFeatures, norm } from './features.js';
+import { sheetFeatures, norm, whenOf } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { CLS } from './blocks/cls.js';
 import { fxAgainst, registerFx } from './blocks/fx.js';
@@ -193,7 +193,17 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   for (const [i, w] of (c.atk || []).entries()) if (!rows.some(([, x]) => x.n === w.n && x.hit === w.hit && x.dmg === w.dmg)) rows.push([i, w]);
   const weapons = [];
   const moved = { b: [], r: [] };
+  // TM1.18.0 (H1): D&D Beyond lists attack cantrips (Fire Bolt, Eldritch Blast…) in the attacks table: a row named like
+  // one of the character's spells, or an SRD or book spell, is that spell's slot (spell icon, spell attack), never a weapon
+  const spellNames = new Map((srdSpells || []).map((x) => [norm(x.n), x]));
+  const ownSpells = new Set((c.spells || []).map((x) => norm(x.n.replace(/^zzz_\s*/i, ''))));
+  const rowSpells = [];
   for (const [i, w] of rows) {
+    const sp = !/^unarmed strike/i.test(w.n) && (ownSpells.has(norm(w.n)) || spellNames.has(norm(w.n)));
+    if (sp) {
+      if (!ownSpells.has(norm(w.n))) rowSpells.push({ n: spellNames.get(norm(w.n)).n, lvl: spellNames.get(norm(w.n)).lvl || 0, src: 'attacks' });
+      continue;
+    }
     const aslot = weaponSlot(w, i, c);
     if (opts.aslots && opts.aslots.arm) opts.aslots.arm(aslot); // TM1.12.0: its SRD weapon's properties (weapons.slots.json)
     const a = act.get(norm(w.n));
@@ -229,14 +239,14 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     push('a', ownUnarmed);
   }
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
-  const spells = (c.spells || []).map((s, i) => {
+  const spells = [...(c.spells || []), ...rowSpells].map((s, i) => {
     const name = s.n.replace(/^zzz_\s*/i, '').trim(); // D&D Beyond lists some swapped spells with a "zzz_" in front
     const t = spellSlot({ ...s, n: name }, byName.get(name.toLowerCase()), c, opts);
     // a spell a feat lets them cast once without a slot ("1/LR" in its notes: Shadow Touched…)
     if (t && /\b1\s*\/\s*LR\b/i.test(s.notes || '')) t.alt = { ['fr' + i]: 1 };
     return t;
   }).filter(Boolean);
-  const rowNames = new Set(rows.map(([, w]) => norm(w.n)));
+  const rowNames = new Set(weapons.concat(moved.b, moved.r).map((w) => norm(w.n)));
   for (const s of spells) if (!rowNames.has(norm(s.n))) push(s.tab, s); // a cantrip with its own attack row (Fire Bolt) shows once
   const ct = CLS.read ? CLS.read.bar(c) : { a: [], b: [], r: [] }; // TM1.13.0: the class slots (rules/class-read.js)
   // a built-in class slot the sheet also names keeps its rules, and shows the player's words
@@ -256,6 +266,10 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   for (const a of sheet.acts) {
     if (done.has(a) || !extra[a.tab]) continue;
     if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts slot is it
+    if (passive(a, opts)) { // TM1.18.0 (H2): always on (Hunter's Prey): the Traits, not a bar slot
+      T.t.push({ id: 't:' + norm(a.n), i: 'book', k: 'trait', n: a.n, sub: a.parent ? norm(a.parent) : '', m: '', pdf: a.txt, fromSheet: 1 });
+      continue;
+    }
     extra[a.tab].push(sheetSlot(a, c, opts));
   }
   for (const t of extra.a) push('a', t);
@@ -288,6 +302,13 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   for (const t of sheet.traits) T.t.push({ id: 't:' + norm(t.n), i: traitIcon(t), k: 'trait', n: t.n, sub: t.sub, m: '', pdf: t.txt, fromSheet: 1 });
   if (resourcesOf(c).some((r) => r.id === 'sup')) T.t.push({ id: 't:mdc', i: 'eye', k: 'trait', n: `Maneuver DC ${maneuverDC(c)}`, sub: 'battle master', m: '8 + proficiency + Strength or Dexterity: what targets save against (in play only the DM sees it).' });
   return T;
+}
+// TM1.18.0 (H2): a sheet feature with no action, bonus action or reaction, no cost, no uses and no save: nothing to click
+// (a book row whose slot is an action keeps it on the bar)
+function passive(a, opts) {
+  if (a.tab !== 'a' || a.cost || a.use || a.save || a.free || a.onHit || whenOf(a.txt).tab) return false;
+  const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) : null;
+  return !(row && row.slot && /^(action|bonus|reaction)$/.test(row.slot.when || ''));
 }
 const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 

@@ -65,6 +65,8 @@ export function loadPlayer() {
 const dmNow = (fn) => loadDm().then(fn).catch((e) => console.error(e));
 // TM1.17.0 (K1): Settings → Rules (the DM's D&D rules), kept in this browser; the DM part reads them (dm.js setHouse)
 export const HOUSE_KEY = 'dnd-house';
+/** TM1.18.0 (D4): the home page's Resume saved session leaves this one-time note for the DM table. */
+export const RESUME_KEY = 'tm1:resume';
 function houseControls() {
   const $ = (id) => document.getElementById(id);
   if (!$('hrPotion')) return;
@@ -100,6 +102,18 @@ export const plugin = {
       if (cu) cu.onclick = () => import('./custom.js').then((m) => m.customPanel(DN));
       const np = document.getElementById('npcBtn'); // TM1.17.0 (D): Game → Add NPC
       if (np) np.onclick = () => dmNow((dm) => import('./npc-add.js').then((m) => m.openNpc(dm)));
+      // TM1.18.0 (D): Save session (Ctrl+S, the toolbar), End session (save all), Resume saved session (home page)
+      TABLE.vs.sessionSave = () => dmNow((m) => m.saveSession());
+      const es = document.getElementById('endSessBtn');
+      if (es) es.onclick = () => dmNow((m) => m.saveSession(true));
+      let resume = false;
+      try {
+        resume = sessionStorage.getItem(RESUME_KEY) === '1';
+        sessionStorage.removeItem(RESUME_KEY);
+      } catch {
+        // no note
+      }
+      if (resume) setTimeout(() => dmNow((m) => m.resumeSession()), 1200); // after the last map has reopened
       // the DM's characters need the DM part once remote play is on (turns, opportunity attacks, players' sheets)
       setInterval(() => {
         if (!dmPart && TABLE.RS && TABLE.RS.on && TABLE.V.loaded) loadDm();
@@ -110,7 +124,13 @@ export const plugin = {
   hooks: {
     // TM1.9.0: the custom abilities loaded into this game go in its saves and come back with them
     session: () => (DN.role === 'dm' && DN.custom ? { custom: DN.custom } : {}),
-    open: (S) => DN.role === 'dm' && S && S.custom && import('./custom.js').then((m) => m.useCustom(S.custom, DN)),
+    open: (S) => {
+      if (DN.role !== 'dm') return;
+      if (S && S.custom) import('./custom.js').then((m) => m.useCustom(S.custom, DN));
+      // TM1.18.0 (A): the tokens take their characters' play state again (the DM part loads when any token has one)
+      if (dmReady) dmReady.mapOpened();
+      else if (S && Array.isArray(S.tokens) && S.tokens.some((t) => t && t.ch)) loadDm();
+    },
     key: (e, k) => {
       if (DN.role !== 'dm' || e.ctrlKey || e.metaKey || e.altKey || (k !== 'c' && k !== 'C')) return false;
       dmNow((m) => m.togglePanel());

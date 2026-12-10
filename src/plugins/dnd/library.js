@@ -11,8 +11,9 @@ const ORD = ['cantrip', '1st-level', '2nd-level', '3rd-level', '4th-level', '5th
 let index = null;
 
 /** Everything searchable: [{ cat, n, sub, open() -> html }]. */
-async function buildIndex() {
-  const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), TABLE.srdLoad()]);
+// TM1.18.0 (E): a player's library has no monsters (their list isn't even loaded there)
+async function buildIndex(noMon) {
+  const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), noMon ? null : TABLE.srdLoad()]);
   const out = [];
   for (const r of lib.rules) {
     out.push({ cat: 'rules', n: r.n, sub: 'Rules', md: r.md });
@@ -22,7 +23,7 @@ async function buildIndex() {
   for (const s of spells)
     out.push({ cat: 'spell', n: s.n, sub: s.lvl ? `${ORD[s.lvl]} ${s.school.toLowerCase()}` : `${s.school} cantrip`, spell: s });
   const SRD = TABLE.vs.SRD;
-  if (SRD) for (const k in SRD.m) out.push({ cat: 'mon', n: SRD.m[k].n, sub: `CR ${SRD.m[k].cr} ${SRD.m[k].t}`, mon: k });
+  if (SRD && !noMon) for (const k in SRD.m) out.push({ cat: 'mon', n: SRD.m[k].n, sub: `CR ${SRD.m[k].cr} ${SRD.m[k].t}`, mon: k });
   for (const i of lib.items) out.push({ cat: 'item', n: i.n, sub: i.cat, md: i.text });
   for (const m of lib.magic) out.push({ cat: 'item', n: m.n, sub: `Magic item${m.rarity ? ', ' + m.rarity.toLowerCase() : ''}`, md: m.text });
   for (const e of out) e.key = e.n.toLowerCase();
@@ -56,10 +57,12 @@ export function mdHtml(md) {
   return h;
 }
 
-export function libraryView(box) {
+/** player: a remote player's Game rules (TM1.18.0 E: Monsters greyed out, no monsters in any search). */
+export function libraryView(box, { player = false } = {}) {
   const ui = { q: '', cat: 'all', doc: null };
-  box.innerHTML = `<input class="dnSearch" type="search" placeholder="Search rules, spells, monsters, items…" aria-label="Search the rules">
-<div class="dnCats">${CATS.map(([k, n]) => `<button class="sm${k === 'all' ? ' on' : ''}" data-cat="${k}">${n}</button>`).join('')}</div><div class="dnRes" role="list"><p class="hint">Loading the SRD…</p></div>`;
+  const off = (k) => player && k === 'mon';
+  box.innerHTML = `<input class="dnSearch" type="search" placeholder="Search rules, spells, ${player ? '' : 'monsters, '}items…" aria-label="Search the rules">
+<div class="dnCats">${CATS.map(([k, n]) => `<button class="sm${k === 'all' ? ' on' : ''}" data-cat="${k}"${off(k) ? ' disabled title="Monsters are for the DM"' : ''}>${n}</button>`).join('')}</div><div class="dnRes" role="list"><p class="hint">Loading the SRD…</p></div>`;
   const input = box.querySelector('.dnSearch');
   const res = box.querySelector('.dnRes');
   const draw = () => {
@@ -86,6 +89,7 @@ export function libraryView(box) {
   });
   box.addEventListener('click', (e) => {
     const c = e.target.closest('[data-cat]');
+    if (c && c.disabled) return;
     if (c) {
       ui.cat = c.dataset.cat;
       ui.doc = null;
@@ -104,7 +108,7 @@ export function libraryView(box) {
       draw();
     }
   });
-  if (!index) buildIndex().then((i) => {
+  if (!index) buildIndex(player).then((i) => {
     index = i;
     draw();
   }).catch((err) => {

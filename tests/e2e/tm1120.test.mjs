@@ -111,7 +111,7 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   await F.waitForFunction((hp) => window.tmTableNow.table.tokById('O').hp < hp, orc.hp, { timeout: 15000 });
   const steps = (await page.evaluate(() => window.tmLab.steps())).at(-1).map((s) => s.text + (s.roll ? ' [' + s.roll + ']' : ''));
   assert.ok(steps.some((s) => /Two hands/.test(s)) || steps.some((s) => /d10/.test(s)), 'two-handed damage: ' + steps.join(' | '));
-  // Use an object: the Fighter’s own potions with how many are left; one drunk is counted on the sheet
+  // Use an object: the Fighter’s own potions with how many are left
   await page.selectOption('#labFile', 'action');
   await page.fill('#lab input[type="search"]', 'use an object');
   await page.click('#list .it:has(span:text-is("Use an object"))');
@@ -119,7 +119,9 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   await potion.waitFor({ timeout: 10000 });
   assert.match(await potion.textContent(), /×2/);
   await potion.click();
-  await F.waitForFunction(() => ((window.tmTableNow.table.tokById('F').sh || {}).iu || {})['item.potion-of-healing'] === 1, null, { timeout: 10000 });
+  // TM1.18.0 (changed on purpose, H4): drinking it no longer counts it down; the player sets counts by hand on the Items tab
+  await page.waitForFunction(() => window.tmLab.steps().flat().some((x) => /Potion of Healing/.test(x.text)), null, { timeout: 10000 });
+  assert.equal(await F.evaluate(() => ((window.tmTableNow.table.tokById('F').sh || {}).iu || {})['item.potion-of-healing']), undefined, 'not counted by itself');
   // a Lab test slot: a lasting effect with its own marker
   await page.click('#lab header button:has-text("Reset")');
   await page.waitForTimeout(400);

@@ -27,13 +27,14 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
   </div></div>
   <div class="sep"></div>
-  <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save game, creatures, NPCs, the party" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
+  <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save session, creatures, NPCs, the party" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="gameMenu" class="bmenu" role="menu" aria-label="Game" hidden>
     <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
-  <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save"><span>Save game</span><kbd>Ctrl+S</kbd></button>
+  <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save" title="Save session: the map, tokens, fog, doors and combat to your save place (one save per map), and the party’s characters"><span>Save session</span><kbd>Ctrl+S</kbd></button>
+  <button class="mi" id="endSessBtn" role="menuitem" data-icon="save" title="End session: save the session and every party and NPC character now"><span>End session</span></button>
   <button class="mi" id="tokBtn" role="menuitem" data-icon="token" title="Monsters and NPCs from their stat blocks"><span>Add Creatures</span><kbd>K</kbd></button>
   <button class="mi" id="npcBtn" role="menuitem" data-icon="token" title="Make an NPC: race, class and level, with a sheet you play from the bar"><span>Add NPC</span></button>
-  <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load or save a party file"><span>Load Party</span></button>
+  <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load a party file"><span>Load Party</span></button>
   <button class="mi" id="customBtn" role="menuitem" data-icon="book"><span>Custom abilities</span></button>
   </div></div>
   <div class="sep"></div>

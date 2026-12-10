@@ -157,7 +157,7 @@ function edit(c) {
   pane.querySelector('.x').onclick = () => toggle(false);
   mountEditor(pane.querySelector('#dnEdit'), c, {
     save: (nc) => {
-      TABLE.rpSend({ t: 'char', c: nc });
+      TABLE.rpSend({ t: 'char', c: nc, ed: 1 }); // TM1.18.0: an edit, not a level-up (the play state stays)
       ME.c = nc;
       draw();
     },
@@ -172,8 +172,9 @@ function pick() {
     const file = f.files[0];
     if (!file) return;
     try {
-      const { readCharacterFile } = await import('./import.js');
+      const { readCharacterFile, askOverwrite } = await import('./import.js');
       const c = await readCharacterFile(file);
+      if (ME.c && ME.c.nm.toLowerCase() === c.nm.toLowerCase() && !(await askOverwrite(pane, c.nm))) return; // TM1.18.0 (C1)
       TABLE.rpSend({ t: 'char', c });
       ME.c = c;
       TABLE.toast(`${c.nm}: sheet sent to the DM.`, true);

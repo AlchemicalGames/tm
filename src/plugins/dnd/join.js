@@ -65,8 +65,12 @@ export function joinCard(DN) {
       if (!f) return;
       res.textContent = 'Reading…';
       try {
-        const { readCharacterFile } = await import('./import.js');
-        got(await readCharacterFile(f));
+        const { readCharacterFile, askOverwrite } = await import('./import.js');
+        const c = await readCharacterFile(f);
+        res.textContent = '';
+        // TM1.18.0 (C1): the DM already has a character with this name: a level-up keeps its items
+        if ((TABLE.RPS && TABLE.RPS.roster || []).some((q) => String(q.nm).toLowerCase() === c.nm.toLowerCase()) && !(await askOverwrite(res, c.nm))) return show(null);
+        got(c);
       } catch (e) {
         DN.pending = null;
         show(null, e && e.message ? e.message : 'That file couldn’t be read.');

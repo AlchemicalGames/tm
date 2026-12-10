@@ -8,7 +8,7 @@ import { B, BAR, esc } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf } from '../../rules/gear.js';
 import { runItem } from './bar-items.js';
-import { spend, log } from './bar-flow.js';
+import { spend, log, patch } from './bar-flow.js';
 
 // the slot blocks load with the slots (a player's first download stays small); the tab redraws when they arrive
 let BK = null;
@@ -35,8 +35,11 @@ export function itemRows(A) {
     if (have) (have.q += q), (have.added = have.added || g.added);
     else out.push({ key, n: s ? s.name : g.n, raw: g.n, s, q, kind: g.kind, added: g.added });
   }
-  for (const r of out) if (r.s) r.q = Math.max(0, r.q - ((sh.iu && sh.iu[r.s.id]) || 0));
-  return out;
+  // TM1.18.0 (H4): counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); TM1.12.0's used-up counts (sh.iu) still
+  // count for items nobody has set by hand. At 0 an item is gone.
+  const qn = sh.qn || {};
+  for (const r of out) if (!r.coin) r.q = qn[r.key] !== undefined ? qn[r.key] : r.s ? Math.max(0, r.q - ((sh.iu && sh.iu[r.s.id]) || 0)) : r.q;
+  return out.filter((r) => r.coin || r.q > 0);
 }
 
 B.itemRow = (A, i) => itemRows(A)[i]; // bar-add.js: right-click → Remove on an item added by hand
@@ -57,12 +60,39 @@ export function itemsHTML(A) {
   return rows.map((r, i) => {
     const m = markOf(A, r);
     const badge = m === 'a' ? '<i class="ka" title="An action"></i>' : m === 'b' ? '<i class="kb" title="A bonus action"></i>' : m === 'f' ? '<i class="kf" title="Free to use"></i>' : '';
-    const icon = r.coin ? ICONS.coin : ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
+    const icon = r.coin ? ICONS.coin : ICONS[iconOf(A, r)] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do">m</i>' : '';
-    const q = r.q > 1 ? `<b class="iq">×${r.q}</b>` : '';
-    const kc = r.coin ? '#ffd84a' : r.s ? '#d8b26a' : '#9d998c';
+    const q = r.coin ? '' : `<b class="iq">×${r.q}</b>${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
+    const kc = r.coin ? '#ffd84a' : '#9d998c'; // TM1.18.0 (H3): items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${nm ? ' nomech' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
   }).join('') || '<p class="note">Nothing carried.</p>';
+}
+
+/**
+ * TM1.18.0 (H3): an item's own icon: a weapon's is the one its slot has on the Action tab; armour, shields, ammunition,
+ * light, tools and potions have theirs; the bag is the fallback.
+ */
+function iconOf(A, r) {
+  const n = String(r.raw || r.n).toLowerCase();
+  if (r.kind === 'weapon') {
+    const w = ((A.aslots && A.aslots.a) || []).find((t) => t && (t.atk || t.k === 'atk') && n.includes(String(t.n).toLowerCase().replace(/^off-hand /, '')));
+    return (w && (w.ic || w.i)) || (/bow|crossbow/.test(n) ? 'bow' : /dagger/.test(n) ? 'dagger' : /axe/.test(n) ? 'axe' : /hammer|mace|club/.test(n) ? 'hammer' : /spear|pike|javelin|trident|lance/.test(n) ? 'spear' : /staff/.test(n) ? 'staff' : 'sword');
+  }
+  if (r.kind === 'armour') return 'armour';
+  if (r.kind === 'shield') return 'shield';
+  if (/\b(arrows?|bolts?|needles?)\b/.test(n)) return 'bow';
+  if (/\bbullets?\b/.test(n)) return 'sling';
+  if (/\b(torch|lantern|candle|lamp)\b/.test(n)) return 'light';
+  if (POTION.test(n)) return 'potion';
+  if (/\b(tools?|kit|supplies|thieves)\b/.test(n)) return 'tool';
+  return (r.s && r.s.icon) || 'use';
+}
+/** TM1.18.0 (H4): the ▲ ▼ on an item: one more or one fewer (the player and the DM); at 0 it's gone. */
+export function stepItem(A, i, d) {
+  const r = itemRows(A)[i];
+  if (!r || r.coin || !A || A.kind !== 'pc') return;
+  patch(A, (sh) => { sh.qn = { ...(sh.qn || {}), [r.key]: Math.max(0, r.q + d) }; });
+  if (r.q + d <= 0) TABLE.toast(`${r.n}: none left, so it’s off your items.`, true);
 }
 
 /** The tip for an item slot. */

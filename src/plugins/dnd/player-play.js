@@ -55,7 +55,7 @@ export function playerPlayStart(DN, loadPlayer) {
         rules.innerHTML = '<div class="hd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5C5 3 8 3 10 4.5 12 3 15 3 17 4.5v11c-2-1.5-5-1.5-7 0-2-1.5-5-1.5-7 0z M10 4.5v11"/></svg><span>Game rules</span><button class="x" aria-label="Close" title="Close">×</button></div><div class="dnRulesBody"></div>';
         rules.querySelector('.x').onclick = () => (rules.hidden = true);
         document.body.append(rules);
-        import('./library.js').then((m) => m.libraryView(rules.querySelector('.dnRulesBody')));
+        import('./library.js').then((m) => m.libraryView(rules.querySelector('.dnRulesBody'), { player: true }));
       }
       rules.hidden = false;
     },

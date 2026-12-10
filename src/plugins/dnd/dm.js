@@ -4,7 +4,8 @@
 // own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
-import { applyHp, cleanCharacter, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { applyHp, cleanCharacter, levelUp, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
 import { acNow } from '../../rules/gear.js';
@@ -16,7 +17,7 @@ import { attachTips, markRules } from './tips.js';
 import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
-import { characterFileText, readCharacterFile } from './import.js';
+import { askOverwrite, characterFileText, readCharacterFile } from './import.js';
 import { DM, B, BAR } from './bar-state.js';
 import { loadRules, rulesFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -56,16 +57,18 @@ export function dmStart() {
   if (panel && !TABLE.PANELS.includes('rulesPanel')) TABLE.PANELS.push('rulesPanel'); // Esc and the other panels close it
   PL.restHooks.push(onRest);
   PL.rollHooks.push(onRoll);
+  initLive({ CH, dirty, pushRepo, saveLocal }); // TM1.18.0
   syncRepo();
 }
 
 // ---- keeping characters: this browser, and the repo's characters/ folder when the map library is set up
 let saveT = 0;
 const dirty = new Set();
+const saveLocal = () => TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
 function store(c) {
   c.at = Date.now();
   CH.set(c.id, c);
-  TABLE.prefs.setItem(KEY, JSON.stringify(Object.fromEntries(CH)));
+  saveLocal();
   dirty.add(c.id);
   clearTimeout(saveT);
   saveT = setTimeout(pushRepo, 1500);
@@ -189,8 +192,9 @@ ${list.map((c) => {
     try {
       const c = await readCharacterFile(f);
       const same = [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
-      const id = same ? same.id : newId();
-      store({ ...c, id, pc: (same && same.pc) || c.pc });
+      if (same && !(await askOverwrite(body, c.nm))) return; // TM1.18.0 (C1): a level-up keeps items and added features
+      store(same ? levelUp(same, c) : { ...c, id: newId() });
+      if (same && tokOf(same.id)) syncToken(tokOf(same.id), true);
       TABLE.toast(`${c.nm} ${same ? 'updated' : 'added'}.`);
       drawPanel();
     } catch (e) {
@@ -343,10 +347,11 @@ export function tokenSheet(t) {
 function syncToken(t, fresh) {
   const c = CH.get(t.ch);
   if (!c) return;
-  const was = t.hpMax;
-  t.hpMax = c.hp;
-  t.spd = c.speed; // TM0.9.1: its move path turns red past this (minus what it has moved this turn)
-  if (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax) t.hp = c.hp;
+  let was = t.hpMax;
+  t.spd = c.speed;
+  if (fresh && bindNow(t, c)) was = -1; // TM1.18.0 (A): it starts from its character's play state
+  t.hpMax = c.hp; // TM0.9.1: its move path turns red past this (minus what it has moved this turn)
+  if (was !== -1 && (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax)) t.hp = c.hp;
   if (!t.pc && c.pc) t.pc = c.pc;
   if (!t.pd && c.pd) t.pd = c.pd;
   t.sh = sheetState(t.sh);
@@ -452,10 +457,12 @@ export function fromPlayer(p, d) {
     if (!c) return;
     const old = (t.ch && CH.get(t.ch)) || [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
     const id = old ? old.id : newId();
-    store({ ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd });
+    // TM1.18.0 (C1): a same-name character is a level-up (the player said Overwrite): items and added features stay
+    if (old && d.ed) store({ ...c, id, pc: old.pc || c.pc, pd: old.pd || c.pd, live: old.live }); // their own sheet edit
+    else store(old ? levelUp(old, { ...c, pc: t.pc || c.pc, pd: t.pd || c.pd }) : { ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd });
     t.ch = id;
-    syncToken(t, !old);
-    TABLE.toast(`${c.nm}’s character sheet ${old ? 'was updated' : 'arrived'}.`);
+    syncToken(t, !(old && d.ed));
+    TABLE.toast(`${c.nm}’s character sheet ${old ? 'was updated (items kept)' : 'arrived'}.`);
     if (panel && !panel.hidden && tab === 'chars') drawPanel();
     return;
   }
@@ -474,6 +481,7 @@ export function fromPlayer(p, d) {
   }
 }
 
+export { saveSession, resumeSession, unbindAll as mapOpened }; // TM1.18.0 (D)
 export function log(t, text, secret = false) {
   if (!PL.dm || !PL.dm.logEntry) return;
   PL.dm.addLog(PL.dm.logEntry({ kind: 'other', who: whoOf(t.id), text, secret }));
@@ -500,10 +508,12 @@ export const pcReach = (c) => Math.max(5, ...((c && c.atk) || []).map((w) => ran
 export function tick() {
   const { V, CB, RS } = TABLE;
   if (!V.loaded) return;
+  liveTick(); // TM1.18.0 (A, B)
   const fighting = !!(CB.on && CB.started);
   const cur = fighting && CB.ord[CB.pos] ? CB.ord[CB.pos].id : null;
   // a new turn: that character's action, bonus action, reaction and movement come back
   if (cur !== seen.turn) {
+    if (seen.turn) turnEnded(); // TM1.18.0 (B): a turn ended: the changed characters are written
     seen.turn = cur;
     const t = cur && TABLE.tokById(cur);
     if (t && t.k === 'p') {
@@ -571,6 +581,7 @@ function onRest(kind) {
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k))]); // TM1.10.1 (S16): features' short-rest uses
     t.sh = r.sh;
+    t.cond = (t.cond || []).filter((k) => k === 'dead'); // TM1.18.0 (C2): both rests clear every condition
     setCharHp(t, r.hp, r.thp);
     sendSheet(t);
   }
@@ -587,9 +598,8 @@ async function dmRoll(req) {
 let applyBar = null;
 const queue = [];
 let lastTarget = '';
-// TM1.0: dm-play.js (the Action bar's DM side, saves, conditions) hears about rolls and damage through these
-// TM1.0.1: confirm (the DM decides a player's hit or damage: dm-verdict.js), addTo (Precision Attack, a luck point),
-// landed (damage reached a token: players see it)
+// TM1.0: dm-play.js hears about rolls and damage through these. TM1.0.1: confirm (the DM decides a player's hit or
+// damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
 export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [] }; // TM1.0.2: moved(t, was) — a token moved; TM1.0.6: oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && TABLE.tokById(roll.to)) lastTarget = roll.to; // TM1.0: the target picked on the map
@@ -780,13 +790,7 @@ export function decorateCard(C, m, t, pin) {
   C.append(h);
 }
 function btn(text, fn) {
-  const b = document.createElement('button');
-  b.className = 'dnRb';
-  b.type = 'button';
-  b.textContent = text;
-  b.onclick = (e) => {
-    e.stopPropagation();
-    fn();
-  };
+  const b = Object.assign(document.createElement('button'), { className: 'dnRb', type: 'button', textContent: text });
+  b.onclick = (e) => (e.stopPropagation(), fn());
   return b;
 }

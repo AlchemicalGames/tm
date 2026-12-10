@@ -17,7 +17,7 @@ import { loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
-import { acMods, squaresOf } from '../../rules/effects.js';
+import { acMods, markCanMove, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX } from '../../rules/blocks/fx.js';
@@ -31,7 +31,7 @@ import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
-import { itemsHTML, itemTip, clickItem } from './bar-itab.js';
+import { itemsHTML, itemTip, clickItem, stepItem } from './bar-itab.js';
 
 export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
@@ -239,7 +239,9 @@ function askWhy(A, t) {
   return '';
 }
 const legendary = (A) => A && A.kind === 'mon' && A.aslots.l && A.aslots.l.length;
-const tabList = (A, k) => (k === 'i' ? [] : (A.aslots[k] || []).filter((t) => B.house.shove || t.id !== 'shove-b')); // K1: the DM's Shove rule
+const tabList = (A, k) => (k === 'i' ? [] : withMove(A, (A.aslots[k] || []).filter((t) => (B.house.shove || t.id !== 'shove-b') && !(t.itemId && ((A.st && A.st.sh && A.st.sh.qn) || {})[t.itemId] === 0)))); // K1: the DM's Shove rule; TM1.18.0: an item at 0 is gone
+// TM1.18.0 (G): Move Hunter's Mark / Hex (no slot) beside the spell once the marked creature is down
+const withMove = (A, L) => L.flatMap((t) => { const b = t.k === 'spell' && (/^hunter's mark$/i.test(t.n) ? 'marked' : /^hex$/i.test(t.n) ? 'hexed' : ''); return b && markCanMove(A.t, TABLE.V.tokens, b, t.n) ? [t, { ...t, id: 'mv-' + b, lbl: 'Move ' + t.n, cost: null, info: { ...(t.info || {}), up: null } }] : [t]; });
 
 // ---- NEW tags: what this player has hovered, per character, on this device
 function seenSet(A) {
@@ -426,7 +428,7 @@ function draw(A = actor()) {
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
       const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.n)}">${icon}<span>${esc(shortName(t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
@@ -608,6 +610,8 @@ function onClick(e) {
   const mr = e.target.closest('.moreRows');
   if (mr) return void scrollRows(mr.classList.contains('up') ? 0 : 1);
   const it = e.target.closest('.aslot[data-it]');
+  const qa = it && e.target.closest('[data-q]'); // TM1.18.0 (H4): ▲ ▼
+  if (qa) return void stepItem(actor(), +it.dataset.it, +qa.dataset.q);
   if (it) return void clickItem(actor(), +it.dataset.it);
   if (e.target.closest('.plus')) return void barMore().then((m) => m.open(B.tab));
   const orb = e.target.closest('.orb');

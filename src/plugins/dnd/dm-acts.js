@@ -141,7 +141,7 @@ export function castFor(me, d) {
   }
   // markers (Bless, Shield of Faith, Haste, Hunter's Mark…): on, for as long as the spell lasts; a mark knows whose it is
   if (I.buff && !I.save) for (const x of targets) {
-    if (I.buff === 'marked' || I.buff === 'hexed') x.mk = { ...(x.mk || {}), [I.buff]: me.id };
+    if (I.buff === 'marked' || I.buff === 'hexed') x.mkBy = { ...(x.mkBy || {}), [I.buff]: me.id }; // TM1.18.0 (G): its own field (mk is a monster's picture key on players' screens)
     api.setCond(x, I.buff, 1, me, dur || 60);
     tag(x, I.buff);
   }

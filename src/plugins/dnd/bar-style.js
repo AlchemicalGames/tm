@@ -123,11 +123,12 @@ body.hudPhone #dnNext{bottom:196px}
 #dnSlots .aslot .ka{position:absolute;left:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--act);box-shadow:0 0 4px #46c35f99}
 #dnSlots .aslot .kb{position:absolute;left:2px;top:2px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--bon);filter:drop-shadow(0 0 2px #f0913a99)}
 #dnSlots .aslot .kf{position:absolute;left:3px;top:3px;width:8px;height:8px;border-radius:2px;border:1.5px solid #9d998c}
-#dnSlots .aslot .iq{position:absolute;bottom:1px;right:3px;font:700 8px/1 'IBM Plex Sans',system-ui,sans-serif;color:var(--hi)}
+#dnSlots .aslot .iq{position:absolute;bottom:1px;left:3px;font:700 8px/1 'IBM Plex Sans',system-ui,sans-serif;color:var(--hi)}
 #hudBtns [data-p=sheet].newDot{position:relative}#hudBtns [data-p=sheet].newDot::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#f3dcab;box-shadow:0 0 6px #f3dcab}
 #dnSlots .own .aslot{width:60px;height:40px}#dnSlots .own .aslot svg{width:17px;height:17px}#dnSlots .own .aslot span{font-size:9.5px;max-width:57px}
 #dnSlots .std{flex:none;height:31px;display:flex;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #dnSlots .std .aslot{width:28px;height:25px;flex:none;background:#1d2028;border-radius:6px}#dnSlots .std .aslot span{display:none}#dnSlots .std .aslot svg{width:14px;height:14px}
 #dnSlots .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
 body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnSlots .own .aslot{width:50px}
-`;
+
+#dnSlots .aslot .qa{position:absolute;right:1px;width:12px;height:12px;display:none;align-items:center;justify-content:center;border-radius:3px;background:#2d3340;color:#e8e2d0;font:700 8px/1 system-ui,sans-serif;font-style:normal}#dnSlots .aslot .qa.up{top:2px}#dnSlots .aslot .qa.dn{bottom:2px}#dnSlots .aslot:hover .qa{display:flex}#dnSlots .aslot .qa:hover{background:#4a5263}`;

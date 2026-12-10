@@ -32,3 +32,30 @@ export async function readCharacterBytes(bytes) {
 export function characterFileText(c) {
   return JSON.stringify({ app: 'tabletop-map-editor', kind: 'character', character: c }, null, 1) + '\n';
 }
+
+/**
+ * TM1.18.0 (C1): a PDF for a character that's already saved (a level-up): ask in `box` first. Resolves true for
+ * "Overwrite existing character but keep all items and added features", false for Cancel.
+ */
+export function askOverwrite(box, nm) {
+  return new Promise((done) => {
+    const d = document.createElement('div');
+    d.className = 'dnOw';
+    d.style.cssText = 'margin:8px 0;padding:8px 10px;border:1px solid #6b5a33;border-radius:8px;background:#1d1a14;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+    const p = document.createElement('div');
+    p.style.flexBasis = '100%';
+    p.textContent = `A character called ${nm} is already saved. Level-up: the new sheet replaces it, HP, slots and uses come back to full and conditions go.`;
+    const ok = Object.assign(document.createElement('button'), { type: 'button', className: 'sm primary', textContent: 'Overwrite existing character but keep all items and added features' });
+    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'sm', textContent: 'Cancel' });
+    ok.dataset.ow = '1';
+    no.dataset.ow = '0';
+    d.append(p, ok, no);
+    d.onclick = (e) => {
+      const b = e.target.closest('[data-ow]');
+      if (!b) return;
+      d.remove();
+      done(b.dataset.ow === '1');
+    };
+    box.prepend(d);
+  });
+}

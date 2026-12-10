@@ -46,6 +46,15 @@ if (last)
     el('div', { class: 'continue-text' }, [el('small', { text: 'Continue' }), el('b', { text: last }), el('span', { text: 'Last opened at the DM table' })]),
     el('a', { class: 'btn', text: 'Map editor', attrs: { href: pageHref('editor') } }),
     el('a', { class: 'btn primary', text: 'Run at the table', attrs: { href: pageHref('table') }, data: { continue: 'table' } }),
+    // TM1.18.0 (D4): the newest Save session from the save place (the DM table reads this one-time note: dnd RESUME_KEY)
+    el('a', { class: 'btn', text: 'Resume saved session', attrs: { href: pageHref('table'), title: 'Open the DM table with the session you saved last (Save session, Ctrl+S)' }, data: { continue: 'resume' },
+      on: { click: () => {
+        try {
+          sessionStorage.setItem('tm1:resume', '1');
+        } catch {
+          // the table opens the last map instead
+        }
+      } } }),
   ]));
 main.append(
   el('div', { class: 'card-row' }, PAGES.map(({ page, key, q, icon: name, title, text }) =>

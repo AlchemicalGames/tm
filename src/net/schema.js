@@ -159,7 +159,7 @@ export const UP = {
       pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24) }), // TM1.0.1: waits for the DM's verdict; its animation; adds to another roll. TM1.0.2: dice that count against it (Bane); a contest's id
   // TM0.9: a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
-  char: shape({ c: character }),
+  char: shape({ c: character }, { ed: int(0, 1) }), // TM1.18.0: ed = the player's own sheet edit (not a level-up)
   chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt }),
   // TM1.0: what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from

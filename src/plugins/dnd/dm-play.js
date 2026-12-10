@@ -141,7 +141,7 @@ export function concStart(me, sp) {
   if (me.ccId) {
     const old = me.ccSp;
     endConc(me, true);
-    log(me, [[me.nm || 'Someone', 1], [` starts concentrating on ${sp}: ${old || 'the other spell'} ends`]], hiddenFrom(me));
+    log(me, [[me.nm || 'Someone', 1], [old === sp ? ` moves ${sp}` : ` starts concentrating on ${sp}: ${old || 'the other spell'} ends`]], hiddenFrom(me)); // TM1.18.0 (G): Move Hunter's Mark / Hex
   }
   me.ccId = 'c' + Date.now().toString(36) + (ccN++).toString(36);
   me.ccSp = String(sp || 'a spell').slice(0, 40);
@@ -163,7 +163,7 @@ function endConc(t, quiet = false) {
       if (cid !== id) continue;
       delete x.cc[c];
       if (x.rsv && x.rsv.c === c) delete x.rsv;
-      if (x.mk && x.mk[c] === t.id) delete x.mk[c];
+      if (x.mkBy && x.mkBy[c] === t.id) delete x.mkBy[c];
       setCond(x, c, 0, null);
     }
   }

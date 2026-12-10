@@ -39,7 +39,8 @@ cbBtn.onclick = () => {
 };
 addEventListener('tm1:combat', syncCombatBtn);
 syncCombatBtn();
-export const saveGameNow = () => gameSave(V.gameName || '');
+// TM1.18.0 (D): Save session (the dnd plug-in sets vs.sessionSave); a game file download when it isn't there
+export const saveGameNow = () => (vs.sessionSave ? vs.sessionSave() : gameSave(V.gameName || ''));
 $('saveGameBtn').onclick = saveGameNow;
 if (vs.ROLE === 'dm')
   addEventListener('keydown', (e) => {

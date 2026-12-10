@@ -221,6 +221,9 @@ export function fromDdbFields({ get, fields }) {
  * Check and tidy a character from anywhere (a file, a player's message, storage). Returns the character, or null if it
  * isn't one. Unknown fields are dropped; text is clipped; numbers are kept in range.
  */
+// TM1.18.0 (G): D&D Beyond writes “Hunter’s Mark” with a curly apostrophe; the rules data has a straight one, so the spell
+// lost its rules (no slot choice, no 1d6 on hits). Names are kept with straight apostrophes.
+const straight = (s) => (typeof s === 'string' ? s.replace(/[’‘`]/g, "'") : s);
 export function cleanCharacter(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const nm = clip(c.nm, 40);
@@ -238,11 +241,11 @@ export function cleanCharacter(c) {
   for (const a of ABILITIES) sv[a] = clampInt(c.sv && c.sv[a], -20, 30, mod(ab[a]) + (svp.includes(a) ? prof : 0));
   for (const [k, , a] of SKILLS) sk[k] = clampInt(c.sk && c.sk[k], -20, 30, mod(ab[a]) + (ske.includes(k) ? 2 * prof : skp.includes(k) ? prof : 0));
   const atk = (Array.isArray(c.atk) ? c.atk : []).slice(0, LIMITS.atk).map((w) => ({
-    n: clip(w && w.n, 60), hit: w && w.hit !== null && w.hit !== '' && Number.isFinite(+w.hit) ? clampInt(w.hit, -20, 30, 0) : null,
+    n: clip(straight(w && w.n), 60), hit: w && w.hit !== null && w.hit !== '' && Number.isFinite(+w.hit) ? clampInt(w.hit, -20, 30, 0) : null,
     dmg: clip(w && w.dmg, 60), notes: clip(w && w.notes, 80),
   })).filter((w) => w.n);
   const spells = (Array.isArray(c.spells) ? c.spells : []).slice(0, LIMITS.spells).map((s) => ({
-    n: clip(s && s.n, 80), lvl: clampInt(s && s.lvl, 0, 9, 0), src: clip(s && s.src, 40), save: clip(s && s.save, 20), time: clip(s && s.time, 20),
+    n: clip(straight(s && s.n), 80), lvl: clampInt(s && s.lvl, 0, 9, 0), src: clip(s && s.src, 40), save: clip(s && s.save, 20), time: clip(s && s.time, 20),
     range: clip(s && s.range, 30), comp: clip(s && s.comp, 30), dur: clip(s && s.dur, 50), notes: clip(s && s.notes, 60),
   })).filter((s) => s.n);
   const slots = {};
@@ -272,7 +275,59 @@ export function cleanCharacter(c) {
     pd: typeof c.pd === 'string' && /^[a-z]{1,12}$/.test(c.pd) ? c.pd : '',
     at: clampInt(c.at, 0, 1e13, 0),
   };
+  const live = cleanLive(c.live); // TM1.18.0 (A): the play state carried between sessions and maps
+  if (live) out.live = live;
   return out;
+}
+
+/** TM1.18.0 (A): the lasting conditions a character keeps between maps (not spell markers someone concentrates on). */
+export const LIVE_CONDS = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'dead'];
+const TURN_KEYS = ['a', 'b', 'r', 'ft', 'x', 'dsh'];
+/**
+ * TM1.18.0 (A): a character's play state, { hp, thp, cond, sh, at }: HP and temporary HP, its lasting conditions and the
+ * sheet state (slots, hit dice, uses, coins, items) with this turn's counters left out. null when there is none.
+ */
+export function cleanLive(l) {
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
+  const sh = sheetState(l.sh);
+  for (const k of TURN_KEYS) delete sh[k];
+  return {
+    hp: clampInt(l.hp, 0, 999, 0), thp: clampInt(l.thp, 0, 999, 0),
+    cond: Array.isArray(l.cond) ? [...new Set(l.cond.filter((k) => LIVE_CONDS.includes(k)))] : [],
+    sh, at: clampInt(l.at, 0, 1e13, 0),
+  };
+}
+/** TM1.18.0 (A): what a token carries over: { hp, thp, cond, sh } (not yet stamped with a time). */
+export const liveOfToken = (t) => cleanLive({ hp: t.hp, thp: t.thp || 0, cond: t.cond || [], sh: t.sh });
+/** TM1.18.0 (A): the same play state? (the time it was taken doesn't count) */
+export const sameLive = (a, b) => !!a && !!b && JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
+/**
+ * TM1.18.0 (A): a token takes its character's play state. keep: the token's own sheet state whose turn counters stay
+ * (a reload in the middle of a turn). Spell markers on the token (blessed, marked…) stay; lasting conditions come from
+ * the character. HP never goes over the character's max.
+ */
+export function liveToToken(t, c, keep = null) {
+  const L = c && c.live;
+  if (!L) return false;
+  t.hpMax = c.hp;
+  t.hp = Math.min(c.hp, L.hp);
+  t.thp = L.thp;
+  t.cond = [...(t.cond || []).filter((k) => !LIVE_CONDS.includes(k)), ...L.cond];
+  const turn = keep ? sheetState(keep) : {};
+  t.sh = sheetState({ ...L.sh, ...Object.fromEntries(TURN_KEYS.map((k) => [k, turn[k] || 0])) });
+  return true;
+}
+/**
+ * TM1.18.0 (C1): a level-up. The sheet comes from the new PDF; the items added at the table, coins, equipped gear,
+ * items used and slots added from the + catalogue stay; everything else is fresh (full HP at the new max, every slot,
+ * hit die and use back, no conditions). Returns the character to keep (its id, colour and dice pattern are the old one's).
+ */
+export function levelUp(old, fresh, now = Date.now()) {
+  const s = sheetState(old.live && old.live.sh);
+  const keep = {};
+  for (const k of ['gx', 'eq', 'iu', 'ax', 'qn']) if (s[k] !== undefined) keep[k] = s[k];
+  keep.coins = s.coins || old.coins;
+  return cleanCharacter({ ...fresh, id: old.id, pc: old.pc || fresh.pc, pd: old.pd || fresh.pd, at: now, live: { hp: fresh.hp, thp: 0, cond: [], sh: keep, at: now } });
 }
 
 /** A blank character for the in-app sheet. */
@@ -391,6 +446,12 @@ export function sheetState(s) {
     const iu = {};
     for (const k of Object.keys(o.iu).slice(0, 16)) if (/^[a-z0-9.-]{1,40}$/.test(k) && clampInt(o.iu[k], 0, 999, 0)) iu[k] = clampInt(o.iu[k], 0, 999, 0);
     if (Object.keys(iu).length) out.iu = iu;
+  }
+  // TM1.18.0 (H4): item counts set by hand on the Items tab (item key → how many; 0 = gone)
+  if (o.qn && typeof o.qn === 'object') {
+    const qn = {};
+    for (const k of Object.keys(o.qn).slice(0, 80)) if (k.length <= 60) qn[k] = clampInt(o.qn[k], 0, 9999, 0);
+    if (Object.keys(qn).length) out.qn = qn;
   }
   // TM1.17.0: the coins now (a full replacement for the sheet's, once anything changes them at the table)
   if (o.coins && typeof o.coins === 'object') out.coins = cleanCoins(o.coins);
