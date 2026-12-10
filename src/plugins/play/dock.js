@@ -15,6 +15,8 @@ const CSS = `#plDock{position:fixed;left:12px;bottom:200px;width:320px;zoom:var(
 max-height:60vh;overflow-y:auto;overflow-x:hidden;pointer-events:none;scrollbar-width:thin}
 #plDock>*{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;zoom:1!important;margin:0!important;pointer-events:auto;width:auto!important;max-width:100%!important;box-sizing:border-box;flex:none}
 #plDock>[hidden],#plDock>:empty{display:none!important}
+#plDock .plConfirm{width:auto;max-width:100%}#plDock .plConfirm .tc .top{flex-wrap:wrap;row-gap:0}
+/* TM1.17.0: a roll card is 330 px on its own; in the dock (300–320 px) it takes the dock's width, so its right side isn't cut off */
 #plDock .round,#plDock .dnSaveP,#plDock>#dnApply,#plDock>#dnOa,#plDock>#dnConfirm>*,#plDock>#plReveal>*{border:2px solid #e0b25c!important;box-shadow:0 0 0 3px #c99a4b33,0 10px 28px rgba(0,0,0,.6)!important}
 #plDock .plPulse,#plDock>.plPulse>*{animation:plDockPulse 1.6s ease-out 1}
 @keyframes plDockPulse{0%{box-shadow:0 0 0 0 #ffd84acc,0 10px 28px rgba(0,0,0,.6)}40%{box-shadow:0 0 0 9px #ffd84a55,0 10px 28px rgba(0,0,0,.6)}100%{box-shadow:0 0 0 3px #c99a4b33,0 10px 28px rgba(0,0,0,.6)}}
