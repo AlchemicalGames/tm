@@ -125,7 +125,9 @@ export const PM={
   shards:{life:650,sp:[2,4],sz:[3,6],shard:1,col:'#d8e6ff',drag:1.5},
   sink:{life:520,inward:1,sz:[2,4]},
   glyphs:{life:900,sp:[.5,1],vy:-.4,txt:'#@!%&',sz:[12,16],area:1,col:TYPES.psychic},
-  leaves:{life:1100,sp:[.6,1.4],vy:-.2,sz:[3,5],shard:1,col:'#6aa040',drag:1}
+  leaves:{life:1100,sp:[.6,1.4],vy:-.2,sz:[3,5],shard:1,col:'#6aa040',drag:1},
+  bones:{life:900,sp:[.8,1.8],sz:[3,6],shard:1,col:'#e8e0c8',drag:2}, // TM1.19.0: an undead crumbling
+  drip:{life:1100,sp:[.05,.3],vy:.5,sz:[4,8],soft:1,col:'#6a8a3a',alpha:.6,area:1} // TM1.19.0: an ooze melting
 };
 P.particles={layer:3,
   dur:s=>{const m=PM[s.mode];if(!m)throw Error('particle mode '+s.mode);return(s.emit||0)+m.life},

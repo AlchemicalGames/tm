@@ -116,7 +116,8 @@ test('TM1.18.0 (H4): the Items tab counts: bottom left, ▲ ▼ on hover, 0 take
   const pos = await F.evaluate((s) => { const b = document.querySelector(s); const q = b.querySelector('.iq').getBoundingClientRect(); const r = b.getBoundingClientRect(); return { left: q.left - r.left, bottom: r.bottom - q.bottom }; }, potion);
   assert.ok(pos.left < 8 && pos.bottom < 8, 'the count sits bottom left: ' + JSON.stringify(pos));
   const one = await F.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot.it')].filter((b) => !b.querySelector('.iq')).map((b) => b.getAttribute('aria-label')));
-  assert.deepEqual(one, ['Coin Pouch'], 'every item shows its count');
+  // TM1.19.0 (on purpose): one of a thing shows no count (no ×1), and the coin pouch moved to the common items row
+  assert.deepEqual(one, ['Chain Mail', 'Shield', 'Longsword', 'Heavy Crossbow', 'Potion of Giant Strength'], 'every item with more than one shows its count');
   await F.hover(potion);
   await F.click(potion + ' .qa.up');
   await F.waitForFunction((s) => document.querySelector(s + ' .iq')?.textContent === '×3', potion);

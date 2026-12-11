@@ -115,7 +115,8 @@ body.hudPhone #dnSlots .aslot{width:50px;height:40px}
 body.hudPhone #dnNext{bottom:196px}
 /* TM1.0.4 (review): the character's own slots bigger, the actions everyone has as small icons on the bottom row */
 #dnSlots.split{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
-#dnSlots .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow:hidden;align-content:start;scroll-behavior:smooth}
+#dnSlots .itCommon{flex:0 0 auto;display:flex;gap:4px;padding:2px 6px 3px 8px;border-top:1px solid #2a2f3a}.itCommon .cm{all:unset;box-sizing:border-box;width:26px;height:22px;border-radius:5px;background:#232731;border:1px solid #333a47;color:#b8b2a2;display:flex;align-items:center;justify-content:center;cursor:pointer}.itCommon .cm:hover,.itCommon .cm:focus-visible{border-color:var(--hi);color:var(--hi)}.itCommon .cm svg{width:15px;height:15px}.itCommon .cm[data-cm=coin]{color:#ffd84a}
+.own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow:hidden;align-content:start;scroll-behavior:smooth}
 #dnSlots.split{position:relative}
 #dnSlots .moreRows{all:unset;position:absolute;right:10px;bottom:24px;z-index:2;cursor:pointer;font:600 9.5px/14px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1408;background:var(--hi);border-radius:8px;padding:0 9px;box-shadow:0 0 0 2px #16181e,0 0 8px #f3dcab66}#dnSlots .moreRows.up{background:#2a2f3a;color:var(--hi)}
 #dnSlots:not(:has(.std)) .moreRows{bottom:4px}

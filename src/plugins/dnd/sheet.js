@@ -291,6 +291,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       if (d.r === 'death') {
         const r = await roll({ k: 'death' });
         if (!r) return;
+        if (r.mask) return void o.note('Death save rolled. The DM sees how it went.'); // TM1.19.0: secret; the DM table marks it
         const out = deathSave(sh().ds, d20Of(r));
         const s = sheetState(st.sh);
         s.ds = out.ds;

@@ -60,7 +60,7 @@ function overlay(pat, id) {
 /** One die as SVG: `n` sides, showing `val` (or nothing), `size` px, in colour `col`, with pattern `pat`. */
 export function dieSVG(n, val, size, col, pat = 'plain') {
   const c = SAFE.test(col) ? col : '#c99a4b';
-  const v = val == null ? '' : String(val).replace(/[^0-9-]/g, '');
+  const v = val == null ? '' : val === '?' ? '?' : String(val).replace(/[^0-9-]/g, ''); // TM1.19.0: ? for a secret death save
   const fs = v.length > 2 ? 26 : v.length > 1 ? 34 : 38;
   const id = 'pd' + uid++;
   const over = overlay(pat, id);

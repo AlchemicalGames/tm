@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM1.18.1';
-export const MILESTONE = 'Players and NPCs keep their stuff between sessions and maps; Save session and Resume; Hunter’s Mark fixed; item counts by hand';
+export const APP_VERSION = 'TM1.19.0';
+export const MILESTONE = 'Deaths by creature type and secret death saves; Dash trail, grapple rope, common items and ammo; Speed test; players load scenery later';

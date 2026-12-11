@@ -7,7 +7,7 @@ import { vs } from './vars.js';
 import { RP, RPS, RS } from '../net-link.js';
 import { lvData, lvList } from '../session.js';
 import { picImg } from './combat.js';
-import { bloodDraw, bloodSeen, tokBl, tokHpBar, tokWound } from './game.js';
+import { bloodSeen, tokBl, tokHpBar, tokWound } from './game.js';
 import { monFill, monIcon, monPicImg } from './monsters.js';
 import { inShutShelter } from './rooms-2.js';
 import { V, regionAt } from './rooms.js';
@@ -15,6 +15,7 @@ import { draw } from './screen-2.js';
 import { saveSession } from './session.js';
 import { fxCol, fxHides, fxName, measureTxt } from './tokens-3.js';
 import { drawBadges } from './tok-badges.js';
+import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js'; // TM1.19.0
 import { liveSend } from './tv.js';
 import { isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
@@ -87,6 +88,7 @@ export const CONDS = [
   ['helped', 'Helped', 'He', '#7fe08a'],
   ['hidden', 'Hidden', 'Hi', '#9d998c'],
   ['disengaged', 'Disengaged', 'Di', '#e6c84a'],
+  ['dashing', 'Dashing', 'Da', '#f0c070'], // TM1.19.0: a dust trail on each move for the rest of the turn
   ['reckless', 'Reckless', 'Rk', '#ff7a4a'],
   ['turned', 'Turned', 'Tu', '#ffe9a8'],
   ['guided', 'Guidance', 'Gd', '#9fe0c0'], // TM1.0.5 (item 17)
@@ -345,7 +347,8 @@ export function drawTok(g, s, t, x, y, o) {
     K = KIND[t.k] || KIND.m;
   g.save();
   g.translate(x, y);
-  g.globalAlpha = (o.fade ? 0.45 : o.away ? 0.5 : 1) * (dead ? 0.5 : 1);
+  g.globalAlpha = (o.fade ? 0.45 : o.away ? 0.5 : 1) * (dead ? deadAlpha(t) : isDown(t) ? 0.7 : 1);
+  if (!dead && isDown(t)) g.scale(1, 0.62); // TM1.19.0: knocked down (death.js)
   g.fillStyle = 'rgba(0,0,0,.42)';
   g.beginPath();
   g.arc(R * 0.07, R * 0.12, R * 1.04, 0, TAU);
@@ -490,8 +493,11 @@ export function drawTokens(g, s, drag, tpls) {
     if (vs.ROLE === 'tv' ? !pl : !(pl || dmOn())) continue;
     vis.push([t, x, y, pl]);
     bloodSeen(t, now);
+    deathSeen(t, now); // TM1.19.0: a death, a rise, down or up plays its animation (death.js)
+    moveSeen(t); // TM1.19.0: the Dash trail
   }
-  for (const [t, x, y] of vis) if (dead(t)) bloodDraw(g, s, t, x, y, now); // v62: blood under the dead
+  for (const [t, x, y] of vis) deathUnder(g, s, t, x, y, now); // v62: blood under the dead; TM1.19.0: remains by kind
+  ropesDraw(g, s, vis); // TM1.19.0: a grapple's rope
   for (const [t, x, y, pl] of vis)
     drawTok(g, s, t, x, y, {
       fade: vs.ROLE !== 'tv' && !pl,
@@ -502,6 +508,7 @@ export function drawTokens(g, s, drag, tpls) {
       hp: vs.ROLE === 'dm' && dmOn() && t.k !== 'p',
       turn: !!vs.turnRing && vs.turnRing === t.id, // TM1.0.1: set by the play plug-in in remote play only
     });
+  for (const [t, x, y] of vis) deathOver(g, s, t, x, y); // TM1.19.0: the DM's death save marks
 }
 /* ---------- measuring: 5 ft squares; diagonals 5 ft each (standard) or 5/10/5 (variant) ---------- */
 export const snapC = (p) => [(Math.floor(p.x / CELL) + 0.5) * CELL, (Math.floor(p.y / CELL) + 0.5) * CELL];

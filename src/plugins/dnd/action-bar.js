@@ -17,7 +17,7 @@ import { loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
-import { acMods, markCanMove, squaresOf } from '../../rules/effects.js';
+import { acMods, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX } from '../../rules/blocks/fx.js';
@@ -31,7 +31,7 @@ import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
-import { itemsHTML, itemTip, clickItem, stepItem } from './bar-itab.js';
+import { itemsHTML, itemTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
 
 export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
@@ -154,7 +154,7 @@ function pcActor(t, c, stIn, F) {
   const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // TM1.0.5: Mage Armor
   const am = acMods(t);
   const ac = ac0 ? { ...ac0, ac: ac0.ac + am.v, how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
-  const dragging = TABLE.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled'));
+  const dragging = TABLE.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, TABLE.vs.SRD)); // TM1.19.0: not when two sizes smaller
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
@@ -368,7 +368,7 @@ function actAsLabel(A) {
 let lastSig = '';
 function draw(A = actor()) {
   if (!B.el) return;
-  if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) B.house = B.sheetOf().hr; // TM1.17.0: the DM's D&D rules
+  if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), (TABLE.vs.showDs = B.house.ds === 1); // TM1.17.0: the DM's D&D rules (TM1.19.0: death saves shown?)
   const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing]]);
   if (sig === lastSig) return;
   lastSig = sig;
@@ -402,8 +402,9 @@ function draw(A = actor()) {
   if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 'i') {
     const [s, f] = A.st.sh.ds || [0, 0];
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
+    const hid = B.role === 'player' && B.house.ds !== 1; // TM1.19.0: only the DM sees the marks (Settings → Rules)
     box.className = 'aslots down';
-    box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 ? 'stable' : 'death save'}</b> <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
+    box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 && !hid ? 'stable' : 'death save'}</b>${hid ? '' : ` <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>`}${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
     return;
   }
   const list = tabList(A, B.tab);
@@ -412,7 +413,7 @@ function draw(A = actor()) {
   const out = outOf(A);
   if (B.tab === 'i') { // TM1.17.0: the Items tab (bar-itab.js)
     box.className = 'aslots split' + (off || out ? ' dim' : '');
-    box.innerHTML = `<div class="own">${itemsHTML(A)}${PLUS}</div>`;
+    box.innerHTML = `<div class="own">${itemsHTML(A)}${PLUS}</div>${commonHTML(A)}`; // TM1.19.0: the common items row
     return void rowsFit(box);
   }
   box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
@@ -613,6 +614,8 @@ function onClick(e) {
   const qa = it && e.target.closest('[data-q]'); // TM1.18.0 (H4): ▲ ▼
   if (qa) return void stepItem(actor(), +it.dataset.it, +qa.dataset.q);
   if (it) return void clickItem(actor(), +it.dataset.it);
+  const cm = e.target.closest('.cm[data-cm]');
+  if (cm) return void clickCommon(actor(), cm.dataset.cm);
   if (e.target.closest('.plus')) return void barMore().then((m) => m.open(B.tab));
   const orb = e.target.closest('.orb');
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back

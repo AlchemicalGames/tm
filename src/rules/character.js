@@ -453,6 +453,12 @@ export function sheetState(s) {
     for (const k of Object.keys(o.qn).slice(0, 80)) if (k.length <= 60) qn[k] = clampInt(o.qn[k], 0, 9999, 0);
     if (Object.keys(qn).length) out.qn = qn;
   }
+  // TM1.19.0 (A5): ammunition and thrown weapons spent since the last Recover ammo (item key → how many)
+  if (o.as && typeof o.as === 'object') {
+    const as = {};
+    for (const k of Object.keys(o.as).slice(0, 12)) if (k.length <= 60 && clampInt(o.as[k], 0, 999, 0)) as[k] = clampInt(o.as[k], 0, 999, 0);
+    if (Object.keys(as).length) out.as = as;
+  }
   // TM1.17.0: the coins now (a full replacement for the sheet's, once anything changes them at the table)
   if (o.coins && typeof o.coins === 'object') out.coins = cleanCoins(o.coins);
   return out;

@@ -2,7 +2,7 @@
 // per part) unless the meter is shown. drawFrame marks each part as it finishes; the meter shows the slowest frame of the
 // last 2 s split into its parts, plus "gpu": how much later than its slot the next frame started (time the browser spent
 // waiting for the graphics card or doing other work). Plain functions: the table passes in what they need.
-export const FP = { on: false, interval: 33, t: 0, cur: null, list: [] };
+export const FP = { on: false, interval: 33, t: 0, cur: null, list: [], rec: null }; // rec: every frame, while the speed test runs (TM1.19.0)
 
 /** A frame starts (returns false when the meter is off). */
 export function fpStart() {
@@ -25,6 +25,7 @@ export function fpEnd() {
   const c = FP.cur;
   c.ms = performance.now() - c.start;
   FP.list.push(c);
+  if (FP.rec) FP.rec.push(c);
   while (FP.list.length && FP.list[0].start < c.start - 2000) FP.list.shift();
 }
 /** "slowest 85 ms: still 40 · slow 20 · …" for the meter, or ''. */

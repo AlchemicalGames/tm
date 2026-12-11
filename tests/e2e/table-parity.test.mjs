@@ -50,8 +50,11 @@ for (const session of SESSIONS) {
           'DM-only things hidden.': 'DM-only things hidden on this screen.' };
         // TM1.0.5 (on purpose): the Creatures panel was redesigned (item 14): only whether it shows is compared
         const words = (key, v) => (key === 'toasts' && Array.isArray(v) ? v.map((t) => T_WORDS[t] || t) : key === 'tokPanel' && v !== null ? 'shown' : v);
-        const want = (key) => words(key, cam(key, expected[part][key]));
-        const got = (key) => words(key, cam(key, now[part][key]));
+        // TM1.19.0 (on purpose): a token that dies remembers how (dk, dkc) and a downed party member is marked (dn), for the players' pages
+        const DEATH_KEYS = ['dk', 'dkc', 'dn'];
+        const bare = (key, v) => (key === 'tokens' && Array.isArray(v) ? v.map((t) => (t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).filter(([k]) => !DEATH_KEYS.includes(k))) : t)) : v);
+        const want = (key) => words(key, cam(key, bare(key, expected[part][key])));
+        const got = (key) => words(key, cam(key, bare(key, now[part][key])));
         const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(want(key)) !== JSON.stringify(got(key)));
         assert.deepEqual(Object.fromEntries(differing.map((key) => [key, got(key)])), Object.fromEntries(differing.map((key) => [key, want(key)])),
           `after "${now.act}" the ${part === 'state' ? 'viewer state' : 'page'} differs from v63`);

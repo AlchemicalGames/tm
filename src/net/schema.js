@@ -30,7 +30,7 @@ const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // TM0.9: a character (rules/character.js cleans it fully on the DM table; here only its size and shape are checked)
 const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
 // TM1.17.0: the DM's D&D rules (Settings → Rules)
-const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && Object.keys(v).length === 3;
+const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && Object.keys(v).length <= 5; // TM1.19.0: ds (show death saves), ammo (ammo depletion)
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
@@ -121,7 +121,7 @@ export const DOWN = {
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
   fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
   reveal: shape({ r: rollMsg }),
-  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20) }), // TM1.0.6: rid — the roll it answers
+  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20) }), // TM1.0.6: rid — the roll it answers
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
@@ -164,7 +164,7 @@ export const UP = {
   // TM1.0: what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv'].includes(v) },
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo'].includes(v) },
     { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // TM1.9.0: pxmv's spot // TM1.0.2: contests, pushes, Turn Undead; several targets; the slot cast with
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),

@@ -19,6 +19,7 @@ import { B } from './bar-state.js';
 import { actAs } from './action-bar.js';
 import { reactAttack } from './reactions.js';
 import { oaShow, oaClear } from './drag-warn.js';
+import { dragHalves } from '../../rules/effects.js';
 import { aiming } from './aim.js';
 
 let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
@@ -452,9 +453,44 @@ function drag(t, was) {
     g.y += dy;
     g.forced = 1; // being dragged provokes no opportunity attacks
     any = true;
+    dragAsk(t, g, dx, dy);
   }
   if (any) TABLE.tokChanged();
 }
+// TM1.19.0 (A2): the grappler moved: drag the creature along (the rope stays; half speed unless it is two or more sizes
+// smaller), or let go (the grapple and the rope end, and it stays where it was). Asked of whoever moves the grappler.
+const ASKED = new Map(); // grappled id -> its place before this move (until answered)
+function dragAsk(t, g, dx, dy) {
+  const prev = ASKED.get(g.id);
+  ASKED.set(g.id, { x: (prev ? prev.x : g.x - dx), y: (prev ? prev.y : g.y - dy), by: t.id });
+  if (prev) return; // still waiting for the answer to the first move
+  const p = playerOf(t);
+  if (p) return void TABLE.rsTo(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
+  const el = document.createElement('div');
+  el.className = 'round';
+  el.innerHTML = `<h4>${esc(t.nm)} is holding ${esc(g.nm)}</h4><p class="hint">${halfSpeed(t, g) ? 'Dragging it halves the speed.' : 'It is two or more sizes smaller: full speed.'}</p><div class="row"><button class="primary" data-g="drag" title="Drag it along (the rope stays)">Drag ${esc(g.nm)}</button><button data-g="go" title="Let go: the grapple ends">Let go</button></div>`;
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-g]');
+    if (!b) return;
+    el.remove();
+    dragAnswer(t, g.id, b.dataset.g === 'go');
+  };
+  panel().append(el);
+}
+/** The answer to dragAsk: letting go puts the held creature back where it was and ends the grapple. */
+export function dragAnswer(by, gid, letGo) {
+  const was = ASKED.get(gid);
+  ASKED.delete(gid);
+  const g = TABLE.tokById(gid);
+  if (!letGo || !g || g.gb !== by.id) return;
+  if (was) Object.assign(g, { x: was.x, y: was.y });
+  delete g.gb;
+  api.setCond(g, 'grappled', 0, by);
+  if (g.gres) api.setCond(g, 'restrained', 0, null);
+  api.logUse(by, 'lets go of ' + (g.nm || 'it'), g, '');
+  TABLE.tokChanged();
+}
+const halfSpeed = (t, g) => dragHalves(t, g, TABLE.vs.SRD);
 // ---- item 4: a player walks away from a monster — the DM gets "Troll 1 can make an opportunity attack" (Attack / Skip)
 function moved(t, was) {
   const { CB } = TABLE;
@@ -542,7 +578,8 @@ function tick() {
   for (const g of TABLE.V.tokens) {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;
     const h = TABLE.tokById(g.gb);
-    if (!h || (h.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c)) || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // TM1.10.1 (S20): out of its reach
+    const out = (x) => (x.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c));
+    if (!h || out(h) || out(g) /* TM1.19.0: either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // TM1.10.1 (S20): out of its reach
       delete g.gb;
       api.setCond(g, 'grappled', 0, null);
     }

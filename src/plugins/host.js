@@ -42,6 +42,19 @@ export function startPlugins(table, role, order = []) {
   running.push(...mine);
 }
 
+/** TM1.19.0: each plug-in's index module once it has loaded (a player's scenery loads later; see host-lazy.js). */
+export const pluginModules = {};
+
+/** TM1.19.0: put a lazily loaded plug-in in its stand-in's place (same hook order); returns the plug-in as running. */
+export function swapPlugin(name, plugin) {
+  const full = { hooks: {}, layers: {}, roles: ['dm', 'tv', 'player'], ...plugin };
+  for (const list of [registered, running]) {
+    const at = list.findIndex((p) => p.name === name);
+    if (at >= 0) list[at] = full;
+  }
+  return full;
+}
+
 /** The plug-ins running on this page, by name (for tests and the console). */
 export const runningPlugins = () => Object.fromEntries(running.map((p) => [p.name, p]));
 

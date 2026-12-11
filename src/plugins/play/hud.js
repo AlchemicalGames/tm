@@ -7,7 +7,7 @@
 // Also the interface size step-down so the bottom row always fits (--ui), and the phone layout on narrow screens.
 import { TABLE } from '../table-api.js';
 import { PL, active, uiK } from './state.js';
-import { WD, windEff, windUnder } from '../wind/index.js';
+import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later (none yet: no wind)
 import { stage } from './state.js';
 
 const ICON = {
@@ -274,6 +274,9 @@ export function hudTick(on) {
 }
 
 function windHTML() {
+  const W = pluginModules.wind;
+  if (!W) return '<span class="w0">No wind</span>';
+  const { WD, windEff, windUnder } = W;
   if (!WD.on || windUnder()) return '<span class="w0">No wind</span>';
   const e = windEff();
   if (!e) return 'Wind <b>0</b>';
@@ -281,6 +284,9 @@ function windHTML() {
   return `Wind <b>${e}</b><svg class="arr" viewBox="0 0 20 20" style="transform:rotate(${deg}deg)"><path d="M10 3v13M5 8l5-5 5 5" fill="none" stroke="#f3dcab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 function windTitle() {
+  const W = pluginModules.wind;
+  if (!W) return 'No wind';
+  const { WD, windEff, windUnder } = W;
   if (!WD.on) return 'No wind';
   if (windUnder()) return 'No wind here (indoors or underground)';
   const e = windEff();

@@ -36,7 +36,10 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.10.1 (on purpose, the DM's call): 531 → 545 (measured 530.2, plus the tile worker on CI), so a release isn't held up by
 // a few bytes.
 // TM1.18.0 (on purpose, Hugh's answer to the plan's Q8: the player page may grow a little): 545 → 550 (measured 546.1)
-const PLAYER_KB = 550;
+// TM1.19.0 (on purpose): 550 → 558 (measured 556.2): death and down drawing, the dash/death recipes, common items, ammo.
+// This test's map has wind, so the scenery loads anyway; on a map without wind, weather or animals a player now loads
+// about 45 KB less (they load when the DM's state needs them). Art per map and DM-only code out is the next diet.
+const PLAYER_KB = 558;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -123,6 +126,7 @@ test('two players join (laptop and phone), move their own tokens, open doors wit
   const bran = await joinAs('Bran', link, problems, { device: devices['iPhone 13'] });
   // TM0.7: the player's download, and the monster data only once a monster is on their screen
   const first = await downloaded(aria.page);
+  if (process.env.TM_FILES) console.log('player download', first.kb.toFixed(1), JSON.stringify(first.files));
   assert.ok(first.kb <= PLAYER_KB, `a player downloads ${first.kb.toFixed(1)} KB (at most ${PLAYER_KB}): ${JSON.stringify(first.files)}`);
   assert.equal(Object.keys(first.files).some(isMonsterData), false, 'no monster data before a monster is on the map');
   assert.equal(await run(dm, 'return [...L.RS.pl.values()].filter((p) => p.on).length'), 2);

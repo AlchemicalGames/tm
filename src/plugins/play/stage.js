@@ -184,7 +184,7 @@ async function animate(start, result) {
   const res = roll.res;
   for (let i = 0; i < els.length; i++) {
     els[i].classList.remove('tumble');
-    els[i].innerHTML = dieSVG(dice[i], res[i], size, col, pat);
+    els[i].innerHTML = dieSVG(dice[i], roll.mask ? '?' : res[i], size, col, pat); // TM1.19.0: a secret death save shows ?
     blip(420 + i * 30, 0.08, 'square', 0.04);
     await wait(quick() ? 0 : dice.length > 6 ? 60 : 140);
   }
@@ -196,8 +196,8 @@ async function animate(start, result) {
     els[roll.drop].classList.add('loser');
   }
   const main = els[mainI];
-  const nat = d20Of(roll);
-  const showSum = dice.length > 1 && !adv;
+  const nat = roll.mask ? 0 : d20Of(roll);
+  const showSum = dice.length > 1 && !adv && !roll.mask;
   let total = roll.natural;
   if (nat === 20 && dice[mainI] === 20) natTwenty();
   else if (nat === 1 && dice[mainI] === 20) blip(110, 0.45, 'sine', 0.18);

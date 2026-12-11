@@ -66,6 +66,7 @@ export async function startTable(role) {
   // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
+  await plugins.definePlugins(role); // TM1.19.0: a player's scenery plug-ins load later (plugins/index.js)
   plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide, github: lab ? lab.readOnly(files.github) : files.github }, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
@@ -98,6 +99,7 @@ export async function startTable(role) {
     frame.setMaxFps(event.target.checked ? 60 : 30);
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
+  if (role === 'dm' && !lab) speedTestButton({ table, files, $ });
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
       meterOn(fpsShown());
@@ -182,4 +184,42 @@ function noJoinCode($) {
     if (e.key === 'Enter') go();
   };
   $('joinIn').focus();
+}
+
+/** TM1.19.0: Settings → Speed → "Speed test" (speed-test.js loads when it is clicked). The list offers Redcliff when the
+ * DM's own maps have it, and the public maps. */
+function speedTestButton({ table, files, $ }) {
+  const sel = $('speedMap');
+  let listed = false;
+  sel.onfocus = async () => {
+    if (listed) return;
+    listed = true;
+    const mine = await files.github.list().catch(() => []);
+    const pub = await files.github.listPublic().catch(() => []);
+    const red = (mine || []).filter((m) => /redcliff/i.test(m.name || ''));
+    for (const m of [...red, ...pub.filter((p) => !red.some((q) => q.id === p.id))]) sel.add(new Option(m.name, m.id + '\n' + m.name));
+  };
+  $('speedRun').onclick = async () => {
+    const btn = $('speedRun');
+    btn.disabled = true;
+    $('speedOut').innerHTML = '';
+    try {
+      const test = await import('./speed-test.js');
+      if (sel.value) {
+        const [id, name] = sel.value.split('\n');
+        $('speedProg').textContent = 'Opening ' + name + '…';
+        const doc = await files.github.load(id, name);
+        table.openMap(doc.text, doc.name);
+        await new Promise((done) => setTimeout(done, 1500));
+      }
+      if (!table.V.loaded) throw new Error('Open a map first.');
+      const s = await test.runSpeedTest({ table, parts, camera }, { onTick: (f) => ($('speedProg').textContent = Math.round(f * 100) + '%') });
+      $('speedOut').innerHTML = test.resultHTML(s, table.V.name || 'This map');
+      $('speedProg').textContent = '';
+    } catch (error) {
+      $('speedProg').textContent = error.message || 'The speed test could not run.';
+    } finally {
+      btn.disabled = false;
+    }
+  };
 }

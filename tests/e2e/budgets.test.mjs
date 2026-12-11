@@ -17,7 +17,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.10.1 (on purpose, the DM's call): the table 604 → 620, so a release isn't held up by a few bytes; the DM table's own
 // code should still load lazily where it can.
 // TM1.18.1 (on purpose): the TV 410 → 415 for the six graveyard stamps (the stamp art loads on every page that draws a map).
-const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 620, 'tv.html': 415 };
+// TM1.19.0 (on purpose): the table 620 → 625 (measured 622.3) for the death drawing, the new recipes, common items and ammo
+// (the Speed test itself loads only when clicked), and the TV 415 → 420 (measured 417.8; it shares the table's token drawing).
+const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 625, 'tv.html': 420 };
 
 let server;
 let browser;

@@ -14,6 +14,7 @@ import { mapScene } from '../../engine/scene/index.js';
 import { addStyle } from './style.js';
 import { DM_CSS } from './dm-style.js';
 import { attachTips, markRules } from './tips.js';
+import { secretDeathSave } from './dm-death.js';
 import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
@@ -59,8 +60,8 @@ export function dmStart() {
   PL.rollHooks.push(onRoll);
   initLive({ CH, dirty, pushRepo, saveLocal }); // TM1.18.0
   syncRepo();
+  addEventListener('tm1:deathsave', (e) => secretDeathSave(e.detail)); // TM1.19.0 (dm-death.js)
 }
-
 // ---- keeping characters: this browser, and the repo's characters/ folder when the map library is set up
 let saveT = 0;
 const dirty = new Set();
@@ -365,6 +366,7 @@ export function setCharHp(t, hp, thp) {
   if (thp !== undefined) t.thp = Math.max(0, Math.round(thp));
   t.cond = (t.cond || []).filter((c) => c !== 'dead');
   if (t.hp <= 0 && !t.cond.includes('unconscious')) t.cond.push('unconscious');
+  t.dn = t.hp <= 0 ? 1 : 0; // TM1.19.0: knocked down, for every screen (players get no HP)
   if (t.hp > 0 && before <= 0) {
     t.cond = t.cond.filter((c) => c !== 'unconscious');
     t.sh = { ...sheetState(t.sh), ds: [0, 0] };
@@ -373,7 +375,9 @@ export function setCharHp(t, hp, thp) {
 /** TM1.17.0 (K1): the DM's D&D rules changed (Settings → Rules): the bars redraw and the players get them with their sheet. */
 export function setHouse(h) {
   if (!h || typeof h !== 'object') return;
-  B.house = { potion: ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b', shove: h.shove === 0 ? 0 : 1, contest: h.contest === 0 ? 0 : 1 };
+  B.house = { potion: ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b', shove: h.shove === 0 ? 0 : 1, contest: h.contest === 0 ? 0 : 1, ds: h.ds === 1 ? 1 : 0, ammo: h.ammo === 1 ? 1 : 0 };
+  TABLE.vs.showDs = !!B.house.ds; // TM1.19.0: the death save marks round a downed character (apps/table/v63/death.js)
+  PL.showDs = !!B.house.ds; // the play plug-in masks a player's death save dice unless this is on
   if (BAR.redraw) BAR.redraw();
 }
 /** TM1.0.2 (item 17): the DM spent or gave back something on a player's character from his bar (acting as them). */

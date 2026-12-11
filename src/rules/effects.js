@@ -75,6 +75,16 @@ export function markDice(attacker, target) {
 export const contestWinner = (attacker, defender) => (attacker > defender ? 'attacker' : 'defender');
 /** Sizes in order; a grapple or shove target more than one size larger gets a warning (not a block). */
 export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
+/** TM1.19.0 (A2): a token's size rank (0 tiny … 5 gargantuan): its monster's size letter, else its footprint (srd: the SRD data). */
+export function sizeRank(t, srd) {
+  const z = t.mon && srd && srd.m && srd.m[t.mon] && srd.m[t.mon].z;
+  const at = z ? 'TSMLHG'.indexOf(z) : -1;
+  if (at >= 0) return at;
+  const sz = t.sz || 1;
+  return sz >= 4 ? 5 : sz >= 3 ? 4 : sz >= 2 ? 3 : sz < 1 ? 0 : 2;
+}
+/** Dragging a grappled creature halves the grappler's speed, unless it is two or more sizes smaller (5e). */
+export const dragHalves = (t, g, srd) => sizeRank(g, srd) > sizeRank(t, srd) - 2;
 export function sizeWarning(a, b) {
   const i = SIZES.indexOf(String(a || 'medium').toLowerCase());
   const j = SIZES.indexOf(String(b || 'medium').toLowerCase());

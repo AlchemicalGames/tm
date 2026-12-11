@@ -30,6 +30,7 @@ export const MARKER_WORDS = {
   helped: 'The next ability check, or the next attack against the chosen enemy, has advantage.',
   hidden: 'Unseen and unheard: attacks against it have disadvantage, and its own attacks have advantage, until it is found.',
   disengaged: 'Moving doesn’t provoke opportunity attacks this turn.',
+  dashing: 'Dashed this turn: extra movement, and a dust trail behind every move.',
   reckless: 'Its Strength melee attacks have advantage this turn, and attacks against it have advantage until its next turn.',
   turned: 'Must move away from the one who turned it and can’t take reactions; the only action it can take is to Dash or try to escape. Ends if it takes damage.',
   guided: 'Adds 1d4 to one ability check.',

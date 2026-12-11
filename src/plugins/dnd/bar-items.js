@@ -6,6 +6,7 @@ import { TABLE } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
 import { DAMAGE_TYPES_SHORT } from '../../rules/blocks/fx.js';
 import { B, esc } from './bar-state.js';
+import { itemRows } from './bar-itab.js';
 import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -77,15 +78,51 @@ export function readyPick(A, t, tab) {
   return showNext(A, `${esc(t.n)}: which action?`, [...opts.map((x, i) => [esc(x.n), i === 0, () => done(x)]), ['Something else', !opts.length, () => done(null)]]);
 }
 
-/** One arrow, bolt, needle or bullet shot: TM1.18.0 never counted by itself; at none left (set by hand) the bar says so. */
-export function ammo(A, t) {
-  const w = String(t.ammo).toLowerCase().replace(/s$/, '');
-  const set = B.aslots;
-  const sh = (A.st && A.st.sh) || {};
-  // TM1.18.0 (H4): never counted by itself; the bar only says when the player has set it to none
-  const left = sh.qn && sh.qn['ammo.' + w] !== undefined ? sh.qn['ammo.' + w] : set && set.ammo && A.c ? set.ammo(itemsOf(A.c, sh), t.ammo, sh.iu || {}) : null;
-  if (left === 0) {
-    TABLE.toast(`${A.t.nm || 'You'}: that was the last of the ${t.ammo} (the DM decides; half can be found after the fight).`, true);
-    logUse(A, `${t.n}: out of ${t.ammo}`);
+/**
+ * One arrow, bolt, needle or bullet shot, or a thrown weapon gone (TM1.19.0, A5). With Settings → Rules "Ammo depletion"
+ * off (the default) ammunition never runs out (the Items tab shows ∞). On, each shot takes one from the Items tab's count
+ * (an arrow from the Arrows, a thrown dagger from the Daggers) and remembers it for Recover ammo; at none left the
+ * weapon can't be used (returns false before the roll; the DM or the player can set the count back by hand).
+ */
+export function ammo(A, t, thrown = false, dry = false) {
+  if (!(B.house && B.house.ammo) || !A || A.kind !== 'pc' || !A.c) return true;
+  const row = ammoRow(A, t, thrown);
+  if (!row) return true; // nothing on the sheet to count
+  if (row.q <= 0) {
+    TABLE.toast(`${A.t.nm || 'You'}: no ${row.n} left. (After the fight, Recover ammo on the Items tab.)`, true);
+    return false;
   }
+  if (dry) return true;
+  patch(A, (sh) => {
+    sh.qn = { ...(sh.qn || {}), [row.key]: row.q - 1 };
+    sh.as = { ...(sh.as || {}), [row.key]: ((sh.as || {})[row.key] || 0) + 1 };
+  });
+  if (row.q - 1 === 0) logUse(A, `${t.n}: that was the last of the ${row.n}`);
+  return true;
+}
+const AMMO_OF = [[/arrow/, /\barrows?\b/], [/bolt/, /\bbolts?\b/], [/needle/, /\bneedles?\b/], [/bullet/, /\bbullets?\b/]];
+/** The Items tab row that a shot uses: the weapon's ammunition, or the weapon itself when thrown. */
+export function ammoRow(A, t, thrown) {
+  const rows = itemRows(A);
+  if (thrown) {
+    const base = String(t.n || '').toLowerCase().replace(/ \(.*\)$/, '').replace(/^off-hand /, '').replace(/s$/, '');
+    return rows.find((r) => r.kind === 'weapon' && String(r.raw || r.n).toLowerCase().includes(base)) || null;
+  }
+  const w = String(t.ammo || '').toLowerCase();
+  const m = AMMO_OF.find(([k]) => k.test(w));
+  return m ? rows.find((r) => !r.coin && m[1].test(String(r.raw || r.n).toLowerCase())) || null : null;
+}
+/** TM1.19.0 (A5): after a fight, half of what was spent comes back (rounded down), as in the rules. */
+export function recoverAmmo(A) {
+  const as = (A.st && A.st.sh && A.st.sh.as) || {};
+  const back = Object.entries(as).map(([k, n]) => [k, Math.floor(n / 2)]);
+  const total = back.reduce((s, [, n]) => s + n, 0);
+  patch(A, (sh) => {
+    const qn = { ...(sh.qn || {}) };
+    for (const [k, n] of back) qn[k] = (qn[k] || 0) + n;
+    sh.qn = qn;
+    delete sh.as;
+  });
+  TABLE.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
+  logUse(A, total ? `recovered ${total} spent ammunition and thrown weapons` : 'searched for spent ammunition');
 }

@@ -283,6 +283,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
       g.fillRect(0, 0, W, H);
       g.imageSmoothingEnabled = true;
       stillOnto(g, s, dpr, v, 0);
+      SCR.full = (SCR.full || 0) + 1; // TM1.19.0: the whole still picture drawn from its tiles (the speed test counts them)
     }
     SCR.k = k;
     SCR.cv = (SCR.cv || 0) + 1;

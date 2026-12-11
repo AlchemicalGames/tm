@@ -3,7 +3,7 @@
 import { TABLE } from '../table-api.js';
 import { PL, esc } from './state.js';
 import { PERIODS, PERIOD_START, dayText, hourOf, nextPeriodText, periodAt, skyAt, spanText } from '../../rules/clock.js';
-import { WD, WNAME, windEff, windFrom, windUnder } from '../wind/index.js';
+import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later
 
 let uid = 0;
 /** The sky dial. TM1.0.5 (the DM): a full round dial, the sky's colour inside a round gold rim, the sun (6 am–6 pm) or the
@@ -158,6 +158,9 @@ export function showClock() {
 
 /** A player's wind chip (the DM's own wind chip is the table's, moved beside the clock). */
 export function windText() {
+  const W = pluginModules.wind;
+  if (!W) return 'No wind here';
+  const { WD, WNAME, windEff, windFrom, windUnder } = W;
   if (!WD.on) return 'Wind off';
   if (windUnder()) return 'No wind here';
   const e = windEff();

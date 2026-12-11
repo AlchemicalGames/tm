@@ -6,7 +6,7 @@
 // else (live.js: the DM's authority, the tray, the clock chip, turn banners) is fetched once remote play starts, and the
 // roll stage (stage.js) on the first roll, so in-person play downloads none of it.
 import { TABLE } from '../table-api.js';
-import { PL, active } from './state.js';
+import { PL, active, fx } from './state.js';
 import { clockFrom } from '../../rules/clock.js';
 
 export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
@@ -67,6 +67,8 @@ export const plugin = {
         : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) };
   },
   hooks: {
+    // TM1.19.0: a death, a rise, a character going down or getting up, seen on this screen (apps/table/v63/death.js)
+    deathFx: (recipe, id, col, from) => void fx().then((f) => f.deathAnim(recipe, id, col, from)), // and the Dash trail (from: where the move began)
     // the game clock and log travel in the session and game saves, remote play or not
     open: (session) => {
       if (PL.role !== 'dm') return;

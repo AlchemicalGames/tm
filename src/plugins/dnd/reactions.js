@@ -107,6 +107,7 @@ const T = (m, who, die) => ({
   uncanny: [`${who} hit you`, `Uncanny Dodge? Halve the damage (${m.n}) with your reaction.`, 'Halve it'],
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
+  drag: [`You’re holding ${who}`, `You moved: drag it along${m.n ? ' (it is small enough: full speed)' : ' (half speed)'}, or let go?`, `Drag ${who}`], // TM1.19.0 (A2)
   death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'], // TM1.0.6 (N1)
 }[m.kind]);
 const MOMENT = { missed: ' missed you', hit: ' hit you', attacked: ' is attacking you', 'ally attacked': ' attacked someone else', damaged: ' hurt you', 'enters reach': ' came into your reach' };
@@ -115,6 +116,7 @@ export async function deathRoll(A) {
   if (!A || A.kind !== 'pc') return;
   const r = await roll(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }); // TM1.12.0: its slot
   if (!r) return;
+  if (r.mask) return void TABLE.toast('Death save rolled. The DM sees how it went.'); // TM1.19.0: secret; the DM table marks it
   const out = deathSave(A.st.sh.ds, d20Of(r));
   patch(A, (sh) => {
     sh.ds = out.ds;
@@ -141,12 +143,13 @@ export function prompt(m) {
   const die = m.d ? `d${m.d}` : 'the die';
   const W = T(m, who, die);
   if (!W) return;
-  el.innerHTML = `<h3>${m.for ? esc(m.for) + ' · ' : ''}${W[0]}</h3><p>${W[1]}</p><div class="row"><button type="button" class="primary" data-p="1">${W[2]}</button>${m.kind === 'shove' ? '<button type="button" data-p="2">Push 5 ft</button>' : m.kind === 'death' ? '' : '<button type="button" data-p="0">No</button>'}</div>`;
+  el.innerHTML = `<h3>${m.for ? esc(m.for) + ' · ' : ''}${W[0]}</h3><p>${W[1]}</p><div class="row"><button type="button" class="primary" data-p="1">${W[2]}</button>${m.kind === 'shove' ? '<button type="button" data-p="2">Push 5 ft</button>' : m.kind === 'drag' ? '<button type="button" data-p="2">Let go</button>' : m.kind === 'death' ? '' : '<button type="button" data-p="0">No</button>'}</div>`;
   el.hidden = false;
   el.onclick = (e) => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     el.remove();
+    if (m.kind === 'drag') return toDmAs({ t: 'act', k: 'letgo', to: m.id, n: b.dataset.p === '2' ? 1 : 0 });
     if (m.kind === 'shove') return toDmAs({ t: 'act', k: 'push', to: m.id, n: b.dataset.p === '2' ? 1 : 0, c: b.dataset.p === '2' ? 'push' : 'prone' });
     // TM1.0.6 (A3): the DM answering for a party member with no screen acts as them from here
     if (B.role === 'dm' && A.t.id !== B.actAs && BAR.actAs) BAR.actAs(A.t.id);

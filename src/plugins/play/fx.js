@@ -757,6 +757,11 @@ export function announce(m) {
   add({ kind: 'icon', to: m.who, ic: m.ic && m.ic !== '@' ? m.ic : 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
 }
 /** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
+/** TM1.19.0: a death (by the creature's kind), a rise from the dead, a character going down or getting back up. */
+export async function deathAnim(recipe, id, col, from) {
+  if (animOff() || !at(id)) return;
+  (await anim()).animPlay(recipe, { atk: id, tgt: id, tgts: [id], col: col || '#c8a0ff', type: 'force', end: 'hit', dmg: '', half: '', miss: 0, ...near(id), ...(from ? { from } : {}) }, seedOf(recipe + id), { quick: quick(), fallback: '' });
+}
 export const stuckArrows = () => import('./auras.js').then((m) => m.stuckArrows());
 export async function animState() {
   if (!animP) return { played: [], busy: false };

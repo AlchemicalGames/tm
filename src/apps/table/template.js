@@ -128,6 +128,8 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sl" style="grid-template-columns:130px 1fr"><label for="hrPotion" title="What drinking a potion costs (the rules say an action; many tables let it be a bonus action).">Drinking a potion</label><select id="hrPotion" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="b">Bonus action</option><option value="a">Action</option><option value="f">Free</option></select></div>
   <label class="check" title="Everyone can Shove as a bonus action (normally it needs the Shield Master feat)."><input type="checkbox" id="hrShove" checked> Shove is a bonus action for everyone</label>
   <label class="check" title="Grapple, shove and escape: both sides roll (Athletics against Athletics or Acrobatics). Off: the check is against the other side's passive score, 10 + the skill."><input type="checkbox" id="hrContest" checked> Grapple, shove and escape are contested checks</label>
+  <label class="check" title="Everyone sees each death save's number and the tick or cross round a downed character. Off: only you see them; the others see that a death save was rolled, with ? on the dice."><input type="checkbox" id="hrDs"> Show death saves</label>
+  <label class="check" title="Each shot uses one arrow, bolt or bullet, and a thrown weapon is gone until picked up; at 0 the weapon can't be used. After a fight, Recover ammo gets back half of what was spent. Off: ammunition never runs out (∞)."><input type="checkbox" id="hrAmmo"> Ammo depletion</label>
   <p class="hint">The players' bars follow these.</p>
   </section>
   <section data-gs="speed" hidden>
@@ -136,6 +138,8 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sl" style="grid-template-columns:110px 1fr"><label for="rqSel" title="Draw the map at fewer pixels and let the screen scale it up. Much lighter on 4K screens and TVs.">Picture quality</label><select id="rqSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="auto">Auto (lighter on 4K screens)</option><option value="1">Full (sharpest)</option><option value=".75">Balanced (75%)</option><option value=".5">Performance (50%)</option></select></div>
   <label class="check" title="The toolbar fades away while the mouse is still and comes back when it moves."><input type="checkbox" id="hideUiChk" checked> Hide the toolbar when the mouse is still</label>
   <label class="check" title="For testing speed: a small box in the corner with the frames drawn each second, how long they took and the longest wait between two frames. Shows on the TV too."><input type="checkbox" id="fpsChk"> Show frame rate (debug)</label>
+  <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="speedRun" title="Speed test: a 20-second pan and zoom over the map, then how long the frames took. Nothing is saved.">Speed test</button><select id="speedMap" aria-label="Map for the speed test" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 6px"><option value="">This map</option></select><span id="speedProg" class="hint"></span></div>
+  <div id="speedOut"></div>
   </section>
   <button id="sndOpen" hidden>Sound settings…</button>
   <p class="hint" style="margin-top:10px">Saved on this screen only.</p>

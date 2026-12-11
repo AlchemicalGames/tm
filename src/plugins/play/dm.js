@@ -195,7 +195,22 @@ function playerRoll(p, d) {
     TABLE.tokChanged();
   }
   const rid = typeof d.rid === 'string' && /^[a-z0-9]{4,24}$/.test(d.rid) ? d.rid : nextId('r');
+  if (/death sav/i.test(req.label) && !PL.showDs) return deathSaveSecret({ ...rollDice(req), id: rid, who: whoOf(t.id), g: '' }, t);
   publish({ ...rollDice(req), id: rid, who: whoOf(t.id), g }, false);
+}
+/**
+ * TM1.19.0: a player's death save, with Settings → Rules "Show death saves" off: everyone (the roller too) sees that it
+ * was rolled, with ? on the die; only the DM sees the number, and the DM table works out the marks (dnd plug-in).
+ */
+function deathSaveSecret(roll, t) {
+  roll.sh = 0;
+  const masked = { ...roll, res: roll.res.map(() => 1), natural: 0, total: 0, mask: 1, sh: 1 };
+  if (active()) toPlayers({ t: 'roll', r: masked });
+  stage().then((s) => s.play(roll));
+  addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled (secret) '], [roll.label]], roll: { dice: roll.dice, res: roll.res, drop: roll.drop, bonus: roll.bonus }, res: roll.total, secret: true }));
+  addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled a death save']] }));
+  dispatchEvent(new CustomEvent('tm1:deathsave', { detail: { id: t.id, d20: roll.res[roll.dice.indexOf(20)] || roll.natural } }));
+  pushState();
 }
 /** TM0.9: other plug-ins add log entries through this (an entry made with the log's own fields). */
 export const logEntry = entry;

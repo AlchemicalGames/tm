@@ -526,6 +526,7 @@ export function tileFor(n) {
     t = newTile(VC.k, x, y, Math.min(tw, MW - x), Math.min(tw, MH - y));
     t.key = n.key;
     VC.tiles.set(n.key, t);
+    VC.made = (VC.made || 0) + 1; // TM1.19.0: tiles started (the speed test counts them)
   }
   return t;
 }

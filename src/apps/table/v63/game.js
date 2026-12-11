@@ -15,6 +15,7 @@ import { feetOf, fxCostMap, fxSeed } from './tokens-3.js';
 import { SDOOR, mkEl, tokCells, tokChanged, tokPlayers, tokR } from './tokens.js';
 import { showTokMenu } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { deathColour, deathKind } from './death.js';
 import { movementLeft, splitAt } from '../move-limit.js';
 import { CELL, SOLID, STAMPS, TAU, mulberry } from '../../../stamps/art/index.js';
 
@@ -508,7 +509,11 @@ export function tokSetHp0(t, hp) {
   const was = t.hp;
   t.hp = Math.max(0, Math.min(t.hpMax, Math.round(hp)));
   t.cond = t.cond || [];
-  if (t.hp <= 0 && !tokDead(t)) t.cond.push('dead');
+  if (t.hp <= 0 && !tokDead(t)) {
+    t.cond.push('dead');
+    t.dk = deathKind(t); // TM1.19.0: how it dies and what it leaves, for every screen (death.js)
+    if (t.dk === 'magic') t.dkc = deathColour(t);
+  }
   else if (t.hp > 0 && tokDead(t) && !(was > 0)) t.cond = t.cond.filter((c) => c !== 'dead');
   tokChanged();
   if (t.hp <= 0 && !(was <= 0)) toast(t.nm + ' is dead.');

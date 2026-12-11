@@ -1,0 +1,147 @@
+// TM1.19.0: Settings → Speed → "Speed test" on the DM table. A button only: it never runs on its own, and it loads only
+// when clicked (no download until then). It plays the same 20-second pan and zoom over the open map (or a map picked
+// from the list), the way a mouse would (wheel steps and drags on the map), and reports how long the frames took:
+// median, 95th percentile and worst, how many went over the budget at 30 and 60 frames a second, and the slowest frames
+// with what took their time (a tile redraw, a zoom settling, trees, wind and weather…). It uses the frame meter's
+// breakdown (frame-parts.js) and the table's own frame scheduler; it adds no animation loop of its own. Nothing is saved.
+//
+// It also counts work that should stay level from run to run whatever the computer: tiles started, whole still pictures
+// drawn and pan margins rebuilt. The browser tests compare those with a recorded baseline (tests/e2e/tm1190.test.mjs),
+// since the test browser draws in software and its times mean nothing.
+
+/** The scripted camera moves: [time from the start in ms, kind, amount]. 20 s in all. */
+export const SCRIPT = (() => {
+  const out = [];
+  let t = 0;
+  const pan = (ms, dx, dy) => {
+    out.push([t, 'down']);
+    const steps = Math.round(ms / 33);
+    for (let i = 1; i <= steps; i++) out.push([t + i * 33, 'move', (dx * i) / steps, (dy * i) / steps]);
+    t += ms;
+    out.push([t, 'up']);
+    t += 300;
+  };
+  const zoom = (n, dir) => {
+    for (let i = 0; i < n; i++) out.push([t + i * 60, 'wheel', dir]);
+    t += n * 60 + 500;
+  };
+  pan(2400, -600, 0);
+  pan(2400, 0, -400);
+  zoom(4, -1);
+  pan(1800, 500, 300);
+  zoom(6, 1);
+  pan(2000, -300, 350);
+  zoom(5, -1);
+  pan(1500, 400, -200);
+  zoom(3, 1);
+  pan(1500, -350, -250);
+  zoom(2, 1);
+  pan(2400, 300, 250);
+  zoom(3, -1);
+  return out;
+})();
+
+const PART_NAMES = { still: 'tile redraw', crowns: 'trees', animated: 'animated stamps', 'copy/traps': 'copying layers', sky: 'weather', water: 'waves', creatures: 'wildlife', air: 'wind and weather', tokens: 'tokens', hud: 'markers and labels', gpu: 'graphics card / browser' };
+const pct = (list, p) => (list.length ? list[Math.min(list.length - 1, Math.floor(p * list.length))] : 0);
+
+/** What took a frame's time: its biggest part, or the camera settling (an exact redraw just after it stopped). */
+function cause(frame, rests) {
+  const rest = rests.find((r) => frame.start >= r.at && frame.start - r.at < 450);
+  const parts = [...frame.parts];
+  if (frame.gpu) parts.push(['gpu', frame.gpu]);
+  parts.sort((a, b) => b[1] - a[1]);
+  const top = parts[0] ? PART_NAMES[parts[0][0]] || parts[0][0] : 'other';
+  if (rest && parts[0] && parts[0][0] === 'still') return rest.zoom ? 'zoom settle' : 'pan settle';
+  return top;
+}
+
+/** Sum up the recorded frames and counts. */
+export function summarise(frames, rests, work) {
+  const cost = (f) => f.ms + (f.gpu || 0);
+  const times = frames.map(cost).sort((a, b) => a - b);
+  const spikes = frames.filter((f) => cost(f) > 1000 / 30).sort((a, b) => cost(b) - cost(a)).slice(0, 6).map((f) => ({ ms: Math.round(cost(f)), cause: cause(f, rests) }));
+  return {
+    frames: frames.length,
+    median: +pct(times, 0.5).toFixed(1),
+    p95: +pct(times, 0.95).toFixed(1),
+    worst: +(times.at(-1) || 0).toFixed(1),
+    over30: times.filter((t) => t > 1000 / 30).length,
+    over60: times.filter((t) => t > 1000 / 60).length,
+    spikes,
+    work,
+  };
+}
+
+/**
+ * Run the test. `t` = { table, parts, camera }. `onTick(fraction)` shows progress. Resolves to the summary.
+ * `speed` < 1 plays the script faster (the browser tests use it); the moves are the same.
+ */
+export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
+  const { table, parts, camera } = t;
+  const view = document.getElementById('view');
+  const r = view.getBoundingClientRect();
+  const x0 = r.left + r.width / 2;
+  const y0 = r.top + r.height / 2;
+  const { VC, SCR } = table;
+  const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0 });
+  const before = counts();
+  const wasOn = parts.FP.on;
+  parts.FP.on = true;
+  parts.FP.rec = [];
+  const rests = [];
+  let moving = false;
+  let lastWheel = -1e9;
+  const watch = setInterval(() => {
+    const now = camera.camMoving() || table.panning();
+    if (moving && !now) rests.push({ at: performance.now(), zoom: performance.now() - lastWheel < 1200 });
+    moving = now;
+  }, 10);
+  let px = x0;
+  let py = y0;
+  const fire = (step) => {
+    const [, kind, a, b] = step;
+    if (kind === 'wheel') {
+      lastWheel = performance.now();
+      view.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 * a, clientX: x0, clientY: y0, bubbles: true, cancelable: true }));
+      return;
+    }
+    if (kind === 'down') [px, py] = [x0, y0];
+    else if (kind === 'move') [px, py] = [x0 + a, y0 + b];
+    const type = kind === 'down' ? 'pointerdown' : kind === 'up' ? 'pointerup' : 'pointermove';
+    view.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: kind === 'up' ? 0 : 1, clientX: px, clientY: py, bubbles: true }));
+  };
+  const total = SCRIPT.at(-1)[0];
+  const started = performance.now();
+  // the drags are made up (no real pointer to capture): the map's pointer capture does nothing during the run
+  const capture = [view.setPointerCapture, view.releasePointerCapture];
+  view.setPointerCapture = view.releasePointerCapture = () => {};
+  try {
+    for (const step of SCRIPT) {
+      const due = started + step[0] * speed;
+      const wait = due - performance.now();
+      if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+      fire(step);
+      onTick(step[0] / total);
+    }
+    await new Promise((done) => setTimeout(done, 900 * Math.max(speed, 0.5))); // the last settle
+  } finally {
+    clearInterval(watch);
+    [view.setPointerCapture, view.releasePointerCapture] = capture;
+    delete view.setPointerCapture;
+    delete view.releasePointerCapture;
+  }
+  const frames = parts.FP.rec;
+  parts.FP.rec = null;
+  parts.FP.on = wasOn;
+  const after = counts();
+  const work = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - before[k]]));
+  return summarise(frames, rests, work);
+}
+
+/** The result as a few lines for the Settings window. */
+export function resultHTML(s, mapName) {
+  const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
+  const spikes = s.spikes.length ? s.spikes.map((p) => `${p.ms} ms (${p.cause})`).join(', ') : 'none';
+  return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames in the 20 s run.</p>
+<table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins`)}</table>`;
+}

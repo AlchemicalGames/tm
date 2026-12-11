@@ -16,7 +16,7 @@ import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applyShee
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
 import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js'; // TM1.10.1 (S4)
@@ -238,7 +238,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
-    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // TM1.12.0: du — an item's own duration
+    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // TM1.12.0: du — an item's own duration
     return;
   }
   if (d.k === 'heal') {
@@ -256,6 +256,7 @@ export function fromPlayer(p, d) {
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
   if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // TM1.13.0: Turn the Unholy by its name
+  if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // TM1.19.0 (A2): drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // TM1.9.0: a player moved their Flaming Sphere, Mage Hand…
   if (d.k === 'react') return reactedFrom(me, d); // TM1.0.6 (A6, C4): Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'use') {
@@ -595,7 +596,7 @@ function onTurn(t) {
   // TM1.12.0: and any lasting effect that ends at the start of its next turn (blocks/fx.js)
   for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   // Disengage and Feinting last until the end of the turn they were used in (TM1.12.0: and the effects that say so)
-  for (const o of TABLE.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
+  for (const o of TABLE.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'dashing', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
   if (t.forced) delete t.forced;
   offerDeath(t); // TM1.0.6 (N1): a downed character's turn starts with a death save
   // TM1.0.5 (item 17): the one whose turn just ended repeats a Hold save; auras ask the new one for theirs

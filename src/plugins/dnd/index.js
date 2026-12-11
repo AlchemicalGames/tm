@@ -79,12 +79,14 @@ function houseControls() {
   $('hrPotion').value = ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b';
   $('hrShove').checked = h.shove !== 0;
   $('hrContest').checked = h.contest !== 0;
+  $('hrDs').checked = h.ds === 1;
+  $('hrAmmo').checked = h.ammo === 1;
   const save = () => {
-    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0 };
+    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0, ds: $('hrDs').checked ? 1 : 0, ammo: $('hrAmmo').checked ? 1 : 0 };
     TABLE.prefs.setItem(HOUSE_KEY, JSON.stringify(v));
     if (dmReady) dmReady.setHouse(v);
   };
-  for (const id of ['hrPotion', 'hrShove', 'hrContest']) $(id).addEventListener('change', save);
+  for (const id of ['hrPotion', 'hrShove', 'hrContest', 'hrDs', 'hrAmmo']) $(id).addEventListener('change', save);
 }
 
 export const plugin = {

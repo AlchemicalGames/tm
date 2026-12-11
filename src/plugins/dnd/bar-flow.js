@@ -160,13 +160,16 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   // an attack: d20 + to hit, with advantage or disadvantage from the conditions and range; then the DM decides
   const atkV = t.spellAtk ? (A.c && A.c.sc && A.c.sc.atk) || t.atkBonus || 0 : t.hit;
   if (((t.hit !== undefined && t.hit !== null) || t.spellAtk) && tgt) {
+    // TM1.19.0 (A5): with Ammo depletion on, no arrows (or no daggers left to throw): the weapon can't be used
+    const thrown = !t.ammo && !!((pick && pick.tog && pick.tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5));
+    if (A.kind === 'pc' && !extra.free && (t.ammo || thrown) && !ammo(A, t, thrown, true)) return;
     if (!extra.free) spend(A, t, tab, extra.slot);
     // TM1.12.0: a rider armed before the roll (+ to hit), a toggle picked while aiming (versatile, −5 / +10…)
     const tog = (pick && pick.tog) || null;
     const bonus = [{ v: atkV, k: t.spellAtk ? 'Spell attack' : 'to hit' }, ...(B.smite && B.smite.hit && t.k === 'atk' ? [{ v: B.smite.hit, k: String(B.smite.n).slice(0, 30) }] : []), ...(tog && tog.hit ? [{ v: tog.hit, k: tog.label || 'Choice' }] : [])];
     const label = (extra.label || `${t.n} ${t.spellAtk ? 'spell attack' : 'attack'} vs ${nm(tgt)}`).slice(0, 80);
     const fx = (tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5) ? 't' : fxOf(t);
-    if (t.ammo && A.kind === 'pc' && !extra.free) ammo(A, t); // TM1.12.0: an arrow, a bolt… counted, never blocking
+    if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // TM1.12.0: an arrow, a bolt… (TM1.19.0: Ammo depletion)
     let req = { dice: [20], bonus, adv: (pick && pick.adv) || 0, label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
     req = withMods(A, req, 'atk', '', tgt, t);
     for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; TM1.10.1 (S20): attacking reveals you
@@ -216,6 +219,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   }
   if (t.hit === undefined || t.hit === null) {
     if (t.dash) patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
+    if (t.dash) cond(A, A.t, 'dashing', 1); // TM1.19.0: the trail on every move this turn (apps/table/v63/death.js moveSeen)
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // TM1.0.2: no opportunity attacks this turn (items 4, 21)
     if (t.self) cond(A, A.t, t.self, 1); // TM1.13.0: Patient Defense puts Dodge's marker on from its slot
     for (const x of t.selfs || []) cond(A, A.t, x, 1); // Empty Body: invisible too

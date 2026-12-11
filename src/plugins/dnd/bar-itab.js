@@ -7,7 +7,7 @@ import { TABLE } from '../table-api.js';
 import { B, BAR, esc } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf } from '../../rules/gear.js';
-import { runItem } from './bar-items.js';
+import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
 
 // the slot blocks load with the slots (a player's first download stays small); the tab redraws when they arrive
@@ -18,6 +18,7 @@ function blocks() {
   return BK;
 }
 const POTION = /\b(potion|philter|elixir)\b/i;
+const isAmmo = (r) => !r.coin && /\b(arrows?|bolts?|needles?|bullets?)\b/i.test(String(r.raw || r.n)); // TM1.19.0 (A5)
 
 /** What this creature carries: [{ key, n, raw, s (its item slot or null), q (left), kind, coin }] */
 export function itemRows(A) {
@@ -57,15 +58,47 @@ const mech = (r) => !!r.s && !!BK && BK.statusOf(r.s) !== 'note';
 /** The tab's slots (the + is added by the bar). */
 export function itemsHTML(A) {
   const rows = itemRows(A);
+  const pc = A.kind === 'pc' && !!A.c;
   return rows.map((r, i) => {
+    if (pc && (r.coin || COMMON_RE.test(String(r.raw || r.n).trim()))) return ''; // TM1.19.0: on the common row below
     const m = markOf(A, r);
     const badge = m === 'a' ? '<i class="ka" title="An action"></i>' : m === 'b' ? '<i class="kb" title="A bonus action"></i>' : m === 'f' ? '<i class="kf" title="Free to use"></i>' : '';
     const icon = r.coin ? ICONS.coin : ICONS[iconOf(A, r)] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do">m</i>' : '';
-    const q = r.coin ? '' : `<b class="iq">×${r.q}</b>${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
+    if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`; // TM1.19.0 (A5)
+    const q = r.coin ? '' : `${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
     const kc = r.coin ? '#ffd84a' : '#9d998c'; // TM1.18.0 (H3): items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${nm ? ' nomech' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
-  }).join('') || '<p class="note">Nothing carried.</p>';
+  }).join('') || (pc ? '' : '<p class="note">Nothing carried.</p>');
+}
+
+// TM1.19.0 (A3): the common items every character has, the same order for everyone, small, with no counts. They do
+// nothing in the rules: clicking one tells the others ("Aria is using their bedroll"); the coin pouch opens.
+const svg = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const COMMON = [
+  ['coin', 'Coin Pouch', ''],
+  ['bedroll', 'Bedroll', svg('<rect x="3" y="7" width="14" height="7" rx="3.5"/><path d="M7 7v7M13 7v7"/>')],
+  ['backpack', 'Backpack', svg('<path d="M6 7a4 4 0 0 1 8 0v9H6z"/><path d="M8 11h4M8 4.5V3h4v1.5"/>')],
+  ['tinderbox', 'Tinderbox', svg('<rect x="3" y="11" width="14" height="6" rx="1"/><path d="M10 9c-2-2 0-4 0-6 2 2 3 4 0 6z"/>')],
+  ['waterskin', 'Waterskin', svg('<path d="M8 3h4M9 3v3c-3 1-5 4-4 8 1 3 9 3 10 0 1-4-1-7-4-8V3"/>')],
+  ['messkit', 'Mess kit', svg('<path d="M3 10h14a7 6 0 0 1-14 0zM14 4l-3 5"/>')],
+];
+const COMMON_RE = /^(bedrolls?|backpacks?|tinderbox(es)?|waterskins?|mess ?kits?)$/i;
+/** The common items row under the Items tab's slots (characters only). */
+export function commonHTML(A) {
+  if (!(A.kind === 'pc' && A.c)) return '';
+  const spent = B.house && B.house.ammo && !A.fighting && Object.keys((A.st && A.st.sh && A.st.sh.as) || {}).length;
+  const rec = spent ? '<button type="button" class="cm rec" data-cm="recover" title="Recover ammo: after the fight, half of the arrows, bolts and thrown weapons spent can be found" aria-label="Recover ammo">' + svg('<path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3"/>') + '</button>' : '';
+  return `<div class="itCommon">${rec}${COMMON.map(([k, n, ic]) => `<button type="button" class="cm" data-cm="${k}" title="${k === 'coin' ? 'Coin Pouch: your coins' : n + ': tell the others you’re using it'}" aria-label="${n}">${k === 'coin' ? ICONS.coin : ic}</button>`).join('')}</div>`;
+}
+/** Click a common item: the coin pouch opens; the others tell everyone it's being used. */
+export function clickCommon(A, k) {
+  if (k === 'recover') return void recoverAmmo(A);
+  const it = COMMON.find((c) => c[0] === k);
+  if (!A || !it) return;
+  if (k === 'coin') return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => TABLE.toast('The coin pouch couldn’t open.', true));
+  log(A, { id: 'object', n: it[1], k: 'item', i: 'use', ann: `is using their ${it[1].toLowerCase()}` }, null, true);
+  TABLE.toast(`${A.t.nm || 'You'}: using the ${it[1].toLowerCase()}.`);
 }
 
 /**
