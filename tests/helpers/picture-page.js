@@ -1,7 +1,7 @@
 // Runs in the browser during the picture tests: draws with the TM1 engine and compares with v63's pictures.
 import { loadMap } from '../../src/model/map.js';
 import { mapCatalog } from '../../src/stamps/map-catalog.js';
-import { stampKeys, getStamp } from '../../src/stamps/registry.js';
+import { stampKeys, getStamp, isV63Stamp, tm1StampKeys } from '../../src/stamps/registry.js';
 import { CELL, tex } from '../../src/stamps/art/index.js';
 import { mapScene, sprite, texFor } from '../../src/engine/scene/index.js';
 import { drawGroundAndStamps, renderMapImage } from '../../src/engine/static-scene.js';
@@ -49,12 +49,27 @@ function shareDifferent(a, b) {
 /** The sprite cases TM1's registry says there should be, as "key#v~season|length" names. */
 export function expectedSpriteNames() {
   const names = [];
-  for (const key of stampKeys()) {
+  for (const key of stampKeys().filter(isV63Stamp)) {
     const stamp = getStamp(key);
     const cases = spriteCasesFor({ key, variants: stamp.variants, seasonal: stamp.flags.seasonal, evergreen: stamp.flags.ever, joined: stamp.flags.joined, animated: stamp.flags.anim });
     for (const c of cases) names.push(`${c.key}#${c.v}~${c.sk}|${c.jl}`);
   }
   return names;
+}
+
+/** TM1.18.1: share of filled pixels in every variant of the stamps TM1 added (they have no v63 picture). */
+export function tm1SpriteFill() {
+  const out = [];
+  for (const key of tm1StampKeys()) {
+    for (let v = 0; v < getStamp(key).variants; v++) {
+      const c = sprite(key, SPRITE_RES, v).c;
+      const px = pixelsOf(c);
+      let filled = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i] > 20) filled++;
+      out.push({ name: key + '#' + v, share: filled / (px.length / 4), w: c.width, h: c.height });
+    }
+  }
+  return out;
 }
 
 export async function compareSprites(index, sheetUrls) {

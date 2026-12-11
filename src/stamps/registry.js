@@ -6,7 +6,7 @@
 //   art    the drawing entry moved from v63: draw(g), and where present af (animation frame), light,
 //          vn (variant names), sh (shadow shape) and snap.
 // Flag groups still to come with the features that read them: movement (TM0.4), wildlife and sound (TM0.6).
-import { FLAME_MIG, JOINW, LINKS, SECRET_DOORS, STAMPS } from './art/index.js';
+import { FLAME_MIG, JOINW, LINKS, SECRET_DOORS, STAMPS, TM1_STAMPS } from './art/index.js';
 
 // Facts v63 keeps on the stamp entry itself; copied across as flags.
 const ART_FLAGS = ['dm', 'wall', 'roof', 'shelter', 'anim', 'legacy', 'top', 'under', 'decal', 'seasonal', 'ever',
@@ -35,6 +35,10 @@ export function defineStamp(key, { name, cat, w, h, variants = 3, flags = {}, ar
   stamps.set(key, stamp);
   return stamp;
 }
+
+/** Stamps added by TM1 after v63 (the v63 picture and catalog tests leave these out). */
+export const tm1StampKeys = () => [...TM1_STAMPS];
+export const isV63Stamp = (key) => !TM1_STAMPS.includes(key);
 
 export const getStamp = (key) => stamps.get(key);
 export const stampKeys = () => [...stamps.keys()];

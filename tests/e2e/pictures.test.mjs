@@ -70,6 +70,13 @@ test('every stamp, in every variant and season, matches v63', async () => {
   assert.deepEqual(worstOf(results), [], 'sprites that differ from v63 by more than 1%');
 });
 
+test('TM1.18.1: the graveyard stamps TM1 added draw something in every variant', async () => {
+  const results = await page.evaluate(() => window.TMTest.tm1SpriteFill());
+  assert.ok(results.length >= 21, 'six stamps, 21 variants');
+  const empty = results.filter((r) => !(r.share > 0.05) || !r.w || !r.h).map((r) => r.name + ' ' + percent(r.share));
+  assert.deepEqual(empty, [], 'variants that drew (almost) nothing');
+});
+
 test('every ground texture, in every season, matches v63', async () => {
   const index = JSON.parse(await readFile(join(GOLDEN, 'index.json'), 'utf8')).grounds;
   assert.ok(index.filter((entry) => entry.season === 'summer').length >= 57, '51 grounds and 6 meeting-point textures');

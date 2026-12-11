@@ -3,18 +3,30 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { LEVEL_MAX, LEVEL_MIN, MOODS } from '../../src/model/constants.js';
 import { mapCatalog } from '../../src/stamps/map-catalog.js';
-import { defineStamp, getStamp, isHideable, migrateRetiredStamp, stampKeys, stampsWithFlag } from '../../src/stamps/registry.js';
+import { defineStamp, getStamp, isHideable, isV63Stamp, migrateRetiredStamp, stampKeys, stampsWithFlag, tm1StampKeys } from '../../src/stamps/registry.js';
 import { hasTerrain, terrainKeys } from '../../src/terrain/registry.js';
 
 const golden = JSON.parse(readFileSync(new URL('../golden/v63/catalog.json', import.meta.url), 'utf8'));
 
 test('every v63 stamp is registered with the same variants', () => {
   assert.equal(golden.stamps.length, 389);
-  assert.deepEqual(stampKeys(), golden.stamps.map((stamp) => stamp.key));
+  assert.deepEqual(stampKeys().filter(isV63Stamp), golden.stamps.map((stamp) => stamp.key));
   for (const stamp of golden.stamps) {
     const registered = getStamp(stamp.key);
     assert.equal(registered.variants, stamp.variants, stamp.key);
     assert.equal(registered.name, stamp.name, stamp.key);
+  }
+});
+
+test('TM1.18.1: the graveyard stamps are registered after the v63 ones and none links levels', () => {
+  assert.deepEqual(tm1StampKeys(), ['chesttomb', 'gravecross', 'gravemound', 'crypthouse', 'ossuary', 'bonepile']);
+  assert.deepEqual(stampKeys().slice(-6), tm1StampKeys());
+  for (const key of tm1StampKeys()) {
+    const stamp = getStamp(key);
+    assert.ok(stamp.name && stamp.cat && stamp.w > 0 && stamp.h > 0, key);
+    assert.equal(stamp.art.vn.length, stamp.variants, key);
+    assert.ok(!stamp.flags.link && !stamp.flags.wall && isHideable(stamp), key);
+    assert.equal(mapCatalog.stamp(key).variants, stamp.variants, key);
   }
 });
 
@@ -28,9 +40,9 @@ test('"can be hidden from players" is worked out from flags and matches v63 for 
 test('flag lists are built from the stamps, not kept by hand', () => {
   const goldenWith = (flag) => golden.stamps.filter((stamp) => stamp.flags.includes(flag)).map((stamp) => stamp.key);
   for (const flag of ['wall', 'roof', 'shelter', 'anim', 'dm', 'link', 'secretDoor', 'top', 'legacy']) {
-    assert.deepEqual(stampsWithFlag(flag).map((stamp) => stamp.key), goldenWith(flag), flag);
+    assert.deepEqual(stampsWithFlag(flag).map((stamp) => stamp.key).filter(isV63Stamp), goldenWith(flag), flag);
   }
-  assert.equal(stampsWithFlag('link').length, 14);
+  assert.equal(stampsWithFlag('link').filter((stamp) => isV63Stamp(stamp.key)).length, 14);
 });
 
 test('every v63 terrain is registered', () => {

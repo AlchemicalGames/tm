@@ -274,4 +274,5 @@ export {
   blends,
   hash2,
 } from '../kit/tables.js';
+export { TM1_STAMPS } from './graveyard.js';
 export { artVars } from '../kit/art-vars.js';

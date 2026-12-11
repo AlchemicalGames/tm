@@ -141,7 +141,10 @@ export function readUi() {
   const visible = (element) => !!element && !element.hidden && element.offsetParent !== null;
   const options = (id) => [...$(id).options].map((option) => option.textContent).join('|') + '>' + $(id).value;
   const tilesShown = () => { // how many library tiles are showing, and a fingerprint of which ones, in order
-    const keys = [...document.querySelectorAll('#fly .tile')].filter(visible).map((tile) => tile.dataset.fav || tile.dataset.key || tile.querySelector('button').dataset.t);
+    // TM1.18.1: stamps TM1 added after v63 (src/stamps/art/graveyard.js TM1_STAMPS) are left out; v63 has none of them
+    const tm1Only = new Set(['chesttomb', 'gravecross', 'gravemound', 'crypthouse', 'ossuary', 'bonepile']);
+    const keys = [...document.querySelectorAll('#fly .tile')].filter(visible).map((tile) => tile.dataset.fav || tile.dataset.key || tile.querySelector('button').dataset.t)
+      .filter((key) => !tm1Only.has(String(key).split('#')[0]));
     let hash = 7;
     for (const character of keys.join(' ')) hash = (Math.imul(hash, 31) + character.charCodeAt(0)) | 0;
     return keys.length + ':' + hash + ':' + keys.slice(0, 3).join(' ');
