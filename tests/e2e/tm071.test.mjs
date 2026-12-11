@@ -76,7 +76,7 @@ test('Show frame rate (debug) puts the meter on the table and on the TV, and is 
   assert.equal(await page.locator('#fpsMeter').count(), 0);
   await page.evaluate(() => { document.getElementById('fpsChk').click(); });
   await page.waitForTimeout(700);
-  assert.match(await page.locator('#fpsMeter').textContent(), /fps · limit 30/);
+  assert.match(await page.locator('#fpsMeter').textContent(), /fps · limit 60/); // TM1.19.1: 60 is the default
   const tv = await context.newPage();
   await tv.goto(server.url + 'tv.html');
   await tv.waitForSelector('body[data-table="ready"]');

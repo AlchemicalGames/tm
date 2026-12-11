@@ -202,6 +202,17 @@ function toolsPanel() {
             return nextSync(el);
           }
           if (e.target.closest('#hudWinReset')) return void import('../../ui/float-win.js').then((m) => (m.resetWindows(), TABLE.toast('Every window is back in its place.', true)));
+          // TM1.19.1 (Hugh): a player's own frame rate, 60 by default; it drives Settings → Speed's tick box (kept in
+          // this browser as tm1:fps60, which also sets the frame limit)
+          const fp = e.target.closest('[data-fps]');
+          if (fp) {
+            const chk = TABLE.$('fps60Chk');
+            if (chk) {
+              chk.checked = fp.dataset.fps === '60';
+              chk.dispatchEvent(new Event('change'));
+            }
+            return fpsSync(el);
+          }
           if (e.target.closest('#hudUiAuto') && TABLE.uiScale) {
             TABLE.uiScale.set('auto');
             return uiSync(el);
@@ -220,11 +231,13 @@ function toolsPanel() {
       el.innerHTML = `<div class="hd">${ICON.tools}<span>Tools</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
         (TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         '<div class="nxRow" title="The next d20 you roll from your character sheet">Next d20<button type="button" data-nx="0">Normal</button><button type="button" data-nx="1" title="Advantage: roll two d20s, keep the higher">▲ Adv.</button><button type="button" data-nx="-1" title="Disadvantage: roll two d20s, keep the lower">▼ Dis.</button></div>' +
+        (dm() ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>') +
         items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('') +
         '<button type="button" class="tl" id="hudWinReset" title="Every window you moved or resized goes back where it started"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>Put all windows back</button>';
       el.hidden = false;
       uiSync(el);
       nextSync(el);
+      fpsSync(el);
     },
     close() {
       if (el) el.hidden = true;
@@ -236,6 +249,11 @@ function toolsPanel() {
 function nextSync(el) {
   const v = +document.body.dataset.nextAdv || 0;
   for (const b of el.querySelectorAll('[data-nx]')) b.classList.toggle('on', +b.dataset.nx === v);
+}
+function fpsSync(el) {
+  const chk = TABLE.$('fps60Chk'),
+    v = chk && !chk.checked ? '30' : '60';
+  for (const b of el.querySelectorAll('[data-fps]')) b.classList.toggle('on', b.dataset.fps === v);
 }
 function uiSync(el) {
   const S = TABLE.uiScale;

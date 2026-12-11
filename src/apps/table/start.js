@@ -90,9 +90,11 @@ export async function startTable(role) {
     prefs.prefs.setItem('fpsShow', event.target.checked ? '1' : '0');
     meterOn(event.target.checked);
   };
-  // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting)
-  const fps60 = () => prefs.prefs.getItem('fps60') === '1';
+  // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting).
+  // TM1.19.1 (Hugh): 60 is the default on every page (DM table, TV and players); unticking it ("0") goes back to 30.
+  const fps60 = () => prefs.prefs.getItem('fps60') !== '0';
   frame.setMaxFps(fps60() ? 60 : 30);
+  parts.FP.interval = 1000 / frame.getMaxFps();
   $('fps60Chk').checked = fps60();
   $('fps60Chk').onchange = (event) => {
     prefs.prefs.setItem('fps60', event.target.checked ? '1' : '0');
@@ -107,6 +109,7 @@ export async function startTable(role) {
     }
     if (event.key !== 'tm1:fps60') return;
     frame.setMaxFps(fps60() ? 60 : 30);
+    parts.FP.interval = 1000 / frame.getMaxFps();
     $('fps60Chk').checked = fps60();
   });
 

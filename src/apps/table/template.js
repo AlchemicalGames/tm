@@ -134,7 +134,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   </section>
   <section data-gs="speed" hidden>
   <h2>Speed</h2>
-  <label class="check" title="The table draws at most 30 frames a second, which is plenty for a table-top game and much lighter on the computer. Tick for smoother motion at up to 60 (this screen and the TV)."><input type="checkbox" id="fps60Chk"> Smoother motion (60 frames a second)</label>
+  <label class="check" title="The table draws up to 60 frames a second. Untick for at most 30, which is lighter on a slow computer (this screen and the TV)."><input type="checkbox" id="fps60Chk"> Smoother motion (60 frames a second)</label>
   <div class="sl" style="grid-template-columns:110px 1fr"><label for="rqSel" title="Draw the map at fewer pixels and let the screen scale it up. Much lighter on 4K screens and TVs.">Picture quality</label><select id="rqSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="auto">Auto (lighter on 4K screens)</option><option value="1">Full (sharpest)</option><option value=".75">Balanced (75%)</option><option value=".5">Performance (50%)</option></select></div>
   <label class="check" title="The toolbar fades away while the mouse is still and comes back when it moves."><input type="checkbox" id="hideUiChk" checked> Hide the toolbar when the mouse is still</label>
   <label class="check" title="For testing speed: a small box in the corner with the frames drawn each second, how long they took and the longest wait between two frames. Shows on the TV too."><input type="checkbox" id="fpsChk"> Show frame rate (debug)</label>

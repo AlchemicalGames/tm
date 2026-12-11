@@ -304,7 +304,7 @@ test('speed (TM0.4.1): creatures under mood lighting look as v63 drew them, with
   await context.close();
 });
 
-test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "Smoother motion" ticked', async () => {
+test('speed (TM0.4.1, TM1.19.1): the table draws up to 60 frames a second, or at most 30 with "Smoother motion" unticked', async () => {
   const { context, page, problems, app } = await openTable(browser, server.url);
   await app.open();
   await tableSettled(page);
@@ -317,16 +317,17 @@ test('speed (TM0.4.1): the table draws at most 30 frames a second, or 60 with "S
     clearInterval(asking);
     return frame.drawnFrames() - start;
   });
-  assert.equal(await page.isChecked('#fps60Chk'), false, '30 is the default');
-  const thirty = await count();
-  assert.ok(thirty > 30 && thirty <= 2 * 30 + 4, `${thirty} frames in 2 s`);
+  // TM1.19.1 (Hugh): 60 is the default; unticking goes back to at most 30
+  assert.equal(await page.isChecked('#fps60Chk'), true, '60 is the default');
+  const sixty = await count();
+  assert.ok(sixty > 64 && sixty <= 2 * 60 + 6, `${sixty} frames in 2 s`);
   await page.mouse.move(800, 40);
   await barClick(page, '#gridSetBtn');
   await page.click('#gridPanel [data-gt="speed"]'); // TM1.0.4: Settings → Speed
-  await page.check('#fps60Chk');
-  const sixty = await count();
-  assert.ok(sixty > thirty + 20 && sixty <= 2 * 60 + 6, `${sixty} frames in 2 s with 60 ticked`);
-  assert.equal(await page.evaluate(() => localStorage.getItem('tm1:fps60')), '1', 'remembered (and shared with the TV)');
+  await page.uncheck('#fps60Chk');
+  const thirty = await count();
+  assert.ok(thirty > 30 && thirty <= 2 * 30 + 4 && sixty > thirty + 20, `${thirty} frames in 2 s with 60 unticked`);
+  assert.equal(await page.evaluate(() => localStorage.getItem('tm1:fps60')), '0', 'remembered (and shared with the TV)');
   assert.deepEqual(problems, []);
   await context.close();
 });

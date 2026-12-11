@@ -294,6 +294,23 @@ test('a player picks their character from the DM\'s saved game', async () => {
   for (const p of [dm, page]) await p.context().close();
 });
 
+test('TM1.19.1: a player draws at 60 frames a second by default and can choose 30 in their Tools panel', async () => {
+  const problems = [];
+  const { dm, link } = await hostTable(problems);
+  const { page } = await joinAs('Bree', link, problems);
+  const fps = () => page.evaluate(() => window.tmTableNow.frame.getMaxFps());
+  assert.equal(await fps(), 60, '60 by default');
+  await page.click('#hudBtns [data-p="tools"]');
+  assert.equal(await page.isVisible('#hudTools [data-fps="60"].on'), true, 'Smooth (60) is picked in their Tools panel');
+  await page.click('#hudTools [data-fps="30"]');
+  assert.equal(await page.isVisible('#hudTools [data-fps="30"].on'), true);
+  assert.equal(await fps(), 30, 'unticked: at most 30');
+  assert.equal(await page.evaluate(() => localStorage.getItem('tm1:fps60')), '0', 'kept in their browser');
+  assert.equal(await dm.evaluate(() => window.tmTableNow.frame.getMaxFps()), 60, "the DM's own setting is untouched");
+  assert.deepEqual(problems, []);
+  for (const p of [dm, page]) await p.context().close();
+});
+
 test('play.html without a join code says to ask the DM for the link', async () => {
   const problems = [];
   const page = await newPage('player', problems);

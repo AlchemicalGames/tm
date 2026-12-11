@@ -1,3 +1,3 @@
 // The one place the app version is written.
-export const APP_VERSION = 'TM1.19.0';
-export const MILESTONE = 'Deaths by creature type and secret death saves; Dash trail, grapple rope, common items and ammo; Speed test; players load scenery later';
+export const APP_VERSION = 'TM1.19.1';
+export const MILESTONE = '60 frames a second by default on every screen; players choose 30 in Tools';
