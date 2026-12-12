@@ -7,6 +7,7 @@ import { PL, esc, myId, uiK } from './state.js';
 import { blip } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../model/constants.js';
+import { FX_CSS } from './fx-css.js';
 
 // TM1.0.7: attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
 // everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits
@@ -23,16 +24,26 @@ const RECIPE = { m: 'melee', r: 'shot', t: 'thrown', s: 'spellshot' };
 /** Play the attack's whole animation with its ending; false when it can't (the tokens aren't on this level). */
 async function playAttack(s, end, rid, dmg = '') {
   if (animOff()) return true;
+  const fin = /^final/.test(end); // TM1.22.0 (E): the finisher; the DM's table sends it to the in-person TV too
+  if (fin && PL.role === 'dm' && !(TABLE.tokById(s.to) || {}).hide) TABLE.tvSend({ t: 'fx', kind: 'fin', from: s.from, to: s.to, fx: String(s.fx || 'm').slice(0, 40), rid: String(rid || '').slice(0, 40), dmg, end, tvOnly: 1 });
   const [base, own] = String(s.fx || 'm').split('@');
   const [k, type] = base.split(':');
   const miss = end === 'dodged' && k !== 'm' ? 1.6 : 0;
-  const params = { atk: s.from, tgt: s.to, end, type: type || (k === 's' ? 'force' : 'physical'), dmg, half: dmg, miss, fx: s.fx || '' }; // TM1.10.1 (S6): a monster's acid bite is green
+  const params = { atk: s.from, tgt: s.to, end, type: type || (k === 's' ? 'force' : 'physical'), dmg, half: dmg, miss, fx: s.fx || '', ...(fin ? dies(s.to) : {}) }; // TM1.10.1 (S6): a monster's acid bite is green
   if (!at(s.from) || !at(s.to)) return false;
   const a = await anim();
   const ok = a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
-  if (ok && k === 'r' && ['hit', 'crit', 'resisted'].includes(end)) stick(s.from, s.to);
+  if (ok && k === 'r' && ['hit', 'crit', 'resisted', 'final', 'finalcrit'].includes(end)) stick(s.from, s.to);
   return ok;
 }
+// TM1.22.0 (E): how the finisher's target dies (TM1.19.0's kinds, set on the token by the DM table when it died)
+const dies = (id) => {
+  const T = TABLE.tokById(id) || {};
+  return { dk: ['flesh', 'undead', 'construct', 'magic', 'ooze'].includes(T.dk) ? T.dk : 'flesh', col: /^#[0-9a-f]{6}$/i.test(T.dkc || '') ? T.dkc : '#c8a0ff' };
+};
+/** TM1.22.0 (E): the in-person TV plays the finisher the DM's table sent it (the TV plays no other attacks). */
+export const finTv = (m) => ['final', 'finalcrit'].includes(m.end) && playAttack({ from: m.from, to: m.to, fx: m.fx || 'm' }, m.end, m.rid, String(m.dmg || ''));
+const fins = new Map(); // target id -> when its finisher played (its death plays inside it)
 // TM1.0.7: an arrow that hits stays in the creature until the end of its turn (auras.js draws it), from when it lands
 function stick(from, to) {
   const A = TABLE.tokById(from);
@@ -481,17 +492,20 @@ export function attack({ from, to, fx, rid }) {
 export function verdict(m) {
   const s = shots.get(m.rid) || (m.from && m.to ? { from: m.from, to: m.to, fx: m.fx || 'm' } : null);
   if (!s || !['hit', 'crit', 'miss'].includes(m.v)) return;
+  const dead = (held.get(s.to) || {}).death; // TM1.22.0: a death waiting for the hit before
   if (m.v === 'miss') {
     held.delete(s.to);
+    if (dead) deathAnim(dead[0], s.to, dead[1]);
     playAttack(s, m.blk ? 'blocked' : 'dodged', m.rid).then((ok) => ok || oldVerdict(s, m));
     return;
   }
-  held.set(s.to, { ...s, v: m.v, rid: m.rid, at: performance.now() });
+  held.set(s.to, { ...s, v: m.v, rid: m.rid, at: performance.now(), death: dead });
   setTimeout(() => {
     const h = held.get(s.to);
     if (h && h.rid === m.rid) {
       held.delete(s.to); // no damage came (the DM didn't roll it): play the hit without a number
       playAttack(h, h.v === 'crit' ? 'crit' : 'hit', h.rid).then((ok) => ok || oldVerdict(h, m));
+      if (h.death) deathAnim(h.death[0], s.to, h.death[1]);
     }
   }, 45000);
 }
@@ -560,8 +574,12 @@ async function land(m) {
   let shown = false;
   if (h) {
     held.delete(m.to);
-    const end = !n ? 'blocked' : m.half ? 'resisted' : h.v === 'crit' ? 'crit' : 'hit';
+    const fin = !!(n && m.fin); // TM1.22.0 (E): the DM's table worked out this hit kills the last enemy
+    const end = !n ? 'blocked' : fin ? (h.v === 'crit' ? 'finalcrit' : 'final') : m.half ? 'resisted' : h.v === 'crit' ? 'crit' : 'hit';
+    if (fin) fins.set(m.to, performance.now());
     shown = await playAttack(h, end, h.rid, n ? '−' + n : '');
+    if (!shown) fins.delete(m.to);
+    if (h.death && !(fin && shown)) deathAnim(h.death[0], m.to, h.death[1]); // a kill's death plays with its hit
   } else if (heal && n && !animOff() && at(m.to)) {
     const a = await anim();
     const pend = heals.get(m.to);
@@ -759,6 +777,11 @@ export function announce(m) {
 /** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
 /** TM1.19.0: a death (by the creature's kind), a rise from the dead, a character going down or getting back up. */
 export async function deathAnim(recipe, id, col, from) {
+  if (/^death\.(flesh|undead|construct|magic|ooze)$/.test(recipe)) {
+    const h = held.get(id); // TM1.22.0 (E): a hit waits for its damage: the death waits with it (a finisher plays it inside)
+    if (h) return void (h.death = [recipe, col]);
+    if (performance.now() - (fins.get(id) || -1e9) < 8000) return;
+  }
   if (animOff() || !at(id)) return;
   (await anim()).animPlay(recipe, { atk: id, tgt: id, tgts: [id], col: col || '#c8a0ff', type: 'force', end: 'hit', dmg: '', half: '', miss: 0, ...near(id), ...(from ? { from } : {}) }, seedOf(recipe + id), { quick: quick(), fallback: '' });
 }
@@ -772,17 +795,3 @@ export async function animState() {
 const floats = []; // the numbers shown (for tests)
 export const fxState = () => ({ items: items.map((i) => i.kind), banner: annEl && !annEl.hidden ? annEl.textContent : '', floats: floats.slice() });
 void PL;
-
-const FX_CSS = `
-#plFx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8}
-#plAnn{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc((var(--hudTop,12px) + 120px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;z-index:31;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;
-  background:rgba(22,24,30,.94);border:1px solid #c99a4b;box-shadow:0 14px 40px rgba(0,0,0,.55);font:600 18px Cinzel,Georgia,serif;color:#e6e2d6;pointer-events:none;white-space:nowrap}
-#plAnn[hidden]{display:none}#plAnn b{color:#f3dcab}#plAnn svg{width:22px;height:22px;color:#e6c84a;flex:none}
-#plAnn.hurt{border-color:#e5534b}#plAnn.hurt b{color:#ff8a70}#plAnn.heal{border-color:#5cc970}#plAnn.heal b{color:#7fe08a}
-#plAnn.on{animation:plAnnIn .25s ease-out}
-@keyframes plAnnIn{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(var(--ui,1))}}
-#plEdge{position:fixed;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 0 0 rgba(229,83,75,0);opacity:0}
-#plEdge.on{animation:plEdge .9s ease-out}#plEdge.heal.on{animation-name:plEdgeH}
-@keyframes plEdge{0%{opacity:1;box-shadow:inset 0 0 80px 24px rgba(229,83,75,.65)}100%{opacity:0;box-shadow:inset 0 0 80px 24px rgba(229,83,75,0)}}
-@keyframes plEdgeH{0%{opacity:1;box-shadow:inset 0 0 80px 24px rgba(92,201,112,.5)}100%{opacity:0}}
-`;

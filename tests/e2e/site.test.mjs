@@ -122,11 +122,14 @@ const STORE_CHOSEN = "localStorage.setItem('tm1:store', '\"browser\"');";
 test('the start page links to the editor and DM table, and they link back', async () => {
   const { context, page, problems } = await openPage('', { setup: STORE_CHOSEN });
   assert.equal(await page.getAttribute('body', 'data-ready'), 'start');
+  // TM1.22.0 (on purpose): Host as DM picks a campaign first; with none yet, the Campaigns page's new-campaign form
   await page.click('a[data-page="table"]');
+  await page.waitForSelector('#cpName');
+  assert.ok(page.url().endsWith('/tm/campaigns.html#new'));
+  await page.goto(page.url().replace(/campaigns\.html#new$/, 'table.html'));
   await page.waitForSelector('body[data-table="ready"]');
-  assert.ok(page.url().endsWith('/tm/table.html'));
   assert.ok(await page.isVisible('#startCard'), 'a first visit offers to open a map');
-  await page.goBack(); // the table is v63's viewer page, which has no link to the start page
+  await page.goto(page.url().replace(/table\.html$/, ''));
   await page.waitForSelector('body[data-ready="start"]');
   assert.ok(page.url().endsWith('/tm/'));
   // the editor is v63's own page, with no link out of it except Play

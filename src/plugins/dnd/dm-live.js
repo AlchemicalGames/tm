@@ -3,17 +3,18 @@
 // character's `live` block: in this browser at once (cheap), and to the save place (folder, GitHub or this browser)
 // when a combat turn ends, every 5 minutes out of combat if anything changed, and on Save session / End session. Only
 // characters that changed are written. A token that gets a character (a join, a link, a map or game opened, an NPC
-// placed) starts from that character's `live`. Save session writes sessions/<map>.session.json; Resume (home page)
-// loads the newest.
+// placed) starts from that character's `live`. TM1.22.0: Save session writes the campaign's session.json (its one map in
+// progress); Carry on (home page) loads it.
 import { TABLE } from '../table-api.js';
 import { liveOfToken, liveToToken, sameLive } from '../../rules/character.js';
+import { cstore, paths, update } from './camp.js';
 
 let api = null; // dm.js: { CH, dirty, pushRepo, saveLocal }
 const bound = new Set(); // "tokenId:characterId" already given its character's play state on this map
 const tried = new Set(); // party tokens already matched by name
 const changed = new Set(); // characters whose play state changed since they were last written
 let localT = 0;
-export const LIVE = { every: 5 * 60 * 1000, latest: 'sessions/latest.json' };
+export const LIVE = { every: 5 * 60 * 1000 };
 
 export function initLive(a) {
   api = a;
@@ -21,6 +22,7 @@ export function initLive(a) {
     if (changed.size) flushLive();
   }, LIVE.every);
   addEventListener('pagehide', () => api.saveLocal());
+  TABLE.vs.flushParty = () => flushLive(true); // TM1.22.0: Finish map saves the party first
 }
 /** A map or game opened: every token takes its character's play state again. */
 export function unbindAll() {
@@ -53,6 +55,7 @@ export function liveTick() {
     const same = nm && [...CH.values()].find((c) => c.src !== 'npc' && c.nm.toLowerCase() === nm);
     if (same && !V.tokens.some((q) => q.ch === same.id)) t.ch = same.id;
   }
+  for (const t of V.tokens) if (t.npc && t.ch && CH.has(t.ch)) t.foe = CH.get(t.ch).enemy ? 1 : 0; // TM1.22.0 (D): an NPC marked Enemy
   const one = single(V.tokens);
   let moved = false;
   for (const t of V.tokens) {
@@ -96,32 +99,27 @@ export async function flushLive(all = false) {
 /** Combat: a turn ended. */
 export const turnEnded = () => changed.size && flushLive();
 
-const store = () => {
-  const gh = TABLE.github;
-  return gh && gh.connected() && gh.saveDoc ? gh : null;
-};
-const slugOf = (name) => TABLE.gameSlug(String(name || 'map').replace(/\.json$/i, ''));
 /**
- * Save session (Ctrl+S): the game (map, every token, monsters' HP and conditions, fog, doors, combat, blood) to
- * sessions/<map>.session.json in the save place, overwritten each time; the party's and NPCs' characters are written
- * too (changed ones; End session: all). With no save place chosen, the game file is downloaded as before.
+ * Save session (Ctrl+S): the game (map, every token, monsters' HP and conditions, fog, doors, combat, blood) to the
+ * campaign's session.json in the save place, overwritten each time; the party's and NPCs' characters are written
+ * too (changed ones; End session: all). With no campaign or no save place, the game file is downloaded as before.
  */
 export async function saveSession(end = false) {
   const { V } = TABLE;
   if (!V.loaded) return TABLE.toast('Open a map first.');
   const n = await flushLive(end);
-  const gh = store();
+  const gh = cstore();
   const name = V.gameName || V.name.replace(/\.json$/i, '');
   if (!gh) {
     TABLE.gameSave(name);
-    return TABLE.toast('No save place chosen: the game was downloaded instead (home page → Choose…).');
+    return TABLE.toast('No campaign is being hosted: the game was downloaded instead (home page → Host as DM).');
   }
-  const file = `sessions/${slugOf(V.name)}.session.json`;
+  const file = paths().session;
   if (gh.askFirst) await gh.askFirst(); // TM1.20.0 (B): the first Save session asks where things are saved
   try {
     const G = TABLE.gameSnap(name);
     await gh.saveDoc(file, JSON.stringify(G), `Session: ${name}`);
-    await gh.saveDoc(LIVE.latest, JSON.stringify({ file, name, map: V.name, saved: G.saved }) + '\n', `Latest session: ${name}`);
+    update((c) => ({ ...c, played: Date.now() }));
     V.gameName = name;
     TABLE.prefs.setItem('session-saved', JSON.stringify({ at: Date.now(), name })); // TM1.21.0 (K): for the home page's Continue
     TABLE.vs.savedAt = Date.now(); // TM1.20.0 (C): the toolbar's "Saved … ago"
@@ -133,26 +131,14 @@ export async function saveSession(end = false) {
     TABLE.toast('The session couldn’t be saved to your save place (' + (e.message || e.code || 'error') + '): it was downloaded instead.');
   }
 }
-/** Home page → Resume saved session: the newest session save from the save place. */
+/** Home page → Carry on (TM1.22.0): the campaign's map in progress, as last saved. */
 export async function resumeSession() {
-  const gh = TABLE.github;
-  if (!gh || !gh.connected() || !gh.loadDoc) return TABLE.toast('No save place chosen yet: choose one on the home page.');
+  const gh = cstore();
+  if (!gh || !gh.loadDoc) return TABLE.toast('No campaign is being hosted: pick one on the home page (Host as DM).');
   try {
-    let file = '';
-    try {
-      file = JSON.parse(await gh.loadDoc(LIVE.latest)).file;
-    } catch {
-      // no pointer yet: the newest of the session files
-      let best = 0;
-      for (const f of await gh.listDocs('sessions')) {
-        if (!/\.session\.json$/.test(f.name)) continue;
-        const at = Date.parse(JSON.parse(await gh.loadDoc(f.path)).saved) || 0;
-        if (at > best) (best = at), (file = f.path);
-      }
-    }
-    if (!file) return TABLE.toast('There’s no saved session yet: Save session (Ctrl+S) makes one.');
-    const text = await gh.loadDoc(file);
-    if (TABLE.gameLoad(text, file.replace(/^sessions\//, ''))) TABLE.toast('Session resumed');
+    const text = await gh.loadDoc(paths().session).catch(() => null);
+    if (!text) return TABLE.toast('There’s no saved session yet: Save session (Ctrl+S) makes one.');
+    if (TABLE.gameLoad(text, 'session.json')) TABLE.toast('Session resumed');
   } catch (e) {
     console.error('session', e);
     TABLE.toast('The saved session couldn’t be opened: ' + (e.message || e.code || 'error'));

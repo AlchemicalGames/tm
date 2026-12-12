@@ -4,6 +4,8 @@
 // had open last, and big icons on the cards.
 // TM1.21.0 (B, K): three labelled rows (Play, Explore, Editors), Join a table with the DM's code, a Rules page, one
 // Continue button (the newer of the table's own memory and the last Save session), and the 4K size.
+// TM1.22.0 (C): Host as DM picks a campaign first (campaigns-home.js, loaded when pressed); a Your campaigns row (the last
+// 3 played, each with Continue) replaces the single Continue card.
 import { iconSvg } from '../../ui/icons.js';
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
@@ -13,7 +15,6 @@ import { backupReminder, readLastBackup } from '../../library/backup.js';
 import CAMP_PICTURE from './camp-bg.webp';
 import { homeScale } from '../../ui/ui-scale.js';
 import { joinCodeOf } from '../../net/join-code.js';
-import { continueChoice } from './continue.js';
 
 // TM1.21.0 (B): three rows, each with a heading that says who it's for
 const ROWS = [
@@ -35,20 +36,6 @@ const ROWS = [
   ] },
 ];
 
-const readJson = (name) => {
-  try {
-    const v = createSettings({ onError: () => {} }).get(name, null);
-    return typeof v === 'string' ? JSON.parse(v) : v;
-  } catch {
-    return null;
-  }
-};
-/** The map the DM table had open last (its remembered session: name, when), or null. */
-function lastMap() {
-  const s = readJson('viewer-session');
-  return s && typeof s.name === 'string' ? { name: s.name.replace(/\.json$/i, ''), at: +s.at || 0 } : null;
-}
-
 const icon = (name, size) => {
   const span = el('span', { class: 'card-icon', attrs: { 'aria-hidden': 'true' } });
   span.innerHTML = iconSvg(name, size);
@@ -62,24 +49,6 @@ const fit = () => document.documentElement.style.setProperty('--homeUi', homeSca
 fit();
 addEventListener('resize', fit);
 const main = mountShell({ title: 'Tabletop Map Editor', subtitle: 'Build battle maps. Run them at the table.' });
-// TM1.21.0 (K): one Continue button: the newer of the map as the table left it here and the last Save session
-const carryOn = continueChoice(lastMap(), readJson('session-saved'));
-if (carryOn)
-  main.append(el('div', { class: 'continue' }, [
-    icon('map', 30),
-    el('div', { class: 'continue-text' }, [el('small', { text: 'Continue' }), el('b', { text: carryOn.name }), el('span', { text: carryOn.tip })]),
-    el('a', { class: 'btn', text: 'Map builder', attrs: { href: pageHref('editor') } }),
-    el('a', { class: 'btn primary', text: 'Continue', attrs: { href: pageHref('table'), title: carryOn.tip }, data: { continue: carryOn.kind },
-      on: { click: () => {
-        if (carryOn.kind !== 'resume') return;
-        try {
-          sessionStorage.setItem('tm1:resume', '1'); // TM1.18.0 (D4): the DM table reads this one-time note (dnd RESUME_KEY)
-        } catch {
-          // the table opens the last map instead
-        }
-      } } }),
-  ]));
-
 /** Join a table: paste the DM's code or the whole link; the DM still lets each player in. */
 function joinCard() {
   const input = el('input', { attrs: { type: 'text', placeholder: 'Paste the code or link', 'aria-label': 'The code or link from your DM', autocomplete: 'off', spellcheck: 'false' } });
@@ -104,10 +73,23 @@ for (const R of ROWS)
     el('div', { class: 'card-row' }, R.cards.map((c) => (c.join ? joinCard() :
       el('a', { class: 'card', attrs: { href: pageHref(c.page) + (c.q || '') }, data: { page: c.key || c.page } }, [icon(c.icon, 28), el('h2', { text: c.title }), el('p', { text: c.text })])))),
   ]));
+// TM1.22.0 (C): Your campaigns, under the other rows (filled once the list is read; hidden with none)
+const campRow = el('section', { class: 'home-row campRow', data: { row: 'campaigns' } }, [
+  el('h2', { class: 'row-head' }, [icon('book', 18), el('b', { text: 'Your campaigns' }), el('span', { text: 'carry on where you left off' })]), el('div', { class: 'card-row' })]);
+campRow.hidden = true;
+main.append(campRow);
+const campHome = () => import('./campaigns-home.js');
+// only once this browser has a campaign (the first visit stays small: tests/e2e/budgets.test.mjs)
+const knowsCamps = createSettings({ onError: () => {} });
+if (knowsCamps.get('has-campaigns', null) || knowsCamps.get('campaign', null)) campHome().then((m) => m.fillRow(campRow)).catch((e) => console.error(e));
+main.querySelector('.card[data-page="table"]').addEventListener('click', (e) => {
+  e.preventDefault();
+  campHome().then((m) => m.openPicker());
+});
 // TM1.0.5: the plain Map builder and Host as DM cards open with no map (the editor's New / Open prompt, the table's
 // Open a map / Load game card); only the Continue button brings the last map back. The page reads (and
 // clears) this one-time note, so a reload of that page still gets its own remembered map.
-main.querySelectorAll('.card[data-page="editor"], .card[data-page="table"]').forEach((card) =>
+main.querySelectorAll('.card[data-page="editor"]').forEach((card) =>
   card.addEventListener('click', () => {
     try {
       sessionStorage.setItem(FRESH_KEY, card.dataset.page);

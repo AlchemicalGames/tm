@@ -33,7 +33,8 @@ after(async () => {
 });
 
 test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four tabs', async () => {
-  const { context, page, problems, app } = await openTable(browser, server.url);
+  // TM1.22.0: Save session saves to the save place only for a campaign being hosted (without one it downloads the game)
+  const { context, page, problems, app } = await openTable(browser, server.url, { setup: "localStorage.setItem('tm1:campaign', '\"t-camp\"');" });
   await app.open();
   await tableSettled(page);
   await page.mouse.move(700, 300);
@@ -179,9 +180,10 @@ test('the start page: a short tagline, Continue for the table’s last map, and 
   assert.equal(await page.locator('.continue').count(), 0, 'nothing to continue yet');
   assert.equal(await page.locator('.join-card input').count(), 1, 'TM1.21.0 (K): a join code box on the home page');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['table', 'tv', 'rules', 'lab', 'bestiary', 'armoury', 'editor', 'custom']); // TM1.21.0: rows Play / Explore / Editors, and the Rules page; TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
+  // TM1.22.0 (on purpose): the Your campaigns cards replaced the Continue card (tests/e2e/tm1220-campaigns.test.mjs)
   await page.evaluate(() => localStorage.setItem('tm1:viewer-session', JSON.stringify(JSON.stringify({ name: 'goblin-cave.json' }))));
   await page.reload();
   await page.waitForSelector('body[data-ready="start"]');
-  assert.match(await page.textContent('.continue'), /Continue[\s\S]*goblin-cave/);
+  assert.equal(await page.locator('.continue').count(), 0, 'no Continue card');
   await context.close();
 });

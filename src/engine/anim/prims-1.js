@@ -224,7 +224,7 @@ P.mark={layer:s=>{const m=MK[s.kind];if(!m)throw Error('mark kind '+s.kind);retu
 };
 
 P.time={layer:-1,dur:()=>0,
-  init(e){const s=e.s;if(s.kind==='stop')G.freezeUntil=Math.max(G.freezeUntil,G.realNow+(s.ms||70));else if(s.kind==='slow'){if(OPT.reduced)return;G.slowUntil=G.realNow+(s.ms||300);G.slowF=s.factor||.3}else throw Error('time kind '+s.kind)}
+  init(e){const s=e.s;if(s.kind==='stop')G.freezeUntil=Math.max(G.freezeUntil,G.realNow+(s.ms||70));else if(s.kind==='slow'){G.slowUntil=G.realNow+(s.ms||300);G.slowF=s.factor||.3}else throw Error('time kind '+s.kind)}
 };
 
 // ── new primitives (slots plan §6.3), each recolourable ──

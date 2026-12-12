@@ -165,6 +165,6 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 button.lnk{all:unset;color:#f3dcab;text-decoration:underline;cursor:pointer}`;
 
 // TM1.20.0 (C, D): the saved status beside Home, and Home's question
-const HOME_CSS = `#bar #homeBtn[hidden]{display:none}#bar .homeLink{display:inline-flex;align-items:center;justify-content:center;color:inherit;border:1px solid transparent;border-radius:8px;box-sizing:border-box}.savedLbl{font-size:calc(11px*var(--ui,1));color:#9d998c;white-space:nowrap;align-self:center;margin:0 6px}.savedLbl.unsaved{color:#e8b04a}
+const HOME_CSS = `#bar #homeBtn[hidden]{display:none}#bar .homeLink{display:inline-flex;align-items:center;justify-content:center;color:inherit;border:1px solid transparent;border-radius:8px;box-sizing:border-box}.savedLbl{font-size:calc(11px*var(--ui,1));color:#9d998c;white-space:nowrap;align-self:center;margin:0 6px}.savedLbl.unsaved{color:#e8b04a}.campLbl{display:inline-flex;gap:4px;color:#f3dcab}.campLbl[hidden]{display:none}
 .homeAsk{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:9999;background:#1d2027;border:1px solid #3a3f4b;border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px;max-width:420px;box-shadow:0 10px 30px #0008;color:#e9e4d8;font-size:calc(13px*var(--ui,1))}.homeAsk p{width:100%;margin:0 0 4px}`;
 export const TABLE_CSS = [FONTS, V63_VIEWER_CSS, V63_LIBRARY_CSS, ADDED_CSS, HOME_CSS].join('\n');

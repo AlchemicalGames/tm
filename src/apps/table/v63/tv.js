@@ -200,6 +200,10 @@ export function tvOnTv(m) {
       TV.openSig = '';
       tvOpenMap(m.raw, m.name);
     }
+  } else if (m.t === 'fx' && m.kind === 'fin') {
+    // TM1.22.0 (E): the finisher (the hit that kills the last enemy) also plays on the in-person TV, which plays no
+    // other attacks; the animation code is fetched the first time one comes
+    if (V.loaded) import('../../../plugins/play/index.js').then((p) => p.finTv(m));
   } else if (ask('tvMessage', m)) {
     // TM0.6: a plug-in's own message (wind, wx, wxf, wl)
   } else if (m.t === 'state') {

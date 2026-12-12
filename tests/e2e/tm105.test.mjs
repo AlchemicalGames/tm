@@ -70,16 +70,12 @@ test('item 1: the start page’s plain Map editor and DM table cards open with n
   await tableSettled(page);
   await page.evaluate(async () => (await window.tmTable).table.saveSession(true));
   await sleep(600);
-  // the DM table card: empty, with Open a map / Load game
+  // TM1.22.0 (on purpose): Host as DM picks a campaign first (no campaigns: the new-campaign form); a campaign's card
+  // Continue brings its last map back (tests/e2e/tm1220-campaigns.test.mjs). The table opened by itself still has its map.
   await page.goto(server.url);
   await page.click('.card[data-page="table"]');
-  await page.waitForSelector('body[data-table="ready"]');
-  assert.ok(await page.isVisible('#startCard'), 'the Open a map card');
-  assert.equal(await page.evaluate(async () => (await window.tmTable).table.V.loaded), false, 'no map');
-  // Continue: the last map
-  await page.goto(server.url);
-  assert.ok(await page.isVisible('.continue'), 'the Continue card');
-  await page.click('.continue [data-continue="table"]');
+  await page.waitForSelector('#cpName');
+  await page.goto(server.url + 'table.html');
   await page.waitForSelector('body[data-table="ready"]');
   assert.ok(await until(() => page.evaluate(async () => (await window.tmTable).table.V.loaded)), 'the last map');
   // the Map editor card: the New / Open prompt over an empty map

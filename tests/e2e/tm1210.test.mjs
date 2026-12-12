@@ -51,7 +51,7 @@ test('TM1.21.0 (B, K): the home page has Play, Explore and Editors; Join a table
   const sam = await R.newPage('sam');
   await sam.goto(R.server.url);
   await sam.waitForSelector('body[data-ready="start"]');
-  assert.deepEqual(await sam.$$eval('.home-row', (rows) => rows.map((r) => r.dataset.row)), ['play', 'explore', 'editors']);
+  assert.deepEqual(await sam.$$eval('.home-row', (rows) => rows.map((r) => r.dataset.row)), ['play', 'explore', 'editors', 'campaigns']); // TM1.22.0: Your campaigns (hidden until there is one)
   assert.deepEqual(await sam.$$eval('.home-row[data-row="play"] h2:not(.row-head)', (h) => h.map((x) => x.textContent)), ['Host as DM', 'Join a table', 'Join as TV']);
   assert.ok(await sam.isVisible('.card[data-page="rules"]'), 'the Rules page');
   assert.match(await sam.textContent('.card[data-page="editor"]'), /Map builder/);
@@ -80,9 +80,8 @@ test('TM1.21.0 (B, K): 4K is as big as 1080p; one Continue button opens the newe
     await p.goto(R.server.url);
     await p.waitForSelector('body[data-ready="start"]');
     sizes.push(await p.evaluate(() => document.querySelector('.card[data-page="table"]').getBoundingClientRect().width / innerWidth));
-    assert.equal(await p.locator('.continue .btn.primary').count(), 1, 'one Continue button');
-    assert.equal(await p.getAttribute('.continue .btn.primary', 'data-continue'), 'resume', 'the Save session is newer');
-    assert.match(await p.getAttribute('.continue .btn.primary', 'title'), /saved 1 min ago/);
+    // TM1.22.0 (C): the Your campaigns cards replaced the single Continue card (continueChoice still picks each card's Continue)
+    assert.equal(await p.locator('.continue').count(), 0, 'no single Continue card');
     await p.close();
   }
   assert.ok(Math.abs(sizes[0] - sizes[1]) < 0.02, 'the cards take the same share of the screen: ' + sizes.join(', '));

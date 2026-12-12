@@ -80,7 +80,7 @@ export function rpRecv(m) {
       rpStat('Waiting for the DM to let you in\u2026');
       return;
     case 'roster':
-      if (RPS.lobby) rpRoster(m.list, m.taken);
+      if (RPS.lobby) rpRoster(m.list, m.taken, m.camp);
       return;
     case 'welcome':
       RPS.joined = true;

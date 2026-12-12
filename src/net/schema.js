@@ -30,7 +30,7 @@ const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // TM0.9: a character (rules/character.js cleans it fully on the DM table; here only its size and shape are checked)
 const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
 // TM1.17.0: the DM's D&D rules (Settings → Rules)
-const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && Object.keys(v).length <= 5; // TM1.19.0: ds (show death saves), ammo (ammo depletion)
+const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && Object.keys(v).length <= 6; // TM1.19.0: ds (show death saves), ammo (ammo depletion); TM1.22.0: fin (Finisher Animations)
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
@@ -99,7 +99,7 @@ export const DOWN = {
   dmhello: shape(),
   // remote players only
   welcome: shape({ ver: str(40) }, { tok: nul(id), name: str(64), proto: int(0, 1000) }),
-  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour) }),
+  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour), camp: (v) => obj(v) && str(60)(v.nm) && str(24)(v.ic || '') }), // TM1.22.0: the campaign's name and icon (never its description)
   msg: shape({ m: str(300) }),
   wait: shape(), // TM1.20.0 (A): waiting for the DM to let you in (nothing about the game comes until then)
   end: shape({ why: str(20) }),
@@ -118,9 +118,9 @@ export const DOWN = {
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
   // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
   verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(40), blk: flag }), // TM1.0.7: blk — a miss that plays as Blocked
-  hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag, temp: flag, rid: str(40) }), // TM1.0.2: rid — shown once that roll's dice land
+  hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag, temp: flag, rid: str(40), fin: flag }), // TM1.0.2: rid — shown once that roll's dice land; TM1.22.0: fin — the finisher (kills the last enemy)
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
-  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40) }),
+  fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40), end: str(12), tvOnly: flag }), // TM1.22.0: kind 'fin' + end — the finisher, to the in-person TV only
   reveal: shape({ r: rollMsg }),
   prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20) }), // TM1.0.6: rid — the roll it answers
   // TM1.0.2 (item 18): your side of a contested check (grapple, shove, escape): which skill

@@ -301,7 +301,7 @@ export function readFile(f) {
       gameLoad(t, f.name);
       return;
     }
-    if (openMap(t, f.name)) vs.libId = null;
+    gated(f.name, () => openMap(t, f.name) && (vs.libId = null));
   };
   r.onerror = () => toast('Couldn’t read that file.');
   r.readAsText(f);
@@ -580,9 +580,7 @@ export function openLib() {
     onDeleted: (id) => {
       if (id === vs.libId) vs.libId = null;
     },
-    onOpen: (text, name, id) => {
-      if (openMap(text, name)) vs.libId = id;
-    },
+    onOpen: (text, name, id) => gated(name, () => openMap(text, name) && (vs.libId = id)),
   });
 }
 $('openBtn').onclick = $('startOpen').onclick = () => openLib();
@@ -591,7 +589,9 @@ $('fileIn').onchange = (e) => {
   readFile(e.target.files[0]);
   e.target.value = '';
 };
-$('startSample').onclick = () => openMap(JSON.stringify(buildSample()), 'Sample map');
+$('startSample').onclick = () => gated('Sample map', () => openMap(JSON.stringify(buildSample()), 'Sample map'));
+// TM1.22.0 (A): opening another map than the campaign's map in progress asks first (the dnd plug-in sets vs.mapGate)
+const gated = (name, go) => (vs.mapGate ? vs.mapGate(name, go) : go());
 $('startGame').onclick = () => gameFilePick();
 $('fitBtn').onclick = () => fit();
 $('gridBtn').onclick = () => {

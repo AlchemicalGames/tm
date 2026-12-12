@@ -99,7 +99,7 @@ function stop() {
 
 /**
  * Play a recipe by name with its params ({ atk, tgt, type, dmg, end, ... }; tokens by id, points in squares) and a seed
- * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops shakes and slow-motion.
+ * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops screen shakes (TM1.22.0: it keeps slow motion).
  */
 export function animPlay(recipe, params, seed, { quick = false, fallback = '' } = {}) {
   // a slot's own recipe that can't show this ending (it has no $end) gives way to the plain one for its kind

@@ -7,7 +7,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
 <div id="lvPill" hidden role="group" aria-label="Level"><button id="lvUpBtn" data-icon="front" data-size="16" title="Up a level (Page Up)" aria-label="Up a level"></button><span id="lvLbl"></span><button id="lvDnBtn" data-icon="back" data-size="16" title="Down a level (Page Down)" aria-label="Down a level"></button></div>
 <div id="bar" role="toolbar" aria-label="Viewer controls">
-  <a class="ib wide homeLink" id="homeBtn" href="./index.html" data-icon="home" title="Home" aria-label="Home" role="button" hidden></a><span id="savedLbl" class="savedLbl" hidden></span>
+  <a class="ib wide homeLink" id="homeBtn" href="./index.html" data-icon="home" title="Home" aria-label="Home" role="button" hidden></a><span id="savedLbl" class="savedLbl" hidden></span><span id="campLbl" class="savedLbl campLbl" hidden></span>
   <div class="mapM"><button class="ib wide" id="mapMenuBtn" data-icon="map" title="Map: open, editor, fit, full screen, reset (O)" aria-label="Map menu" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="mapMenu" class="bmenu" role="menu" aria-label="Map" hidden>
     <div id="mapName" class="mhead" hidden></div>
@@ -33,6 +33,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
     <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
   <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save" title="Save session: the map, tokens, fog, doors and combat to your save place (one save per map), and the party’s characters"><span>Save session</span><kbd>Ctrl+S</kbd></button>
   <button class="mi" id="endSessBtn" role="menuitem" data-icon="save" title="End session: save the session and every party and NPC character now"><span>End session</span></button>
+  <button class="mi" id="finishMapBtn" role="menuitem" data-icon="flag" title="Finish map: this campaign is done with it; its progress is cleared, the party keeps everything" hidden><span>Finish map</span></button>
   <button class="mi" id="tokBtn" role="menuitem" data-icon="token" title="Monsters and NPCs from their stat blocks"><span>Add Creatures</span><kbd>K</kbd></button>
   <button class="mi" id="npcBtn" role="menuitem" data-icon="token" title="Make an NPC: race, class and level, with a sheet you play from the bar"><span>Add NPC</span></button>
   <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load a party file"><span>Load Party</span></button>
@@ -131,6 +132,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <label class="check" title="Grapple, shove and escape: both sides roll (Athletics against Athletics or Acrobatics). Off: the check is against the other side's passive score, 10 + the skill."><input type="checkbox" id="hrContest" checked> Grapple, shove and escape are contested checks</label>
   <label class="check" title="Everyone sees each death save's number and the tick or cross round a downed character. Off: only you see them; the others see that a death save was rolled, with ? on the dice."><input type="checkbox" id="hrDs"> Show death saves</label>
   <label class="check" title="Each shot uses one arrow, bolt or bullet, and a thrown weapon is gone until picked up; at 0 the weapon can't be used. After a fight, Recover ammo gets back half of what was spent. Off: ammunition never runs out (∞)."><input type="checkbox" id="hrAmmo"> Ammo depletion</label>
+  <label class="check" title="In combat, the hit that kills the last enemy plays big and in slow motion on every screen and the TV. Off: it plays like any other hit."><input type="checkbox" id="hrFin" checked> Finisher Animations</label>
   <p class="hint">The players' bars follow these.</p>
   </section>
   <section data-gs="speed" hidden>

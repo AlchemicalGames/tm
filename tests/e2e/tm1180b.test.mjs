@@ -42,9 +42,11 @@ const PARTY_TOK = (id) => `V.tokens.push({ id: '${id}', k: 'p', nm: 'Test Ranger
 
 test('TM1.18.0 (A–D): play state on another map, Save session, a level-up, rests, Resume saved session', async () => {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, bypassCSP: true });
-  await context.addInitScript(TABLE_INIT + 'localStorage.setItem("tm1:store", "\\"browser\\"");');
+  // TM1.22.0: a test campaign (its characters and session go under campaigns/t-camp/)
+  await context.addInitScript(TABLE_INIT + 'localStorage.setItem("tm1:store", "\\"browser\\""); localStorage.setItem("tm1:campaign", "\\"t-camp\\""); localStorage.setItem("tm1:campaign-nm", JSON.stringify({ nm: "Test campaign", ic: "moon" }));');
   const { page, problems, app } = await openTable(browser, server.url, { context });
   await app.open();
+  await run(page, 'const c = { id: "t-camp", nm: "Test campaign", ic: "moon", made: 1, played: 1, maps: [], journal: [] }; await T.files.github.saveDoc("campaigns/t-camp/campaign.json", JSON.stringify(c)); await T.files.github.saveDoc("campaigns/index.json", JSON.stringify([{ ...c, party: [] }]));');
   // a party member with a sheet, who has used a slot, gained coins and an item, taken damage and been poisoned
   await run(page, PARTY_TOK('p1') + ' dm.fromPlayer({ tok: "p1" }, { t: "char", c: arg });', RANGER);
   assert.ok(await until(() => run(page, 'return !!t.tokById("p1").ch')), 'linked');
@@ -61,8 +63,9 @@ test('TM1.18.0 (A–D): play state on another map, Save session, a level-up, res
   // Save session (Ctrl+S): the session and the changed characters go to the save place
   await page.keyboard.press('Control+s');
   assert.ok(await until(() => page.evaluate(() => (window.__toasts || []).some((x) => /Session saved/.test(x)))), 'Session saved');
-  const saved = await run(page, 'const s = JSON.parse(await T.files.github.loadDoc("sessions/other-map.session.json")); const ch = JSON.parse(await T.files.github.loadDoc("characters/" + arg + ".json")).character; const L = JSON.parse(await T.files.github.loadDoc("sessions/latest.json")); return { map: s.map.name, toks: s.sess.tokens.length, hp: ch.live.hp, latest: L.file }', id);
-  assert.deepEqual(saved, { map: 'other-map.json', toks: saved.toks, hp: 20, latest: 'sessions/other-map.session.json' });
+  const saved = await run(page, 'const s = JSON.parse(await T.files.github.loadDoc("campaigns/t-camp/session.json")); const ch = JSON.parse(await T.files.github.loadDoc("campaigns/t-camp/characters/" + arg + ".json")).character; const C = JSON.parse(await T.files.github.loadDoc("campaigns/t-camp/campaign.json")); return { map: s.map.name, toks: s.sess.tokens.length, hp: ch.live.hp, cur: C.map && C.map.name, left: C.maps.map((m) => m.name) }', id);
+  assert.deepEqual(saved, { map: 'other-map.json', toks: saved.toks, hp: 20, cur: 'other-map', left: saved.left }, 'the campaign’s session, character and map in progress');
+  assert.equal(await page.textContent('#campLbl'), ' Test campaign', 'the campaign in the top bar');
   // End session: every party character written, and how many
   await page.evaluate(() => document.getElementById('endSessBtn').click());
   assert.ok(await until(() => page.evaluate(() => (window.__toasts || []).some((x) => /Session saved: 1 character\b/.test(x)))), 'Session saved: 1 character');
@@ -90,12 +93,12 @@ test('TM1.18.0 (A–D): play state on another map, Save session, a level-up, res
   await run(page, 'dm.togglePanel(false)');
   await page.keyboard.press('Control+s');
   assert.ok(await until(() => page.evaluate(() => (window.__toasts || []).filter((x) => /Session saved/.test(x)).length >= 3)), 'saved again');
-  // the home page: Resume saved session opens the table with that session
+  // the home page (TM1.22.0): the campaign's card, Continue opens the table with that campaign's map
   await page.evaluate(() => (window.__toasts = []));
   await page.goto(server.url);
-  await page.click('.continue a[data-continue="resume"]');
+  await page.click('.campCard[data-camp="t-camp"] .cpBtn.primary');
   await page.waitForSelector('body[data-table="ready"]');
-  assert.ok(await until(() => page.evaluate(() => (window.__toasts || []).some((x) => /Session resumed/.test(x))), 20000), 'Session resumed');
+  assert.ok(await until(() => page.evaluate(() => window.tmTableNow.table.V.name === 'other-map.json'), 20000), 'the campaign’s map');
   assert.equal(await page.evaluate(() => window.tmTableNow.table.V.name), 'other-map.json');
   assert.deepEqual(problems.filter((p) => !/favicon/.test(p)), []);
   await context.close();

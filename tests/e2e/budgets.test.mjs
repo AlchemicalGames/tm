@@ -19,9 +19,10 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.18.1 (on purpose): the TV 410 → 415 for the six graveyard stamps (the stamp art loads on every page that draws a map).
 // TM1.19.0 (on purpose): the table 620 → 625 (measured 622.3) for the death drawing, the new recipes, common items and ammo
 // (the Speed test itself loads only when clicked), and the TV 415 → 420 (measured 417.8; it shares the table's token drawing).
+// TM1.22.0 (on purpose): the table 628 → 630 (measured 628.4): the campaign name in the top bar, Finish map, the finisher switch.
 // TM1.20.0 (on purpose): the table 625 → 628 (measured 624.6) and the TV 420 → 423 (measured 419.9) for the Home button,
 // "Saved … ago", the first-save question and the store's move from this browser (the join gate and the Armoury load later).
-const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 628, 'tv.html': 423 };
+const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 630, 'tv.html': 423 };
 
 let server;
 let browser;

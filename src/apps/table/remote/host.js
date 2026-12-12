@@ -3,7 +3,7 @@
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import { prefs } from '../prefs.js';
-import { rsAct, rsLvState, rsRosterAll, rsSyncUI } from './host-2.js';
+import { rsAct, rsCamp, rsLvState, rsRosterAll, rsSyncUI } from './host-2.js';
 const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // TM1.20.0: joins the DM let in
 import { currentMap } from '../session.js';
 import {
@@ -792,6 +792,6 @@ export function rsRoster(ctx, d) {
   if (ctx.rsig === sig && !d) return;
   ctx.rsig = sig;
   try {
-    ctx.c.send({ t: 'roster', list: L, taken });
+    ctx.c.send({ t: 'roster', list: L, taken, ...rsCamp() });
   } catch (e) {}
 }

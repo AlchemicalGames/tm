@@ -311,7 +311,7 @@ const ends = ENDS.map(([k, text]) => {
   b.addEventListener('click', () => play(k));
   return b;
 });
-const reduced = el('button', { class: 'b', text: 'Reduced motion', attrs: { title: 'Play without shakes and slow motion' } });
+const reduced = el('button', { class: 'b', text: 'Reduced motion', attrs: { title: 'Play without screen shakes (slow motion stays)' } });
 reduced.addEventListener('click', () => reduced.classList.toggle('on', (OPT.reduced = !OPT.reduced)));
 const cv = el('canvas', { attrs: { 'aria-label': 'Test grid' } });
 const g = cv.getContext('2d');

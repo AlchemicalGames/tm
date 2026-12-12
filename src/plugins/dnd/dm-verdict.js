@@ -24,6 +24,7 @@ import { mapScene } from '../../engine/scene/index.js';
 import { charOf, damage, log, hooks } from './dm.js';
 import { prompt as barPrompt } from './action-bar.js';
 import { B } from './bar-state.js';
+import { finalBlow } from '../../rules/finisher.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;
@@ -434,6 +435,7 @@ function landed(t, n, roll) {
   const mon = t.k !== 'p';
   const by = roll && roll.who ? roll.who.nm : '';
   const m = { t: 'hit', to: t.id, n: Math.min(9999, n), ...(mon ? { mon: 1 } : {}), type: roll ? typeOf(roll) : '', ...(roll && roll.half ? { half: 1 } : {}), by: String(by || 'Something').slice(0, 64), ...(roll && roll.id ? { rid: String(roll.id).slice(0, 40) } : {}) };
+  if (roll && n > 0 && finalBlow(t, TABLE.V.tokens, TABLE.CB, B.house.fin)) m.fin = 1; // TM1.22.0 (E): it kills the last enemy
   if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
   fx().then((f) => f.message(m));
   const from = roll && roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;

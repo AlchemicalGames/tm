@@ -24,6 +24,7 @@ const PAGES = {
   'tv.html': { entry: 'tv', source: 'src/apps/tv/main.js', ownStyle: true, tileWorker: true },
   'lab.html': { entry: 'lab', source: 'src/apps/lab/main.js', ownStyle: true }, // TM1.0.7: the Lab (animations and tiles on a test grid)
   'bestiary.html': { entry: 'bestiary', source: 'src/apps/bestiary/main.js' }, // TM1.15.0: every monster with its stat block
+  'campaigns.html': { entry: 'campaigns', source: 'src/apps/campaigns/main.js' }, // TM1.22.0: campaigns (party, NPCs, map in progress, journal)
   'rules.html': { entry: 'rules', source: 'src/apps/rules/main.js' }, // TM1.21.0: the Rules page (the SRD, the DM's books when connected)
   'armoury.html': { entry: 'armoury', source: 'src/apps/armoury/main.js' }, // TM1.20.0: weapons, armour, items and magic items
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true, tileWorker: true },

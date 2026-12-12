@@ -13,7 +13,7 @@ export { G, P, TOK, OPT };
 /** Every recipe by name (anim/recipes.js). */
 export const R = RECIPES;
 /** Params a recipe falls back on when the caller leaves them out. */
-export const DEF = { type: 'physical', dmg: '', half: '', heal: '', end: 'hit', miss: 0, style: 'slash' };
+export const DEF = { type: 'physical', dmg: '', half: '', heal: '', end: 'hit', miss: 0, style: 'slash', dk: 'flesh', col: '#c8a0ff' }; // TM1.22.0: dk, col — the finisher's death
 
 /**
  * TM1.10.1 (S6): the targets and points a recipe may name that its caller didn't give, from the ones it did: t1–t3 and
@@ -141,7 +141,8 @@ export function run(recipe, params = {}, seed) {
   pending.sort((a, b) => a.t0 - b.t0);
   return { seed, steps: out.length, ms: Math.round(end - clock), prims: [...new Set(out.map((o) => o.s.p))] };
 }
-const skip = (s) => OPT.reduced && (s.p === 'screen' || (s.p === 'time' && s.kind === 'slow'));
+// less motion drops screen shakes and flashes; TM1.22.0 (E): it keeps slow motion (criticals and the finisher)
+export const skip = (s) => OPT.reduced && s.p === 'screen';
 function activate(e) {
   if (skip(e.s)) return;
   e.rng = mulberry(e.seed);

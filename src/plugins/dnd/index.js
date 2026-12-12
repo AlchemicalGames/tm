@@ -9,6 +9,7 @@
 // This file is always loaded and stays small. The DM table's part (dm.js), the rules library (library.js) and a
 // player's part (player.js) are fetched when first needed; the join card's PDF reader (import.js) when a file is chosen.
 import { TABLE } from '../table-api.js';
+import { iconSvg } from '../../ui/icons.js';
 import { loadLive } from '../play/index.js';
 
 export const DN = {
@@ -81,12 +82,56 @@ function houseControls() {
   $('hrContest').checked = h.contest !== 0;
   $('hrDs').checked = h.ds === 1;
   $('hrAmmo').checked = h.ammo === 1;
+  $('hrFin').checked = h.fin !== 0; // TM1.22.0 (E): Finisher Animations, on by default
   const save = () => {
-    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0, ds: $('hrDs').checked ? 1 : 0, ammo: $('hrAmmo').checked ? 1 : 0 };
+    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0, ds: $('hrDs').checked ? 1 : 0, ammo: $('hrAmmo').checked ? 1 : 0, fin: $('hrFin').checked ? 1 : 0 };
     TABLE.prefs.setItem(HOUSE_KEY, JSON.stringify(v));
     if (dmReady) dmReady.setHouse(v);
   };
-  for (const id of ['hrPotion', 'hrShove', 'hrContest', 'hrDs', 'hrAmmo']) $(id).addEventListener('change', save);
+  for (const id of ['hrPotion', 'hrShove', 'hrContest', 'hrDs', 'hrAmmo', 'hrFin']) $(id).addEventListener('change', save);
+}
+
+// TM1.22.0 (A, C): the campaign being hosted: its icon and name in the top bar, Game → Finish map, and opening another
+// map asks first (dnd/camp.js, with the DM part)
+const camp = () => loadDm().then(() => import('./camp.js'));
+function campaignBar() {
+  if (!TABLE.campaign || !TABLE.campaign()) return;
+  let info = {};
+  try {
+    info = JSON.parse(TABLE.prefs.getItem('campaign-nm') || '{}') || {};
+  } catch {
+    // the name only
+  }
+  const lbl = document.getElementById('campLbl');
+  if (lbl && info.nm) {
+    lbl.innerHTML = iconSvg(info.ic || 'swords', 15);
+    lbl.append(' ' + String(info.nm).slice(0, 60));
+    lbl.title = 'The campaign you are hosting';
+    lbl.hidden = false;
+  }
+  const fin = document.getElementById('finishMapBtn');
+  if (fin) (fin.hidden = false), (fin.onclick = () => camp().then((m) => m.finish()));
+  TABLE.vs.mapGate = (name, go) => camp().then((m) => m.gate(name, go)).catch(() => go());
+}
+
+/** TM1.22.0 (D): an ally NPC's token menu: Enemy on or off (kept on its character, for every map in this campaign). */
+function enemyRow(t, menu) {
+  const row = document.createElement('div');
+  row.className = 'row dnTokRow';
+  const b = document.createElement('button');
+  b.className = 'sm' + (t.foe ? ' on' : '');
+  b.textContent = t.foe ? 'Enemy ✓' : 'Mark as enemy';
+  b.title = 'An enemy NPC counts as one of the enemies (the last enemy down gets the finisher)';
+  b.onclick = () => dmNow((m) => {
+    const c = m.charOf(t);
+    if (!c) return;
+    m.npcChar({ ...c, enemy: t.foe ? 0 : 1 }, c.id);
+    t.foe = t.foe ? 0 : 1;
+    b.textContent = t.foe ? 'Enemy ✓' : 'Mark as enemy';
+    TABLE.tokChanged();
+  });
+  row.append(b);
+  menu.insertBefore(row, menu.lastElementChild);
 }
 
 export const plugin = {
@@ -111,6 +156,7 @@ export const plugin = {
       TABLE.vs.npcSheet = (t) => dmNow((m) => m.tokenSheet(t));
       const es = document.getElementById('endSessBtn');
       if (es) es.onclick = () => dmNow((m) => m.saveSession(true));
+      campaignBar();
       let resume = false;
       try {
         resume = sessionStorage.getItem(RESUME_KEY) === '1';
@@ -133,6 +179,7 @@ export const plugin = {
       if (DN.role !== 'dm') return;
       if (S && S.custom) import('./custom.js').then((m) => m.useCustom(S.custom, DN));
       // TM1.18.0 (A): the tokens take their characters' play state again (the DM part loads when any token has one)
+      if (TABLE.campaign && TABLE.campaign()) camp().then((m) => m.mapOpened()); // TM1.22.0: the campaign's map in progress
       if (dmReady) dmReady.mapOpened();
       else if (S && Array.isArray(S.tokens) && S.tokens.some((t) => t && t.ch)) loadDm();
     },
@@ -143,6 +190,7 @@ export const plugin = {
     },
     tokMenu: (t, menu) => {
       if (DN.role === 'dm' && dmPlayReady) dmPlayReady.tokMenu(t, menu);
+      if (DN.role === 'dm' && t.npc && t.k === 'n' && t.ch) enemyRow(t, menu); // TM1.22.0 (D)
       if (DN.role !== 'dm' || t.k !== 'p') return;
       const row = document.createElement('div');
       row.className = 'row dnTokRow';
@@ -176,6 +224,7 @@ export const plugin = {
     },
     remoteWelcome: (send, p) => {
       if (DN.role === 'dm' && p && p.tok) dmNow((m) => m.welcome(p));
+      if (DN.role === 'dm' && p && p.name && TABLE.campaign && TABLE.campaign()) camp().then((m) => m.joined(p.name)); // TM1.22.0: the journal
     },
     remoteClaim: (p, claim) => {
       if (DN.role !== 'dm' || !/^c:[a-z0-9-]{4,40}$/.test(claim)) return false;

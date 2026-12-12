@@ -277,6 +277,7 @@ export function cleanCharacter(c) {
   };
   const live = cleanLive(c.live); // TM1.18.0 (A): the play state carried between sessions and maps
   if (live) out.live = live;
+  if (c.enemy && out.src === 'npc') out.enemy = 1; // TM1.22.0 (D): an NPC marked Enemy (counts for Finisher Animations)
   return out;
 }
 

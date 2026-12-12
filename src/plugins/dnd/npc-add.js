@@ -6,15 +6,19 @@
 // Loaded the first time the menu item is used.
 // TM1.21.0 (F): a right sidebar like Creatures: the maker with Place and Remove NPCs on this level, then two tabs, On the
 // board (each NPC with HP, ally or foe, Act as, Edit sheet, Remove) and Saved NPCs (Use, Place, Delete).
+// TM1.22.0 (D): NPCs belong to the campaign (campaigns/<id>/npcs.json); a saved NPC keeps its own character, so its HP,
+// items and whether it's dead come back on every map; Enemy marks an ally NPC as one of the enemies (Finisher
+// Animations); Copy from other campaign makes a fresh copy (as after a long rest) of an NPC from any other campaign.
 import { TABLE } from '../table-api.js';
 import { npcSheet, NPC_RACES, NPC_CLASSES } from '../../rules/npc-make.js';
 import { cleanCharacter } from '../../rules/character.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { iconSvg } from '../../ui/icons.js';
+import { cid, cstore, paths } from './camp.js';
+import { cleanNpcs, npcsText, listCampaigns, loadNpcs, longRestCopy } from '../../rules/campaign.js';
 
-const FILE = 'npcs/npcs.json';
-const LOCAL = 'tm1:npcs';
+const LOCAL = () => 'tm1:npcs' + (cid() ? '@' + cid() : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CSS = `#dnNpc .f{display:grid;grid-template-columns:72px 1fr;gap:7px 8px;align-items:center;padding:2px 0 4px}
 #dnNpc label{color:#9d998c;font-size:12px}
@@ -38,7 +42,8 @@ let tab = ''; // 'board' or 'saved'
 let DMm = null; // the DM part (dm.js): npcChar, editChar, charOf
 const F = { name: '', race: 'human', cls: 'fighter', level: 1, side: 'foe', n: 1 };
 let draft = null; // { id, key }: the sheet made from the form (and maybe edited), reused while the form stays the same
-let saved = null; // [{ nm, race, cls, level, side, c }]
+let saved = null; // [{ nm, race, cls, level, side, ch, c }] (ch: its character in this campaign)
+let others = null; // Copy from other campaign: [{ camp, nm, s }] or null when not shown
 
 const key = () => JSON.stringify([F.name, F.race, F.cls, F.level]);
 const clsName = (k) => (NPC_CLASSES[k] && NPC_CLASSES[k].n) || k;
@@ -113,15 +118,49 @@ function drawBoard() {
     const f = Math.max(0, Math.min(1, (t.hp || 0) / t.hpMax));
     return `<span class="hpb" title="${t.hp || 0} / ${t.hpMax} HP"><i style="width:${Math.round(f * 100)}%;background:${f > 0.5 ? '#5cc970' : f > 0.25 ? '#e0b25c' : '#e5534b'}"></i></span>`;
   };
-  box.innerHTML = L.length ? L.map((t) => `<div class="sv" data-tok="${esc(t.id)}"><span>${esc(t.nm || 'NPC')}</span><small class="tag${t.k === 'n' ? '' : ' foe'}">${t.k === 'n' ? 'ally' : 'foe'}</small>${hp(t)}<button type="button" class="b i" data-t="act" title="Act as ${esc(t.nm || 'it')} (its Action bar)" aria-label="Act as">${iconSvg('bolt', 14)}</button><button type="button" class="b i" data-t="edit" title="Edit ${esc(t.nm || 'its')} sheet" aria-label="Edit sheet">${iconSvg('edit', 14)}</button><button type="button" class="b i" data-t="rm" title="Remove ${esc(t.nm || 'it')} from the map" aria-label="Remove">${iconSvg('x', 14)}</button></div>`).join('')
+  box.innerHTML = L.length ? L.map((t) => `<div class="sv" data-tok="${esc(t.id)}"><span>${esc(t.nm || 'NPC')}</span><small class="tag${t.k === 'n' && !t.foe ? '' : ' foe'}">${t.k === 'n' ? (t.foe ? 'enemy' : 'ally') : 'foe'}</small>${hp(t)}${t.k === 'n' ? `<button type="button" class="b i${t.foe ? ' on' : ''}" data-t="enemy" title="Enemy: counts as one of the enemies (the last enemy down gets the finisher)" aria-label="Enemy" aria-pressed="${t.foe ? 'true' : 'false'}">${iconSvg('skull', 14)}</button>` : ''}<button type="button" class="b i" data-t="act" title="Act as ${esc(t.nm || 'it')} (its Action bar)" aria-label="Act as">${iconSvg('bolt', 14)}</button><button type="button" class="b i" data-t="edit" title="Edit ${esc(t.nm || 'its')} sheet" aria-label="Edit sheet">${iconSvg('edit', 14)}</button><button type="button" class="b i" data-t="rm" title="Remove ${esc(t.nm || 'it')} from the map" aria-label="Remove">${iconSvg('x', 14)}</button></div>`).join('')
     : '<p class="sum">No NPCs on this level. Make one above and Place it, or use a saved one.</p>';
 }
 function drawSaved() {
   const box = el.querySelector('#npcTab');
   if (!box || tab !== 'saved') return;
   if (!saved) return void (box.innerHTML = '<p class="sum">Loading…</p>');
-  box.innerHTML = saved.length ? saved.map((s, i) => `<div class="sv"><span>${esc(s.nm)} <small>${esc(raceName(s.race))} ${esc(clsName(s.cls))} ${s.level} · ${s.side === 'ally' ? 'ally' : 'foe'}</small></span><button type="button" class="b i" data-load="${i}" title="Use: put it in the form" aria-label="Use">${iconSvg('edit', 14)}</button><button type="button" class="b i" data-put="${i}" title="Place: click the map where they go" aria-label="Place">${iconSvg('pin', 14)}</button><button type="button" class="b i" data-del="${i}" title="Delete: forget this NPC" aria-label="Delete">${iconSvg('trash', 14)}</button></div>`).join('')
-    : '<p class="sum">None yet. Save NPC keeps the one above.</p>';
+  if (others) return drawOthers(box);
+  const copyBtn = `<div class="acts"><button type="button" class="b" data-a="others" title="A fresh copy of an NPC from another campaign (full HP, no conditions)">${iconSvg('copy', 14)}Copy from other campaign</button></div>`;
+  box.innerHTML = copyBtn + (saved.length ? saved.map((s, i) => `<div class="sv"><span>${esc(s.nm)} <small>${esc(raceName(s.race))} ${esc(clsName(s.cls))} ${s.level} · ${s.side === 'ally' ? 'ally' : 'foe'}</small></span><button type="button" class="b i" data-load="${i}" title="Use: put it in the form" aria-label="Use">${iconSvg('edit', 14)}</button><button type="button" class="b i" data-put="${i}" title="Place: click the map where they go" aria-label="Place">${iconSvg('pin', 14)}</button><button type="button" class="b i" data-del="${i}" title="Delete: forget this NPC" aria-label="Delete">${iconSvg('trash', 14)}</button></div>`).join('')
+    : '<p class="sum">None yet. Save NPC keeps the one above.</p>');
+}
+// TM1.22.0 (D): every NPC in every other campaign, grouped by campaign, with a search box
+function drawOthers(box) {
+  if (others === 'loading') return void (box.innerHTML = '<p class="sum">Loading…</p>');
+  const q = (el.querySelector('#npcFind') || {}).value || '';
+  const L = others.filter((o) => !q || (o.nm + ' ' + o.camp).toLowerCase().includes(q.toLowerCase()));
+  let last = '';
+  const rows = L.map((o) => {
+    const head = o.camp !== last ? `<p class="sum"><b>${esc((last = o.camp))}</b></p>` : '';
+    return head + `<div class="sv"><span>${esc(o.nm)} <small>${esc(raceName(o.s.race))} ${esc(clsName(o.s.cls))} ${o.s.level || ''}</small></span><button type="button" class="b i" data-copy="${others.indexOf(o)}" title="Copy into this campaign (full HP, no conditions, all uses back)" aria-label="Copy">${iconSvg('copy', 14)}</button></div>`;
+  }).join('');
+  box.innerHTML = `<div class="acts"><button type="button" class="b" data-a="back" title="Back to this campaign's NPCs">${iconSvg('back', 14)}Back</button></div>`
+    + (q || others.length ? '' : '<p class="sum">No NPCs in your other campaigns.</p>') + rows;
+  if (others.length) {
+    box.insertAdjacentHTML('afterbegin', '<input id="npcFind" placeholder="Search NPCs" aria-label="Search NPCs" style="margin-bottom:6px">');
+    const f = box.querySelector('#npcFind');
+    f.value = q;
+    f.oninput = () => drawOthers(box);
+    f.focus();
+  }
+}
+async function loadOthers() {
+  others = 'loading';
+  drawSaved();
+  const st = cstore();
+  const out = [];
+  if (st) for (const c of await listCampaigns(st).catch(() => [])) {
+    if (c.id === cid()) continue;
+    for (const s of await loadNpcs(st, c.id).catch(() => [])) out.push({ camp: c.nm, nm: s.nm, s });
+  }
+  others = out;
+  drawSaved();
 }
 
 // the sheet the form makes now (an edited one wins while the form is unchanged)
@@ -157,6 +196,7 @@ function onClick(e) {
     if (!t) return drawTab();
     if (tk.dataset.t === 'act') return void (TABLE.vs.actAs && TABLE.vs.actAs(t.id));
     if (tk.dataset.t === 'edit') return DMm.editChar(t.ch);
+    if (tk.dataset.t === 'enemy') return setEnemy(t, !t.foe);
     if (tk.dataset.t === 'rm') {
       TABLE.V.tokens = TABLE.V.tokens.filter((q) => q !== t);
       TABLE.tokChanged();
@@ -173,6 +213,10 @@ function onClick(e) {
   if (a && a.dataset.a === 'place') return place(draftId(), F.side, F.n, sheetNow());
   if (a && a.dataset.a === 'edit') return DMm.editChar(draftId());
   if (a && a.dataset.a === 'save') return saveNpc();
+  if (a && a.dataset.a === 'others') return void loadOthers();
+  if (a && a.dataset.a === 'back') return void ((others = null), drawSaved());
+  const cp = e.target.closest('[data-copy]');
+  if (cp && Array.isArray(others)) return copyIn(others[+cp.dataset.copy]);
   if (a && a.dataset.a === 'clear') {
     const n = onBoard().length;
     if (!n) return;
@@ -190,13 +234,13 @@ function onClick(e) {
   if (ld) {
     const s = saved[+ld.dataset.load];
     Object.assign(F, { name: s.nm, race: s.race, cls: s.cls, level: s.level, side: s.side });
-    draft = { id: DMm.npcChar(s.c), key: key() };
+    draft = { id: charFor(s), key: key() };
     return draw();
   }
   const put = e.target.closest('[data-put]');
   if (put) {
     const s = saved[+put.dataset.put];
-    return place(DMm.npcChar(s.c), s.side, 1, s.c);
+    return place(charFor(s), s.side, 1, s.c);
   }
   const del = e.target.closest('[data-del]');
   if (del) {
@@ -217,21 +261,21 @@ function place(id, side, n, c) {
 // ---- saved NPCs: this browser, and npcs/npcs.json wherever things are saved
 function readLocal() {
   try {
-    const j = JSON.parse(localStorage.getItem(LOCAL) || '[]');
+    const j = JSON.parse(localStorage.getItem(LOCAL()) || '[]');
     return Array.isArray(j) ? j : [];
   } catch {
     return [];
   }
 }
-const cleanList = (L) => (Array.isArray(L) ? L : []).map((s) => s && { ...s, c: cleanCharacter(s.c) }).filter((s) => s && s.c && s.nm).slice(0, 200);
+const cleanList = cleanNpcs;
 async function loadSaved() {
   if (saved) return drawSaved();
   saved = cleanList(readLocal());
   drawSaved();
-  const gh = TABLE.github;
-  if (!gh || !gh.connected || !gh.connected() || !gh.loadDoc) return;
+  const gh = cstore();
+  if (!gh) return;
   try {
-    const there = cleanList((JSON.parse(await gh.loadDoc(FILE)) || {}).npcs);
+    const there = cleanList((JSON.parse(await gh.loadDoc(paths().npcs)) || {}).npcs);
     const names = new Set(saved.map((s) => s.nm.toLowerCase()));
     for (const s of there) if (!names.has(s.nm.toLowerCase())) saved.push(s);
     drawSaved();
@@ -241,20 +285,52 @@ async function loadSaved() {
 }
 function writeSaved() {
   try {
-    localStorage.setItem(LOCAL, JSON.stringify(saved));
+    localStorage.setItem(LOCAL(), JSON.stringify(saved));
   } catch {
     /* private window: the library copy still counts */
   }
-  const gh = TABLE.github;
-  if (gh && gh.connected && gh.connected() && gh.saveDoc) gh.saveDoc(FILE, JSON.stringify({ v: 1, npcs: saved }, null, 1), 'NPCs').catch((e) => TABLE.toast('The NPCs couldn’t be saved to the library: ' + (e.message || e.code || 'error')));
+  const gh = cstore();
+  if (gh) gh.saveDoc(paths().npcs, npcsText(saved), 'NPCs').catch((e) => TABLE.toast('The NPCs couldn’t be saved to the library: ' + (e.message || e.code || 'error')));
 }
 function saveNpc() {
   const c = sheetNow();
   if (!saved) saved = readLocal();
   const nm = c.nm || 'NPC';
   saved = saved.filter((s) => s.nm.toLowerCase() !== nm.toLowerCase());
-  saved.unshift({ nm, race: F.race, cls: F.cls, level: F.level, side: F.side, c });
+  saved.unshift({ nm, race: F.race, cls: F.cls, level: F.level, side: F.side, ch: draftId(), enemy: c.enemy ? 1 : 0, c });
   writeSaved();
   drawSaved();
   TABLE.toast(`${nm} is saved for later games.`);
+}
+
+// TM1.22.0 (D): a saved NPC's own character (its HP, items, dead or alive), made again from the saved sheet if it's gone
+function charFor(s) {
+  if (s.ch && DMm.charOf({ k: 'p', ch: s.ch })) return s.ch;
+  s.ch = DMm.npcChar({ ...s.c, enemy: s.enemy ? 1 : 0 });
+  writeSaved();
+  return s.ch;
+}
+/** Enemy on or off: kept on the NPC's character (and its saved entry), so it stays an enemy on every map. */
+function setEnemy(t, on) {
+  const c = DMm.charOf(t);
+  if (!c) return;
+  DMm.npcChar({ ...c, enemy: on ? 1 : 0 }, c.id);
+  t.foe = on ? 1 : 0;
+  const s = (saved || []).find((x) => x.ch === c.id);
+  if (s) (s.enemy = on ? 1 : 0), writeSaved();
+  TABLE.tokChanged();
+  TABLE.toast(`${t.nm || 'The NPC'} is ${on ? 'an enemy' : 'no longer an enemy'}.`);
+  drawTab();
+}
+/** Copy from other campaign: a fresh copy, as after a long rest, saved in this campaign. */
+function copyIn(o) {
+  if (!o) return;
+  const c = longRestCopy({ ...o.s.c, enemy: o.s.enemy }, 'copy');
+  const ch = DMm.npcChar(c);
+  if (!saved) saved = [];
+  saved.unshift({ ...o.s, ch, c: DMm.charOf({ k: 'p', ch }) || c });
+  writeSaved();
+  others = null;
+  drawSaved();
+  TABLE.toast(`${o.nm} was copied into this campaign.`);
 }

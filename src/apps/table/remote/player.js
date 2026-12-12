@@ -6,6 +6,7 @@ import { emit } from '../../../plugins/host.js';
 import CAMP_PICTURE from './join-bg.webp'; // TM1.0: the home page's camp picture behind the join card (small and soft: it's blurred anyway)
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
+import { iconSvg } from '../../../ui/icons.js';
 import { rpCentre, rpDmvSync, rpGlide, rpMode, rpPointer, rpPop, rpRecv } from './player-2.js';
 import {
   $,
@@ -507,8 +508,15 @@ export function rpPatterns() {
   };
   box.append(up);
 }
-export function rpRoster(list, taken) {
+export function rpRoster(list, taken, camp) {
   if (taken) rpColours(taken);
+  const h = document.querySelector('#rpCard h1');
+  if (h && camp && camp.nm) {
+    // TM1.22.0 (C): the campaign's name and icon; the characters listed are this campaign's only
+    h.innerHTML = iconSvg(camp.ic || 'swords', 22) + ' ';
+    h.append('Joining: ' + camp.nm);
+    h.dataset.camp = camp.nm;
+  }
   RPS.roster = Array.isArray(list) ? list.filter((q) => q && typeof q.id === 'string').slice(0, 40) : [];
   const box = $('rpChars');
   if (!box) return;
