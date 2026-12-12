@@ -199,6 +199,7 @@ export function saveSession(withMap) {
       if (!V.loaded) return;
       try {
         const s = sessObj();
+        s.at = Date.now(); // TM1.21.0 (K): the home page's Continue opens the newer of this and the last Save session
         prefs.setItem(VKEY, JSON.stringify(s));
         if (withMap) prefs.setItem(VKEY + '-map', V.raw);
       } catch (e) {}

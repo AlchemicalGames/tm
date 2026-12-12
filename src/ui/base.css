@@ -52,3 +52,18 @@ html.home .shell-footer { border-top-color: rgba(255, 255, 255, .18); color: #c2
 .store-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(32, 36, 44, .9); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .store-btn.primary { background: #c99a4b; border-color: #c99a4b; color: #1a1408; }
 .store-btn:hover, .store-btn:focus-visible { border-color: #f3dcab; }
+/* TM1.21.0 (B): the home page's three rows (Play, Explore, Editors), Join a table, and the 4K size (--homeUi) */
+html.home .shell { max-width: 980px; zoom: var(--homeUi, 1); padding-top: 7vh; }
+.home-row { margin: 0 0 20px; }
+.row-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1rem; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.row-head .card-icon { margin: 0; }
+.row-head b { font-size: 1.05rem; }
+.row-head span { color: #c9ced8; font-weight: 400; font-size: .9rem; }
+.row-head span::before { content: '·'; margin: 0 6px 0 0; color: #8a91a0; }
+.join-card { display: flex; flex-direction: column; }
+.join-row { display: flex; gap: 6px; margin-top: 8px; }
+.join-row input { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(14, 16, 20, .9); color: inherit; font: .92rem ui-monospace, monospace; }
+.join-go { padding: 7px 14px; border-radius: 8px; border: 1px solid #c99a4b; background: #c99a4b; color: #1a1408; font: inherit; font-weight: 600; cursor: pointer; }
+.join-go:hover, .join-go:focus-visible { border-color: #f3dcab; }
+.join-say { color: #f0b56a; min-height: 1em; margin-top: 4px; font-size: .8rem; }
+.join-card:focus-within { border-color: var(--accent); }

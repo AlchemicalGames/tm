@@ -3,7 +3,7 @@
 // goblins"); and the creatures on this level with their HP bars. Loaded the first time the panel opens (tv-2.js), so the
 // table's first download doesn't grow. What it places and how is v63's (numbered names, monPlaceItem, startPlace).
 import { vs } from './vars.js';
-import { $ } from './basics.js';
+import { $, PICS } from './basics.js';
 import { cbPanelRow } from './combat.js';
 import { gameRow } from './game-2.js';
 import { SZN, SZW, monFind, monOf, monPlaceItem, srdLoad } from './monsters.js';
@@ -13,11 +13,13 @@ import { TOK_COLS, mkEl, tokChanged, tokId } from './tokens.js';
 import { numbered, partyTok, placeParty, saveParty, startPlace } from './tv.js';
 import { confirmTwice, renderTokPanel, szSelect } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { iconSvg } from '../../../ui/icons.js';
+import { monBrowser } from '../../../ui/mon-list.js';
+import { monCardShow } from './monsters.js';
 
 const S = renderTokPanel; // what the panel remembers between renders: tab, last, hp, roll, hid, sz, kind
 const SIZES = ['T', 'S', 'M', 'L', 'H', 'G'];
 const EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-const LIST = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
 const DIE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>';
 
 export function render() {
@@ -169,13 +171,7 @@ function monSection(P) {
   cnt.style.width = '56px';
   cnt.title = 'How many';
   cnt.setAttribute('aria-label', 'How many');
-  // TM1.15.0: Browse: every monster as a list with filters (mon-browse.js, loaded when first opened)
-  const br = mkEl('button', 'ic ctBrowse');
-  br.innerHTML = LIST;
-  br.title = 'Browse monsters: filter by CR, type, size and book';
-  br.setAttribute('aria-label', 'Browse monsters');
-  br.onclick = () => import('./mon-browse.js').then((m) => m.openBrowse((k) => { if (vs.SRD && vs.SRD.m[k]) { mn.value = vs.SRD.m[k].n; S.last = mn.value; sync(true); } }));
-  sr.append(mn, br, cnt);
+  sr.append(mn, cnt); // TM1.21.0 (G): Browse is the Bestiary tab now
   P.append(sr);
   const res = mkEl('div', 'ctRes');
   P.append(res);
@@ -237,7 +233,20 @@ function monSection(P) {
   const pr = mkEl('div', 'row'),
     pb = mkEl('button', 'primary sm');
   pb.id = 'ctPlace';
-  pr.append(pb);
+  // TM1.21.0 (G): the creatures on this level, and Remove them all beside Place (an icon button, asks once)
+  const here = V.tokens.filter((t) => t.lv === mapScene.cur && t.k !== 'p');
+  const cl = mkEl('button', 'sm ic ctClear');
+  cl.innerHTML = iconSvg('trash', 16);
+  cl.title = here.length ? `Remove monsters & NPCs on this level (${here.length})` : 'Remove monsters & NPCs on this level (none here)';
+  cl.setAttribute('aria-label', 'Remove monsters & NPCs on this level');
+  cl.disabled = !here.length;
+  cl.onclick = () => {
+    if (!confirmTwice(cl, 'Click again to remove ' + here.length)) return;
+    V.tokens = V.tokens.filter((t) => !(t.lv === mapScene.cur && t.k !== 'p'));
+    tokChanged();
+    render();
+  };
+  pr.append(pb, cl);
   P.append(pr);
   const label = () => {
     const n = Math.max(1, Math.min(20, +cnt.value || 1)),
@@ -302,33 +311,105 @@ function monSection(P) {
     S.hp = hp || '';
     startPlace(names.map((nm) => monPlaceItem({ k: ks.value, nm, sz: SZN[S.sz] || 1, hide: !!S.hid, hp }, base)), n > 1 ? n + ' × ' + base : base);
   };
-  // the monsters and NPCs on this level, with their HP
-  const here = V.tokens.filter((t) => t.lv === mapScene.cur && t.k !== 'p');
-  P.append(mkEl('h2', null, here.length ? `On this level (${here.length})` : 'On this level'));
-  const L = mkEl('div', 'mems ctHere');
-  if (!here.length) L.append(mkEl('p', 'hint', 'None yet.'));
-  for (const t of here) {
-    const r = mkEl('div', 'mem');
-    const dot = mkEl('span', 'dot');
-    dot.style.background = t.col || (t.k === 'n' ? '#3d6fb0' : '#a8352b');
-    const m = monOf(t);
-    r.append(dot, mkEl('span', 'nm', (t.nm || 'Creature') + (t.hide ? ' (hidden)' : '')), mkEl('span', 'st', m ? 'CR ' + m.cr : t.k === 'n' ? 'NPC' : ''));
-    if (t.hpMax > 0) r.append(hpBar(t));
-    if ((t.cond || []).includes('dead')) r.classList.add('dead');
-    L.append(r);
+  // TM1.21.0 (G): two tabs: On the board (every monster and NPC here) and Bestiary (the monster picker, in the panel);
+  // the panel opens on Bestiary when there are none here
+  if (!S.ctab) S.ctab = here.length ? 'board' : 'best';
+  const tabs = mkEl('div', 'ctTabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [k, say, ic] of [['board', here.length ? `On the board (${here.length})` : 'On the board', 'token'], ['best', 'Bestiary', 'book']]) {
+    const b = mkEl('button', 'ctTab' + (S.ctab === k ? ' on' : ''));
+    b.dataset.ct = k;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(S.ctab === k));
+    b.innerHTML = iconSvg(ic, 15) + '<span></span>';
+    b.lastChild.textContent = say;
+    b.onclick = () => {
+      S.ctab = k;
+      render();
+    };
+    tabs.append(b);
   }
+  P.append(tabs);
+  if (S.ctab === 'best') return void P.append(bestiaryBox((k) => {
+    if (vs.SRD && vs.SRD.m[k]) {
+      mn.value = vs.SRD.m[k].n;
+      S.last = mn.value;
+      sync(true);
+      mn.scrollIntoView({ block: 'nearest' });
+    }
+  }));
+  const L = mkEl('div', 'mems ctHere');
+  if (!here.length) L.append(mkEl('p', 'hint', 'None on this level yet: pick one from the Bestiary, then Place.'));
+  for (const t of here) L.append(boardRow(t));
   P.append(L);
-  const cr = mkEl('div', 'row'),
-    cl = mkEl('button', 'sm', 'Remove monsters & NPCs on this level');
-  cl.disabled = !here.length;
-  cl.onclick = () => {
-    if (!confirmTwice(cl, 'Click again to remove ' + here.length)) return;
-    V.tokens = V.tokens.filter((t) => !(t.lv === mapScene.cur && t.k !== 'p'));
-    tokChanged();
-    render();
-  };
-  cr.append(cl);
-  P.append(cr);
   P.append(mkEl('p', 'hint', 'Drag a token to move it; right-click or double-click it for HP, conditions, size, picture, hiding and more. With DM things showing (two screens, or T), hover a monster for its stat card. Monster stats: SRD 5.1, CC BY 4.0. Silhouettes: game-icons.net, CC BY 3.0.'));
 }
 const plural = (w) => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /f$/.test(w) ? w.slice(0, -1) + 'ves' : w + 's');
+
+// TM1.21.0 (G): one monster or NPC on the board: its picture, name, HP, hidden or seen, Act as, its sheet, remove
+function boardRow(t) {
+  const r = mkEl('div', 'mem ctBoard');
+  r.dataset.id = t.id;
+  const m = monOf(t);
+  const pic = mkEl('span', 'dot');
+  if (PICS_OF(t)) (pic.style.backgroundImage = `url("${PICS_OF(t)}")`), pic.classList.add('pic');
+  else pic.style.background = t.col || (t.k === 'n' ? '#3d6fb0' : '#a8352b');
+  r.append(pic, mkEl('span', 'nm', t.nm || 'Creature'), mkEl('span', 'st', m ? 'CR ' + m.cr : t.k === 'n' ? 'NPC' : ''));
+  if (t.hpMax > 0) r.append(hpBar(t));
+  if ((t.cond || []).includes('dead')) r.classList.add('dead');
+  const btn = (ic, title, fn, on) => {
+    const b = mkEl('button', 'sm ic' + (on ? ' on' : ''));
+    b.innerHTML = iconSvg(ic, 15);
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.onclick = fn;
+    r.append(b);
+    return b;
+  };
+  btn('eye', t.hide ? 'Hidden from the players: click to show' : 'Seen by the players: click to hide', () => {
+    t.hide = !t.hide;
+    tokChanged();
+    render();
+  }, t.hide).dataset.k = 'hide';
+  btn('bolt', 'Act as ' + (t.nm || 'it') + ' (its Action bar)', () => vs.actAs && vs.actAs(t.id)).dataset.k = 'act';
+  if (m || t.ch) btn('book', (t.nm || 'Its') + ' sheet', () => (m ? monCardShow(t, innerWidth - 400, 120, true) : vs.npcSheet && vs.npcSheet(t))).dataset.k = 'sheet';
+  btn('x', 'Remove ' + (t.nm || 'it') + ' from the map', () => {
+    V.tokens = V.tokens.filter((q) => q !== t);
+    tokChanged();
+    render();
+  }).dataset.k = 'remove';
+  return r;
+}
+const PICS_OF = (t) => PICS.get(t.id) || '';
+// the picker (ui/mon-list.js) made once and kept, so redraws keep its filters and scroll
+let best = null;
+const bestState = { q: '', lo: '', hi: '', ty: '', z: '', bk: '', sort: 'name' };
+function bestiaryBox(onPick) {
+  const box = mkEl('div', 'ctBest');
+  if (!vs.SRD) {
+    box.append(mkEl('p', 'hint', 'Loading the monsters…'));
+    srdLoad().then(() => render());
+    return box;
+  }
+  if (!best) best = { lister: monBrowser({ monsters: vs.SRD.m, icons: vs.SRD.i, state: bestState, onPick: (k) => best.pick(k) }), n: Object.keys(vs.SRD.m).length };
+  else if (best.n !== Object.keys(vs.SRD.m).length) best.lister.refresh(vs.SRD.m), (best.n = Object.keys(vs.SRD.m).length); // book monsters arrived
+  best.pick = onPick;
+  box.append(best.lister.el);
+  return box;
+}
+// the panel opens on Bestiary when there are no monsters here (the tab is chosen again each time it opens)
+{
+  const P = $('tokPanel');
+  if (P) new MutationObserver(() => P.hidden && (S.ctab = '')).observe(P, { attributes: true, attributeFilter: ['hidden'] });
+}
+{
+  const st = document.createElement('style');
+  st.textContent = `.ctTabs{display:flex;gap:4px;margin:12px 0 8px;border-bottom:1px solid var(--line)}.ctTab{display:inline-flex;align-items:center;gap:5px;border:0!important;border-bottom:2px solid transparent!important;border-radius:6px 6px 0 0!important;background:transparent!important;color:var(--muted);padding:5px 10px!important;font-size:12.5px}
+.ctTab.on{color:#f3dcab;border-bottom-color:var(--accent)!important}.ctTab:hover{color:var(--text)}
+.ctBest{height:min(460px,calc(100vh - 380px));min-height:260px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ctClear{width:30px;height:28px;padding:0!important;display:inline-grid;place-items:center;margin-left:auto}
+.ctBoard{display:flex;align-items:center;gap:5px}.ctBoard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctBoard .st{margin-left:0!important}
+.ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:#f3dcab}
+.ctBoard .dot.pic{background-size:cover;background-position:center}`;
+  document.head.append(st);
+}

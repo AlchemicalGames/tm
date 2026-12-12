@@ -413,7 +413,7 @@ function draw(A = actor()) {
   const out = outOf(A);
   if (B.tab === 'i') { // TM1.17.0: the Items tab (bar-itab.js)
     box.className = 'aslots split' + (off || out ? ' dim' : '');
-    box.innerHTML = `<div class="own">${itemsHTML(A)}${PLUS}</div>${commonHTML(A)}`; // TM1.19.0: the common items row
+    box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}</div>${commonHTML(A)}`; // TM1.19.0: the common items row
     return void rowsFit(box);
   }
   box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
@@ -437,7 +437,7 @@ function draw(A = actor()) {
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
-  box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}${PLUS}</div>` +
+  box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}${plusHtml()}</div>` +
     (std.length ? `<div class="std">${std.join('')}</div>` : '');
   rowsFit(box);
 }
@@ -465,7 +465,9 @@ function scrollRows(d) {
   box.querySelector('.moreRows')?.remove();
   rowsFit(box);
 }
-const PLUS = '<button type="button" class="plus" title="Add a slot (the catalogue)" aria-label="Add a slot">+</button>';
+// TM1.21.0 (E): each tab's + opens its own add menu
+const PLUS_SAY = { a: 'Add actions', b: 'Add bonus actions', r: 'Add reactions', i: 'Add items', l: 'Add legendary actions' };
+const plusHtml = () => `<button type="button" class="plus" title="${PLUS_SAY[B.tab] || 'Add'}" aria-label="${PLUS_SAY[B.tab] || 'Add'}">+</button>`;
 // TM1.0.4: the actions everyone has, drawn small on the bottom row
 const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
 // item 9: the orb of what a slot costs, bottom-left: a blue one with the slot level for spells, the resource's own colour

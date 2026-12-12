@@ -9,6 +9,7 @@ import { TABLE } from '../table-api.js';
 import { PL, active, uiK } from './state.js';
 import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later (none yet: no wind)
 import { stage } from './state.js';
+let SIDE = null; // TM1.21.0 (C): the list of right sidebars (DM only; loaded late so players don't download it)
 
 const ICON = {
   sheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="2.6"/><path d="M8 17c.6-2.2 2.1-3.2 4-3.2s3.4 1 4 3.2"/></svg>',
@@ -97,6 +98,8 @@ export function buildHud() {
   });
   addEventListener('resize', fit);
   addEventListener('tm1:hudclose', closeAll); // TM1.0.8.1: the DM table opened a side window of its own (bar-104.js)
+  // TM1.21.0 (C): the corner panels are one member of the list of right sidebars (the DM's Rules panel is its own member)
+  if (PL.role === 'dm') import('../../ui/side-panel.js').then((m) => ((SIDE = m), m.sideRegister('hud', { isOpen: () => Object.entries(H.panels).some(([k, q]) => k !== 'rules' && q.isOpen()), close: () => closeAll('rules') })));
 }
 
 /** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
@@ -124,12 +127,14 @@ export function openPanel(name) {
   if (PL.role === 'dm' && TABLE.closePanels) TABLE.closePanels(); // the DM table's own right-hand panels
   if (!p || wasOpen) return syncBtns();
   H.open = name;
+  if (name !== 'rules' && SIDE) SIDE.sideOpened('hud');
   Promise.resolve(p.open()).then(syncBtns);
   syncBtns();
 }
-export function closeAll() {
+export function closeAll(keep = '') {
   for (const k in H.panels) {
     const p = H.panels[k];
+    if (k === keep) continue;
     try {
       if (p.isOpen()) p.close();
     } catch (e) {

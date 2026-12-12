@@ -123,6 +123,7 @@ export async function saveSession(end = false) {
     await gh.saveDoc(file, JSON.stringify(G), `Session: ${name}`);
     await gh.saveDoc(LIVE.latest, JSON.stringify({ file, name, map: V.name, saved: G.saved }) + '\n', `Latest session: ${name}`);
     V.gameName = name;
+    TABLE.prefs.setItem('session-saved', JSON.stringify({ at: Date.now(), name })); // TM1.21.0 (K): for the home page's Continue
     TABLE.vs.savedAt = Date.now(); // TM1.20.0 (C): the toolbar's "Saved … ago"
     if (end) dispatchEvent(new Event('tm1:endsession')); // TM1.20.0 (A): players let in ask again next session
     TABLE.toast(end ? `Session saved: ${n} character${n === 1 ? '' : 's'}` : 'Session saved');

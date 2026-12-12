@@ -168,6 +168,9 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cards button{flex-direction:column;align-items:flex-start;white-space:normal;text-align:left;padding:12px;height:auto;gap:4px}
 .cards span{font-size:12px;color:var(--muted)}
+#newDlg .cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#newDlg .btnrow{margin-top:10px}#newDlg .grow{flex:1}
+#newRecent h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}#newRecent .list{display:flex;flex-direction:column;gap:2px}
+#newRecent .recentMap{display:flex;justify-content:space-between;gap:10px;background:transparent;border-color:transparent;text-align:left}#newRecent .recentMap:hover{background:#262b34;border-color:var(--line)}#newRecent small{color:var(--muted)}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 18px}
 .keys h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .keys p{margin:0 0 5px;font-size:12.5px}

@@ -59,17 +59,12 @@ test('TM1.17.0: Game menu split, Add NPC, house rules, screen choices, movable w
   await barClick(page, '#npcBtn');
   await page.click('#dnNpc [data-a="save"]');
   assert.ok(await until(() => page.evaluate(() => JSON.parse(localStorage.getItem('tm1:npcs') || '[]').some((s) => s.nm === 'Test Mage'))), 'saved');
-  assert.equal(await page.locator('#npcSaved [data-put]').count(), 1);
-  // the window moves by its title bar and Put all windows back puts it in the middle again
-  const h = await page.locator('#dnNpc .hd').boundingBox();
-  const was = await page.locator('#dnNpc').boundingBox();
-  await page.mouse.move(h.x + 40, h.y + h.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(h.x - 160, h.y + h.height / 2 + 60, { steps: 5 });
-  await page.mouse.up();
-  const moved = await page.locator('#dnNpc').boundingBox();
-  assert.ok(Math.abs(moved.x - (was.x - 200)) < 12 && Math.abs(moved.y - (was.y + 60)) < 12, 'dragged: ' + JSON.stringify([was, moved]));
-  assert.ok(await page.evaluate(() => /npc/.test(localStorage.getItem('tm1:win') || '')), 'the place is kept');
+  await page.click('#dnNpc [data-tab="saved"]'); // TM1.21.0 (F): a sidebar with On the board and Saved NPCs tabs
+  assert.equal(await page.locator('#npcTab [data-put]').count(), 1);
+  // TM1.21.0 (F, on purpose): Add NPC is a right sidebar now (the one width, dragged wider from its left edge), not a moving window
+  assert.ok(await page.evaluate(() => document.getElementById('dnNpc').classList.contains('sideP')), 'a sidebar');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#dnNpc'), false, 'Esc closes it');
   // the Rules tab of Settings: Shove off takes Shove off the bar
   assert.equal(await page.locator('[data-gs="dnd"] #hrShove').count(), 1, 'the Rules section');
   assert.equal(await page.locator('[data-gs="dnd"] #hrContest').count(), 1);

@@ -182,9 +182,10 @@ export function rsGive(p, id) {
   draw();
   toast(p.name + ' now plays ' + (t.nm || 'that token') + '.');
 }
-export function rsCopy() {
-  const v = rsLink(),
-    ok = () => toast('Link copied. Send it to your players.');
+// TM1.21.0 (B): code: just the join code (players paste it into Join a table on the home page)
+export function rsCopy(code) {
+  const v = code === true ? RS.code : rsLink(),
+    ok = () => toast(code === true ? 'Code copied. Players paste it into Join a table on the home page.' : 'Link copied. Send it to your players.');
   if (navigator.clipboard && navigator.clipboard.writeText)
     navigator.clipboard.writeText(v).then(ok, () => {
       $('rsLink').select();
@@ -213,7 +214,8 @@ export function rsBootDm() {
       toast('Remote screens off. Everyone was disconnected and the link no longer works.');
     }
   };
-  $('rsCopy').onclick = rsCopy;
+  $('rsCopy').onclick = () => rsCopy();
+  if ($('rsCode')) $('rsCode').onclick = () => rsCopy(true); // TM1.21.0 (B)
   $('rsLink').onfocus = (e) => e.target.select();
   $('rsBring').onclick = () => {
     if (!V.loaded) return;

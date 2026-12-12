@@ -106,6 +106,9 @@ export const plugin = {
       if (np) np.onclick = () => dmNow((dm) => import('./npc-add.js').then((m) => m.openNpc(dm)));
       // TM1.18.0 (D): Save session (Ctrl+S, the toolbar), End session (save all), Resume saved session (home page)
       TABLE.vs.sessionSave = () => dmNow((m) => m.saveSession());
+      // TM1.21.0 (G): the Creatures panel's On the board rows: Act as, and an NPC's sheet
+      TABLE.vs.actAs = (id) => startDmPlay().then(() => import('./action-bar.js')).then((m) => m.actAs(id));
+      TABLE.vs.npcSheet = (t) => dmNow((m) => m.tokenSheet(t));
       const es = document.getElementById('endSessBtn');
       if (es) es.onclick = () => dmNow((m) => m.saveSession(true));
       let resume = false;

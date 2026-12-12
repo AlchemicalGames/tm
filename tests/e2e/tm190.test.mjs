@@ -24,7 +24,7 @@ const EMBER = { id: 'custom.ember-lash', name: 'Ember Lash', src: 'custom', kind
 async function openCatalogue(page, tab) {
   await page.click(`#dnBar .tab[data-k="${tab}"]`);
   await page.click('#dnSlots .plus');
-  assert.ok(await until(() => page.isVisible('#dnCat')), 'the catalogue opens');
+  assert.ok(await until(() => page.isVisible('.dnCat:not([hidden])')), 'the tab’s add menu opens (TM1.21.0: a right sidebar per tab)');
 }
 
 test('TM1.9.0: a player adds a spell from the + catalogue, the DM’s log says so, and Remove takes it off', async () => {
@@ -34,13 +34,13 @@ test('TM1.9.0: a player adds a spell from the + catalogue, the DM’s log says s
   assert.ok(await until(() => page.isVisible('#dnBar')));
   assert.ok(await until(() => run(dm, 'return !!t.tokById(arg).ch', tok)));
   await openCatalogue(page, 'r');
-  await page.fill('#dnCat input[type=search]', 'hellish');
-  const add = '#dnCat button[data-id="spell.hellish-rebuke"]';
+  await page.fill('.dnCat:not([hidden]) input[type=search]', 'hellish');
+  const add = '.dnCat:not([hidden]) button[data-id="spell.hellish-rebuke"]';
   assert.ok(await until(() => page.isVisible(add)), 'Hellish Rebuke is in the reactions');
-  assert.ok(await page.isVisible('#dnCat .row .sic svg'), 'each row has its icon');
+  assert.ok(await page.isVisible('.dnCat:not([hidden]) .row .sic svg'), 'each row has its icon');
   await page.click(add);
   assert.match(await page.textContent(add), /Added/);
-  await page.click('#dnCat .x');
+  await page.click('.dnCat:not([hidden]) .sideX');
   const slot = '#dnSlots .aslot[aria-label="Hellish Rebuke"]';
   assert.ok(await until(() => page.isVisible(slot)), 'on the Reaction tab');
   assert.ok(await page.$eval(slot, (b) => b.classList.contains('ad')), 'marked as added');
@@ -80,11 +80,11 @@ test('TM1.9.0: the DM loads custom abilities into the game; a player adds one; i
   assert.ok(await run(dm, 'return !!(t.sessObj && t.sessObj().custom && t.sessObj().custom.slots[0].id === "custom.ember-lash")'), 'kept in the game save');
   // the player finds it in the catalogue (the DM sends the list) and adds it
   await openCatalogue(page, 'a');
-  await page.fill('#dnCat input[type=search]', 'ember');
-  const add = '#dnCat button[data-id="custom.ember-lash"]';
+  await page.fill('.dnCat:not([hidden]) input[type=search]', 'ember');
+  const add = '.dnCat:not([hidden]) button[data-id="custom.ember-lash"]';
   assert.ok(await until(() => page.isVisible(add)), 'the custom ability is listed');
   await page.click(add);
-  await page.click('#dnCat .x');
+  await page.click('.dnCat:not([hidden]) .sideX');
   const slot = '#dnSlots .aslot[aria-label="Ember Lash"]';
   assert.ok(await until(() => page.isVisible(slot)), 'on the Action tab once the DM sends its row: ' + JSON.stringify(await run(page, 'const D = T.fx.dnd.DN; return { rx: (D.sheet.rx || []).map((r) => r.n), ax: D.sheet.st.sh.ax, bar: [...document.querySelectorAll("#dnSlots .aslot")].map((b) => b.ariaLabel) }')) + JSON.stringify(await run(dm, 'return { ax: t.tokById(arg).sh.ax }', tok)));
   assert.ok(await until(() => logHas(dm, 'added Ember Lash')));
@@ -102,11 +102,11 @@ test('TM1.9.0: the DM adds a monster action to an orc’s bar with the same +', 
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== "o1") t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === "o1"')), 'the orc’s turn');
   assert.ok(await until(() => dm.isVisible('#dnBar')), 'the DM’s bar follows the orc');
   await openCatalogue(dm, 'a');
-  await dm.fill('#dnCat input[type=search]', 'tentacle');
-  const add = '#dnCat button[data-id="aboleth/m:Tentacle"]';
+  await dm.fill('.dnCat:not([hidden]) input[type=search]', 'tentacle');
+  const add = '.dnCat:not([hidden]) button[data-id="aboleth/m:Tentacle"]';
   assert.ok(await until(() => dm.isVisible(add)), 'monster actions are in the DM’s catalogue');
   await dm.click(add);
-  await dm.click('#dnCat .x');
+  await dm.click('.dnCat:not([hidden]) .sideX');
   assert.ok(await until(() => dm.isVisible('#dnSlots .aslot[aria-label="Tentacle"]')), 'on the orc’s bar');
   assert.deepEqual(await run(dm, 'return t.tokById("o1").ax'), ['aboleth/m:Tentacle'], 'kept on the token');
   await dm.close();

@@ -37,9 +37,9 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 #hudBtns .hudBig{width:36px;height:34px}
 #bar #hudBtns{position:static;height:auto;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;zoom:1;gap:2px}
 #bar #hudBtns::before{content:'';width:1px;height:24px;background:var(--line);margin:0 5px}
-.hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:#232731;border:1px solid #333a47;color:var(--text);font:600 12.5px var(--fb);cursor:pointer;padding:0}
-.hudBig svg{width:20px;height:20px;color:var(--hi);flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
-.hudBig:hover{border-color:var(--hi)}.hudBig.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
+.hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:transparent;border:1px solid transparent;color:#f1eee6;font:600 12.5px var(--fb);cursor:pointer;padding:0}
+.hudBig svg{width:20px;height:20px;color:currentColor;flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
+.hudBig:hover{background:#ffffff12}.hudBig.on{border-color:var(--hi);background:#3a3222;color:var(--hi)}/* TM1.21.0 (D): white until open, gold while open */
 /* the one right-hand panel (Sheet, Rules, Tools, Log) */
 body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;
   bottom:var(--hudGap)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}

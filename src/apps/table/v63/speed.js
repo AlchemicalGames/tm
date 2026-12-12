@@ -244,7 +244,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
     H = view.height,
     ox = vs.panX * dpr,
     oy = vs.panY * dpr,
-    kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0].join('|');
+    kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, VC.ovN || 0].join('|'); // TM1.21.0: VC.ovN, a new map or level
   // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
   if (panning()) {
     if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) {

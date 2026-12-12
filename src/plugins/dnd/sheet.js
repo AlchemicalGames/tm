@@ -226,7 +226,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
         const [w, col] = WHERE[k];
         cards.push(`<div class="fc"><div class="fh"><b>${esc(t.n)}</b>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}<span class="where" style="color:${col};border-color:${col}">${w}</span></div>${t.m ? `<div class="fm">${markRules(esc(String(t.m).slice(0, 220)))}</div>` : ''}</div>`);
       }
-    let h = `<h4>What you can do</h4>${cards.join('') || '<div class="note">No class features or traits found on this sheet.</div>'}`;
+    let h = `<h4 class="fth">What you can do<button type="button" class="ftAdd" data-ftadd="1" title="Add feats and traits" aria-label="Add feats and traits">+</button></h4>${cards.join('') || '<div class="note">No class features or traits found on this sheet.</div>'}`;
     if (c.def) h += `<div class="note">${markRules(esc(c.def))}</div>`;
     if (c.feats) h += `<details${ui.open.has('feats') ? ' open' : ''} data-d="feats"><summary>Features &amp; traits (the sheet’s words)</summary><div class="txt">${markRules(esc(c.feats))}</div></details>`;
     if (c.acts) h += `<details${ui.open.has('acts') ? ' open' : ''} data-d="acts"><summary>Actions</summary><div class="txt">${markRules(esc(c.acts))}</div></details>`;
@@ -257,6 +257,14 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }
 
   root.addEventListener('click', async (e) => {
+    // TM1.21.0 (E): the + on Features opens Add feats and traits (for this character: the DM acts as its token first)
+    if (e.target.closest('[data-ftadd]')) {
+      const tk = o.tok && o.tok();
+      return void import('./action-bar.js').then(async (m) => {
+        if (tk && o.who === 'dm') m.actAs(tk.id);
+        (await m.barMore()).open('f');
+      });
+    }
     const tb = e.target.closest('[data-tab]');
     if (tb) {
       ui.tab = tb.dataset.tab;

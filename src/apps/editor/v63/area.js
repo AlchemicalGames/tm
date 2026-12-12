@@ -441,6 +441,8 @@ function newDlgMode(start) {
   $('newOpenMap').hidden = !start;
   $('newDlg').querySelector('[data-new="blank"]').hidden = start;
   $('newHint').hidden = start;
+  $('newRecent').hidden = true;
+  if (start) dispatchEvent(new Event('tm1:startdlg')); // TM1.21.0 (J): files.js fills in the last 5 maps
 }
 $('newBtn').onclick = () => {
   newDlgMode(false);

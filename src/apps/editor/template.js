@@ -223,11 +223,11 @@ export const EDITOR_HTML = `<header>
     <button data-new="outdoor"><b>Outdoor</b><span>Grass to paint on</span></button>
     <button data-new="under"><b>Underground</b><span>Solid rock to carve caves and dungeons from</span></button>
     <button data-new="blank"><b>Clear this map</b><span>Keep the base ground, remove everything</span></button>
-    <button id="newOpenMap" hidden><b>Open a map</b><span>From your map library or this computer</span></button>
   </div>
   <div class="row"><label for="newSize">Size</label><select id="newSize"><option value="">Keep current size</option><option value="16x9">16×9 small</option><option value="32x18">32×18 standard</option><option value="48x27">48×27 large</option><option value="64x36">64×36 huge</option><option value="20x20">20×20 square</option></select></div>
   <p class="hint" id="newHint">Undo brings the old map back.</p>
-  <div class="btnrow end"><button data-close>Cancel</button></div>
+  <div id="newRecent" hidden><h4>Recent maps</h4><div class="list"></div></div>
+  <div class="btnrow"><button id="newOpenMap" class="openMap" data-icon="open" hidden title="Open a map from your map library or this computer">Open map</button><span class="grow"></span><button data-close>Cancel</button></div>
   <button id="newMap" hidden></button><button id="newCave" hidden></button>
 </div></div>
 

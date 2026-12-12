@@ -78,7 +78,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="tvH">Remote players</div>
   <label class="check" title="Share a link so players can join from their own browser, with their own character."><input type="checkbox" id="rsChk"> <span>Let players join from their own screens</span></label>
   <div id="rsBox" hidden>
-    <div class="row rsRow"><input id="rsLink" readonly aria-label="Join link for players"><button class="sm ibs" id="rsCopy" data-icon="copy" title="Copy the link to send to your players" aria-label="Copy link"></button></div>
+    <div class="row rsRow"><input id="rsLink" readonly aria-label="Join link for players"><button class="sm ibs" id="rsCopy" data-icon="copy" title="Copy the link to send to your players" aria-label="Copy link"></button><button class="sm ibs" id="rsCode" data-icon="key" title="Copy just the code: players paste it into Join a table on the home page" aria-label="Copy code"></button></div>
     <div id="rsList" hidden></div>
     <div class="row"><button class="sm" id="rsBring" title="Move every remote screen to what you're looking at">Bring players here</button><button class="sm" id="rsNew" title="Disconnect everyone and make a fresh link">New link</button></div>
     <p class="hint" id="rsStat">Works while this window stays open.</p>

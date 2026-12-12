@@ -22,19 +22,20 @@ import { rowOf } from '../../rules/blocks/row.js';
 import { statusOf } from '../../rules/blocks/index.js';
 import { barAction } from '../../rules/blocks/act-read.js';
 import { diceList } from '../../rules/blocks/dice.js';
+import { MENUS, SUBS, menuList, menuStart, onMenu, subStart, weaponAttack } from '../../rules/add-menus.js';
+import { sidePanel } from '../../ui/side-panel.js';
+import { iconSvg } from '../../ui/icons.js';
 
 let BAR = null;
 let B = null;
 let remote = null; // a player's page: the DM's book and custom slots, as list entries (asked for at the first +)
 
-const CSS = `#dnCat{position:fixed;left:50%;bottom:calc((var(--hudB,108px) + 20px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;z-index:12;width:420px;max-height:min(62vh,560px);display:flex;flex-direction:column;background:rgba(22,24,30,.97);border:1px solid #4a4030;border-radius:12px;box-shadow:0 10px 30px #000a;font:13px/1.35 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}
-#dnCat .hd{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}#dnCat .hd b{flex:1;font-size:14px}#dnCat .x{all:unset;cursor:pointer;width:24px;height:24px;text-align:center;border-radius:6px;color:#98a0ad}#dnCat .x:hover{background:#2a2f3a;color:#fff}
-#dnCat .fl{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}#dnCat input[type=search],#dnCat select{background:#0f1216;border:1px solid #39404d;border-radius:7px;color:inherit;font:inherit;padding:5px 8px}#dnCat input[type=search]{flex:1;min-width:140px}
-#dnCat label{display:flex;align-items:center;gap:4px;color:#98a0ad;font-size:12px}
-#dnCat .ls{overflow:auto;flex:1;padding:0 6px 8px}#dnCat .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px}#dnCat .row:hover{background:#232731}
-#dnCat .sic{flex:none;width:22px;height:22px}#dnCat .sic svg{width:22px;height:22px}#dnCat .tx{flex:1;min-width:0}#dnCat .tx small{display:block;color:#98a0ad;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dnCat .row button{all:unset;cursor:pointer;padding:3px 10px;border-radius:6px;border:1px solid #4a5263;font-size:12px;white-space:nowrap}#dnCat .row button:hover{border-color:#e3b866;color:#f2d48a}#dnCat .row button.on{border-color:#5cc970;color:#7fe08f}
-#dnCat .grp{cursor:pointer}#dnCat .grp .tx::before{content:'▸ ';color:#98a0ad}#dnCat .grp.open .tx::before{content:'▾ '}#dnCat .var{padding-left:26px}#dnCat .note{color:#98a0ad;padding:8px 12px;margin:0}
+const CSS = `.dnCat .for{margin:0 0 6px;color:#98a0ad;font-size:12px}.dnCat input[type=search],.dnCat select{background:#0f1216;border:1px solid #39404d;border-radius:7px;color:inherit;font:inherit;padding:5px 8px}.dnCat input[type=search]{width:100%;box-sizing:border-box;margin:0 0 8px}
+.dnCat .chips.sub{margin-top:-2px}.dnCat .chips.sub:empty{display:none}.dnCat .chips.sub button{font-size:11.5px;padding:2px 8px}.dnCat .tyl{display:flex;align-items:center;gap:6px;color:#98a0ad;font-size:12px}
+.dnCat .ls{padding:0 0 8px}.dnCat .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px}.dnCat .row:hover{background:#232731}
+.dnCat .sic{flex:none;width:22px;height:22px}.dnCat .sic svg{width:22px;height:22px}.dnCat .tx{flex:1;min-width:0}.dnCat .tx small{display:block;color:#98a0ad;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnCat .row button{all:unset;cursor:pointer;padding:3px 10px;border-radius:6px;border:1px solid #4a5263;font-size:12px;white-space:nowrap}.dnCat .row button:hover{border-color:#e3b866;color:#f2d48a}.dnCat .row button.on{border-color:#5cc970;color:#7fe08f}
+.dnCat .grp{cursor:pointer}.dnCat .grp .tx::before{content:'▸ ';color:#98a0ad}.dnCat .grp.open .tx::before{content:'▾ '}.dnCat .var{padding-left:26px}.dnCat .note{color:#98a0ad;padding:8px 6px;margin:0}
 #dnSlots .aslot.ad::after{content:'+';position:absolute;right:2px;top:0;font-size:10px;color:#7fe08f}
 #dnAddMenu{position:fixed;z-index:13;background:#1d2129;border:1px solid #4a5263;border-radius:8px;padding:4px;font:13px 'IBM Plex Sans',system-ui,sans-serif}#dnAddMenu button{all:unset;cursor:pointer;display:block;padding:6px 12px;border-radius:6px;color:#e6e2d6}#dnAddMenu button:hover{background:#2a2f3a}`;
 
@@ -50,7 +51,7 @@ export function start(bar, b) {
   B.el.addEventListener('contextmenu', onRight, true);
   addEventListener('tm1:cat', (e) => {
     remote = Array.isArray(e.detail) ? e.detail : [];
-    if (C.el && !C.el.hidden) fill();
+    fill();
   });
   addEventListener('pointerdown', (e) => {
     const m = document.getElementById('dnAddMenu');
@@ -123,7 +124,7 @@ function moveIt(T) {
   };
   const esc1 = (e) => e.key === 'Escape' && off();
   const go = (e) => {
-    if (e.button !== 0 || e.target.closest('#dnBar,#dnCat,.round,button')) return;
+    if (e.button !== 0 || e.target.closest('#dnBar,.dnCat,.round,button')) return;
     e.preventDefault();
     e.stopPropagation();
     off();
@@ -185,24 +186,25 @@ function beastAttack(s, base) {
     aim: 'foe', rng, ranged: s.roll.attack === 'r', hit, dmg, atk: 1, tab: 'a', dice: (d && diceList(d.dice || '')) || [] };
 }
 
-// ---- the catalogue
-const C = { el: null, tab: 'a', all: false, kind: '', lvl: '', q: '', groups: new Set() };
-const KIND_LABEL = { '': 'Every kind', spell: 'Spells', attack: 'Attacks', ability: 'Abilities', feat: 'Feats', trait: 'Traits', item: 'Items', monster: 'Monster actions' };
-const WHEN_TAB = { a: ['action', 'free'], b: ['bonus'], r: ['reaction'], l: ['legendary'] };
+// ---- the add menus (TM1.21.0 E: one right sidebar per Action bar tab, and Feats and traits from the sheet)
+const MENU = {}; // tab -> { P: sidePanel, ui: { chip, sub, q, type }, groups: Set }
+let curTab = '';
 
-/** The catalogue's entries for this screen: [{ id, n, k, lv, w, d, i, src, from }]. */
+/** The catalogue's entries for this screen: [{ id, n, k, lv, w, d, i, src, from, cat, ty, fr }]. */
 function entries() {
   const out = [];
   const dm = B.role === 'dm';
   for (const s of (B.aslots && B.aslots.values()) || []) {
-    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || s.for === 'class' || (!dm && s.for === 'monster')) continue; // TM1.13.0: class features come from the class and level // TM1.12.0: the improvised weapon can be added
+    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || (!dm && s.for === 'monster')) continue; // TM1.12.0: the improvised weapon can be added
     out.push(entry(s));
   }
   if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);
   return out;
 }
-const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '', ...(s.arm ? { arm: 1, pr: s.price, g: s.guess ? 1 : 0, r: s.rarity || '' } : {}) }); // TM1.20.0: the Armoury's entries (price, rarity)
-/** The list the DM table sends a player who opens the catalogue: his book and custom slots (never monster actions). */
+// TM1.20.0: the Armoury's entries (price, rarity); TM1.21.0 (E): the weapon category, Armoury type and what it is for (the menus' chips)
+const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '',
+  ...(s.cat ? { cat: s.cat } : {}), ...(s.type ? { ty: s.type } : {}), ...(s.for ? { fr: s.for } : {}), ...(s.arm ? { arm: 1, pr: s.price, g: s.guess ? 1 : 0, r: s.rarity || '' } : {}) });
+/** The list the DM table sends a player who opens a menu: his book and custom slots (never monster actions). */
 export async function catFor(p) {
   const set = await loadSlots(true);
   const list = [];
@@ -210,67 +212,82 @@ export async function catFor(p) {
   if (TABLE.rsTo) TABLE.rsTo(p, { t: 'cat', list });
 }
 
-/** Open the catalogue for a tab of the bar. */
+/** Open a tab's add menu (a, b, r, i, l; f: Feats and traits from the sheet). */
 export function open(tab) {
   ready().then(() => {
     if (B.role === 'player' && !remote && TABLE.rpSend) TABLE.rpSend({ t: 'cat' });
-    show(tab);
-  }).catch(() => TABLE.toast('The catalogue couldn’t load.', true));
+    show(MENUS[tab] ? tab : 'a');
+  }).catch(() => TABLE.toast('The menu couldn’t load.', true));
 }
 
 function show(tab) {
-  C.tab = tab;
-  if (!C.el) {
-    const d = document.createElement('div');
-    d.id = 'dnCat';
-    d.setAttribute('role', 'dialog');
-    d.innerHTML = `<div class="hd"><b></b><button type="button" class="x" title="Close (Esc)" aria-label="Close">✕</button></div>
-<div class="fl"><input type="search" placeholder="Search" aria-label="Search the catalogue"><select class="k" aria-label="Kind">${Object.entries(KIND_LABEL).filter(([k]) => B.role === 'dm' || k !== 'monster').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-<select class="l" aria-label="Spell level"><option value="">Any level</option><option value="0">Cantrips</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option value="${n}">Level ${n}</option>`).join('')}</select>
-<label title="Show slots of every timing, not only this tab's"><input type="checkbox" class="all"> Every timing</label></div><div class="ls" role="list"></div>`;
-    document.body.append(d);
-    C.el = d;
-    const $ = (s) => d.querySelector(s);
-    $('.x').addEventListener('click', close);
-    $('input[type=search]').addEventListener('input', (e) => ((C.q = e.target.value.trim().toLowerCase()), fill()));
-    $('.k').addEventListener('change', (e) => ((C.kind = e.target.value), fill()));
-    $('.l').addEventListener('change', (e) => ((C.lvl = e.target.value), fill()));
-    $('.all').addEventListener('change', (e) => ((C.all = e.target.checked), fill()));
-    d.addEventListener('keydown', (e) => e.key === 'Escape' && close());
-    $('.ls').addEventListener('click', onListClick);
+  curTab = tab;
+  let m = MENU[tab];
+  if (!m) {
+    const M = MENUS[tab];
+    const P = sidePanel({ id: 'dnAdd' + tab.toUpperCase(), title: M.title, icon: M.icon, cls: 'dnCat' });
+    P.el.dataset.tab = tab;
+    P.body.innerHTML = `<p class="for"></p><input type="search" placeholder="Search this menu" aria-label="Search ${esc(M.title.toLowerCase())}"><div class="chips main" role="radiogroup"></div><div class="chips sub"></div><div class="ls" role="list"></div>`;
+    m = MENU[tab] = { P, ui: menuStart(tab), groups: new Set() };
+    const $ = (s) => P.body.querySelector(s);
+    $('input[type=search]').addEventListener('input', (e) => ((m.ui.q = e.target.value), fill(tab)));
+    P.body.addEventListener('click', (e) => onClick(e, tab));
+    P.body.addEventListener('change', (e) => {
+      if (e.target.matches('select.ty')) (m.ui.type = e.target.value), fill(tab);
+    });
   }
-  C.el.hidden = false;
-  fill();
-  import('../../ui/float-win.js').then((m) => m.floatWin(C.el, 'cat', { handle: '.hd' })); // TM1.17.0 (E)
-  C.el.querySelector('input[type=search]').focus();
-}
-function close() {
-  if (C.el) C.el.hidden = true;
+  m.P.open();
+  fill(tab);
+  m.P.body.querySelector('input[type=search]').focus();
 }
 
-const mine = () => {
+const mine = (tab) => {
   const A = BAR.actor();
   if (!A) return null;
-  if (C.tab === 'i') return { A, ax: (A.kind === 'mon' ? A.t.gx : A.st.sh.gx) || [], items: 1 }; // TM1.17.0: items go in by name
+  if (tab === 'i') return { A, ax: (A.kind === 'mon' ? A.t.gx : A.st.sh.gx) || [], items: 1 }; // TM1.17.0: items go in by name
   return { A, ax: (A.kind === 'mon' ? A.t.ax : A.st.sh.ax) || [] };
 };
-function fill() {
-  const M = mine();
-  const d = C.el;
-  if (!d) return;
-  d.querySelector('.hd b').textContent = M ? `Add to ${M.A.t.nm || 'your'} bar · ${C.tab === 'i' ? 'Items' : TAB_NAMES[C.tab] || 'Legendary'}` : 'Add a slot';
-  const box = d.querySelector('.ls');
+// the monster type of a legendary action's monster (the Legendary menu's filter)
+let typeBySlug = null;
+const typeOf = (e) => {
+  const SRD = TABLE.vs && TABLE.vs.SRD;
+  if (!SRD) return '';
+  if (!typeBySlug) {
+    typeBySlug = new Map();
+    for (const k in SRD.m) typeBySlug.set(slug(SRD.m[k].n), String(SRD.m[k].t || '').split(/[\s(]/)[0].toLowerCase());
+  }
+  return typeBySlug.get(String(e.id).split('/')[0]) || '';
+};
+function chipsHtml(tab, ui) {
+  const M = MENUS[tab];
+  const one = ([k, label, ic]) => `<button type="button" data-chip="${k}" class="${ui.chip === k ? 'on' : ''}" title="${esc(label)}" role="radio" aria-checked="${ui.chip === k}">${iconSvg(ic, 14)}${esc(label)}</button>`;
+  return M.chips.map(one).join('') + one(['all', 'All', 'more']);
+}
+function subHtml(tab, ui) {
+  if (tab === 'l') {
+    const types = [...new Set(entries().filter((e) => onMenu(e, 'l', true)).map(typeOf).filter(Boolean))].sort();
+    return `<label class="tyl">Monster type <select class="ty" aria-label="Monster type"><option value="">Every type</option>${types.map((t) => `<option value="${esc(t)}"${ui.type === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  }
+  const S = MENUS[tab].items || MENUS[tab].feats ? null : SUBS[ui.chip];
+  if (!S) return '';
+  return S.map(([k, label]) => `<button type="button" data-sub="${k}" class="${String(ui.sub) === String(k) ? 'on' : ''}">${esc(label)}</button>`).join('');
+}
+function fill(tab = curTab) {
+  const m = MENU[tab];
+  if (!m || !m.P.isOpen()) return;
+  const M = mine(tab);
+  const body = m.P.body;
+  body.querySelector('.for').textContent = M ? `For ${M.A.t.nm || 'you'}` : '';
+  body.querySelector('.chips.main').innerHTML = tab === 'l' ? '' : chipsHtml(tab, m.ui);
+  body.querySelector('.chips.sub').innerHTML = m.ui.q ? '' : subHtml(tab, m.ui);
+  const box = body.querySelector('.ls');
   if (!M) return void (box.innerHTML = '<p class="note">Pick a creature first.</p>');
-  const when = WHEN_TAB[C.tab] || ['legendary'];
-  const lvl = C.lvl === '' ? null : +C.lvl;
-  const list = entries().filter((e) => (C.tab === 'i' ? e.k === 'item' || e.arm : !e.arm && (C.all || when.includes(e.w))) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
-    && (lvl === null || (e.k === 'spell' && (e.lv || 0) === lvl)) && (!C.q || (e.n + ' ' + e.from + ' ' + e.d).toLowerCase().includes(C.q)))
-    .sort((x, y) => x.n.localeCompare(y.n));
+  const list = menuList(entries(), tab, m.ui, { mon: M.A.kind === 'mon', typeOf });
   const ax = new Set(M.items ? M.ax.map((n) => itemId(n)) : M.ax);
   const groups = new Map();
   for (const e of list) (groups.get(e.n.toLowerCase() + '|' + e.k) || groups.set(e.n.toLowerCase() + '|' + e.k, []).get(e.n.toLowerCase() + '|' + e.k)).push(e);
   const row = (e, cls = '') => `<div class="row${cls}" role="listitem" title="${esc(e.d)}">${iconHtml({ icon: e.i, kind: e.k })}<div class="tx">${esc(cls ? e.from || e.n : e.n)}<small>${esc(sub(e))}</small></div>` +
-    `<button type="button" data-id="${esc(e.id)}" class="${ax.has(e.id) ? 'on' : ''}" title="${ax.has(e.id) ? 'Take it off the bar' : 'Put it on the bar'}">${ax.has(e.id) ? 'Added ✓' : 'Add'}</button></div>`;
+    `<button type="button" data-id="${esc(e.id)}" class="${ax.has(e.id) ? 'on' : ''}" title="${ax.has(e.id) ? 'Remove: take it off again' : 'Add it'}">${ax.has(e.id) ? 'Added ✓' : 'Add'}</button></div>`;
   const html = [];
   let n = 0;
   for (const [k, es] of groups) {
@@ -280,12 +297,12 @@ function fill() {
       n++;
       continue;
     }
-    const isOpen = C.groups.has(k) || !!C.q;
+    const isOpen = m.groups.has(k) || !!m.ui.q;
     html.push(`<div class="row grp${isOpen ? ' open' : ''}" data-g="${esc(k)}">${iconHtml({ icon: es[0].i, kind: es[0].k })}<div class="tx">${esc(es[0].n)}<small>${es.length} variants</small></div></div>`);
     if (isOpen) for (const e of es) html.push(row(e, ' var'));
     n += 1 + (isOpen ? es.length : 0);
   }
-  box.innerHTML = html.join('') || `<p class="note">${B.role === 'player' && !remote ? 'Loading…' : 'Nothing matches.'}</p>`;
+  box.innerHTML = html.join('') || `<p class="note">${B.role === 'player' && !remote ? 'Loading…' : m.ui.q ? 'Nothing here matches.' : 'Nothing here: try another filter, or All.'}</p>`;
 }
 function sub(e) {
   const k = { spell: e.lv ? `Level ${e.lv} spell` : 'Cantrip', attack: 'Attack', ability: 'Ability', feat: 'Feat', trait: 'Trait', item: 'Item', monster: 'Monster action', legendary: 'Legendary action' }[e.k] || e.k;
@@ -294,21 +311,33 @@ function sub(e) {
 }
 const WHEN_SAY = { action: 'action', bonus: 'bonus action', reaction: 'reaction', free: 'free', passive: 'always on', long: 'takes longer', legendary: 'legendary' };
 
-function onListClick(e) {
+function onClick(e, tab) {
+  const m = MENU[tab];
+  const c = e.target.closest('[data-chip]');
+  if (c) {
+    m.ui.chip = c.dataset.chip;
+    m.ui.sub = subStart(m.ui.chip);
+    return fill(tab);
+  }
+  const s = e.target.closest('[data-sub]');
+  if (s) {
+    m.ui.sub = /^\d+$/.test(s.dataset.sub) ? +s.dataset.sub : s.dataset.sub;
+    return fill(tab);
+  }
   const g = e.target.closest('.grp');
   if (g) {
     const k = g.dataset.g;
-    if (C.groups.has(k)) C.groups.delete(k);
-    else C.groups.add(k);
-    return fill();
+    if (m.groups.has(k)) m.groups.delete(k);
+    else m.groups.add(k);
+    return fill(tab);
   }
   const b = e.target.closest('button[data-id]');
   if (!b) return;
-  const M = mine();
+  const M = mine(tab);
   if (!M) return;
   if (M.items) setItem(M.A, slotOf(b.dataset.id)?.name, !M.ax.some((n) => itemId(n) === b.dataset.id));
   else setAdded(M.A, b.dataset.id, !M.ax.includes(b.dataset.id));
-  fill();
+  fill(tab);
 }
 
 /** Add or take off one slot (by id) on this creature's bar. */
@@ -324,7 +353,7 @@ export function setAdded(A, id, on) {
 }
 
 // TM1.17.0: an item slot's id from a name added to the Items tab
-const itemId = (n) => (entries().find((e) => e.k === 'item' && e.n.toLowerCase() === String(n).toLowerCase()) || {}).id;
+const itemId = (n) => (entries().find((e) => (e.arm || e.k === 'item') && e.n.toLowerCase() === String(n).toLowerCase()) || {}).id; // TM1.21.0: weapons too
 /** Add one of an item to (or take one off) what this creature carries: `sh.gx` for characters, `t.gx` on a monster's token. */
 export function setItem(A, name, on) {
   if (!name) return;
@@ -335,11 +364,23 @@ export function setItem(A, name, on) {
     else if (i >= 0) g.splice(i, 1);
     return g;
   };
+  // TM1.21.0 (E): a weapon brings its attack onto the bar (unless it's there already); its last one going takes it off,
+  // if the weapon put it there
+  const ws = slotOf(itemId(name));
+  const arms = (o) => {
+    if (!ws || ws.for !== 'weapon') return;
+    const gx = next(o.gx);
+    const left = gx.filter((n) => n.toLowerCase() === name.toLowerCase()).length;
+    if (!on && left) return;
+    const have = on && Object.values(A.aslots || {}).filter(Array.isArray).flat().some((t) => t && !t.add && t.n && t.n.toLowerCase() === String(ws.name).toLowerCase());
+    Object.assign(o, weaponAttack(o, ws.id, on, have));
+  };
   if (A.kind === 'mon') {
+    arms(A.t);
     A.t.gx = next(A.t.gx);
     if (TABLE.tokChanged) TABLE.tokChanged();
     BAR.redraw();
-  } else BAR.patch(A, (sh) => (sh.gx = next(sh.gx)));
+  } else BAR.patch(A, (sh) => (arms(sh), (sh.gx = next(sh.gx))));
   // TM1.20.0 (E): the DM's + on someone's Items tab gives it them: their player gets the card
   const RS = TABLE.RS;
   if (on && B.role === 'dm' && RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });

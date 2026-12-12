@@ -66,7 +66,7 @@ export function dmPlayStart() {
       const p = TABLE.$('rulesPanel');
       if (p && !p.hidden) TABLE.$('rulesBtn').click();
       const c = document.querySelector('.monCard.pin, #monCard.pin');
-      if (c) c.remove();
+      if (c) (TABLE.monCardHide ? TABLE.monCardHide(true) : c.remove()); // TM1.21.0 (H): the sheet sidebar puts it back
     },
     isOpen: () => false,
   });

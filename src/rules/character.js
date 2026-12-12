@@ -441,6 +441,8 @@ export function sheetState(s) {
   if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 40);
   // TM1.9.0: slots added from the + catalogue (slot ids: spell.shield, book.alert, custom.x and so on)
   if (Array.isArray(o.ax)) out.ax = [...new Set(o.ax.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
+  // TM1.21.0 (E): the ones of those a weapon item put there (removing the weapon takes its attack off again)
+  if (Array.isArray(o.axw)) out.axw = [...new Set(o.axw.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
   // TM1.12.0: items used up (item slot ids, "ammo.arrow"…): how many of each
   if (o.iu && typeof o.iu === 'object') {
     const iu = {};

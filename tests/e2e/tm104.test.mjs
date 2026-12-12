@@ -170,14 +170,15 @@ test('the editor: one Stamps button and the kinds as chips; icon file buttons', 
   await context.close();
 });
 
-test('the start page: a short tagline, Continue for the table’s last map, no join card', async () => {
+test('the start page: a short tagline, Continue for the table’s last map, and (TM1.21.0) a join card', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(server.url);
   await page.waitForSelector('body[data-ready="start"]');
   assert.equal(await page.textContent('.shell-subtitle'), 'Build battle maps. Run them at the table.');
   assert.equal(await page.locator('.continue').count(), 0, 'nothing to continue yet');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['editor', 'table', 'tv', 'bestiary', 'armoury', 'lab', 'custom']); // TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
+  assert.equal(await page.locator('.join-card input').count(), 1, 'TM1.21.0 (K): a join code box on the home page');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['table', 'tv', 'rules', 'lab', 'bestiary', 'armoury', 'editor', 'custom']); // TM1.21.0: rows Play / Explore / Editors, and the Rules page; TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
   await page.evaluate(() => localStorage.setItem('tm1:viewer-session', JSON.stringify(JSON.stringify({ name: 'goblin-cave.json' }))));
   await page.reload();
   await page.waitForSelector('body[data-ready="start"]');

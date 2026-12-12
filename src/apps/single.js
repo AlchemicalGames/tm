@@ -8,6 +8,7 @@ const PAGES = {
   lab: () => import('./lab/main.js'),
   bestiary: () => import('./bestiary/main.js'), // TM1.15.0
   armoury: () => import('./armoury/main.js'), // TM1.20.0
+  rules: () => import('./rules/main.js'), // TM1.21.0
 };
 
 const pageName = () => globalThis.location.hash.replace(/^#/, '').split('=')[0];

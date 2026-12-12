@@ -123,15 +123,15 @@ test('TM1.15.0: the DM table\'s Browse fills the Creatures panel', async () => {
     P.hidden = false;
     P.style.cssText = 'display:block!important;position:fixed;left:10px;top:60px;width:360px;z-index:50';
     T.renderTokPanel.tab = 'mon';
+    T.renderTokPanel.ctab = 'best'; // TM1.21.0 (G): the Bestiary tab (the Lab's grid may have a dummy on it)
     T.renderTokPanel();
   });
-  await F.waitForSelector('#tokPanel .ctBrowse', { timeout: 10000 });
-  await F.click('#tokPanel .ctBrowse');
-  await F.waitForSelector('#monBrowse:not([hidden]) .mlR[data-k="dummy"]', { timeout: 10000 });
-  assert.equal(await F.getAttribute('#monBrowse .mlR[data-k]', 'data-k'), 'dummy', 'the dummy is first');
-  await F.selectOption('#monBrowse select[data-f="ty"]', 'dragon');
-  await F.selectOption('#monBrowse select[data-f="lo"]', '10');
-  await F.$eval('#monBrowse .mlR[data-k="adult-red-dragon"]', (b) => b.click()); // (Playwright's click waits forever on CSS zoom)
+  // TM1.21.0 (G, on purpose): the picker is the Creatures panel's Bestiary tab (it opens there with no monsters on the board)
+  await F.waitForSelector('#tokPanel .ctBest .mlR[data-k="dummy"]', { timeout: 10000 });
+  assert.equal(await F.getAttribute('#tokPanel .ctBest .mlR[data-k]', 'data-k'), 'dummy', 'the dummy is first');
+  await F.selectOption('#tokPanel .ctBest select[data-f="ty"]', 'dragon');
+  await F.selectOption('#tokPanel .ctBest select[data-f="lo"]', '10');
+  await F.$eval('#tokPanel .ctBest .mlR[data-k="adult-red-dragon"]', (b) => b.click()); // (Playwright's click waits forever on CSS zoom)
   assert.equal(await F.inputValue('#tokPanel input[aria-label="Name"]'), 'Adult Red Dragon');
   assert.match(await F.textContent('#tokPanel .mInfo'), /Huge dragon · CR 17/);
   assert.match(await F.textContent('#ctPlace'), /Place an adult red dragon/);

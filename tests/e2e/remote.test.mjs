@@ -40,7 +40,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // This test's map has wind, so the scenery loads anyway; on a map without wind, weather or animals a player now loads
 // about 45 KB less (they load when the DM's state needs them). Art per map and DM-only code out is the next diet.
 // TM1.20.0 (on purpose): 558 → 561 (measured 559.6): a lasting browser id on Join, the Armoury gear and charges, the worn badge.
-const PLAYER_KB = 561;
+// TM1.21.0 (on purpose): 561 → 563 (measured 561.2): the new button icons (key, users, compass…) the home page and sidebars use.
+const PLAYER_KB = 563;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

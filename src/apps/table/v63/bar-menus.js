@@ -43,44 +43,20 @@ export function start($, wake) {
   /* ---------- TM1.0.8.1: one side window at a time ---------- */
   // Whichever opens (from the bar, the corner buttons or a key), the others close. With remote play on, the table's own
   // panels and Controls sit where the Game log does: from the top row to just above the corner buttons.
-  const SIDE_CSS = `body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;bottom:var(--hudGap)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
+  const SIDE_CSS = `body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;bottom:var(--hudGap)!important;width:var(--sideW,340px)!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
   body.hudOn #helpCard{transform:none!important;padding:14px 16px;border-radius:12px}body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}`;
   const sideCss = document.createElement('style');
   sideCss.textContent = SIDE_CSS;
   document.head.append(sideCss);
-  const vis = (e) => !!(e && !e.hidden && e.isConnected);
   // a panel closes by hiding it (its button toggles, a moment later, so two closes at once would open it again)
   const off = (id, btn) => () => {
     $(id).hidden = true;
     $(btn).classList.remove('on');
     $(btn).setAttribute('aria-expanded', 'false');
   };
-  const hudClose = () => dispatchEvent(new Event('tm1:hudclose')); // the corner buttons' panels (the play plug-in)
-  const SIDES = {
-    rulesPanel: off('rulesPanel', 'rulesBtn'),
-    tokPanel: off('tokPanel', 'tokBtn'),
-    tplPanel: off('tplPanel', 'tplBtn'),
-    tvPanel: off('tvPanel', 'tvBtn'),
-    gridPanel: off('gridPanel', 'gridSetBtn'),
-    sndPanel: off('sndPanel', 'sndBtn'),
-    helpCard: off('helpCard', 'helpBtn'),
-    plLog: hudClose,
-    hudTools: hudClose,
-    dnSheetP: hudClose,
-  };
-  let openSides = new Set(Object.keys(SIDES).filter((id) => vis($(id)))); // open before this loaded
-  let queued = false;
-  function sideCheck() {
-    queued = false;
-    const now = Object.keys(SIDES).filter((id) => vis($(id)));
-    const fresh = now.filter((id) => !openSides.has(id));
-    openSides = new Set(now);
-    if (!fresh.length || now.length < 2) return;
-    const keep = fresh[fresh.length - 1];
-    for (const id of now) if (id !== keep && !(SIDES[id] === hudClose && SIDES[keep] === hudClose)) SIDES[id]();
-    openSides = new Set([keep]);
-  }
-  new MutationObserver(() => {
-    if (!queued) (queued = true), queueMicrotask(sideCheck);
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  // TM1.21.0 (C): the panels join the one list of right sidebars (ui/side-panel.js): opening any closes the open one
+  const SIDES = { rulesPanel: 'rulesBtn', tokPanel: 'tokBtn', tplPanel: 'tplBtn', tvPanel: 'tvBtn', gridPanel: 'gridSetBtn', sndPanel: 'sndBtn', helpCard: 'helpBtn' };
+  import('../../../ui/side-panel.js').then((S) => {
+    for (const [id, btn] of Object.entries(SIDES)) if ($(id)) S.sideAdopt(id, $(id), off(id, btn));
+  });
 }

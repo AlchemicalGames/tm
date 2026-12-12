@@ -57,5 +57,7 @@ export async function bootPage(role) {
   log.info('boot', `${APP_VERSION} ${role} page ready`);
   document.body.dataset.ready = role;
   document.body.dataset.saving = saving ? 'yes' : 'no';
+  // TM1.21.0 (I): icons beside the words on buttons (not the TV, which shows only the map; not the home page)
+  if (!['tv', 'start', 'lab'].includes(role) && !globalThis.__noTips) setTimeout(() => import('../ui/label-icons.js').then((m) => m.labelIcons()).catch(() => {}), 1200);
   return { role, log, events, settings, storage, saving };
 }

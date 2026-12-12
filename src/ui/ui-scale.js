@@ -59,3 +59,6 @@ export function createUiScale({ read, save, cap = () => null, smooth = false }) 
     },
   };
 }
+
+/** TM1.21.0 (B): the home page's size: 1 on a 1920 × 1080 window and up to 2 on a 4K one, so its cards and text keep their share of the screen. */
+export const homeScale = (width, height) => (width < 900 ? 1 : Math.max(1, Math.min(2.2, Math.round(Math.min(width / 1920, height / 1080) * 100) / 100)));

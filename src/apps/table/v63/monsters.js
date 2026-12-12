@@ -491,10 +491,29 @@ export function monCardHtml(m, t, pin) {
   );
 }
 export const MC = { id: null, pin: false, t: 0, last: null };
+// TM1.21.0 (H): a monster's sheet (a pinned card: Stat card, the bar's sheet button, a click on the hover card) opens in
+// the right sidebar, the way a player's sheet does; the hover card stays a quick look
+let sheetSide = null;
+function monSheetSide(C, t, m) {
+  return import('../../../ui/side-panel.js').then((S) => {
+    sheetSide ||= S.sidePanel({ id: 'monSheet', icon: 'skull', title: 'Monster', cls: 'monSheetP', onClose: () => {
+      if (MC.pin) (MC.pin = false), (MC.id = null);
+      const c = $('monCard');
+      if (c && sheetSide && sheetSide.body.contains(c)) (c.hidden = true), c.classList.remove('pin'), document.body.append(c);
+    } });
+    if (!MC.pin || MC.id !== t.id) return;
+    sheetSide.title(t.nm || m.n);
+    if (C.parentNode !== sheetSide.body) sheetSide.body.append(C);
+    C.hidden = false;
+    sheetSide.open();
+    C.scrollTop = 0;
+  });
+}
 export function monCardShow(t, cx, cy, pin) {
   const m = monOf(t);
   if (!m) return;
   let C = $('monCard');
+  if (!pin && C && MC.pin) return; // the sheet in the sidebar stays
   if (!C) {
     C = mkEl('div', 'vpop');
     C.id = 'monCard';
@@ -513,6 +532,10 @@ export function monCardShow(t, cx, cy, pin) {
     C.scrollTop = 0;
   }
   emit('monCard', C, m, t, !!pin); // TM0.9: roll buttons on a pinned card, rule tooltips (dnd plug-in)
+  if (pin) {
+    if (C.parentNode === document.body) C.hidden = true; // until it's in the sidebar
+    return void monSheetSide(C, t, m);
+  }
   const z = parseFloat(getComputedStyle(C).zoom) || 1,
     r = C.getBoundingClientRect(),
     W = innerWidth,
@@ -523,13 +546,13 @@ export function monCardShow(t, cx, cy, pin) {
   const y = Math.max(8, Math.min(H - r.height - 8, cy - Math.min(r.height * 0.3, 120)));
   C.style.left = x / z + 'px';
   C.style.top = y / z + 'px';
-  if (pin) import('../../../ui/float-win.js').then((fw) => fw.floatWin(C, 'monCard')); // TM1.17.0 (E): a pinned card moves and resizes
 }
 export function monCardHide(pinToo) {
   clearTimeout(MC.t);
   const C = $('monCard');
   if (!C || C.hidden) return;
   if (MC.pin && !pinToo) return;
+  if (MC.pin && sheetSide) return void sheetSide.close(); // TM1.21.0 (H): it puts the card back
   C.hidden = true;
   MC.id = null;
   MC.pin = false;
@@ -581,6 +604,7 @@ if (vs.ROLE === 'dm') {
   st.textContent = `
 #monCard{position:fixed;z-index:30;width:340px;max-height:min(78vh,720px);overflow:auto;pointer-events:none;background:#f4ead2;color:#2a1d12;border:1px solid #8a6a3a;border-radius:10px;padding:12px 14px 10px;box-shadow:0 12px 34px rgba(0,0,0,.55);font:12.5px/1.42 'IBM Plex Sans',system-ui,sans-serif}
 #monCard.pin{pointer-events:auto}
+.monSheetP .sideB{background:#f4ead2;border-radius:0 0 12px 12px;padding:0}.monSheetP #monCard{position:relative!important;left:auto!important;top:auto!important;width:auto;max-height:none;box-shadow:none;border:0;border-radius:0;zoom:1}.monSheetP #monCard .mcX{display:none}
 #monCard h3{margin:0;font:700 17px Cinzel,Georgia,serif;color:#7a1a10;padding-right:22px}#monCard h3 small{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#6a5040}
 #monCard .mcSub{font-style:italic;color:#5a4636;margin:1px 0 6px}
 #monCard .mcNow{display:inline-block;background:#7a1a10;color:#fff3e0;border-radius:6px;padding:1px 7px;margin:0 0 6px;font-weight:600;font-size:11.5px}

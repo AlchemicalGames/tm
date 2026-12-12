@@ -622,6 +622,7 @@ export async function rebuildAll() {
   buildFrame(ov);
   buildDark(ov);
   VC.ov = ov;
+  VC.ovN = (VC.ovN || 0) + 1; // TM1.21.0: the pan picture (speed.js SCR.cm) is of the last overview: never slide it over this one
   farmStart(); // TM0.7.2: the tile worker gets the level now
   VC.sway = swb;
   VC.ovLv = mapScene.cur;

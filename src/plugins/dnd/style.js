@@ -137,6 +137,8 @@ export const DND_CSS = `
 .dnSheet .abT,.dnSheet .ab .sv{padding:1px 0 2px}.dnSheet .abT b,.dnSheet .ab .sv b{font-size:13px;line-height:1.2}
 .dnSheet .abT i,.dnSheet .ab .sv i{font-size:7px;letter-spacing:.03em}
 .dnSheet .skills .li{height:20px;font-size:12.5px}.dnSheet .skills .li .r{width:24px;height:18px}.dnSheet .skills .li .r svg{width:13px;height:13px}
+.dnSheet .ftAdd{margin-left:auto;width:22px;height:22px;border-radius:6px;border:1px solid #4a5263;background:none;color:#e3b866;font:600 15px/1 system-ui;cursor:pointer;padding:0}.dnSheet .ftAdd:hover{border-color:#e3b866}
+.dnHit .ic{flex:none;align-self:center;color:#c9a35e}.dnCats button{display:inline-flex;align-items:center;gap:4px}.dnCats .ic{flex:none}
 `;
 
 let added = false;

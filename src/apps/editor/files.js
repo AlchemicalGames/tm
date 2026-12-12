@@ -38,6 +38,7 @@ function showLibName() {
 export function forgetLibCur() {
   libCur = null;
   showLibName();
+  addEventListener('tm1:startdlg', () => recentMaps().catch(() => {}));
 }
 
 // TM1.20.0 (C): "Saved 2 min ago" beside the name, or "Not saved" in amber after a change; (D) Home asks first then
@@ -226,4 +227,35 @@ export function wireFiles() {
     location.href = pageHref('table');
   };
   showLibName();
+}
+
+// TM1.21.0 (J): the Start a map box lists the last 5 maps from the map library (name, when it changed); one click opens it
+async function recentMaps() {
+  const box = $('newRecent');
+  if (!library.connected() || (await library.needsAllow().catch(() => true))) return;
+  const all = (await library.list()).filter((m) => m && m.id && !isPublicId(m.id)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
+  if (!all.length || $('newDlg').hidden) return;
+  const list = box.querySelector('.list');
+  list.replaceChildren(...all.map((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'recentMap';
+    b.dataset.id = m.id;
+    b.title = 'Open “' + m.name + '”';
+    const when = m.updated ? new Date(m.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    b.innerHTML = '<b></b><small></small>';
+    b.querySelector('b').textContent = m.name;
+    b.querySelector('small').textContent = when;
+    b.onclick = async () => {
+      $('newDlg').hidden = true;
+      try {
+        const r = await library.load(m.id, m.name);
+        openText(r.text, { id: m.id, name: r.name || m.name }, 'Opened “' + (r.name || m.name) + '” from the map library', 'That map couldn’t be read');
+      } catch (e) {
+        toast(libraryMessage(e));
+      }
+    };
+    return b;
+  }));
+  box.hidden = false;
 }
