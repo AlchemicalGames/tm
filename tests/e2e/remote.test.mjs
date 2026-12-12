@@ -41,7 +41,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // about 45 KB less (they load when the DM's state needs them). Art per map and DM-only code out is the next diet.
 // TM1.20.0 (on purpose): 558 → 561 (measured 559.6): a lasting browser id on Join, the Armoury gear and charges, the worn badge.
 // TM1.21.0 (on purpose): 561 → 563 (measured 561.2): the new button icons (key, users, compass…) the home page and sidebars use.
-const PLAYER_KB = 563;
+// TM1.23.0 (on purpose): 563 → 565 (measured 563.6 on CI, which counts the 0.7 KB tile worker): the Map menu's campaign and
+// save-state lines and the gold dot (shared with the table's page).
+const PLAYER_KB = 565;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
