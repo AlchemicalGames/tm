@@ -29,18 +29,32 @@ export function previewUrl(store, id) {
   if (!cache.has(k)) cache.set(k, readPreview(store, id).catch(() => null));
   return cache.get(k);
 }
+// GitHub: which pictures exist, from one listing of maps/ (and then of maps/previews/ when it's there), so a map with
+// no picture yet asks nothing (a missing file would be a 404 in the console)
+let ghHave = null;
+async function ghPreviews(io, cfg) {
+  ghHave ||= (async () => {
+    const dir = await io.request(cfg, 'GET', ghUrl(io, cfg, 'maps', true));
+    if (!Array.isArray(dir) || !dir.some((e) => e && e.type === 'dir' && e.name === 'previews')) return new Set();
+    const L = await io.request(cfg, 'GET', ghUrl(io, cfg, 'maps/previews', true));
+    return new Set((Array.isArray(L) ? L : []).filter((e) => e && e.type === 'file').map((e) => e.name));
+  })().catch(() => new Set());
+  return ghHave;
+}
+// the picture's bytes are fetched whole before it's shown: a picture still loading as a CSS background is cancelled
+// when its list closes
 async function readPreview(store, id) {
   if (isPublicId(id)) {
     const bare = id.slice(PUBLIC_PREFIX.length);
     if (!safe(bare)) return null;
-    const url = new URL('maps/public/previews/' + bare + '.webp', globalThis.location.href).href;
-    const r = await fetch(url, { method: 'HEAD' });
-    return r.ok ? url : null;
+    const r = await fetch(new URL('maps/public/previews/' + bare + '.webp', globalThis.location.href).href);
+    return r.ok ? URL.createObjectURL(await r.blob()) : null;
   }
   if (!safe(id)) return null;
   if (store.kind() === 'github') {
     const io = store.github.io;
     const cfg = io.need();
+    if (!(await ghPreviews(io, cfg)).has(id + '.webp')) return null;
     const info = await io.request(cfg, 'GET', ghUrl(io, cfg, previewPath(id), true));
     return info && info.content ? 'data:image/webp;base64,' + String(info.content).replace(/\s/g, '') : null;
   }
@@ -59,10 +73,14 @@ export async function savePreview(store, id, blob) {
     const sha = await io.remoteSha(cfg, path);
     if (sha) body.sha = sha;
     await io.request(cfg, 'PUT', ghUrl(io, cfg, path, false), { body });
+    if (ghHave) (await ghHave).add(id + '.webp');
   } else await (await import('./local.js')).blobFiles(store.kind() || 'browser').write(path, blob);
   cache.set(key(store, id), Promise.resolve(store.kind() === 'github' ? 'data:image/webp;base64,' + (await blobToBase64(blob)) : URL.createObjectURL(blob)));
   return true;
 }
 
 /** Forget what was read (after the place things are saved in changes). */
-export const forgetPreviews = () => cache.clear();
+export const forgetPreviews = () => {
+  cache.clear();
+  ghHave = null;
+};

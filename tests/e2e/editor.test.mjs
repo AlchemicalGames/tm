@@ -235,7 +235,8 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
   await page.click('#libCard >> text=Save as copy');
   await page.waitForFunction(() => document.getElementById('toast').textContent === 'Saved “Test keep (copy)” to the map library');
   assert.equal(github.files.get(path), theirs, 'their version is still there');
-  assert.equal([...github.files.keys()].length, 3);
+  assert.equal([...github.files.keys()].filter((k) => !k.startsWith('maps/previews/')).length, 3); // TM1.23.0 (on purpose): each save also keeps the map's picture
+  assert.ok([...github.files.keys()].some((k) => k.startsWith('maps/previews/')), 'the pictures');
 
   // Open: both maps are listed; open theirs
   await page.keyboard.press('Control+o');

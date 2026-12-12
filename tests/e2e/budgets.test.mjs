@@ -22,7 +22,8 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.22.0 (on purpose): the table 628 → 630 (measured 628.4): the campaign name in the top bar, Finish map, the finisher switch.
 // TM1.20.0 (on purpose): the table 625 → 628 (measured 624.6) and the TV 420 → 423 (measured 419.9) for the Home button,
 // "Saved … ago", the first-save question and the store's move from this browser (the join gate and the Armoury load later).
-const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 630, 'tv.html': 423 };
+// TM1.23.0 (on purpose): the home page 15 → 16 (measured 15.6) for the new layout and its stylesheet.
+const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 423 };
 
 let server;
 let browser;
