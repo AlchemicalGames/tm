@@ -2,10 +2,13 @@
 // map once, so editing the real camp map never changes this page); the map file check is gone.
 // TM1.0.4 (review, mockup 6): a short tagline instead of the release note, a Continue card for the map the DM table
 // had open last, and big icons on the cards.
-// TM1.21.0 (B, K): three labelled rows (Play, Explore, Editors), Join a table with the DM's code, a Rules page, one
-// Continue button (the newer of the table's own memory and the last Save session), and the 4K size.
-// TM1.22.0 (C): Host as DM picks a campaign first (campaigns-home.js, loaded when pressed); a Your campaigns row (the last
-// 3 played, each with Continue) replaces the single Continue card.
+// TM1.21.0 (B, K): Join a table with the DM's code, a Rules page, and the 4K size.
+// TM1.22.0 (C): Host as DM picks a campaign first (campaigns-home.js, loaded when pressed); Your campaigns (the last 3
+// played, each with Continue).
+// TM1.23.0 (A): "Hero and list" (mockup project-docs/tm1/mockups/home-hero-final.html): on the left the title, Join a
+// table (the big yellow button: players are new to the app), a quieter Host as DM with Join as TV beside it, and Your
+// campaigns as cards with their map's picture; on the right one list (Map builder … Custom abilities), lined up with the
+// left side. No campaigns yet: one "Start a campaign" card.
 import { iconSvg } from '../../ui/icons.js';
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
@@ -15,89 +18,103 @@ import { backupReminder, readLastBackup } from '../../library/backup.js';
 import CAMP_PICTURE from './camp-bg.webp';
 import { homeScale } from '../../ui/ui-scale.js';
 import { joinCodeOf } from '../../net/join-code.js';
+import { HOME_CSS } from './style.js';
 
-// TM1.21.0 (B): three rows, each with a heading that says who it's for
-const ROWS = [
-  { k: 'play', icon: 'users', title: 'Play', text: 'run or join a game', cards: [
-    { page: 'table', icon: 'swords', title: 'Host as DM', text: 'Run a session at the DM table' },
-    { join: true },
-    { page: 'tv', icon: 'tv', title: 'Join as TV', text: 'This computer’s second screen (the same browser as the DM table)' },
-  ] },
-  { k: 'explore', icon: 'compass', title: 'Explore', text: 'look things up and try them', cards: [
-    { page: 'rules', icon: 'book', title: 'Rules', text: 'Rules, conditions, spells, monsters and items' },
-    { page: 'lab', icon: 'spark', title: 'Lab', text: 'Try every spell, attack and animation on a test grid' }, // TM1.0.7
-    { page: 'bestiary', icon: 'skull', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
-    { page: 'armoury', icon: 'shield', title: 'Armoury', text: 'Weapons, armour, items and potions for your games' }, // TM1.20.0
-  ] },
-  { k: 'editors', icon: 'hammer', title: 'Editors', text: 'make your own maps and abilities', cards: [
-    { page: 'editor', icon: 'edit', title: 'Map builder', text: 'Build and edit maps' },
-    // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
-    { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },
-  ] },
+// TM1.23.0 (A): the right-hand list, top to bottom (Lab is "The Lab" now)
+const LIST = [
+  { page: 'editor', icon: 'edit', title: 'Map builder', text: 'Build and edit maps' },
+  { page: 'rules', icon: 'book', title: 'Rules', text: 'Conditions, spells, monsters and items' },
+  { page: 'armoury', icon: 'shield', title: 'Armoury', text: 'Weapons, armour, items and potions' }, // TM1.20.0
+  { page: 'bestiary', icon: 'skull', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
+  { page: 'lab', icon: 'spark', title: 'The Lab', text: 'Try every spell, attack and animation' }, // TM1.0.7
+  // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
+  { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },
 ];
 
-const icon = (name, size) => {
-  const span = el('span', { class: 'card-icon', attrs: { 'aria-hidden': 'true' } });
+const icon = (name, size = 24) => {
+  const span = el('span', { attrs: { 'aria-hidden': 'true' } });
   span.innerHTML = iconSvg(name, size);
   return span;
 };
 
 document.documentElement.classList.add('home');
 document.documentElement.style.setProperty('--home-picture', `url("${new URL(CAMP_PICTURE, import.meta.url).href}")`);
+document.head.append(el('style', { text: HOME_CSS }));
 // TM1.21.0 (B): as big on a 4K screen as on a 1080p one
 const fit = () => document.documentElement.style.setProperty('--homeUi', homeScale(innerWidth, innerHeight));
 fit();
 addEventListener('resize', fit);
-const main = mountShell({ title: 'Tabletop Map Editor', subtitle: 'Build battle maps. Run them at the table.' });
+// the shell gives the version and the storage status (read by bootPage); the page itself is laid out below
+const shellMain = mountShell({ title: 'Tabletop Map Editor', subtitle: 'Build battle maps. Run them at the table.' });
+const shellFoot = shellMain.parentElement.querySelector('.shell-footer');
+
 /** Join a table: paste the DM's code or the whole link; the DM still lets each player in. */
-function joinCard() {
-  const input = el('input', { attrs: { type: 'text', placeholder: 'Paste the code or link', 'aria-label': 'The code or link from your DM', autocomplete: 'off', spellcheck: 'false' } });
-  const say = el('small', { class: 'join-say', attrs: { 'aria-live': 'polite' } });
-  const btn = el('button', { class: 'join-go', text: 'Join', attrs: { type: 'submit', title: 'Join the table (Enter)' } });
-  const form = el('form', { class: 'card join-card', data: { page: 'join' } }, [icon('login', 28), el('h2', { text: 'Join a table' }), el('p', { text: 'The code from your DM' }),
-    el('div', { class: 'join-row' }, [input, btn]), say]);
+function joinForm() {
+  const input = el('input', { attrs: { type: 'text', placeholder: 'Paste the code or link from your DM', 'aria-label': 'The code or link from your DM', autocomplete: 'off', spellcheck: 'false' } });
+  const btn = el('button', { class: 'join-go', attrs: { type: 'submit', title: 'Join the table (Enter)' } }, [icon('login'), 'Join a table']);
+  const form = el('form', { class: 'join-card', data: { page: 'join' } }, [input, btn]);
+  const say = el('small', { class: 'join-say', text: 'Playing? Your DM sends you a code or link.', attrs: { 'aria-live': 'polite' } });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = joinCodeOf(input.value);
     if (!code) {
       say.textContent = 'That doesn’t look like a code: ask your DM to copy it again.';
+      say.classList.add('bad');
       return input.focus();
     }
     location.href = pageHref('play') + '#join=' + code;
   });
-  return form;
+  return [form, say];
 }
-for (const R of ROWS)
-  main.append(el('section', { class: 'home-row', data: { row: R.k } }, [
-    el('h2', { class: 'row-head' }, [icon(R.icon, 18), el('b', { text: R.title }), el('span', { text: R.text })]),
-    el('div', { class: 'card-row' }, R.cards.map((c) => (c.join ? joinCard() :
-      el('a', { class: 'card', attrs: { href: pageHref(c.page) + (c.q || '') }, data: { page: c.key || c.page } }, [icon(c.icon, 28), el('h2', { text: c.title }), el('p', { text: c.text })])))),
-  ]));
-// TM1.22.0 (C): Your campaigns, under the other rows (filled once the list is read; hidden with none)
-const campRow = el('section', { class: 'home-row campRow', data: { row: 'campaigns' } }, [
-  el('h2', { class: 'row-head' }, [icon('book', 18), el('b', { text: 'Your campaigns' }), el('span', { text: 'carry on where you left off' })]), el('div', { class: 'card-row' })]);
-campRow.hidden = true;
-main.append(campRow);
+const hostBtn = el('button', { class: 'homeHostBtn', data: { page: 'table' }, attrs: { type: 'button', title: 'Run a session at the DM table: pick a campaign first' } }, [icon('swords'), 'Host as DM']);
+const tvLink = el('a', { data: { page: 'tv' }, text: 'Join as TV', attrs: { href: pageHref('tv'), title: 'This computer’s second screen (the same browser as the DM table)' } });
+const campCards = el('div', { class: 'homeCards campRow', data: { row: 'campaigns' } });
+const hero = el('div', { class: 'homeHero' }, [
+  el('h1', {}, ['Tabletop', el('br'), el('em', { text: 'Map Editor' })]),
+  el('p', { class: 'homeTag', text: 'Build battle maps. Run them at the table.' }),
+  ...joinForm(),
+  el('div', { class: 'homeHost' }, [hostBtn, el('small', {}, ['Second screen for in-person games? ', tvLink])]),
+  el('small', { class: 'campsHead', text: 'Your campaigns' }),
+]);
+const allRow = el('div', { class: 'homeAll' }, [el('a', { data: { page: 'campaigns' }, text: 'All campaigns ›', attrs: { href: pageHref('campaigns'), title: 'Make, copy, export and archive your campaigns' } })]);
+const list = el('nav', { class: 'homeList', attrs: { 'aria-label': 'More' } }, LIST.map((c) =>
+  el('a', { class: 'homeGo', attrs: { href: pageHref(c.page) + (c.q || '') }, data: { page: c.key || c.page } }, [icon(c.icon, 34), el('b', { text: c.title }), el('small', { text: c.text })])));
+const foot = el('div', { class: 'homeFoot' }, [...shellFoot.children]);
+const page = el('div', { class: 'homePage' }, [el('div', { class: 'homeWrap' }, [hero, campCards, allRow, list]), foot]);
+shellMain.closest('.shell').replaceWith(page);
+const main = foot; // the store and backup lines go in the footer, after the version
+
 const campHome = () => import('./campaigns-home.js');
-// only once this browser has a campaign (the first visit stays small: tests/e2e/budgets.test.mjs)
+const openPicker = () => campHome().then((m) => m.openPicker());
+/** No campaigns yet: one card the size of a campaign card, which opens the same picker as Host as DM. */
+function startCard() {
+  const pic = el('span', { class: 'mapThumb', attrs: { 'aria-hidden': 'true' } });
+  pic.innerHTML = iconSvg('plus', 26);
+  campCards.replaceChildren(el('button', { class: 'campCard campStart first', data: { page: 'start-campaign' }, attrs: { type: 'button', title: 'Make your first campaign, then host it' }, on: { click: openPicker } },
+    [pic, el('div', { class: 'cTxt' }, [el('small', { text: 'New here?' }), el('b', { text: 'Start a campaign' }), el('p', { text: 'A party, its NPCs, its maps and a journal' })])]));
+}
+// TM1.22.0 (C): Your campaigns, only once this browser has a campaign (the first visit stays small: tests/e2e/budgets.test.mjs)
 const knowsCamps = createSettings({ onError: () => {} });
-if (knowsCamps.get('has-campaigns', null) || knowsCamps.get('campaign', null)) campHome().then((m) => m.fillRow(campRow)).catch((e) => console.error(e));
-main.querySelector('.card[data-page="table"]').addEventListener('click', (e) => {
+if (knowsCamps.get('has-campaigns', null) || knowsCamps.get('campaign', null)) {
+  campHome().then((m) => m.fillCards(campCards)).then((n) => n || startCard()).catch((e) => {
+    console.error(e);
+    startCard();
+  });
+} else startCard();
+hostBtn.addEventListener('click', (e) => {
   e.preventDefault();
-  campHome().then((m) => m.openPicker());
+  openPicker();
 });
-// TM1.0.5: the plain Map builder and Host as DM cards open with no map (the editor's New / Open prompt, the table's
-// Open a map / Load game card); only the Continue button brings the last map back. The page reads (and
-// clears) this one-time note, so a reload of that page still gets its own remembered map.
-main.querySelectorAll('.card[data-page="editor"]').forEach((card) =>
-  card.addEventListener('click', () => {
+// TM1.0.5: the plain Map builder opens with no map (the editor's New / Open prompt); the page reads (and clears) this
+// one-time note, so a reload of that page still gets its own remembered map.
+list.querySelectorAll('[data-page="editor"]').forEach((link) =>
+  link.addEventListener('click', () => {
     try {
-      sessionStorage.setItem(FRESH_KEY, card.dataset.page);
+      sessionStorage.setItem(FRESH_KEY, link.dataset.page);
     } catch {
       // the page opens as before
     }
   }));
-// TM1.11.0: the Slots card (TM1.0.8) is gone: the Lab's Edit button opens the same slot editor
 
 // TM1.16.0: where your things are saved. The first time in this browser (no choice kept yet) the choice opens by itself;
 // afterwards a line under the cards says where, with Change (and Allow when the browser wants the folder's OK again).

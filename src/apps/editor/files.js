@@ -44,10 +44,16 @@ export function forgetLibCur() {
 // TM1.20.0 (C): "Saved 2 min ago" beside the name, or "Not saved" in amber after a change; (D) Home asks first then
 let saved = { at: 0, edits: 0 };
 let homeAfterSave = false;
+let previewing = null;
 const unsaved = () => editsNow() !== saved.edits;
 function markSaved() {
   saved = { at: Date.now(), edits: editsNow() };
   showSaved();
+  // TM1.23.0 (B): the map's little picture, one small drawing after the save
+  if (libCur && !isPublicId(libCur.id)) {
+    const id = libCur.id;
+    previewing = import('./preview.js').then((m) => m.keepPreview(library, id));
+  }
   if (homeAfterSave) goHome();
 }
 function showSaved() {
@@ -58,8 +64,9 @@ function showSaved() {
   label.textContent = off ? 'Not saved' : savedText(saved.at);
   label.classList.toggle('unsaved', off);
 }
-function goHome() {
+async function goHome() {
   flushAutosave();
+  await Promise.race([previewing, new Promise((r) => setTimeout(r, 3000))]).catch(() => {}); // TM1.23.0: the picture first
   location.href = pageHref('index');
 }
 /** Home: straight there, or (with unsaved changes) Save and go home / Go home without saving / Cancel. */
@@ -244,6 +251,7 @@ async function recentMaps() {
     b.title = 'Open “' + m.name + '”';
     const when = m.updated ? new Date(m.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     b.innerHTML = '<b></b><small></small>';
+    import('../shared/map-thumb.js').then((t) => b.prepend(t.mapThumb(library, m.id, 'recentTh'))).catch(() => {}); // TM1.23.0 (B)
     b.querySelector('b').textContent = m.name;
     b.querySelector('small').textContent = when;
     b.onclick = async () => {

@@ -341,6 +341,10 @@ export function createLibraryDialogs({ library }) {
     return found;
   }
 
+  // TM1.23.0 (B): each map's little picture at the start of its row (loaded with the list)
+  let thumbs = null;
+  const addThumb = (row, id) => (thumbs ||= import('./map-thumb.js')).then((m) => row.prepend(m.mapThumb(library, id, 'lib-th'))).catch(() => {});
+
   /** Open: { current: id, onOpen(text, name, id), onLocal(), onDeleted(id) } */
   function openDialog(options) {
     const card = shell('Open map');
@@ -476,6 +480,7 @@ export function createLibraryDialogs({ library }) {
           };
         };
         row.append(open, remove);
+        addThumb(row, item.id);
         box.appendChild(row);
       }
     }
@@ -515,6 +520,7 @@ export function createLibraryDialogs({ library }) {
           }
         };
         row.append(open);
+        addThumb(row, item.id);
         pubBox.appendChild(row);
       }
     }

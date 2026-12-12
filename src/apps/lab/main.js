@@ -316,7 +316,7 @@ reduced.addEventListener('click', () => reduced.classList.toggle('on', (OPT.redu
 const cv = el('canvas', { attrs: { 'aria-label': 'Test grid' } });
 const g = cv.getContext('2d');
 document.head.append(el('style', { text: CSS }));
-document.title = 'Lab · Tabletop Map Editor';
+document.title = 'The Lab · Tabletop Map Editor'; // TM1.23.0 (A): The Lab
 const editBtn = el('button', { class: 'b', text: 'Edit', attrs: { type: 'button', title: 'Edit slots (saved to your map library)' } });
 editBtn.hidden = true;
 const filters = el('div', { id: 'filters' });
@@ -365,7 +365,7 @@ const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button'
 const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [homeButton(pageHref('index')), el('h1', { text: 'Lab' }), resetBtn, dummyBtn, editBtn]), tabs, find, fileSel, filters, list]),
+  el('aside', {}, [el('header', {}, [homeButton(pageHref('index')), el('h1', { text: 'The Lab' }), resetBtn, dummyBtn, editBtn]), tabs, find, fileSel, filters, list]),
   el('main', {}, [partyBar, tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);

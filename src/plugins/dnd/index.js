@@ -104,7 +104,9 @@ function campaignBar() {
   }
   const lbl = document.getElementById('campLbl');
   if (lbl && info.nm) {
-    lbl.innerHTML = iconSvg(info.ic || 'swords', 15);
+    lbl.innerHTML = iconSvg(info.ic || 'swords', 15); // TM1.23.0 (C): the Map menu's first line
+    lbl.dataset.camp = '1';
+    lbl.classList.remove('none');
     lbl.append(' ' + String(info.nm).slice(0, 60));
     lbl.title = 'The campaign you are hosting';
     lbl.hidden = false;

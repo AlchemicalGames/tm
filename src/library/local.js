@@ -235,6 +235,39 @@ export function libraryOnFiles(files) {
   };
 }
 
+/**
+ * TM1.23.0 (B): pictures (map previews) as bytes: read(path) -> Blob | null, write(path, blob). A folder keeps a real
+ * file; this browser keeps the Blob in its database (its text reads skip it, so the first choice of a place doesn't copy it).
+ */
+export function blobFiles(kind) {
+  if (kind === 'folder') {
+    const f = folderFiles();
+    return {
+      write: f.write,
+      read: async (path) => {
+        const parts = cleanPath(path);
+        const handle = await folderHandle();
+        if (!handle || (await permission(handle, false)) !== 'granted') return null;
+        try {
+          let at = handle;
+          for (const name of parts.slice(0, -1)) at = await at.getDirectoryHandle(name);
+          return await (await at.getFileHandle(parts.at(-1))).getFile();
+        } catch {
+          return null;
+        }
+      },
+    };
+  }
+  const key = (path) => FILE_KEY + cleanPath(path).join('/');
+  return {
+    write: async (path, blob) => (await database()).put('state', key(path), blob),
+    read: async (path) => {
+      const v = await (await database()).get('state', key(path));
+      return v instanceof Blob ? v : null;
+    },
+  };
+}
+
 /** The library for store kind 'folder' or 'browser'. */
 export function createLocalLibrary(kind) {
   return libraryOnFiles(kind === 'folder' ? folderFiles() : browserFiles());

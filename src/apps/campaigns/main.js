@@ -11,6 +11,7 @@ import { homeScale } from '../../ui/ui-scale.js';
 import { bootPage, pageHref } from '../boot.js';
 import { createStore, setAskWhere } from '../../library/store.js';
 import { agoText } from '../start/continue.js';
+import { mapIdByName, mapThumb } from '../shared/map-thumb.js';
 import { ASK_CSS, askBox, askWhereFor, campSettings, host, newMap } from '../shared/campaign-host.js';
 import { npcSheet, NPC_RACES, NPC_CLASSES } from '../../rules/npc-make.js';
 import {
@@ -392,15 +393,18 @@ function npcForm(body) {
 
 function maps(body) {
   const { c } = cur;
+  // TM1.23.0 (B): each map's little picture (found by name for maps played before 1.23.0)
+  const byName = mapIdByName(store);
+  const pic = (m) => mapThumb(store, m.id, '', () => byName(m.name));
   body.append(el('div', { class: 'cpHead', text: 'In progress' }), c.map
-    ? el('div', { class: 'cpRow' }, [icon('map'), el('div', { class: 't' }, [el('b', { text: c.map.name }), el('small', { text: 'In progress · last played ' + day(c.played) })]),
+    ? el('div', { class: 'cpRow' }, [pic(c.map), el('div', { class: 't' }, [el('b', { text: c.map.name }), el('small', { text: 'In progress · last played ' + day(c.played) })]),
       btn('Finish map', 'flag', 'This campaign is done with it: its progress is cleared, the party keeps everything', finish), btn('Carry on', 'play', 'Carry on, as it was left', () => host(entryOf(c)), 'primary')])
     : say('No map in progress.'));
   body.append(el('div', { class: 'cpHead', text: 'Played before' }));
   const past = [...c.maps].reverse();
   if (!past.length) body.append(say('None yet.'));
   for (const m of past)
-    body.append(el('div', { class: 'cpRow' }, [icon('map'), el('div', { class: 't' }, [el('b', { text: m.name }), el('small', { text: (m.state === 'finished' ? 'Finished ' : 'Left ') + day(m.at) })]),
+    body.append(el('div', { class: 'cpRow' }, [pic(m), el('div', { class: 't' }, [el('b', { text: m.name }), el('small', { text: (m.state === 'finished' ? 'Finished ' : 'Left ') + day(m.at) })]),
       m.state === 'finished' ? el('span', { class: 'cpTag fin', text: 'finished' }) : '',
       m.id ? btn('Play again', 'play', 'Open it again, fresh', () => playAgain(m)) : '']));
 }

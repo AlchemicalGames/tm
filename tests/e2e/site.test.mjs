@@ -123,7 +123,7 @@ test('the start page links to the editor and DM table, and they link back', asyn
   const { context, page, problems } = await openPage('', { setup: STORE_CHOSEN });
   assert.equal(await page.getAttribute('body', 'data-ready'), 'start');
   // TM1.22.0 (on purpose): Host as DM picks a campaign first; with none yet, the Campaigns page's new-campaign form
-  await page.click('a[data-page="table"]');
+  await page.click('[data-page="table"]');
   await page.waitForSelector('#cpName');
   assert.ok(page.url().endsWith('/tm/campaigns.html#new'));
   await page.goto(page.url().replace(/campaigns\.html#new$/, 'table.html'));
@@ -153,10 +153,11 @@ test('TM0.9: the start page sits on a fixed picture of the camp map under a dimm
   const { context, page, problems } = await openPage('index.html');
   const picture = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage);
   assert.match(picture, /camp-bg-[A-Z0-9]+\.webp/, 'the picture is its own file in the build, not a map');
-  const shade = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  assert.match(shade, /rgba\(22, 24, 29, 0\.58\)/, 'a half-transparent grey over it');
+  // TM1.23.0 (A, on purpose): shade on both sides, lighter in the middle so the camp shows
+  const shade = await page.evaluate(() => getComputedStyle(document.querySelector('.homePage'), '::before').backgroundImage);
+  assert.match(shade, /linear-gradient\(90deg, rgba\(6, 7, 9, 0\.93\)/, 'darker at the sides');
   assert.equal(await page.locator('#map-check-file').count(), 0, 'the map file check is gone');
-  assert.equal(await page.locator('a.card').count(), 8); // TM1.0.7: the Lab card; TM1.9.0: Custom abilities; TM1.15.0: Bestiary; TM1.20.0: Armoury; TM1.21.0: Rules
+  assert.equal(await page.locator('.homeList a').count(), 6); // TM1.23.0: the right-hand list (Host as DM and Join as TV are on the left)
   const sizes = await page.evaluate(async () => {
     const entry = performance.getEntriesByType('resource').find((e) => e.name.includes('camp-bg-'));
     return entry ? entry.transferSize || entry.encodedBodySize : 0;

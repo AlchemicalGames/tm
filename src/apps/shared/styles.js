@@ -20,6 +20,7 @@ export const V63_LIBRARY_CSS = `#libModal{position:fixed;inset:0;background:rgba
 .lib-list{overflow:auto;max-height:48vh;min-height:52px;border:1px solid var(--line,#3a404d);border-radius:8px;background:rgba(0,0,0,.18)}
 .lib-row{display:flex;align-items:center;gap:6px;padding-right:8px;border-bottom:1px solid var(--line,#3a404d)}
 .lib-row:last-child{border-bottom:0}
+.lib-row .lib-th{width:72px;height:45px;margin-left:10px}
 .lib-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:none!important;border:0!important;border-radius:0!important;padding:9px 12px!important;color:inherit;cursor:pointer}
 .lib-open:hover,.lib-open:focus-visible{background:rgba(201,154,75,.13)!important}
 .lib-n{font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

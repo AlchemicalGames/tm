@@ -7,9 +7,10 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 <div id="windChip" hidden role="button" tabindex="0"><span>Wind</span><i>&rarr;</i><b></b><em></em><u></u></div>
 <div id="lvPill" hidden role="group" aria-label="Level"><button id="lvUpBtn" data-icon="front" data-size="16" title="Up a level (Page Up)" aria-label="Up a level"></button><span id="lvLbl"></span><button id="lvDnBtn" data-icon="back" data-size="16" title="Down a level (Page Down)" aria-label="Down a level"></button></div>
 <div id="bar" role="toolbar" aria-label="Viewer controls">
-  <a class="ib wide homeLink" id="homeBtn" href="./index.html" data-icon="home" title="Home" aria-label="Home" role="button" hidden></a><span id="savedLbl" class="savedLbl" hidden></span><span id="campLbl" class="savedLbl campLbl" hidden></span>
+  <a class="ib wide homeLink" id="homeBtn" href="./index.html" data-icon="home" title="Home" aria-label="Home" role="button" hidden></a>
   <div class="mapM"><button class="ib wide" id="mapMenuBtn" data-icon="map" title="Map: open, editor, fit, full screen, reset (O)" aria-label="Map menu" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="mapMenu" class="bmenu" role="menu" aria-label="Map" hidden>
+    <div id="campLbl" class="mline campLbl" hidden></div><div id="savedLbl" class="mline savedLbl" hidden></div>
     <div id="mapName" class="mhead" hidden></div>
     <button class="mi" id="openBtn" data-icon="open" role="menuitem"><span>Open a map</span><kbd>O</kbd></button>
     <button class="mi" id="editBtn" data-icon="edit" role="menuitem"><span>Back to the editor</span></button>

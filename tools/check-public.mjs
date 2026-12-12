@@ -2,6 +2,7 @@
 // access tokens, email addresses, or any word listed in the TM_PRIVATE_WORDS environment
 // variable (comma separated; set it on your own computer, never in the repo).
 import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -82,6 +83,16 @@ for (const name of await readdir(join(REPO, 'maps')).catch(() => [])) {
 }
 for (const name of await readdir(join(REPO, 'maps', 'public')).catch(() => [])) {
   const where = `maps/public/${name}`;
+  // TM1.23.0 (B): the public maps' previews: only <public map>.webp pictures
+  if (name === 'previews') {
+    for (const pic of await readdir(join(REPO, where))) {
+      if (!/^[a-z0-9-]+\.webp$/.test(pic) || !existsSync(join(REPO, 'maps', 'public', pic.replace(/\.webp$/, '.json')))) {
+        problems++;
+        console.error(`${where}/${pic}: not the preview of a public map`);
+      }
+    }
+    continue;
+  }
   let data = null;
   try {
     data = /\.json$/.test(name) ? JSON.parse(await readFile(join(REPO, where), 'utf8')) : null;

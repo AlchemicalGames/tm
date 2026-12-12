@@ -35,7 +35,7 @@ const openTest = async (page) => {
 test('TM1.22.0 (B, C): Host as DM with no campaigns: the new-campaign form, then the table on that campaign', async () => {
   const dm = await R.newPage('dm', { init: BROWSER });
   await home(dm);
-  await dm.click('.card[data-page="table"]');
+  await dm.click('[data-page="table"]');
   await dm.waitForURL(/campaigns\.html#new/);
   await dm.fill('#cpName', 'The Lost Mine');
   await dm.click('.cpIcons [data-ic="skull"]');
@@ -63,7 +63,7 @@ test('TM1.22.0 (A, C): two campaigns play the same map apart; New map asks first
       await T.files.github.saveDoc("campaigns/index.json", JSON.stringify([...list, { ...c, party: [] }]));`);
   // A: open the map, a goblin is placed, Save session
   await home(dm);
-  await dm.click('.card[data-page="table"]');
+  await dm.click('[data-page="table"]');
   await dm.click('.cpLine[data-camp="camp-a"] .cpBtn.primary');
   await tableReady(dm);
   await openTest(dm);
@@ -73,7 +73,7 @@ test('TM1.22.0 (A, C): two campaigns play the same map apart; New map asks first
   assert.ok(await until(async () => JSON.parse(await doc(dm, 'campaigns/camp-a/campaign.json')).map?.name === 'table-test'), 'A’s map in progress');
   // B, the next day: the same map, fresh
   await home(dm);
-  await dm.click('.card[data-page="table"]');
+  await dm.click('[data-page="table"]');
   await dm.click('.cpLine[data-camp="camp-b"] .cpBtn.primary');
   await tableReady(dm);
   assert.equal(await run(dm, 'return V.loaded'), false, 'B has no map in progress');
@@ -92,7 +92,7 @@ test('TM1.22.0 (A, C): two campaigns play the same map apart; New map asks first
   assert.match(await dm.textContent('#campLbl'), /Campaign A/);
   // New map from the home page asks first, then the table opens fresh and A's saved progress is gone
   await home(dm);
-  await dm.click('.card[data-page="table"]');
+  await dm.click('[data-page="table"]');
   await dm.click('.cpLine[data-camp="camp-a"] .cpBtn:not(.primary)');
   await dm.waitForSelector('.cpAsk');
   assert.match(await dm.textContent('.cpAsk p'), /^Leave table-test\? Its progress \(fog, doors, monsters\) will be cleared\. Your party keeps everything\.$/);

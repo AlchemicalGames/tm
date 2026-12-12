@@ -27,7 +27,7 @@ test('TM1.0.7: the Lab lists every slot and plays them on the test grid; tokens 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.addInitScript(() => localStorage.setItem('tm1:store', '"browser"')); // TM1.16.0: a place to save already chosen (no first-run card)
   await page.goto(server.url + 'index.html');
-  await page.click('.card[data-page="lab"]');
+  await page.click('[data-page="lab"]');
   await page.waitForFunction(() => +document.body.dataset.slots > 1000, null, { timeout: 20000 });
   // the list: search, pick, play
   await page.fill('#lab input[type="search"]', 'fireball');

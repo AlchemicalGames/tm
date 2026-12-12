@@ -118,8 +118,8 @@ test('TM1.9.0: the Lab shows every slot’s icon coloured by kind; Custom mode s
   const page = await R.newPage('lab');
   await page.goto(R.server.url + 'index.html');
   // TM1.20.0 (on purpose): no place chosen yet ("no key") no longer opens the first-run card; the first save asks
-  assert.ok(await page.isVisible('.card[data-page="custom"]'), 'the home page’s Custom abilities card');
-  await page.click('.card[data-page="custom"]');
+  assert.ok(await page.isVisible('[data-page="custom"]'), 'the home page’s Custom abilities card');
+  await page.click('[data-page="custom"]');
   await page.waitForFunction(() => +document.body.dataset.slots > 1000 && document.body.dataset.editing === '1', null, { timeout: 20000 });
   const colours = await page.$$eval('#lab .it .sic', (l) => [...new Set(l.map((x) => x.style.color))]);
   assert.ok(colours.length >= 2, `icons in more than one kind colour: ${colours}`);

@@ -51,10 +51,12 @@ test('TM1.21.0 (B, K): the home page has Play, Explore and Editors; Join a table
   const sam = await R.newPage('sam');
   await sam.goto(R.server.url);
   await sam.waitForSelector('body[data-ready="start"]');
-  assert.deepEqual(await sam.$$eval('.home-row', (rows) => rows.map((r) => r.dataset.row)), ['play', 'explore', 'editors', 'campaigns']); // TM1.22.0: Your campaigns (hidden until there is one)
-  assert.deepEqual(await sam.$$eval('.home-row[data-row="play"] h2:not(.row-head)', (h) => h.map((x) => x.textContent)), ['Host as DM', 'Join a table', 'Join as TV']);
-  assert.ok(await sam.isVisible('.card[data-page="rules"]'), 'the Rules page');
-  assert.match(await sam.textContent('.card[data-page="editor"]'), /Map builder/);
+  // TM1.23.0 (A, on purpose): Join a table first, then Host as DM with Join as TV beside it; no campaigns: Start a campaign
+  assert.deepEqual(await sam.$$eval('.homeHero [data-page]', (L) => L.map((x) => x.dataset.page)), ['join', 'table', 'tv']);
+  assert.match(await sam.textContent('.join-go'), /Join a table/);
+  assert.ok(await sam.isVisible('.campStart'), 'Start a campaign');
+  assert.ok(await sam.isVisible('[data-page="rules"]'), 'the Rules page');
+  assert.match(await sam.textContent('[data-page="editor"]'), /Map builder/);
   await sam.fill('.join-card input', 'not a code');
   await sam.click('.join-go');
   assert.match(await sam.textContent('.join-say'), /doesn.t look like a code/);
@@ -79,7 +81,7 @@ test('TM1.21.0 (B, K): 4K is as big as 1080p; one Continue button opens the newe
       localStorage.setItem('tm1:session-saved', JSON.stringify(JSON.stringify({ name: 'Cave', at: Date.now() - 60000 })));` });
     await p.goto(R.server.url);
     await p.waitForSelector('body[data-ready="start"]');
-    sizes.push(await p.evaluate(() => document.querySelector('.card[data-page="table"]').getBoundingClientRect().width / innerWidth));
+    sizes.push(await p.evaluate(() => document.querySelector('[data-page="table"]').getBoundingClientRect().width / innerWidth));
     // TM1.22.0 (C): the Your campaigns cards replaced the single Continue card (continueChoice still picks each card's Continue)
     assert.equal(await p.locator('.continue').count(), 0, 'no single Continue card');
     await p.close();
@@ -170,7 +172,7 @@ test('TM1.21.0 (E): each tab’s + opens its own menu; a weapon item brings its 
 test('TM1.21.0 (J): the editor’s Start a map box has an Open map button', async () => {
   const page = await R.newPage('editor');
   await page.goto(R.server.url);
-  await page.click('.card[data-page="editor"]');
+  await page.click('[data-page="editor"]');
   await page.waitForSelector('#newDlg:not([hidden])');
   assert.ok(await page.isVisible('#newDlg .btnrow #newOpenMap'), 'Open map beside Cancel');
   assert.equal(await page.locator('#newDlg .cards #newOpenMap').count(), 0, 'not a third card');

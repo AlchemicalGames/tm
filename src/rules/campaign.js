@@ -56,11 +56,12 @@ export function newCampaign({ name, icon, desc } = {}, now = Date.now()) {
 }
 
 /** The campaign's line in campaigns/index.json: what the lists show. `party`: the party's names. */
+// TM1.23.0 (A, B): `mid` the current map's id (its preview on the home page), `ns` how many sessions (journal lines)
 export const indexLine = (c, party = []) => ({ id: c.id, nm: c.nm, ic: c.ic, d1: String(c.desc || '').split('\n')[0].slice(0, 140), played: c.played, made: c.made,
-  map: c.map ? c.map.name : '', party: party.map((n) => clip(n, 40)).filter(Boolean).slice(0, 12), archived: c.archived ? 1 : 0 });
+  map: c.map ? c.map.name : '', mid: c.map && c.map.id ? c.map.id : '', ns: Array.isArray(c.journal) ? c.journal.length : 0, party: party.map((n) => clip(n, 40)).filter(Boolean).slice(0, 12), archived: c.archived ? 1 : 0 });
 export function cleanIndex(L) {
   return (Array.isArray(L) ? L : []).filter((e) => e && isCampaignId(e.id)).map((e) => ({ id: e.id, nm: clip(e.nm, 60) || 'Campaign', ic: CAMPAIGN_ICONS.includes(e.ic) ? e.ic : 'swords',
-    d1: clip(e.d1, 140), played: num(e.played), made: num(e.made), map: clip(e.map, 80), party: (Array.isArray(e.party) ? e.party : []).map((n) => clip(n, 40)).filter(Boolean).slice(0, 12), archived: e.archived ? 1 : 0 }));
+    d1: clip(e.d1, 140), played: num(e.played), made: num(e.made), map: clip(e.map, 80), mid: clip(e.mid, 80), ns: num(e.ns), party: (Array.isArray(e.party) ? e.party : []).map((n) => clip(n, 40)).filter(Boolean).slice(0, 12), archived: e.archived ? 1 : 0 }));
 }
 /** Most recently played first (never played: newest made first). */
 export const byRecent = (L) => [...L].sort((a, b) => (b.played || b.made || 0) - (a.played || a.made || 0));

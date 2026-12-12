@@ -176,10 +176,10 @@ test('the start page: a short tagline, Continue for the table’s last map, and 
   const page = await context.newPage();
   await page.goto(server.url);
   await page.waitForSelector('body[data-ready="start"]');
-  assert.equal(await page.textContent('.shell-subtitle'), 'Build battle maps. Run them at the table.');
+  assert.equal(await page.textContent('.homeTag'), 'Build battle maps. Run them at the table.'); // TM1.23.0 (A)
   assert.equal(await page.locator('.continue').count(), 0, 'nothing to continue yet');
   assert.equal(await page.locator('.join-card input').count(), 1, 'TM1.21.0 (K): a join code box on the home page');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['table', 'tv', 'rules', 'lab', 'bestiary', 'armoury', 'editor', 'custom']); // TM1.21.0: rows Play / Explore / Editors, and the Rules page; TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.homeList a')].map((a) => a.dataset.page)), ['editor', 'rules', 'armoury', 'bestiary', 'lab', 'custom']); // TM1.23.0 (A, on purpose): one list on the right, top to bottom // TM1.21.0: rows Play / Explore / Editors, and the Rules page; TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
   // TM1.22.0 (on purpose): the Your campaigns cards replaced the Continue card (tests/e2e/tm1220-campaigns.test.mjs)
   await page.evaluate(() => localStorage.setItem('tm1:viewer-session', JSON.stringify(JSON.stringify({ name: 'goblin-cave.json' }))));
   await page.reload();

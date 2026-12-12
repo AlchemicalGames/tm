@@ -71,7 +71,7 @@ async function startEditor() {
   });
   frame.nextFrame(editor.fit);
   document.body.dataset.editor = 'ready';
-  return { editor, session, files, frame };
+  return { editor, session, files, frame, preview: () => import('./preview.js') }; // TM1.23.0: tools/make-previews.mjs
 }
 
 // For the browser tests and for looking around in the console; nothing in the app reads it.

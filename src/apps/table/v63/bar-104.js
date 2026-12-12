@@ -45,7 +45,7 @@ syncCombatBtn();
 // TM1.18.0 (D): Save session (the dnd plug-in sets vs.sessionSave); a game file download when it isn't there
 export const saveGameNow = () => (vs.sessionSave ? vs.sessionSave() : gameSave(V.gameName || ''));
 $('saveGameBtn').onclick = saveGameNow;
-// TM1.20.0 (C, D): "Saved 2 min ago" / "Not saved" beside the Home button; Home asks first when the session has changes
+// TM1.20.0 (C, D): "Saved 2 min ago" / "Not saved" (TM1.23.0 (C): in the Map menu, under the campaign, with a gold dot on the Map button); Home asks first when the session has changes
 const unsavedNow = () => V.loaded && (vs.changedAt || 0) > (vs.savedAt || 0) + 1000;
 function showSaved() {
   const l = $('savedLbl');
@@ -54,6 +54,9 @@ function showSaved() {
   l.hidden = !V.loaded || (!off && !vs.savedAt);
   l.textContent = off ? 'Not saved' : savedText(vs.savedAt);
   l.classList.toggle('unsaved', off);
+  $('mapMenuBtn').classList.toggle('dirty', off);
+  const c = $('campLbl'); // TM1.23.0 (C): no campaign open (dnd/index.js fills it when there is one)
+  if (c && !c.dataset.camp && c.hidden) (c.className += ' none'), (c.textContent = 'No campaign: characters are kept in this browser only'), (c.hidden = false);
 }
 if (vs.ROLE === 'dm') setInterval(showSaved, 2000);
 function goHome() {

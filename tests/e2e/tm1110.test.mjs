@@ -75,8 +75,8 @@ test('TM1.11.0: no Slots card on the home page; the Lab lists the book slots at 
   const gh = fakeGithub();
   const { page, errors } = await openPage(gh, 'index.html');
   await page.waitForTimeout(1500);
-  assert.equal(await page.locator('.card[data-page="slots"]').count(), 0, 'the Slots card is gone, even with a key that can write');
-  await page.click('.card[data-page="lab"]');
+  assert.equal(await page.locator('[data-page="slots"]').count(), 0, 'the Slots card is gone, even with a key that can write');
+  await page.click('[data-page="lab"]');
   await page.waitForFunction(() => document.body.dataset.books === '1', null, { timeout: 20000 });
   assert.notEqual(await page.evaluate(() => document.body.dataset.editing), '1', 'without opening Edit');
   await page.fill('#lab input[type="search"]', 'test strike');

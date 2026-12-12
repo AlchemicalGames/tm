@@ -91,7 +91,7 @@ test('TM1.15.0: the Bestiary page lists every monster and shows a stat block', a
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('tm1:store', '"browser"')); // TM1.16.0: a place to save already chosen (no first-run card)
   await page.goto(server.url);
-  await page.click('a.card[data-page="bestiary"]');
+  await page.click('[data-page="bestiary"]');
   await page.waitForFunction(() => +document.body.dataset.monsters > 300, null, { timeout: 20000 });
   await page.fill('.mlF input[type=search]', 'owlbear');
   await page.click('.mlR[data-k="owlbear"]');
