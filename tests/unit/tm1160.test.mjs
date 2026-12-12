@@ -52,19 +52,19 @@ function setUp({ kind, files = memoryFiles(), github = createFakeGitHub() } = {}
   return { store, settings, backend, files, github };
 }
 
-test('nothing chosen yet: not connected, and saving says so', async () => {
+// TM1.20.0 (B): changed on purpose: until a place is chosen, things are kept in this browser for the moment
+test('nothing chosen yet: this browser for the moment, not chosen', () => {
   const { store } = setUp();
   assert.equal(store.kind(), null);
-  assert.equal(store.connected(), false);
-  await assert.rejects(store.list(), failsWith('nodb'));
-  await assert.rejects(store.save({ name: 'x', text: MAP(1) }), failsWith('nodb'));
+  assert.equal(store.chosen(), false);
+  assert.equal(store.connected(), true);
 });
 
 test('an old GitHub setting alone does not pick GitHub (the first-run choice still shows)', () => {
   const { store, settings } = setUp();
   settings.set('gh', { owner: 'o', repo: 'r', token: 't' });
   assert.equal(store.kind(), null);
-  assert.equal(store.connected(), false);
+  assert.equal(store.chosen(), false); // TM1.20.0: the first save asks where
 });
 
 test('a folder (or this browser): save, list, load, save over, characters and custom files, delete', async () => {

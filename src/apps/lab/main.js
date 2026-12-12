@@ -12,6 +12,7 @@
 // only). The Animations tab keeps the plain grid above.
 import { el } from '../../ui/dom.js';
 import { bootPage, pageHref } from '../boot.js';
+import { homeButton } from '../../ui/home-btn.js';
 import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
 import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
@@ -364,7 +365,7 @@ const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button'
 const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
 const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [el('h1', { text: 'Lab' }), resetBtn, dummyBtn, editBtn, el('a', { text: 'Home', attrs: { href: pageHref('index') } })]), tabs, find, fileSel, filters, list]),
+  el('aside', {}, [el('header', {}, [homeButton(pageHref('index')), el('h1', { text: 'Lab' }), resetBtn, dummyBtn, editBtn]), tabs, find, fileSel, filters, list]),
   el('main', {}, [partyBar, tableEl, cv, msg, animBar, stepsEl]),
   panel,
 ]);
@@ -596,6 +597,16 @@ addEventListener('message', (ev) => {
     ready = true;
     document.body.dataset.table = 'ready';
     for (const fn of waiting.splice(0)) fn(tableApi());
+    // TM1.20.0 (E): the Armoury's Try it: the Fighter gets the item (sessionStorage note from armoury.html)
+    try {
+      const e = JSON.parse(sessionStorage.getItem('tm1:try-item') || 'null');
+      if (e && new URLSearchParams(location.search).has('try')) {
+        sessionStorage.removeItem('tm1:try-item');
+        tableApi().tryItem(e).then((n) => (document.body.dataset.tried = n || ''));
+      }
+    } catch {
+      // the Lab opens as usual
+    }
   }
   if (m.t === 'step' && m.e) addStep(m.e);
 });

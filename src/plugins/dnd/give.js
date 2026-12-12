@@ -1,0 +1,119 @@
+// TM1.20.0 (E, armoury-plan.md F2): the DM hands items out. Right-click a token → Give item…, or Give item on the DM's
+// Items tab: an Armoury picker with search, the Armoury's tabs and a number (3 × Potion of Healing). The item goes in
+// what the creature carries (a character's `sh.gx`, a monster's or NPC's `t.gx`) and its player gets a card in the dock:
+// "The DM has given you a Flame Tongue". Take away (the Items tab's right-click, DM only) sets an item's count to 0.
+import { TABLE } from '../table-api.js';
+import { DM, BAR, esc } from './bar-state.js';
+import { sheetState } from '../../rules/character.js';
+import { TABS, tabOf, priceText } from '../../rules/armoury.js';
+import { ARM, loadArmoury, entryFor } from './armoury-dm.js';
+
+const CSS = `#dnGive{position:fixed;right:calc(20px*var(--ui,1));top:calc(90px*var(--ui,1));width:calc(380px*var(--ui,1));max-height:70vh;display:flex;flex-direction:column;background:#1a1d24;border:1px solid #343a46;border-radius:12px;box-shadow:0 12px 30px #0009;z-index:60;color:#e8e3d6;font-size:calc(13px*var(--ui,1))}
+#dnGive .hd{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;cursor:move}#dnGive .hd b{flex:1}#dnGive .x{all:unset;cursor:pointer;width:24px;text-align:center;color:#98a0ad}
+#dnGive .fl{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}#dnGive input,#dnGive select{background:#11131a;color:inherit;border:1px solid #343a46;border-radius:6px;padding:4px 6px;font:inherit}#dnGive input[type=search]{flex:1;min-width:120px}#dnGive input[type=number]{width:4em}
+#dnGive .ls{overflow:auto;flex:1;padding:0 6px 8px}#dnGive .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px}#dnGive .row:hover{background:#232731}#dnGive .tx{flex:1;min-width:0}#dnGive small{display:block;color:#98a0ad}
+#dnGive button.g{background:#2b3a2f;border:1px solid #3f6b4a;color:#d8f0dc;border-radius:6px;padding:3px 9px;cursor:pointer}`;
+let el = null;
+let target = null;
+
+function style() {
+  if (document.getElementById('dnGiveCss')) return;
+  const s = document.createElement('style');
+  s.id = 'dnGiveCss';
+  s.textContent = CSS;
+  document.head.append(s);
+}
+
+/** Put `q` of an item in what this token carries, and tell its player. */
+export function giveItem(t, name, q = 1) {
+  if (!t || !name) return;
+  const n = Math.max(1, Math.min(99, Math.floor(+q) || 1));
+  const add = Array.from({ length: n }, () => name);
+  const e = entryFor(name);
+  if ((t.k === 'p' || t.npc) && DM.applySheet) {
+    const sh = sheetState(t.sh);
+    sh.gx = [...(sh.gx || []), ...add];
+    // a count set by hand (▲ ▼) would hide what was just given
+    if (sh.qn) for (const k of ['n:' + name.toLowerCase(), e && e.id, e && e.ref]) if (k && k in sh.qn) delete sh.qn[k];
+    DM.applySheet(t, sh);
+  } else {
+    t.gx = [...(t.gx || []), ...add];
+    if (TABLE.tokChanged) TABLE.tokChanged();
+  }
+  const RS = TABLE.RS;
+  if (RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: n });
+  if (BAR.redraw) BAR.redraw();
+  TABLE.toast(`Gave ${n > 1 ? n + ' × ' : ''}${name} to ${t.nm || 'them'}.`);
+}
+
+/** Take an item away (a stolen ring): its count on the Items tab goes to 0. `key`: the Items tab row's key. */
+export function takeAway(t, key, name) {
+  if (!t || !key) return;
+  if ((t.k === 'p' || t.npc) && DM.applySheet) {
+    const sh = sheetState(t.sh);
+    sh.qn = { ...(sh.qn || {}), [key]: 0 };
+    DM.applySheet(t, sh);
+  } else {
+    const i = (t.gx || []).findIndex((x) => String(x).toLowerCase() === String(name).toLowerCase());
+    if (i >= 0) t.gx = t.gx.filter((x) => String(x).toLowerCase() !== String(name).toLowerCase());
+    if (TABLE.tokChanged) TABLE.tokChanged();
+  }
+  if (BAR.redraw) BAR.redraw();
+  TABLE.toast(`Took ${name} away from ${t.nm || 'them'}.`);
+}
+
+const S = { q: '', tab: '', n: 1 };
+/** The Armoury picker for this token. */
+export async function openGive(t) {
+  if (!t) return;
+  target = t;
+  style();
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dnGive';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Give item');
+    el.innerHTML = `<div class="hd"><b></b><button type="button" class="x" title="Close (Esc)" aria-label="Close">✕</button></div>
+<div class="fl"><input type="search" placeholder="Search the Armoury" aria-label="Search the Armoury"><select aria-label="Which items"><option value="">Everything</option>${TABS.filter(([k]) => k !== 'yours').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}<option value="yours">Yours</option></select>
+<label title="How many">× <input type="number" min="1" max="99" value="1" aria-label="How many"></label></div><div class="ls" role="list"></div>`;
+    document.body.append(el);
+    el.querySelector('.x').onclick = () => (el.hidden = true);
+    el.addEventListener('keydown', (e) => e.key === 'Escape' && (el.hidden = true));
+    el.querySelector('input[type=search]').oninput = (e) => ((S.q = e.target.value.trim().toLowerCase()), fill());
+    el.querySelector('select').onchange = (e) => ((S.tab = e.target.value), fill());
+    el.querySelector('input[type=number]').oninput = (e) => (S.n = +e.target.value || 1);
+    el.querySelector('.ls').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-id]');
+      const entry = b && ARM.byId.get(b.dataset.id);
+      if (entry && target) giveItem(target, entry.name, S.n);
+    });
+    import('../../ui/float-win.js').then((m) => m.floatWin(el, 'give', { handle: '.hd' })).catch(() => {});
+  }
+  el.hidden = false;
+  el.querySelector('.hd b').textContent = 'Give ' + (t.nm || 'them') + ' an item';
+  el.querySelector('.ls').innerHTML = '<p style="color:#98a0ad;padding:8px">Loading the Armoury…</p>';
+  if (!ARM.match) await (ARM.loaded || loadArmoury());
+  fill();
+  el.querySelector('input[type=search]').focus();
+}
+function fill() {
+  if (!el) return;
+  const list = ARM.all.filter((e) => (!S.tab || (S.tab === 'yours' ? e.src === 'yours' || String(e.id).startsWith('my.') : tabOf(e) === S.tab || (S.tab === 'weapon' && e.type === 'weapon') || (S.tab === 'armour' && (e.type === 'armour' || e.type === 'shield'))))
+    && (!S.q || (e.name + ' ' + (e.does || '')).toLowerCase().includes(S.q))).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 300);
+  el.querySelector('.ls').innerHTML = list.map((e) => `<div class="row" role="listitem" title="${esc(e.does || '')}"><div class="tx">${esc(e.name)}<small>${esc([e.rarity, priceText(e), e.src !== 'SRD' ? e.src : '', e.text ? 'Text only' : ''].filter(Boolean).join(' · '))}</small></div><button type="button" class="g" data-id="${esc(e.id)}" title="Give it">Give</button></div>`).join('') || '<p style="color:#98a0ad;padding:8px">Nothing matches.</p>';
+}
+
+/** The token menu's Give item… button (hook tokMenu, DM). */
+export function giveMenu(t, menu) {
+  if (!t || !menu || menu.querySelector('.dnGiveBtn')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'mi dnGiveBtn';
+  b.textContent = 'Give item…';
+  b.title = 'Give this creature something from the Armoury';
+  b.onclick = () => {
+    if (TABLE.hideTokMenu) TABLE.hideTokMenu();
+    openGive(t);
+  };
+  menu.insertBefore(b, menu.lastElementChild);
+}

@@ -6,6 +6,7 @@ import { norm } from '../../rules/features.js';
 import { setBookSlots, loadSlots, setBookFeatures, setBookMonsterSlots } from '../../rules/srd/load.js';
 import { rowOf } from '../../rules/blocks/row.js';
 import { sendSheet } from './dm.js';
+import { loadArmoury, startWear } from './armoury-dm.js';
 
 /**
  * TM1.0.2 (item 23): the rules from the DM's own books — the maps repo's private rules/ folder (one JSON file per book:
@@ -14,6 +15,7 @@ import { sendSheet } from './dm.js';
  */
 export async function loadRules() {
   const gh = TABLE.github;
+  loadArmoury(gh).then(() => (startWear(), BAR.redraw && BAR.redraw())).catch((e) => console.error('armoury', e)); // TM1.20.0 (E)
   if (!gh || !gh.connected() || !gh.listDocs) return;
   try {
     const map = new Map();
@@ -72,6 +74,7 @@ async function bookSlots(gh, name = 'books.slots.json') {
     return null; // no slots folder yet
   }
 }
+export { armouryFor } from './armoury-dm.js'; // TM1.20.0 (E): a player's sheet carries their items' Armoury entries
 /** The rules rows one character needs (its spells and the features its sheet names), for its player's bar. */
 export function rulesFor(c, t) {
   const M = TABLE.rulesMap;

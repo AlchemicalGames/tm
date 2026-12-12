@@ -33,6 +33,8 @@ let settledLevel = 0; // the level on the board when the last step was recorded
 let storage = null;
 let autosaveTimer = 0;
 let lastAutosave = 0;
+let edits = 0; // TM1.20.0 (C): steps since the map opened (the "Saved … ago" / "Not saved" status)
+export const editsNow = () => edits;
 
 export const LV_MIN = LEVEL_MIN;
 export const LV_MAX = LEVEL_MAX;
@@ -109,6 +111,7 @@ export function commit() {
   const entry = history.commit({ level: mapScene.cur, from: settledLevel });
   settledLevel = mapScene.cur;
   if (!entry) return;
+  edits++;
   scheduleAutosave();
   syncUI();
 }
@@ -127,6 +130,7 @@ function stepHistory(side) {
   const entry = side ? history.redo() : history.undo();
   const wanted = side ? entry.tag.level : entry.tag.from;
   showBoard(map.levels.has(wanted) ? wanted : map.levels.has(mapScene.cur) ? mapScene.cur : 0);
+  edits++;
   scheduleAutosave();
   syncUI();
   render();

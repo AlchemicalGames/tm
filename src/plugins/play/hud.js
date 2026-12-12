@@ -204,6 +204,29 @@ function toolsPanel() {
           if (e.target.closest('#hudWinReset')) return void import('../../ui/float-win.js').then((m) => (m.resetWindows(), TABLE.toast('Every window is back in its place.', true)));
           // TM1.19.1 (Hugh): a player's own frame rate, 60 by default; it drives Settings → Speed's tick box (kept in
           // this browser as tm1:fps60, which also sets the frame limit)
+          const rq = e.target.closest('[data-rq]');
+          if (rq) {
+            const sel = TABLE.$('rqSel');
+            if (sel) {
+              sel.value = rq.dataset.rq;
+              sel.dispatchEvent(new Event('change'));
+            }
+            return fpsSync(el);
+          }
+          if (e.target.closest('#hudSpeed') && TABLE.speedRun) {
+            const b = e.target.closest('#hudSpeed');
+            b.disabled = true;
+            el.querySelector('#hudSpeedOut').innerHTML = '';
+            TABLE.speedRun((f) => (el.querySelector('#hudSpeedP').textContent = Math.round(f * 100) + '%'))
+              .then((r) => {
+                el.querySelector('#hudSpeedOut').innerHTML = r.html;
+                el.querySelector('#hudSpeedP').textContent = '';
+                document.body.dataset.speed = JSON.stringify(r.s);
+              })
+              .catch(() => (el.querySelector('#hudSpeedP').textContent = 'The speed test could not run.'))
+              .finally(() => (b.disabled = false));
+            return;
+          }
           const fp = e.target.closest('[data-fps]');
           if (fp) {
             const chk = TABLE.$('fps60Chk');
@@ -231,7 +254,10 @@ function toolsPanel() {
       el.innerHTML = `<div class="hd">${ICON.tools}<span>Tools</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
         (TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         '<div class="nxRow" title="The next d20 you roll from your character sheet">Next d20<button type="button" data-nx="0">Normal</button><button type="button" data-nx="1" title="Advantage: roll two d20s, keep the higher">▲ Adv.</button><button type="button" data-nx="-1" title="Disadvantage: roll two d20s, keep the lower">▼ Dis.</button></div>' +
-        (dm() ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>') +
+        (dm() ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>' +
+          // TM1.20.0 (F): the same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
+          '<div class="nxRow" title="Draw the map at fewer pixels and let the screen scale it up. Auto is much lighter on 4K screens.">Picture<button type="button" data-rq="auto">Auto</button><button type="button" data-rq="1">Full</button><button type="button" data-rq=".75">75%</button><button type="button" data-rq=".5">50%</button></div>' +
+          '<div class="nxRow" title="A 20-second pan and zoom over this map that shows how long your frames take (the DM has the same test in Settings → Speed)">Speed<button type="button" id="hudSpeed">Speed test</button><span id="hudSpeedP"></span></div><div id="hudSpeedOut"></div>') +
         items().map(([k, n, key], i) => `<button type="button" class="tl" data-i="${i}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k]}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`).join('') +
         '<button type="button" class="tl" id="hudWinReset" title="Every window you moved or resized goes back where it started"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/></svg>Put all windows back</button>';
       el.hidden = false;
@@ -254,6 +280,8 @@ function fpsSync(el) {
   const chk = TABLE.$('fps60Chk'),
     v = chk && !chk.checked ? '30' : '60';
   for (const b of el.querySelectorAll('[data-fps]')) b.classList.toggle('on', b.dataset.fps === v);
+  const rq = TABLE.$('rqSel');
+  for (const b of el.querySelectorAll('[data-rq]')) b.classList.toggle('on', !!rq && b.dataset.rq === rq.value);
 }
 function uiSync(el) {
   const S = TABLE.uiScale;

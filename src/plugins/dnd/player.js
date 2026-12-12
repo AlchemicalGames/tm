@@ -35,6 +35,10 @@ export function playerStart(DN) {
 export function message(m) {
   if (m.t === 'sheet') {
     ME.c = m.c;
+    // TM1.20.0 (E): the Armoury entries for their own items join their slots (and their armour's numbers the AC)
+    const arKey = Array.isArray(m.ar) ? JSON.stringify(m.ar) : '';
+    if (arKey && arKey !== ME.arKey) import('../../rules/srd/load.js').then((L) => L.setArmoury(m.ar)).then(() => TABLE.draw && TABLE.draw()).catch(() => {});
+    ME.arKey = arKey;
     ME.st = { hp: 0, hpMax: 0, thp: 0, ...(m.st || {}), sh: sheetState(m.st && m.st.sh) };
     // TM1.0.1: HP changed here and not yet answered by the DM table is kept over an older sheet still on its way, so
     // the next change starts from it (damage straight after Temp HP once used the old temporary HP)

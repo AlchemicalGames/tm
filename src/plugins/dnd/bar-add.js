@@ -9,6 +9,7 @@ import { TABLE } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
 import { esc } from './bar-state.js';
+import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
 import './action-bar.js';
 import './style.js';
@@ -200,12 +201,12 @@ function entries() {
   if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);
   return out;
 }
-const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '' });
+const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '', ...(s.arm ? { arm: 1, pr: s.price, g: s.guess ? 1 : 0, r: s.rarity || '' } : {}) }); // TM1.20.0: the Armoury's entries (price, rarity)
 /** The list the DM table sends a player who opens the catalogue: his book and custom slots (never monster actions). */
 export async function catFor(p) {
   const set = await loadSlots(true);
   const list = [];
-  for (const s of set.values()) if (s && s.src !== 'SRD' && s.for !== 'monster' && s.for !== 'action' && list.length < 1500) list.push(entry(s));
+  for (const s of set.values()) if (s && (s.src !== 'SRD' || s.arm) && s.for !== 'monster' && s.for !== 'action' && list.length < 1500) list.push(entry(s));
   if (TABLE.rsTo) TABLE.rsTo(p, { t: 'cat', list });
 }
 
@@ -262,7 +263,7 @@ function fill() {
   if (!M) return void (box.innerHTML = '<p class="note">Pick a creature first.</p>');
   const when = WHEN_TAB[C.tab] || ['legendary'];
   const lvl = C.lvl === '' ? null : +C.lvl;
-  const list = entries().filter((e) => (C.tab === 'i' ? e.k === 'item' : C.all || when.includes(e.w)) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
+  const list = entries().filter((e) => (C.tab === 'i' ? e.k === 'item' || e.arm : !e.arm && (C.all || when.includes(e.w))) && (!C.kind || e.k === C.kind || (C.kind === 'monster' && /^(monster|legendary)$/.test(e.k)))
     && (lvl === null || (e.k === 'spell' && (e.lv || 0) === lvl)) && (!C.q || (e.n + ' ' + e.from + ' ' + e.d).toLowerCase().includes(C.q)))
     .sort((x, y) => x.n.localeCompare(y.n));
   const ax = new Set(M.items ? M.ax.map((n) => itemId(n)) : M.ax);
@@ -288,6 +289,7 @@ function fill() {
 }
 function sub(e) {
   const k = { spell: e.lv ? `Level ${e.lv} spell` : 'Cantrip', attack: 'Attack', ability: 'Ability', feat: 'Feat', trait: 'Trait', item: 'Item', monster: 'Monster action', legendary: 'Legendary action' }[e.k] || e.k;
+  if (e.arm) return [e.r || 'Item', e.pr !== undefined ? priceText({ price: e.pr, guess: e.g }) : '', e.src !== 'SRD' ? e.src : ''].filter(Boolean).join(' · '); // TM1.20.0
   return [k, WHEN_SAY[e.w] || e.w, e.src !== 'SRD' ? e.src : '', e.from].filter(Boolean).join(' · ');
 }
 const WHEN_SAY = { action: 'action', bonus: 'bonus action', reaction: 'reaction', free: 'free', passive: 'always on', long: 'takes longer', legendary: 'legendary' };
@@ -338,6 +340,9 @@ export function setItem(A, name, on) {
     if (TABLE.tokChanged) TABLE.tokChanged();
     BAR.redraw();
   } else BAR.patch(A, (sh) => (sh.gx = next(sh.gx)));
+  // TM1.20.0 (E): the DM's + on someone's Items tab gives it them: their player gets the card
+  const RS = TABLE.RS;
+  if (on && B.role === 'dm' && RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });
   TABLE.toast(`${name} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'their'} items.`);
 }
 // right-click on a slot that was added: Remove
@@ -347,20 +352,28 @@ function onRight(e) {
   const A = BAR.actor();
   if (!A) return;
   const it = el.dataset.it != null && B.itemRow ? B.itemRow(A, +el.dataset.it) : null;
+  // TM1.20.0 (E): the DM can take any item away (a stolen ring), not only ones added by hand
+  if (it && !it.coin && B.role === 'dm' && !it.added) {
+    e.preventDefault();
+    e.stopPropagation();
+    return void menuAt(e, `Take ${it.n} away`, () => import('./give.js').then((g) => g.takeAway(A.t, it.key, it.n)));
+  }
   const t = it ? (it.added ? { n: it.n, item: 1 } : null) : (A.aslots[B.tab] || [])[+el.dataset.i];
   if (!t || !(t.add || t.item)) return;
   e.preventDefault();
   e.stopPropagation();
+  menuAt(e, t.item && B.role === 'dm' ? `Take ${t.n} away` : `Remove ${t.n} from the bar`, () => (t.item ? setItem(A, t.n, false) : setAdded(A, t.add, false)));
+}
+function menuAt(e, label, fn) {
   document.getElementById('dnAddMenu')?.remove();
   const m = document.createElement('div');
   m.id = 'dnAddMenu';
-  m.innerHTML = `<button type="button">Remove ${esc(t.n)} from the bar</button>`;
+  m.innerHTML = `<button type="button">${esc(label)}</button>`;
   m.style.left = e.clientX + 'px';
   m.style.top = e.clientY - 44 + 'px';
   m.querySelector('button').addEventListener('click', () => {
     m.remove();
-    if (t.item) setItem(A, t.n, false);
-    else setAdded(A, t.add, false);
+    fn();
   });
   document.body.append(m);
 }

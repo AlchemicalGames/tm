@@ -8,6 +8,7 @@ import { bootPage, pageHref } from '../boot.js';
 import { monBrowser } from '../../ui/mon-list.js';
 import { STAT_CSS, statBlockHtml } from '../../ui/stat-block.js';
 import { addDummy } from '../../rules/dummy.js';
+import { homeButton } from '../../ui/home-btn.js';
 
 const CSS = `${STAT_CSS}
 .bstWrap{display:grid;grid-template-columns:minmax(0,560px) minmax(320px,1fr);gap:16px;height:calc(100vh - 120px);min-height:420px}
@@ -44,7 +45,8 @@ const main = mountShell({ title: 'Bestiary', subtitle: 'Every monster, with its 
 const note = el('p', { class: 'bstNote', text: 'Loading the monsters…' });
 const listBox = el('div', { class: 'bstList' });
 const one = el('div', { class: 'bstOne', attrs: { 'aria-live': 'polite' } }, [el('p', { class: 'hint', text: 'Pick a monster to see its stat block.' })]);
-main.append(el('p', {}, [el('a', { text: '← Home', attrs: { href: pageHref('index') } })]), note, el('div', { class: 'bstWrap' }, [listBox, one]));
+document.querySelector('.shell-header').prepend(homeButton(pageHref('index'))); // TM1.20.0 (D)
+main.append(note, el('div', { class: 'bstWrap' }, [listBox, one]));
 
 // (no top-level await: the single-file backup build bundles pages as iife)
 srd().then((D) => {

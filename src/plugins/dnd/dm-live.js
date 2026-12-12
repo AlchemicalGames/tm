@@ -117,11 +117,14 @@ export async function saveSession(end = false) {
     return TABLE.toast('No save place chosen: the game was downloaded instead (home page → Choose…).');
   }
   const file = `sessions/${slugOf(V.name)}.session.json`;
+  if (gh.askFirst) await gh.askFirst(); // TM1.20.0 (B): the first Save session asks where things are saved
   try {
     const G = TABLE.gameSnap(name);
     await gh.saveDoc(file, JSON.stringify(G), `Session: ${name}`);
     await gh.saveDoc(LIVE.latest, JSON.stringify({ file, name, map: V.name, saved: G.saved }) + '\n', `Latest session: ${name}`);
     V.gameName = name;
+    TABLE.vs.savedAt = Date.now(); // TM1.20.0 (C): the toolbar's "Saved … ago"
+    if (end) dispatchEvent(new Event('tm1:endsession')); // TM1.20.0 (A): players let in ask again next session
     TABLE.toast(end ? `Session saved: ${n} character${n === 1 ? '' : 's'}` : 'Session saved');
   } catch (e) {
     console.error('session', e);

@@ -101,6 +101,7 @@ export const DOWN = {
   welcome: shape({ ver: str(40) }, { tok: nul(id), name: str(64), proto: int(0, 1000) }),
   roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour) }),
   msg: shape({ m: str(300) }),
+  wait: shape(), // TM1.20.0 (A): waiting for the DM to let you in (nothing about the game comes until then)
   end: shape({ why: str(20) }),
   hb: shape(),
   // TM0.8: a roll every remote screen plays (the DM decided it), and the game log (all of it, or new entries)
@@ -108,7 +109,7 @@ export const DOWN = {
   log: shape({}, { all: arr(300, logEntry), add: arr(20, logEntry) }),
   // TM0.9: a player's own character sheet and its state in this game (HP, temporary HP, slots, this turn); a prompt to
   // make an opportunity attack against a creature leaving their reach
-  sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500) }), // TM1.0.2: rules rows for their spells (the DM's private data)
+  sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500), ar: arr(60, (e) => obj(e) && str(80)(e.id) && str(120)(e.name) && JSON.stringify(e).length < 4000) }), // TM1.20.0: ar — the Armoury entries of their own items // TM1.0.2: rules rows for their spells (the DM's private data)
   oa: shape({ id, nm: str(64) }),
   // TM1.0: roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
   save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }),
@@ -128,6 +129,7 @@ export const DOWN = {
   // TM1.9.0: the + catalogue's list for a player: the DM's book and custom slots (name, kind, level, timing, one line)
   // TM1.17.0: someone gave this player coins (the Coin Pouch)
   coins: shape({ from: str(64), coin: coinKey, n: int(1, 1e6) }),
+  gift: shape({ n: str(80), q: int(1, 99) }), // TM1.20.0: the DM gave this player an item (Give item)
   cat: shape({ list: arr(1500, (e) => obj(e) && str(120)(e.id) && str(80)(e.n) && JSON.stringify(e).length < 400) }),
 };
 
@@ -139,7 +141,7 @@ export const UP = {
   noop: shape(),
   // remote players
   join: shape({ pid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), ver: str(40) },
-    { name: str(200), pic: nul(picture(180000)), claim: id, proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
+    { name: str(200), pic: nul(picture(180000)), claim: id, bid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
   roster: shape({}, { ver: str(40) }),
   hb: shape(),
   need: shape(),

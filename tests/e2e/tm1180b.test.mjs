@@ -115,8 +115,9 @@ test('TM1.18.0 (H4): the Items tab counts: bottom left, ▲ ▼ on hover, 0 take
   assert.equal(await F.textContent(potion + ' .iq'), '×2');
   const pos = await F.evaluate((s) => { const b = document.querySelector(s); const q = b.querySelector('.iq').getBoundingClientRect(); const r = b.getBoundingClientRect(); return { left: q.left - r.left, bottom: r.bottom - q.bottom }; }, potion);
   assert.ok(pos.left < 8 && pos.bottom < 8, 'the count sits bottom left: ' + JSON.stringify(pos));
-  const one = await F.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot.it')].filter((b) => !b.querySelector('.iq')).map((b) => b.getAttribute('aria-label')));
+  const one = await F.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot.it')].filter((b) => ![...b.querySelectorAll('.iq')].some((q) => q.textContent !== 'on')).map((b) => b.getAttribute('aria-label')));
   // TM1.19.0 (on purpose): one of a thing shows no count (no ×1), and the coin pouch moved to the common items row
+  // TM1.20.0 (on purpose): worn armour shows an “on” badge, which isn't a count
   assert.deepEqual(one, ['Chain Mail', 'Shield', 'Longsword', 'Heavy Crossbow', 'Potion of Giant Strength'], 'every item with more than one shows its count');
   await F.hover(potion);
   await F.click(potion + ' .qa.up');

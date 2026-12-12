@@ -4,6 +4,7 @@
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import { prefs } from '../prefs.js';
 import { rsAct, rsLvState, rsRosterAll, rsSyncUI } from './host-2.js';
+const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // TM1.20.0: joins the DM let in
 import { currentMap } from '../session.js';
 import {
   CLICK,
@@ -341,14 +342,8 @@ export async function rsJoin(ctx, d) {
     return;
   }
   if (String(d.ver) !== APP_VERSION) {
-    try {
-      ctx.c.send({ t: 'end', why: 'version' });
-    } catch (e) {}
-    setTimeout(() => {
-      try {
-        ctx.c.close();
-      } catch (e) {}
-    }, 400);
+    try { ctx.c.send({ t: 'end', why: 'version' }); } catch (e) {}
+    setTimeout(() => { try { ctx.c.close(); } catch (e) {} }, 400);
     return;
   }
   ctx.pl = { pending: 1 }; // ignore anything else until the join is done
@@ -363,6 +358,8 @@ export async function rsJoin(ctx, d) {
     ctx.pl = null;
     return;
   }
+  const sub = typeof d.claim === 'string' ? (rsRosterList().find((q) => q.id === d.claim) || {}).nm || '' : ''; // TM1.20.0 (A): ask before letting them in
+  if (!LET_IN.has(d) && !(await (await import('./host-gate.js')).gate(ctx, d, { code: RS.code, known: RS.pl.has(pid), name, sub, go: () => rsJoin(ctx, letIn(d)), onChange: rsSyncUI }))) return; // not a field a player could send
   let p = RS.pl.get(pid);
   let back = !!p;
   if (p) {

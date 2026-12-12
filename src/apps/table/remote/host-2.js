@@ -4,6 +4,10 @@
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import './host.js'; // load order: this file's code runs after the one before it, as in v63
 import { lvNum } from '../../shared/links.js';
+import { prefs } from '../prefs.js';
+// TM1.20.0 (A): the join gate loads when a player first joins or the remote panel shows (not on the table's first load)
+const forgetLetIn = () => prefs.setItem('remote-ok', '{}');
+addEventListener('tm1:endsession', forgetLetIn); // dnd's End session (dm-live.js)
 import { linkRemote } from '../net-link.js';
 import {
   RS,
@@ -114,6 +118,7 @@ export function rsSyncUI() {
   if (!RS.on) return;
   $('rsLink').value = rsLink();
   $('rsStat').textContent = RS.stat || 'Works while this window stays open.';
+  if (RS.on) import('./host-gate.js').then((m) => m.gateUI($('rsBox'), RS.code, rsSyncUI)); // TM1.20.0 (A): Ask before letting players in, who's waiting, Blocked (n)
   const L = $('rsList');
   L.textContent = '';
   const ps = [...RS.pl.values()].filter((p) => p.on || (p.tok && tokById(p.tok)));
@@ -225,6 +230,7 @@ export function rsBootDm() {
   $('rsNew').onclick = () => {
     if (!confirmTwice($('rsNew'), 'Click again: everyone is disconnected')) return;
     rsStop('newlink');
+    forgetLetIn(); // TM1.20.0 (A): everyone asks again with the new link
     rsStart(true);
     toast('New link made. Everyone was disconnected; send them the new link.');
   };

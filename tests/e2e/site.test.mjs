@@ -153,7 +153,7 @@ test('TM0.9: the start page sits on a fixed picture of the camp map under a dimm
   const shade = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.match(shade, /rgba\(22, 24, 29, 0\.58\)/, 'a half-transparent grey over it');
   assert.equal(await page.locator('#map-check-file').count(), 0, 'the map file check is gone');
-  assert.equal(await page.locator('a.card').count(), 6); // TM1.0.7: the Lab card; TM1.9.0: Custom abilities; TM1.15.0: Bestiary
+  assert.equal(await page.locator('a.card').count(), 7); // TM1.0.7: the Lab card; TM1.9.0: Custom abilities; TM1.15.0: Bestiary; TM1.20.0: Armoury
   const sizes = await page.evaluate(async () => {
     const entry = performance.getEntriesByType('resource').find((e) => e.name.includes('camp-bg-'));
     return entry ? entry.transferSize || entry.encodedBodySize : 0;

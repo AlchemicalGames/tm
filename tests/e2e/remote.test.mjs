@@ -39,7 +39,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.19.0 (on purpose): 550 → 558 (measured 556.2): death and down drawing, the dash/death recipes, common items, ammo.
 // This test's map has wind, so the scenery loads anyway; on a map without wind, weather or animals a player now loads
 // about 45 KB less (they load when the DM's state needs them). Art per map and DM-only code out is the next diet.
-const PLAYER_KB = 558;
+// TM1.20.0 (on purpose): 558 → 561 (measured 559.6): a lasting browser id on Join, the Armoury gear and charges, the worn badge.
+const PLAYER_KB = 561;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
@@ -83,7 +84,8 @@ const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
 
 async function newPage(name, problems, { viewport = { width: 1280, height: 800 }, device = null } = {}) {
   const context = await browser.newContext({ ...(device || { viewport }), bypassCSP: true });
-  await context.addInitScript(peerInit + DOWNLOADS_INIT);
+  // TM1.20.0: these tests aren't about the join gate (tm1200.test.mjs is): the DM lets everyone in
+  await context.addInitScript(peerInit + DOWNLOADS_INIT + (name === 'dm' ? "localStorage.setItem('tm1:remote-ask', '0');" : ''));
   const page = await context.newPage();
   page.on('pageerror', (error) => problems.push(`${name}: ${error}`));
   page.on('console', (message) => { if (message.type() === 'error' && !IGNORED.test(message.text())) problems.push(`${name}: ${message.text()}`); });

@@ -76,6 +76,7 @@ export function dmPlayStart() {
 /** The token whose menu the DM opened last (hook tokMenu): the Sheet button opens its sheet or stat card. */
 export function tokMenu(t, menu) {
   lastTok = t.id;
+  import('./give.js').then((g) => g.giveMenu(t, menu)).catch(() => {}); // TM1.20.0 (E): Give item…
   // TM1.0: how long a condition added now lasts (on the game clock; "until removed" by default)
   const row = document.createElement('div');
   row.className = 'row dnDurRow';

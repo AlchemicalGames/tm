@@ -7,6 +7,7 @@ const PAGES = {
   play: () => import('./player/main.js'),
   lab: () => import('./lab/main.js'),
   bestiary: () => import('./bestiary/main.js'), // TM1.15.0
+  armoury: () => import('./armoury/main.js'), // TM1.20.0
 };
 
 const pageName = () => globalThis.location.hash.replace(/^#/, '').split('=')[0];

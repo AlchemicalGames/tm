@@ -6,7 +6,7 @@ import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 // TM0.7.2: the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
-import { TB, baseSteps, inRect, objR, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
+import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
 import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
 import { computeVisible, doorLit, doorShown, drawBuildingRoof, roofPath, shelterObj } from './rooms-2.js';
@@ -568,7 +568,7 @@ export function pump() {
         const keep = new Set(need.map((n) => n.key));
         for (const k of VC.tiles.keys()) {
           if (VC.tiles.size <= TILE_MAX) break;
-          if (!keep.has(k)) VC.tiles.delete(k);
+          if (!keep.has(k)) (releaseTile(VC.tiles.get(k)), VC.tiles.delete(k)); // TM1.20.0 (F): its canvases are reused
         }
       }
     }

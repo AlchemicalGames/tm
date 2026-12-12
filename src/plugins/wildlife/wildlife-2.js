@@ -556,6 +556,7 @@ export function wlReset() {
 }
 // what hides animals: tree crowns and bushes (land animals walk under them), boats, jetties, lily pads… (fish swim under them)
 export function wlMasks(H, sig) {
+  vs.maskN = (vs.maskN || 0) + 1; // TM1.20.0 (F): counted by the Speed test (a player's page should rebuild no more than the DM's)
   const ppc = Math.max(6, Math.min(20, Math.floor(2048 / Math.max(H.C, H.R)))),
     W = H.C * ppc,
     Hh = H.R * ppc,

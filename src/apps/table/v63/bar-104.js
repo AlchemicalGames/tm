@@ -9,6 +9,9 @@ import { V } from './rooms.js';
 import { showGridPanel, toast, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { renderTokPanel } from './tv-2.js';
+import { TABLE } from '../../../plugins/table-api.js';
+import { savedText } from '../../../library/backup.js';
+import { pageHref } from '../../boot.js';
 
 // TM1.0.8.1: the bar's five menus and the one-side-window rule: the DM's screen only, loaded at the first click or key
 // (the table's download has no room). A group button clicked before then opens its menu once it's in.
@@ -42,6 +45,51 @@ syncCombatBtn();
 // TM1.18.0 (D): Save session (the dnd plug-in sets vs.sessionSave); a game file download when it isn't there
 export const saveGameNow = () => (vs.sessionSave ? vs.sessionSave() : gameSave(V.gameName || ''));
 $('saveGameBtn').onclick = saveGameNow;
+// TM1.20.0 (C, D): "Saved 2 min ago" / "Not saved" beside the Home button; Home asks first when the session has changes
+const unsavedNow = () => V.loaded && (vs.changedAt || 0) > (vs.savedAt || 0) + 1000;
+function showSaved() {
+  const l = $('savedLbl');
+  if (!l || vs.ROLE !== 'dm') return;
+  const off = unsavedNow();
+  l.hidden = !V.loaded || (!off && !vs.savedAt);
+  l.textContent = off ? 'Not saved' : savedText(vs.savedAt);
+  l.classList.toggle('unsaved', off);
+}
+if (vs.ROLE === 'dm') setInterval(showSaved, 2000);
+function goHome() {
+  const RS = TABLE.RS;
+  if (RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on) TABLE.rsTo(p, { t: 'msg', m: 'The DM has paused the game' });
+  setTimeout(() => (location.href = pageHref('index')), 150);
+}
+const homeBtn = $('homeBtn');
+if (homeBtn && vs.ROLE === 'dm') homeBtn.hidden = false; // never on the TV or a player's page
+if (homeBtn) homeBtn.onclick = (e) => {
+  e.preventDefault(); // a link (the bar holds only its five menus as buttons); Home is decided here
+  if (!unsavedNow()) return goHome();
+  const box = document.createElement('div');
+  box.className = 'homeAsk';
+  const say = document.createElement('p');
+  say.textContent = 'This session has changes that aren’t saved.';
+  const save = document.createElement('button');
+  save.className = 'primary';
+  save.textContent = 'Save session and go home';
+  const leave = document.createElement('button');
+  leave.textContent = 'Go home without saving';
+  const stay = document.createElement('button');
+  stay.textContent = 'Cancel';
+  box.append(say, save, leave, stay);
+  document.body.append(box);
+  save.focus();
+  const close = () => box.remove();
+  save.onclick = async () => {
+    save.disabled = true;
+    await saveGameNow();
+    close();
+    goHome();
+  };
+  leave.onclick = goHome;
+  stay.onclick = close;
+};
 if (vs.ROLE === 'dm')
   addEventListener('keydown', (e) => {
     const tg = e.target.tagName;

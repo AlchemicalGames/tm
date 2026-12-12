@@ -34,7 +34,7 @@ import {
 import { APP_VERSION } from '../../../core/version.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { createReceiver } from '../../../net/patch.js';
-import { hostId, loadPeer, newPlayerId, peerOptions, wrapConnection } from '../../../net/peer.js';
+import { browserId, hostId, loadPeer, newPlayerId, peerOptions, wrapConnection } from '../../../net/peer.js';
 import { PROTOCOL } from '../../../net/schema.js';
 import { CELL } from '../../../stamps/art/index.js';
 import { DICE_PATTERNS, PLAYER_COLOURS, firstFree, isDicePattern, isPlayerColour } from '../../../rules/players.js';
@@ -587,6 +587,7 @@ export function rpJoinSend(c) {
     c.send({
       t: 'join',
       pid: RPS.pid,
+      ...(browserId() ? { bid: browserId() } : {}), // TM1.20.0: for the DM's blocklist
       name: RPS.name,
       pic: RPS.pic,
       ver: APP_VERSION,
@@ -715,6 +716,7 @@ export function rpEnd(why) {
   const T = {
     ended: 'The DM has ended the session.',
     removed: 'The DM removed you from the table.',
+    away: 'The DM didn\u2019t let you in.', // TM1.20.0 (A): Join again asks again
     newlink: 'The DM made a new link for this session. Ask them for it.',
     version: 'The DM is using a newer (or older) version of the app. Reload to update.',
   };

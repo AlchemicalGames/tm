@@ -215,6 +215,7 @@ export const plugin = {
         return true;
       }
       if (DN.role === 'player' && m.t === 'coins') return void import('./coin-pouch.js').then((x) => x.gotCoins(m)), true;
+      if (DN.role === 'player' && m.t === 'gift') return void import('./coin-pouch.js').then((x) => x.gotItem(m)), true; // TM1.20.0 (E): Give item
       if (DN.role === 'player' && m.t === 'cat') return dispatchEvent(new CustomEvent('tm1:cat', { detail: m.list })); // TM1.9.0
       if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;
       if (m.t === 'sheet') {

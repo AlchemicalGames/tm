@@ -34,7 +34,8 @@ export const fxOf = (c) => FX.get(c) || (String(c).includes('.') && FX.get(Strin
 /** The registered markers on a token that work now: [[marker, effect]]. */
 export function active(t) {
   const out = [];
-  for (const c of list(t && t.cond)) {
+  // TM1.20.0 (E): t.wear — the Armoury items it carries or wears that work all the time (a Ring of Protection's +1)
+  for (const c of [...list(t && t.cond), ...list(t && t.wear)]) {
     const e = fxOf(c);
     if (!e) continue;
     if (e.lost && INCAP.some((x) => has(t, x))) continue;

@@ -157,6 +157,10 @@ export function giftFrom(p, d) {
   if (!give(from, TABLE.tokById(d.to), d.coin, d.n)) TABLE.toast(`${(from && from.nm) || 'A player'} couldn’t give those coins.`);
 }
 /** A player's page: someone gave them coins (`coins` DOWN). */
+/** TM1.20.0 (E): the DM gave this player an item (Give item): a card in the dock. */
+export function gotItem(m) {
+  gotCoins({ ...m, item: 1 });
+}
 export function gotCoins(m) {
   const card = document.createElement('div');
   card.className = 'dnGift';
@@ -166,7 +170,7 @@ export function gotCoins(m) {
     st.textContent = CSS;
     document.head.append(st);
   }
-  card.innerHTML = `${ICONS.coin}<span><b>${esc(m.from)}</b> has given you ${esc(sayCoins(m.coin, m.n))}</span><button type="button" class="plMain" title="OK">OK</button>`;
+  card.innerHTML = m.item ? `${ICONS.coin}<span>The DM has given you ${esc(m.q > 1 ? m.q + ' × ' + m.n : /^[aeiou]/i.test(m.n) ? 'an ' + m.n : 'a ' + m.n)}</span><button type="button" class="plMain" title="OK">OK</button>` : `${ICONS.coin}<span><b>${esc(m.from)}</b> has given you ${esc(sayCoins(m.coin, m.n))}</span><button type="button" class="plMain" title="OK">OK</button>`;
   card.querySelector('button').addEventListener('click', () => card.remove());
   dock(card);
   if (el && !el.hidden) setTimeout(draw, 400);

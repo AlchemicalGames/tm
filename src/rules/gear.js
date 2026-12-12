@@ -16,9 +16,25 @@ export const ARMOUR = [
 const SHIELD = /\bshield\b/i;
 const WEAPON = /\b(club|dagger|greatclub|handaxe|javelin|light hammer|mace|quarterstaff|sickle|spear|crossbow|dart|shortbow|sling|battleaxe|flail|glaive|greataxe|greatsword|halberd|lance|longsword|maul|morningstar|pike|rapier|scimitar|shortsword|trident|war pick|warhammer|whip|blowgun|longbow|net|staff|sword|axe|bow|hammer)\b/i;
 
+// TM1.20.0 (E): the Armoury's armour and shields (rules/armoury.js gearTable): [{ n, match, kind, a, bonus }], longest
+// names first, so "Mithral Plate" or "Dragonguard" get their own numbers before the SRD table's patterns
+let ARMOURY = [];
+const wordsOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim().split(' ').filter(Boolean);
+export function setArmouryGear(rows) {
+  ARMOURY = (Array.isArray(rows) ? rows : []).filter((r) => r && r.n).map((r) => ({ ...r, w: wordsOf(r.match || r.n) })).sort((a, b) => b.w.length - a.w.length);
+}
+function armouryKind(n) {
+  if (!ARMOURY.length) return null;
+  const have = new Set(wordsOf(n));
+  const r = ARMOURY.find((x) => x.w.length && x.w.every((w) => have.has(w)));
+  return r ? (r.kind === 'shield' ? { kind: 'shield', bonus: r.bonus || 2, arm: r.id } : { kind: 'armour', a: r.a, bonus: r.bonus || 0, arm: r.id }) : null;
+}
+
 /** What an item is: { kind: 'armour' | 'shield' | 'weapon' | 'item', a: the armour row } */
 export function itemKind(name) {
   const n = String(name || '');
+  const own = armouryKind(n);
+  if (own) return own;
   if (SHIELD.test(n) && !/shield (?:spell|of)\b/i.test(n)) return { kind: 'shield', bonus: 2 + magic(n) };
   // "Crossbow Bolts", "Arrows": ammunition, not a weapon to equip
   if (/\b(bolts?|arrows?|bullets?|needles?)\b/i.test(n) && !/\bbow\b(?! bolts?)/i.test(n.replace(/crossbow bolts?/i, ''))) return { kind: 'item' };

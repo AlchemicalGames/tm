@@ -117,9 +117,7 @@ test('TM1.9.0: the DM adds a monster action to an orc’s bar with the same +', 
 test('TM1.9.0: the Lab shows every slot’s icon coloured by kind; Custom mode saves in this browser with no key', async () => {
   const page = await R.newPage('lab');
   await page.goto(R.server.url + 'index.html');
-  // TM1.16.0: no place to save chosen yet ("no key"): the first-run card opens; Escape closes it
-  await page.waitForSelector('#libCard');
-  await page.keyboard.press('Escape');
+  // TM1.20.0 (on purpose): no place chosen yet ("no key") no longer opens the first-run card; the first save asks
   assert.ok(await page.isVisible('.card[data-page="custom"]'), 'the home page’s Custom abilities card');
   await page.click('.card[data-page="custom"]');
   await page.waitForFunction(() => +document.body.dataset.slots > 1000 && document.body.dataset.editing === '1', null, { timeout: 20000 });

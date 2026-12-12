@@ -187,10 +187,12 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
   const { context, page, problems, app } = await openEditor(browser, server.url);
   await context.route('https://api.github.com/**', (route) => github.fulfil(route));
 
-  // not connected yet: Save says so and offers the settings
+  // TM1.20.0 (on purpose): nothing is chosen until the first save, which asks where things are saved
+  // (what's in this browser moves there), then saves
   await page.click('#saveBtn');
-  assert.match(await page.textContent('#libCard .lib-status'), /isn’t connected on this computer yet/);
-  await page.click('#libCard >> text=Library settings…');
+  await page.fill('#libCard input[aria-label="Name for the new map"]', 'Test keep');
+  await page.click('#libCard >> text=Save as new map');
+  await page.waitForSelector('#libCard >> text=Where should your things be saved?');
   // TM1.16.0: a folder is the default choice; GitHub shows its fields when chosen
   assert.equal(await page.isChecked('#libCard input[name=lib-kind]:not([value=github])'), true);
   await page.check('#libCard input[value=github]');
@@ -206,9 +208,7 @@ test('the map library: connect, save, Ctrl+S, a change made elsewhere, open, add
   await page.waitForFunction(() => /^Connected to someone\/tm-maps \(private\)\. 0 maps/.test(document.querySelector('#libCard .lib-status').textContent));
   await page.click('#libCard button.primary');
 
-  // save as a new map
-  await page.fill('#libCard input[aria-label="Name for the new map"]', 'Test keep');
-  await page.click('#libCard >> text=Save as new map');
+  // the new map is saved there
   await page.waitForFunction(() => document.getElementById('toast').textContent === 'Saved “Test keep” to the map library');
   assert.equal(await page.textContent('#libName'), 'Test keep');
   const [path] = [...github.files.keys()].filter((file) => file !== 'maps/index.json');

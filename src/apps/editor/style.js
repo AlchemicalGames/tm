@@ -187,6 +187,7 @@ body.player #stage{background:#000}
 #exitPlayer{position:fixed;top:12px;right:12px;z-index:9;opacity:.2;background:rgba(20,22,27,.9)}
 #exitPlayer:hover,#exitPlayer:focus-visible{opacity:1}
 #exitPlayer kbd{margin-left:4px}
+.savedLbl{font-size:11px;color:var(--muted,#9d998c);white-space:nowrap;margin-right:8px}.savedLbl.unsaved{color:#e8b04a}
 @media (max-width:1100px){.brand{display:none}.tb{padding:5px 6px}}
 @media (max-width:820px){.tb:not(.primary){font-size:0;gap:0}.tb svg{margin:0}}
 /* v28: levels panel, bottom right of the map */

@@ -1,6 +1,6 @@
 // The DM table's ways in and out: the map library (the same GitHub repo and settings as the editor), the
 // editor page (carrying the map), and the TV page.
-import { createStore } from '../../library/store.js';
+import { createStore, setAskWhere } from '../../library/store.js';
 import { pageHref } from '../boot.js';
 import { settings } from './prefs.js';
 
@@ -19,6 +19,7 @@ const later = (name) => (...args) => loadDialogs().then((d) => d[name](...args))
   dialogs = null; // try again next time (a dropped connection)
   console.error(e);
 });
+setAskWhere(() => loadDialogs().then((d) => d.askWhere())); // TM1.20.0 (B): the first save asks where things are saved
 /** v63's TMELib: openDialog({ current, onLocal, onDeleted, onOpen }) and the other library dialogs (loaded when first used). */
 export const library = { openDialog: later('openDialog'), saveDialog: later('saveDialog'), settingsDialog: later('settingsDialog'), close: () => dialogs && dialogs.then((d) => d.close()) };
 

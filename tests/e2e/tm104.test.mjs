@@ -57,10 +57,12 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   await page.keyboard.press('i');
   assert.ok(await until(async () => !(await page.evaluate(async () => (await window.tmTable).table.CB.on))), 'I ends it');
   assert.equal(await page.getAttribute('#cbBtn', 'aria-pressed'), 'false');
-  // Save game on the toolbar and Ctrl+S
-  const saved = page.waitForEvent('download');
+  // Save session on the toolbar and Ctrl+S. TM1.20.0 (on purpose): with nothing chosen it asks where once; Not now keeps
+  // the session in this browser (it used to download a game file)
   await page.keyboard.press('Control+s');
-  assert.match((await saved).suggestedFilename(), /\.game\.json$/);
+  await page.waitForFunction(() => /Where should your things be saved/.test((document.getElementById('libModal') || {}).textContent || ''), null, { timeout: 15000 });
+  await page.evaluate(() => [...document.querySelectorAll('#libModal button')].find((b) => b.textContent === 'Not now').click());
+  assert.ok(await until(() => page.evaluate(async () => !!(await window.tmTable).table.vs.savedAt)), 'saved in this browser');
   // the Tokens panel's Save / Load and combat rows are out of sight
   await barClick(page, '#tokBtn');
   assert.equal(await page.isVisible('#tokPanel button:text("Save game")'), false);
@@ -175,7 +177,7 @@ test('the start page: a short tagline, Continue for the table’s last map, no j
   await page.waitForSelector('body[data-ready="start"]');
   assert.equal(await page.textContent('.shell-subtitle'), 'Build battle maps. Run them at the table.');
   assert.equal(await page.locator('.continue').count(), 0, 'nothing to continue yet');
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['editor', 'table', 'tv', 'bestiary', 'lab', 'custom']); // TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a.card')].map((a) => a.dataset.page)), ['editor', 'table', 'tv', 'bestiary', 'armoury', 'lab', 'custom']); // TM1.20.0: the Armoury; TM1.0.7: the Lab; TM1.9.0: Custom abilities; TM1.15.0: the Bestiary
   await page.evaluate(() => localStorage.setItem('tm1:viewer-session', JSON.stringify(JSON.stringify({ name: 'goblin-cave.json' }))));
   await page.reload();
   await page.waitForSelector('body[data-ready="start"]');

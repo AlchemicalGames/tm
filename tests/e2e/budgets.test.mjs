@@ -19,7 +19,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.18.1 (on purpose): the TV 410 → 415 for the six graveyard stamps (the stamp art loads on every page that draws a map).
 // TM1.19.0 (on purpose): the table 620 → 625 (measured 622.3) for the death drawing, the new recipes, common items and ammo
 // (the Speed test itself loads only when clicked), and the TV 415 → 420 (measured 417.8; it shares the table's token drawing).
-const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 625, 'tv.html': 420 };
+// TM1.20.0 (on purpose): the table 625 → 628 (measured 624.6) and the TV 420 → 423 (measured 419.9) for the Home button,
+// "Saved … ago", the first-save question and the store's move from this browser (the join gate and the Armoury load later).
+const BUDGET = { 'index.html': 15, 'editor.html': 310, 'table.html': 628, 'tv.html': 423 };
 
 let server;
 let browser;
@@ -68,11 +70,12 @@ test('each page downloads no more than its budget', async () => {
   console.log(report.join('\n'));
 });
 
-// TM1.16.0: the very first visit also loads the "where should your things be saved?" card (the library dialogs and
-// the GitHub, folder and browser code): about 24 KB in all, once per browser
-test('the first visit to the start page, with the save-place card, stays small', async () => {
+// TM1.16.0: the very first visit to the start page stays small. TM1.20.0 (on purpose): the "where should your things be
+// saved?" card no longer opens by itself (the first save asks), so this measures the page with its store line
+test('the first visit to the start page stays small', async () => {
   const { kb, files } = await measure('index.html', async (page) => {
-    await page.waitForSelector('#libCard');
+    await page.waitForSelector('.store-line');
+    await page.waitForTimeout(500);
   }, '');
   assert.ok(kb <= 30, `the first visit downloads ${kb.toFixed(1)} KB, budget 30 KB: ${JSON.stringify(files)}`);
 });

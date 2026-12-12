@@ -5,17 +5,19 @@
 // refused whole and anything left out (a stamp this version does not know) is counted in the message.
 import { saveBlob } from '../../library/files.js';
 import { libraryMessage } from '../../library/github.js';
-import { createStore, isPublicId } from '../../library/store.js';
+import { createStore, isPublicId, setAskWhere } from '../../library/store.js';
 import { pageHref } from '../boot.js';
 import { createLibraryDialogs } from '../shared/library-dialogs.js';
 import { prefs, settings } from './prefs.js';
-import { flushAutosave, mapJson, openMapText } from './session.js';
-import { $, showModal, toast } from './v63/index.js';
+import { editsNow, flushAutosave, mapJson, openMapText } from './session.js';
+import { savedText } from '../../library/backup.js';
+import { $, closeModal, showModal, toast } from './v63/index.js';
 
 // TM1.16.0: where things are saved (a folder, this browser or a GitHub repo) is chosen once per browser (store.js);
 // its settings stay in this browser only ("tm1:store", "tm1:gh", "tm1:gh-sha").
 export const library = createStore({ settings });
 const dialogs = createLibraryDialogs({ library });
+setAskWhere(() => dialogs.askWhere()); // TM1.20.0 (B): the first save asks where things are saved
 
 let libCur = null; // the library map this session came from: { id, name }
 try {
@@ -36,6 +38,47 @@ function showLibName() {
 export function forgetLibCur() {
   libCur = null;
   showLibName();
+}
+
+// TM1.20.0 (C): "Saved 2 min ago" beside the name, or "Not saved" in amber after a change; (D) Home asks first then
+let saved = { at: 0, edits: 0 };
+let homeAfterSave = false;
+const unsaved = () => editsNow() !== saved.edits;
+function markSaved() {
+  saved = { at: Date.now(), edits: editsNow() };
+  showSaved();
+  if (homeAfterSave) goHome();
+}
+function showSaved() {
+  const label = $('savedLbl');
+  if (!label) return;
+  const off = unsaved();
+  label.hidden = !off && !saved.at;
+  label.textContent = off ? 'Not saved' : savedText(saved.at);
+  label.classList.toggle('unsaved', off);
+}
+function goHome() {
+  flushAutosave();
+  location.href = pageHref('index');
+}
+/** Home: straight there, or (with unsaved changes) Save and go home / Go home without saving / Cancel. */
+export function homeClick() {
+  if (!unsaved()) return goHome();
+  const row = showModal('Leave the editor?', null, 'This map has changes that aren’t saved to your library.');
+  const save = document.createElement('button');
+  save.className = 'primary';
+  save.textContent = 'Save and go home';
+  save.onclick = () => {
+    homeAfterSave = true;
+    closeModal();
+    quickSave();
+  };
+  const leave = document.createElement('button');
+  leave.textContent = 'Go home without saving';
+  leave.onclick = goHome;
+  row.firstChild.textContent = 'Cancel';
+  row.prepend(save, leave);
+  save.focus();
 }
 
 export function setLibCur(current) {
@@ -85,6 +128,7 @@ export const saveDlg = (conflict) => dialogs.saveDialog({
   onSaved: (id, name) => {
     setLibCur({ id, name });
     toast('Saved “' + name + '” to the map library');
+    markSaved();
   },
   onDownload: downloadMap,
 });
@@ -103,7 +147,9 @@ export async function quickSave() {
     const result = await library.save({ id: libCur.id, name: libCur.name, text: mapJson() });
     setLibCur(result);
     toast('Saved “' + result.name + '” to the map library');
+    markSaved();
   } catch (error) {
+    homeAfterSave = false;
     toast(libraryMessage(error));
     if (error.code === 'conflict') {
       quickBusy = false;
@@ -134,6 +180,8 @@ function openText(text, current, opened, refused) {
     return false;
   }
   setLibCur(current);
+  saved = { at: 0, edits: editsNow() }; // TM1.20.0 (C): a map just opened has nothing unsaved
+  showSaved();
   toast(opened + leftOut(report));
   return true;
 }
@@ -141,6 +189,9 @@ function openText(text, current, opened, refused) {
 /** Connect the header's file buttons. Call once the editor page is on screen. */
 export function wireFiles() {
   $('saveBtn').onclick = () => saveDlg();
+  $('homeBtn').onclick = homeClick; // TM1.20.0 (D)
+  setInterval(showSaved, 2000); // TM1.20.0 (C): "Not saved" soon after a change; the minutes tick on
+  showSaved();
   $('openBtn').onclick = () => dialogs.openDialog({
     current: libCur && libCur.id,
     onLocal: () => $('fileIn').click(),

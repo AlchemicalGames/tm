@@ -328,13 +328,17 @@ export function wxSig() {
 }
 export function wxMask() {
   const now = performance.now();
-  if (WXM.a && now - WXM.t < 1500 && WXM.C === mapScene.cols && WXM.R === mapScene.rows) {
+  // TM1.20.0 (F): rebuilt only when what it shows changed (it was also rebuilt every 1.5 s, making new canvases for the
+  // browser to clean up mid-pan on every screen in a storm)
+  if (WXM.a && WXM.C === mapScene.cols && WXM.R === mapScene.rows) {
     if (now - WXM.t < 250) return WXM;
     const sg = wxSig();
+    WXM.t = now;
     if (sg === WXM.sig) return WXM;
     WXM.sig = sg;
   } else WXM.sig = wxSig();
   WXM.t = now;
+  vs.maskN = (vs.maskN || 0) + 1; // TM1.20.0 (F): counted by the Speed test
   const C = mapScene.cols,
     R = mapScene.rows,
     a = new Uint8Array(C * R);

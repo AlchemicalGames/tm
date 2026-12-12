@@ -17,6 +17,16 @@ export function newCode() {
 }
 
 /** A player's own id for this table (kept in the tab, so a reload rejoins as the same character). */
+/** TM1.20.0 (A): this browser's lasting ID (the join gate's blocklist uses it; the player ID changes on every Join). */
+export function browserId() {
+  try {
+    let v = localStorage.getItem('tm1:browser-id');
+    if (!/^[a-z0-9]{12,40}$/.test(v || '')) localStorage.setItem('tm1:browser-id', (v = newPlayerId()));
+    return v;
+  } catch {
+    return '';
+  }
+}
 export function newPlayerId() {
   const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const bytes = new Uint8Array(24);

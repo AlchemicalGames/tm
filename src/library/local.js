@@ -131,6 +131,8 @@ export function browserFiles(store = database()) {
         .filter((name) => !name.includes('/')).sort();
     },
     remove: async (path) => (await s()).remove('state', key(path)),
+    /** TM1.20.0 (B): every file kept here, as paths (what the first choice copies to the chosen place). */
+    all: async () => (await (await s()).keys('state')).filter((k) => String(k).startsWith(FILE_KEY)).map((k) => String(k).slice(FILE_KEY.length)).sort(),
   };
 }
 

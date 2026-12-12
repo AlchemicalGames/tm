@@ -7,6 +7,7 @@ import { readV63LibrarySettings, saveBlob } from '../../library/files.js';
 import { cleanMapName, libraryError, libraryMessage, looksLikeMap, nameFromFile } from '../../library/github.js';
 import { canPickFolder, isPublicId } from '../../library/store.js';
 import { makeZip, readZip } from '../../library/zip.js';
+import { BACKUP_FOLDERS, markBackup } from '../../library/backup.js';
 
 function el(tag, className, text) {
   const element = document.createElement(tag);
@@ -39,8 +40,14 @@ export function createLibraryDialogs({ library }) {
   let modal = null;
   let previousFocus = null;
   let captureKeys = null;
+  let onClosed = null; // TM1.20.0 (B): askWhere's answer, once the dialog closes however it closes
 
   function close() {
+    if (onClosed) {
+      const fn = onClosed;
+      onClosed = null;
+      fn();
+    }
     if (!modal) return;
     window.removeEventListener('keydown', captureKeys, true);
     modal.remove();
@@ -92,8 +99,9 @@ export function createLibraryDialogs({ library }) {
    * browser has no folder picker) or a GitHub repo. Kept in this browser. onDone() runs on Back or Save;
    * `first` is the home page's first-run card (no Back until something is chosen).
    */
-  function settingsDialog(onDone, { first = false } = {}) {
-    const card = shell(first ? 'Where should your things be saved?' : 'Where your things are saved');
+  function settingsDialog(onDone, { first = false, asking = false } = {}) {
+    const card = shell(first || asking ? 'Where should your things be saved?' : 'Where your things are saved');
+    if (asking) card.appendChild(el('p', 'lib-note', 'This is your first save. Choose once and everything is saved there from now on. Not now keeps it in this browser for the moment.'));
     const kind = library.kind();
     const saved = kind === 'github' ? readConfig() || {} : {}; // TM1.16.0: nothing is filled in until GitHub is the choice
     card.appendChild(el('p', 'lib-note', 'Your maps, party, custom abilities and slot edits are saved here. This choice is kept in this browser on this computer.'));
@@ -193,10 +201,10 @@ export function createLibraryDialogs({ library }) {
     }
 
     const actions = el('div', 'lib-actions');
-    const back = el('button', null, 'Back');
+    const back = el('button', null, asking ? 'Not now' : 'Back');
     const ok = el('button', 'primary', 'Save');
     actions.append(el('span', 'lib-grow'));
-    if (!first || kind) actions.append(back);
+    if (!first || kind || asking) actions.append(back);
     actions.append(ok);
     card.appendChild(actions);
 
@@ -273,22 +281,48 @@ export function createLibraryDialogs({ library }) {
   /** Every map in the library as one zip. Resolves to { status, count, bad }. */
   async function downloadAll(onProgress) {
     const { files, bad } = await library.readAll((done, total, name) => onProgress(`Getting map ${done + 1} of ${total}: “${name}”…`));
+    const maps = files.length;
+    // TM1.20.0 (C): and everything else the library keeps (characters, NPCs, sessions, the Armoury, custom abilities…)
+    for (const folder of BACKUP_FOLDERS) {
+      let docs;
+      try {
+        docs = await library.listDocs(folder);
+      } catch {
+        continue; // nothing there yet
+      }
+      for (const d of docs) {
+        if (!/\.json$/i.test(d.name)) continue;
+        onProgress(`Getting ${folder}/${d.name}…`);
+        try {
+          files.push({ name: folder + '/' + d.name, text: await library.loadDoc(d.path), time: Date.now() });
+        } catch {
+          bad.push(folder + '/' + d.name);
+        }
+      }
+    }
     if (!files.length) return { status: bad.length ? 'failed' : 'empty', count: 0, bad };
-    onProgress('Packing ' + plural(files.length, 'map') + ' into a zip…');
+    onProgress('Packing ' + plural(maps, 'map') + (files.length > maps ? ` and ${plural(files.length - maps, 'other file')}` : '') + ' into a zip…');
     const blob = await makeZip(files);
     const today = new Date();
     const two = (value) => String(value).padStart(2, '0');
     saveBlob(`map-library-backup-${today.getFullYear()}-${two(today.getMonth() + 1)}-${two(today.getDate())}.zip`, blob);
-    return { status: 'saved', count: files.length, bad };
+    markBackup();
+    return { status: 'saved', count: maps, others: files.length - maps, bad };
   }
 
   /** The map files in what the user chose: .json files as they are, .zip files unpacked. */
-  async function mapFilesFrom(chosen) {
+  async function mapFilesFrom(chosen, restored = []) {
     const found = [];
     for (const file of chosen) {
       if (/\.zip$/i.test(file.name)) {
         try {
           for (const entry of await readZip(file)) {
+            // TM1.20.0 (C): a backup's other folders go back where they were (characters/, armoury/…)
+            const folder = entry.name.split('/').length === 2 ? entry.name.split('/')[0] : '';
+            if (BACKUP_FOLDERS.includes(folder) && /\.json$/i.test(entry.name)) {
+              restored.push({ path: entry.name, text: entry.text });
+              continue;
+            }
             if (/\.json$/i.test(entry.name) && !/(^|\/)index\.json$/i.test(entry.name)) found.push({ name: entry.name.split('/').pop(), text: entry.text });
           }
         } catch {
@@ -497,7 +531,7 @@ export function createLibraryDialogs({ library }) {
         });
         const skipped = result.bad.length ? ` Couldn’t read ${result.bad.length}: ${result.bad.join(', ')}.` : '';
         status.textContent = result.status === 'saved'
-          ? `Downloaded ${plural(result.count, 'map')} as a .zip.${skipped} Unzip it and use “From your computer…” to open one.`
+          ? `Downloaded ${plural(result.count, 'map')}${result.others ? ` and ${plural(result.others, 'other file')}` : ''} as a .zip.${skipped} Unzip it and use “From your computer…” to open one.`
           : result.status === 'empty' ? 'There are no maps to download.' : 'Couldn’t download the maps.' + skipped;
       } catch (error) {
         status.textContent = libraryMessage(error);
@@ -526,7 +560,8 @@ export function createLibraryDialogs({ library }) {
       }
       let added = 0;
       const bad = [];
-      for (const file of await mapFilesFrom(chosen)) {
+      const restored = [];
+      for (const file of await mapFilesFrom(chosen, restored)) {
         status.textContent = `Adding ${file.name}…`;
         if (!looksLikeMap(file.text)) {
           bad.push(file.name);
@@ -543,7 +578,21 @@ export function createLibraryDialogs({ library }) {
           bad.push(file.name);
         }
       }
-      status.textContent = (added ? `Added ${plural(added, 'map')} to the library.` : '')
+      // TM1.20.0 (C): a backup's other files come back only where the library has none (nothing is written over)
+      let back = 0;
+      for (const r of restored) {
+        try {
+          await library.loadDoc(r.path);
+        } catch {
+          try {
+            await library.saveDoc(r.path, r.text);
+            back++;
+          } catch {
+            bad.push(r.path);
+          }
+        }
+      }
+      status.textContent = (added ? `Added ${plural(added, 'map')} to the library.` : '') + (back ? ` Brought back ${plural(back, 'other file')}.` : '')
         + (bad.length ? ` Skipped ${plural(bad.length, 'file')} that ${bad.length === 1 ? 'isn’t a map' : 'aren’t maps'} from this editor: ${bad.join(', ')}.` : '');
       busy = false;
       refresh();
@@ -689,5 +738,13 @@ export function createLibraryDialogs({ library }) {
     }
   }
 
-  return { openDialog, saveDialog, settingsDialog, close };
+  /** TM1.20.0 (B): the first save's question. Resolves true when a place was chosen, false for Not now. */
+  function askWhere() {
+    return new Promise((resolve) => {
+      settingsDialog(null, { asking: true });
+      onClosed = () => resolve(library.chosen ? library.chosen() : !!library.kind());
+    });
+  }
+
+  return { openDialog, saveDialog, settingsDialog, askWhere, downloadAll, close };
 }

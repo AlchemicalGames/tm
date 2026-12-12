@@ -46,10 +46,39 @@ export const tRect = (t) => {
   const p = TB / t.k;
   return { x: t.x - p, y: t.y - p, w: t.w + 2 * p, h: t.h + 2 * p };
 };
+// TM1.20.0 (F): canvases of tiles dropped far from the view are kept (up to POOL_MAX) and handed to the next tiles of
+// the same size, cleared, instead of making new ones: fewer canvases for the browser to clean up mid-pan
+const POOL = [];
+const POOL_MAX = 48;
+export const poolStats = () => ({ kept: POOL.length });
+/** A dropped tile's canvases go back to the pool (call only once nothing draws the tile any more). */
+export function releaseTile(t) {
+  if (!t) return;
+  const seen = new Set();
+  for (const n of ['base', 'frame', 'dark', 'old']) {
+    const c = t[n];
+    t[n] = null;
+    if (!c || !c.getContext || seen.has(c) || POOL.length >= POOL_MAX) continue;
+    seen.add(c);
+    POOL.push(c);
+  }
+}
+function pooled(w, h) {
+  const i = POOL.findIndex((c) => c.width === w && c.height === h);
+  if (i < 0) return null;
+  const c = POOL.splice(i, 1)[0];
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.filter = 'none';
+  g.clearRect(0, 0, w, h);
+  return c;
+}
 export const tCan = (t, n) => {
   let c = t[n];
   if (!c || c.width !== t.cw || c.height !== t.ch || !c.getContext) {
-    c = t[n] = newCanvas(t.cw, t.ch);
+    c = t[n] = pooled(t.cw, t.ch) || newCanvas(t.cw, t.ch);
   }
   return c;
 };

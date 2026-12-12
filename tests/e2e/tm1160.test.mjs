@@ -23,7 +23,8 @@ after(async () => {
   await server?.close();
 });
 
-test('TM1.16.0: the first visit asks where to save; GitHub with Remember my token off keeps the token in this tab only', async () => {
+// TM1.20.0 (on purpose): the card no longer opens by itself on the first visit; the start page's Choose opens it
+test('TM1.16.0: Choose asks where to save; GitHub with Remember my token off keeps the token in this tab only', async () => {
   const github = createFakeGitHub();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.route('https://api.github.com/**', (route) => github.fulfil(route));
@@ -39,6 +40,7 @@ test('TM1.16.0: the first visit asks where to save; GitHub with Remember my toke
   const problems = [];
   page.on('pageerror', (e) => problems.push(String(e)));
   await page.goto(server.url);
+  await page.click('.store-btn');
   await page.waitForSelector('#libCard');
   assert.equal(await page.textContent('#libCard h3'), 'Where should your things be saved?');
   assert.equal(await page.isChecked('#libCard input[value=folder]'), true, 'a folder is the default (Chromium has the folder picker)');

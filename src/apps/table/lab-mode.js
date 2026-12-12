@@ -96,6 +96,31 @@ function api(bar, play, dm) {
       await setBookFeatures({ slots });
       return slots.length;
     },
+    /** TM1.20.0 (E): the Armoury's Try it: the Fighter carries (and wears, or wields) this entry. Resolves to its name. */
+    async tryItem(e) {
+      const A = await import('../../plugins/dnd/armoury-dm.js');
+      await A.addEntries([e]);
+      const c = JSON.parse(JSON.stringify(PARTY.F));
+      const armour = e.type === 'armour' || e.type === 'shield';
+      c.gear = [...c.gear.filter((g) => !armour || !(e.type === 'shield' ? /shield/i : /mail|plate|leather|armou?r/i).test(g.n)), { n: e.name, q: e.uses === 1 || e.type === 'consumable' ? 2 : 1 }];
+      if (armour) c.ac = null; // the AC comes from what it wears
+      if (e.type === 'weapon') {
+        const set = await (await import('../../rules/srd/load.js')).loadSlots(true);
+        const s = set.get(e.id) || set.get(e.base) || null;
+        const a = s && (s.hit || []).find((b) => b && b.b === 'attack');
+        const bonus = +e.bonus || 0;
+        const m = a && (a.kind === 'ranged' || a.ab === 'dex') ? 1 : 3;
+        if (a) c.atk = [{ n: e.name, hit: 6 + bonus - (m === 1 ? 2 : 0), dmg: `${a.dice || '1d6'}+${m + bonus} ${a.type || 'slashing'}`, notes: a.props || '' }, ...c.atk];
+      }
+      const t = T.V.tokens.find((x) => x.id === 'F');
+      Object.assign(t, { hp: c.hp, hpMax: c.hp, thp: 0, cond: [] });
+      delete t.sh;
+      dm.fromPlayer({ tok: 'F' }, { t: 'char', c });
+      bar.labReset();
+      bar.actAs('F');
+      T.tokChanged();
+      return e.name;
+    },
     /** Act as this token (its bar shows). */
     actAs: (id) => bar.actAs(id),
     /** Put a slot (by id) on the acting token's bar and use it (aiming as at the table). */

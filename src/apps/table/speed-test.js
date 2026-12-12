@@ -55,11 +55,34 @@ function cause(frame, rests) {
   return top;
 }
 
+/**
+ * TM1.20.0 (F): what else happened around a slow frame, from samples taken every 10 ms ({ at, tiles, heap, net }): an
+ * update from the DM arrived in it (player pages), tiles were started in the 100 ms before it, or memory was cleaned up
+ * (the browser's used memory fell by over 1 MB: Chrome and Edge only).
+ */
+export function aroundFrame(frame, samples, cost) {
+  const end = frame.start + cost;
+  const inside = samples.filter((s) => s.at >= frame.start - 100 && s.at <= end + 10);
+  if (inside.length < 2) return [];
+  const first = inside[0];
+  const last = inside.at(-1);
+  const out = [];
+  const during = samples.filter((s) => s.at >= frame.start - 12 && s.at <= end + 10);
+  if (during.length >= 2 && during.at(-1).net > during[0].net) out.push('DM update');
+  const tiles = (samples.filter((s) => s.at <= frame.start).at(-1) || first).tiles - first.tiles;
+  if (tiles > 0) out.push(tiles + ' tile' + (tiles === 1 ? '' : 's') + ' just before');
+  let drop = 0;
+  for (let i = 1; i < inside.length; i++) if (inside[i].heap && inside[i - 1].heap) drop = Math.max(drop, inside[i - 1].heap - inside[i].heap);
+  if (drop > 1e6) out.push('memory cleaned up');
+  void last;
+  return out;
+}
+
 /** Sum up the recorded frames and counts. */
-export function summarise(frames, rests, work) {
+export function summarise(frames, rests, work, samples = []) {
   const cost = (f) => f.ms + (f.gpu || 0);
   const times = frames.map(cost).sort((a, b) => a - b);
-  const spikes = frames.filter((f) => cost(f) > 1000 / 30).sort((a, b) => cost(b) - cost(a)).slice(0, 6).map((f) => ({ ms: Math.round(cost(f)), cause: cause(f, rests) }));
+  const spikes = frames.filter((f) => cost(f) > 1000 / 30).sort((a, b) => cost(b) - cost(a)).slice(0, 6).map((f) => ({ ms: Math.round(cost(f)), cause: cause(f, rests), also: aroundFrame(f, samples, cost(f)) }));
   return {
     frames: frames.length,
     median: +pct(times, 0.5).toFixed(1),
@@ -83,7 +106,9 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
   const x0 = r.left + r.width / 2;
   const y0 = r.top + r.height / 2;
   const { VC, SCR } = table;
-  const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0 });
+  const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0, masks: (table.vs && table.vs.maskN) || 0, updates: (table.vs && table.vs.netRx) || 0 });
+  const samples = []; // TM1.20.0 (F): tiles, memory and DM updates every 10 ms
+  const heap = () => (performance.memory && performance.memory.usedJSHeapSize) || 0;
   const before = counts();
   const wasOn = parts.FP.on;
   parts.FP.on = true;
@@ -92,6 +117,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
   let moving = false;
   let lastWheel = -1e9;
   const watch = setInterval(() => {
+    samples.push({ at: performance.now(), tiles: VC.made || 0, heap: heap(), net: (table.vs && table.vs.netRx) || 0 });
     const now = camera.camMoving() || table.panning();
     if (moving && !now) rests.push({ at: performance.now(), zoom: performance.now() - lastWheel < 1200 });
     moving = now;
@@ -135,13 +161,13 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
   parts.FP.on = wasOn;
   const after = counts();
   const work = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - before[k]]));
-  return summarise(frames, rests, work);
+  return summarise(frames, rests, work, samples);
 }
 
 /** The result as a few lines for the Settings window. */
 export function resultHTML(s, mapName) {
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
-  const spikes = s.spikes.length ? s.spikes.map((p) => `${p.ms} ms (${p.cause})`).join(', ') : 'none';
+  const spikes = s.spikes.length ? s.spikes.map((p) => `${p.ms} ms (${[p.cause, ...(p.also || [])].join('; ')})`).join(', ') : 'none';
   return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames in the 20 s run.</p>
-<table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins`)}</table>`;
+<table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins${s.work.updates ? ` · ${s.work.updates} DM updates` : ''}`)}</table>`;
 }

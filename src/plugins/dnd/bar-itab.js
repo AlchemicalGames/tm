@@ -6,7 +6,7 @@
 import { TABLE } from '../table-api.js';
 import { B, BAR, esc } from './bar-state.js';
 import { ICONS } from './icons.js';
-import { itemsOf } from '../../rules/gear.js';
+import { itemsOf, startSet } from '../../rules/gear.js';
 import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
 
@@ -66,7 +66,9 @@ export function itemsHTML(A) {
     const icon = r.coin ? ICONS.coin : ICONS[iconOf(A, r)] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do">m</i>' : '';
     if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`; // TM1.19.0 (A5)
-    const q = r.coin ? '' : `${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
+    const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : ''; // TM1.20.0 (E)
+    const on = worn(A, r) ? '<b class="iq" title="Worn: click to take it off">on</b>' : '';
+    const q = r.coin ? '' : `${ch}${on}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
     const kc = r.coin ? '#ffd84a' : '#9d998c'; // TM1.18.0 (H3): items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${nm ? ' nomech' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
   }).join('') || (pc ? '' : '<p class="note">Nothing carried.</p>');
@@ -139,11 +141,32 @@ export function itemTip(A, i) {
     (m && !mech(r) ? '<div class="ft nm">No game mechanic yet: clicking it uses it and tells the DM.</div>' : '') + (r.raw && r.raw !== r.n ? `<div class="src">On your sheet as “${esc(r.raw)}”</div>` : '');
 }
 
+/** TM1.20.0 (E): put armour or a shield on, or take it off (one armour and one shield at a time); the AC follows. */
+export function wearToggle(A, r) {
+  const items = itemsOf(A.c, A.st.sh);
+  const g = items.find((x) => x.n === r.raw) || items.find((x) => x.kind === r.kind && x.n === r.n);
+  if (!g) return;
+  const eq = new Set(Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items));
+  const on = !eq.has(g.i);
+  if (on) for (const x of items) if (x.kind === g.kind) eq.delete(x.i);
+  if (on) eq.add(g.i);
+  else eq.delete(g.i);
+  patch(A, (sh) => (sh.eq = [...eq]));
+  TABLE.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
+}
+/** Is this armour or shield worn now? */
+export function worn(A, r) {
+  if (!A || A.kind !== 'pc' || !A.c || (r.kind !== 'armour' && r.kind !== 'shield')) return false;
+  const items = itemsOf(A.c, A.st.sh);
+  const g = items.find((x) => x.n === r.raw);
+  return !!g && (Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items)).includes(g.i);
+}
 /** Click an item: use it (Use an object with that item), or open the Coin Pouch. */
 export function clickItem(A, i) {
   const r = itemRows(A)[i];
   if (!r) return;
   if (r.coin) return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => TABLE.toast('The coin pouch couldn’t open.', true));
+  if ((r.kind === 'armour' || r.kind === 'shield') && A.kind === 'pc' && A.c) return wearToggle(A, r); // TM1.20.0 (E)
   const m = markOf(A, r);
   if (!m) return void TABLE.toast(`${r.n}: equip it on the sheet (Gear).`);
   const tab = m === 'b' ? 'b' : 'a';
@@ -153,7 +176,7 @@ export function clickItem(A, i) {
     return void TABLE.toast(`No ${r.n} left. Click again to use one anyway.`, true);
   }
   B.warned = '';
-  if (r.s) return void runItem(A, t, tab, { s: r.s, n: r.raw || r.n });
+  if (r.s) return void runItem(A, t, tab, { s: r.s, n: r.raw || r.n, key: r.key, q: r.q });
   spend(A, t, tab);
   log(A, { ...t, ann: `used ${r.raw || r.n} — tell the DM what you do` }, null, true);
 }

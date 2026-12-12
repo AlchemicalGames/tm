@@ -7,6 +7,7 @@ import { el } from '../../ui/dom.js';
 import { createSettings } from '../../core/settings.js';
 import { libraryMessage } from '../../library/github.js';
 import { createStore } from '../../library/store.js';
+import { installAskWhere } from '../shared/ask-where.js';
 import { rulesOf } from '../../rules/blocks/read.js';
 import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
@@ -23,6 +24,7 @@ const PATH = 'slots/books.slots.json';
 const CUSTOM_KEY = 'tm1:custom-slots';
 const settings = createSettings({});
 const library = createStore({ settings }); // TM1.16.0: the slot edits follow where things are saved
+installAskWhere(library); // TM1.20.0 (B): the first save asks where
 const CUSTOM_PATH = 'custom/custom-slots.json'; // TM1.16.0: the custom abilities beside the maps too
 
 /** The custom abilities: from where things are saved (this browser's copy updated), else this browser's copy. */
@@ -262,6 +264,7 @@ export async function startEdit(lab, { custom = false } = {}) {
     for (const id of removed) out.delete(id);
     for (const [id, s] of edits) out.set(id, clone(s));
     try {
+      await library.askFirst(); // TM1.20.0 (B)
       sha = await library.saveDocAt(PATH, fileText(made, [...out.values()]), sha, `Slot editor: ${names || 'removed slots'}`.slice(0, 120));
       book = out;
       edits.clear();

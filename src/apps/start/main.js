@@ -7,6 +7,7 @@ import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
 import { FRESH_KEY, bootPage, pageHref } from '../boot.js';
+import { backupReminder, readLastBackup } from '../../library/backup.js';
 import CAMP_PICTURE from './camp-bg.webp';
 
 const PAGES = [
@@ -14,6 +15,7 @@ const PAGES = [
   { page: 'table', icon: 'swords', title: 'DM table', text: 'Run a session' },
   { page: 'tv', icon: 'tv', title: 'Players’ TV', text: 'The second screen, in the same browser' },
   { page: 'bestiary', icon: 'book', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
+  { page: 'armoury', icon: 'shield', title: 'Armoury', text: 'Weapons, armour, items and potions for your games' }, // TM1.20.0
   { page: 'lab', icon: 'spark', title: 'Lab', text: 'Try every spell, attack and animation on a test grid' }, // TM1.0.7
   // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
   { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },
@@ -86,13 +88,17 @@ const loadStore = () => (store ||= Promise.all([import('../../library/store.js')
     return { library, dialogs: d.createLibraryDialogs({ library }) };
   }));
 const storeLine = el('p', { class: 'store-line' });
-main.append(storeLine);
+const backupLine = el('p', { class: 'store-line backup-line' }); // TM1.20.0 (C)
+backupLine.hidden = true;
+main.append(storeLine, backupLine);
 const NAMES = { folder: 'a folder on this computer', browser: 'this browser', github: 'a GitHub repo' };
 async function showStore() {
   const kind = homeSettings.get('store', null);
-  const change = el('button', { class: 'store-btn', text: kind ? 'Change' : 'Choose…', attrs: { type: 'button', title: 'Where your maps, party and custom abilities are saved' },
-    on: { click: () => openStore(false) } });
-  storeLine.replaceChildren(el('span', { text: kind ? 'Your things are saved in ' + (NAMES[kind] || kind) : 'You haven’t chosen where your things are saved yet' }), change);
+  const change = el('button', { class: 'store-btn', text: kind ? 'Change' : 'Choose', attrs: { type: 'button', title: 'Where your maps, party and custom abilities are saved' },
+    on: { click: () => openStore(!kind) } });
+  // TM1.20.0 (B): nothing opens by itself; until a choice is made things are kept in this browser, and the first save asks
+  storeLine.replaceChildren(el('span', { text: kind ? 'Your things are saved in ' + (NAMES[kind] || kind) : 'Where your things are saved: not chosen yet (kept in this browser for now) ·' }), change);
+  showBackup(kind);
   if (kind !== 'folder') return;
   const { library } = await loadStore();
   const name = await library.folderName().catch(() => '');
@@ -109,6 +115,26 @@ async function openStore(first) {
   const { dialogs } = await loadStore();
   dialogs.settingsDialog(() => showStore(), { first });
 }
+/** TM1.20.0 (C): only for things kept in this browser: never backed up, or over 7 days ago → a line with Download all. */
+function showBackup(kind) {
+  const say = backupReminder(kind, readLastBackup());
+  backupLine.hidden = !say;
+  if (!say) return backupLine.replaceChildren();
+  const note = el('span', { text: say + ' ·' });
+  const go = el('button', { class: 'store-btn', text: 'Download all', attrs: { type: 'button', title: 'Save everything (maps, characters, NPCs, sessions, the Armoury…) to your computer as one .zip' },
+    on: { click: async () => {
+      go.disabled = true;
+      const { dialogs } = await loadStore();
+      try {
+        const r = await dialogs.downloadAll((text) => (note.textContent = text));
+        note.textContent = r.status === 'saved' ? 'Backed up just now.' : r.status === 'empty' ? 'Nothing to back up yet.' : 'Couldn’t make the backup.';
+        if (r.status === 'saved') go.remove();
+      } catch {
+        note.textContent = 'Couldn’t make the backup.';
+      }
+      go.disabled = false;
+    } } });
+  backupLine.replaceChildren(note, go);
+}
 showStore();
-if (!homeSettings.get('store', null)) openStore(true);
 bootPage('start');

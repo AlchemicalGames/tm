@@ -191,6 +191,7 @@ export function sessObj() {
 }
 export function saveSession(withMap) {
   if (vs.ROLE === 'tv') return;
+  vs.changedAt = Date.now(); // TM1.20.0 (C): "Not saved" until the next Save session
   tvPush();
   clearTimeout(vs.saveT);
   vs.saveT = setTimeout(

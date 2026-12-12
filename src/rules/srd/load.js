@@ -31,6 +31,7 @@ export const loadSlots = (dm) =>
     if (bookFeats) set.add(bookFeats);
     if (bookMons) set.add(bookMons);
     for (const f of classFiles) set.add(f);
+    if (armoury) addArmoury(set, armoury);
     return set;
   }));
 // TM1.12.0: a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
@@ -41,8 +42,31 @@ export const loadGear = () =>
     const set = T.slotSet(ACTIONS, weapons.default, items.default);
     if (books) set.add(books);
     for (const f of classFiles) set.add(f);
+    if (armoury) addArmoury(set, armoury);
     return set;
   }));
+
+// TM1.20.0 (E): the Armoury's entries (rules/armoury.js) as slots over the rest, and its armour and shields for the AC.
+// The DM table gives every entry (the SRD's, the books' and the DM's own); a player's page only the entries for the
+// items on their own character (the sheet message's `ar`).
+let armoury = null;
+let armourySet = null;
+function addArmoury(set, entries) {
+  armourySet = Promise.all([import('../armoury.js'), import('../gear.js')]).then(([A, G]) => {
+    set.add(A.armourySlots(entries, set));
+    G.setArmouryGear(A.gearTable(entries));
+    return set;
+  });
+  return armourySet;
+}
+/** Use these Armoury entries: a promise once the slot set has them (or null while no set is loaded yet). */
+export function setArmoury(entries) {
+  armoury = Array.isArray(entries) ? entries : [];
+  const s = slots || gear;
+  return s ? s.then((set) => addArmoury(set, armoury)) : null;
+}
+/** The SRD's Armoury (gear and magic items with prices): its own download, on the DM side only. */
+export const loadSrdArmoury = () => import('../slots/armoury.srd.json').then((m) => m.default.entries);
 // TM1.13.0: the class features (slots/classes/*.slots.json), one file per class, each loaded only when a character of
 // that class needs it (a player downloads only their own class's), with their reader (rules/class-read.js)
 const CLASS_FILES = {

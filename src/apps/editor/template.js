@@ -3,7 +3,9 @@
 // Moved from the frozen v63 app (its tplEditor template), unchanged. The look and wording of the editor are
 // v63's; change them only with the owner's OK (see the build plan, "Look and menus").
 export const EDITOR_HTML = `<header>
+  <button class="ib" id="homeBtn" data-icon="home" title="Home" aria-label="Home"></button>
   <div class="brand" title="Tabletop Map Editor">Tabletop Map Editor</div>
+  <span class="savedLbl" id="savedLbl" hidden></span>
   <button class="ib" id="undoBtn" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
   <button class="ib" id="redoBtn" data-icon="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"></button>
   <div class="sep"></div>

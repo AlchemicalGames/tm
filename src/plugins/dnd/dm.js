@@ -20,7 +20,7 @@ import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { askOverwrite, characterFileText, readCharacterFile } from './import.js';
 import { DM, B, BAR } from './bar-state.js';
-import { loadRules, rulesFor } from './dm-rules.js';
+import { loadRules, rulesFor, armouryFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { setBookSlots, loadSlots, setBookFeatures } from '../../rules/srd/load.js';
 import { rowOf } from '../../rules/blocks/row.js';
@@ -417,7 +417,7 @@ export function sendSheet(t) {
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
   const rx = rulesFor(c, t);
-  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, hr: B.house, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}) });
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, hr: B.house, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}), ...armouryFor(c, t) });
   seen.sig.set(t.id, sigOf(t));
 }
 const sigOf = (t) => [JSON.stringify(B.house), t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');

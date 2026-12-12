@@ -65,6 +65,7 @@ import { CELL } from '../../../stamps/art/index.js';
 
 export function rpRecv(m) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
+  vs.netRx = (vs.netRx || 0) + 1; // TM1.20.0 (F): the Speed test notes frames an update arrived in
   if (m.t === 'welcome' && String(m.ver) !== APP_VERSION) {
     rpEnd('version');
     return;
@@ -74,6 +75,9 @@ export function rpRecv(m) {
       return;
     case 'end':
       rpEnd(m.why);
+      return;
+    case 'wait': // TM1.20.0 (A)
+      rpStat('Waiting for the DM to let you in\u2026');
       return;
     case 'roster':
       if (RPS.lobby) rpRoster(m.list, m.taken);

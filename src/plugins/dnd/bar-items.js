@@ -38,9 +38,18 @@ export function useItem(A, t, tab) {
   if (s) runItem(A, t, tab, { s, n: s.name });
 }
 /** Drink, throw or use an item: its blocks, then one fewer left. */
-export async function runItem(A, t, tab, { s, n }) {
+export async function runItem(A, t, tab, { s, n, key, q }) {
   const set = B.aslots;
   const L = [...list(s.hit), ...list(s.always)];
+  // TM1.20.0 (E): an Armoury item with charges spends one (none left: it says so). Hugh (2026-12-12): a consumable (a
+  // potion, a flask…) counts down when used; any other item never does
+  if (s.charges && A.kind === 'pc') {
+    const used = (A.st.sh.rs && A.st.sh.rs[s.id]) || 0;
+    if (used >= s.charges.n) return void TABLE.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
+    patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: used + 1 }));
+  }
+  const consumable = s.type ? s.type === 'consumable' : L.some((b) => b && b.b === 'resource' && b.item); // Armoury type, or an SRD potion's own tag
+  if (consumable && key && A.kind === 'pc') patch(A, (sh) => (sh.qn = { ...(sh.qn || {}), [key]: Math.max(0, (+q || 1) - 1) }));
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
     const w = { ...set.weaponSlot(s, A.c || {}, s.name), on: list(s.hit).filter((b) => b.b !== 'attack' && b.b !== 'note'), item: s.id };
