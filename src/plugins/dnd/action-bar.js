@@ -495,6 +495,9 @@ function statHTML(A) {
 }
 
 // ---- the Resources column: slots (blue), class counters (gold), limited uses (red); a monster's slots, recharges,
+// TM1.25.0: an orb's colour says what it is: spells blue (slots, pact slots, once-a-day spells), Ki white, dice spent in
+// combat red (Superiority…), everything else yellow (Second Wind, Action Surge, Rage, legendary actions…)
+const orbOf = (r) => (r.slot || r.sp || r.free ? '' : r.id === 'ki' ? 'ki' : r.id === 'sup' || (r.dice && r.dice.length) ? 'rd' : 'g');
 // X/Day uses and legendary actions (TM1.0.2)
 function resRows(A) {
   if (!A) return [];
@@ -502,7 +505,7 @@ function resRows(A) {
   if (A.kind === 'mon') {
     for (const r of DM.monsterResources ? DM.monsterResources(A.m) : []) {
       const u = A.st.sh.rs[r.id] || 0;
-      rows.push({ key: r.id, n: r.n, max: r.max, left: Math.max(0, r.max - u), cls: r.slot ? '' : r.kind,
+      rows.push({ key: r.id, n: r.n, max: r.max, left: Math.max(0, r.max - u), cls: orbOf(r),
         why: r.rc ? `${r.n}: recharges on ${r.rc === 'rest' ? 'a rest' : `${r.rc}–6 at the start of its turn`}` : r.id === 'lg' ? 'Legendary actions: 3 a round, back at the start of its turn' : r.slot ? `Spell slots, level ${r.slot}` : `${r.n}: per day` });
     }
     return rows;
@@ -515,7 +518,7 @@ function resRows(A) {
   for (const kind of ['g', 'rd']) for (const r of res.filter((x) => x.kind === kind).sort((a, b) => order(a) - order(b))) {
     const u = A.st.sh.rs[r.id] || 0;
     const die = r.id === 'sup' ? supDie(A.c, u) : 0;
-    rows.push({ key: r.id, n: r.n, d: die ? 'd' + die : '', max: r.max, left: Math.max(0, r.max - u), cls: kind,
+    rows.push({ key: r.id, n: r.n, d: die ? 'd' + die : '', max: r.max, left: Math.max(0, r.max - u), cls: orbOf(r),
       why: `${r.n}${r.id === 'sup' && r.dice.length ? ` (${diceSummary(r.dice)})` : ''}: back on a ${r.per} rest${r.free ? ' (a free cast from a feat)' : ''}` });
   }
   // TM1.17.0: Inspiration, a gold star (the DM clicks an empty one to give it; a player only sees it while they have it)

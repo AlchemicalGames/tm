@@ -6,7 +6,7 @@ const KEY = 'tm1:win';
 const WINS = new Map(); // key -> el
 const CSS = `.fwOn{margin:0!important;right:auto!important;bottom:auto!important}
 .fwOn .fwGrip{position:absolute;right:1px;bottom:1px;width:14px;height:14px;cursor:nwse-resize;z-index:3;opacity:.55;
-  background:linear-gradient(135deg,transparent 0 50%,#9d998c 50% 58%,transparent 58% 70%,#9d998c 70% 78%,transparent 78%)}
+  background:linear-gradient(135deg,transparent 0 50%,var(--muted,#9d998c) 50% 58%,transparent 58% 70%,#9d998c 70% 78%,transparent 78%)}
 .fwOn .fwGrip:hover{opacity:1}.fwDrag{user-select:none}`;
 
 const load = () => {

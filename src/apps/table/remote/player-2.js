@@ -62,6 +62,7 @@ import {
 import { APP_VERSION } from '../../../core/version.js';
 import { mapScene, trapKind } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { lookMsg } from './join-look.js';
 
 export function rpRecv(m) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
@@ -86,6 +87,7 @@ export function rpRecv(m) {
       RPS.joined = true;
       RPS.lobby = false;
       RPS.tok = typeof m.tok === 'string' ? m.tok : null;
+      if (!RPS.claim && lookMsg()) rpSend(lookMsg()); // TM1.25.0: their token look and theme colour (join-look.js)
       if (typeof m.name === 'string' && m.name) {
         RPS.name = m.name;
         try {

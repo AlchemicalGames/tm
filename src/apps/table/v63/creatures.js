@@ -405,11 +405,11 @@ function bestiaryBox(onPick) {
 {
   const st = document.createElement('style');
   st.textContent = `.ctTabs{display:flex;gap:4px;margin:12px 0 8px;border-bottom:1px solid var(--line)}.ctTab{display:inline-flex;align-items:center;gap:5px;border:0!important;border-bottom:2px solid transparent!important;border-radius:6px 6px 0 0!important;background:transparent!important;color:var(--muted);padding:5px 10px!important;font-size:12.5px}
-.ctTab.on{color:#f3dcab;border-bottom-color:var(--accent)!important}.ctTab:hover{color:var(--text)}
+.ctTab.on{color:var(--gold2);border-bottom-color:var(--accent)!important}.ctTab:hover{color:var(--text)}
 .ctBest{height:min(460px,calc(100vh - 380px));min-height:260px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .ctClear{width:30px;height:28px;padding:0!important;display:inline-grid;place-items:center;margin-left:auto}
 .ctBoard{display:flex;align-items:center;gap:5px}.ctBoard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctBoard .st{margin-left:0!important}
-.ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:#f3dcab}
+.ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:var(--gold2)}
 .ctBoard .dot.pic{background-size:cover;background-position:center}`;
   document.head.append(st);
 }

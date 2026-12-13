@@ -25,7 +25,7 @@ const LIST = [
   { page: 'editor', icon: 'edit', title: 'Map builder', text: 'Build and edit maps' },
   { page: 'rules', icon: 'book', title: 'Rules', text: 'Conditions, spells, monsters and items' },
   { page: 'armoury', icon: 'shield', title: 'Armoury', text: 'Weapons, armour, items and potions' }, // TM1.20.0
-  { page: 'bestiary', icon: 'skull', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
+  { page: 'bestiary', icon: 'dragon', title: 'Bestiary', text: 'Every monster, with its full stat block' }, // TM1.15.0
   { page: 'lab', icon: 'spark', title: 'The Lab', text: 'Try every spell, attack and animation' }, // TM1.0.7
   // TM1.9.0: the Lab's Custom mode (no GitHub key): the DM's own abilities, loaded into a game from Game → Custom abilities
   { page: 'lab', key: 'custom', q: '?custom=1', icon: 'star', title: 'Custom abilities', text: 'Make your own abilities for your games' },

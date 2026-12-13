@@ -354,6 +354,7 @@ function syncToken(t, fresh) {
   if (was !== -1 && (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax)) t.hp = c.hp;
   if (!t.pc && c.pc) t.pc = c.pc;
   if (!t.pd && c.pd) t.pd = c.pd;
+  if (!t.lk && c.lk) t.lk = c.lk; // TM1.25.0
   t.sh = sheetState(t.sh);
   TABLE.tokChanged();
   sendSheet(t);
@@ -461,8 +462,8 @@ export function fromPlayer(p, d) {
     const old = (t.ch && CH.get(t.ch)) || [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
     const id = old ? old.id : newId();
     // TM1.18.0 (C1): a same-name character is a level-up (the player said Overwrite): items and added features stay
-    if (old && d.ed) store({ ...c, id, pc: old.pc || c.pc, pd: old.pd || c.pd, live: old.live }); // their own sheet edit
-    else store(old ? levelUp(old, { ...c, pc: t.pc || c.pc, pd: t.pd || c.pd }) : { ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd });
+    if (old && d.ed) store({ ...c, id, pc: old.pc || c.pc, pd: old.pd || c.pd, lk: old.lk || c.lk, live: old.live }); // their own sheet edit
+    else store(old ? levelUp(old, { ...c, pc: t.pc || c.pc, pd: t.pd || c.pd, lk: t.lk || old.lk }) : { ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd, lk: t.lk || c.lk });
     t.ch = id;
     syncToken(t, !(old && d.ed));
     TABLE.toast(`${c.nm}’s character sheet ${old ? 'was updated (items kept)' : 'arrived'}.`);

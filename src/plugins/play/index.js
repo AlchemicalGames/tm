@@ -106,8 +106,8 @@ export const plugin = {
     },
     remoteUp: (p, d) => {
       if (PL.role !== 'dm') return false;
-      if (d.t === 'roll') {
-        later(() => dm.dmRemoteUp(p, d));
+      if (d.t === 'roll' || d.t === 'look') {
+        later(() => dm.dmRemoteUp(p, d)); // TM1.25.0: a look can come before the DM side has loaded
         return true;
       }
       return dm ? dm.dmRemoteUp(p, d) : false;

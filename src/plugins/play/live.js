@@ -10,6 +10,7 @@ import { lateCheck } from './turns.js';
 import { applyLight } from './light.js';
 import { playerRoll } from './screen.js';
 import { looksOf } from '../../rules/effects.js';
+import { setTheme } from '../../ui/play-look.js';
 
 export { playerApply, playerMessage, playerRoll } from './screen.js';
 export { onCombatBar, turnBegan, turnState } from './turns.js';
@@ -55,6 +56,7 @@ function tick() {
   turnRing(on);
   if (!on) return;
   setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
+  if (PL.role === 'player' && myToken()) setTheme(((myToken() || {}).lk || {}).th || 'gold'); // TM1.25.0: their theme colour
   syncSide();
   showClock();
   if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);

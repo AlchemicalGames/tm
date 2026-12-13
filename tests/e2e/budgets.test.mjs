@@ -23,7 +23,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.20.0 (on purpose): the table 625 → 628 (measured 624.6) and the TV 420 → 423 (measured 419.9) for the Home button,
 // "Saved … ago", the first-save question and the store's move from this browser (the join gate and the Armoury load later).
 // TM1.23.0 (on purpose): the home page 15 → 16 (measured 15.6) for the new layout and its stylesheet.
-const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 423 };
+// TM1.25.0 (on purpose): the TV 423 → 428 (measured 426.6): the shared play look, the class icons on tokens and the
+// stylesheet's named colours (the TV keeps IBM Plex Sans; the DM and player screens now use Segoe UI and skip it).
+const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 428 };
 
 let server;
 let browser;

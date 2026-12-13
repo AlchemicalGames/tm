@@ -593,13 +593,13 @@ function tick() {
   for (const r of C.values()) if (Date.now() - r.made > 600000) C.delete(r.sid);
 }
 export const ACTS_CSS = `
-#dnActs{position:fixed;left:calc(12px * var(--ui,1));bottom:calc((var(--hudB,108px) + 24px) * var(--ui,1));z-index:14;width:280px;display:flex;flex-direction:column;gap:8px;transform:scale(var(--ui,1));transform-origin:0 100%;font:13px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}
-#dnActs .round{background:rgba(22,24,30,.96);border:1px solid #c99a4b;border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
-#dnActs h4{margin:0;font:600 14px Cinzel,Georgia,serif;color:#f3dcab}#dnActs .sub{color:#9d998c;font-size:11.5px}
-#dnActs .sr{display:flex;gap:8px}#dnActs .sr .nm{flex:1}#dnActs .sr .v{color:#f3dcab}
+#dnActs{position:fixed;left:calc(12px * var(--ui,1));bottom:calc((var(--hudB,108px) + 24px) * var(--ui,1));z-index:14;width:280px;display:flex;flex-direction:column;gap:8px;transform:scale(var(--ui,1));transform-origin:0 100%;font:13px/1.4 var(--font-body),system-ui,sans-serif;color:var(--text)}
+#dnActs .round{background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#dnActs h4{margin:0;font:600 14px Cinzel,Georgia,serif;color:var(--gold2)}#dnActs .sub{color:var(--muted);font-size:11.5px}
+#dnActs .sr{display:flex;gap:8px}#dnActs .sr .nm{flex:1}#dnActs .sr .v{color:var(--gold2)}
 #dnActs .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-#dnActs button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:5px 10px;cursor:pointer}#dnActs button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408}
+#dnActs button{font:600 12px var(--font-body),system-ui,sans-serif;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}#dnActs button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #dnSel{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:7}
-#dnSel .s{fill:none;stroke:#c99a4b;stroke-width:3;stroke-dasharray:10 5;animation:dnSelR 6s linear infinite}#dnSel .c{fill:#c99a4b;stroke:#1a1408;stroke-width:1}
+#dnSel .s{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:10 5;animation:dnSelR 6s linear infinite}#dnSel .c{fill:var(--accent);stroke:var(--accent-ink);stroke-width:1}
 @keyframes dnSelR{to{stroke-dashoffset:-150}}
 `;

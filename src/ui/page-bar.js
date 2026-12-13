@@ -8,7 +8,7 @@ export const PAGES = [
   { key: 'editor', page: 'editor', icon: 'edit', title: 'Map builder', tip: 'Build and edit maps' },
   { key: 'rules', page: 'rules', icon: 'book', title: 'Rules', tip: 'Conditions, spells, monsters and items' },
   { key: 'armoury', page: 'armoury', icon: 'shield', title: 'Armoury', tip: 'Weapons, armour, items and potions' },
-  { key: 'bestiary', page: 'bestiary', icon: 'skull', title: 'Bestiary', tip: 'Every monster, with its full stat block' },
+  { key: 'bestiary', page: 'bestiary', icon: 'dragon', title: 'Bestiary', tip: 'Every monster, with its full stat block' },
   { key: 'lab', page: 'lab', icon: 'spark', title: 'The Lab', tip: 'Try every spell, attack and animation' },
   { key: 'custom', page: 'lab', q: '?custom=1', icon: 'star', title: 'Custom abilities', tip: 'Make your own abilities for your games' },
 ];

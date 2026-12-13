@@ -17,7 +17,7 @@ max-height:60vh;overflow-y:auto;overflow-x:hidden;pointer-events:none;scrollbar-
 #plDock>[hidden],#plDock>:empty{display:none!important}
 #plDock .plConfirm{width:auto;max-width:100%}#plDock .plConfirm .tc .top{flex-wrap:wrap;row-gap:0}
 /* TM1.17.0: a roll card is 330 px on its own; in the dock (300–320 px) it takes the dock's width, so its right side isn't cut off */
-#plDock .round,#plDock .dnSaveP,#plDock>#dnApply,#plDock>#dnOa,#plDock>#dnConfirm>*,#plDock>#plReveal>*{border:2px solid #e0b25c!important;box-shadow:0 0 0 3px #c99a4b33,0 10px 28px rgba(0,0,0,.6)!important}
+#plDock .round,#plDock .dnSaveP,#plDock>#dnApply,#plDock>#dnOa,#plDock>#dnConfirm>*,#plDock>#plReveal>*{border:2px solid #e0b25c!important;box-shadow:0 0 0 3px var(--accent)33,0 10px 28px rgba(0,0,0,.6)!important}
 /* TM1.17.0 (I): an inside ring that the dock's edges can't clip, and a brief glow */
 .plPulse,#plDock>.plPulse>*{animation:plDockPulse 1.6s ease-out 1!important}
 @keyframes plDockPulse{0%{outline:3px solid #ffd84a;outline-offset:-3px;filter:brightness(1.35)}45%{outline:3px solid #ffd84acc;outline-offset:-3px;filter:brightness(1.12)}100%{outline:3px solid #ffd84a00;outline-offset:-3px;filter:none}}

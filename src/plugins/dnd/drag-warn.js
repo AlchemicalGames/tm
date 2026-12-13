@@ -33,7 +33,7 @@ export function dragWarnStart() {
   note = document.createElement('div');
   note.id = 'dnDragN';
   note.hidden = true;
-  note.style.cssText = "position:fixed;z-index:12;background:#2a1616f2;border:1px solid #ff6a50;border-radius:8px;padding:4px 9px;font:600 12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#ffd0c9;pointer-events:none;white-space:nowrap;zoom:var(--ui,1)";
+  note.style.cssText = "position:fixed;z-index:12;background:#2a1616f2;border:1px solid #ff6a50;border-radius:8px;padding:4px 9px;font:600 12.5px var(--font-body),system-ui,sans-serif;color:#ffd0c9;pointer-events:none;white-space:nowrap;zoom:var(--ui,1)";
   document.body.append(note);
   setInterval(tick, 80);
 }

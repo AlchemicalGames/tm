@@ -40,6 +40,7 @@ import { PROTOCOL } from '../../../net/schema.js';
 import { CELL } from '../../../stamps/art/index.js';
 import { DICE_PATTERNS, PLAYER_COLOURS, firstFree, isDicePattern, isPlayerColour } from '../../../rules/players.js';
 import { dieSVG } from '../../../plugins/play/dice-art.js';
+import { joinLook } from './join-look.js';
 
 /* ----- player side (#join=<code>): the TV view plus a toolbar. Players move only their own token, open doors, windows
    and chests and use stairs when standing right next to them, cast spell areas, measure, ping, follow the DM's view,
@@ -128,43 +129,43 @@ body.tv.rp #sndPanel:not([hidden]){display:block!important;position:fixed;top:au
 #rpCard .rpBox{backdrop-filter:blur(4px)}
 body.hudOn{--rpBarH:calc(var(--hudB) * var(--ui,1) + var(--hudGap,6px) * var(--ui,1))}
 body.hudOn #rpBar{display:none!important}
-#rpCard .rpBox{width:min(420px,100%);background:#1c1f26;border:1px solid #323845;border-radius:14px;padding:22px 22px 18px;color:#e6e2d6;font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-#rpCard h1{font:600 24px Cinzel,Georgia,serif;color:#f3dcab;margin:0 0 14px;text-align:center}
+#rpCard .rpBox{width:min(420px,100%);background:var(--field);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;color:var(--text);font:15px/1.45 var(--font-body),system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#rpCard h1{font:600 24px Cinzel,Georgia,serif;color:var(--gold2);margin:0 0 14px;text-align:center}
 #rpCard label{display:block;font-weight:600;margin:0 0 4px}#rpCard .sub{font-weight:600;display:block;margin:14px 0 6px}
-#rpCard input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #3a4150;background:#12141a;color:#fff}
+#rpCard input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:#fff}
 #rpCard .picRow{display:flex;gap:14px;align-items:center}#rpCard canvas{width:110px;height:110px;border-radius:50%;background:#3f8f4f;flex:none;touch-action:none;cursor:grab;box-shadow:0 0 0 3px #e8f5d8,0 0 0 5px #14110c}
-#rpCard button,.rpPop button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #3a4150;background:#252a33;color:#e6e2d6;cursor:pointer}#rpCard button.primary,.rpPop button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408;font-weight:600}
-#rpCard .acts{display:flex;flex-direction:column;gap:8px}#rpCard .hint,.rpPop .hint{font-size:12.5px;color:#9d998c;margin:6px 0 0}
-#rpCard #rpJoin{width:100%;margin-top:18px;padding:12px;font-size:17px}#rpCard .stat{margin:14px 0 0;text-align:center;color:#f3dcab;min-height:1.4em}#rpCard .stat.bad{color:#ffb4a8}
-#rpBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;width:max-content;z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;align-items:center;background:rgba(24,27,34,.94);border:1px solid #323845;border-radius:14px;padding:5px;font:14px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;max-width:calc(100vw - 16px);box-sizing:border-box}
-#rpBar button{font:inherit;min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3a4150;background:#252a33;color:#e6e2d6;cursor:pointer}
-#rpBar button.on{background:#c99a4b;border-color:#c99a4b;color:#1a1408;font-weight:600}#rpBar button.hot{border-color:#c99a4b;color:#f3dcab}
+#rpCard button,.rpPop button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--text);cursor:pointer}#rpCard button.primary,.rpPop button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#rpCard .acts{display:flex;flex-direction:column;gap:8px}#rpCard .hint,.rpPop .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+#rpCard #rpJoin{width:100%;margin-top:18px;padding:12px;font-size:17px}#rpCard .stat{margin:14px 0 0;text-align:center;color:var(--gold2);min-height:1.4em}#rpCard .stat.bad{color:#ffb4a8}
+#rpBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;width:max-content;z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;align-items:center;background:rgba(24,27,34,.94);border:1px solid var(--line);border-radius:14px;padding:5px;font:14px var(--font-body),system-ui,sans-serif;color:var(--text);max-width:calc(100vw - 16px);box-sizing:border-box}
+#rpBar button{font:inherit;min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--text);cursor:pointer}
+#rpBar button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}#rpBar button.hot{border-color:var(--accent);color:var(--gold2)}
 #rpBar .me{display:flex;align-items:center;gap:7px;padding:0 8px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rpBar .dot{width:9px;height:9px;border-radius:50%;background:#5fd07a;flex:none}#rpBar .dot.off{background:#d0a35f}
-#rpChip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;background:#2b2416;border:1px solid #c99a4b;color:#f3dcab;padding:6px 12px;border-radius:8px;font:14px 'IBM Plex Sans',system-ui,sans-serif}
+#rpChip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;background:var(--goldBg);border:1px solid var(--accent);color:var(--gold2);padding:6px 12px;border-radius:8px;font:14px var(--font-body),system-ui,sans-serif}
 body.cbOn #rpChip{top:auto;bottom:130px}
 body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #toast{top:auto;bottom:130px}
-#rpSnd{position:fixed;right:12px;top:12px;z-index:9;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;padding:9px 14px;border-radius:10px;border:1px solid #c99a4b;background:#2b2416;color:#f3dcab;cursor:pointer}
-.rpPop{position:fixed;left:50%;bottom:calc(var(--rpBarH,60px) + 18px);max-height:calc(100vh - var(--rpBarH,60px) - 40px);overflow:auto;transform:translateX(-50%);z-index:10;width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:#1c1f26;border:1px solid #323845;border-radius:12px;padding:12px 14px;color:#e6e2d6;font:14px/1.4 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.rpPop h3{margin:0 0 8px;font:600 16px Cinzel,Georgia,serif;color:#f3dcab}.rpPop .row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
-.rpPop select,.rpPop input{font:inherit;padding:8px;border-radius:8px;border:1px solid #3a4150;background:#12141a;color:#fff;min-height:40px;box-sizing:border-box}.rpPop select{flex:1;min-width:0}.rpPop input[type=number]{width:84px}
+#rpSnd{position:fixed;right:12px;top:12px;z-index:9;font:600 14px var(--font-body),system-ui,sans-serif;padding:9px 14px;border-radius:10px;border:1px solid var(--accent);background:var(--goldBg);color:var(--gold2);cursor:pointer}
+.rpPop{position:fixed;left:50%;bottom:calc(var(--rpBarH,60px) + 18px);max-height:calc(100vh - var(--rpBarH,60px) - 40px);overflow:auto;transform:translateX(-50%);z-index:10;width:min(380px,calc(100vw - 20px));box-sizing:border-box;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font:14px/1.4 var(--font-body),system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.rpPop h3{margin:0 0 8px;font:600 16px Cinzel,Georgia,serif;color:var(--gold2)}.rpPop .row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.rpPop select,.rpPop input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:#fff;min-height:40px;box-sizing:border-box}.rpPop select{flex:1;min-width:0}.rpPop input[type=number]{width:84px}
 .rpPop .mine{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:3px 0}
 #rpInit{top:50%;bottom:auto;transform:translate(-50%,-50%);text-align:center}#rpInit input{font-size:22px;width:110px;text-align:center}
 #rpChars .sub{margin-top:0}#rpChars .rpChL{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}#rpChars .hint{margin:12px 0 10px}
-#rpChars .rpCh{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border-radius:10px;font-weight:600}#rpChars .rpCh:hover,#rpChars .rpCh:focus-visible{border-color:#c99a4b;background:#2b2416}
+#rpChars .rpCh{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border-radius:10px;font-weight:600}#rpChars .rpCh:hover,#rpChars .rpCh:focus-visible{border-color:var(--accent);background:var(--goldBg)}
 #rpCard .colRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #rpCard #rpColours{display:grid;grid-template-columns:repeat(5,34px);gap:8px;margin:2px 0 0}
 #rpCard #rpColours button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #14110c;box-shadow:0 0 0 1px #3a4150;cursor:pointer}
-#rpCard #rpColours button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px #f3dcab}
+#rpCard #rpColours button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px var(--gold2)}
 #rpCard #rpColours button:disabled{opacity:.25;cursor:not-allowed;background-image:linear-gradient(45deg,transparent 46%,#14110c 46%,#14110c 54%,transparent 54%)}
 #rpCard #rpDicePrev{display:flex;align-items:center;gap:6px}#rpCard #rpDicePrev svg{display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
-#rpCard #rpColName{font-size:12.5px;color:#9d998c;margin:6px 0 0}
-#rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard #rpPats svg{display:block}#rpCard #rpPats .rpPicUp{display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;max-width:100%}#rpCard #rpPats .rpPicUp small{font-size:8.5px;line-height:1}
-#rpCard .rpStep{color:#f3dcab;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 8px}#rpLook .rpStep{margin-top:18px}
+#rpCard #rpColName{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+#rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:var(--gold2);background:var(--goldBg);box-shadow:0 0 0 1px var(--gold2)}#rpCard #rpPats svg{display:block}#rpCard #rpPats .rpPicUp{display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;max-width:100%}#rpCard #rpPats .rpPicUp small{font-size:8.5px;line-height:1}
+#rpCard .rpStep{color:var(--gold2);font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 8px}#rpLook .rpStep{margin-top:18px}
 #rpWho{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}#rpCard .rpWhoB{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:9px 12px}
-#rpCard .rpWhoB small{font-size:12.5px;color:#9d998c}#rpCard .rpWhoB[aria-checked="true"]{border-color:#f3dcab;background:#2b2416;box-shadow:0 0 0 1px #f3dcab}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}
+#rpCard .rpWhoB small{font-size:12.5px;color:var(--muted)}#rpCard .rpWhoB[aria-checked="true"]{border-color:var(--gold2);background:var(--goldBg);box-shadow:0 0 0 1px var(--gold2)}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}
 #rpNameBox{margin-top:10px}
-#rpChars .rpChN{display:flex;flex-direction:column}#rpChars .rpChN small{font-weight:400;color:#9d998c;font-size:12.5px}
+#rpChars .rpChN{display:flex;flex-direction:column}#rpChars .rpChN small{font-weight:400;color:var(--muted);font-size:12.5px}
 #rpChars .rpAv{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;box-shadow:0 0 0 2px #e8f5d8,0 0 0 3.5px #14110c}#rpChars .rpAv img{width:100%;height:100%;object-fit:cover}
 `;
   document.head.appendChild(st);
@@ -184,7 +185,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 <span class="sub">Character picture (optional)</span>
 <div class="picRow"><canvas id="rpPrev" width="220" height="220" aria-label="Token preview"></canvas><div class="acts"><button type="button" id="rpPick">Choose picture\u2026</button><button type="button" id="rpNoPic" hidden>No picture</button><p class="hint" id="rpPicHint">It shows inside your round token.</p></div></div>
 <input type="file" id="rpFile" accept="image/png,image/jpeg,image/webp" hidden>
-<span class="sub" id="rpColLbl">Your colour <small style="font-weight:400;color:#9d998c">(your ring and your dice)</small></span><div class="colRow"><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div><div id="rpDicePrev" aria-hidden="true"></div></div>
+<span class="sub" id="rpColLbl">Dice colour <small style="font-weight:400;color:var(--muted)">(your dice and your name in the roll list)</small></span><div class="colRow"><div id="rpColours" role="radiogroup" aria-labelledby="rpColLbl"></div><div id="rpDicePrev" aria-hidden="true"></div></div>
 <span class="sub" id="rpPatLbl">Dice pattern</span><div id="rpPats" role="radiogroup" aria-labelledby="rpPatLbl"></div><p id="rpColName"></p>
 <button type="button" class="primary" id="rpJoin">Join</button></div></div>
 <p class="stat" id="rpStat"></p><div style="text-align:center"><button type="button" id="rpAgain" hidden>Join again</button></div></div>`;
@@ -397,7 +398,7 @@ export function rpForm() {
     sfxCtx(); // the Join tap lets the browser play sound
     RPS.pid = newPlayerId();
     RPS.name = n;
-    RPS.pic = enc();
+    RPS.pic = RPS.tlook === 'ini' || RPS.tlook === 'cls' ? null : enc(); // TM1.25.0: only in Picture mode (join-look.js)
     RPS.claim = null;
     try {
       sessionStorage.setItem('tm1:rp-' + RP.code, JSON.stringify({ pid: RPS.pid, name: RPS.name, pic: RPS.pic, col: RPS.col, pat: RPS.pat }));
@@ -409,6 +410,7 @@ export function rpForm() {
   };
   rpColours();
   prev();
+  joinLook(); // TM1.25.0: Your token and Theme colour
   // TM0.9.1: first who they're playing (a D&D Beyond character, one from before, or just a name), then their look and dice
   for (const b of document.querySelectorAll('#rpWho [data-who]')) b.onclick = () => rpWho(b.dataset.who);
   rpWho(RPS.who || '');

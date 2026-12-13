@@ -37,7 +37,7 @@ const CSS = `.dnCat .for{margin:0 0 6px;color:#98a0ad;font-size:12px}.dnCat inpu
 .dnCat .row button{all:unset;cursor:pointer;padding:3px 10px;border-radius:6px;border:1px solid #4a5263;font-size:12px;white-space:nowrap}.dnCat .row button:hover{border-color:#e3b866;color:#f2d48a}.dnCat .row button.on{border-color:#5cc970;color:#7fe08f}
 .dnCat .grp{cursor:pointer}.dnCat .grp .tx::before{content:'▸ ';color:#98a0ad}.dnCat .grp.open .tx::before{content:'▾ '}.dnCat .var{padding-left:26px}.dnCat .note{color:#98a0ad;padding:8px 6px;margin:0}
 #dnSlots .aslot.ad::after{content:'+';position:absolute;right:2px;top:0;font-size:10px;color:#7fe08f}
-#dnAddMenu{position:fixed;z-index:13;background:#1d2129;border:1px solid #4a5263;border-radius:8px;padding:4px;font:13px 'IBM Plex Sans',system-ui,sans-serif}#dnAddMenu button{all:unset;cursor:pointer;display:block;padding:6px 12px;border-radius:6px;color:#e6e2d6}#dnAddMenu button:hover{background:#2a2f3a}`;
+#dnAddMenu{position:fixed;z-index:13;background:#1d2129;border:1px solid #4a5263;border-radius:8px;padding:4px;font:13px var(--font-body),system-ui,sans-serif}#dnAddMenu button{all:unset;cursor:pointer;display:block;padding:6px 12px;border-radius:6px;color:var(--text)}#dnAddMenu button:hover{background:var(--btn)}`;
 
 /** Start (action-bar.js barMore): the extra icons, the slot set, Remove on added slots. */
 export function start(bar, b) {

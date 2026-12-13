@@ -71,7 +71,7 @@ test('first visit: the table offers to open a map; the sample map opens with its
   assert.equal(await page.textContent('#mapName'), 'Sample map');
   assert.equal(await viewer(page, 'V.loaded'), true);
   assert.ok((await canvasPrint(page)).lit > 0.5, 'the map fills the canvas');
-  assert.equal(await page.evaluate(() => document.fonts.check('600 15px Cinzel') && document.fonts.check('13px "IBM Plex Sans"')), true);
+  assert.equal(await page.evaluate(() => document.fonts.check('600 15px Cinzel') && getComputedStyle(document.body).fontFamily.includes('Segoe UI')), true);
   const requests = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => new URL(entry.name).origin));
   assert.deepEqual([...new Set(requests)], [new URL(server.url).origin], 'nothing is fetched from another site');
   assert.deepEqual(problems, []);

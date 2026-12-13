@@ -12,6 +12,7 @@ import { createFpsMeter } from '../../ui/fps-meter.js';
 import { createUiScale } from '../../ui/ui-scale.js';
 import { installKeyHints } from '../../ui/tip.js';
 import { TABLE_CSS } from './style.js';
+import { setTheme, themeRow } from '../../ui/play-look.js';
 import { TABLE_HTML } from './template.js';
 
 /**
@@ -28,6 +29,7 @@ export async function startTable(role) {
   document.head.append(style);
   document.body.insertAdjacentHTML('afterbegin', TABLE_HTML);
   fillIcons(document);
+  if (role !== 'tv') document.documentElement.classList.add('pl'); // TM1.25.0: the new look (ui/play-look.js); the TV keeps its own
   if (role === 'tv') globalThis.tmTv = true; // the DM window reuses an open TV window instead of reloading it
 
   const page = await bootPage(role === 'dm' ? 'dm' : role);
@@ -103,6 +105,7 @@ export async function startTable(role) {
     frame.setMaxFps(event.target.checked ? 60 : 30);
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
+  if (role === 'dm') dmTheme(prefs.prefs);
   if (role === 'dm' && !lab) speedTestButton({ table, files, $ });
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
@@ -175,7 +178,7 @@ function noJoinCode($) {
   const card = $('tvCard');
   card.hidden = false;
   card.innerHTML = `<h1>Join the table</h1><p>Ask your DM for the game link, then paste it here.</p>
-<div class="row"><input id="joinIn" type="url" placeholder="Paste the link…" aria-label="Game link" style="flex:1;min-width:0;background:#11131a;color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit"><button class="primary" id="joinGo">Join</button></div>
+<div class="row"><input id="joinIn" type="url" placeholder="Paste the link…" aria-label="Game link" style="flex:1;min-width:0;background:var(--field);color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit"><button class="primary" id="joinGo">Join</button></div>
 <p id="joinBad" class="hint" hidden style="color:#ffb4a8">That doesn’t look like a game link. It ends in #join= and a code.</p>`;
   const go = () => {
     const found = /#join=([a-z0-9]{6,40})\s*$/i.exec($('joinIn').value.trim());
@@ -227,4 +230,12 @@ function speedTestButton({ table, files, $ }) {
       btn.disabled = false;
     }
   };
+}
+
+// TM1.25.0: the DM's own theme colour (Settings → Look), kept in this browser; the TV and players' screens keep theirs
+function dmTheme(prefs) {
+  const box = document.getElementById('dmTheme');
+  const now = prefs.getItem('theme') || 'gold';
+  setTheme(now);
+  if (box) box.replaceChildren(themeRow(now, (k) => (setTheme(k), prefs.setItem('theme', k))));
 }

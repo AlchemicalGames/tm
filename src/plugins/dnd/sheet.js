@@ -211,7 +211,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
 <div class="gear">${items.map((it) => `<label class="gi ${it.kind}"><input type="checkbox" data-eq="${it.i}"${on.has(it.i) ? ' checked' : ''}> <span class="n">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''}</span><small>${it.kind === 'item' ? '' : it.kind}</small>${it.added ? `<button data-gdel="${it.i}" title="Remove">✕</button>` : ''}</label>`).join('') || '<div class="note">No equipment on this sheet.</div>'}</div>
 <div class="hpRow addG"><input type="text" id="dnGearIn" maxlength="40" placeholder="Add an item, e.g. Shield" aria-label="Add an item"><button data-gadd="1">Add</button></div>
 ${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note" title="Bonuses your D&amp;D Beyond sheet counts in its AC that aren’t armour or a shield (a fighting style, a ring…). Counted while your armour is ${g.armour ? 'on' : 'off'}.">${g.other > 0 ? '+' : ''}${g.other} AC from features</div>` : ''}
-${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}`;
+${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}${o.theme ? `<h4>Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${o.theme.swatches}</div>` : ''}`;
   }
   // TM1.0.4: what the character can do, and where each one is on the Action bar; then the sheet's own words
   function features() {
@@ -377,6 +377,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       return;
     }
     if (d.pic && o.dicePic) return o.dicePic.set(d.pic === 'up');
+    if (d.th && o.theme) return o.theme.set(d.th); // TM1.25.0
     if (d.f === 'menu') return void ((ui.menu = !ui.menu), draw());
     if (d.f) ui.menu = false;
     if (d.f === 'edit') o.edit();

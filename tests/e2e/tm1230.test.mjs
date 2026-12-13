@@ -126,7 +126,7 @@ test('TM1.23.0 (C): the Map menu has the campaign (or No campaign) and the save 
   assert.ok(await until(() => dm.evaluate(() => document.getElementById('mapMenuBtn').classList.contains('dirty'))), 'the gold dot');
   await barClick(dm, '#openBtn');
   await dm.keyboard.press('Escape');
-  assert.equal(await dm.textContent('#savedLbl'), 'Not saved');
+  assert.equal(await dm.textContent('#savedLbl'), 'Unsaved changes'); // TM1.25.0 (S1): was 'Not saved'
   const order = await dm.$$eval('#mapMenu > *', (L) => L.slice(0, 3).map((e) => e.id));
   assert.deepEqual(order, ['campLbl', 'savedLbl', 'mapName'], 'campaign, save state, then the map name');
   await dm.close();

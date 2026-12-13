@@ -725,7 +725,7 @@ export function bloodDraw(g, s, t, x, y, now) {
 }
 {
   const st = document.createElement('style');
-  st.textContent = `#tokMenu .hpRow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#tokMenu .hpRow input{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid #3a4150;background:#12141a;color:#fff}
+  st.textContent = `#tokMenu .hpRow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#tokMenu .hpRow input{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:#fff}
 #tokMenu .hpBar{flex:1;min-width:50px;height:8px;border-radius:4px;background:#14110c;overflow:hidden;display:inline-block}#tokMenu .hpBar i{display:block;height:100%}
 #tokMenu .hpDmg{color:#ffb4a8}#tokMenu .hpHeal{color:#b8f0a8}`;
   document.head.appendChild(st);

@@ -170,6 +170,8 @@ export const UP = {
     { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // TM1.9.0: pxmv's spot // TM1.0.2: contests, pushes, Turn Undead; several targets; the slot cast with
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
+  // TM1.25.0: their token look (initials or a class icon) and theme colour, from the join card or the Sheet
+  look: shape({}, { th: (v) => typeof v === 'string' && /^[a-z]{1,10}$/.test(v), ini: (v) => typeof v === 'string' && /^[\p{L}\d]{0,3}$/u.test(v), cic: (v) => typeof v === 'string' && /^[a-z]{0,12}$/.test(v) }),
   cat: shape(), // TM1.9.0: a player opened the + catalogue
   coins: shape({ to: id, coin: coinKey, n: int(1, 1e6) }), // TM1.17.0: a player gives coins to another
 };

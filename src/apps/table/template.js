@@ -24,17 +24,19 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sep"></div>
   <div class="mapM"><button class="ib wide gmb" id="viewMenuBtn" data-icon="eye" title="View: grid, dark rooms, traps and secrets" aria-label="View" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="viewMenu" class="bmenu" role="menu" aria-label="View" hidden>
-    <button class="mi" id="gridBtn" role="menuitem" data-icon="grid"><span>Grid</span><kbd>G</kbd></button>
-  <button class="mi" id="darkBtn" role="menuitem" data-icon="moon"><span>Dark rooms and roofs</span><kbd>D</kbd></button>
-  <button class="mi" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
+    <button class="mi tg" id="gridBtn" role="menuitem" data-icon="grid"><span>Grid</span><kbd>G</kbd></button>
+  <button class="mi tg" id="darkBtn" role="menuitem" data-icon="moon"><span>Dark rooms and roofs</span><kbd>D</kbd></button>
+  <button class="mi tg" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
   </div></div>
   <div class="sep"></div>
   <div class="mapM"><button class="ib wide gmb" id="gameMenuBtn" data-icon="swords" title="Game: combat, save session, creatures, NPCs, the party" aria-label="Game" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="gameMenu" class="bmenu" role="menu" aria-label="Game" hidden>
     <button class="mi" id="cbBtn" role="menuitem" data-icon="swords" aria-label="Start combat"><span>Combat</span><kbd>I</kbd></button>
+  <div class="msep"></div>
   <button class="mi" id="saveGameBtn" role="menuitem" data-icon="save" title="Save session: the map, tokens, fog, doors and combat to your save place (one save per map), and the party’s characters"><span>Save session</span><kbd>Ctrl+S</kbd></button>
   <button class="mi" id="endSessBtn" role="menuitem" data-icon="save" title="End session: save the session and every party and NPC character now"><span>End session</span></button>
   <button class="mi" id="finishMapBtn" role="menuitem" data-icon="flag" title="Finish map: this campaign is done with it; its progress is cleared, the party keeps everything" hidden><span>Finish map</span></button>
+  <div class="msep"></div>
   <button class="mi" id="tokBtn" role="menuitem" data-icon="token" title="Monsters and NPCs from their stat blocks"><span>Add Creatures</span><kbd>K</kbd></button>
   <button class="mi" id="npcBtn" role="menuitem" data-icon="token" title="Make an NPC: race, class and level, with a sheet you play from the bar"><span>Add NPC</span></button>
   <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load a party file"><span>Load Party</span></button>
@@ -44,9 +46,9 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="mapM"><button class="ib wide gmb" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="toolMenu" class="bmenu" role="menu" aria-label="Tools" hidden>
     <button class="mi" id="rulesBtn" role="menuitem" data-icon="book"><span>Rules and characters</span><kbd>C</kbd></button>
-  <button class="mi" id="rulerBtn" role="menuitem" data-icon="ruler" aria-pressed="false"><span>Ruler</span><kbd>M</kbd></button>
-  <button class="mi" id="tplBtn" role="menuitem" data-icon="aoe" aria-pressed="false"><span>Spell areas</span><kbd>A</kbd></button>
-  <button class="mi" id="pingBtn" role="menuitem" data-icon="ping" aria-pressed="false"><span>Ping</span><kbd>P</kbd></button>
+  <button class="mi tg" id="rulerBtn" role="menuitem" data-icon="ruler" aria-pressed="false"><span>Ruler</span><kbd>M</kbd></button>
+  <button class="mi tg" id="tplBtn" role="menuitem" data-icon="aoe" aria-pressed="false"><span>Spell areas</span><kbd>A</kbd></button>
+  <button class="mi tg" id="pingBtn" role="menuitem" data-icon="ping" aria-pressed="false"><span>Ping</span><kbd>P</kbd></button>
   </div></div>
   <div class="sep"></div>
   <div class="mapM"><button class="ib wide gmb" id="screenMenuBtn" data-icon="tv" title="Screen: players’ screen, settings, controls" aria-label="Screen" aria-haspopup="menu" aria-expanded="false"></button>
@@ -85,7 +87,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
     <div class="row"><button class="sm" id="rsBring" title="Move every remote screen to what you're looking at">Bring players here</button><button class="sm" id="rsNew" title="Disconnect everyone and make a fresh link">New link</button></div>
     <p class="hint" id="rsStat">Works while this window stays open.</p>
   </div>
-<style>#rsBox{margin:2px 0 8px}#rsBox .rsRow{gap:6px}#rsLink{flex:1;min-width:0;font:12px ui-monospace,monospace;padding:5px 7px;border-radius:6px;border:1px solid var(--line);background:#12141a;color:var(--text)}
+<style>#rsBox{margin:2px 0 8px}#rsBox .rsRow{gap:6px}#rsLink{flex:1;min-width:0;font:12px ui-monospace,monospace;padding:5px 7px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--text)}
 #rsList{display:flex;flex-direction:column;gap:4px;margin:6px 0}.rsP{display:flex;align-items:center;gap:7px}.rsP .rsNm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rsAv{width:26px;height:26px;border-radius:50%;background:#3f8f4f;color:#fff8ea;font:700 11px var(--font-body,system-ui);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;box-shadow:0 0 0 2px #e8f5d8}.rsAv img{width:100%;height:100%;object-fit:cover}
 .rsDot{width:8px;height:8px;border-radius:50%;background:#77746c;flex:none}.rsDot.on{background:#5fd07a}</style>
@@ -100,6 +102,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <section data-gs="look">
   <h2>Interface size</h2>
   <div class="sl" style="grid-template-columns:78px 1fr 44px auto"><label for="uiRange">Size</label><input type="range" id="uiRange" min="70" max="200" step="5"><span class="v" id="uiRangeV"></span><button id="uiAuto" title="Back to the size that fits this window">Auto</button></div>
+  <h2 style="margin-top:12px" id="dmThemeH">Theme colour</h2><div id="dmTheme" title="The colour of buttons, headings and highlights on your screen only"></div>
   <h2 style="margin-top:12px">Grid lines</h2>
   <div class="sl"><label for="gDark">Darkness</label><input type="range" id="gDark" min="0.1" max="1" step="0.05"><span class="v" id="gDarkV"></span></div>
   <div class="sl"><label for="gWidth">Thickness</label><input type="range" id="gWidth" min="0.5" max="5" step="0.5"><span class="v" id="gWidthV"></span></div>
@@ -108,27 +111,27 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <label class="check" title="A room you lit stays lit when its door closes again."><input type="checkbox" id="stickyChk" checked> Rooms stay lit after their door closes</label>
   <label class="check" title="A small blue square with a door or window on every closed door and window the players can see. It goes away while it's open."><input type="checkbox" id="dtagChk" checked> Door &amp; window icons</label>
   <label class="check"><input type="checkbox" id="animChk" checked> Animated steam and smoke</label>
-  <div class="sl" style="grid-template-columns:78px 1fr"><label for="diagSel" title="How the ruler and moves count diagonal squares.">Diagonals</label><select id="diagSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="5">Every diagonal 5 ft (standard)</option><option value="alt">5 / 10 / 5 ft (variant)</option></select></div>
+  <div class="sl" style="grid-template-columns:78px 1fr"><label for="diagSel" title="How the ruler and moves count diagonal squares.">Diagonals</label><select id="diagSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="5">Every diagonal 5 ft (standard)</option><option value="alt">5 / 10 / 5 ft (variant)</option></select></div>
   </section>
   <section data-gs="world" hidden>
   <h2>Wildlife <kbd>W</kbd></h2>
   <label class="check" title="Animals and birds that live on the map, worked out from the map by itself."><input type="checkbox" id="wlChk" checked> Animals and birds</label>
-  <div class="sl" style="grid-template-columns:78px 1fr"><label for="wlAmt">How many</label><select id="wlAmt" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="0.5">A few</option><option value="1">Normal</option><option value="1.8">Lots</option></select></div>
+  <div class="sl" style="grid-template-columns:78px 1fr"><label for="wlAmt">How many</label><select id="wlAmt" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="0.5">A few</option><option value="1">Normal</option><option value="1.8">Lots</option></select></div>
   <h2 style="margin-top:12px">Wind <kbd>N</kbd></h2>
   <label class="check" title="Trees sway; strong winds blow leaves about and stir up the wildlife."><input type="checkbox" id="windChk" checked> Trees sway in the wind</label>
-  <div class="sl" style="grid-template-columns:96px 1fr"><label for="windMaxSel">Strongest wind</label><select id="windMaxSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="m">As the map says</option><option value="5">5 · up to a gale</option><option value="4">4 · up to strong</option><option value="3">3 · up to medium</option><option value="2">2 · up to light</option><option value="1">1 · very light only</option><option value="0">0 · no wind</option></select></div>
-  <div class="sl" style="grid-template-columns:96px 1fr"><label for="windTreesSel" title="How many trees on screen sway at once. The rest stand still. Fewer = smoother on big maps.">Swaying trees</label><select id="windTreesSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="10">10 at a time</option><option value="20">20 at a time</option><option value="30">30 at a time (default)</option><option value="50">50 at a time</option><option value="100">100 at a time</option><option value="9999">All of them (slow on big maps)</option></select></div>
+  <div class="sl" style="grid-template-columns:96px 1fr"><label for="windMaxSel">Strongest wind</label><select id="windMaxSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="m">As the map says</option><option value="5">5 · up to a gale</option><option value="4">4 · up to strong</option><option value="3">3 · up to medium</option><option value="2">2 · up to light</option><option value="1">1 · very light only</option><option value="0">0 · no wind</option></select></div>
+  <div class="sl" style="grid-template-columns:96px 1fr"><label for="windTreesSel" title="How many trees on screen sway at once. The rest stand still. Fewer = smoother on big maps.">Swaying trees</label><select id="windTreesSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="10">10 at a time</option><option value="20">20 at a time</option><option value="30">30 at a time (default)</option><option value="50">50 at a time</option><option value="100">100 at a time</option><option value="9999">All of them (slow on big maps)</option></select></div>
   <p class="hint" id="windNow" style="margin:4px 0"></p>
   <div class="row" id="windBtns" style="justify-content:flex-start;flex-wrap:wrap;gap:4px;margin:4px 0 10px"><button data-w="r" title="Change by itself every minute (K unlocks)">Random</button><button data-w="k" title="Keep the wind as it is now (K)">Lock</button><button data-w="0" title="Calm (Shift+0)">0</button><button data-w="1" title="Very light (Shift+1)">1</button><button data-w="2" title="Light (Shift+2)">2</button><button data-w="3" title="Medium (Shift+3)">3</button><button data-w="4" title="Strong (Shift+4)">4</button><button data-w="5" title="Gale (Shift+5)">5</button></div>
   <h2 style="margin-top:12px">Weather <kbd>Y</kbd></h2>
   <label class="check" title="Every 5 minutes it may rain or snow, now and then a storm, hail or fog. Outdoors only. Thunder and rain sounds: the Sound tab → Weather (off until you tick it)."><input type="checkbox" id="wxChk" checked> Rain, snow and storms</label>
-  <div class="sl" style="grid-template-columns:78px 1fr"><label for="wxStrSel">Look</label><select id="wxStrSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="subtle">Subtle</option><option value="normal">Normal (easier to see)</option></select></div>
+  <div class="sl" style="grid-template-columns:78px 1fr"><label for="wxStrSel">Look</label><select id="wxStrSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="subtle">Subtle</option><option value="normal">Normal (easier to see)</option></select></div>
   <p class="hint" id="wxNow" style="margin:4px 0"></p>
   <div class="row" id="wxBtns" style="justify-content:flex-start;flex-wrap:wrap;gap:4px;margin:4px 0 4px"><button data-x="r" title="Change by itself every 5 minutes">Random</button><button data-x="k" title="Keep the weather as it is now">Lock</button><button data-x="clear">Clear</button><button data-x="rain">Rain</button><button data-x="snow">Snow</button><button data-x="storm">Storm</button><button data-x="hail">Hail</button><button data-x="fog">Fog</button><button data-x="blizzard">Blizzard</button></div>
   </section>
   <section data-gs="dnd" hidden>
   <h2>D&amp;D rules</h2>
-  <div class="sl" style="grid-template-columns:130px 1fr"><label for="hrPotion" title="What drinking a potion costs (the rules say an action; many tables let it be a bonus action).">Drinking a potion</label><select id="hrPotion" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="b">Bonus action</option><option value="a">Action</option><option value="f">Free</option></select></div>
+  <div class="sl" style="grid-template-columns:130px 1fr"><label for="hrPotion" title="What drinking a potion costs (the rules say an action; many tables let it be a bonus action).">Drinking a potion</label><select id="hrPotion" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="b">Bonus action</option><option value="a">Action</option><option value="f">Free</option></select></div>
   <label class="check" title="Everyone can Shove as a bonus action (normally it needs the Shield Master feat)."><input type="checkbox" id="hrShove" checked> Shove is a bonus action for everyone</label>
   <label class="check" title="Grapple, shove and escape: both sides roll (Athletics against Athletics or Acrobatics). Off: the check is against the other side's passive score, 10 + the skill."><input type="checkbox" id="hrContest" checked> Grapple, shove and escape are contested checks</label>
   <label class="check" title="Everyone sees each death save's number and the tick or cross round a downed character. Off: only you see them; the others see that a death save was rolled, with ? on the dice."><input type="checkbox" id="hrDs"> Show death saves</label>
@@ -139,10 +142,10 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <section data-gs="speed" hidden>
   <h2>Speed</h2>
   <label class="check" title="The table draws up to 60 frames a second. Untick for at most 30, which is lighter on a slow computer (this screen and the TV)."><input type="checkbox" id="fps60Chk"> Smoother motion (60 frames a second)</label>
-  <div class="sl" style="grid-template-columns:110px 1fr"><label for="rqSel" title="Draw the map at fewer pixels and let the screen scale it up. Much lighter on 4K screens and TVs.">Picture quality</label><select id="rqSel" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="auto">Auto (lighter on 4K screens)</option><option value="1">Full (sharpest)</option><option value=".75">Balanced (75%)</option><option value=".5">Performance (50%)</option></select></div>
+  <div class="sl" style="grid-template-columns:110px 1fr"><label for="rqSel" title="Draw the map at fewer pixels and let the screen scale it up. Much lighter on 4K screens and TVs.">Picture quality</label><select id="rqSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="auto">Auto (lighter on 4K screens)</option><option value="1">Full (sharpest)</option><option value=".75">Balanced (75%)</option><option value=".5">Performance (50%)</option></select></div>
   <label class="check" title="The toolbar fades away while the mouse is still and comes back when it moves."><input type="checkbox" id="hideUiChk" checked> Hide the toolbar when the mouse is still</label>
   <label class="check" title="For testing speed: a small box in the corner with the frames drawn each second, how long they took and the longest wait between two frames. Shows on the TV too."><input type="checkbox" id="fpsChk"> Show frame rate (debug)</label>
-  <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="speedRun" title="Speed test: a 20-second pan and zoom over the map, then how long the frames took. Nothing is saved.">Speed test</button><select id="speedMap" aria-label="Map for the speed test" style="background:#11131a;color:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 6px"><option value="">This map</option></select><span id="speedProg" class="hint"></span></div>
+  <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="speedRun" title="Speed test: a 20-second pan and zoom over the map, then how long the frames took. Nothing is saved.">Speed test</button><select id="speedMap" aria-label="Map for the speed test" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 6px"><option value="">This map</option></select><span id="speedProg" class="hint"></span></div>
   <div id="speedOut"></div>
   </section>
   <button id="sndOpen" hidden>Sound settings…</button>

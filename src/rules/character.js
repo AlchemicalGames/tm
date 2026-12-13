@@ -224,6 +224,15 @@ export function fromDdbFields({ get, fields }) {
 // TM1.18.0 (G): D&D Beyond writes “Hunter’s Mark” with a curly apostrophe; the rules data has a straight one, so the spell
 // lost its rules (no slot choice, no 1d6 on hits). Names are kept with straight apostrophes.
 const straight = (s) => (typeof s === 'string' ? s.replace(/[’‘`]/g, "'") : s);
+/** TM1.25.0: a player's token look: { th: theme colour, ini: 1–3 letters, cic: class icon } or null (keys checked by shape). */
+export function cleanLook(l) {
+  if (!l || typeof l !== 'object') return null;
+  const o = {};
+  if (typeof l.th === 'string' && /^[a-z]{1,10}$/.test(l.th)) o.th = l.th;
+  if (typeof l.ini === 'string' && /^[\p{L}\d]{1,3}$/u.test(l.ini)) o.ini = l.ini;
+  if (typeof l.cic === 'string' && /^[a-z]{1,12}$/.test(l.cic)) o.cic = l.cic;
+  return Object.keys(o).length ? o : null;
+}
 export function cleanCharacter(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const nm = clip(c.nm, 40);
@@ -277,6 +286,8 @@ export function cleanCharacter(c) {
   };
   const live = cleanLive(c.live); // TM1.18.0 (A): the play state carried between sessions and maps
   if (live) out.live = live;
+  const lk = cleanLook(c.lk); // TM1.25.0: the player's token look and theme colour
+  if (lk) out.lk = lk;
   if (c.enemy && out.src === 'npc') out.enemy = 1; // TM1.22.0 (D): an NPC marked Enemy (counts for Finisher Animations)
   return out;
 }
@@ -328,7 +339,7 @@ export function levelUp(old, fresh, now = Date.now()) {
   const keep = {};
   for (const k of ['gx', 'eq', 'iu', 'ax', 'qn']) if (s[k] !== undefined) keep[k] = s[k];
   keep.coins = s.coins || old.coins;
-  return cleanCharacter({ ...fresh, id: old.id, pc: old.pc || fresh.pc, pd: old.pd || fresh.pd, at: now, live: { hp: fresh.hp, thp: 0, cond: [], sh: keep, at: now } });
+  return cleanCharacter({ ...fresh, id: old.id, pc: old.pc || fresh.pc, pd: old.pd || fresh.pd, lk: old.lk || fresh.lk, at: now, live: { hp: fresh.hp, thp: 0, cond: [], sh: keep, at: now } });
 }
 
 /** A blank character for the in-app sheet. */

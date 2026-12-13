@@ -52,7 +52,7 @@ function showSaved() {
   if (!l || vs.ROLE !== 'dm') return;
   const off = unsavedNow();
   l.hidden = !V.loaded || (!off && !vs.savedAt);
-  l.textContent = off ? 'Not saved' : savedText(vs.savedAt);
+  l.textContent = off ? 'Unsaved changes' : savedText(vs.savedAt); // TM1.25.0 (S1): a gold dot before it
   l.classList.toggle('unsaved', off);
   $('mapMenuBtn').classList.toggle('dirty', off);
   const c = $('campLbl'); // TM1.23.0 (C): no campaign open (dnd/index.js fills it when there is one)

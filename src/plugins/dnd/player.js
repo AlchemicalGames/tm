@@ -4,6 +4,7 @@
 import { TABLE } from '../table-api.js';
 import { opportunity } from './action-bar.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
+import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { loadLive, dock, PL } from '../play/index.js';
 import { blankCharacter, rollRequest, sheetState } from '../../rules/character.js';
 import { addStyle } from './style.js';
@@ -121,6 +122,13 @@ function draw() {
         });
       },
       note: (txt) => txt && TABLE.toast(txt, true),
+      // TM1.25.0: their theme colour, beside Your dice (changes the whole screen at once; kept with the character)
+      theme: {
+        get swatches() {
+          return themeSwatches(TABLE.RPS.th || ((mine() || {}).lk || {}).th);
+        },
+        set: (k) => ((TABLE.RPS.th = k), TABLE.RPS.look && (TABLE.RPS.look.th = k), setTheme(k), TABLE.rpSend({ t: 'look', th: k }), draw()),
+      },
       // TM1.0.1 (B6): a picture for their dice
       dicePic: {
         has: !!(TABLE.RPS && TABLE.RPS.dpic),

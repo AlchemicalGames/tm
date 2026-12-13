@@ -5,12 +5,12 @@ import { effectInfo } from '../../rules/effect-info.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
 const CSS = `#tmFxPop{position:fixed;z-index:210;max-width:300px;padding:8px 11px 9px;border-radius:9px;background:#181b22;
-border:1px solid #4a5262;color:#e6e2d6;font:12.5px/1.42 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.6);
+border:1px solid var(--line);color:var(--text);font:12.5px/1.42 var(--font-body),system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.6);
 pointer-events:none;zoom:var(--ui,1)}#tmFxPop[hidden]{display:none}
-#tmFxPop h4{display:flex;align-items:center;gap:7px;margin:0 0 4px;font:600 13px/1.3 'IBM Plex Sans',system-ui,sans-serif}
+#tmFxPop h4{display:flex;align-items:center;gap:7px;margin:0 0 4px;font:600 13px/1.3 var(--font-body),system-ui,sans-serif}
 #tmFxPop h4 i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#14161b;border:1.5px solid;
-font:700 10px/1 'IBM Plex Sans',system-ui,sans-serif;font-style:normal}
-#tmFxPop p{margin:2px 0 0;color:#cfcabd;font-size:12px}#tmFxPop .left{margin-top:6px;color:#f3dcab;font-size:11.5px}`;
+font:700 10px/1 var(--font-body),system-ui,sans-serif;font-style:normal}
+#tmFxPop p{margin:2px 0 0;color:#cfcabd;font-size:12px}#tmFxPop .left{margin-top:6px;color:var(--gold2);font-size:11.5px}`;
 
 let pop = null;
 function el() {

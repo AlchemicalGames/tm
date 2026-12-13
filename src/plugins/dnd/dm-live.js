@@ -76,7 +76,9 @@ export function liveTick() {
 }
 function noteLive(t, c) {
   const L = liveOfToken(t);
-  if (!L || sameLive(L, c.live)) return;
+  const lkNew = t.k === 'p' && t.lk && JSON.stringify(t.lk) !== JSON.stringify(c.lk || null); // TM1.25.0: their look and theme colour
+  if (lkNew) c.lk = { ...t.lk };
+  if (!L || (!lkNew && sameLive(L, c.live))) return;
   const now = Date.now();
   c.live = { ...L, at: now };
   c.at = now;

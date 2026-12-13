@@ -63,7 +63,7 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   assert.ok(await until(async () => !(await page.isVisible('#plLog'))), 'the same button closes it');
   // the Action bar: tabs, HP, movement and AC on top; ki in the Resources column (TM1.0.1); every SRD option is a slot
   assert.match(await page.textContent('#dnStat'), /38\/38[\s\S]*40 ft[\s\S]*AC\s*17/);
-  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g').count(), 5, 'five ki');
+  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.ki').count(), 5, 'five ki');
   const names = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot')].map((t) => t.getAttribute('aria-label')));
   for (const n of ['Unarmed Strike', 'Cure Wounds', 'Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object', 'Stunning Strike']) assert.ok(names.includes(n), n + ' is on the bar');
   await page.click('#dnBar .tab[data-k="b"]');
@@ -122,7 +122,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   await page.click('#dnBar .tab[data-k="b"]');
   await page.click('#dnSlots .aslot[aria-label="Patient Defense"]');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).ki === 1 && t.tokById(arg).cond.includes("dodging")', tok)), 'one ki spent, Dodging');
-  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.g.e').count(), 1);
+  assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.ki.e').count(), 1);
   assert.deepEqual(R.problems, []);
 });
 

@@ -19,6 +19,7 @@ import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDra
 import { liveSend } from './tv.js';
 import { isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
+import { drawClassIcon } from '../../../ui/class-icons.js';
 
 /* ======================================================================
    v32 — Table play: DM window + TV window, secret doors, tokens, ruler, ping, spell areas.
@@ -36,7 +37,7 @@ export const SZ_OPTS = [
   [4, 'Gargantuan'],
 ];
 export const KIND = {
-  p: { name: 'Party', col: '#3f8f4f', ring: '#e8f5d8' },
+  p: { name: 'Party', col: '#3b6fb0', ring: '#e8f5d8' }, // TM1.25.0: players blue (enemies red); was green
   m: { name: 'Monster', col: '#a8352b', ring: '#ffd9cf' },
   n: { name: 'NPC', col: '#3d6fb0', ring: '#dbe8ff' },
 };
@@ -380,12 +381,12 @@ export function drawTok(g, s, t, x, y, o) {
   g.beginPath();
   g.arc(0, 0, R + Math.max(R * 0.11, 1.5 / s) / 2, 0, TAU);
   g.stroke();
-  const txt = tokInitials(t.nm);
+  const txt = (t.lk && t.lk.ini) || tokInitials(t.nm); // TM1.25.0: their own initials or a class icon (t.lk)
   g.fillStyle = dead ? '#d8d4cc' : '#fff8ea';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '700 ' + (R * (txt.length > 2 ? 0.62 : 0.8)).toFixed(2) + 'px "IBM Plex Sans",system-ui,sans-serif';
-  if (!im && !monIcon(g, t, R, dead)) g.fillText(txt, 0, R * 0.05);
+  if (!im && !(t.k === 'p' && t.lk && drawClassIcon(g, t.lk.cic, R, dead)) && !monIcon(g, t, R, dead)) g.fillText(txt, 0, R * 0.05);
   if (!dead && tokBl(t)) tokWound(g, R, s);
   g.globalAlpha = 1;
   if (o.hit) {

@@ -4,11 +4,11 @@
 // joined. The card's styles live here, not in the lazy part (TM0.8.1's lesson).
 import { TABLE } from '../table-api.js';
 
-const CSS = `#rpWhoDdb{margin:0 0 4px;padding:10px 12px;border:1px dashed #3a4150;border-radius:10px;background:#16181e}
-#rpWhoDdb ol{margin:4px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}#rpWhoDdb ol b{color:#f3dcab}
+const CSS = `#rpWhoDdb{margin:0 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#16181e}
+#rpWhoDdb ol{margin:4px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}#rpWhoDdb ol b{color:var(--gold2)}
 #rpWhoDdb .dnRow{display:flex;gap:6px;align-items:center}
 #rpWhoDdb button{padding:8px 12px}
-#rpWhoDdb .dnOk{display:flex;align-items:center;gap:8px;margin-top:10px;color:#f3dcab;flex-wrap:wrap}#rpWhoDdb .dnOk span{color:#9d998c;font-size:13px}
+#rpWhoDdb .dnOk{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--gold2);flex-wrap:wrap}#rpWhoDdb .dnOk span{color:var(--muted);font-size:13px}
 #rpWhoDdb .dnErr{color:#ffb4a8;font-size:13px;margin-top:8px}`;
 
 export function joinCard(DN) {

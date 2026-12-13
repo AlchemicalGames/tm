@@ -168,6 +168,17 @@ export function dmRemoteUp(p, d) {
     pushState();
     return true;
   }
+  // TM1.25.0: their token look and theme colour, kept on the token (and with their character, dnd/dm.js)
+  if (d.t === 'look') {
+    const t = TABLE.tokById(p.tok);
+    if (!t) return true;
+    const lk = { ...(t.lk || {}) };
+    for (const k of ['th', 'ini', 'cic']) if (typeof d[k] === 'string') d[k] ? (lk[k] = d[k]) : delete lk[k];
+    t.lk = Object.keys(lk).length ? lk : undefined;
+    TABLE.tokChanged();
+    pushState();
+    return true;
+  }
   // a player's own action out of combat: one action = 6 s (a door, a chest, stairs, a spell)
   if ((d.t === 'use' || d.t === 'spell') && PL.clock && active()) {
     if (d.t === 'use') seen.uses.set(d.i, p.tok);

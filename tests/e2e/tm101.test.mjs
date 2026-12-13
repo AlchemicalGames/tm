@@ -201,9 +201,9 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits (TM1.17.0:
   const traits = await page.textContent('.dnSheet .pane');
   for (const n of ['Sentinel', 'Battle Master', 'Superior Technique', 'Unarmored Defense']) assert.ok(traits.includes(n), n + ' in ' + traits);
   await page.click('#hudBtns [data-p="sheet"]');
-  // the Resources column: superiority d8 ×5 (gold), Rage, Second Wind, Action Surge (red); click spends, right-click gives back
+  // the Resources column: superiority d8 ×5 (TM1.25.0: red, combat dice), Rage, Second Wind, Action Surge (red); click spends, right-click gives back
   assert.equal(await page.textContent('#dnRes .rr[data-r="sup"] small'), 'Superiority d8');
-  assert.equal(await page.locator('#dnRes .rr[data-r="sup"] .orb.g').count(), 5);
+  assert.equal(await page.locator('#dnRes .rr[data-r="sup"] .orb.rd').count(), 5);
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#dnRes .rr')].map((r) => r.dataset.r)), ['sup', 'rage', 'sw', 'as']);
   await page.click('#dnRes .rr[data-r="rage"] .orb >> nth=0');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).sh.rs || {}).rage === 1', tok)));

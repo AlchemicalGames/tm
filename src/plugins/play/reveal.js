@@ -15,19 +15,19 @@ import { dock } from './dock.js';
 const st = document.createElement('style');
 st.textContent = `
 #plReveal{position:fixed;z-index:32;display:flex;flex-direction:column;gap:8px;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));bottom:calc((var(--hudB,108px) + 74px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%}
-.plConfirm{position:relative;width:330px;box-sizing:border-box;background:rgba(22,24,30,.97);border:1px solid #c99a4b;border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.6);font:13px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;animation:dnPop .2s ease-out}
-.plConfirm h4{margin:0 22px 2px 0;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}.plConfirm h4 b{color:#f3dcab;font-size:16px}.plConfirm .chg{color:#ffb35a}
-.plConfirm .sub,.plConfirm .why{color:#9d998c;font-size:11.5px}.plConfirm .why{margin:4px 0 0}
-.plConfirm .x{all:unset;position:absolute;top:6px;right:6px;cursor:pointer;width:20px;height:20px;text-align:center;line-height:20px;border-radius:6px;color:#9d998c}
+.plConfirm{position:relative;width:330px;box-sizing:border-box;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.6);font:13px/1.4 var(--font-body),system-ui,sans-serif;color:var(--text);animation:dnPop .2s ease-out}
+.plConfirm h4{margin:0 22px 2px 0;font:600 14px var(--font-body),system-ui,sans-serif;color:var(--text)}.plConfirm h4 b{color:var(--gold2);font-size:16px}.plConfirm .chg{color:#ffb35a}
+.plConfirm .sub,.plConfirm .why{color:var(--muted);font-size:11.5px}.plConfirm .why{margin:4px 0 0}
+.plConfirm .x{all:unset;position:absolute;top:6px;right:6px;cursor:pointer;width:20px;height:20px;text-align:center;line-height:20px;border-radius:6px;color:var(--muted)}
 .plConfirm .cfCard{margin:6px 0 0}.plConfirm .tc{background:#1b1e26;border:1px solid #333a47;border-radius:9px;padding:6px 8px}
-.plConfirm .tc .top{display:flex;gap:10px;align-items:baseline}.plConfirm .tc .nm{flex:1;font-weight:600;color:#f3dcab;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plConfirm .tc b{color:#f3dcab}.plConfirm .tc i{color:#ff8a6a;font-style:normal;font-size:11px}.plConfirm .tc em{color:#7fd1ff;font-style:normal}
-.plConfirm .ln{font-size:11.5px;color:#c9c3b2}.plConfirm .ln b{color:#9d998c;font-weight:600;margin-right:3px}.plConfirm .ln.cond{color:#ffd36e}.plConfirm .ln.weak{color:#ff8a70}
-.plConfirm .sel{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:#9d998c}.plConfirm select{font:inherit;font-size:12px;background:#12141a;color:#e6e2d6;border:1px solid #3a404d;border-radius:6px;padding:2px 4px}
-.plConfirm .modes,.plConfirm .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.plConfirm .rows div{display:flex;justify-content:space-between}.plConfirm .rows b{color:#f3dcab}
-.plConfirm button{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:8px;padding:6px 11px;cursor:pointer}
-.plConfirm button.primary{background:#c99a4b;border-color:#c99a4b;color:#1a1408}.plConfirm button.sug{background:#ffd84a;border-color:#ffd84a;color:#1a1408;box-shadow:0 0 10px #ffd84a66}
-.plConfirm .pill{padding:4px 9px;font-size:11.5px}.plConfirm .pill.on{border-color:#f3dcab;color:#f3dcab;background:#2b2618}
-.plConfirm .mod{display:flex;gap:4px;align-items:center;margin-top:6px;opacity:.6}.plConfirm .mod.on{opacity:1}.plConfirm .mod input{width:60px;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;background:#12141a;color:#f3dcab;border:1px solid #3a404d;border-radius:6px;padding:3px 6px;text-align:center}.plConfirm .mod button{padding:3px 9px}
+.plConfirm .tc .top{display:flex;gap:10px;align-items:baseline}.plConfirm .tc .nm{flex:1;font-weight:600;color:var(--gold2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plConfirm .tc b{color:var(--gold2)}.plConfirm .tc i{color:#ff8a6a;font-style:normal;font-size:11px}.plConfirm .tc em{color:#7fd1ff;font-style:normal}
+.plConfirm .ln{font-size:11.5px;color:#c9c3b2}.plConfirm .ln b{color:var(--muted);font-weight:600;margin-right:3px}.plConfirm .ln.cond{color:#ffd36e}.plConfirm .ln.weak{color:#ff8a70}
+.plConfirm .sel{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}.plConfirm select{font:inherit;font-size:12px;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
+.plConfirm .modes,.plConfirm .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.plConfirm .rows div{display:flex;justify-content:space-between}.plConfirm .rows b{color:var(--gold2)}
+.plConfirm button{font:600 12px var(--font-body),system-ui,sans-serif;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+.plConfirm button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.plConfirm button.sug{background:#ffd84a;border-color:#ffd84a;color:var(--accent-ink);box-shadow:0 0 10px #ffd84a66}
+.plConfirm .pill{padding:4px 9px;font-size:11.5px}.plConfirm .pill.on{border-color:var(--gold2);color:var(--gold2);background:#2b2618}
+.plConfirm .mod{display:flex;gap:4px;align-items:center;margin-top:6px;opacity:.6}.plConfirm .mod.on{opacity:1}.plConfirm .mod input{width:60px;font:600 14px var(--font-body),system-ui,sans-serif;background:var(--field);color:var(--gold2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;text-align:center}.plConfirm .mod button{padding:3px 9px}
 `;
 document.head.append(st);
 const open = new Map(); // roll id or batch id -> { rolls, el, mode, hook }
@@ -115,7 +115,7 @@ function draw(box, keepInput = false) {
     box.el.querySelector('.mod').classList.toggle('on', box.mode === 'mod');
     return;
   }
-  box.el.innerHTML = `<button type="button" class="x" data-go="later" title="Decide later (it stays private)" aria-label="Close">×</button>${head}${card}${why}${pills}${num}${act}`;
+  box.el.innerHTML = `<button type="button" class="x" data-go="later" title="Decide later (it stays private)" aria-label="Close">×</button>${head}<span class="onlyYou">Only you can see it</span>${card}${why}${pills}${num}${act}`;
 }
 
 function click(box, e) {

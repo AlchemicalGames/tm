@@ -10,7 +10,7 @@ import { ARM, loadArmoury, entryFor } from './armoury-dm.js';
 
 const CSS = `#dnGive{position:fixed;right:calc(20px*var(--ui,1));top:calc(90px*var(--ui,1));width:calc(380px*var(--ui,1));max-height:70vh;display:flex;flex-direction:column;background:#1a1d24;border:1px solid #343a46;border-radius:12px;box-shadow:0 12px 30px #0009;z-index:60;color:#e8e3d6;font-size:calc(13px*var(--ui,1))}
 #dnGive .hd{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;cursor:move}#dnGive .hd b{flex:1}#dnGive .x{all:unset;cursor:pointer;width:24px;text-align:center;color:#98a0ad}
-#dnGive .fl{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}#dnGive input,#dnGive select{background:#11131a;color:inherit;border:1px solid #343a46;border-radius:6px;padding:4px 6px;font:inherit}#dnGive input[type=search]{flex:1;min-width:120px}#dnGive input[type=number]{width:4em}
+#dnGive .fl{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}#dnGive input,#dnGive select{background:var(--field);color:inherit;border:1px solid #343a46;border-radius:6px;padding:4px 6px;font:inherit}#dnGive input[type=search]{flex:1;min-width:120px}#dnGive input[type=number]{width:4em}
 #dnGive .ls{overflow:auto;flex:1;padding:0 6px 8px}#dnGive .row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px}#dnGive .row:hover{background:#232731}#dnGive .tx{flex:1;min-width:0}#dnGive small{display:block;color:#98a0ad}
 #dnGive button.g{background:#2b3a2f;border:1px solid #3f6b4a;color:#d8f0dc;border-radius:6px;padding:3px 9px;cursor:pointer}`;
 let el = null;

@@ -185,7 +185,7 @@ export function monsterResources(m) {
     const d = perDayOf(n);
     if (d) out.push({ id: 'pd' + idOf(n), n: n.replace(/\s*\(.*\)$/, ''), max: d, per: 'long', kind: 'rd' });
   }
-  if (sp) for (const s of sp.spells) if (typeof s.per === 'number') out.push({ id: 'pd' + idOf(s.n), n: s.n, max: s.per, per: 'long', kind: 'rd' });
+  if (sp) for (const s of sp.spells) if (typeof s.per === 'number') out.push({ id: 'pd' + idOf(s.n), n: s.n, max: s.per, per: 'long', kind: 'rd', sp: 1 });
   if (m && m.lg && m.lg.length) out.push({ id: 'lg', n: 'Legendary', max: 3, per: 'round', kind: 'g' });
   const seen = new Set();
   return out.filter((r) => !seen.has(r.id) && seen.add(r.id));

@@ -63,6 +63,11 @@ export function onCombatBar(P, bar) {
       el.append(hp);
     }
   }
+  // TM1.25.0 (S7): a small red dot on bloodied monsters and NPCs (players see it too; never HP)
+  if (bar) for (const el of bar.querySelectorAll('.cbI')) {
+    const t = TABLE.tokById(el.dataset.id);
+    if (t && t.k !== 'p' && (t.bl || (t.hpMax > 0 && t.hp > 0 && t.hp * 2 <= t.hpMax)) && !el.querySelector('.cbBl')) el.insertAdjacentHTML('beforeend', '<i class="cbBl" title="Bloodied"></i>');
+  }
   if (PL.role !== 'player' || !bar) return;
   const me = TABLE.RPS && TABLE.RPS.tok;
   const mine = myToken();

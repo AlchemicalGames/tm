@@ -57,7 +57,7 @@ test('TM1.0.2 items 1, 3, 5, 9: one bar height; a full orb spends, an empty one 
   assert.ok(await until(() => run(dm, 'return !((t.tokById(arg).sh.rs || {}).sup)', tok)), 'given back');
   // item 9: Second Wind costs its red use: an orb in the slot's corner
   await page.click('#dnBar .tab[data-k="b"]');
-  assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Second Wind"] .corb.rd')), 'the red orb on Second Wind');
+  assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Second Wind"] .corb.g')), 'the yellow orb on Second Wind (TM1.25.0: was red)');
   // item 5: an attack waits on the DM in one place only (the bar's chip), not on the roll stage too
   await fight(dm, tok, '', page);
   await page.click('#dnBar .tab[data-k="a"]');

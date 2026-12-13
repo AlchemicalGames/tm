@@ -487,7 +487,7 @@ export function groupDialog() {
     '<optgroup label="Ability checks">' + ABILITIES.map((a) => `<option>${a} check</option>`).join('') + '</optgroup>',
     '<option value="">Something else…</option>'].join('')}</select>
 <input type="text" id="plGOwn" maxlength="60" placeholder="What is the roll for?" hidden>
-<div class="who">${party.map((t) => `<label><input type="checkbox" value="${esc(t.id)}"${connected.has(t.id) || !connected.size ? ' checked' : ''}><span class="av" style="width:18px;height:18px;border-radius:50%;display:inline-block;background:${colourOf(t)}"></span>${esc(t.nm)}${connected.has(t.id) ? '' : ' <small style="color:#9d998c">(not connected)</small>'}</label>`).join('') || '<p class="hint">No party tokens on the map.</p>'}</div>
+<div class="who">${party.map((t) => `<label><input type="checkbox" value="${esc(t.id)}"${connected.has(t.id) || !connected.size ? ' checked' : ''}><span class="av" style="width:18px;height:18px;border-radius:50%;display:inline-block;background:${colourOf(t)}"></span>${esc(t.nm)}${connected.has(t.id) ? '' : ' <small style="color:var(--muted)">(not connected)</small>'}</label>`).join('') || '<p class="hint">No party tokens on the map.</p>'}</div>
 <div class="row"><button data-d="x">Cancel</button><button class="primary" data-d="ask">Ask</button></div>`;
   document.body.append(dlgEl);
   const st = document.getElementById('plStack');

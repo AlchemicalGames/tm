@@ -566,6 +566,6 @@ const CSS = `
 #dnHi{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:7}
 #dnHi .ring{fill:none;stroke:#ffd84a;stroke-width:3;animation:dnHiP 1s ease-in-out infinite}
 #dnHi .ln{stroke:#ffd84a;stroke-width:2;stroke-dasharray:8 6;opacity:.8}
-#dnHi .arrow{pointer-events:auto;cursor:pointer}#dnHi .arrow circle{fill:rgba(22,24,30,.92);stroke:#ffd84a;stroke-width:2}#dnHi .arrow path{fill:#ffd84a}
+#dnHi .arrow{pointer-events:auto;cursor:pointer}#dnHi .arrow circle{fill:var(--panel);stroke:#ffd84a;stroke-width:2}#dnHi .arrow path{fill:#ffd84a}
 @keyframes dnHiP{50%{stroke-opacity:.35;stroke-width:6}}
 `;

@@ -21,19 +21,19 @@ import { cleanNpcs, npcsText, listCampaigns, loadNpcs, longRestCopy } from '../.
 const LOCAL = () => 'tm1:npcs' + (cid() ? '@' + cid() : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CSS = `#dnNpc .f{display:grid;grid-template-columns:72px 1fr;gap:7px 8px;align-items:center;padding:2px 0 4px}
-#dnNpc label{color:#9d998c;font-size:12px}
-#dnNpc input,#dnNpc select{box-sizing:border-box;width:100%;background:#14171c;border:1px solid #4a5262;border-radius:6px;color:#e6e2d6;font:13px system-ui;padding:4px 6px}
+#dnNpc label{color:var(--muted);font-size:12px}
+#dnNpc input,#dnNpc select{box-sizing:border-box;width:100%;background:#14171c;border:1px solid var(--line);border-radius:6px;color:var(--text);font:13px system-ui;padding:4px 6px}
 #dnNpc .two{display:flex;gap:6px;align-items:center}#dnNpc .two input{width:64px}
 #dnNpc .side{display:flex;gap:4px}#dnNpc .side button{flex:1}
-#dnNpc button.b{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 11px;border-radius:7px;border:1px solid #3a404d;background:#2a2f3a;color:#e6e2d6;font:600 12.5px system-ui}
-#dnNpc button.b:hover{border-color:#c99a4b}#dnNpc button.b.on{border-color:#c99a4b;background:#3a3222;color:#f3dcab}#dnNpc button.b:disabled{opacity:.45;cursor:default}
-#dnNpc button.p{background:#c99a4b;border-color:#c99a4b;color:#1a1408}#dnNpc button.p:hover{background:#f3dcab}
+#dnNpc button.b{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 11px;border-radius:7px;border:1px solid var(--line);background:var(--btn);color:var(--text);font:600 12.5px system-ui}
+#dnNpc button.b:hover{border-color:var(--accent)}#dnNpc button.b.on{border-color:var(--accent);background:var(--goldBg);color:var(--gold2)}#dnNpc button.b:disabled{opacity:.45;cursor:default}
+#dnNpc button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#dnNpc button.p:hover{background:var(--gold2)}
 #dnNpc button.i{padding:4px 6px}
 #dnNpc .acts{display:flex;gap:6px;padding:8px 0;flex-wrap:wrap;align-items:center}#dnNpc .acts .grow{flex:1}
-#dnNpc .sum{color:#9d998c;font-size:12px;margin:2px 0}
+#dnNpc .sum{color:var(--muted);font-size:12px;margin:2px 0}
 #dnNpc .sideT{padding:6px 0 0;margin:4px 0 8px;border-bottom:1px solid #2e333d}
 #dnNpc .sv{display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid #22262e}#dnNpc .sv span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dnNpc .sv small{color:#9d998c}#dnNpc .hpb{flex:0 0 48px;height:5px;border-radius:3px;background:#000a;overflow:hidden}#dnNpc .hpb i{display:block;height:100%}
+#dnNpc .sv small{color:var(--muted)}#dnNpc .hpb{flex:0 0 48px;height:5px;border-radius:3px;background:#000a;overflow:hidden}#dnNpc .hpb i{display:block;height:100%}
 #dnNpc .tag{font-size:11px;padding:0 6px;border-radius:9px;border:1px solid #3d6fb0;color:#8fb4ea}#dnNpc .tag.foe{border-color:#a8352b;color:#ee8a7e}`;
 
 let el = null;

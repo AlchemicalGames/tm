@@ -353,18 +353,18 @@ function areaClick(p) {
 export const AIM_CSS = `
 #dnAimSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
 body.dnAiming canvas{cursor:crosshair!important}
-#dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid #3a404d;border-radius:8px;padding:4px 9px;font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;pointer-events:none;white-space:nowrap;transform:translateY(-100%);zoom:var(--ui,1)}
-#dnAimLbl b{color:#f3dcab}
-#dnAimLbl small{color:#9d998c}
+#dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text);pointer-events:none;white-space:nowrap;transform:translateY(-100%);zoom:var(--ui,1)}
+#dnAimLbl b{color:var(--gold2)}
+#dnAimLbl small{color:var(--muted)}
 /* TM1.17.0 (H): the right-click pop-up over a target */
 #dnAimPop{position:fixed;z-index:34;transform:translate(-50%,calc(-100% - 14px)) scale(var(--ui,1));transform-origin:50% 100%;display:flex;flex-direction:column;gap:5px;padding:7px;min-width:150px;
-  background:rgba(22,24,30,.97);border:1px solid var(--kc,#3a404d);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:12.5px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}
+  background:var(--panel);border:1px solid var(--kc,var(--line));border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text)}
 #dnAimPop[hidden]{display:none}
-#dnAimPop .tt{font-weight:600;color:#f3dcab;text-align:center;font-size:12px}
+#dnAimPop .tt{font-weight:600;color:var(--gold2);text-align:center;font-size:12px}
 #dnAimPop .adv{display:flex;gap:5px}
-#dnAimPop button{flex:1;font:600 12px 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6;background:#2a2f3a;border:1px solid #3a404d;border-radius:7px;padding:6px 9px;cursor:pointer;white-space:nowrap}
+#dnAimPop button{flex:1;font:600 12px var(--font-body),system-ui,sans-serif;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:7px;padding:6px 9px;cursor:pointer;white-space:nowrap}
 #dnAimPop .ad{color:#7fe08a;border-color:#7fe08a66}#dnAimPop .di{color:#ff8a78;border-color:#ff6a5066}
 #dnAimPop button:hover{background:#353b48}
 #dnAimPop .pw.on{border-color:#ef5a50;color:#ffb4a8;background:#3a2222}
-#dnAimPop .done{border-color:#c99a4b;color:#1a1408;background:#c99a4b}
+#dnAimPop .done{border-color:var(--accent);color:var(--accent-ink);background:var(--accent)}
 `;

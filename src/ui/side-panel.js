@@ -10,13 +10,13 @@ const LIST = new Map(); // id -> { close(), group, el }
 let cur = '';
 let busy = false;
 
-const CSS = `.sideP{position:fixed;right:12px;top:var(--hudPanTop,62px);bottom:var(--hudGap,12px);width:var(--sideW,360px);max-width:calc(100vw - 24px);z-index:16;zoom:var(--ui,1);box-sizing:border-box;display:flex;flex-direction:column;background:rgba(22,24,30,.97);border:1px solid #4a4030;border-radius:12px;box-shadow:0 10px 30px #000a;font:13px/1.4 'IBM Plex Sans',system-ui,sans-serif;color:#e6e2d6}
+const CSS = `.sideP{position:fixed;right:12px;top:var(--hudPanTop,62px);bottom:var(--hudGap,12px);width:var(--sideW,360px);max-width:calc(100vw - 24px);z-index:16;zoom:var(--ui,1);box-sizing:border-box;display:flex;flex-direction:column;background:var(--panel,rgba(22,24,30,.97));border:1px solid #4a4030;border-radius:12px;box-shadow:0 10px 30px #000a;font:13px/1.4 var(--font-body),system-ui,sans-serif;color:var(--text,#e6e2d6)}
 .sideP[hidden]{display:none}
 .sideH{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid #2e333d}.sideH .ic{color:#e3b866;flex:none}
 .sideH b{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sideX{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:#98a0ad}.sideX:hover{background:#2a2f3a;color:#fff}
+.sideX{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:#98a0ad}.sideX:hover{background:var(--btn,#2a2f3a);color:#fff}
 .sideT{display:flex;gap:4px;padding:8px 12px 0;flex-wrap:wrap}.sideT button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px 7px 0 0;border-bottom:2px solid transparent;color:#98a0ad;font-size:12.5px}
-.sideT button:hover{color:#e6e2d6}.sideT button.on{color:#f2d48a;border-bottom-color:#e3b866}.sideT .ic{width:15px;height:15px}
+.sideT button:hover{color:var(--text,#e6e2d6)}.sideT button.on{color:#f2d48a;border-bottom-color:#e3b866}.sideT .ic{width:15px;height:15px}
 .sideB{flex:1;min-height:0;overflow:auto;padding:10px 12px 12px}
 .sideG{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:ew-resize}.sideG:hover{background:linear-gradient(90deg,transparent 3px,#e3b86688 3px 5px,transparent 5px)}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.chips button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid #39404d;border-radius:999px;font-size:12px;color:#c9c4b6}
