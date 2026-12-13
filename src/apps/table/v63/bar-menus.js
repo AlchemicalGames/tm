@@ -53,8 +53,8 @@ export function start($, wake) {
     rulesPanel: ['Rules', 'book', ['rulesBtn', corner('rules')]],
     tokPanel: ['', 'token', ['tokBtn']],
     tplPanel: ['Spell areas', 'aoe', []], // its button is the spell-area tool's switch, lit while placing
-    tvPanel: ['Players’ screen', 'tv', ['tvBtn']],
-    gridPanel: ['Settings', 'gear', ['gridSetBtn', corner('set')]],
+    tvPanel: ['Screen settings', 'tv', ['tvBtn', 'screenMenuBtn']],
+    gridPanel: ['Settings', 'gear', ['gridSetBtn', corner('set')]], // gridSetBtn: out of sight since TM1.25.3, still lit (v63's tests)
     sndPanel: ['Settings', 'gear', ['sndBtn', corner('set')]],
     helpCard: ['Controls', 'help', ['helpBtn']],
   };

@@ -43,13 +43,15 @@ export function readPage() {
   const q = (s) => document.querySelector(s);
   const shown = (e) => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   const toasts = window.__toasts.splice(0);
+  // TM1.25.3 (on purpose): Controls is Settings' last tab; Settings open on it stands for v63's Controls card
+  const ctl = shown(q('#gridPanel')) && shown(q('#gridPanel [data-gs="help"]'));
   return {
     toasts,
     panels: [...document.querySelectorAll('.vpanel')].filter(shown).map((e) => e.id),
-    start: shown(q('#startCard')), help: shown(q('#helpCard')), grid: shown(q('#gridPanel')), sound: shown(q('#sndPanel')),
+    start: shown(q('#startCard')), help: shown(q('#helpCard')) || ctl, grid: shown(q('#gridPanel')) && !ctl, sound: shown(q('#sndPanel')),
     mapName: q('#mapName').textContent, tokMenu: shown(q('#tokMenu')) ? q('#tokMenu').textContent.slice(0, 200) : null,
     dmPill: q('#dmPill') ? shown(q('#dmPill')) : !!q('#trapBtn.on'), toolPill: shown(q('#toolPill')) ? q('#toolPill').textContent : '',
-    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).filter((id) => id !== 'roofBtn' && id !== 'helpBtn').sort(), // TM1.25.1: v63 had no Roofs switch (it went with Dark rooms); TM1.25.2: Controls is lit while open
+    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).filter((id) => id !== 'roofBtn' && id !== 'helpBtn' && id !== 'screenMenuBtn' && !(ctl && id === 'gridSetBtn')).sort(), // TM1.25.1: v63 had no Roofs switch (it went with Dark rooms); TM1.25.2: Controls is lit while open; TM1.25.3: Screen settings (TM1 only) is lit with the Players' screen
     tokPanel: shown(q('#tokPanel')) ? q('#tokPanel').textContent.slice(0, 400) : null,
     tvStat: q('#tvStat').textContent,
   };
@@ -234,7 +236,9 @@ export async function playSession(page, session, app) {
         const m = e && e.closest('.bmenu');
         if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
       }, sel);
-      await page.click(sel);
+      // TM1.25.3: Settings and Controls left the Screen menu; their old buttons stay out of sight (the gear and H open them)
+      if (await page.evaluate((q) => { let e; try { e = document.querySelector(q); } catch { return false; } return !!(e && e.closest('#screenMenu') && !e.getClientRects().length); }, sel)) await page.evaluate((q) => { const e = document.querySelector(q); e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); e.click(); }, sel);
+      else await page.click(sel);
     }
     else if (kind === 'fill') await page.fill(await panelSel(page, a), b);
     else if (kind === 'wait') await page.waitForTimeout(a);

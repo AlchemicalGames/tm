@@ -108,6 +108,14 @@ if (vs.ROLE === 'dm')
 let tab = 'look';
 function selectTab(t) {
   if (t !== 'snd') tab = t;
+  // TM1.25.3 (Hugh): Controls is a Settings tab (it was a side window in DM options); its words load the first time
+  const ctl = document.querySelector('#gridPanel [data-gs="help"]');
+  if (tab === 'help' && ctl && !ctl.firstChild)
+    import('../help-text.js').then(({ HELP_HTML }) => {
+      if (ctl.firstChild) return;
+      ctl.innerHTML = HELP_HTML;
+      for (const id of ['helpTitle', 'helpClose']) $(id) && $(id).remove();
+    });
   for (const s of document.querySelectorAll('#gridPanel [data-gs]')) s.hidden = s.dataset.gs !== tab;
   for (const b of document.querySelectorAll('#gridPanel [data-gt]')) {
     b.classList.toggle('on', b.dataset.gt === tab);
@@ -131,7 +139,10 @@ $('gridSetBtn').onclick = () => {
     showGridPanel(false);
     showSndPanel(false);
   } else if (last === 'snd') showSndPanel(true);
-  else showGridPanel(true);
+  else {
+    if (tab !== last) selectTab(last); // back from Controls opened with H
+    showGridPanel(true);
+  }
 };
 // the wind chip opens World
 const chip = $('windChip');
@@ -141,4 +152,17 @@ if (chip)
     selectTab('world');
   }, true);
 selectTab('look');
+// H (or the Controls key of a touch screen): Settings on its Controls tab; again closes it
+addEventListener('tm1:controls', () => {
+  if (!$('gridPanel').hidden && tab === 'help') return showGridPanel(false);
+  selectTab('help'); // H: not remembered, so the gear opens Settings where it was
+  showSndPanel(false);
+  showGridPanel(true);
+});
+$('screenMenuBtn').onclick = () => $('tvBtn').click(); // TM1.25.3: Screen settings opens the Players' screen sidebar
+{
+  const css = document.createElement('style');
+  css.textContent = '.scrM{position:relative;display:flex}#gridPanel [data-gs="help"] .keys{grid-template-columns:1fr;gap:3px}#gridPanel [data-gs="help"] .keys kbd{margin-top:8px}#gridPanel [data-gs="help"] .row:last-child:empty{display:none}';
+  document.head.append(css);
+}
 

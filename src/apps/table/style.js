@@ -133,7 +133,7 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 #bar .ib.wide{width:50px;gap:2px}#bar .mapM>.ib::after{content:"";width:6px;height:6px;margin:-4px 2px 0 1px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.75}
 #bar .ib.lit,#bar .mapM>.ib[aria-expanded="true"]{border-color:var(--accent);background:var(--goldBg);color:var(--gold2)}
 #bar #cbBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.mapM{position:relative;display:flex}.bmenu .mi svg{flex:none}.gmb+.bmenu{left:auto;right:-4px}#bar .gmb.has{border-color:rgba(227,184,102,.55);color:var(--gold2)}
+.mapM{position:relative;display:flex}.bmenu .mi svg{flex:none}.gmb+.bmenu{left:auto;right:-4px}#bar .gmb.has{border-color:color-mix(in srgb,var(--accent) 60%,transparent);color:var(--accent)}
 .bmenu{position:absolute;top:calc(100% + 8px);left:-4px;width:236px;display:flex;flex-direction:column;gap:1px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 #bar .bmenu .mi{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:34px;width:auto!important;padding:0 10px!important;border:0;background:transparent;border-radius:7px;font-size:13px;color:var(--text);text-align:left}
 #bar .bmenu .mi:hover{background:var(--btn)}.bmenu .mi span{flex:1}.bmenu kbd,.vpanel kbd,#gridPanel h2 kbd{font:600 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:auto}

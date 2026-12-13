@@ -44,7 +44,7 @@ const SHAPE = {
   a: '<circle cx="8" cy="8" r="7" fill="var(--act)"/>',
   b: '<path d="M8 1.5 15 14.5H1z" fill="var(--bon)"/>',
   r: '<path d="M8 1 15 8 8 15 1 8z" fill="var(--rea)"/>',
-  i: '<path d="M3 5.5h10l1 9H2z M5.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="var(--itm)" stroke-width="1.6"/>',
+  i: '<path d="M3 5.5h10l1 9H2z M5.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="var(--itmT,var(--itm))" stroke-width="1.6"/>',
   l: '<path d="M8 1.2l2 4.4 4.7.5-3.5 3.2 1 4.7L8 11.6 3.8 14l1-4.7L1.3 6.1 6 5.6z" fill="var(--tra)"/>',
 };
 // TM1.17.0: Traits went back to the sheet; the 4th tab is Items, and a monster with legendary actions gets a 5th
@@ -73,7 +73,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.hidden = true;
   el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
 <div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
-<div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span><b id="dnResN"></b></div><div class="ls" id="dnResL"></div></div>`;
+<div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
   B.el = el;
   for (const id of ['dnTip', 'dnRefund', 'dnActAs']) {
@@ -429,7 +429,7 @@ function draw(A = actor()) {
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
       const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}"></i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
@@ -493,9 +493,10 @@ function statHTML(A) {
   const tot = Math.max(1, (hpMax || 1) + (thp || 0));
   const spd = A.spd * (1 + (A.st.sh.dsh || 0));
   const left = A.fighting ? Math.max(0, spd - (A.st.sh.ft || 0)) : A.spd;
+  B.mv = { id: A.t.id, spd, left, on: A.fighting }; // TM1.25.3: the drag's preview (bar-move.js)
   const who = B.role === 'dm' && A.kind === 'mon' ? `<span class="who">${esc(A.t.nm || 'Monster')}<small>${A.m ? `CR ${esc(A.m.cr)}` : ''}</small></span>` : '';
   const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><svg class="hpI" viewBox="0 0 24 24"><path d="${HEART}"/></svg><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
-  const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i></span><b>${left} ft</b></span>`;
+  const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i><i class="g2"></i></span><b>${left} ft</b></span>`;
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
   // TM1.0.6 (N8): prone — standing up costs half the creature's speed
   const up = (A.t.cond || []).includes('prone') ? `<button type="button" class="stand" title="Stand up: costs half your speed (${Math.floor(A.spd / 2)} ft)">Stand up (${Math.floor(A.spd / 2)} ft)</button>` : '';
@@ -537,7 +538,7 @@ function resRows(A) {
 function resources(A) {
   const list = B.el.querySelector('#dnResL');
   const rows = resRows(A);
-  B.el.querySelector('#dnResN').textContent = rows.length ? rows.reduce((s, r) => s + (r.max >= 99 || r.star ? 0 : r.left), 0) + ' left' : '';
+  // TM1.25.3 (Hugh): no 'N left' total by Resources; the pips show it
   if (!rows.length) {
     list.innerHTML = `<div class="none">${A && A.kind === 'mon' ? 'No slots or limited uses.' : 'No slots or counters.'}</div>`;
     return;

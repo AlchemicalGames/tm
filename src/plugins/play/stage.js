@@ -11,7 +11,7 @@ import { dieSVG } from './dice-art.js';
 import { blip } from './sound.js';
 import { setLast, slotRect } from './tray.js';
 import { playerRoll } from './screen.js';
-import { bonusText, d20Of } from '../../rules/dice.js';
+import { bonusText, d20Of, dropped } from '../../rules/dice.js';
 import { KINDS, filterLog, groupByRound } from '../../rules/game-log.js';
 import { canRoll, includedCount } from '../../rules/group-roll.js';
 import { clockText, dayOf } from '../../rules/clock.js';
@@ -93,7 +93,8 @@ export function play(roll) {
 /** Plays this screen's own roll: the dice tumble at once and land when `result` (a promise) brings the DM's answer. */
 export function playMine(rid, req, result, g) {
   const dice = req.dice.slice();
-  if (req.adv) dice.splice(dice.indexOf(20) + 1, 0, 20);
+  if (req.adv && req.aa && !dice.includes(20)) dice.push(...dice.slice()); // TM1.25.3: the whole set twice
+  else if (req.adv) dice.splice(dice.indexOf(20) + 1, 0, 20);
   const who = { id: myId(), nm: (myToken() || {}).nm || 'You', col: colourOf(myToken()), pat: patternOf(myToken()) };
   return animate({ id: rid, who, dice, label: req.label, bonus: req.bonus, g, pend: req.pend, fx: req.fx, to: req.to }, result);
 }
@@ -194,7 +195,7 @@ async function animate(start, result) {
   const mainI = roll.keep >= 0 ? roll.keep : 0;
   if (adv) {
     await wait(250);
-    els[roll.drop].classList.add('loser');
+    for (let i = 0; i < els.length; i++) if (dropped(roll, i) && els[i]) els[i].classList.add('loser');
   }
   const main = els[mainI];
   const nat = roll.mask ? 0 : d20Of(roll);
@@ -438,7 +439,7 @@ function whoFilters() {
 function rollSub(e) {
   const R = e.roll;
   if (!R || !Array.isArray(R.dice)) return esc(e.sub);
-  const dice = R.dice.map((n, i) => `<span class="d${i === R.drop ? ' x' : ''}${n === 20 && (R.res[i] === 20 || R.res[i] === 1) ? ' nat' : ''}">${esc(R.res[i])}</span>`).join('');
+  const dice = R.dice.map((n, i) => `<span class="d${dropped(R, i) ? ' x' : ''}${n === 20 && (R.res[i] === 20 || R.res[i] === 1) ? ' nat' : ''}">${esc(R.res[i])}</span>`).join('');
   const kinds = [...new Set(R.dice)].map((n) => 'd' + n).join(' ');
   return `${esc(kinds)} ${dice}${(R.bonus || []).length ? ' ' + R.bonus.map((b) => esc(bonusText(b))).join(' ') : ''}`;
 }

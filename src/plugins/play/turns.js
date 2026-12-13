@@ -85,6 +85,10 @@ export function onCombatBar(P, bar) {
     deck.className = 'cbDeck';
     deck.textContent = next.id === me ? 'You’re next' : `${next.nm || 'Someone'} is next`;
     bar.append(deck);
+    // TM1.25.3 (Hugh): below the portraits' lowest edge (the current one hangs under the bar), at any interface size
+    const row = bar.querySelector('.cbRow');
+    const lo = Math.max(0, ...[...bar.querySelectorAll('.cbRow .cbI')].map((e) => e.getBoundingClientRect().bottom));
+    if (row && lo) deck.style.marginTop = Math.max(0, (lo - row.getBoundingClientRect().bottom) / uiK() + 6) + 'px';
   }
   const cur = q[0] ? q[0].id : null;
   if (!T.on || P.r !== T.round) banner('Round ' + P.r, true);

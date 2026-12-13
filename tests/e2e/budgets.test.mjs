@@ -25,7 +25,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // TM1.23.0 (on purpose): the home page 15 → 16 (measured 15.6) for the new layout and its stylesheet.
 // TM1.25.0 (on purpose): the TV 423 → 428 (measured 426.6): the shared play look, the class icons on tokens and the
 // stylesheet's named colours (the TV keeps IBM Plex Sans; the DM and player screens now use Segoe UI and skip it).
-const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 428 };
+// TM1.25.3 (on purpose): the TV 428 → 430 (measured 428.5): theme-coloured measure lines, the shared play look's new
+// rules and the table page's Screen settings button and Controls tab (the TV shares the table's page and drawing).
+const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 430 };
 
 let server;
 let browser;

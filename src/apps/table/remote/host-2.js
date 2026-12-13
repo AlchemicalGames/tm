@@ -411,9 +411,10 @@ export function rsAct(p, d) {
           Math.max(0, Math.min(mapScene.cols * CELL, +q[0] || 0)),
           Math.max(0, Math.min(mapScene.rows * CELL, +q[1] || 0)),
         ]);
-    if (pts) PRUL.set(t.id, { pts, lv: L });
+    const c = themeHex(t && t.lk && t.lk.th); // TM1.25.3: in the player's theme colour
+    if (pts) PRUL.set(t.id, { pts, lv: L, ...(c ? { c } : {}) });
     else PRUL.delete(t.id);
-    const m = { t: 'prul', k: t.id, pts, lv: L };
+    const m = { t: 'prul', k: t.id, pts, lv: L, ...(c ? { c } : {}) };
     if (L === mapScene.cur) tvSend(m);
     else rsToLv(L, m);
     draw();

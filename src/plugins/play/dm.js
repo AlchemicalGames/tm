@@ -5,6 +5,8 @@ import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } fr
 import { applyLight } from './light.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
 import { cleanRequest, rollDice, forceTotal } from '../../rules/dice.js';
+import { isDicePattern, isPlayerColour } from '../../rules/players.js';
+import { takeNextAdv } from './next-adv.js';
 import { LOG_SEND, addEntry, forPlayers, makeEntry } from '../../rules/game-log.js';
 import { canRoll, groupResult, leaveOut, lockGroup, markRolling, newGroup } from '../../rules/group-roll.js';
 import { CELL, STAMPS } from '../../stamps/art/index.js';
@@ -175,6 +177,9 @@ export function dmRemoteUp(p, d) {
     const lk = { ...(t.lk || {}) };
     for (const k of ['th', 'ini', 'cic']) if (typeof d[k] === 'string') d[k] ? (lk[k] = d[k]) : delete lk[k];
     t.lk = Object.keys(lk).length ? lk : undefined;
+    // TM1.25.3: their dice colour (not one another player has) and pattern, from Settings
+    if (isPlayerColour(d.dc) && ![...TABLE.RS.pl.values()].some((q) => q !== p && q.on && q.tok && (TABLE.tokById(q.tok) || {}).pc === d.dc)) t.pc = p.pc = d.dc;
+    if (isDicePattern(d.dp) || (d.dp === 'pic' && PL.pics.has(t.id))) t.pd = p.pd = d.dp;
     TABLE.tokChanged();
     pushState();
     return true;
@@ -218,7 +223,7 @@ function deathSaveSecret(roll, t) {
   const masked = { ...roll, res: roll.res.map(() => 1), natural: 0, total: 0, mask: 1, sh: 1 };
   if (active()) toPlayers({ t: 'roll', r: masked });
   stage().then((s) => s.play(roll));
-  addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled (secret) '], [roll.label]], roll: { dice: roll.dice, res: roll.res, drop: roll.drop, bonus: roll.bonus }, res: roll.total, secret: true }));
+  addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled (secret) '], [roll.label]], roll: { dice: roll.dice, res: roll.res, drop: roll.drop, ...(Array.isArray(roll.ds) ? { ds: roll.ds } : {}), bonus: roll.bonus }, res: roll.total, secret: true }));
   addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled a death save']] }));
   dispatchEvent(new CustomEvent('tm1:deathsave', { detail: { id: t.id, d20: roll.res[roll.dice.indexOf(20)] || roll.natural } }));
   pushState();
@@ -233,6 +238,7 @@ export const logEntry = entry;
  * `batch` shares one pop-up between rolls made together (monster saves).
  */
 export function dmRoll(request) {
+  if (request && request.next) request = takeNextAdv(request); // TM1.25.3: the DM playing a creature takes the dice bar's Adv. / Dis.
   const req = cleanRequest(request);
   if (!req.dice.length) return null;
   // TM0.9: a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
@@ -260,7 +266,7 @@ function publish(roll, secret, ask = null) {
     kind: /attack/i.test(label) ? 'attack' : 'roll',
     who: roll.who,
     text: [[roll.who.nm, 1], [secret ? ' rolled (secret) ' : ' rolled '], [label]],
-    roll: { dice: roll.dice, res: roll.res, drop: roll.drop, bonus: roll.bonus },
+    roll: { dice: roll.dice, res: roll.res, drop: roll.drop, ...(Array.isArray(roll.ds) ? { ds: roll.ds } : {}), bonus: roll.bonus },
     res: roll.total,
     secret,
   });

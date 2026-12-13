@@ -108,14 +108,14 @@ test('quick tooltips with the key; hold ? for every key, a tap still opens Contr
   await page.keyboard.up('?');
   await page.keyboard.up('Shift');
   assert.equal(await page.isVisible('#tmKeys'), false);
-  assert.equal(await page.isVisible('#helpCard'), false, 'holding is not a tap');
+  assert.equal(await page.isVisible('#gridPanel [data-gs="help"]'), false, 'holding is not a tap');
   // a tap opens Controls; its words load the first time
   await page.keyboard.press('?');
-  // TM1.25.2 (changed on purpose): Controls is in the one right-hand shell; its × closes it
-  assert.ok(await until(() => page.isVisible('#helpCard .keys')));
-  assert.match(await page.textContent('#helpCard'), /Doors and rooms/);
-  await page.click('.sideP[data-for="helpCard"] .sideX');
-  assert.equal(await page.isVisible('#helpCard'), false);
+  // TM1.25.3 (changed on purpose): Controls is a tab of Settings; the shell's × closes it
+  assert.ok(await until(() => page.isVisible('#gridPanel [data-gs="help"] .keys')));
+  assert.match(await page.textContent('#gridPanel [data-gs="help"]'), /Doors and rooms/);
+  await page.click('.sideP[data-for="gridPanel"] .sideX');
+  assert.equal(await page.isVisible('#gridPanel [data-gs="help"]'), false);
   assert.deepEqual(problems, []);
   await context.close();
 });

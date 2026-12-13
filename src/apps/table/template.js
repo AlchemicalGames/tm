@@ -53,12 +53,12 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi tg" id="pingBtn" role="menuitem" data-icon="ping" aria-pressed="false"><span>Ping</span><kbd>P</kbd></button>
   </div></div>
   <div class="sep"></div>
-  <div class="mapM"><button class="ib wide gmb" id="screenMenuBtn" data-icon="tv" title="DM options: players’ screen, settings and controls" aria-label="DM options" aria-haspopup="menu" aria-expanded="false"></button>
-  <div id="screenMenu" class="bmenu" role="menu" aria-label="DM options" hidden>
+  <div class="scrM"><button class="ib" id="screenMenuBtn" data-icon="tv" title="Screen settings: how you're playing, the TV and remote players" aria-label="Screen settings"></button>
+  <div id="screenMenu" hidden>
     <button class="mi" id="tvBtn" role="menuitem" data-icon="tv" title="The TV window, two screens or one, remote players"><span>Players’ screen</span></button>
   <button class="mi" id="sndBtn" role="menuitem" data-icon="sound" aria-expanded="false" aria-controls="sndPanel" hidden><span>Sound</span></button>
-  <button class="mi" id="gridSetBtn" role="menuitem" data-icon="gear" aria-expanded="false" aria-controls="gridPanel"><span>Settings</span><kbd>,</kbd></button>
-  <button class="mi" id="helpBtn" role="menuitem" data-icon="help"><span>Controls</span><kbd>H</kbd></button>
+  <button class="mi" id="gridSetBtn" role="menuitem" data-icon="gear" hidden aria-expanded="false" aria-controls="gridPanel"><span>Settings</span><kbd>,</kbd></button>
+  <button class="mi" id="helpBtn" role="menuitem" data-icon="help" hidden><span>Controls</span><kbd>H</kbd></button>
   </div></div>
 </div>
 <div id="toolPill" hidden role="status"></div>
@@ -97,9 +97,9 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
 <div id="tokMenu" class="vpop" hidden role="dialog" aria-label="Token"></div>
 <input type="file" id="partyIn" accept=".json,application/json" hidden>
 
-<div id="sndPanel" hidden role="dialog" aria-label="Sound"><div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16" class="on" aria-selected="true">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button></div><div id="sndBody"></div><div class="row"><p class="hint">Saved on this screen only. Sounds play on this computer, never the TV.</p><button id="sndReset">Defaults</button></div></div>
+<div id="sndPanel" hidden role="dialog" aria-label="Sound"><div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16" class="on" aria-selected="true">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button><button role="tab" data-gt="help" data-icon="help" data-size="16" title="Controls: every key and mouse move (H)">Controls</button></div><div id="sndBody"></div><div class="row"><p class="hint">Saved on this screen only. Sounds play on this computer, never the TV.</p><button id="sndReset">Defaults</button></div></div>
 <div id="gridPanel" hidden role="dialog" aria-label="Settings">
-  <div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button></div>
+  <div class="sTabs" role="tablist"><button role="tab" data-gt="look" data-icon="grid" data-size="16">Look</button><button role="tab" data-gt="world" data-icon="tree" data-size="16">World</button><button role="tab" data-gt="snd" data-icon="sound" data-size="16">Sound</button><button role="tab" data-gt="speed" data-icon="spark" data-size="16">Speed</button><button role="tab" data-gt="dnd" data-icon="book" data-size="16" title="D&amp;D rules at this table">Rules</button><button role="tab" data-gt="help" data-icon="help" data-size="16" title="Controls: every key and mouse move (H)">Controls</button></div>
   <section data-gs="look">
   <h2>Interface size</h2>
   <div class="sl" style="grid-template-columns:78px 1fr 44px auto"><label for="uiRange">Size</label><input type="range" id="uiRange" min="70" max="200" step="5"><span class="v" id="uiRangeV"></span><button id="uiAuto" title="Back to the size that fits this window">Auto</button></div>
@@ -138,6 +138,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <label class="check" title="Everyone sees each death save's number and the tick or cross round a downed character. Off: only you see them; the others see that a death save was rolled, with ? on the dice."><input type="checkbox" id="hrDs"> Show death saves</label>
   <label class="check" title="Each shot uses one arrow, bolt or bullet, and a thrown weapon is gone until picked up; at 0 the weapon can't be used. After a fight, Recover ammo gets back half of what was spent. Off: ammunition never runs out (∞)."><input type="checkbox" id="hrAmmo"> Ammo depletion</label>
   <label class="check" title="In combat, the hit that kills the last enemy plays big and in slow motion on every screen and the TV. Off: it plays like any other hit."><input type="checkbox" id="hrFin" checked> Finisher Animations</label>
+  <label class="check" title="When damage drops the last enemy still standing, you're asked whether combat ends (after the finisher). Off: combat goes on until you end it."><input type="checkbox" id="hrEndq" checked> Ask to end combat on the last kill</label>
   <p class="hint">The players' bars follow these.</p>
   </section>
   <section data-gs="speed" hidden>
@@ -149,6 +150,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="speedRun" title="Speed test: a 20-second pan and zoom over the map, then how long the frames took. Nothing is saved.">Speed test</button><select id="speedMap" aria-label="Map for the speed test" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 6px"><option value="">This map</option></select><span id="speedProg" class="hint"></span></div>
   <div id="speedOut"></div>
   </section>
+  <section data-gs="help" hidden></section>
   <button id="sndOpen" hidden>Sound settings…</button>
   <p class="hint" style="margin-top:10px">Saved on this screen only.</p>
 </div>

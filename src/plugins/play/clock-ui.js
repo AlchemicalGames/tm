@@ -34,7 +34,7 @@ export function dial(sec, size = 40) {
 <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})"/>
 <g clip-path="url(#c${id})">${stars}${body}<rect x="0" y="${hz}" width="${w}" height="${w}" fill="#000" opacity=".28"/>
 <line x1="0" y1="${hz}" x2="${w}" y2="${hz}" stroke="#c99a4b" stroke-width="1" opacity=".55"/></g>
-<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#c99a4b" stroke-width="1.5"/></svg>`;
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#c99a4b" style="stroke:var(--accent,#c99a4b)" stroke-width="1.5"/></svg>`;
 }
 
 const status = (ck) => (ck && ck.c ? 'Round ' + ck.r : 'Exploring');

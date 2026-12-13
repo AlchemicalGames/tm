@@ -109,7 +109,7 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 #plLast{display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;padding:0 6px;margin-left:8px;border-left:1px solid var(--line);line-height:1.15;cursor:default;text-align:center}
 #plLast .k{font-size:10.5px;color:var(--muted);letter-spacing:.04em}#plLast .v.none{color:var(--muted);font-weight:400}
 /* TM1.25.2 (E17): Adv. / Dis. small and side by side above Last Roll (the DM's and players' dice bars), lit in the theme colour */
-#plAdv{display:flex;gap:4px;margin-bottom:5px}#plAdv button svg{display:none}#plStack #plAdv button{all:unset;cursor:pointer;box-sizing:border-box;padding:2px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:700 9.5px/1.3 var(--fb)}
+#plAdv{display:flex;gap:4px;margin-bottom:5px}#plStack #plAdv button svg{width:10px;height:10px;flex:none;color:var(--accent)}#plStack #plAdv button.on svg{color:var(--accent-ink)}#plStack #plAdv button{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:700 9.5px/1.3 var(--fb)}
 #plStack #plAdv button:hover{border-color:var(--accent);color:var(--text)}#plStack #plAdv button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 /* TM1.25.2 (E14): the theme colour is for icons and lines, never words: the wind arrow and number, the compass */
 .plChip .p{color:var(--text)}#hudWind .arr{color:var(--gold2)}#hudExplore svg{color:var(--gold2)}

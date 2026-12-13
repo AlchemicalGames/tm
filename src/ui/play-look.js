@@ -60,6 +60,11 @@ html.pl #dnSlots .itCommon .cm:hover,html.pl #dnSlots .std .aslot:hover{backgrou
 html.pl #dnSlots:has(.std) .moreRows{bottom:13px}
 /* TM1.25.1: movement (the runner and its bar) in the theme colour */
 html.pl #dnBar{--mov:var(--accent)}
+/* TM1.25.3 (Hugh): the Items tab, the common rows (not the coin pouch) and the dash under Last Roll in the theme colour */
+html.pl #dnBar{--itmT:var(--accent)}html.pl #dnSlots .std .aslot{color:var(--accent)}html.pl #dnSlots .itCommon .cm:not([data-cm=coin]){color:var(--accent)}
+html.pl #plLast .v.none{color:var(--accent)}
+/* TM1.25.3 (Hugh): the Sheet, Rules, Tools, Settings and Log icons always in the theme colour (open: box and tint as before) */
+html.pl #hudBtns .hudBig,html.pl #hudBtns .hudBig.on{color:var(--accent)}html.pl #hudBtns .hudBig.on{border-color:var(--accent)}
 /* TM1.25.1: the Sheet's Gear tab equip boxes: a square that fills with the theme colour and a tick */
 html.pl .dnSheet .gi input[type=checkbox]{appearance:none;-webkit-appearance:none;width:17px;height:17px;margin:0;flex:none;box-sizing:border-box;border-radius:4px;border:1.5px solid #5b636f;background:transparent;cursor:pointer;padding:0}
 html.pl .dnSheet .gi input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231a1306' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}

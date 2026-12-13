@@ -1,7 +1,7 @@
 // The play plug-in's live part (TM0.8): everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, myId, myToken, patternOf, stage, uiK, diePat } from './state.js';
+import { PL, DM_WHO, active, colourOf, myId, myToken, patternOf, stage, uiK, diePat } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock } from './clock-ui.js';
 import { buildHud, hudTick } from './hud.js';
@@ -9,6 +9,7 @@ import { buildStack, setTrayColour, syncSide } from './tray.js';
 import { lateCheck } from './turns.js';
 import { applyLight } from './light.js';
 import { playerRoll } from './screen.js';
+import { takeNextAdv } from './next-adv.js';
 import { looksOf } from '../../rules/effects.js';
 import { setTheme } from '../../ui/play-look.js';
 
@@ -27,7 +28,7 @@ export function liveStart() {
   st.textContent = PLAY_CSS;
   document.head.append(st);
   const parts = buildStack({
-    roll: (req) => (PL.role === 'dm' ? PL.dm.dmRoll(req) : playerRoll(req)),
+    roll: (req) => (PL.role === 'dm' ? PL.dm.dmRoll(takeNextAdv(req)) : playerRoll(req)), // TM1.25.3: Adv. / Dis. on the DM's dice too
     log: () => stage().then((s) => s.toggleLog()),
     group: () => stage().then((s) => s.groupDialog()),
   });
@@ -55,7 +56,11 @@ function tick() {
   clockForPrints(on);
   turnRing(on);
   if (!on) return;
-  setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
+  if (PL.role === 'dm') {
+    // TM1.25.3: the DM's own dice (Settings → Look), loaded once
+    if (!PL.dmDice) PL.dmDice = import('./dm-dice.js').then((m) => m.dmDiceLoad());
+    setTrayColour(DM_WHO.col, diePat(DM_WHO));
+  } else setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
   if (PL.role === 'player' && myToken()) setTheme(((myToken() || {}).lk || {}).th || 'gold'); // TM1.25.0: their theme colour
   syncSide();
   showClock();

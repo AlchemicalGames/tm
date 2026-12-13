@@ -247,7 +247,10 @@ export function cbAv(e, big) {
     im.src = pic;
     im.alt = '';
     d.append(im);
-  } else d.append(mkEl('span', null, tokInitials(e.nm)));
+  } else {
+    const tk = tokById(e.id); // TM1.25.3: the token's own initials (a player's pick), never a bracket
+    d.append(mkEl('span', null, (tk && tk.lk && tk.lk.ini) || tokInitials(e.nm)));
+  }
   d.title = e.nm;
   d.dataset.id = e.id;
   return d;

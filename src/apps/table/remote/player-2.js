@@ -129,7 +129,7 @@ export function rpRecv(m) {
       return;
     case 'prul':
       if (m.k === RPS.tok) return; // TM0.9.1: their own ruler comes back from the DM a moment late: it's drawn here already
-      if (m.pts) PRUL.set(m.k, { pts: m.pts, lv: m.lv });
+      if (m.pts) PRUL.set(m.k, { pts: m.pts, lv: m.lv, ...(typeof m.c === 'string' ? { c: m.c } : {}) });
       else PRUL.delete(m.k);
       draw();
       return;

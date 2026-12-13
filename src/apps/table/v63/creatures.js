@@ -16,6 +16,7 @@ import { mapScene } from '../../../engine/scene/index.js';
 import { iconSvg } from '../../../ui/icons.js';
 import { monBrowser } from '../../../ui/mon-list.js';
 import { monCardShow } from './monsters.js';
+import { statPreviewHtml, PREVIEW_CSS } from '../../../ui/stat-block.js';
 
 const S = renderTokPanel; // what the panel remembers between renders: tab, last, hp, roll, hid, sz, kind
 const SIZES = ['T', 'S', 'M', 'L', 'H', 'G'];
@@ -228,6 +229,7 @@ function monSection(P) {
   kr.append(ks, chips, hpI, hid, roll);
   P.append(kr);
   const info = mkEl('p', 'hint mInfo');
+  info.hidden = true; // TM1.25.3 (Hugh): the one-line summary is in the stat preview at the bottom now
   P.append(info);
   const pr = mkEl('div', 'row'),
     pb = mkEl('button', 'primary sm');
@@ -276,6 +278,7 @@ function monSection(P) {
       res.append(r);
     }
   };
+  let preview = () => {}; // set once the preview box is made (below)
   const sync = (fill) => {
     const k = vs.SRD ? monFind(mn.value) : null,
       m = k ? vs.SRD.m[k] : null;
@@ -283,6 +286,7 @@ function monSection(P) {
       ? `${m.n}: ${SZW[m.z]} ${m.t} · CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${hpWords(m)} HP (${m.hd})`
       : vs.SRD ? 'Search the SRD monsters (Goblin, Owlbear, Young Red Dragon…), or give any name of your own.' : '';
     roll.hidden = !m;
+    if (S.ctab === 'best') preview(m);
     if (m && !fill && !hpI.value && !m.inf) hpI.value = m.hp; // a monster's name already in the box gets its HP too
     if (m && fill) {
       setSz(SZN[m.z] === 0.5 ? 'T' : m.z === 'S' ? 'S' : SIZES.includes(m.z) ? m.z : 'M');
@@ -330,18 +334,31 @@ function monSection(P) {
   }
   P.append(tabs);
   P.classList.toggle('ctBestOn', S.ctab === 'best'); // TM1.25.1
-  if (S.ctab === 'best') return void P.append(bestiaryBox((k) => {
-    if (vs.SRD && vs.SRD.m[k]) {
-      mn.value = vs.SRD.m[k].n;
-      S.last = mn.value;
-      sync(true);
-      mn.scrollIntoView({ block: 'nearest' });
-    }
-  }));
+  // TM1.25.3 (Hugh): the picked creature's short stat block under the list (the Bestiary's pick, or a creature on the board)
+  const pv = mkEl('div', 'ctPv');
+  pv.setAttribute('aria-label', 'Stat preview');
+  preview = (m, t) => {
+    pv.innerHTML = m ? statPreviewHtml(m, t && t.hpMax > 0 ? t.hp || 0 : undefined) : '';
+    if (!m) pv.append(mkEl('p', 'hint', S.ctab === 'best' ? 'Pick a monster to see its stats here.' : 'Click a creature’s name to see its stats here.'));
+  };
+  if (S.ctab === 'best') {
+    P.append(bestiaryBox((k) => {
+      if (vs.SRD && vs.SRD.m[k]) {
+        mn.value = vs.SRD.m[k].n;
+        S.last = mn.value;
+        sync(true);
+      }
+    }), pv);
+    const k = vs.SRD ? monFind(mn.value) : null;
+    return preview(k ? vs.SRD.m[k] : null);
+  }
   const L = mkEl('div', 'mems ctHere');
   if (!here.length) L.append(mkEl('p', 'hint', 'None on this level yet: pick one from the Bestiary, then Place.'));
   for (const t of here) L.append(boardRow(t));
   P.append(L);
+  const sel = here.find((t) => t.id === S.pv) || null;
+  for (const r of L.querySelectorAll('.ctBoard')) r.classList.toggle('sel', !!sel && r.dataset.id === sel.id);
+  if (here.length) P.append(pv), preview(sel && monOf(sel), sel);
   P.append(mkEl('p', 'hint', 'Drag a token to move it; right-click or double-click it for HP, conditions, size, picture, hiding and more. With DM things showing (two screens, or T), hover a monster for its stat card. Monster stats: SRD 5.1, CC BY 4.0. Silhouettes: game-icons.net, CC BY 3.0.'));
 }
 const plural = (w) => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /f$/.test(w) ? w.slice(0, -1) + 'ves' : w + 's');
@@ -354,7 +371,13 @@ function boardRow(t) {
   const pic = mkEl('span', 'dot');
   if (PICS_OF(t)) (pic.style.backgroundImage = `url("${PICS_OF(t)}")`), pic.classList.add('pic');
   else pic.style.background = t.col || (t.k === 'n' ? '#3d6fb0' : '#a8352b');
-  r.append(pic, mkEl('span', 'nm', t.nm || 'Creature'), mkEl('span', 'st', m ? 'CR ' + m.cr : t.k === 'n' ? 'NPC' : ''));
+  const nm = mkEl('span', 'nm', t.nm || 'Creature');
+  if (m) {
+    nm.title = 'Show its stats below';
+    nm.style.cursor = 'pointer';
+    nm.onclick = () => ((S.pv = t.id), render());
+  }
+  r.append(pic, nm, mkEl('span', 'st', m ? 'CR ' + m.cr : t.k === 'n' ? 'NPC' : ''));
   if (t.hpMax > 0) r.append(hpBar(t));
   if ((t.cond || []).includes('dead')) r.classList.add('dead');
   const btn = (ic, title, fn, on) => {
@@ -415,6 +438,14 @@ function bestiaryBox(onPick) {
 .ctClear{width:30px;height:28px;padding:0!important;display:inline-grid;place-items:center;margin-left:auto}
 .ctBoard{display:flex;align-items:center;gap:5px}.ctBoard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctBoard .st{margin-left:0!important}
 .ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:var(--gold2)}
-.ctBoard .dot.pic{background-size:cover;background-position:center}`;
+.ctBoard .dot.pic{background-size:cover;background-position:center}
+/* TM1.25.3 (Hugh): a smaller top (Hidden and Roll HP on the size row), the stat preview at the bottom */
+#tokPanel .ctOpts{flex-wrap:nowrap;gap:4px;align-items:center}#tokPanel .ctOpts select{width:auto;min-width:0;flex:0 1 82px}#tokPanel .ctOpts input[type=number]{width:50px!important;flex:none}
+#tokPanel .ctSz{display:inline-flex;gap:2px}#tokPanel .ctSz .chip{min-width:0;width:20px;padding:0;height:26px;font-size:11px}#tokPanel .ctOpts .ic{width:28px;height:26px;padding:0;flex:none;display:inline-grid;place-items:center}
+#tokPanel .ctTabs{margin:8px 0 6px}#tokPanel>.row{margin:4px 0}
+.ctPv{flex:0 0 40%!important;min-height:120px;overflow:auto;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}#tokPanel:not(.ctBestOn) .ctPv{max-height:42vh}
+.ctBoard.sel .nm{color:var(--accent)}
+.ctBest .mlF select[data-f=bk]{max-width:96px}.ctBest .mlF select[data-f=lo],.ctBest .mlF select[data-f=hi]{width:50px}
+` + PREVIEW_CSS;
   document.head.append(st);
 }

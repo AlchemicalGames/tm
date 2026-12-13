@@ -105,10 +105,11 @@ test('TM1.21.0 (C, G, H, D): Creatures opens on Bestiary, then On the board; a m
   await dm.click('#tokPanel .ctBoard [data-k="sheet"]');
   assert.ok(await until(() => dm.isVisible('#monSheet #monCard')), 'the goblin’s sheet in the right sidebar');
   assert.equal(await dm.isVisible('#tokPanel'), false, 'Creatures closed');
-  // the top-bar buttons: white until open, gold while open
+  // the top-bar buttons: TM1.25.3 (changed on purpose) always the theme colour (gold here); boxed while open
   const look = () => dm.$eval('#hudBtns [data-p="log"]', (b) => [getComputedStyle(b).color, getComputedStyle(b).borderColor]);
   const closed = await look();
-  assert.match(closed[0], /rgb\(24[0-9], 2[34][0-9], 2[23][0-9]\)/, 'white when closed: ' + closed);
+  const accent = await dm.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--accent)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+  assert.equal(closed[0], accent, 'the theme colour when closed: ' + closed);
   await dm.click('#hudBtns [data-p="log"]');
   assert.ok(await until(() => dm.isVisible('#plLog')), 'the Log');
   assert.ok(await until(async () => !(await dm.isVisible('#monSheet'))), 'the sheet closed when the Log opened');

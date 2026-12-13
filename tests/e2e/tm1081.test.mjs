@@ -84,7 +84,8 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   });
   await page.waitForFunction(() => document.body.classList.contains('hudOn'), null, { timeout: 10000 });
   // five group buttons, no loose icon buttons
-  assert.deepEqual(await page.$$eval('#bar > .mapM > button', (l) => l.map((b) => b.getAttribute('aria-label'))), ['Map menu', 'View', 'Game', 'Tools', 'DM options']); // TM1.25.2 (changed on purpose): Screen → DM options
+  assert.deepEqual(await page.$$eval('#bar > .mapM > button', (l) => l.map((b) => b.getAttribute('aria-label'))), ['Map menu', 'View', 'Game', 'Tools']); // TM1.25.3 (changed on purpose): DM options became the Screen settings button
+  assert.equal(await page.getAttribute('#screenMenuBtn', 'aria-label'), 'Screen settings');
   assert.equal(await page.locator('#bar > button').count(), 0);
   // View → Grid: the grid toggles, the menu closes, and View is lit while the grid is on
   const was = await page.evaluate(() => document.getElementById('gridBtn').classList.contains('on'));
@@ -99,7 +100,7 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   await page.keyboard.press('g');
   await page.waitForFunction((w) => document.getElementById('gridBtn').classList.contains('on') === w, was, { timeout: 5000 });
   // Rules from the Tools menu: it starts below the buttons (TM1.17.0, changed on purpose: they are at the top right now)
-  const st = () => page.evaluate(() => ({ rules: !document.getElementById('rulesPanel').hidden, log: !!document.getElementById('plLog'), help: !document.getElementById('helpCard').hidden }));
+  const st = () => page.evaluate(() => ({ rules: !document.getElementById('rulesPanel').hidden, log: !!document.getElementById('plLog'), help: !document.getElementById('gridPanel').hidden && !document.querySelector('#gridPanel [data-gs="help"]').hidden }));
   await page.click('#hudBtns [data-p="rules"]'); // TM1.25.1, changed on purpose: the Tools menu is gone; Rules is the corner button
   await page.waitForFunction(() => !document.getElementById('rulesPanel').hidden);
   const [panel, dock] = await page.evaluate(() => ['rulesPanel', 'hudBtns'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
@@ -117,11 +118,10 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   // Controls is a side window too, and closes the others
   await page.click('#hudBtns [data-p="log"]');
   await page.waitForTimeout(600);
-  await page.click('#screenMenuBtn');
-  await page.click('#helpBtn');
+  await page.keyboard.press('h'); // TM1.25.3 (changed on purpose): Controls is a tab of Settings
   await page.waitForTimeout(800);
   assert.deepEqual(await st(), { rules: false, log: false, help: true });
-  const help = await page.evaluate(() => document.getElementById('helpCard').getBoundingClientRect().toJSON());
+  const help = await page.evaluate(() => document.querySelector('.sideP[data-for="gridPanel"]').getBoundingClientRect().toJSON());
   assert.ok(help.width < 420 && help.top >= dock.bottom, `Controls is a side window under the buttons: ${JSON.stringify(help)}`);
   assert.deepEqual(problems, []);
   await context.close();

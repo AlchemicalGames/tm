@@ -157,7 +157,7 @@ function send(r, shown, onlyTo) {
   else if (TABLE.RS && TABLE.rsTo) for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === onlyTo) TABLE.rsTo(p, { t: 'reveal', r: r2 });
 }
 // what players may see of a roll (no DM-only fields)
-const strip = (r) => ({ id: r.id, who: r.who, dice: r.dice, res: r.res, label: r.label, bonus: r.bonus, keep: r.keep, drop: r.drop, natural: r.natural, total: r.total, g: r.g || '',
+const strip = (r) => ({ id: r.id, who: r.who, dice: r.dice, res: r.res, label: r.label, bonus: r.bonus, keep: r.keep, drop: r.drop, ...(Array.isArray(r.ds) ? { ds: r.ds } : {}), natural: r.natural, total: r.total, g: r.g || '',
   ...(r.to ? { to: r.to } : {}), ...(r.fx ? { fx: r.fx } : {}) });
 function logIt(r, entry, mode, shown) {
   if (!PL.dm) return;
@@ -170,7 +170,7 @@ function logIt(r, entry, mode, shown) {
     // the players' log gets only what they were shown (the DM's keeps the true roll and the change)
     const e = PL.dm.logEntry({
       kind: /attack/i.test(r.label) ? 'attack' : 'roll', who: r.who, text: [[r.who.nm, 1], [' rolled '], [r.label]],
-      roll: { dice: shown.dice, res: shown.res, drop: shown.drop, bonus: shown.bonus }, res: shown.total,
+      roll: { dice: shown.dice, res: shown.res, drop: shown.drop, ...(Array.isArray(shown.ds) ? { ds: shown.ds } : {}), bonus: shown.bonus }, res: shown.total,
     });
     if (mode === 'only' && onlyTo(r)) for (const p of TABLE.RS.pl.values()) {
       if (p.on && p.tok === onlyTo(r)) TABLE.rsTo(p, { t: 'log', add: [e] });

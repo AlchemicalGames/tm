@@ -241,7 +241,7 @@ export function snapTok(x, y, sz) {
 export function tokInitials(n) {
   n = String(n || '').trim();
   if (!n) return '?';
-  const w = n.split(/\s+/),
+  const w = n.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/), // TM1.25.3: "Maus (Jerbeen)" is MJ, not M(
     last = w[w.length - 1];
   if (w.length > 1 && /^\d+$/.test(last)) return (w[0][0] || '').toUpperCase() + last;
   if (w.length > 1) return ((w[0][0] || '') + (w[1][0] || '')).toUpperCase();
@@ -521,7 +521,7 @@ export function drawMeasure(g, s, pts, col, plain, TXT, part) {
   // TM0.9.1: a path drawn in two parts (within / beyond the speed) shades only its own end square and labels once
   const ends = !part ? [pts[0], pts[pts.length - 1]] : part.endAt === 'start' ? [pts[0]] : [pts[pts.length - 1]];
   for (const p of ends) {
-    g.fillStyle = 'rgba(255,214,110,.16)';
+    g.fillStyle = /^#[0-9a-f]{6}$/i.test(col) ? col + '29' : 'rgba(255,214,110,.16)'; // TM1.25.3: the end squares in the line's colour
     g.fillRect(p[0] - CELL / 2, p[1] - CELL / 2, CELL, CELL);
   }
   const path = () => {

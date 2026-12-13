@@ -4,6 +4,7 @@ import { PL, stage, toDm, release, fx, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { LOG_MAX, addEntry } from '../../rules/game-log.js';
 import { cleanRequest } from '../../rules/dice.js';
+import { takeNextAdv } from './next-adv.js';
 
 /** The table's state arrived (hook tvApply). */
 export function playerApply(S) {
@@ -61,18 +62,12 @@ export function playerMessage(m) {
 let n = 0;
 /** This player rolls: the request goes to the DM; the dice start tumbling now. `g`: a group roll's id. */
 export function playerRoll(request, g = '') {
-  const req = cleanRequest(request);
+  // TM1.25.3: the dice bar's Adv. / Dis. count for the next roll made anywhere (the Action bar, the Sheet, the dice), any dice
+  const req = cleanRequest(takeNextAdv(request));
   if (!req.dice.length) return Promise.resolve(null);
   const rid = 'p' + Math.random().toString(36).slice(2, 8) + (n++).toString(36);
   const insp = PL.useInsp && req.dice.includes(20) ? 1 : 0;
   if (insp) PL.useInsp = false;
-  // TM1.25.1: the dice bar's Adv. / Dis. count for the next d20 rolled anywhere (the Action bar, the Sheet, the dice)
-  const nx = +document.body.dataset.nextAdv || 0;
-  if (nx && !req.adv && req.dice.includes(20) && !/death/i.test(req.label || '')) {
-    req.adv = nx;
-    delete document.body.dataset.nextAdv;
-    dispatchEvent(new Event('tm1:nextd20'));
-  }
   const result = new Promise((resolve) => {
     PL.pend.set(rid, resolve);
     setTimeout(() => {
@@ -82,7 +77,7 @@ export function playerRoll(request, g = '') {
       }
     }, 8000);
   });
-  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
+  toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(req.aa ? { aa: 1 } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
     ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
   return result; // TM0.9: the roll as the DM decided it (or null), e.g. for a death saving throw

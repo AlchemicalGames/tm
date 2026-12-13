@@ -83,12 +83,13 @@ function houseControls() {
   $('hrDs').checked = h.ds === 1;
   $('hrAmmo').checked = h.ammo === 1;
   $('hrFin').checked = h.fin !== 0; // TM1.22.0 (E): Finisher Animations, on by default
+  if ($('hrEndq')) $('hrEndq').checked = h.endq !== 0; // TM1.25.3: ask to end combat on the last kill, on by default
   const save = () => {
-    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0, ds: $('hrDs').checked ? 1 : 0, ammo: $('hrAmmo').checked ? 1 : 0, fin: $('hrFin').checked ? 1 : 0 };
+    const v = { potion: $('hrPotion').value, shove: $('hrShove').checked ? 1 : 0, contest: $('hrContest').checked ? 1 : 0, ds: $('hrDs').checked ? 1 : 0, ammo: $('hrAmmo').checked ? 1 : 0, fin: $('hrFin').checked ? 1 : 0, endq: !$('hrEndq') || $('hrEndq').checked ? 1 : 0 };
     TABLE.prefs.setItem(HOUSE_KEY, JSON.stringify(v));
     if (dmReady) dmReady.setHouse(v);
   };
-  for (const id of ['hrPotion', 'hrShove', 'hrContest', 'hrDs', 'hrAmmo', 'hrFin']) $(id).addEventListener('change', save);
+  for (const id of ['hrPotion', 'hrShove', 'hrContest', 'hrDs', 'hrAmmo', 'hrFin', 'hrEndq']) $(id) && $(id).addEventListener('change', save);
 }
 
 // TM1.22.0 (A, C): the campaign being hosted: its icon and name in the top bar, Game → Finish map, and opening another

@@ -9,6 +9,7 @@ import { leavesReach, reachOfMonster, canReact } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { B, esc } from './bar-state.js';
+import { movePreview } from './bar-move.js';
 
 let svg = null;
 let note = null;
@@ -70,6 +71,7 @@ function spikes(D) {
   return k;
 }
 function tick() {
+  movePreview(); // TM1.25.3
   const { D, out } = dragLeaves();
   const now = performance.now();
   const aimNow = document.body.classList.contains('dnAiming');

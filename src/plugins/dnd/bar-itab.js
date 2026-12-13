@@ -72,7 +72,7 @@ export function itemsHTML(A) {
     const ik = iconOf(A, r);
     if (!ICONS[ik]) moreIcons(); // TM1.25.1: the weapon icons (dagger…) are in the late icon set: load it, then draw again
     const icon = r.coin ? COIN : ICONS[ik] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
-    const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do">m</i>' : '';
+    const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do"></i>' : '';
     if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`; // TM1.19.0 (A5)
     const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : ''; // TM1.20.0 (E)
     const q = r.coin ? '' : `${ch}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;

@@ -30,7 +30,7 @@ const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // TM0.9: a character (rules/character.js cleans it fully on the DM table; here only its size and shape are checked)
 const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
 // TM1.17.0: the DM's D&D rules (Settings → Rules)
-const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && Object.keys(v).length <= 6; // TM1.19.0: ds (show death saves), ammo (ammo depletion); TM1.22.0: fin (Finisher Animations)
+const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && [undefined, 0, 1].includes(v.endq) && Object.keys(v).length <= 7; // TM1.19.0: ds (show death saves), ammo (ammo depletion); TM1.22.0: fin (Finisher Animations)
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
 // TM0.8: a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
@@ -171,7 +171,7 @@ export const UP = {
   // TM1.0.1: a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
   // TM1.25.0: their token look (initials or a class icon) and theme colour, from the join card or the Sheet
-  look: shape({}, { th: (v) => typeof v === 'string' && /^[a-z]{1,10}$/.test(v), ini: (v) => typeof v === 'string' && /^[\p{L}\d]{0,3}$/u.test(v), cic: (v) => typeof v === 'string' && /^[a-z]{0,12}$/.test(v) }),
+  look: shape({}, { th: (v) => typeof v === 'string' && /^[a-z]{1,10}$/.test(v), ini: (v) => typeof v === 'string' && /^[\p{L}\d]{0,3}$/u.test(v), dc: (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), dp: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v), cic: (v) => typeof v === 'string' && /^[a-z]{0,12}$/.test(v) }),
   cat: shape(), // TM1.9.0: a player opened the + catalogue
   coins: shape({ to: id, coin: coinKey, n: int(1, 1e6) }), // TM1.17.0: a player gives coins to another
 };

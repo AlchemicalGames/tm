@@ -40,8 +40,8 @@ async function one(page, name, want) {
 
 test('the DM: every right-hand menu is the same shell, one at a time, its buttons lit only while open; DM options', async () => {
   const { dm } = await R.host();
-  assert.equal(await dm.getAttribute('#screenMenuBtn', 'aria-label'), 'DM options');
-  assert.match(await dm.getAttribute('#screenMenuBtn', 'title'), /players’ screen, settings and controls/);
+  // TM1.25.3 (changed on purpose): DM options became one Screen settings button; Settings and Controls left it
+  assert.equal(await dm.getAttribute('#screenMenuBtn', 'aria-label'), 'Screen settings');
   const seen = [];
   await dm.click('#hudBtns [data-p="rules"]');
   seen.push(await one(dm, 'dm rules', { id: 'rulesPanel', title: 'Rules' }));
@@ -49,19 +49,18 @@ test('the DM: every right-hand menu is the same shell, one at a time, its button
   await dm.click('#hudBtns [data-p="set"]');
   seen.push(await one(dm, 'dm settings', { id: 'gridPanel', title: 'Settings' }));
   assert.equal(await dm.evaluate(() => document.querySelector('#hudBtns [data-p="rules"]').classList.contains('on')), false, 'Rules unlit when Settings opened');
-  assert.ok(await until(() => dm.evaluate(() => document.getElementById('gridSetBtn').classList.contains('on') && document.getElementById('screenMenuBtn').classList.contains('has'))), 'Settings lit in DM options');
+  assert.ok(await until(() => dm.evaluate(() => document.querySelector('#hudBtns [data-p="set"]').classList.contains('on'))), 'Settings lit');
   // the × closes it and the DM options menu is no longer lit (TM1.25.1 left it lit)
   await dm.click('.sideP[data-for="gridPanel"] .sideX');
-  assert.ok(await until(() => dm.evaluate(() => !document.getElementById('gridSetBtn').classList.contains('on') && !document.getElementById('screenMenuBtn').classList.contains('has'))), 'unlit after ×');
+  assert.ok(await until(() => dm.evaluate(() => !document.querySelector('#hudBtns [data-p="set"]').classList.contains('on'))), 'unlit after ×');
   assert.equal(await dm.isVisible('#gridPanel'), false);
-  await barClick(dm, '#helpBtn');
-  await dm.waitForSelector('#helpCard .keys');
+  await dm.keyboard.press('h');
+  await dm.waitForSelector('#gridPanel [data-gs="help"] .keys');
   await sleep(100);
-  seen.push(await one(dm, 'dm controls', { id: 'helpCard', title: 'Controls' }));
-  assert.ok(await until(() => dm.evaluate(() => document.getElementById('helpBtn').classList.contains('on'))), 'Controls lit while open');
-  await barClick(dm, '#tvBtn');
-  seen.push(await one(dm, 'dm players screen', { id: 'tvPanel', title: 'Players’ screen' }));
-  assert.equal(await dm.evaluate(() => document.getElementById('helpBtn').classList.contains('on')), false, 'Controls unlit');
+  seen.push(await one(dm, 'dm controls', { id: 'gridPanel', title: 'Settings' }));
+  await dm.click('#screenMenuBtn');
+  seen.push(await one(dm, 'dm players screen', { id: 'tvPanel', title: 'Screen settings' }));
+  assert.ok(await until(() => dm.evaluate(() => document.getElementById('screenMenuBtn').classList.contains('on'))), 'Screen settings lit while open');
   await dm.keyboard.press('Escape');
   await dm.click('#hudBtns [data-p="tools"]');
   seen.push(await one(dm, 'dm tools', { id: 'hudTools', title: 'Tools' }));

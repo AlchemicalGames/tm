@@ -50,6 +50,7 @@ export function hudOpen(name) {
 }
 /** TM1.0.1 (DM): the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
 export const loadReveal = () => import('./reveal.js');
+export const loadDiceLook = () => import('./dice-look.js'); // TM1.25.3: Your dice in a player's Settings
 /** TM1.22.0 (E): the in-person TV plays the finisher the DM's table sent it (fx.js, fetched on the first one). */
 export const finTv = (m) => fx().then((f) => f.finTv(m));
 /** For tests and the console: the live part's functions (null until remote play starts). */

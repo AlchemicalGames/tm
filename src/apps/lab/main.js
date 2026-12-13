@@ -627,7 +627,7 @@ let lastStep = 0;
 const textOf = (e) => (Array.isArray(e.text) ? e.text.map((x) => (Array.isArray(x) ? x[0] : x)).join('') : String(e.text || '')).replace(' rolled (secret) ', ' rolled ');
 function stepLine(e) {
   const r = e.roll;
-  const dice = r && Array.isArray(r.res) ? r.res.map((v, i) => (i === r.drop ? `(${v})` : v)).join(' + ') : '';
+  const dice = r && Array.isArray(r.res) ? r.res.map((v, i) => (i === r.drop || (Array.isArray(r.ds) && r.ds.includes(i)) ? `(${v})` : v)).join(' + ') : '';
   const bonus = r && Array.isArray(r.bonus) ? r.bonus.map((b) => ` ${b.v < 0 ? '−' : '+'} ${Math.abs(b.v)} ${b.k}`).join('') : '';
   return { text: textOf(e), roll: r ? `${dice}${bonus} = ${e.res}` : '' };
 }

@@ -3,7 +3,7 @@
 // the dice stay on the numbers they rolled; dice not in it are dimmed; several of one die show the highest and "×8".
 import { PL, myToken } from './state.js';
 import { dieSVG } from './dice-art.js';
-import { SIDES, breakdown, diceText } from '../../rules/dice.js';
+import { SIDES, breakdown, diceText, dropped } from '../../rules/dice.js';
 
 const pick = {};
 const lastVal = {};
@@ -33,7 +33,7 @@ export function buildStack(h) {
     <button id="plSecret" hidden title="Secret rolls play only on your screen. Shown rolls play on every player's screen.">Secret</button>
     <button id="plGroupB" hidden title="Ask players for a group roll">Group</button>
   </div>
-  <div id="plLast"><div id="plAdv" role="group" aria-label="Next d20"><button type="button" data-adv="1" aria-pressed="false" title="Advantage on your next d20 (two d20s, keep the higher). Press again to turn it off.">Adv.</button><button type="button" data-adv="-1" aria-pressed="false" title="Disadvantage on your next d20 (two d20s, keep the lower). Press again to turn it off.">Dis.</button></div><span class="k">Last Roll</span><span class="v none" id="plLastV">–</span><span class="w" id="plLastW"></span></div>
+  <div id="plLast"><div id="plAdv" role="group" aria-label="Next roll"><button type="button" data-adv="1" aria-pressed="false" title="Advantage on your next roll (a d20 twice, or any other dice as two sets; the higher counts). Press again to turn it off."><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="4.8" r="1.3" fill="currentColor"/><circle cx="5" cy="8" r="1.3" fill="currentColor"/><circle cx="5" cy="11.2" r="1.3" fill="currentColor"/><circle cx="11" cy="4.8" r="1.3" fill="currentColor"/><circle cx="11" cy="8" r="1.3" fill="currentColor"/><circle cx="11" cy="11.2" r="1.3" fill="currentColor"/></svg>Adv.</button><button type="button" data-adv="-1" aria-pressed="false" title="Disadvantage on your next roll (a d20 twice, or any other dice as two sets; the lower counts). Press again to turn it off."><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg>Dis.</button></div><span class="k">Last Roll</span><span class="v none" id="plLastV">–</span><span class="w" id="plLastW"></span></div>
 </div>`;
   document.body.append(stack);
   els = { stack, tray: stack.querySelector('#plTray'), dice: stack.querySelector('#plDice') };
@@ -152,7 +152,7 @@ export function setLast(roll) {
   for (const k in lastVal) delete lastVal[k];
   for (const k in lastCnt) delete lastCnt[k];
   roll.dice.forEach((n, i) => {
-    if (i === roll.drop) return;
+    if (dropped(roll, i)) return;
     lastVal[n] = Math.max(lastVal[n] || 0, roll.res[i]);
     lastCnt[n] = (lastCnt[n] || 0) + 1;
   });

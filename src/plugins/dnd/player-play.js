@@ -2,7 +2,7 @@
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { TABLE } from '../table-api.js';
-import { hudPanel, dock, hudSettings } from '../play/index.js';
+import { hudPanel, dock, hudSettings, loadDiceLook } from '../play/index.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
 import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
@@ -162,8 +162,18 @@ export function settingsRows() {
   rowsOn = true;
   const R = () => TABLE.RPS || {};
   const again = () => document.dispatchEvent(new Event('tm1:setredraw'));
+  const me = () => TABLE.tokById(R().tok) || {};
+  let DL = null;
+  loadDiceLook().then((m) => {
+    DL = m;
+    const css = document.createElement('style');
+    css.textContent = m.DICE_LOOK_CSS;
+    document.head.append(css);
+    again();
+  });
   hudSettings({
-    html: () => `<h4 class="sHead">Your dice</h4><div class="setRow">${R().dpic ? `<img src="${R().dpic}" width="32" height="32" alt="" style="border-radius:6px">` : ''}<button type="button" data-pic="up">Upload a picture</button>${R().dpic ? '<button type="button" data-pic="rm">Remove</button>' : ''}</div>` +
+    // TM1.25.3 (Hugh): the dice colour and pattern as on the join card (a change here is the join card's pick too)
+    html: () => (DL ? DL.diceHtml({ col: R().col || me().pc, pat: R().pat || me().pd || 'plain', pic: R().dpic || '', taken: R().taken || [] }) : '') +
       `<h4 class="sHead">Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${themeSwatches(R().th || ((TABLE.tokById(R().tok) || {}).lk || {}).th)}</div>`,
     click(e) {
       const th = e.target.closest('[data-th]');
@@ -176,10 +186,18 @@ export function settingsRows() {
         for (const o of th.parentElement.children) o.classList.toggle('on', o === th), o.setAttribute('aria-checked', String(o === th));
         return true;
       }
-      const p = e.target.closest('[data-pic]');
-      if (!p) return false;
-      if (p.dataset.pic === 'rm') {
+      const d = DL && DL.diceClick(e);
+      if (!d) return false;
+      if (d.col || d.pat) {
+        if (d.col) TABLE.RPS.col = d.col;
+        else TABLE.RPS.pat = d.pat;
+        TABLE.rpSend(d.col ? { t: 'look', dc: d.col } : { t: 'look', dp: d.pat });
+        again();
+        return true;
+      }
+      if (d.pic === 'rm') {
         TABLE.RPS.dpic = null;
+        if (TABLE.RPS.pat === 'pic') TABLE.RPS.pat = 'plain';
         TABLE.rpSend({ t: 'dicepic', d: null });
         again();
         return true;
@@ -188,10 +206,11 @@ export function settingsRows() {
       f.type = 'file';
       f.accept = 'image/*';
       f.onchange = async () => {
-        const d = await shrinkDicePic(f.files[0]);
-        if (!d) return TABLE.toast('That picture couldn’t be read.', true);
-        TABLE.RPS.dpic = d;
-        TABLE.rpSend({ t: 'dicepic', d });
+        const pic = await shrinkDicePic(f.files[0]);
+        if (!pic) return TABLE.toast('That picture couldn’t be read.', true);
+        TABLE.RPS.dpic = pic;
+        TABLE.RPS.pat = 'pic';
+        TABLE.rpSend({ t: 'dicepic', d: pic });
         again();
       };
       f.click();

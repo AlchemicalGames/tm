@@ -34,8 +34,10 @@ export function cleanRequest(q) {
   if (q && Number.isInteger(q.rr) && q.rr >= 1 && q.rr <= 19) extra.rr = q.rr;
   if (q && Number.isInteger(q.rd) && q.rd >= 1 && q.rd <= 11) extra.rd = q.rd;
   if (q && Number.isInteger(q.mn) && q.mn >= 2 && q.mn <= 20) extra.mn = q.mn;
-  // advantage and disadvantage need one d20 to double
-  if (adv && !dice.includes(20)) return { dice, bonus, adv: 0, label, ...extra };
+  // advantage and disadvantage need one d20 to double; TM1.25.3: or `aa` (the dice bar's Adv. / Dis. on a roll with no
+  // d20): the whole set is rolled twice and the better (worse) total kept
+  if (adv && !dice.includes(20) && q.aa && dice.length && dice.length <= MAX_DICE / 2) extra.aa = 1;
+  if (adv && !dice.includes(20) && !extra.aa) return { dice, bonus, adv: 0, label, ...extra };
   return { dice, bonus, adv, label, ...extra };
 }
 
@@ -49,7 +51,11 @@ export function rollDice(request, random = Math.random) {
   let drop = -1;
   let keep = -1;
   let neg = q.neg ? q.neg.slice() : null;
-  if (q.adv) {
+  const half = q.aa ? dice.length : 0; // TM1.25.3: the second set starts here
+  if (q.aa) {
+    dice.push(...dice.slice());
+    if (neg) neg = neg.concat(neg.map((j) => j + half));
+  } else if (q.adv) {
     const i = dice.indexOf(20);
     dice.splice(i + 1, 0, 20);
     keep = i;
@@ -65,16 +71,27 @@ export function rollDice(request, random = Math.random) {
       if (le && v <= le && !(neg && neg.includes(i))) (res[i] = 1 + Math.floor(random() * dice[i])), rer.push(i);
     });
   if (q.mn) res.forEach((v, i) => dice[i] === 20 && v < q.mn && (res[i] = q.mn));
-  if (q.adv) {
+  let ds = null;
+  if (q.aa) {
+    const sum = (a, b) => res.slice(a, b).reduce((s, v, k) => s + (neg && neg.includes(a + k) ? -v : v), 0);
+    const A = sum(0, half), B = sum(half, half * 2);
+    const second = q.adv === 1 ? B > A : B < A;
+    keep = second ? half : 0;
+    ds = Array.from({ length: half }, (_, k) => k + (second ? 0 : half));
+    drop = ds[0];
+  } else if (q.adv) {
     const i = keep;
     const better = q.adv === 1 ? res[i + 1] > res[i] : res[i + 1] < res[i];
     keep = better ? i + 1 : i;
     drop = better ? i : i + 1;
   }
-  const natural = res.reduce((sum, v, i) => (i === drop ? sum : neg && neg.includes(i) ? sum - v : sum + v), 0);
+  const natural = res.reduce((sum, v, i) => (i === drop || (ds && ds.includes(i)) ? sum : neg && neg.includes(i) ? sum - v : sum + v), 0);
   const total = natural + q.bonus.reduce((sum, b) => sum + b.v, 0);
-  return { ...q, ...(neg ? { neg } : {}), ...(rer.length ? { rer } : {}), dice, res, keep, drop, natural, total };
+  return { ...q, ...(neg ? { neg } : {}), ...(rer.length ? { rer } : {}), ...(ds ? { ds } : {}), dice, res, keep, drop, natural, total };
 }
+
+/** Is die `i` of a roll one that doesn't count (advantage's other d20, or TM1.25.3's other set: `ds`)? */
+export const dropped = (roll, i) => i === roll.drop || (Array.isArray(roll.ds) && roll.ds.includes(i));
 
 /** The main d20 of a roll (for nat 20 / nat 1), or null. */
 export function d20Of(roll) {
@@ -93,7 +110,7 @@ export const bonusText = (b) => sign(b.v) + (b.k ? ' ' + b.k : '');
 
 /** "Athletics: d20 18, +3 Athletics = 21" (the Last roll box's hover). */
 export function breakdown(roll) {
-  const parts = roll.dice.map((n, i) => `d${n} ${roll.res[i]}${i === roll.drop ? ' (dropped)' : ''}`);
+  const parts = roll.dice.map((n, i) => `d${n} ${roll.res[i]}${dropped(roll, i) ? ' (dropped)' : ''}`);
   return `${roll.label}: ${parts.concat(roll.bonus.map(bonusText)).join(', ')} = ${roll.total}`;
 }
 
@@ -103,7 +120,7 @@ export function breakdown(roll) {
  */
 export function forceTotal(roll, total) {
   const res = roll.res.slice();
-  const counts = res.map((_, i) => i !== roll.drop);
+  const counts = res.map((_, i) => !dropped(roll, i));
   const bonus = (roll.bonus || []).reduce((s, b) => s + b.v, 0);
   let need = Math.round(total) - bonus - res.reduce((s, v, i) => (counts[i] ? s + v : s), 0);
   for (let pass = 0; pass < 2 && need; pass++)
@@ -114,7 +131,7 @@ export function forceTotal(roll, total) {
       res[i] = to;
     }
   // advantage: the kept d20 must stay the better (worse) one
-  if (roll.drop >= 0 && roll.keep >= 0) {
+  if (roll.drop >= 0 && roll.keep >= 0 && !roll.ds) {
     const better = (roll.dice[roll.keep] && res[roll.keep] >= res[roll.drop]) || roll.adv === -1;
     if (!better && roll.adv !== -1) res[roll.drop] = Math.min(res[roll.drop], res[roll.keep]);
     if (roll.adv === -1) res[roll.drop] = Math.max(res[roll.drop], res[roll.keep]);

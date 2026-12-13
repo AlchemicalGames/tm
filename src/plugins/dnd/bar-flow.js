@@ -24,7 +24,7 @@ import { useObject, useItem, readyPick, ammo } from './bar-items.js';
 // ---- rolling: a player's own roll, or the DM's (a monster's, or a character he acts for, shown as theirs)
 export async function roll(A, req) {
   const live = await loadLive();
-  if (B.role === 'dm') return live.dm.dmRoll({ ...req, who: A.t.id, label: A.kind === 'pc' ? `${req.label} (by DM)`.slice(0, 80) : req.label });
+  if (B.role === 'dm') return live.dm.dmRoll({ ...req, next: 1, who: A.t.id, label: A.kind === 'pc' ? `${req.label} (by DM)`.slice(0, 80) : req.label });
   return live.playerRoll(req);
 }
 /** Bless, Bane, Help, Faerie Fire, Rage on Strength, Dodge on Dexterity saves… on a d20 request (item 13). */

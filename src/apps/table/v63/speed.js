@@ -468,6 +468,8 @@ export function drawTvRect(g, s) {
   g.fillText('TV', x + 7 / s, y + 6 / s);
   g.restore();
 }
+/** This screen's own measure colour: its theme colour, or the old yellow for gold and on the TV. */
+const myMeasureCol = () => (vs.ROLE === 'tv' ? '' : themeHex(document.documentElement.dataset.theme)) || '#ffd66e';
 export function drawTable(g, s) {
   const L = vs.ROLE === 'tv' ? vs.LIVE || {} : { ruler: vs.RULER, drag: vs.DRAG, tpl: vs.TPLP, fxd: vs.FXD };
   drawScars(g, s);
@@ -490,12 +492,14 @@ export function drawTable(g, s) {
     if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1]))) {
       const over = P && Array.isArray(P.over) && P.over.length > 1 ? P.over : null; // TM0.9.1: beyond its speed, in red
       const txt = P && typeof P.txt === 'string' ? P.txt.slice(0, 70) : null;
-      drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], '#ffd66e', false, txt, over ? { label: false, endAt: 'start' } : null);
+      drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], vs.ROLE !== 'tv' && t.k === 'p' ? themeHex(t.lk && t.lk.th) || '#ffd66e' : myMeasureCol(), // TM1.25.3 (Hugh): a player's token's path in their theme colour
+      false, txt, over ? { label: false, endAt: 'start' } : null);
       if (over) drawMeasure(g, s, over, '#ff6a50', false, txt, { endAt: 'end' });
     }
   }
-  if (L.ruler) drawMeasure(g, s, rulerPts(L.ruler), '#ffd66e');
-  for (const R of PRUL.values()) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, '#9fd27a'); // v61: players' rulers
+  // TM1.25.3 (Hugh): a measure line is in the theme colour of whoever measures (yellow for gold, and on the TV)
+  if (L.ruler) drawMeasure(g, s, rulerPts(L.ruler), myMeasureCol());
+  for (const R of PRUL.values()) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, /^#[0-9a-f]{6}$/i.test(R.c || '') ? R.c : '#9fd27a'); // v61: players' rulers
   if (L.fxd) {
     const T = V.tpls.find((q) => q.id === L.fxd.id);
     if (T && T.lv === mapScene.cur && tplVisible(T)) drawMeasure(g, s, [L.fxd.from, L.fxd.to], fxCol(T), true);

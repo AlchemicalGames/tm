@@ -25,7 +25,7 @@ export function initials(name) {
   if (!n) return '?';
   if (n === 'DM') return 'DM';
   const digit = /\d/.exec(n);
-  const words = n.split(/\s+/);
+  const words = n.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/); // TM1.25.3: no brackets
   if (digit) return (n[0] + digit[0]).toUpperCase();
   if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
   return n[0].toUpperCase() + (n[1] || '').toLowerCase();

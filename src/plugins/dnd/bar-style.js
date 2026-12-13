@@ -28,7 +28,7 @@ export const BAR_CSS = `
 #dnStat .tr i{position:absolute;left:0;top:0;bottom:0;transition:width .3s,left .3s}
 #dnStat .hp{flex:1.4}#dnStat .hp i.h{background:linear-gradient(90deg,#a8231d,#e5534b)}#dnStat .hp i.t{background:#7fd1ff}
 #dnStat b{font-weight:600;white-space:nowrap}#dnStat em{font-style:normal;color:#7fd1ff;font-size:10.5px}
-#dnStat .mv{flex:1}#dnStat .mv svg{width:12px;height:12px;flex:none}#dnStat .mv .tr i{background:var(--mov)}
+#dnStat .mv .tr .g2{width:0;background:var(--mov);opacity:.38}#dnStat .mv.pv b{opacity:.85}#dnStat .mv.pvOver b{color:#ff6a50}#dnStat .mv{flex:1}#dnStat .mv svg{width:12px;height:12px;flex:none}#dnStat .mv .tr i{background:var(--mov)}
 #dnStat .ac{flex:none;gap:5px}#dnStat .ac svg{width:11px;height:11px;flex:none}#dnStat .ac b.low{color:#ff8a6a}
 #dnStat .split{width:1px;align-self:stretch;margin:3px 10px;background:var(--line);flex:none}
 #dnSlots{flex:1;display:grid;grid-template-columns:repeat(auto-fill,52px);grid-auto-rows:36px;gap:4px;padding:3px 6px 3px 8px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#4a5262 transparent}
@@ -42,7 +42,7 @@ export const BAR_CSS = `
 #dnSlots .aslot .lv{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
 #dnSlots .aslot .c{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:#f0b84a}
 #dnSlots .aslot .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
-#dnSlots .aslot .mm{position:absolute;top:1px;right:3px;font:italic 700 9px/1 Georgia,serif;color:#ffd84a;text-shadow:0 0 3px #000}
+#dnSlots .aslot .mm{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px #000a}
 #dnSlots .aslot.cant,#dnSlots .aslot.noslot{opacity:.35}#dnSlots .aslot.off{opacity:.5;filter:saturate(.5)}
 #dnSlots .aslot.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px var(--font-body),system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
 #dnSlots.dim .aslot{opacity:.32;filter:saturate(.3)}
@@ -119,7 +119,7 @@ body.hudPhone #dnNext{bottom:196px}
 #dnSlots .itCommon{flex:0 0 auto;display:flex;gap:4px;padding:2px 6px 3px 8px;border-top:1px solid #2a2f3a}.itCommon .cm{all:unset;box-sizing:border-box;width:26px;height:22px;border-radius:5px;background:#232731;border:1px solid #333a47;color:#b8b2a2;display:flex;align-items:center;justify-content:center;cursor:pointer}.itCommon .cm:hover,.itCommon .cm:focus-visible{border-color:var(--hi);color:var(--hi)}.itCommon .cm svg{width:15px;height:15px}.itCommon .cm[data-cm=coin]{color:#ffd84a}
 .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow:hidden;align-content:start;scroll-behavior:smooth}
 #dnSlots.split{position:relative}
-#dnSlots .moreRows{all:unset;position:absolute;right:10px;bottom:24px;z-index:2;cursor:pointer;font:600 9.5px/14px var(--font-body),system-ui,sans-serif;color:var(--accent-ink);background:var(--hi);border-radius:8px;padding:0 9px;box-shadow:0 0 0 2px #16181e,0 0 8px var(--gold2)66}#dnSlots .moreRows.up{background:var(--btn);color:var(--hi)}
+#dnSlots .moreRows{all:unset;position:absolute;right:10px;bottom:24px;z-index:2;cursor:pointer;font:600 9.5px/14px var(--font-body),system-ui,sans-serif;color:var(--accent);background:#1b1e25;border-radius:8px;padding:0 9px;box-shadow:0 0 0 2px #16181e}#dnSlots .moreRows:hover{background:var(--hov)}
 #dnSlots:not(:has(.std)) .moreRows{bottom:4px}
 /* TM1.17.0: the Items tab — what using it costs, top-left; how many, bottom-right */
 #dnSlots .aslot .ka{position:absolute;left:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--act);box-shadow:0 0 4px #46c35f99}
@@ -136,6 +136,6 @@ body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hu
 #dnSlots .aslot .qa{position:absolute;right:1px;width:12px;height:12px;display:none;align-items:center;justify-content:center;border-radius:3px;background:#2d3340;color:#e8e2d0;font:700 8px/1 system-ui,sans-serif;font-style:normal}#dnSlots .aslot .qa.up{top:2px}#dnSlots .aslot .qa.dn{bottom:2px}#dnSlots .aslot:hover .qa{display:flex}#dnSlots .aslot .qa:hover{background:#4a5263}/* TM1.25.2 (E14): on the Action bar the theme colour is for icons, lines and outlines, never words: the footprints, the
    AC shield, the heart before HP, the fire before Resources, the little m. (E15) The red theme's HP bar is green. */
 #dnStat .mv svg,#dnStat .ac svg{stroke:var(--accent)}#dnStat .hpI,#dnRes .hd svg{width:11px;height:11px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
-#dnRes .hd{text-transform:none;letter-spacing:.02em;font-size:10.5px}#dnRes .hd span{display:flex;align-items:center;gap:5px}#dnSlots .aslot .mm{color:var(--gold2)}
+#dnRes .hd{text-transform:none;letter-spacing:.02em;font-size:10.5px}#dnRes .hd span{display:flex;align-items:center;gap:5px}
 [data-theme=red] #dnStat .hp i.h{background:linear-gradient(90deg,#2e7d3a,#5fd07a)}
 `;

@@ -529,20 +529,8 @@ export function toggleFull() {
   }
 }
 export function showHelp(on) {
-  $('helpCard').hidden = !on;
-  if (on) {
-    wake();
-    // TM1.0.4: the Controls card's words load the first time it opens (they were most of the table's page)
-    const card = $('helpCard');
-    const ready = () => $('helpClose') && $('helpClose').focus();
-    if (card.firstChild) ready();
-    else
-      import('../help-text.js').then(({ HELP_HTML }) => {
-        if (!card.firstChild) card.innerHTML = HELP_HTML;
-        $('helpClose').onclick = () => showHelp(false);
-        if (!card.hidden) ready();
-      });
-  } else view.focus();
+  // TM1.25.3 (Hugh): Controls is a tab of Settings (bar-104.js); H opens it there, and again closes it
+  dispatchEvent(new CustomEvent('tm1:controls', { detail: !!on }));
 }
 vs.resetArm = 0;
 vs.resetT = 0;

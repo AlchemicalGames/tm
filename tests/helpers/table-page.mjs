@@ -65,5 +65,7 @@ export async function barClick(page, sel) {
     const m = document.querySelector(s) && document.querySelector(s).closest('.bmenu');
     if (m && m.hidden) m.parentElement.querySelector(':scope>button').click();
   }, sel);
+  // TM1.25.3: Settings and Controls left the Screen menu; their old buttons stay out of sight (the gear and H open them)
+  if (await page.evaluate((q) => { let e; try { e = document.querySelector(q); } catch { return false; } return !!(e && e.closest('#screenMenu') && !e.getClientRects().length); }, sel)) return void (await page.evaluate((q) => { const e = document.querySelector(q); e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); e.click(); }, sel));
   await page.click(sel);
 }

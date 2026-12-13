@@ -213,6 +213,7 @@ function dmSettingsRows() {
   });
   draw();
   sec.append(box);
+  import('./dm-dice.js').then((m) => m.dmDiceRows()); // TM1.25.3: Your dice, under Theme colour
 }
 
 function toolsPanel(kind) {
