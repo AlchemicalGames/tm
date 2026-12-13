@@ -15,7 +15,7 @@ import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
 import { FRESH_KEY, bootPage, pageHref } from '../boot.js';
 import { backupReminder, readLastBackup } from '../../library/backup.js';
-import CAMP_PICTURE from './camp-bg.webp';
+import CAMP_PICTURE from '../../ui/pictures/camp-bg.webp';
 import { homeScale } from '../../ui/ui-scale.js';
 import { joinCodeOf } from '../../net/join-code.js';
 import { HOME_CSS } from './style.js';

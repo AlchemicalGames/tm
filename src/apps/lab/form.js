@@ -142,7 +142,7 @@ export function slotForm(draft, ctx) {
       });
       return b;
     }));
-    box.append(el('h3', { text: 'Who it is' }),
+    box.append(el('h3', { class: 'sec', text: 'Who it is' }),
       row('Name', input(draft, 'name', 'text', {}, changed)),
       row('Kind', input(draft, 'kind', 'pick', { of: opt(['', ...KINDS]) }, () => (changed(), draw()))),
       row('When', input(draft, 'when', 'pick', { of: [['', '—'], ...WHEN] }, changed)),
@@ -163,7 +163,7 @@ export function slotForm(draft, ctx) {
       box.append(el('h3', { text: label }), ...fields.map(([p, l, kind, o = {}]) => row(l, input(draft, p, kind, o, changed))));
     }
     // effects: one list per result
-    box.append(el('h3', { text: 'What it does' }));
+    box.append(el('h3', { class: 'sec', text: 'What it does' }));
     const results = Object.keys(RESULTS).filter((k) => Array.isArray(draft[k]));
     for (const k of results) box.append(blockList(draft, k, RESULTS[k], 0));
     const addResult = el('select', { attrs: { 'aria-label': 'Add effects for a result' } }, [el('option', { text: '+ Effects for…', attrs: { value: '' } }), ...Object.entries(RESULTS).filter(([k]) => !results.includes(k)).map(([k, t]) => el('option', { text: t, attrs: { value: k } }))]);
@@ -184,7 +184,7 @@ export function slotForm(draft, ctx) {
     });
     const playIt = el('button', { class: 'b', text: '▶', attrs: { type: 'button', title: 'Play this animation' } });
     playIt.addEventListener('click', () => ctx.onPlayRecipe(anim.value || ''));
-    box.append(el('h3', { text: 'Animation' }), el('div', { class: 'fr' }, [el('span', { text: 'Recipe' }), el('div', { class: 'line' }, [anim, playIt])]));
+    box.append(el('h3', { class: 'sec', text: 'Animation' }), el('div', { class: 'fr' }, [el('span', { text: 'Recipe' }), el('div', { class: 'line' }, [anim, playIt])]));
     if (hidden.length) {
       const add = el('select', { attrs: { 'aria-label': 'Show more fields' } }, [el('option', { text: '+ More fields…', attrs: { value: '' } }), ...hidden.map(([k, t]) => el('option', { text: t, attrs: { value: k } }))]);
       add.addEventListener('change', () => {

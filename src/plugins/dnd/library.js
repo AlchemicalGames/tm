@@ -6,6 +6,7 @@ import { loadLibrary, loadSpells } from '../../rules/srd/load.js';
 import { esc } from './sheet.js';
 import { markRules } from './tips.js';
 import { iconSvg } from '../../ui/icons.js';
+import { TURN_GUIDE, TABLE_NOTES } from '../../rules/srd/turn-guide.js';
 
 const CATS = [['all', 'All'], ['rules', 'Rules'], ['cond', 'Conditions'], ['spell', 'Spells'], ['mon', 'Monsters'], ['item', 'Items']];
 // TM1.21.0 (I): an icon on each chip and on each row, by kind
@@ -19,7 +20,7 @@ let index = null;
 // TM1.18.0 (E): a player's library has no monsters (their list isn't even loaded there)
 async function buildIndex(noMon) {
   const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), noMon || SRC ? null : TABLE.srdLoad()]);
-  const out = [];
+  const out = [{ cat: 'rules', ...TURN_GUIDE }]; // TM1.24.0 (B): for players new to D&D
   for (const r of lib.rules) {
     out.push({ cat: 'rules', n: r.n, sub: 'Rules', md: r.md });
     for (const p of r.parts) out.push({ cat: 'rules', n: p.n, sub: r.n, md: p.md });
@@ -63,8 +64,11 @@ export function mdHtml(md) {
   return h;
 }
 
-/** player: a remote player's Game rules (TM1.18.0 E: Monsters greyed out, no monsters in any search). */
-export function libraryView(box, { player = false, src = null } = {}) {
+/** player: a remote player's Game rules (TM1.18.0 E: Monsters greyed out, no monsters in any search).
+ * TM1.24.0 (B), the Rules page: reader (an element): entries open there, beside the list, instead of replacing it;
+ * grouped: results under a heading per kind; events: the element clicks are heard on (default box), for a page that
+ * moves the search, chips and results elsewhere. */
+export function libraryView(box, { player = false, src = null, reader = null, grouped = false, events = box } = {}) {
   if (src && src !== SRC) (SRC = src), (index = null);
   const ui = { q: '', cat: 'all', doc: null };
   const off = (k) => player && k === 'mon';
@@ -74,7 +78,12 @@ export function libraryView(box, { player = false, src = null } = {}) {
   const res = box.querySelector('.dnRes');
   const draw = () => {
     if (!index) return;
-    if (ui.doc) {
+    if (reader) {
+      if (ui.doc) {
+        reader.innerHTML = `<div class="dnDoc">${docHtml(ui.doc)}</div>`;
+        reader.scrollTop = 0;
+      }
+    } else if (ui.doc) {
       res.innerHTML = `<button class="sm dnBack">← Back to results</button><div class="dnDoc">${docHtml(ui.doc)}</div>`;
       res.scrollTop = 0;
       return;
@@ -85,8 +94,12 @@ export function libraryView(box, { player = false, src = null } = {}) {
       const score = (e) => (e.key === q ? 0 : e.key.startsWith(q) ? 1 : e.key.includes(q) ? 2 : (e.md || '').toLowerCase().includes(q) ? 3 : 9);
       hits = hits.map((e) => [score(e), e]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n)).map(([, e]) => e);
     } else hits = hits.slice().sort((a, b) => a.n.localeCompare(b.n));
+    const shown = hits.slice(0, 80);
+    if (grouped && ui.cat === 'all') shown.sort((a, b) => CATS.findIndex(([k]) => k === a.cat) - CATS.findIndex(([k]) => k === b.cat));
+    let last = '';
+    const head = (e) => (grouped && ui.cat === 'all' && e.cat !== last ? `<p class="dnGrp">${CATS.find(([k]) => k === (last = e.cat))[1]}</p>` : '');
     res.innerHTML = hits.length
-      ? hits.slice(0, 80).map((e) => `<button class="dnHit" data-i="${index.indexOf(e)}">${iconSvg(CAT_ICON[e.cat] || 'book', 15)}<span>${esc(e.n)}</span><small>${esc(e.sub)}</small></button>`).join('') + (hits.length > 80 ? `<p class="hint">${hits.length - 80} more: type more of the name.</p>` : '')
+      ? shown.map((e) => `${head(e)}<button class="dnHit${e === ui.doc ? ' on' : ''}" data-i="${index.indexOf(e)}">${iconSvg(CAT_ICON[e.cat] || 'book', 15)}<span>${esc(e.n)}</span><small>${esc(e.sub)}</small></button>`).join('') + (hits.length > 80 ? `<p class="hint">${hits.length - 80} more: type more of the name.</p>` : '')
       : '<p class="hint">Nothing found in the SRD 5.1.</p>';
   };
   input.addEventListener('input', () => {
@@ -94,19 +107,23 @@ export function libraryView(box, { player = false, src = null } = {}) {
     ui.doc = null;
     draw();
   });
-  box.addEventListener('click', (e) => {
+  if (events.lvOff) events.lvOff.abort(); // a view made again in the same place hears clicks once
+  events.lvOff = new AbortController();
+  const cats = box.querySelector('.dnCats');
+  events.addEventListener('click', (e) => {
     const c = e.target.closest('[data-cat]');
     if (c && c.disabled) return;
     if (c) {
       ui.cat = c.dataset.cat;
       ui.doc = null;
-      for (const b of box.querySelectorAll('[data-cat]')) b.classList.toggle('on', b === c);
+      for (const b of cats.querySelectorAll('[data-cat]')) b.classList.toggle('on', b === c);
       draw();
       return;
     }
     const h = e.target.closest('.dnHit');
     if (h) {
       ui.doc = index[+h.dataset.i];
+      if (reader) for (const b of res.querySelectorAll('.dnHit')) b.classList.toggle('on', b === h);
       draw();
       return;
     }
@@ -114,10 +131,18 @@ export function libraryView(box, { player = false, src = null } = {}) {
       ui.doc = null;
       draw();
     }
-  });
+  }, { signal: events.lvOff.signal });
+  let want = null; // open() before the index is ready
+  const openNow = () => {
+    const e = want && index.find((x) => x.key === want);
+    want = null;
+    if (e) (ui.doc = e), draw();
+    return !!e;
+  };
   if (!index) buildIndex(player).then((i) => {
     index = i;
     draw();
+    openNow();
   }).catch((err) => {
     console.error(err);
     res.innerHTML = '<p class="hint">The rules couldn’t be loaded. Check the connection and open the panel again.</p>';
@@ -125,6 +150,16 @@ export function libraryView(box, { player = false, src = null } = {}) {
   else draw();
   setTimeout(() => input.focus(), 30);
   return {
+    /** TM1.24.0 (B): show the entry with this name (case ignored); false if there is none. */
+    open(name) {
+      want = String(name).toLowerCase();
+      return index ? openNow() : true;
+    },
+    /** TM1.24.0 (B): pick a kind chip, as a click does. */
+    cat(k) {
+      const c = cats.querySelector(`[data-cat="${k}"]`);
+      if (c) c.click();
+    },
     search(q, cat = 'all') {
       ui.q = q;
       ui.cat = cat;
@@ -148,7 +183,9 @@ ${mdHtml(s.text)}${s.higher ? `<p><b><i>At higher levels.</i></b> ${markRules(es
     return `<div class="dnMon">${TABLE.monCardHtml(m, { nm: m.n, cond: [] }, false)}</div>`;
   }
   if (e.row) return rowHtml(e);
-  return `<h3>${esc(e.n)}</h3><div class="meta">${esc(e.sub)}</div>${mdHtml(e.md.replace(/^#{1,6}\s.*\n?/, ''))}<p class="meta">SRD 5.1 · CC BY 4.0</p>`;
+  const own = TABLE_NOTES[e.key]; // TM1.24.0 (B): the table's own rules
+  const note = own ? `<div class="dnOwn">${mdHtml(own)}</div>` : '';
+  return `<h3>${esc(e.n)}</h3><div class="meta">${esc(e.sub)}</div>${mdHtml(e.md.replace(/^#{1,6}\s.*\n?/, ''))}${note}<p class="meta">${e.n === TURN_GUIDE.n ? 'Written for this app' : 'SRD 5.1 · CC BY 4.0'}</p>`;
 }
 
 // TM1.21.0 (B): one of the DM's book rows (the Rules page, when the library is connected): what the slot file says

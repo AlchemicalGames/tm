@@ -10,9 +10,13 @@
 // on their bar first). Nothing waits for a click: attacks hit, saves fail, damage rolls and lands. A floating list
 // beside the bar shows every step of the last play. The book slots load at once when the library is connected (read
 // only). The Animations tab keeps the plain grid above.
+// TM1.24.0 (E, F): in the home page's look (shared/look.js), with the top bar: the list, the board and the steps in three
+// glass columns; Who and Level, Add dummy and Reset above the board; the steps as cards with a coloured edge. Custom
+// abilities (?custom=1) and Edit lay out as list | editor | the board made small with the steps under it, and in Custom
+// your abilities come first in the list, then every slot to start from.
 import { el } from '../../ui/dom.js';
 import { bootPage, pageHref } from '../boot.js';
-import { homeButton } from '../../ui/home-btn.js';
+import { lookPage } from '../shared/look.js';
 import { G, TOK, R, OPT, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
 import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
@@ -57,7 +61,66 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab .steps{position:absolute;right:12px;bottom:12px;width:min(340px,38%);max-height:46%;display:flex;flex-direction:column;background:rgba(18,21,27,.95);border:1px solid #2a2f3a;border-radius:12px;font-size:13px;box-shadow:0 8px 24px #0008}
 #lab .steps header{padding:7px 8px 5px 12px;gap:6px}#lab .steps h2{font-size:13px;margin:0;flex:1;color:#c9c2b2;font-weight:600}#lab .steps button.b{padding:3px 8px;font-size:12px}
 #lab .steps ol{margin:0;padding:2px 12px 10px 30px;overflow:auto}#lab .steps li{margin:3px 0;line-height:1.35}#lab .steps li i{color:#98a0ad;font-style:normal}
-#lab .steps.min ol,#lab .steps.min p{display:none}#lab .steps p{margin:0;padding:2px 12px 10px;color:#98a0ad}`;
+#lab .steps.min ol,#lab .steps.min p{display:none}#lab .steps p{margin:0;padding:2px 12px 10px;color:#98a0ad}
+html.look body{overflow:hidden}
+#lab{grid-template-columns:calc(330*var(--u)) minmax(0,1fr) calc(340*var(--u));grid-template-rows:minmax(0,1fr);grid-template-areas:"side main steps";gap:calc(12*var(--u));padding:calc(12*var(--u));height:calc(100vh - 53*var(--u));box-sizing:border-box;font-size:calc(14.5*var(--u))}
+#lab>aside:first-child{grid-area:side;padding:calc(14*var(--u));border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px)}
+#lab>main{grid-area:main;display:flex;flex-direction:column;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);overflow:hidden}
+#lab>.steps{grid-area:steps;position:static;width:auto;max-height:none;min-height:0;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px);box-shadow:none;font-size:calc(13.5*var(--u))}
+#lab .stage{position:relative;flex:1;min-height:0}
+#lab header.labTools{display:flex;flex-wrap:wrap;gap:calc(10*var(--u));align-items:center;padding:calc(10*var(--u)) calc(14*var(--u));border-bottom:1px solid var(--hline)}
+#lab header.labTools .grow{flex:1}
+#lab .bar.party{position:static;display:flex;flex-wrap:wrap;gap:calc(8*var(--u));align-items:center;padding:0;background:none;border:0;color:var(--dim);font-size:calc(12*var(--u));letter-spacing:.1em;text-transform:uppercase}
+#lab .bar.party>span{margin-left:calc(4*var(--u))}
+#lab .bar.party select,#lab .bar.party input,#lab select{background:rgba(10,12,15,.6);color:var(--ink);border:1px solid var(--hline);border-radius:calc(9*var(--u));padding:calc(6*var(--u)) calc(9*var(--u));font-size:calc(13.5*var(--u));letter-spacing:normal;text-transform:none}
+#lab select option{background:#15181d}
+#lab .bar.party input{width:4em}
+#lab .bar.party button[data-lvl]{padding:calc(6*var(--u)) calc(11*var(--u));border-radius:0;margin-left:-1px}
+#lab .bar.party button[data-lvl]:first-of-type{border-radius:calc(9*var(--u)) 0 0 calc(9*var(--u))}#lab .bar.party button[data-lvl]:last-of-type{border-radius:0 calc(9*var(--u)) calc(9*var(--u)) 0}
+#lab button.b{display:inline-flex;align-items:center;gap:calc(7*var(--u));padding:calc(7*var(--u)) calc(13*var(--u));border-radius:calc(9*var(--u));border:1px solid #5a5040;background:rgba(10,12,15,.6);color:var(--ink);font-weight:600;font-size:calc(13.5*var(--u))}
+#lab button.b:hover{background:rgba(10,12,15,.75);border-color:var(--gold)}
+#lab button.b.on{background:var(--gold);border-color:var(--gold);color:#1a1306}
+#lab .tabs{display:grid;grid-template-columns:1fr 1fr;gap:calc(6*var(--u));padding:calc(4*var(--u));margin-bottom:calc(12*var(--u));border-radius:calc(12*var(--u));background:rgba(0,0,0,.3)}
+#lab .tabs button.b{justify-content:center;border:0;background:none;color:var(--dim)}#lab .tabs button.b.on{background:var(--gold);color:#1a1306}
+#lab aside input[type=search]{margin:0 0 calc(10*var(--u));padding:calc(9*var(--u)) calc(12*var(--u));border-radius:calc(10*var(--u));border:1px solid #4a4434;background:rgba(10,12,15,.85);font-size:calc(14.5*var(--u))}
+#lab aside input[type=search]:focus{border-color:var(--gold);outline:0}
+#lab aside>select{margin:0 0 calc(8*var(--u))}
+#lab #filters{padding:0 0 calc(8*var(--u));gap:calc(6*var(--u))}
+#lab #list{margin:0 calc(-8*var(--u));scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
+#lab .it{padding:calc(7*var(--u)) calc(10*var(--u)) calc(7*var(--u)) calc(50*var(--u));border-radius:calc(10*var(--u));border:1px solid transparent;font-weight:600;font-size:calc(14.5*var(--u))}
+#lab .it.var{padding-left:calc(66*var(--u))}#lab .it small{font-weight:400;color:var(--dim2);font-size:calc(12*var(--u))}
+#lab .it:hover{background:rgba(255,255,255,.04)}#lab .it.on{background:rgba(227,173,69,.1);border-color:var(--gline)}
+#lab .sic{left:calc(10*var(--u));width:calc(30*var(--u));height:calc(30*var(--u));margin-top:calc(-15*var(--u));display:grid;place-items:center;border-radius:calc(8*var(--u));background:rgba(255,255,255,.05)}
+#lab .it.var .sic{left:calc(26*var(--u))}#lab .sic svg{width:calc(20*var(--u));height:calc(20*var(--u))}
+#lab .labGrp{position:sticky;top:0;z-index:1;margin:0;padding:calc(10*var(--u)) calc(10*var(--u)) calc(4*var(--u));font-size:calc(12*var(--u));font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);background:linear-gradient(rgba(14,17,21,.97),rgba(14,17,21,.88))}
+#lab .labGrp small{display:block;font-weight:400;letter-spacing:normal;text-transform:none;color:var(--dim2);font-size:calc(12*var(--u))}
+#lab .msg{color:var(--gold2);text-shadow:0 1px 4px #000;z-index:3}
+#lab .bar{background:rgba(10,12,15,.85);border-color:var(--gline);border-radius:calc(14*var(--u))}
+#lab .steps header{display:flex;align-items:center;gap:calc(8*var(--u));padding:calc(14*var(--u)) calc(14*var(--u)) calc(10*var(--u))}
+#lab .steps h2{font-size:calc(17*var(--u));color:var(--ink);font-weight:700}
+#lab .steps button.b{padding:calc(4*var(--u)) calc(9*var(--u));font-size:calc(12.5*var(--u))}
+#lab .steps ol{list-style:none;padding:0 calc(12*var(--u)) calc(12*var(--u));margin:0;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
+#lab .steps li{margin:0 0 calc(7*var(--u));padding:calc(8*var(--u)) calc(11*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.035);border-left:3px solid var(--dim2);line-height:1.4}
+#lab .steps li.hit{border-left-color:var(--gold)}#lab .steps li.dmg{border-left-color:#e2725b}#lab .steps li.save{border-left-color:#6aa8e8}#lab .steps li.cond{border-left-color:#b88ae8}#lab .steps li.heal{border-left-color:#7fc27a}
+#lab .steps p{padding:0 calc(14*var(--u)) calc(12*var(--u));color:var(--dim2)}
+#lab.editing{grid-template-columns:calc(320*var(--u)) minmax(0,1fr) minmax(calc(480*var(--u)),36vw);grid-template-rows:minmax(0,1fr) minmax(0,38%);grid-template-areas:"side ed main" "side ed steps"}
+#lab.editing>main{min-height:0}
+#lab #edit{grid-area:ed;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px);padding:0 calc(22*var(--u)) calc(30*var(--u));font-size:calc(14.5*var(--u));scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
+#lab #edit .eh{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:calc(10*var(--u));margin:0 calc(-22*var(--u)) calc(6*var(--u));padding:calc(14*var(--u)) calc(22*var(--u));border-bottom:1px solid var(--hline);background:rgba(14,17,21,.96)}
+#lab #edit .eh h2{flex:1;margin:0;font-size:calc(24*var(--u));color:var(--ink)}
+#lab #edit{counter-reset:sec}
+#lab #edit h3{display:flex;align-items:center;gap:calc(10*var(--u));margin:calc(22*var(--u)) 0 calc(10*var(--u));padding-top:calc(14*var(--u));border-top:1px solid var(--hline);font-size:calc(12*var(--u));letter-spacing:.14em;color:var(--dim)}
+#lab #edit h3.sec::before{counter-increment:sec;content:counter(sec);display:grid;place-items:center;width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;background:var(--gold);color:#1a1306;font-weight:800;letter-spacing:0;font-size:calc(11*var(--u))}
+#lab .fr{grid-template-columns:calc(150*var(--u)) 1fr;gap:calc(8*var(--u));font-size:calc(14*var(--u))}#lab .fr>span{color:var(--dim)}
+#lab #edit input[type=text],#lab #edit input[type=number],#lab #edit textarea{padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));border:1px solid #3a404d;background:rgba(0,0,0,.35);font-size:calc(14*var(--u))}
+#lab #edit input:focus,#lab #edit textarea:focus{border-color:var(--gold);outline:0}
+#lab .ic{width:calc(36*var(--u));height:calc(36*var(--u));border-radius:calc(9*var(--u));border-color:#3a404d;background:transparent}#lab .ic.on{border-color:var(--gold);background:rgba(227,173,69,.12)}#lab .ic svg{width:calc(22*var(--u));height:calc(22*var(--u))}
+#lab .bl{border-color:var(--hline);border-radius:calc(12*var(--u));padding:calc(10*var(--u)) calc(12*var(--u));background:rgba(255,255,255,.03)}#lab .bl.nest{background:rgba(255,255,255,.05)}
+#lab .blh{color:var(--gold2);font-size:calc(12*var(--u));letter-spacing:.1em;text-transform:uppercase}
+#lab .bc{border-color:var(--hline);border-radius:calc(12*var(--u));padding:calc(10*var(--u)) calc(12*var(--u));background:rgba(255,255,255,.04)}
+#lab .bch{font-size:calc(14.5*var(--u))}#lab .grip{color:var(--dim2)}
+#lab #edit .status,#lab #edit .warns{font-size:calc(13*var(--u))}
+@media (max-width:1100px){html.look body{overflow:auto}#lab,#lab.editing{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:"side" "main" "steps" "ed";height:auto}#lab>aside:first-child{max-height:60vh}#lab>main{height:70vh}#lab>.steps{max-height:40vh}}`;
 
 const ENDS = [['hit', 'Hit'], ['crit', 'Critical'], ['kill', 'Kill'], ['blocked', 'Blocked'], ['dodged', 'Dodged'], ['fumble', 'Fumble'],
   ['save', 'Saved'], ['fail', 'Failed save'], ['resisted', 'Resisted'], ['immune', 'Immune']];
@@ -300,6 +363,14 @@ function fill() {
     });
     out.push(g, ...(open ? rs.map((r) => one(r, ' var')) : []));
   }
+  // TM1.24.0 (F): in Custom, your abilities first, then every slot to start from
+  if (wantCustom && tab === 'slots') {
+    const mine = (b) => /^custom\./.test(b.dataset.key || '');
+    const yours = out.filter(mine);
+    const rest = out.filter((b) => !mine(b));
+    const grp = (t, s) => el('p', { class: 'labGrp' }, [t, el('small', { text: s })]);
+    out.splice(0, out.length, grp('Your abilities', yours.length ? '' : 'None yet: New makes one.'), ...yours, grp('Start from a slot', 'Change any of these and it becomes yours'), ...rest);
+  }
   list.replaceChildren(...out);
 }
 function whoText() {
@@ -316,7 +387,9 @@ reduced.addEventListener('click', () => reduced.classList.toggle('on', (OPT.redu
 const cv = el('canvas', { attrs: { 'aria-label': 'Test grid' } });
 const g = cv.getContext('2d');
 document.head.append(el('style', { text: CSS }));
-document.title = 'The Lab · Tabletop Map Editor'; // TM1.23.0 (A): The Lab
+const wantCustom = new URLSearchParams(location.search).has('custom'); // TM1.9.0, used early since TM1.24.0 (F)
+lookPage(wantCustom ? 'custom' : 'lab', { app: true });
+document.title = (wantCustom ? 'Custom abilities' : 'The Lab') + ' · Tabletop Map Editor'; // TM1.23.0 (A): The Lab
 const editBtn = el('button', { class: 'b', text: 'Edit', attrs: { type: 'button', title: 'Edit slots (saved to your map library)' } });
 editBtn.hidden = true;
 const filters = el('div', { id: 'filters' });
@@ -325,8 +398,8 @@ const panel = el('aside', { id: 'edit', attrs: { 'aria-label': 'Slot editor' } }
 panel.hidden = true;
 // TM1.11.0: the real DM table in a frame (the Slots tab), its Reset, and the steps of the last play
 const tableEl = el('iframe', { attrs: { src: pageHref('table') + '?lab', title: 'Test table' } });
-const resetBtn = el('button', { class: 'b', text: 'Reset', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
-const dummyBtn = el('button', { class: 'b', text: 'Dummy', attrs: { type: 'button', title: 'Add a training dummy (AC 0, never falls; counts the damage it takes)' } }); // TM1.15.0
+const resetBtn = el('button', { class: 'b', text: 'Reset board', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
+const dummyBtn = el('button', { class: 'b', text: 'Add dummy', attrs: { type: 'button', title: 'Add a training dummy (AC 0, never falls; counts the damage it takes)' } }); // TM1.15.0
 const animBar = el('div', { class: 'bar' }, [who, ...ends, reduced]);
 // TM1.13.0: the class and level picker: the first party member becomes that class at that level (any 1–20)
 const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
@@ -364,9 +437,10 @@ const stepHead = el('h2', { text: 'Steps' });
 const copyBtn = el('button', { class: 'b', text: 'Copy', attrs: { type: 'button', title: 'Copy these steps' } });
 const minBtn = el('button', { class: 'b', text: '–', attrs: { type: 'button', title: 'Hide or show the steps' } });
 const stepsEl = el('section', { class: 'steps', attrs: { 'aria-label': 'What it worked out' } }, [el('header', {}, [stepHead, copyBtn, minBtn]), el('p', { text: 'Pick a slot, or use the bar: every roll, save, condition and HP change shows here.' }), stepList]);
-const labEl = el('div', { id: 'lab' }, [
-  el('aside', {}, [el('header', {}, [homeButton(pageHref('index')), el('h1', { text: 'The Lab' }), resetBtn, dummyBtn, editBtn]), tabs, find, fileSel, filters, list]),
-  el('main', {}, [partyBar, tableEl, cv, msg, animBar, stepsEl]),
+const labEl = el('div', { id: 'lab', class: wantCustom ? 'custom' : '' }, [
+  el('aside', {}, [tabs, find, fileSel, filters, list]),
+  el('main', {}, [el('header', { class: 'labTools' }, [partyBar, el('span', { class: 'grow' }), editBtn, dummyBtn, resetBtn]), el('div', { class: 'stage' }, [tableEl, cv, msg, animBar])]),
+  stepsEl,
   panel,
 ]);
 document.body.append(labEl);
@@ -388,6 +462,7 @@ function showTab() {
   partyBar.hidden = !t;
   resetBtn.hidden = !t;
   dummyBtn.hidden = !t;
+  labEl.classList.toggle('anims', !t);
   if (!t) (fit(), redraw());
 }
 find.addEventListener('input', fill);
@@ -477,7 +552,6 @@ addEventListener('beforeunload', (e) => {
 });
 const wantEdit = new URLSearchParams(location.search).has('edit');
 // TM1.9.0: ?custom=1 (the home page's Custom abilities card, the DM table's Game → Custom abilities): Custom mode, no key
-const wantCustom = new URLSearchParams(location.search).has('custom');
 if (wantCustom) startEditing(true);
 else editLib().then((m) => m.canEdit()).then((ok) => {
   editBtn.hidden = !ok;
@@ -571,12 +645,16 @@ function addStep(e) {
   if (plays.length > 30) plays.shift();
   drawSteps();
 }
+/** TM1.24.0 (E): a step's kind, for its coloured edge: attack, damage, save, condition or healing. */
+function stepKind(t) {
+  return /\bsave\b|saving throw/i.test(t) ? 'save' : /heal|regain/i.test(t) ? 'heal' : /damage|\bHP\b|takes? \d/i.test(t) ? 'dmg' : /attack|\bhits?\b|miss/i.test(t) ? 'hit' : /prone|grappled|restrained|frightened|charmed|poisoned|blinded|stunned|paralyzed|incapacitated|condition|concentrat/i.test(t) ? 'cond' : '';
+}
 function drawSteps() {
   const p = plays[plays.length - 1] || [];
   stepHead.textContent = p.length ? `Last play · ${p.length} step${p.length > 1 ? 's' : ''}` : 'Steps';
   stepsEl.querySelector('p').hidden = !!p.length;
   stepList.replaceChildren(...p.map((x) => {
-    const li = el('li', { text: x.text });
+    const li = el('li', { class: stepKind(x.text), text: x.text });
     if (x.roll) li.append(' ', el('i', { text: x.roll }));
     return li;
   }));

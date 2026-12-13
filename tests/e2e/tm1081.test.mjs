@@ -52,17 +52,17 @@ test('TM1.0.8.1: the Lab lists every slot, groups the variants, greys Not implem
   await page.waitForTimeout(400);
   assert.equal((await page.evaluate(() => window.tmLab.played())).length, before1, 'nothing plays');
   assert.match(await page.textContent('#lab .msg'), /isn’t implemented yet/);
-  // TM1.11.0: the test table fills the room left beside the Edit panel
+  // TM1.11.0: the test table fills its room beside the Edit panel; TM1.24.0 (E, F, on purpose): list | editor | the table
   await page.click('#lab header button:has-text("Edit")');
   await page.waitForFunction(() => document.body.dataset.editing === '1');
   await page.waitForTimeout(300);
   const fits = await page.evaluate(() => {
     const f = document.querySelector('#lab iframe').getBoundingClientRect();
-    const m = document.querySelector('#lab main').getBoundingClientRect();
+    const s = document.querySelector('#lab .stage').getBoundingClientRect();
     const e = document.querySelector('#edit').getBoundingClientRect();
-    return Math.abs(f.width - m.width) < 2 && Math.abs(f.height - m.height) < 2 && f.right <= e.left + 1;
+    return Math.abs(f.width - s.width) < 2 && Math.abs(f.height - s.height) < 2 && f.left >= e.right - 1;
   });
-  assert.ok(fits, 'the table sits between the list and the editor');
+  assert.ok(fits, 'the table sits to the right of the editor and fills its room');
   // the editor's tickbox: Beacon of Hope starts ticked; unticking it stores ni: false
   await page.fill('#lab input[type="search"]', 'beacon of hope');
   await page.click('#list .it:has(span:text-is("Beacon of Hope"))');

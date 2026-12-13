@@ -4,11 +4,15 @@
 // player's Items tab, and Try it (the Lab's test grid with the Fighter holding or wearing it). The SRD's entries are
 // public (src/rules/slots/armoury.srd.json, CC BY 4.0); the books' come from the library (armoury/books.armoury.json),
 // never from the app. Nothing here loads on the DM table, the TV or a player's page.
+// TM1.24.0 (C): in the home page's look (shared/look.js): six big kind tiles with counts, New item / Import / Export all
+// beside the title, the list grouped under headings with damage or properties under each name and the price on the right;
+// on the right the item card (four stat boxes, how it looks, Try it) and under it the editor, in its same column.
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
 import { bootPage, pageHref } from '../boot.js';
-import { homeButton } from '../../ui/home-btn.js';
+import { iconSvg } from '../../ui/icons.js';
+import { lookPage, lookHead } from '../shared/look.js';
 import { saveBlob } from '../../library/files.js';
 import { createStore } from '../../library/store.js';
 import { installAskWhere } from '../shared/ask-where.js';
@@ -35,7 +39,53 @@ const CSS = `.arWrap{display:grid;grid-template-columns:minmax(260px,360px) minm
 .arPrev{overflow:auto;flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:12px}.arTile{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:8px 6px;border-radius:10px;border:1px solid #3a3f4b;background:#1f232b;color:#e9e4d8;font-size:11px;text-align:center}.arTile i{width:30px;height:30px;color:#3cc4b4}
 .arCard{border:1px solid #3a3f4b;border-radius:10px;padding:10px 12px;background:#1f232b}.arCard h4{margin:0 0 4px;font-size:14px}.arCard .m{color:#98a0ad;font-size:12px;margin-bottom:6px}.arCard ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:#c9c3b4}
 .arTag{display:inline-block;font-size:10px;border:1px solid #5a4a2a;color:#e8c37a;border-radius:8px;padding:0 6px;margin-left:6px}
-@media (max-width:1100px){.arWrap{grid-template-columns:1fr;height:auto}.arCol{max-height:none}.arList{max-height:50vh}}`;
+@media (max-width:1100px){.arWrap{grid-template-columns:1fr;height:auto}.arCol{max-height:none}.arList{max-height:50vh}}
+html.look .shell{max-width:none;margin:0;padding:0}html.look .shell-header{display:none}
+html.look .shell-footer{padding:0 4vw calc(20*var(--u));color:var(--dim2);font-size:calc(12*var(--u))}
+.arTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(12*var(--u));padding:0;margin-bottom:calc(20*var(--u))}
+.arTabs button{display:flex;align-items:center;gap:calc(14*var(--u));padding:calc(14*var(--u)) calc(16*var(--u));border-radius:calc(14*var(--u));background:rgba(16,19,23,.62);backdrop-filter:blur(3px);border:1px solid var(--hline);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.arTabs button:hover{border-color:#5a5040;background:rgba(16,19,23,.7)}
+.arTabs button svg{flex:none;width:calc(30*var(--u));height:calc(30*var(--u));color:var(--gold2)}
+.arTabs button b{display:block;font-size:calc(17*var(--u));font-weight:600}.arTabs button small{color:var(--dim2);font-size:calc(12.5*var(--u))}
+.arTabs button.on{border-color:var(--gold);background:rgba(227,173,69,.12);color:var(--ink);box-shadow:0 calc(8*var(--u)) calc(24*var(--u)) rgba(227,173,69,.15)}
+.arWrap{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"list card" "list ed";grid-template-rows:auto 1fr;gap:calc(18*var(--u)) calc(22*var(--u));height:auto;min-height:0;align-items:start}
+.arWrap>.arCol:nth-child(1){grid-area:list;position:sticky;top:calc(70*var(--u));height:calc(100vh - 90*var(--u));min-height:calc(460*var(--u))}
+.arWrap>.arCol:nth-child(2){grid-area:ed}.arWrap>.arCol:nth-child(3){grid-area:card}
+.arCol{background:var(--glass);backdrop-filter:blur(6px);border:1px solid var(--hline);border-radius:calc(16*var(--u))}
+.arCol h3{font-size:calc(17*var(--u));color:var(--ink)}
+.arHead{gap:calc(8*var(--u));padding:calc(12*var(--u)) calc(14*var(--u));border-bottom:1px solid var(--gline)}
+.arFil{gap:calc(8*var(--u));padding:calc(12*var(--u)) calc(14*var(--u))}
+.arFil input,.arFil select,.arEd input,.arEd select,.arEd textarea{background:rgba(10,12,15,.6);border:1px solid var(--hline);border-radius:calc(9*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));font-size:calc(13.5*var(--u));color:var(--ink)}
+.arFil select option,.arEd select option{background:#15181d}
+.arFil input[type=search]{flex:1;min-width:calc(150*var(--u));border-color:#4a4434;font-size:calc(14.5*var(--u))}
+.arFil input[type=search]:focus,.arEd input:focus,.arEd textarea:focus,.arEd select:focus{border-color:var(--gold);outline:0}
+.arList{padding:0 calc(8*var(--u)) calc(8*var(--u));scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
+.arGrp{position:sticky;top:0;z-index:1;margin:0;padding:calc(10*var(--u)) calc(10*var(--u)) calc(4*var(--u));font-size:calc(12*var(--u));font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);background:linear-gradient(rgba(14,17,21,.97),rgba(14,17,21,.88))}
+.arRow{gap:calc(14*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(10*var(--u))}
+.arRow:hover{background:rgba(255,255,255,.04)}.arRow.on{background:rgba(227,173,69,.1);border-color:var(--gline)}
+.arRow i{display:grid;place-items:center;width:calc(34*var(--u));height:calc(34*var(--u));padding:calc(6*var(--u));box-sizing:border-box;border-radius:calc(9*var(--u));background:rgba(255,255,255,.05);color:var(--gold2)}
+.arRow .n{display:flex;flex-direction:column;font-weight:600;font-size:calc(15*var(--u))}.arRow .n small{font-weight:400;color:var(--dim2);font-size:calc(12.5*var(--u));overflow:hidden;text-overflow:ellipsis}
+.arRow>small{color:var(--dim);font-size:calc(13*var(--u))}
+.arEd{padding:calc(14*var(--u)) calc(18*var(--u));gap:calc(10*var(--u));overflow:visible}
+.arEd label{grid-template-columns:calc(150*var(--u)) 1fr;font-size:calc(14*var(--u));color:var(--dim)}
+.arEd fieldset{border-color:var(--hline);border-radius:calc(12*var(--u));padding:calc(10*var(--u)) calc(12*var(--u))}.arEd legend{color:var(--gold2);font-size:calc(12*var(--u));letter-spacing:.12em;text-transform:uppercase}
+.arNote{color:var(--dim2);font-size:calc(12.5*var(--u))}.arWarn{font-size:calc(13*var(--u))}
+.arBtn{display:inline-flex;align-items:center;gap:calc(7*var(--u));background:rgba(10,12,15,.6);border:1px solid #5a5040;color:var(--ink);border-radius:calc(9*var(--u));padding:calc(6*var(--u)) calc(12*var(--u));font-size:calc(13.5*var(--u));font-weight:600}
+.arBtn:hover{border-color:var(--gold)}.arBtn.primary{background:var(--gold);border-color:var(--gold);color:#1a1306}.arBtn.primary:hover{background:var(--gold2)}.arBtn:disabled{opacity:.45}
+.arPrev{padding:calc(16*var(--u)) calc(20*var(--u)) calc(20*var(--u));gap:calc(14*var(--u));overflow:visible}
+.arStats{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(10*var(--u))}
+.arStat{padding:calc(11*var(--u)) calc(13*var(--u));border-radius:calc(12*var(--u));background:rgba(255,255,255,.04);border:1px solid var(--hline)}
+.arStat small{display:block;font-size:calc(11*var(--u));letter-spacing:.12em;text-transform:uppercase;color:var(--dim2)}
+.arStat b{font-size:calc(20*var(--u))}.arStat i{font-style:normal;font-size:calc(12.5*var(--u));color:var(--dim);margin-left:calc(5*var(--u))}
+.arViews{display:grid;grid-template-columns:auto 1fr;gap:calc(14*var(--u));align-items:start}
+.arView{padding:calc(12*var(--u)) calc(14*var(--u));border-radius:calc(12*var(--u));border:1px dashed rgba(255,255,255,.14)}
+.arView>.arNote{margin:0 0 calc(8*var(--u));letter-spacing:.08em;text-transform:uppercase;font-size:calc(11*var(--u))}
+.arTile{width:calc(84*var(--u));border-color:#3b4250;background:#1b1f25}
+.arCard{border-color:#3b4250;background:#1b1f25}
+.arKind{display:block;font-size:calc(12*var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.arName{margin:calc(2*var(--u)) 0 0;font-size:calc(34*var(--u));line-height:1.1;letter-spacing:-.01em}
+@media (max-width:1100px){.arTabs{grid-template-columns:repeat(3,1fr)}.arWrap{grid-template-columns:1fr;grid-template-areas:"list" "card" "ed"}.arWrap>.arCol:nth-child(1){position:static;height:70vh}}
+@media (max-width:700px){.arTabs{grid-template-columns:repeat(2,1fr)}.arStats{grid-template-columns:repeat(2,1fr)}.arViews{grid-template-columns:1fr}}`;
 
 const st = document.createElement('style');
 st.textContent = CSS;
@@ -44,7 +94,7 @@ const settings = createSettings({ onError: () => {} });
 const library = createStore({ settings });
 installAskWhere(library); // TM1.20.0 (B): the first save asks where things are saved
 const main = mountShell({ title: 'Armoury', subtitle: 'Weapons, armour, items and potions for your games, with prices.' });
-document.querySelector('.shell-header').prepend(homeButton(pageHref('index'))); // TM1.20.0 (D)
+lookPage('armoury');
 
 const BASE = new Map([...WEAPONS.slots, ...ITEMS.slots].map((s) => [s.id, s]));
 const S = { all: new Map(), mine: [], books: [], tab: 'weapon', q: '', rarity: '', src: '', cur: null, draft: null, dirty: false, sha: null };
@@ -74,20 +124,25 @@ const raritySel = sel([['', 'Any rarity'], ['none', 'Plain gear'], ...RARITIES.m
 const srcSel = sel([['', 'Every source'], ...SOURCES.map((s) => [s, s === 'yours' ? 'Yours' : s])], '', { 'aria-label': 'Source' });
 const listBox = el('div', { class: 'arList', attrs: { role: 'list' } });
 const count = el('span', { class: 'arNote' });
-const newBtn = el('button', { class: 'arBtn', text: 'New', attrs: { type: 'button', title: 'A new item of your own' } });
-const importBtn = el('button', { class: 'arBtn', text: 'Import', attrs: { type: 'button', title: 'Add items from an Armoury file (one item or a whole Armoury)' } });
-const exportAllBtn = el('button', { class: 'arBtn', text: 'Export all', attrs: { type: 'button', title: 'Save all your own items as one file, to share with another DM' } });
+const newBtn = el('button', { class: 'lkBtn gold', text: 'New item', attrs: { type: 'button', title: 'A new item of your own' } });
+const importBtn = el('button', { class: 'lkBtn', text: 'Import', attrs: { type: 'button', title: 'Add items from an Armoury file (one item or a whole Armoury)' } });
+const exportAllBtn = el('button', { class: 'lkBtn', text: 'Export all', attrs: { type: 'button', title: 'Save all your own items as one file, to share with another DM' } });
 const picker = el('input', { attrs: { type: 'file', accept: '.json,application/json', hidden: '' } });
-const left = el('section', { class: 'arCol' }, [el('div', { class: 'arHead' }, [el('h3', { text: 'Items' }), count, el('span', { attrs: { style: 'flex:1' } }), newBtn, importBtn, exportAllBtn, picker]), tabsBox, el('div', { class: 'arFil' }, [search, raritySel, srcSel]), listBox]);
+for (const [b, icon] of [[newBtn, 'plus'], [importBtn, 'upload'], [exportAllBtn, 'download']]) b.insertAdjacentHTML('afterbegin', iconSvg(icon, 17));
+const { head } = lookHead({ gold: 'Armoury', text: 'Weapons, armour, items and potions for your games, with prices.', src: note.textContent, acts: [newBtn, importBtn, exportAllBtn, picker] });
+const left = el('section', { class: 'arCol' }, [el('div', { class: 'arFil' }, [search, raritySel, srcSel, count]), listBox]);
 const edBox = el('div', { class: 'arEd' });
 const edHead = el('div', { class: 'arHead' }, [el('h3', { text: 'Pick an item' })]);
 const middle = el('section', { class: 'arCol' }, [edHead, edBox]);
 const prevBox = el('div', { class: 'arPrev' });
-const right = el('section', { class: 'arCol' }, [el('div', { class: 'arHead' }, [el('h3', { text: 'How it looks' })]), prevBox]);
-main.append(note, el('div', { class: 'arWrap' }, [left, middle, right]));
+const right = el('section', { class: 'arCol' }, [prevBox]);
+main.append(el('div', { class: 'lkWrap' }, [head, tabsBox, el('div', { class: 'arWrap' }, [left, middle, right])]));
 
+const TAB_ICON = { weapon: 'swords', armour: 'shield', item: 'bag', consumable: 'flask', magic: 'gem', yours: 'star' };
 for (const [k, n] of TABS) {
-  const b = el('button', { text: n, attrs: { type: 'button', role: 'tab' }, data: { tab: k } });
+  const b = el('button', { attrs: { type: 'button', role: 'tab', title: n }, data: { tab: k } });
+  b.innerHTML = iconSvg(TAB_ICON[k] || 'bag', 30);
+  b.append(el('span', {}, [el('b', { text: n }), el('small', { class: 'arCount' })]));
   b.onclick = () => ((S.tab = k), drawList());
   tabsBox.append(b);
 }
@@ -109,19 +164,51 @@ function visible() {
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
+/** The heading a row goes under: weapons by kind, armour by weight, magic items by rarity, the rest by type. */
+function groupOf(e) {
+  if (e.type === 'weapon') return (BASE.get(e.base || e.ref) || {}).cat || 'weapons';
+  if (e.type === 'armour') return ARMOUR_BASE[e.base] ? ARMOUR_BASE[e.base][1] + ' armour' : 'armour';
+  if (e.type === 'shield') return 'shields';
+  if (e.rarity) return e.rarity;
+  return e.type === 'consumable' ? 'consumables' : 'gear';
+}
+const GROUP_ORDER = ['simple melee', 'simple ranged', 'martial melee', 'martial ranged', 'light armour', 'medium armour', 'heavy armour', 'shields', ...RARITIES];
+/** The short line under a row's name: damage and properties for a weapon, what it does for the rest. */
+function lineOf(e) {
+  const b = BASE.get(e.base || e.ref);
+  if (e.type === 'weapon' && b && b.does) return b.does.split(' · ').slice(1).join(' · ') + (e.extra ? ` · +${e.extra.dice} ${e.extra.type}` : '');
+  return e.does || '';
+}
+/** Each tile's count (what a click on it lists, before the search and filters). */
+function tabCounts() {
+  const n = {};
+  for (const e of S.all.values()) {
+    const t = isYours(e) ? 'yours' : tabOf(e);
+    n[t] = (n[t] || 0) + 1;
+  }
+  for (const b of tabsBox.children) b.querySelector('.arCount').textContent = `${n[b.dataset.tab] || 0} items`;
+}
 function drawList() {
   for (const b of tabsBox.children) b.classList.toggle('on', b.dataset.tab === S.tab);
-  const L = visible();
+  tabCounts();
+  const gi = (e) => {
+    const i = GROUP_ORDER.indexOf(groupOf(e));
+    return i < 0 ? 99 : i;
+  };
+  const L = visible().sort((a, b) => gi(a) - gi(b) || groupOf(a).localeCompare(groupOf(b)) || a.name.localeCompare(b.name));
+  let last = '';
   count.textContent = `${L.length}`;
   document.body.dataset.shown = String(L.length);
-  listBox.replaceChildren(...L.slice(0, 600).map((e) => {
+  listBox.replaceChildren(...L.slice(0, 600).flatMap((e) => {
+    const g = groupOf(e);
+    const headRow = g !== last && !S.q ? [el('p', { class: 'arGrp', text: (last = g) })] : [];
     const r = el('div', { class: 'arRow' + (S.cur === e.id ? ' on' : ''), attrs: { role: 'listitem', tabindex: '0', title: e.does || '' }, data: { id: e.id } });
     const i = el('i');
     i.innerHTML = iconOf(e.icon || (e.type === 'weapon' ? 'sword' : e.type === 'armour' ? 'armour' : e.type === 'shield' ? 'shield' : e.type === 'consumable' ? 'potion' : 'use'));
-    r.append(i, el('span', { class: 'n', text: e.name }), el('small', { text: [e.rarity, priceText(e), e.src !== 'SRD' ? (isYours(e) ? 'yours' : e.src) : '', e.text ? 'text only' : ''].filter(Boolean).join(' · ') }));
+    r.append(i, el('span', { class: 'n' }, [e.name, el('small', { text: lineOf(e) })]), el('small', { text: [priceText(e), e.src !== 'SRD' ? (isYours(e) ? 'yours' : e.src) : '', e.text ? 'text only' : ''].filter(Boolean).join(' · ') }));
     r.onclick = () => pick(e.id);
     r.onkeydown = (ev) => ev.key === 'Enter' && pick(e.id);
-    return r;
+    return [...headRow, r];
   }));
   if (!L.length) listBox.append(el('p', { class: 'arNote', attrs: { style: 'padding:8px' }, text: S.tab === 'yours' ? 'None of your own yet: pick any item and press Copy to edit, or New.' : 'Nothing matches.' }));
 }
@@ -352,7 +439,34 @@ function drawPreview() {
     }
     location.href = pageHref('lab') + '?try=1';
   };
-  prevBox.replaceChildren(el('p', { class: 'arNote', text: 'On the Action bar' }), tile, el('p', { class: 'arNote', text: 'In a player’s Items tab' }), card, tryBtn);
+  const top = el('div', { attrs: { style: 'display:flex;align-items:flex-start;gap:12px' } }, [el('div', { attrs: { style: 'flex:1;min-width:0' } }, [el('span', { class: 'arKind', text: kindLine(e) }), el('h2', { class: 'arName', text: e.name || 'New item' })]), tryBtn]);
+  prevBox.replaceChildren(top, el('div', { class: 'arStats' }, statBoxes(e, s)), el('div', { class: 'arViews' }, [el('div', { class: 'arView' }, [el('p', { class: 'arNote', text: 'On the Action bar' }), tile]), el('div', { class: 'arView' }, [el('p', { class: 'arNote', text: 'In a player’s Items tab' }), card])]));
+}
+
+/** "Martial melee weapon · SRD", "Heavy armour · PHB", "Rare magic item · yours". */
+function kindLine(e) {
+  const g = groupOf(e);
+  const what = e.type === 'weapon' ? g + ' weapon' : e.type === 'armour' || e.type === 'shield' ? g.replace(/s$/, '') : e.rarity ? g + ' magic item' : g.replace(/s$/, '');
+  return what + ' · ' + (isYours(e) ? 'yours' : e.src || 'SRD');
+}
+/** The card's four stat boxes. */
+function statBoxes(e, s) {
+  const box = (k, v, sub = '') => el('div', { class: 'arStat' }, [el('small', { text: k }), el('b', { text: String(v) }), ...(sub ? [el('i', { text: sub })] : [])]);
+  const price = priceText(e);
+  const rarity = e.rarity ? e.rarity[0].toUpperCase() + e.rarity.slice(1) : 'Plain';
+  const atk = s && (s.hit || []).find((b) => b && b.b === 'attack');
+  if (e.type === 'weapon' && atk) {
+    const two = (s.always || []).find((b) => b && b.b === 'toggle' && b.dice);
+    const range = s.range && s.range.ft > 5 ? `${s.range.ft}${s.range.long ? '/' + s.range.long : ''} ft` : '';
+    return [box('Damage', atk.dice || '—', atk.type || ''), two ? box('Two hands', two.dice) : box(range ? 'Range' : 'Reach', range || '5 ft'), box('Price', price), box('Rarity', rarity)];
+  }
+  if (e.type === 'armour' && ARMOUR_BASE[e.base]) {
+    const a = ARMOUR_BASE[e.base];
+    return [box('Armor Class', a[2] + (+e.bonus || 0), a[3] === 99 ? '+ Dex' : a[3] ? '+ Dex (max 2)' : ''), box('Strength', a[4] || '—'), box('Stealth', a[5] ? 'Disadv.' : 'Fine'), box('Price', price)];
+  }
+  if (e.type === 'shield') return [box('Armor Class', '+' + (2 + (+e.bonus || 0))), box('Hands', 1), box('Price', price), box('Rarity', rarity)];
+  const ch = e.charges && +e.charges.n;
+  return [box('Price', price), box('Rarity', rarity), box(ch ? 'Charges' : 'Kind', ch ? e.charges.n : e.type === 'consumable' ? 'Use once' : 'Gear'), box('Source', isYours(e) ? 'Yours' : e.src || 'SRD')];
 }
 
 // ---- saving, export and import
