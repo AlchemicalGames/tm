@@ -122,6 +122,7 @@ export function openMap(text, name, session) {
       V.seed = new Map(session.seeds || []);
     }
     if (typeof session.dark === 'boolean') V.dark = session.dark;
+    if (typeof session.roofs === 'boolean') V.roofs = session.roofs;
     if (typeof session.grid === 'boolean') mapScene.grid.show = session.grid;
   }
   computeVisible();
@@ -181,6 +182,7 @@ export function sessObj() {
     manual: [...V.manual],
     fog: mapScene.fogOn ? [...sceneVars.fogRev] : null,
     dark: V.dark,
+    roofs: V.roofs,
     grid: mapScene.grid.show,
     view: { zoom: vs.zoom, panX: vs.panX, panY: vs.panY },
     tokens: V.tokens,
@@ -494,6 +496,9 @@ export function syncBtns() {
   $('darkBtn').classList.toggle('on', V.dark);
   $('gridBtn').setAttribute('aria-pressed', !!mapScene.grid.show);
   $('darkBtn').setAttribute('aria-pressed', V.dark);
+  const rf = (V.dark || V.roofs === true) && V.roofs !== false;
+  $('roofBtn').classList.toggle('on', rf);
+  $('roofBtn').setAttribute('aria-pressed', rf);
 }
 vs.idleT = 0;
 export function wake() {
@@ -609,6 +614,13 @@ $('darkBtn').onclick = () => {
   syncBtns();
   refreshState(false);
   toast(V.dark ? 'Dark rooms on.' : 'Dark rooms off: the whole map is visible.');
+};
+$('roofBtn').onclick = () => {
+  V.roofs = !((V.dark || V.roofs === true) && V.roofs !== false);
+  syncBtns();
+  refreshState(false);
+  saveSession();
+  toast(V.roofs ? 'Roofs on: inside stays hidden until the party goes in.' : 'Roofs off on your screen: you see inside every building.');
 };
 $('resetBtn').onclick = askReset;
 $('fsBtn').onclick = toggleFull;

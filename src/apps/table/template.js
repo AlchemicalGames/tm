@@ -25,7 +25,8 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="mapM"><button class="ib wide gmb" id="viewMenuBtn" data-icon="eye" title="View: grid, dark rooms, traps and secrets" aria-label="View" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="viewMenu" class="bmenu" role="menu" aria-label="View" hidden>
     <button class="mi tg" id="gridBtn" role="menuitem" data-icon="grid"><span>Grid</span><kbd>G</kbd></button>
-  <button class="mi tg" id="darkBtn" role="menuitem" data-icon="moon"><span>Dark rooms and roofs</span><kbd>D</kbd></button>
+  <button class="mi tg" id="darkBtn" role="menuitem" data-icon="moon"><span>Dark rooms</span><kbd>D</kbd></button>
+  <button class="mi tg" id="roofBtn" role="menuitem" data-icon="home" title="Roofs on your screen (Shift+D)" aria-pressed="true"><span>Roofs</span><kbd>Shift D</kbd></button>
   <button class="mi tg" id="trapBtn" role="menuitem" data-icon="trap" title="Never on the TV or players’ screens" aria-pressed="false"><span>Traps and secrets</span><kbd>T</kbd></button>
   </div></div>
   <div class="sep"></div>
@@ -42,8 +43,9 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load a party file"><span>Load Party</span></button>
   <button class="mi" id="customBtn" role="menuitem" data-icon="book"><span>Custom abilities</span></button>
   </div></div>
-  <div class="sep"></div>
-  <div class="mapM"><button class="ib wide gmb" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>
+  <!-- TM1.25.1: the Tools menu is gone from the bar (the Tools sidebar and Rules have it all); its items stay for their keys -->
+  <div class="sep" style="display:none"></div>
+  <div class="mapM"><button class="ib wide gmb" style="display:none" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="toolMenu" class="bmenu" role="menu" aria-label="Tools" hidden>
     <button class="mi" id="rulesBtn" role="menuitem" data-icon="book"><span>Rules and characters</span><kbd>C</kbd></button>
   <button class="mi tg" id="rulerBtn" role="menuitem" data-icon="ruler" aria-pressed="false"><span>Ruler</span><kbd>M</kbd></button>

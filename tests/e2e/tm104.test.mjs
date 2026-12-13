@@ -92,13 +92,13 @@ test('quick tooltips with the key; hold ? for every key, a tap still opens Contr
   const { context, page, problems, app } = await openTable(browser, server.url);
   await app.open();
   await tableSettled(page);
-  await page.hover('#toolMenuBtn');
+  await page.hover('#viewMenuBtn'); // TM1.25.1, changed on purpose: the Tools menu is gone from the bar
   assert.ok(await until(() => page.isVisible('#tmTip'), 1500), 'shown in well under a second');
-  assert.match(await page.textContent('#tmTip'), /^Tools/); // TM1.0.8.1: the bar's groups are menus
-  assert.equal(await page.getAttribute('#toolMenuBtn', 'title'), null, 'the browser’s own tip is held back while ours shows');
+  assert.match(await page.textContent('#tmTip'), /^View/); // TM1.0.8.1: the bar's groups are menus
+  assert.equal(await page.getAttribute('#viewMenuBtn', 'title'), null, 'the browser’s own tip is held back while ours shows');
   await page.mouse.move(700, 400);
   assert.equal(await page.isVisible('#tmTip'), false);
-  assert.match(await page.getAttribute('#toolMenuBtn', 'title'), /Tools/, 'the title comes back');
+  assert.match(await page.getAttribute('#viewMenuBtn', 'title'), /View/, 'the title comes back');
   // hold ?
   await page.keyboard.down('Shift');
   await page.keyboard.down('?');

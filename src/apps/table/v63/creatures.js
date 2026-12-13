@@ -330,6 +330,7 @@ function monSection(P) {
     tabs.append(b);
   }
   P.append(tabs);
+  P.classList.toggle('ctBestOn', S.ctab === 'best'); // TM1.25.1
   if (S.ctab === 'best') return void P.append(bestiaryBox((k) => {
     if (vs.SRD && vs.SRD.m[k]) {
       mn.value = vs.SRD.m[k].n;
@@ -407,6 +408,11 @@ function bestiaryBox(onPick) {
   st.textContent = `.ctTabs{display:flex;gap:4px;margin:12px 0 8px;border-bottom:1px solid var(--line)}.ctTab{display:inline-flex;align-items:center;gap:5px;border:0!important;border-bottom:2px solid transparent!important;border-radius:6px 6px 0 0!important;background:transparent!important;color:var(--muted);padding:5px 10px!important;font-size:12.5px}
 .ctTab.on{color:var(--gold2);border-bottom-color:var(--accent)!important}.ctTab:hover{color:var(--text)}
 .ctBest{height:min(460px,calc(100vh - 380px));min-height:260px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+/* TM1.25.1: on the Bestiary tab the list runs to the bottom of the panel; rows 30% shorter; the filters in two lines */
+#tokPanel.ctBestOn:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 80px);box-sizing:border-box}#tokPanel.ctBestOn>*{flex:none}#tokPanel.ctBestOn>.ctBest{flex:1 1 auto;height:auto}
+.ctBest .mlR{grid-template-columns:20px minmax(80px,1fr) 32px 62px 26px 30px;gap:5px;padding:1px 8px;font-size:12px}.ctBest .mlR svg{width:20px;height:20px}.ctBest .mlH{padding:3px 8px}
+.ctBest .mlF{gap:4px;padding:6px 8px;font-size:11.5px}.ctBest .mlF input,.ctBest .mlF select{padding:2px 4px;height:24px;box-sizing:border-box}.ctBest .mlF input[type=search]{min-width:90px;flex:1 1 120px;order:-2}
+.ctBest .mlF select[data-f=ty],.ctBest .mlF select[data-f=sort]{order:-1}.ctBest .mlF label{gap:2px}.ctBest .mlZ button{width:19px;height:22px;font-size:10px}.ctBest .mlN{padding:2px 10px}
 .ctClear{width:30px;height:28px;padding:0!important;display:inline-grid;place-items:center;margin-left:auto}
 .ctBoard{display:flex;align-items:center;gap:5px}.ctBoard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctBoard .st{margin-left:0!important}
 .ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:var(--gold2)}

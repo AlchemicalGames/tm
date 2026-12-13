@@ -22,8 +22,8 @@ test('the DM table: new look, menus unchanged in place, switches, Game menu grou
   assert.equal(await dm.evaluate(() => getComputedStyle(document.getElementById('bar')).borderRadius), '14px');
   // the same menu items in the same order; on/off ones show a switch
   const view = await dm.evaluate(() => [...document.querySelectorAll('#viewMenu .mi')].map((b) => [b.id, b.classList.contains('tg')]));
-  assert.deepEqual(view, [['gridBtn', true], ['darkBtn', true], ['trapBtn', true]]);
-  assert.deepEqual(await dm.evaluate(() => [...document.querySelectorAll('#toolMenu .mi.tg')].map((b) => b.id)), ['rulerBtn', 'tplBtn', 'pingBtn']);
+  assert.deepEqual(view, [['gridBtn', true], ['darkBtn', true], ['roofBtn', true], ['trapBtn', true]]); // TM1.25.1: Roofs on its own
+  assert.equal(await dm.isVisible('#toolMenuBtn'), false, 'TM1.25.1: no Tools menu on the bar');
   assert.equal(await dm.evaluate(() => document.querySelectorAll('#gameMenu .msep').length), 2, 'Combat · sessions · adding');
   // Settings → Look: Theme colour; a pick recolours the screen and is kept in this browser
   await dm.evaluate(() => document.querySelector('#dmTheme [data-th="teal"]').click());

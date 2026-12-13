@@ -157,7 +157,7 @@ test('TM1.20.0 (F): the player page does no more drawing work than the DM table 
   await dm.evaluate(() => document.getElementById('speedRun').click());
   assert.ok(await until(() => dm.evaluate(() => /frames in the 20 s run/.test(document.getElementById('speedOut').textContent)), 90000), 'the DM result');
   const d = workOf(await dm.textContent('#speedOut'));
-  await bree.page.click('#hudBtns [data-p="tools"]');
+  await bree.page.click('#hudBtns [data-p="set"]'); // TM1.25.1: the Speed test is in Settings
   await bree.page.click('#hudSpeed');
   assert.ok(await until(() => bree.page.evaluate(() => /frames in the 20 s run/.test(document.getElementById('hudSpeedOut').textContent)), 90000), 'the player result');
   const p = workOf(await bree.page.textContent('#hudSpeedOut'));

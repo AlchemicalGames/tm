@@ -40,6 +40,10 @@ const later = (fn) => {
 export function hudPanel(name, panel) {
   later(() => live.setPanel(name, panel));
 }
+/** TM1.25.1: rows at the end of a player's Settings sidebar: { html(), click(e) → true when handled }. */
+export function hudSettings(x) {
+  later(() => live.setExtra(x));
+}
 /** TM1.0: open one of the right-hand panels by name (the layout's buttons and shortcut keys do the same). */
 export function hudOpen(name) {
   later(() => live.openPanel(name));

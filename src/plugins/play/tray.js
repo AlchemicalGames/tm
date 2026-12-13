@@ -33,6 +33,7 @@ export function buildStack(h) {
     <button id="plSecret" hidden title="Secret rolls play only on your screen. Shown rolls play on every player's screen.">Secret</button>
     <button id="plGroupB" hidden title="Ask players for a group roll">Group</button>
   </div>
+  <div id="plAdv" hidden role="group" aria-label="Next d20"><button type="button" data-adv="1" aria-pressed="false" title="Advantage on your next d20 (two d20s, keep the higher). Press again to turn it off.">Adv.</button><button type="button" data-adv="-1" aria-pressed="false" title="Disadvantage on your next d20 (two d20s, keep the lower). Press again to turn it off.">Dis.</button></div>
   <div id="plLast"><span class="k">Last roll</span><span class="v" id="plLastV">—</span><span class="w" id="plLastW">&nbsp;</span></div>
 </div>`;
   document.body.append(stack);
@@ -71,6 +72,15 @@ export function buildStack(h) {
     syncSide();
   };
   stack.querySelector('#plGroupB').onclick = () => handlers.group();
+  // TM1.25.1 (Hugh): a player's Adv. / Dis. for the next d20 (it was Next d20 in Tools); the lit one again turns it off
+  stack.querySelector('#plAdv').onclick = (e) => {
+    const b = e.target.closest('[data-adv]');
+    if (!b) return;
+    if (document.body.dataset.nextAdv === b.dataset.adv) delete document.body.dataset.nextAdv;
+    else document.body.dataset.nextAdv = b.dataset.adv;
+    advSync();
+  };
+  addEventListener('tm1:nextd20', advSync);
   stack.querySelector('#plInsp').onclick = () => {
     PL.useInsp = !PL.useInsp;
     syncSide();
@@ -118,6 +128,8 @@ export function syncSide() {
   sec.classList.toggle('on', !PL.secret);
   sec.setAttribute('aria-pressed', String(!PL.secret));
   els.stack.querySelector('#plGroupB').hidden = !dm;
+  els.stack.querySelector('#plAdv').hidden = dm;
+  advSync();
   els.stack.querySelector('.side').classList.toggle('dm', dm);
   const t = myToken();
   const insp = els.stack.querySelector('#plInsp');
@@ -149,4 +161,13 @@ export function setLast(roll) {
   els.stack.querySelector('#plLastW').textContent = roll.label;
   els.stack.querySelector('#plLast').title = breakdown(roll);
   drawTray();
+}
+/** Adv. / Dis. lit as the next d20 stands. */
+function advSync() {
+  if (!els) return;
+  const v = document.body.dataset.nextAdv || '';
+  for (const b of els.stack.querySelectorAll('#plAdv [data-adv]')) {
+    b.classList.toggle('on', b.dataset.adv === v);
+    b.setAttribute('aria-pressed', String(b.dataset.adv === v));
+  }
 }

@@ -2,7 +2,9 @@
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { TABLE } from '../table-api.js';
-import { hudPanel, dock } from '../play/index.js';
+import { hudPanel, dock, hudSettings } from '../play/index.js';
+import { shrinkDicePic } from '../../ui/dice-pic.js';
+import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
@@ -16,6 +18,7 @@ let rules = null;
 const seen = new Map();
 
 export function playerPlayStart(DN, loadPlayer) {
+  settingsRows(); // TM1.25.1: Your dice and Theme colour in Settings (they were on the Sheet)
   DNs = DN;
   addStyle();
   const sheet = () => DN.sheet || null;
@@ -147,4 +150,49 @@ function ask(t, stuck, prone) {
       allowUntil = Date.now() + 15000;
     }
   };
+}
+
+/** TM1.25.1: Your dice and Theme colour at the end of the player's Settings sidebar (they were on the Sheet's Gear tab). */
+let rowsOn = false;
+export function settingsRows() {
+  if (rowsOn) return;
+  rowsOn = true;
+  const R = () => TABLE.RPS || {};
+  const again = () => document.dispatchEvent(new Event('tm1:setredraw'));
+  hudSettings({
+    html: () => `<h4 class="sHead">Your dice</h4><div class="setRow">${R().dpic ? `<img src="${R().dpic}" width="32" height="32" alt="" style="border-radius:6px">` : ''}<button type="button" data-pic="up">Upload a picture</button>${R().dpic ? '<button type="button" data-pic="rm">Remove</button>' : ''}</div>` +
+      `<h4 class="sHead">Theme colour</h4>${themeSwatches(R().th || ((TABLE.tokById(R().tok) || {}).lk || {}).th)}`,
+    click(e) {
+      const th = e.target.closest('[data-th]');
+      if (th) {
+        const k = th.dataset.th;
+        TABLE.RPS.th = k;
+        if (TABLE.RPS.look) TABLE.RPS.look.th = k;
+        setTheme(k);
+        TABLE.rpSend({ t: 'look', th: k });
+        for (const o of th.parentElement.children) o.classList.toggle('on', o === th), o.setAttribute('aria-checked', String(o === th));
+        return true;
+      }
+      const p = e.target.closest('[data-pic]');
+      if (!p) return false;
+      if (p.dataset.pic === 'rm') {
+        TABLE.RPS.dpic = null;
+        TABLE.rpSend({ t: 'dicepic', d: null });
+        again();
+        return true;
+      }
+      const f = document.createElement('input');
+      f.type = 'file';
+      f.accept = 'image/*';
+      f.onchange = async () => {
+        const d = await shrinkDicePic(f.files[0]);
+        if (!d) return TABLE.toast('That picture couldn’t be read.', true);
+        TABLE.RPS.dpic = d;
+        TABLE.rpSend({ t: 'dicepic', d });
+        again();
+      };
+      f.click();
+      return true;
+    },
+  });
 }

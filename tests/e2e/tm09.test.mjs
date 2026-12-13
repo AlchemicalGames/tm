@@ -62,10 +62,8 @@ test('a player brings a D&D Beyond PDF: the DM keeps the character, the token ge
   // a skill roll carries the bonus; the DM decides it; everyone's log shows it
   await vex.click('#dnSheetP [data-r="skill"][data-s="athletics"]');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Athletics check/.test(e.text.map((x) => x[0]).join("")) && e.roll.bonus.some((b) => b.v === 6))')), 'Athletics +6');
-  // advantage for the next d20 (rules help: chosen by the player; TM1.17.0, changed on purpose: in Tools → Next d20)
-  await vex.click('#hudBtns [data-p="tools"]');
-  await vex.click('[data-nx="1"]');
-  await vex.click('#hudBtns [data-p="sheet"]');
+  // advantage for the next d20 (rules help: chosen by the player; TM1.25.1, changed on purpose: Adv. on the dice bar)
+  await vex.click('#plAdv [data-adv="1"]');
   await vex.click('#dnSheetP [data-tab="combat"]'); // TM1.0.4: the sheet's tabs
   await vex.click('#dnSheetP [data-r="atk"][data-i="0"]');
   assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => e.roll && /Warhammer: attack/.test(e.text.map((x) => x[0]).join("")) && e.roll.dice.length === 2 && e.roll.drop >= 0)')), 'rolled with advantage');

@@ -66,6 +66,13 @@ export function playerRoll(request, g = '') {
   const rid = 'p' + Math.random().toString(36).slice(2, 8) + (n++).toString(36);
   const insp = PL.useInsp && req.dice.includes(20) ? 1 : 0;
   if (insp) PL.useInsp = false;
+  // TM1.25.1: the dice bar's Adv. / Dis. count for the next d20 rolled anywhere (the Action bar, the Sheet, the dice)
+  const nx = +document.body.dataset.nextAdv || 0;
+  if (nx && !req.adv && req.dice.includes(20) && !/death/i.test(req.label || '')) {
+    req.adv = nx;
+    delete document.body.dataset.nextAdv;
+    dispatchEvent(new Event('tm1:nextd20'));
+  }
   const result = new Promise((resolve) => {
     PL.pend.set(rid, resolve);
     setTimeout(() => {

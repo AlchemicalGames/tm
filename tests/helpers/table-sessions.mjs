@@ -49,7 +49,7 @@ export function readPage() {
     start: shown(q('#startCard')), help: shown(q('#helpCard')), grid: shown(q('#gridPanel')), sound: shown(q('#sndPanel')),
     mapName: q('#mapName').textContent, tokMenu: shown(q('#tokMenu')) ? q('#tokMenu').textContent.slice(0, 200) : null,
     dmPill: q('#dmPill') ? shown(q('#dmPill')) : !!q('#trapBtn.on'), toolPill: shown(q('#toolPill')) ? q('#toolPill').textContent : '',
-    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).sort(),
+    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).filter((id) => id !== 'roofBtn').sort(), // TM1.25.1: v63 had no Roofs switch (it went with Dark rooms)
     tokPanel: shown(q('#tokPanel')) ? q('#tokPanel').textContent.slice(0, 400) : null,
     tvStat: q('#tvStat').textContent,
   };

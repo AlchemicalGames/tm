@@ -3,7 +3,7 @@
 // into this game, which keeps them in its saves. Players then find them in the + catalogue, and the DM can add them to
 // any creature's bar. Loaded when the menu item is used or a game with custom abilities opens.
 import { TABLE } from '../table-api.js';
-import { dock } from '../play/index.js';
+import { sidePanel } from '../../ui/side-panel.js';
 import { loadSlots } from '../../rules/srd/load.js';
 // the plug-in's state comes in with each call (importing index.js would split the first downloads' chunks)
 let DN = { custom: null };
@@ -48,8 +48,9 @@ export function useCustom(file, dn = DN) {
   if (TABLE.saveSession) TABLE.saveSession();
 }
 
-const CSS = `#dnCustom{padding:10px 12px}#dnCustom h4{margin:0 0 4px}#dnCustom .sub{color:#b9b2a3;font-size:12.5px;margin-bottom:8px}#dnCustom .row{display:flex;gap:6px;flex-wrap:wrap}#dnCustom ul{margin:4px 0 8px 16px;padding:0;max-height:120px;overflow:auto;font-size:12.5px}`;
+const CSS = `#dnCustom{padding:0}#dnCustom h4{margin:0 0 4px}#dnCustom .sub{color:var(--muted);line-height:1.45;font-size:12.5px;margin-bottom:8px}#dnCustom .row{display:flex;gap:6px;flex-wrap:wrap}#dnCustom ul{margin:4px 0 8px 16px;padding:0;max-height:50vh;overflow:auto;font-size:12.5px}`;
 let box = null;
+let side = null;
 /** Game → Custom abilities: what this game has, and Use this browser's / Open a file / Take them out / Make or edit. */
 export function customPanel(dn = DN) {
   DN = dn;
@@ -57,29 +58,30 @@ export function customPanel(dn = DN) {
     const st = document.createElement('style');
     st.textContent = CSS;
     document.head.append(st);
+    // TM1.25.1: a right sidebar like Add NPC (it was a card in the dock)
+    side = sidePanel({ id: 'dnCustomP', title: 'Custom abilities', icon: 'book' });
     box = document.createElement('div');
     box.id = 'dnCustom';
-    box.className = 'round';
-    box.dataset.await = '0';
+    side.body.append(box);
     box.addEventListener('click', onClick);
   }
   draw();
-  dock(box);
+  side.open();
 }
 function draw() {
   const now = DN.custom ? DN.custom.slots : [];
   const mine = browserCustom();
-  box.innerHTML = `<h4>Custom abilities</h4><div class="sub">${now.length ? `${now.length} in this game: players find them with the + on their bar.` : 'None in this game yet.'}</div>` +
+  box.innerHTML = `<div class="sub">Abilities you make yourself in the Lab’s Custom mode (Make or edit). Once they’re in this game, players find them with the + on their Action bar, and you can give them to any creature.</div><div class="sub">${now.length ? `${now.length} in this game: players find them with the + on their bar.` : 'None in this game yet.'}</div>` +
     (now.length ? `<ul>${now.slice(0, 40).map((s) => `<li>${esc(s.name)}</li>`).join('')}</ul>` : '') +
     `<div class="row">${mine && mine.slots.length ? `<button class="primary" data-c="mine" title="Load the ones made in this browser's Lab">Use this browser’s (${mine.slots.length})</button>` : ''}` +
     `<button data-c="file" title="Load a custom.slots.json file">Open file…</button>${now.length ? '<button data-c="off" title="Take them out of this game">Take them out</button>' : ''}` +
-    `<button data-c="lab" title="Make or change them in the Lab (opens a new tab)">Make or edit</button><button data-c="x" title="Close">Close</button></div>`;
+    `<button data-c="lab" title="Make or change them in the Lab (opens a new tab)">Make or edit</button></div>`;
 }
 function onClick(e) {
   const b = e.target.closest('[data-c]');
   if (!b) return;
   const c = b.dataset.c;
-  if (c === 'x') return box.remove();
+  if (c === 'x') return side.close();
   if (c === 'lab') return void open('./lab.html?custom=1', '_blank');
   if (c === 'off') useCustom(null);
   if (c === 'mine') useCustom(browserCustom());

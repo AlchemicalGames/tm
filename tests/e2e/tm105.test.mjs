@@ -261,9 +261,9 @@ test('items 6, 14, 19, 22: the round dial before the word; the Creatures panel; 
     const c = document.querySelector('#plClock');
     return !!c && c.firstElementChild && c.firstElementChild.matches('svg.dial') && !!c.querySelector('svg.dial circle');
   })), 'the round dial comes first');
-  // the Tools panel's size slider (players too)
-  await page.click('#hudBtns [data-p="tools"]');
-  assert.ok(await page.isVisible('#hudUi'), 'the slider at the top of Tools');
+  // the size slider (players too; TM1.25.1, changed on purpose: at the top of Settings)
+  await page.click('#hudBtns [data-p="set"]');
+  assert.ok(await page.isVisible('#hudUi'), 'the slider at the top of Settings');
   await page.evaluate(() => {
     const r = document.getElementById('hudUi');
     r.value = '125';

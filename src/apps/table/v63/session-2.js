@@ -54,7 +54,7 @@ import {
   tokFollow,
 } from './tokens.js';
 import { hideTokMenu, renderTplPanel, showTokMenu } from './tv-2.js';
-import { liveSend, placeAt, tvFitRect, tvSend, tvSize } from './tv.js';
+import { liveSend, placeAt, setTool, tvFitRect, tvSend, tvSize } from './tv.js';
 
 import { touchFog } from '../../../engine/level-scene.js';
 import { drawObj, isLink, isSolidCell, isTrap, mapScene, sceneVars } from '../../../engine/scene/index.js';
@@ -633,11 +633,14 @@ export const endPtr = (e) => {
         tokChanged();
         renderTplPanel();
         toast('Ground marks removed.');
+        return;
       }
+      setTool(null); // TM1.25.1: a right-click on nothing stops placing spell areas
       return;
     }
-    if (vs.vTool === 'ruler') {
-      clearRuler();
+    if (vs.vTool === 'ruler' || vs.vTool === 'ping') {
+      if (vs.vTool === 'ruler') clearRuler();
+      setTool(null); // TM1.25.1: a right-click stops measuring or pinging
       return;
     }
     if (vs.vTool) return;

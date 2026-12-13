@@ -153,9 +153,9 @@ ${st.hp <= 0 ? death() : ''}`;
   }
   function skills() {
     const ABB = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
-    return `<h4>Skills<span class="sp"></span><small style="text-transform:none;letter-spacing:0"><i class="dot p"></i> proficient</small></h4><div class="skills">${SKILLS.map(([k, n, ab]) => {
+    return `<h4>Skills<span class="sp"></span><small style="text-transform:none;letter-spacing:0"><i class="dot p"></i> proficient <i class="dot e" style="margin-left:8px"></i> expertise</small></h4><div class="skills">${SKILLS.map(([k, n, ab]) => {
       const p = c.ske.includes(k) ? ' e' : c.skp.includes(k) ? ' p' : '';
-      return `<div class="li${p ? ' pr' : ''}"><span class="dot${p}"></span><span class="n">${n}</span><small>${ABB[ab] || ''}</small><span class="v">${signed(c.sk[k])}</span><button class="ic r" data-r="skill" data-s="${k}" title="Roll ${n}" aria-label="Roll ${n}">${I.d20}</button></div>`;
+      return `<div class="li${p ? ' pr' : ''}"><span class="dot${p}"${p === ' e' ? ' title="Expertise: double proficiency"' : p ? ' title="Proficient"' : ''}></span><span class="n">${n}</span><small>${ABB[ab] || ''}</small><span class="v">${signed(c.sk[k])}</span><button class="ic r" data-r="skill" data-s="${k}" title="Roll ${n}" aria-label="Roll ${n}">${I.d20}</button></div>`;
     }).join('')}</div>
 <div class="note">Passive Perception ${c.pas.per} · Insight ${c.pas.ins} · Investigation ${c.pas.inv}${c.senses ? ' · ' + markRules(esc(c.senses)) : ''}</div>`;
   }

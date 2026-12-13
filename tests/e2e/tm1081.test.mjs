@@ -100,8 +100,7 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   await page.waitForFunction((w) => document.getElementById('gridBtn').classList.contains('on') === w, was, { timeout: 5000 });
   // Rules from the Tools menu: it starts below the buttons (TM1.17.0, changed on purpose: they are at the top right now)
   const st = () => page.evaluate(() => ({ rules: !document.getElementById('rulesPanel').hidden, log: !!document.getElementById('plLog'), help: !document.getElementById('helpCard').hidden }));
-  await page.click('#toolMenuBtn');
-  await page.click('#rulesBtn');
+  await page.click('#hudBtns [data-p="rules"]'); // TM1.25.1, changed on purpose: the Tools menu is gone; Rules is the corner button
   await page.waitForFunction(() => !document.getElementById('rulesPanel').hidden);
   const [panel, dock] = await page.evaluate(() => ['rulesPanel', 'hudBtns'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
   assert.ok(panel.top >= dock.bottom, `Rules starts below the buttons: ${panel.top} vs ${dock.bottom}`);

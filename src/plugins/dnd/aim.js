@@ -12,6 +12,15 @@ import { mapScene } from '../../engine/scene/index.js';
 import { feetBetween } from '../../rules/actions.js';
 import { B } from './bar-state.js';
 
+/** TM1.25.1 (Hugh): what is being aimed sits still, centred above the Action bar (it followed the cursor). */
+function lblDock() {
+  const bar = document.getElementById('dnBar');
+  const r = bar && !bar.hidden ? bar.getBoundingClientRect() : { left: 0, width: innerWidth, top: innerHeight - 20 };
+  const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+  lbl.style.left = (r.left + r.width / 2) / z + 'px';
+  lbl.style.top = (r.top - 10) / z + 'px';
+}
+
 const RED = '#ff6a50';
 let A = null; // { from, slot, colour, want, label(t, ft), pick(t), cancel(), warned }
 let svg = null;
@@ -241,8 +250,7 @@ function hover(p) {
     out += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="2.5" ${A.aslot.k === 'atk' ? '' : 'stroke-dasharray="5 4"'}/>` +
       `<g transform="translate(${tx} ${ty})" fill="none" stroke="${c}" stroke-width="2.5"><circle r="${R}"/><path d="M0 ${-R - 8}v12M0 ${R - 4}v12M${-R - 8} 0h12M${R - 4} 0h12"/></g>`;
     lbl.hidden = false;
-    lbl.style.left = tx + 18 + 'px';
-    lbl.style.top = ty - R - 8 + 'px';
+    lblDock();
     const name = esc(t.nm || 'Someone');
     if (!v.ok) lbl.innerHTML = `<b style="color:${RED}">${esc(v.why)}</b>${v.why.startsWith('Out') ? ` · ${name}` : ''}`;
     else {
@@ -254,8 +262,7 @@ function hover(p) {
     const [x, y] = scr(p.x, p.y);
     // TM1.17.0 (H): what is being aimed, by the cursor (the banner is gone)
     lbl.hidden = false;
-    lbl.style.left = x + 20 + 'px';
-    lbl.style.top = y - 14 + 'px';
+    lblDock();
     lbl.innerHTML = `<b style="color:${col}">${esc(A.aslot.n)}</b>${count()}<small> · right-click a target for ▲/▼</small>`;
     out += `<g transform="translate(${x} ${y})" fill="none" stroke="${col}" stroke-width="2" opacity=".85"><circle r="12"/><path d="M0-18v8M0 10v8M-18 0h8M10 0h8"/></g>`;
   }
@@ -333,8 +340,7 @@ function areaHover(p) {
     out = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="none" stroke="${A.colour}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".8"/>` + out;
   }
   lbl.hidden = !p;
-  lbl.style.left = ox + 18 + 'px';
-  lbl.style.top = oy - 10 + 'px';
+  lblDock();
   lbl.innerHTML = far ? `<b style="color:${RED}">Out of range (${far} / ${A.rng} ft)</b>` : `<b style="color:${A.colour}">${esc(A.shape.nm)}</b> · ${A.shape.ft}-ft ${esc(A.shape.sh)}<small> · Esc or right-click to cancel</small>`;
   svg.innerHTML = out;
 }
@@ -353,7 +359,7 @@ function areaClick(p) {
 export const AIM_CSS = `
 #dnAimSvg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6}
 body.dnAiming canvas{cursor:crosshair!important}
-#dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text);pointer-events:none;white-space:nowrap;transform:translateY(-100%);zoom:var(--ui,1)}
+#dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text);pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);zoom:var(--ui,1);font-size:14px;padding:6px 14px}
 #dnAimLbl b{color:var(--gold2)}
 #dnAimLbl small{color:var(--muted)}
 /* TM1.17.0 (H): the right-click pop-up over a target */

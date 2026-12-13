@@ -98,6 +98,10 @@ window.addEventListener('keydown', (e) => {
     toast('Grid darkness ' + Math.round(sceneVars.gridLook.opacity * 100) + '%');
     return;
   }
+  if (k === 'D' && e.shiftKey) {
+    $('roofBtn').click(); // TM1.25.1: roofs on their own (Shift+D)
+    return;
+  }
   if (k === 'd' || k === 'D') {
     $('darkBtn').click();
     return;

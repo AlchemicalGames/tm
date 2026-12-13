@@ -16,7 +16,7 @@ export { playerApply, playerMessage, playerRoll } from './screen.js';
 export { onCombatBar, turnBegan, turnState } from './turns.js';
 export { showClock } from './clock-ui.js';
 export { drawTray } from './tray.js';
-export { setPanel, openPanel, closeAll, hudState } from './hud.js';
+export { setPanel, setExtra, openPanel, closeAll, hudState } from './hud.js';
 
 let ui = null;
 

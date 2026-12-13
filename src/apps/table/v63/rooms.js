@@ -600,7 +600,9 @@ export function buildBuildings() {
   });
 }
 // roofUp: the roof belongs on (building not entered yet); roofOn: it is drawn (not hidden by the mouse hovering it)
-export const roofUp = (bi) => V.dark && !V.entered.has(bi);
+// TM1.25.1: V.roofs (DM: View → Roofs) shows or hides roofs on their own; unset (the TV) they follow dark rooms as before
+export const roofsOn = () => (V.dark || V.roofs === true) && V.roofs !== false;
+export const roofUp = (bi) => roofsOn() && !V.entered.has(bi);
 export const roofOn = (bi) => roofUp(bi) && V.peekB !== bi && bldSeen(bi);
 // v52: a roof only shows once the players can see some ground around it (a house inside a dark cave stays dark until
 // the cave is lit). A building with no floor around it at all (boxed in by rock) keeps the old rule.
@@ -697,5 +699,5 @@ export function stampRoofUp(o) {
 export function stampRoofShown(o) {
   const bi = bldAt(o);
   if (bi >= 0) return roofOn(bi);
-  return o !== V.peekO && stampRoofUp(o) && stampSeen(o);
+  return V.roofs !== false && o !== V.peekO && stampRoofUp(o) && stampSeen(o);
 }

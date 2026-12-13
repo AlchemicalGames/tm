@@ -479,7 +479,7 @@ export function inStamp(o, p) {
   return Math.abs(lx) <= (d.w * o.scale * CELL * (o.len || 1)) / 2 && Math.abs(ly) <= (d.h * o.scale * CELL) / 2;
 }
 export function roofAt(p) {
-  if (!vs.RG || !V.dark) return null;
+  if (!vs.RG || !(V.dark || V.roofs === true)) return null;
   {
     const si = shelterPeekAt(p);
     if (si >= 0) return { s: si };

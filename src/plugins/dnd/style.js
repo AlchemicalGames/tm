@@ -8,7 +8,7 @@ export const DND_CSS = `
 .dnSheet button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .dnSheet button.used{opacity:.5;text-decoration:line-through}
 .dnSheet button:disabled{opacity:.45;cursor:default}
-.dnSheet input,.dnSheet select,.dnSheet textarea{font:inherit;background:var(--field);color:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0;box-sizing:border-box}
+.dnSheet input:not([type=checkbox]),.dnSheet select,.dnSheet textarea{font:inherit;background:var(--field);color:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0;box-sizing:border-box}
 .dnSheet h3{margin:0;font:600 19px Cinzel,Georgia,serif;color:var(--gold2)}
 .dnSheet h4{margin:14px 0 6px;font:600 12px var(--font-body),system-ui,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);display:flex;align-items:center;gap:8px}
 .dnSheet h4 .sp{flex:1}
@@ -40,7 +40,7 @@ export const DND_CSS = `
 .dnSheet .list{display:flex;flex-direction:column;gap:2px}
 .dnSheet .li{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;cursor:pointer}
 .dnSheet .li:hover{background:var(--btn)}.dnSheet .li .n{flex:1;min-width:0}.dnSheet .li .v{font-weight:600;color:var(--gold2);min-width:30px;text-align:right}
-.dnSheet .dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);flex:none}.dnSheet .dot.p{background:var(--accent);border-color:var(--accent)}.dnSheet .dot.e{background:var(--gold2);border-color:var(--gold2);box-shadow:0 0 0 2px var(--accent)}
+.dnSheet .dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);flex:none}.dnSheet .dot.p{background:var(--accent);border-color:var(--accent)}.dnSheet .dot.e{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2px var(--panel,#14161b),0 0 0 3.5px var(--accent)}
 .dnSheet .skills{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .dnSheet .atk{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 6px;align-items:center}
 .dnSheet .atk .n small{display:block;color:var(--muted);font-size:11.5px}

@@ -244,7 +244,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
     H = view.height,
     ox = vs.panX * dpr,
     oy = vs.panY * dpr,
-    kb = [W, H, s, V.dark ? 1 : 0, peekDark() ? 1 : 0, VC.ovN || 0].join('|'); // TM1.21.0: VC.ovN, a new map or level
+    kb = [W, H, s, V.dark ? 1 : 0, V.roofs, peekDark() ? 1 : 0, VC.ovN || 0].join('|'); // TM1.21.0: VC.ovN, a new map or level
   // TM0.4.1 (speed): during a pan, slide a picture built with a margin round the screen instead of redrawing it each frame
   if (panning()) {
     if (!(SCR.cm && SCR.kb === kb && Math.abs(ox - SCR.ox) <= SCR.m && Math.abs(oy - SCR.oy) <= SCR.m)) {
@@ -259,7 +259,7 @@ export function scrDraw(vg, s, dpr, v, SW, TSIG) {
     }
     return;
   }
-  const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, peekDark() ? 1 : 0].join('|');
+  const k = [W, H, ox, oy, s, TSIG, V.dark ? 1 : 0, V.roofs, peekDark() ? 1 : 0].join('|');
   const C = SCR.c || (SCR.c = document.createElement('canvas'));
   if (k !== SCR.k || C.width !== W || C.height !== H) {
     if (C.width !== W || C.height !== H) {
@@ -415,18 +415,7 @@ export function doPing(p) {
   addPing(p.x, p.y);
   pingSfx();
   tvSend({ t: 'ping', x: p.x, y: p.y });
-  const now = performance.now();
-  if (vs.lastPing && now - vs.lastPing.t < 650 && Math.hypot(vs.lastPing.x - p.x, vs.lastPing.y - p.y) < CELL * 1.2) {
-    vs.panX = view.clientWidth / 2 - p.x * vs.zoom;
-    vs.panY = view.clientHeight / 2 - p.y * vs.zoom;
-    snapPan();
-    viewChanged();
-    saveSession();
-    if (V.lockTv) tvSend({ t: 'center', x: p.x, y: p.y });
-    vs.lastPing = null;
-    return;
-  }
-  vs.lastPing = { t: now, x: p.x, y: p.y };
+  // TM1.25.1: a ping never moves the camera (two quick pings used to centre the view there)
 }
 export function drawPings(g, s) {
   const now = performance.now();

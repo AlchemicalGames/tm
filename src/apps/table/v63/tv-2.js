@@ -505,6 +505,8 @@ function creaturesTab(tab) {
 $('partyBtn').onclick = () => (V.loaded ? creaturesTab('party') : toast('Open a map first.'));;
 $('rulerBtn').onclick = () => setTool(vs.vTool === 'ruler' ? null : 'ruler');
 $('tplBtn').onclick = () => setTool(vs.vTool === 'tpl' ? null : 'tpl');
+// TM1.25.1: closing the Spell areas panel (×, Esc or another sidebar) stops placing spell areas
+new MutationObserver(() => $('tplPanel').hidden && vs.vTool === 'tpl' && setTool(null)).observe($('tplPanel'), { attributes: true, attributeFilter: ['hidden'] });
 $('pingBtn').onclick = () => setTool(vs.vTool === 'ping' ? null : 'ping');
 $('tvBtn').onclick = () => showPanel('tvPanel');
 $('tvOpen').onclick = openTvWindow;

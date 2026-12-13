@@ -120,6 +120,7 @@ export function swayPrep(s, dpr, shx, shy, ks = swayKs()) {
       q(v.y + v.h),
       mapScene.fogOn ? sceneVars.fogRev.size : -1,
       V.dark ? 1 : 0,
+      V.roofs,
       N,
       anim ? 1 : 0,
       SWS.ver,

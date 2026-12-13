@@ -3,8 +3,6 @@
 // sheet's state; this page shows it, rolls with the play plug-in's dice and asks the DM for changes.
 import { TABLE } from '../table-api.js';
 import { opportunity } from './action-bar.js';
-import { shrinkDicePic } from '../../ui/dice-pic.js';
-import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { loadLive, dock, PL } from '../play/index.js';
 import { blankCharacter, rollRequest, sheetState } from '../../rules/character.js';
 import { addStyle } from './style.js';
@@ -122,37 +120,6 @@ function draw() {
         });
       },
       note: (txt) => txt && TABLE.toast(txt, true),
-      // TM1.25.0: their theme colour, beside Your dice (changes the whole screen at once; kept with the character)
-      theme: {
-        get swatches() {
-          return themeSwatches(TABLE.RPS.th || ((mine() || {}).lk || {}).th);
-        },
-        set: (k) => ((TABLE.RPS.th = k), TABLE.RPS.look && (TABLE.RPS.look.th = k), setTheme(k), TABLE.rpSend({ t: 'look', th: k }), draw()),
-      },
-      // TM1.0.1 (B6): a picture for their dice
-      dicePic: {
-        has: !!(TABLE.RPS && TABLE.RPS.dpic),
-        preview: TABLE.RPS && TABLE.RPS.dpic ? `<img src="${TABLE.RPS.dpic}" width="36" height="36" alt="" style="border-radius:6px">` : '',
-        set: (up) => {
-          if (!up) {
-            TABLE.RPS.dpic = null;
-            TABLE.rpSend({ t: 'dicepic', d: null });
-            draw();
-            return;
-          }
-          const f = document.createElement('input');
-          f.type = 'file';
-          f.accept = 'image/*';
-          f.onchange = async () => {
-            const d = await shrinkDicePic(f.files[0]);
-            if (!d) return TABLE.toast('That picture couldn’t be read.', true);
-            TABLE.RPS.dpic = d;
-            TABLE.rpSend({ t: 'dicepic', d });
-            draw();
-          };
-          f.click();
-        },
-      },
     });
   }
   pane.querySelector('.x').onclick = () => toggle(false);
@@ -222,3 +189,4 @@ function oaPrompt(m) {
     if (sheetUi && !pane.hidden) setTimeout(() => sheetUi.update(ME.c, ME.st), 300);
   };
 }
+

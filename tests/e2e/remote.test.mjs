@@ -305,10 +305,10 @@ test('TM1.19.1: a player draws at 60 frames a second by default and can choose 3
   const { page } = await joinAs('Bree', link, problems);
   const fps = () => page.evaluate(() => window.tmTableNow.frame.getMaxFps());
   assert.equal(await fps(), 60, '60 by default');
-  await page.click('#hudBtns [data-p="tools"]');
-  assert.equal(await page.isVisible('#hudTools [data-fps="60"].on'), true, 'Smooth (60) is picked in their Tools panel');
-  await page.click('#hudTools [data-fps="30"]');
-  assert.equal(await page.isVisible('#hudTools [data-fps="30"].on'), true);
+  await page.click('#hudBtns [data-p="set"]'); // TM1.25.1, changed on purpose: Motion is in Settings
+  assert.equal(await page.isVisible('#hudSet [data-fps="60"].on'), true, 'Smooth (60) is picked in their Settings');
+  await page.click('#hudSet [data-fps="30"]');
+  assert.equal(await page.isVisible('#hudSet [data-fps="30"].on'), true);
   assert.equal(await fps(), 30, 'unticked: at most 30');
   assert.equal(await page.evaluate(() => localStorage.getItem('tm1:fps60')), '0', 'kept in their browser');
   assert.equal(await dm.evaluate(() => window.tmTableNow.frame.getMaxFps()), 60, "the DM's own setting is untouched");

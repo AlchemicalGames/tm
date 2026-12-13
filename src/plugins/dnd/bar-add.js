@@ -43,7 +43,7 @@ const CSS = `.dnCat .for{margin:0 0 6px;color:#98a0ad;font-size:12px}.dnCat inpu
 export function start(bar, b) {
   BAR = bar;
   B = b;
-  Object.assign(ICONS, ICONS2);
+  Object.assign(ICONS, ICONS2, { coin: ICONS.coin }); // TM1.25.1: the coin pouch keeps its stack of coins
   B.add = addTo;
   const st = document.createElement('style');
   st.textContent = CSS;

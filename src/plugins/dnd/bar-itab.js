@@ -55,6 +55,12 @@ export function markOf(A, r) {
 }
 const mech = (r) => !!r.s && !!BK && BK.statusOf(r.s) !== 'note';
 
+const COIN = ICONS.coin; // the stack of coins (icons-2's coin is a single one)
+let moreP = null;
+const moreIcons = () => (moreP ||= import('./icons-2.js').then((m) => {
+  for (const k in m.ICONS2) if (!ICONS[k]) ICONS[k] = m.ICONS2[k];
+  BAR.redraw();
+}).catch(() => {}));
 /** The tab's slots (the + is added by the bar). */
 export function itemsHTML(A) {
   const rows = itemRows(A);
@@ -63,14 +69,15 @@ export function itemsHTML(A) {
     if (pc && (r.coin || COMMON_RE.test(String(r.raw || r.n).trim()))) return ''; // TM1.19.0: on the common row below
     const m = markOf(A, r);
     const badge = m === 'a' ? '<i class="ka" title="An action"></i>' : m === 'b' ? '<i class="kb" title="A bonus action"></i>' : m === 'f' ? '<i class="kf" title="Free to use"></i>' : '';
-    const icon = r.coin ? ICONS.coin : ICONS[iconOf(A, r)] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
+    const ik = iconOf(A, r);
+    if (!ICONS[ik]) moreIcons(); // TM1.25.1: the weapon icons (dagger…) are in the late icon set: load it, then draw again
+    const icon = r.coin ? COIN : ICONS[ik] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do">m</i>' : '';
     if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`; // TM1.19.0 (A5)
     const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : ''; // TM1.20.0 (E)
-    const on = worn(A, r) ? '<b class="iq" title="Worn: click to take it off">on</b>' : '';
-    const q = r.coin ? '' : `${ch}${on}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
+    const q = r.coin ? '' : `${ch}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
     const kc = r.coin ? '#ffd84a' : '#9d998c'; // TM1.18.0 (H3): items are grey; the coin pouch stays gold
-    return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${nm ? ' nomech' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
+    return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${B.armed && r.s && B.armed.id === r.s.id ? ' aiming' : ''}${nm ? ' nomech' : ''}${equipped(A, r) ? ' eq' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
   }).join('') || (pc ? '' : '<p class="note">Nothing carried.</p>');
 }
 
@@ -91,7 +98,7 @@ export function commonHTML(A) {
   if (!(A.kind === 'pc' && A.c)) return '';
   const spent = B.house && B.house.ammo && !A.fighting && Object.keys((A.st && A.st.sh && A.st.sh.as) || {}).length;
   const rec = spent ? '<button type="button" class="cm rec" data-cm="recover" title="Recover ammo: after the fight, half of the arrows, bolts and thrown weapons spent can be found" aria-label="Recover ammo">' + svg('<path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3"/>') + '</button>' : '';
-  return `<div class="itCommon">${rec}${COMMON.map(([k, n, ic]) => `<button type="button" class="cm" data-cm="${k}" title="${k === 'coin' ? 'Coin Pouch: your coins' : n + ': tell the others you’re using it'}" aria-label="${n}">${k === 'coin' ? ICONS.coin : ic}</button>`).join('')}</div>`;
+  return `<div class="itCommon">${rec}${COMMON.map(([k, n, ic]) => `<button type="button" class="cm" data-cm="${k}" title="${k === 'coin' ? 'Coin Pouch: your coins' : n + ': tell the others you’re using it'}" aria-label="${n}">${k === 'coin' ? COIN : ic}</button>`).join('')}</div>`;
 }
 /** Click a common item: the coin pouch opens; the others tell everyone it's being used. */
 export function clickCommon(A, k) {
@@ -155,6 +162,13 @@ export function wearToggle(A, r) {
   TABLE.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
 }
 /** Is this armour or shield worn now? */
+/** TM1.25.1: in hand or worn (the Gear tab's ticks): weapons, armour, shields, anything equipped; outlined on the bar. */
+export function equipped(A, r) {
+  if (!A || A.kind !== 'pc' || !A.c || r.coin) return false;
+  const items = itemsOf(A.c, A.st.sh);
+  const g = items.find((x) => x.n === r.raw);
+  return !!g && (Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items)).includes(g.i);
+}
 export function worn(A, r) {
   if (!A || A.kind !== 'pc' || !A.c || (r.kind !== 'armour' && r.kind !== 'shield')) return false;
   const items = itemsOf(A.c, A.st.sh);
