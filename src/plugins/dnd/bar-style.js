@@ -133,4 +133,9 @@ body.hudPhone #dnNext{bottom:196px}
 #dnSlots .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
 body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnSlots .own .aslot{width:50px}
 
-#dnSlots .aslot .qa{position:absolute;right:1px;width:12px;height:12px;display:none;align-items:center;justify-content:center;border-radius:3px;background:#2d3340;color:#e8e2d0;font:700 8px/1 system-ui,sans-serif;font-style:normal}#dnSlots .aslot .qa.up{top:2px}#dnSlots .aslot .qa.dn{bottom:2px}#dnSlots .aslot:hover .qa{display:flex}#dnSlots .aslot .qa:hover{background:#4a5263}`;
+#dnSlots .aslot .qa{position:absolute;right:1px;width:12px;height:12px;display:none;align-items:center;justify-content:center;border-radius:3px;background:#2d3340;color:#e8e2d0;font:700 8px/1 system-ui,sans-serif;font-style:normal}#dnSlots .aslot .qa.up{top:2px}#dnSlots .aslot .qa.dn{bottom:2px}#dnSlots .aslot:hover .qa{display:flex}#dnSlots .aslot .qa:hover{background:#4a5263}/* TM1.25.2 (E14): on the Action bar the theme colour is for icons, lines and outlines, never words: the footprints, the
+   AC shield, the heart before HP, the fire before Resources, the little m. (E15) The red theme's HP bar is green. */
+#dnStat .mv svg,#dnStat .ac svg{stroke:var(--accent)}#dnStat .hpI,#dnRes .hd svg{width:11px;height:11px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+#dnRes .hd{text-transform:none;letter-spacing:.02em;font-size:10.5px}#dnRes .hd span{display:flex;align-items:center;gap:5px}#dnSlots .aslot .mm{color:var(--gold2)}
+[data-theme=red] #dnStat .hp i.h{background:linear-gradient(90deg,#2e7d3a,#5fd07a)}
+`;

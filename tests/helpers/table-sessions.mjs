@@ -49,7 +49,7 @@ export function readPage() {
     start: shown(q('#startCard')), help: shown(q('#helpCard')), grid: shown(q('#gridPanel')), sound: shown(q('#sndPanel')),
     mapName: q('#mapName').textContent, tokMenu: shown(q('#tokMenu')) ? q('#tokMenu').textContent.slice(0, 200) : null,
     dmPill: q('#dmPill') ? shown(q('#dmPill')) : !!q('#trapBtn.on'), toolPill: shown(q('#toolPill')) ? q('#toolPill').textContent : '',
-    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).filter((id) => id !== 'roofBtn').sort(), // TM1.25.1: v63 had no Roofs switch (it went with Dark rooms)
+    on: [...document.querySelectorAll('#bar .on')].map((e) => e.id).filter((id) => id !== 'roofBtn' && id !== 'helpBtn').sort(), // TM1.25.1: v63 had no Roofs switch (it went with Dark rooms); TM1.25.2: Controls is lit while open
     tokPanel: shown(q('#tokPanel')) ? q('#tokPanel').textContent.slice(0, 400) : null,
     tvStat: q('#tvStat').textContent,
   };
@@ -196,7 +196,7 @@ async function panelSel(page, a) {
   const tm1 = await page.locator('#tokPanel').count() && await page.waitForFunction(() => {
     const P = document.getElementById('tokPanel');
     return !P || P.hidden || P.childElementCount > 0;
-  }).then(() => page.locator('#tokPanel .ctHd').count());
+  }).then(() => page.locator('#tokPanel .ctParty').count()); // TM1.25.2: .ctHd went (the title is the shell's)
   if (!tm1) return a;
   const sel = PANEL_ALIAS[a] || a;
   // TM1.17.0: the halves are Game → Load Party and Game → Add Creatures

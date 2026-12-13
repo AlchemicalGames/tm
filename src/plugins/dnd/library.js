@@ -71,9 +71,11 @@ export function mdHtml(md) {
 export function libraryView(box, { player = false, src = null, reader = null, grouped = false, events = box } = {}) {
   if (src && src !== SRC) (SRC = src), (index = null);
   const ui = { q: '', cat: 'all', doc: null };
-  const off = (k) => player && k === 'mon';
+  // TM1.25.2 (C): a player's chips are Rules · Conditions · Spells · Items on one row: none lit shows everything, and the
+  // lit one again goes back to everything (no All, no Monsters)
+  const off = (k) => player && (k === 'mon' || k === 'all');
   box.innerHTML = `<input class="dnSearch" type="search" placeholder="Search rules, spells, ${player ? '' : 'monsters, '}items…" aria-label="Search the rules">
-<div class="dnCats">${CATS.map(([k, n]) => `<button class="sm${k === 'all' ? ' on' : ''}" data-cat="${k}"${off(k) ? ' disabled title="Monsters are for the DM"' : ''}>${iconSvg(CAT_ICON[k], 14)}${n}</button>`).join('')}</div><div class="dnRes" role="list"><p class="hint">Loading the SRD…</p></div>`;
+<div class="dnCats${player ? ' pl' : ''}">${CATS.filter(([k]) => !off(k)).map(([k, n]) => `<button class="sm${k === 'all' && !player ? ' on' : ''}" data-cat="${k}">${iconSvg(CAT_ICON[k], 14)}${n}</button>`).join('')}</div><div class="dnRes" role="list"><p class="hint">Loading the SRD…</p></div>`;
   const input = box.querySelector('.dnSearch');
   const res = box.querySelector('.dnRes');
   const draw = () => {
@@ -114,9 +116,9 @@ export function libraryView(box, { player = false, src = null, reader = null, gr
     const c = e.target.closest('[data-cat]');
     if (c && c.disabled) return;
     if (c) {
-      ui.cat = c.dataset.cat;
+      ui.cat = player && ui.cat === c.dataset.cat ? 'all' : c.dataset.cat;
       ui.doc = null;
-      for (const b of cats.querySelectorAll('[data-cat]')) b.classList.toggle('on', b === c);
+      for (const b of cats.querySelectorAll('[data-cat]')) b.classList.toggle('on', b.dataset.cat === ui.cat);
       draw();
       return;
     }

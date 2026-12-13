@@ -73,7 +73,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.hidden = true;
   el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
 <div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
-<div id="dnRes"><div class="hd">Resources<b id="dnResN"></b></div><div class="ls" id="dnResL"></div></div>`;
+<div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span><b id="dnResN"></b></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
   B.el = el;
   for (const id of ['dnTip', 'dnRefund', 'dnActAs']) {
@@ -428,12 +428,13 @@ function draw(A = actor()) {
       const icon = ICONS[t.ic] || ICONS[t.i] || ICONS.spell;
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
-      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', unequipped.has(t.n) ? 'off' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
+      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}">m</i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
-  list.forEach((t, i) => (STD.has(t.id) ? std : own).push(aslot(t, i)));
+  // TM1.25.2 (D10): a weapon's attack shows only while the weapon is equipped (attacks with no item always show)
+  list.forEach((t, i) => !unequipped.has(t.n) && (STD.has(t.id) ? std : own).push(aslot(t, i)));
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
@@ -441,29 +442,35 @@ function draw(A = actor()) {
     (std.length ? `<div class="std">${std.join('')}</div>` : '');
   rowsFit(box);
 }
-// TM1.17.0: two rows of slots show; more rows get a "▾ 1 more row" pill (and "1/2" on the tab); the wheel or the pill
-// moves a row at a time
-function rowsFit(box) {
+// TM1.17.0: two rows of slots show; more rows get a "▾ 1 more row" pill; the wheel or the pill moves a row at a time.
+// TM1.25.2 (D11): the bar keeps which row is on top itself (not read back from a smooth scroll still moving), a row is
+// measured from the slots, and the pill is redrawn at once. The "1/2" on the tab is gone (the pill says it).
+function rowsFit(box, smooth = false) {
   const own = box.querySelector('.own');
-  const tabC = B.el.querySelector(`.tab[data-k="${B.tab}"] .cnt`);
-  for (const c of B.el.querySelectorAll('.tab .cnt')) c.textContent = '';
+  box.querySelector('.moreRows')?.remove();
   if (!own) return;
-  const step = 44; // a 40-unit slot and its 4-unit gap
-  const rows = Math.round((own.scrollHeight - 8 + 4) / step);
-  const more = rows - Math.round((own.clientHeight - 8 + 4) / step);
-  const top = Math.round(own.scrollTop / step);
-  const left = Math.max(0, more - top);
-  if (more > 0 && tabC) tabC.textContent = `${Math.min(top + 1, more + 1)}/${more + 1}`;
+  const cs = getComputedStyle(own);
+  const gap = parseFloat(cs.rowGap) || 0;
+  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const a = own.querySelector('.aslot');
+  const step = (a ? a.offsetHeight : 40) + gap;
+  const rows = Math.round((own.scrollHeight - pad + gap) / step);
+  const more = Math.max(0, rows - Math.round((own.clientHeight - pad + gap) / step));
+  if (!B.rowAt || B.rowAt.tab !== B.tab) B.rowAt = { tab: B.tab, n: 0 };
+  const top = (B.rowAt.n = Math.min(B.rowAt.n, more));
+  own.style.scrollBehavior = smooth ? '' : 'auto';
+  own.scrollTop = top * step;
+  own.dataset.top = String(top);
+  const left = more - top;
   if (left > 0) box.insertAdjacentHTML('beforeend', `<button type="button" class="moreRows" title="Show the next row (the mouse wheel works too)">▾ ${left} more row${left > 1 ? 's' : ''}</button>`);
   else if (more > 0) box.insertAdjacentHTML('beforeend', '<button type="button" class="moreRows up" title="Back to the first rows">▴ back to the top</button>');
 }
 function scrollRows(d) {
   const box = B.el.querySelector('#dnSlots');
-  const own = box && box.querySelector('.own');
-  if (!own) return;
-  own.scrollTop = d === 0 ? 0 : own.scrollTop + d * 44;
-  box.querySelector('.moreRows')?.remove();
-  rowsFit(box);
+  if (!box || !box.querySelector('.own')) return;
+  if (!B.rowAt || B.rowAt.tab !== B.tab) B.rowAt = { tab: B.tab, n: 0 };
+  B.rowAt.n = d === 0 ? 0 : Math.max(0, B.rowAt.n + d);
+  rowsFit(box, true);
 }
 // TM1.21.0 (E): each tab's + opens its own add menu
 const PLUS_SAY = { a: 'Add actions', b: 'Add bonus actions', r: 'Add reactions', i: 'Add items', l: 'Add legendary actions' };
@@ -480,13 +487,14 @@ function costOrb(t, rows, pay) {
   if (!r) return '';
   return `<i class="corb ${r.cls || 'slot'}${r.left ? '' : ' e'}" title="${esc(r.n)}">${r.cls === '' && /^ms/.test(k) ? k.slice(2) : ''}</i>`;
 }
+const HEART = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z'; // TM1.25.2 (D13)
 function statHTML(A) {
   const { hp, hpMax, thp } = A.st;
   const tot = Math.max(1, (hpMax || 1) + (thp || 0));
   const spd = A.spd * (1 + (A.st.sh.dsh || 0));
   const left = A.fighting ? Math.max(0, spd - (A.st.sh.ft || 0)) : A.spd;
   const who = B.role === 'dm' && A.kind === 'mon' ? `<span class="who">${esc(A.t.nm || 'Monster')}<small>${A.m ? `CR ${esc(A.m.cr)}` : ''}</small></span>` : '';
-  const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
+  const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><svg class="hpI" viewBox="0 0 24 24"><path d="${HEART}"/></svg><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
   const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i></span><b>${left} ft</b></span>`;
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
   // TM1.0.6 (N8): prone — standing up costs half the creature's speed

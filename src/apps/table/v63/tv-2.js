@@ -244,8 +244,7 @@ export function showTokMenu(t, cx, cy) {
 /* ---------- spell area panel ---------- */
 export function renderTplPanel() {
   const P = $('tplPanel');
-  P.textContent = '';
-  P.append(mkEl('h2', null, 'Spell areas'));
+  P.textContent = ''; // TM1.25.2: the title is the sidebar's
   const pr = mkEl('div', 'row'),
     ps = mkEl('select');
   ps.style.flex = '1';

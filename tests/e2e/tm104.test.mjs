@@ -111,9 +111,10 @@ test('quick tooltips with the key; hold ? for every key, a tap still opens Contr
   assert.equal(await page.isVisible('#helpCard'), false, 'holding is not a tap');
   // a tap opens Controls; its words load the first time
   await page.keyboard.press('?');
-  assert.ok(await until(() => page.isVisible('#helpClose')));
+  // TM1.25.2 (changed on purpose): Controls is in the one right-hand shell; its × closes it
+  assert.ok(await until(() => page.isVisible('#helpCard .keys')));
   assert.match(await page.textContent('#helpCard'), /Doors and rooms/);
-  await page.click('#helpClose');
+  await page.click('.sideP[data-for="helpCard"] .sideX');
   assert.equal(await page.isVisible('#helpCard'), false);
   assert.deepEqual(problems, []);
   await context.close();

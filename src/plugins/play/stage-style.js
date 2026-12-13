@@ -48,11 +48,10 @@ export const STAGE_CSS = `
 #plGroup .gf .msg{font-size:12px;color:var(--muted)}#plGroup .gf .msg+button{margin-left:auto}
 #plGroup.locked{border-color:var(--accent)}
 .plLog{position:fixed;left:14px;width:min(420px,calc((100vw - 28px) / var(--ui,1)));display:flex;flex-direction:column;z-index:15;zoom:var(--ui,1)}
-.plLog .hd{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
-.plLog .hd .t{font:600 15px Cinzel,Georgia,serif;color:var(--hi);letter-spacing:.04em}
+.plLog .hd{display:flex;padding:0 0 6px}
 .plLog .hd .m{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plLog .hd .x{margin-left:auto;padding:3px 9px}
-.plLog .filters{padding:0 14px 10px;border-bottom:1px solid var(--line)}
+.plLog .filters{padding:0 0 10px;border-bottom:1px solid var(--line)}
+.sideB:has(>.plLog){display:flex;flex-direction:column}.sideW>.sideB>.sideIn.plLog{flex:1 1 auto;min-height:0;overflow:hidden!important}.plLog .entries{flex:1;min-height:0}
 .plLog .frow{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
 .plLog .frow .fl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);width:40px}
 .plLog .fchip{font-size:11.5px;padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}

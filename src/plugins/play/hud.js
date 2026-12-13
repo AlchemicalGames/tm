@@ -9,7 +9,7 @@ import { TABLE } from '../table-api.js';
 import { PL, active, uiK } from './state.js';
 import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later (none yet: no wind)
 import { stage } from './state.js';
-let SIDE = null; // TM1.21.0 (C): the list of right sidebars (DM only; loaded late so players don't download it)
+import { sideWrap } from '../../ui/side-panel.js'; // TM1.25.2 (A): every right-hand menu is the one shell, players' too
 
 const ICON = {
   sheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="2.6"/><path d="M8 17c.6-2.2 2.1-3.2 4-3.2s3.4 1 4 3.2"/></svg>',
@@ -55,7 +55,7 @@ export function buildHud() {
   ex.id = 'hudExplore';
   ex.className = 'hudBar';
   ex.hidden = true;
-  ex.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#f3dcab" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z" fill="#f3dcab33"/></svg>Exploring';
+  ex.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z"/></svg>Exploring';
   document.body.append(ex);
   const btns = document.createElement('div');
   btns.id = 'hudBtns';
@@ -104,8 +104,6 @@ export function buildHud() {
   addEventListener('keyup', () => setTimeout(toolSync, 0)); // M, P, A and Esc light or unlight the Tools rows
   addEventListener('resize', fit);
   addEventListener('tm1:hudclose', closeAll); // TM1.0.8.1: the DM table opened a side window of its own (bar-104.js)
-  // TM1.21.0 (C): the corner panels are one member of the list of right sidebars (the DM's Rules panel is its own member)
-  if (PL.role === 'dm') import('../../ui/side-panel.js').then((m) => ((SIDE = m), m.sideRegister('hud', { isOpen: () => Object.entries(H.panels).some(([k, q]) => k !== 'rules' && k !== 'set' && q.isOpen()), close: () => closeAll('rules', 'set') })));
 }
 
 /** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
@@ -115,8 +113,6 @@ function domPanel(id, open) {
     close: () => {
       const el = TABLE.$(id);
       if (el) el.hidden = true; // hidden, not toggled: its button acts a moment later
-      const b = TABLE.$('rulesBtn');
-      if (b) b.classList.remove('on');
     },
     isOpen: () => {
       const el = TABLE.$(id);
@@ -133,7 +129,6 @@ export function openPanel(name) {
   if (PL.role === 'dm' && TABLE.closePanels) TABLE.closePanels(); // the DM table's own right-hand panels
   if (!p || wasOpen) return syncBtns();
   H.open = name;
-  if (name !== 'rules' && !(name === 'set' && PL.role === 'dm') && SIDE) SIDE.sideOpened('hud');
   Promise.resolve(p.open()).then(syncBtns);
   syncBtns();
 }
@@ -234,7 +229,7 @@ function toolsPanel(kind) {
       : [['measure', 'Measure', 'R', () => TABLE.rpMode(RP().mode === 'ruler' ? 'move' : 'ruler')], ['ping', 'Ping', 'P', () => TABLE.rpMode(RP().mode === 'ping' ? 'move' : 'ping')],
         ['find', 'Find me', 'F', () => TABLE.rpCentre(false)], ['dmview', 'Go to DM’s view', '', () => RP().dm && TABLE.rpGlide(RP().dm.r)]]);
   const tl = (k, n, key, attr) => `<button type="button" class="tl" ${attr}${k ? ` data-k="${k}"` : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k] || TOOL_ICON.win}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
-  return {
+  const api = {
     open() {
       if (!el) {
         el = document.createElement('div');
@@ -249,15 +244,7 @@ function toolsPanel(kind) {
           uiSync(el);
         });
         el.addEventListener('click', (e) => {
-          if (e.target.closest('.x')) return openPanel(kind);
           for (const x of EXTRA) if (x.click(e)) return;
-          // TM1.17.0 (J): the next d20 rolled from the sheet (the DM's; players have it on the dice bar since TM1.25.1)
-          const nx = e.target.closest('[data-nx]');
-          if (nx) {
-            if (+nx.dataset.nx) document.body.dataset.nextAdv = nx.dataset.nx;
-            else delete document.body.dataset.nextAdv;
-            return nextSync(el);
-          }
           if (e.target.closest('#hudWinReset')) return void winReset();
           // TM1.19.1 (Hugh): a player's own frame rate, 60 by default; it drives Settings → Speed's tick box (kept in
           // this browser as tm1:fps60, which also sets the frame limit)
@@ -306,12 +293,14 @@ function toolsPanel(kind) {
           it[3]();
           setTimeout(toolSync, 0);
         });
+        el.hidden = true;
         document.body.append(el);
-        addEventListener('tm1:nextd20', () => nextSync(el));
+        // TM1.25.2 (A): in the one right-hand shell; its × (or another menu opening) closes it as the button does
+        const bt = () => [document.querySelector(`#hudBtns [data-p="${kind}"]`)];
+        sideWrap(el, { title: set ? 'Settings' : 'Tools', icon: set ? ICON.set : ICON.tools, btns: bt, close: () => (api.close(), syncBtns()) });
       }
-      el.innerHTML = `<div class="hd">${set ? ICON.set : ICON.tools}<span>${set ? 'Settings' : 'Tools'}</span><button class="x" aria-label="Close" title="Close">×</button></div>` +
+      el.innerHTML =
         (set && TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
-        (dm() ? '<div class="nxRow" title="The next d20 you roll from a sheet">Next d20<button type="button" data-nx="0">Normal</button><button type="button" data-nx="1" title="Advantage: roll two d20s, keep the higher">▲ Adv.</button><button type="button" data-nx="-1" title="Disadvantage: roll two d20s, keep the lower">▼ Dis.</button></div>' : '') +
         (!set ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>' +
           // TM1.20.0 (F): the same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
           '<div class="nxRow" title="Draw the map at fewer pixels and let the screen scale it up. Auto is much lighter on 4K screens.">Picture<button type="button" data-rq="auto">Auto</button><button type="button" data-rq="1">Full</button><button type="button" data-rq=".75">75%</button><button type="button" data-rq=".5">50%</button></div>' +
@@ -320,7 +309,6 @@ function toolsPanel(kind) {
         (set ? tl('', 'Put all windows back', '', 'id="hudWinReset" title="Every window you moved or resized goes back where it started"') + EXTRA.map((x) => x.html()).join('') : '');
       el.hidden = false;
       uiSync(el);
-      nextSync(el);
       fpsSync(el);
       toolSync();
     },
@@ -331,12 +319,9 @@ function toolsPanel(kind) {
     },
     isOpen: () => !!(el && !el.hidden),
   };
+  return api;
 }
 
-function nextSync(el) {
-  const v = +document.body.dataset.nextAdv || 0;
-  for (const b of el.querySelectorAll('[data-nx]')) b.classList.toggle('on', +b.dataset.nx === v);
-}
 function fpsSync(el) {
   const chk = TABLE.$('fps60Chk'),
     v = chk && !chk.checked ? '30' : '60';
@@ -389,7 +374,7 @@ function windHTML() {
   const e = windEff();
   if (!e) return 'Wind <b>0</b>';
   const deg = ((WD.ta * 180) / Math.PI + 90).toFixed(0); // the arrow points where the wind blows (towards)
-  return `Wind <b>${e}</b><svg class="arr" viewBox="0 0 20 20" style="transform:rotate(${deg}deg)"><path d="M10 3v13M5 8l5-5 5 5" fill="none" stroke="#f3dcab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `Wind <b>${e}</b><svg class="arr" viewBox="0 0 20 20" style="transform:rotate(${deg}deg)"><path d="M10 3v13M5 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 function windTitle() {
   const W = pluginModules.wind;

@@ -151,7 +151,7 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 .ctSz{display:inline-flex;gap:2px}.ctSz .chip{width:24px;height:26px;padding:0;font:600 12px var(--font-body);border-radius:5px}.ctSz .chip.on,.ctOpts .ic.on{border-color:var(--accent);background:var(--goldBg);color:var(--gold2)}
 .ctOpts .ic{width:30px;height:28px;padding:0;display:inline-grid;place-items:center}.ctOpts .ic[hidden]{display:none}
 .hpb{flex:0 0 54px;height:5px;border-radius:3px;background:#000a;overflow:hidden}.hpb i{display:block;height:100%}.ctHere .mem.dead{opacity:.5}.ctHere .st{color:var(--muted);font-size:11.5px;margin-left:auto}
-#tokPanel .moved{display:none}#tokPanel .moved+h2{margin-top:0}#tokPanel::before{content:'Creatures';display:block;font:600 16px var(--font-display);color:var(--gold2);letter-spacing:.04em;margin-bottom:10px}
+#tokPanel .moved{display:none}
 #tvPanel .tvH{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:12px 0 8px}
 .scrCards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.tvOnly[hidden]{display:none!important}
 .scrC{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:10px;background:#1d2028;cursor:pointer;text-align:center}

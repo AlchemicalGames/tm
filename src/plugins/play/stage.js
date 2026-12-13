@@ -17,6 +17,7 @@ import { canRoll, includedCount } from '../../rules/group-roll.js';
 import { clockText, dayOf } from '../../rules/clock.js';
 import { initials, shade } from '../../rules/players.js';
 import { mapScene } from '../../engine/scene/index.js';
+import { sideWrap } from '../../ui/side-panel.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LANES = [null, null, null];
@@ -402,7 +403,7 @@ export function toggleLog(force) {
   const open = force !== undefined ? force : !logEl;
   const btn = document.querySelector('#hudBtns [data-p="log"]');
   if (!open) {
-    if (logEl) logEl.remove();
+    if (logEl) (logEl.closest('.sideW') || logEl).remove(); // TM1.25.2: with its right-hand shell
     logEl = null;
     if (btn) btn.classList.remove('on');
     return;
@@ -414,14 +415,14 @@ export function toggleLog(force) {
     logEl.setAttribute('role', 'dialog');
     logEl.setAttribute('aria-label', 'Game log');
     logEl.addEventListener('click', (e) => {
-      if (e.target.closest('.x')) return toggleLog(false);
       const b = e.target.closest('.fchip');
       if (!b) return;
       if (b.dataset.k) F.kind = b.dataset.k;
       if (b.dataset.w) F.who = b.dataset.w;
       logChanged();
     });
-    document.body.append(logEl);
+    // TM1.25.2 (A): the one right-hand shell (its header and ×; opening it closes any other right-hand menu)
+    sideWrap(logEl, { title: 'Game log', icon: 'scroll', btns: () => [document.querySelector('#hudBtns [data-p="log"]')], close: () => toggleLog(false) });
   }
   if (btn) btn.classList.add('on');
   logChanged();
@@ -454,7 +455,7 @@ export function logChanged() {
 <div><div class="tx">${text}</div><div class="sub">${rollSub(e) || '&nbsp;'}</div></div>${e.res != null ? `<span class="res">${esc(e.res)}</span>` : `<span class="tm">${esc(clockText(e.tm || 0))}</span>`}</div>`;
   }).join('')).join('');
   const day = PL.ck ? ' · Day ' + dayOf(PL.ck.s) : '';
-  logEl.innerHTML = `<div class="hd"><span class="t">Game log</span><span class="m">${esc(TABLE.V.name || '')}${day}</span><button class="x" aria-label="Close">✕</button></div>
+  logEl.innerHTML = `<div class="hd"><span class="m">${esc(TABLE.V.name || '')}${day}</span></div>
 <div class="filters"><div class="frow"><span class="fl">Show</span>${KINDS.map(([k, l]) => `<button class="fchip${F.kind === k ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
 <div class="frow"><span class="fl">Who</span>${whoFilters().map(([k, l, c]) => `<button class="fchip${F.who === k ? ' on' : ''}" data-w="${esc(k)}">${c ? `<i style="background:${c}"></i>` : ''}${esc(l)}</button>`).join('')}</div></div>
 <div class="entries">${html || '<div class="empty">Nothing matches these filters.</div>'}</div>`;

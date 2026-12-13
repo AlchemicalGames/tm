@@ -74,12 +74,11 @@ export const DND_CSS = `
 #dnOa{position:fixed;left:50%;width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:38%;transform:translate(-50%,-50%);z-index:45;background:var(--field);border:2px solid var(--accent);border-radius:14px;padding:16px 20px;text-align:center;color:var(--text);font:15px var(--font-body),system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6);zoom:var(--ui,1)}
 #dnOa h3{margin:0 0 6px;font:600 20px Cinzel,Georgia,serif;color:var(--gold2)}#dnOa .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
 #dnOa button{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--btn);color:var(--text);cursor:pointer}#dnOa button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-#dnSheetP{position:fixed;right:12px;top:12px;bottom:calc(var(--rpBarH,60px) + 22px);width:min(400px,calc(100vw - 24px));z-index:11;overflow:auto;background:rgba(28,31,38,.97);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--ui,1)}
-#dnSheetP .x{position:absolute;right:8px;top:6px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer}
-@media (max-width:600px){#dnSheetP{left:6px;right:6px;width:auto;top:auto;max-height:70vh}}
+/* TM1.25.2: the Sheet sits in the one right-hand shell (ui/side-panel.js); a player's Rules chips on one row */
+.dnCats.pl{display:flex;flex-wrap:nowrap;gap:4px;margin:8px 0}.dnCats.pl button{flex:1 1 auto;min-width:0;justify-content:center;padding:4px 5px;font-size:11.5px}.dnCats.pl button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* TM1.0.4 (review, mockup 7): the sheet's top stays put; five tabs; icon buttons; one skills list; the bar's colours */
 .dnSheet .pin{position:sticky;top:-12px;z-index:3;margin:-12px -14px 0;padding:12px 14px 0;background:rgb(28,31,38);box-shadow:0 8px 12px -10px rgba(0,0,0,.7)}
-.dnSheet .hdr .who{flex:1;min-width:0}.dnSheet .hdr .ic{margin-right:26px}
+.dnSheet .hdr .who{flex:1;min-width:0}
 .dnSheet .top{margin:8px 0 8px}.dnSheet .stat small{font-size:10px}.dnSheet .stat.roll{border-color:#5c4a2a;background:#201c14}.dnSheet .stat.roll small{color:var(--gold2)}
 .dnSheet .hp .hd{font-size:12px;color:var(--muted)}
 .dnSheet .hpBar{height:10px;background:#ffffff14}.dnSheet .hpBar i{background:linear-gradient(90deg,#a8231d,#e5534b)}.dnSheet .hpBar u{background:#7fd1ff;opacity:1}

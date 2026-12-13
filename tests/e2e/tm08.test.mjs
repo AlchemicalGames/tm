@@ -106,7 +106,7 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.ok(await until(() => PL(bran, 'return P.PL.log.some((e) => e.id === arg)', dmEntry.id)), 'Bran\'s log has it');
   const branEntry = await PL(bran, 'return P.PL.log.find((e) => e.id === arg)', dmEntry.id);
   assert.deepEqual(branEntry.roll.res, dmEntry.roll.res, 'the same numbers on every screen');
-  assert.ok(await until(() => aria.page.evaluate(() => document.getElementById('plLastV').textContent !== '—'), 10000), 'the Last roll box fills in when the dice land');
+  assert.ok(await until(() => aria.page.evaluate(() => document.getElementById('plLastV').textContent !== '–'), 10000), 'the Last roll box fills in when the dice land');
   assert.equal(await aria.page.textContent('#plLastV'), String(dmEntry.res));
   assert.ok(Object.keys((await downloaded(aria.page)).files).some(isRollStage), 'the roll stage came with the first roll');
 

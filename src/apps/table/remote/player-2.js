@@ -548,6 +548,11 @@ export function rpPointer() {
       return;
     }
     if (pts.size > 2) return;
+    // TM1.25.2 (F18): a right-click stops Ping and Measure (the contextmenu below puts the mode back)
+    if (e.button === 2 && (RPS.mode === 'ping' || RPS.mode === 'ruler')) {
+      pts.delete(e.pointerId);
+      return;
+    }
     // TM0.9.1: with a mouse, the spell area already follows the pointer: a click casts it there, a right-click cancels
     if (RPS.mode === 'spell' && e.pointerType === 'mouse') {
       pts.delete(e.pointerId);
@@ -729,6 +734,7 @@ export function rpPointer() {
   });
   view.addEventListener('contextmenu', (e) => {
     if (RPS.mode === 'spell') return e.preventDefault(); // TM0.9.1: a right-click cancels the spell instead
+    if (RPS.mode === 'ping' || RPS.mode === 'ruler') return (e.preventDefault(), rpMode('move'));
     // TM1.17.0 (H): right-click one of your own lasting spells → Remove
     const T = V.loaded && RPS.tok ? tplAt(toWorldPt(e)) : null;
     if (!T || T.own !== RPS.tok) return;

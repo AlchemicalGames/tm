@@ -84,7 +84,7 @@ test('TM1.0.8.1: the DM bar is five menus; one side window at a time, each endin
   });
   await page.waitForFunction(() => document.body.classList.contains('hudOn'), null, { timeout: 10000 });
   // five group buttons, no loose icon buttons
-  assert.deepEqual(await page.$$eval('#bar > .mapM > button', (l) => l.map((b) => b.getAttribute('aria-label'))), ['Map menu', 'View', 'Game', 'Tools', 'Screen']);
+  assert.deepEqual(await page.$$eval('#bar > .mapM > button', (l) => l.map((b) => b.getAttribute('aria-label'))), ['Map menu', 'View', 'Game', 'Tools', 'DM options']); // TM1.25.2 (changed on purpose): Screen → DM options
   assert.equal(await page.locator('#bar > button').count(), 0);
   // View → Grid: the grid toggles, the menu closes, and View is lit while the grid is on
   const was = await page.evaluate(() => document.getElementById('gridBtn').classList.contains('on'));

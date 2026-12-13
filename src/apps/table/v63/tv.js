@@ -242,7 +242,7 @@ export function tvOnTv(m) {
       draw();
     }
   } else if (m.t === 'ping') {
-    if (V.loaded) addPing(m.x, m.y);
+    if (V.loaded) addPing(m.x, m.y, m.c); // TM1.25.2 (F19): in the pinger's colour
   } else if (m.t === 'nomap') {
     if (!V.loaded) {
       $('tvCard').hidden = false;

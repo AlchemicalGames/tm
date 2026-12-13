@@ -41,22 +41,28 @@ export function start($, wake) {
   }, true);
 
   /* ---------- TM1.0.8.1: one side window at a time ---------- */
-  // Whichever opens (from the bar, the corner buttons or a key), the others close. With remote play on, the table's own
-  // panels and Controls sit where the Game log does: from the top row to just above the corner buttons.
-  const SIDE_CSS = `body.hudOn .vpanel,body.hudOn #gridPanel,body.hudOn #sndPanel,body.hudOn #helpCard{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;bottom:var(--hudGap)!important;width:var(--sideW,340px)!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
-  body.hudOn #helpCard{transform:none!important;padding:14px 16px;border-radius:12px}body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}`;
+  // TM1.25.2 (A): the table's own panels go inside the one right-hand shell (ui/side-panel.js sideWrap): one width,
+  // background and header (icon, title, ×) for all, one open at a time whatever opened it, and the buttons that opened
+  // one lit while it's open (the corner's Rules and Settings too, and so the DM options menu).
+  const SIDE_CSS = 'body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}#helpCard h2:first-of-type{margin-top:0}';
   const sideCss = document.createElement('style');
   sideCss.textContent = SIDE_CSS;
   document.head.append(sideCss);
-  // a panel closes by hiding it (its button toggles, a moment later, so two closes at once would open it again)
-  const off = (id, btn) => () => {
-    $(id).hidden = true;
-    $(btn).classList.remove('on');
-    $(btn).setAttribute('aria-expanded', 'false');
+  const corner = (k) => () => document.querySelector(`#hudBtns [data-p="${k}"]`);
+  const SIDES = {
+    rulesPanel: ['Rules', 'book', ['rulesBtn', corner('rules')]],
+    tokPanel: ['', 'token', ['tokBtn']],
+    tplPanel: ['Spell areas', 'aoe', []], // its button is the spell-area tool's switch, lit while placing
+    tvPanel: ['Players’ screen', 'tv', ['tvBtn']],
+    gridPanel: ['Settings', 'gear', ['gridSetBtn', corner('set')]],
+    sndPanel: ['Settings', 'gear', ['sndBtn', corner('set')]],
+    helpCard: ['Controls', 'help', ['helpBtn']],
   };
-  // TM1.21.0 (C): the panels join the one list of right sidebars (ui/side-panel.js): opening any closes the open one
-  const SIDES = { rulesPanel: 'rulesBtn', tokPanel: 'tokBtn', tplPanel: 'tplBtn', tvPanel: 'tvBtn', gridPanel: 'gridSetBtn', sndPanel: 'sndBtn', helpCard: 'helpBtn' };
   import('../../../ui/side-panel.js').then((S) => {
-    for (const [id, btn] of Object.entries(SIDES)) if ($(id)) S.sideAdopt(id, $(id), off(id, btn));
+    for (const [id, [title, icon, bs]] of Object.entries(SIDES)) {
+      if (!$(id)) continue;
+      const btns = () => bs.map((b) => (typeof b === 'function' ? b() : $(b)));
+      S.sideWrap($(id), { title, icon, btns });
+    }
   });
 }

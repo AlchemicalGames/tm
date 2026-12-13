@@ -161,7 +161,21 @@ export function wearToggle(A, r) {
   patch(A, (sh) => (sh.eq = [...eq]));
   TABLE.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
 }
-/** Is this armour or shield worn now? */
+/**
+ * TM1.25.2 (D9): a click on a weapon (or other gear that's equipped, not used) puts it in hand or away, as the Gear tab's
+ * tick does; no limit on hands (the Items tab shows how many are full). Its attack shows on the Action tab while it's in hand.
+ */
+function holdToggle(A, r) {
+  const items = itemsOf(A.c, A.st.sh);
+  const g = items.find((x) => x.n === r.raw) || items.find((x) => x.n === r.n);
+  if (!g) return void TABLE.toast(`${r.n}: equip it on the sheet (Gear).`);
+  const eq = new Set(Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items));
+  const on = !eq.has(g.i);
+  if (on) eq.add(g.i);
+  else eq.delete(g.i);
+  patch(A, (sh) => (sh.eq = [...eq]));
+  TABLE.toast(on ? `${r.n} in hand.` : `${r.n} put away.`, true);
+}
 /** TM1.25.1: in hand or worn (the Gear tab's ticks): weapons, armour, shields, anything equipped; outlined on the bar. */
 export function equipped(A, r) {
   if (!A || A.kind !== 'pc' || !A.c || r.coin) return false;
@@ -182,6 +196,7 @@ export function clickItem(A, i) {
   if (r.coin) return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => TABLE.toast('The coin pouch couldn’t open.', true));
   if ((r.kind === 'armour' || r.kind === 'shield') && A.kind === 'pc' && A.c) return wearToggle(A, r); // TM1.20.0 (E)
   const m = markOf(A, r);
+  if (!m && A.kind === 'pc' && A.c) return holdToggle(A, r); // TM1.25.2 (D9): weapons and other gear go in hand or away
   if (!m) return void TABLE.toast(`${r.n}: equip it on the sheet (Gear).`);
   const tab = m === 'b' ? 'b' : 'a';
   const t = { id: 'object', n: r.n, k: 'item', i: 'use', tab, free: m === 'f' ? 1 : 0 };

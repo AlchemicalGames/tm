@@ -82,11 +82,10 @@ test('TM1.18.0 (G): Hunter’s Mark cast from a player’s screen adds 1d6 to th
   await page.mouse.click(hx, hy);
   assert.ok(await until(() => run(dm, 'return (t.tokById("g2").cond || []).includes("marked") && t.tokById("g2").mkBy.marked === arg', tok)), 'the mark moved');
   assert.equal(await run(page, 'return JSON.stringify(t.tokById(arg).sh && t.tokById(arg).sh.sl || {})', tok), slotsBefore, 'no slot spent');
-  // the players' Rules: Monsters greyed out, a search finds no goblin
+  // the players' Rules: no Monsters, a search finds no goblin
   await run(page, 'document.querySelector(\'#hudBtns [data-p="rules"]\')?.click()');
   assert.ok(await until(() => page.isVisible('#hudRules .dnCats')), 'the Rules panel');
-  assert.equal(await page.isDisabled('#hudRules [data-cat="mon"]'), true, 'Monsters greyed out');
-  assert.equal(await page.getAttribute('#hudRules [data-cat="mon"]', 'title'), 'Monsters are for the DM');
+  assert.equal(await page.locator('#hudRules [data-cat="mon"]').count(), 0, 'no Monsters chip (TM1.25.2, changed on purpose: it was greyed out)');
   await page.fill('#hudRules .dnSearch', 'goblin');
   assert.ok(await until(() => page.evaluate(() => !document.querySelector('#hudRules .dnRes')?.textContent.includes('Loading'))));
   assert.equal(await page.locator('#hudRules .dnHit small:text-matches("^CR ")').count(), 0, 'no monsters found');

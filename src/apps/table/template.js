@@ -53,8 +53,8 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi tg" id="pingBtn" role="menuitem" data-icon="ping" aria-pressed="false"><span>Ping</span><kbd>P</kbd></button>
   </div></div>
   <div class="sep"></div>
-  <div class="mapM"><button class="ib wide gmb" id="screenMenuBtn" data-icon="tv" title="Screen: players’ screen, settings, controls" aria-label="Screen" aria-haspopup="menu" aria-expanded="false"></button>
-  <div id="screenMenu" class="bmenu" role="menu" aria-label="Screen" hidden>
+  <div class="mapM"><button class="ib wide gmb" id="screenMenuBtn" data-icon="tv" title="DM options: players’ screen, settings and controls" aria-label="DM options" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="screenMenu" class="bmenu" role="menu" aria-label="DM options" hidden>
     <button class="mi" id="tvBtn" role="menuitem" data-icon="tv" title="The TV window, two screens or one, remote players"><span>Players’ screen</span></button>
   <button class="mi" id="sndBtn" role="menuitem" data-icon="sound" aria-expanded="false" aria-controls="sndPanel" hidden><span>Sound</span></button>
   <button class="mi" id="gridSetBtn" role="menuitem" data-icon="gear" aria-expanded="false" aria-controls="gridPanel"><span>Settings</span><kbd>,</kbd></button>
@@ -68,11 +68,10 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <p style="color:var(--muted);font-size:13px">Drag this window onto the TV, then press F for full screen. Everything here follows the DM window: doors, rooms, tokens, spell areas and the view.</p>
   <div class="row"><button class="primary" id="tvFull">Full screen</button></div>
 </div>
-<div id="tokPanel" class="vpanel" hidden role="dialog" aria-label="Tokens"></div>
+<div id="tokPanel" class="vpanel" hidden role="dialog" aria-label="Add Creatures"></div>
 <div id="tplPanel" class="vpanel" hidden role="dialog" aria-label="Spell areas"></div>
 <div id="rulesPanel" class="vpanel" hidden role="dialog" aria-label="Rules and characters"></div>
 <div id="tvPanel" class="vpanel" hidden role="dialog" aria-label="Players’ screen">
-  <h2>Players’ screen</h2>
   <div class="tvH">How are you playing?</div>
   <div class="scrCards">
     <label class="scrC" title="This screen is yours: traps, secrets, hidden tokens and dark rooms (dimmed) show only here. Players join from their own devices with the link below."><input type="radio" name="scr" id="scrOwn"><svg viewBox="0 0 64 32" aria-hidden="true"><rect x="18" y="2" width="28" height="20" rx="2"/><path d="M26 28h12M32 22v6"/><circle cx="32" cy="12" r="3"/></svg><b>One screen</b><span>Your screen</span></label>

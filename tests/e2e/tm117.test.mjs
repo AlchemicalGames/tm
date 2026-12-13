@@ -33,8 +33,9 @@ test('TM1.17.0: Game menu split, Add NPC, house rules, screen choices, movable w
   // the three Game menu items
   for (const id of ['tokBtn', 'npcBtn', 'partyBtn']) assert.equal(await page.locator('#' + id).count(), 1, id);
   await barClick(page, '#tokBtn');
-  assert.ok(await until(() => page.isVisible('#tokPanel .ctHd')), 'Add Creatures opens');
-  assert.match(await page.textContent('#tokPanel .ctHd'), /Add Creatures/);
+  // TM1.25.2 (changed on purpose): the title is the right-hand shell's header
+  assert.ok(await until(() => page.isVisible('.sideP[data-for="tokPanel"] .sideH b')), 'Add Creatures opens');
+  assert.ok(await until(async () => /Add Creatures/.test(await page.textContent('.sideP[data-for="tokPanel"] .sideH b'))), 'titled Add Creatures');
   await page.keyboard.press('Escape');
   // the screen choices: Your screen is the default; the TV rows only show for Laptop + TV
   assert.equal(await page.evaluate(() => window.tmTableNow.table.V.screens), 'own');

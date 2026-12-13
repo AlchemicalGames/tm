@@ -33,6 +33,7 @@ import {
   tvPlain,
 } from './tokens.js';
 import { tvSend } from './tv.js';
+import { themeHex } from '../../../ui/play-look.js';
 
 import { moodCache } from '../../../engine/mood-cache.js';
 import { pixelRatio } from '../../../engine/quality.js';
@@ -406,15 +407,17 @@ export function* elevStepsG() {
   return true;
 }
 /* ---------- ping ---------- */
-export function addPing(x, y) {
-  PINGS.push({ x, y, t0: performance.now() });
+export function addPing(x, y, c = '') {
+  PINGS.push({ x, y, t0: performance.now(), c: /^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',') : '' });
   draw();
 }
 vs.lastPing = null;
 export function doPing(p) {
-  addPing(p.x, p.y);
+  // TM1.25.2 (F19): a ping is drawn in the colour of whoever pinged (the DM's own theme colour here)
+  const c = themeHex(document.documentElement.dataset.theme);
+  addPing(p.x, p.y, c);
   pingSfx();
-  tvSend({ t: 'ping', x: p.x, y: p.y });
+  tvSend({ t: 'ping', x: p.x, y: p.y, ...(c ? { c } : {}) });
   // TM1.25.1: a ping never moves the camera (two quick pings used to centre the view there)
 }
 export function drawPings(g, s) {
@@ -429,13 +432,13 @@ export function drawPings(g, s) {
     for (const k of [0, 0.3]) {
       const u = (t - k) / 0.7;
       if (u < 0 || u > 1) continue;
-      g.strokeStyle = 'rgba(255,214,110,' + ((1 - u) * 0.95).toFixed(3) + ')';
+      g.strokeStyle = 'rgba(' + (P.c || '255,214,110') + ',' + ((1 - u) * 0.95).toFixed(3) + ')';
       g.lineWidth = (5 * (1 - u) + 1.5) / s;
       g.beginPath();
       g.arc(P.x, P.y, CELL * (0.25 + u * 1.5), 0, TAU);
       g.stroke();
     }
-    g.fillStyle = 'rgba(255,214,110,' + (1 - t).toFixed(3) + ')';
+    g.fillStyle = 'rgba(' + (P.c || '255,214,110') + ',' + (1 - t).toFixed(3) + ')';
     g.beginPath();
     g.arc(P.x, P.y, CELL * 0.13, 0, TAU);
     g.fill();

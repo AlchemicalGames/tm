@@ -18,7 +18,7 @@ body.hudDm.hudLow{--hudMid:calc(var(--hudTop) + var(--hudT) + 8px)}
 #hudWind{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;cursor:default}#hudWind b{color:var(--hi);font-weight:600}
 #hudWind .arr{width:20px;height:20px;transition:transform .6s}#hudWind .w0{color:var(--muted);font-size:13px}
 #hudExplore{position:fixed;left:var(--hudMidX,50%);width:max-content;max-width:calc((100vw - 24px) / var(--ui,1));box-sizing:border-box;top:calc(var(--hudMid,var(--hudTop)) * var(--ui,1));height:var(--hudT);transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0;display:flex;align-items:center;gap:8px;padding:0 18px;z-index:8;
-  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 14.5px var(--fb);color:var(--hi);pointer-events:none;box-sizing:border-box}
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 14.5px var(--fb);color:var(--text);pointer-events:none;box-sizing:border-box}
 #hudExplore svg{width:18px;height:18px}#hudExplore[hidden]{display:none}
 body.hudOn #cbBar{left:var(--hudMidX,50%);top:calc(var(--hudMid,var(--hudTop)) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 0}
 body.hudOn #cbBar .cbRow{height:var(--hudT);box-sizing:border-box;border-radius:12px;background:var(--panel);border-color:var(--line);padding:0 6px 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:visible}
@@ -40,12 +40,8 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 .hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:transparent;border:1px solid transparent;color:#f1eee6;font:600 12.5px var(--fb);cursor:pointer;padding:0}
 .hudBig svg{width:20px;height:20px;color:currentColor;flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
 .hudBig:hover{background:#ffffff12}.hudBig.on{border-color:var(--hi);background:var(--goldBg);color:var(--hi)}/* TM1.21.0 (D): white until open, gold while open */
-/* the one right-hand panel (Sheet, Rules, Tools, Log) */
-body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules{position:fixed!important;right:12px!important;left:auto!important;top:var(--hudPanTop)!important;
-  bottom:var(--hudGap)!important;width:340px!important;max-height:none!important;z-index:16;zoom:var(--ui,1);box-sizing:border-box}
-.hudPanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.55);padding:6px;overflow:auto;display:flex;flex-direction:column;gap:1px}
-.hudPanel .hd{display:flex;align-items:center;gap:8px;padding:8px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font:600 15px var(--fd);color:var(--hi)}
-.hudPanel .hd svg{width:18px;height:18px}.hudPanel .hd .x{margin-left:auto;background:none;border:0;color:var(--muted);font:400 20px var(--fb);cursor:pointer;padding:0 4px}
+/* the right-hand panels (Tools, Settings, Rules, Sheet, Log) are in the one shell since TM1.25.2 (ui/side-panel.js) */
+.hudPanel{display:flex;flex-direction:column;gap:1px}
 .hudPanel .tl{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--text)}
 .hudPanel .tl:hover{background:var(--btn)}.hudPanel .tl svg{width:17px;height:17px;color:var(--hi);flex:none}
 .hudPanel .nxRow{display:flex;align-items:center;gap:4px;padding:6px 10px;font-size:13px;color:var(--muted)}.hudPanel .nxRow button{margin-left:2px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:#232731;color:var(--text);font:600 11.5px var(--fb);cursor:pointer}.hudPanel .nxRow button.on{border-color:var(--hi);background:#2b2618;color:var(--hi)}
@@ -102,7 +98,7 @@ body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules
 .plDie svg{display:block}
 .plDie .lbl{font-size:10px;color:var(--muted);line-height:1;margin-top:1px}
 .plDie .cnt{position:absolute;top:-5px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:700 10.5px/17px var(--fb);text-align:center;display:none;z-index:1}
-.plDie .many{position:absolute;bottom:11px;right:-2px;font:600 10px var(--fb);color:var(--hi);background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:0 3px;line-height:13px}
+.plDie .many{position:absolute;bottom:11px;right:-2px;font:600 10px var(--fb);color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:0 3px;line-height:13px}
 .plDie.picked{background:var(--goldBg);border-color:var(--accent)}
 .plDie.picked .cnt{display:block}
 .plDie.dim{opacity:.55}
@@ -111,7 +107,12 @@ body.hudOn .hudPanel,body.hudOn #plLog,body.hudOn #dnSheetP,body.hudOn #hudRules
 #plTray .side button{flex:1;padding:0 2px;font-size:10.5px;font-weight:600;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #plTray #plInsp{border-color:var(--gold2)55;color:var(--gold2);background:transparent}#plTray #plInsp svg{width:18px;height:18px}#plTray #plInsp.on{background:var(--gold2);color:var(--accent-ink)}
 #plLast{display:flex;flex-direction:column;align-items:center;justify-content:center;width:84px;padding:0 6px;margin-left:8px;border-left:1px solid var(--line);line-height:1.15;cursor:default;text-align:center}
-#plLast .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+#plLast .k{font-size:10.5px;color:var(--muted);letter-spacing:.04em}#plLast .v.none{color:var(--muted);font-weight:400}
+/* TM1.25.2 (E17): Adv. / Dis. small and side by side above Last Roll (the DM's and players' dice bars), lit in the theme colour */
+#plAdv{display:flex;gap:4px;margin-bottom:5px}#plAdv button svg{display:none}#plStack #plAdv button{all:unset;cursor:pointer;box-sizing:border-box;padding:2px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:700 9.5px/1.3 var(--fb)}
+#plStack #plAdv button:hover{border-color:var(--accent);color:var(--text)}#plStack #plAdv button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+/* TM1.25.2 (E14): the theme colour is for icons and lines, never words: the wind arrow and number, the compass */
+.plChip .p{color:var(--text)}#hudWind .arr{color:var(--gold2)}#hudExplore svg{color:var(--gold2)}
 #plLast .v{font:600 30px/1.05 var(--fd);color:var(--hi)}
 #plLast .w{font-size:11px;color:var(--text);max-height:3.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
 .plBanner{position:fixed;left:50%;transform:translate(-50%,-6px);z-index:8;zoom:var(--ui,1);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;
@@ -154,5 +155,4 @@ body.hudPhone #plRollPop{bottom:auto;top:-112px}
 body.hudPhone #plStack.open #plRollPop{top:-170px}
 body.hudPhone #hudBtns{position:fixed;right:8px;top:auto;bottom:8px;height:52px;zoom:1;padding:5px;gap:4px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}body.hudPhone #hudBtns .hudBig{width:40px;height:40px}body.hudPhone #bar #hudBtns::before{display:none}
 body.hudPhone .hudBig span{display:none}
-body.hudOn.hudPhone .hudPanel,body.hudOn.hudPhone #plLog,body.hudOn.hudPhone #dnSheetP,body.hudOn.hudPhone #hudRules{left:8px!important;right:8px!important;top:8px!important;bottom:8px!important;width:auto!important;zoom:1}
 `;

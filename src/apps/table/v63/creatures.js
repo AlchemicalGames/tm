@@ -34,7 +34,6 @@ export function render() {
   // TM1.17.0 (D): Game → Add Creatures (monsters and NPCs' stat blocks) and Game → Load Party are separate windows
   const tab = S.tab || 'mon';
   P.setAttribute('aria-label', tab === 'party' ? 'Load Party' : 'Add Creatures');
-  P.append(mkEl('h2', 'ctHd', tab === 'party' ? 'Load Party' : 'Add Creatures'));
   const party = mkEl('div', 'ctParty');
   const mon = mkEl('div', 'ctMon');
   party.hidden = tab !== 'party';

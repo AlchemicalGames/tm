@@ -9,6 +9,8 @@ import { addStyle } from './style.js';
 import { attachTips } from './tips.js';
 import { esc, mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
+import { sideWrap } from '../../ui/side-panel.js';
+import { iconSvg } from '../../ui/icons.js';
 
 const ME = { c: null, st: null, got: false };
 let btn = null;
@@ -17,6 +19,9 @@ let sheetUi = null;
 let latest = null;
 const pend = { at: 0, timer: 0 }; // TM1.0.1: { hp, thp } sent to the DM table and not yet seen in its answer
 let editing = false;
+let shell = null;
+/** The header's pencil shows while the sheet has its menu (not while editing or before a character arrives). */
+const penSync = () => shell && (shell.acts.querySelector('.sheetPen').hidden = !pane.querySelector('.dnSheet .hdr>[data-f=menu]'));
 
 export function playerStart(DN) {
   addStyle();
@@ -28,6 +33,18 @@ export function playerStart(DN) {
   pane.setAttribute('role', 'dialog');
   pane.setAttribute('aria-label', 'Character sheet');
   document.body.append(pane);
+  // TM1.25.2 (A): the Sheet is a right-hand menu like the others: the same shell, background and ×; its edit pencil sits
+  // left of the × and opens the sheet's own menu (Edit sheet, New PDF, Save as file)
+  shell = sideWrap(pane, { title: 'Character sheet', icon: 'user', btns: () => [btn, document.querySelector('#hudBtns [data-p="sheet"]')], close: () => toggle(false) });
+  const pen = document.createElement('button');
+  pen.type = 'button';
+  pen.className = 'sheetPen';
+  pen.title = 'Edit sheet, New PDF, Save as file';
+  pen.setAttribute('aria-label', 'Sheet menu');
+  pen.innerHTML = iconSvg('edit', 16);
+  pen.hidden = true;
+  pen.onclick = () => pane.querySelector('.dnSheet .hdr>[data-f=menu]')?.click();
+  shell.acts.append(pen);
   if (DN.sheet) message(DN.sheet);
 }
 
@@ -78,14 +95,13 @@ const mine = () => TABLE.tokById(TABLE.RPS.tok);
 
 function draw() {
   editing = false;
-  const close = '<button class="x" aria-label="Close" title="Close">×</button>';
   if (!ME.c) {
     sheetUi = null;
-    pane.innerHTML = `${close}<div class="dnSheet"><h3>Your character</h3><p class="note">${ME.got ? 'No character sheet yet.' : 'Waiting for the DM table…'}</p>
+    pane.innerHTML = `<div class="dnSheet"><h3>Your character</h3><p class="note">${ME.got ? 'No character sheet yet.' : 'Waiting for the DM table…'}</p>
 <p>Bring your D&amp;D Beyond character: open it on D&amp;D Beyond, choose <b>Export PDF</b>, and upload the PDF here. Or fill in a sheet.</p>
 <div class="foot"><button class="on" data-f="upload">Upload D&amp;D Beyond PDF…</button><button data-f="new">Fill in a sheet</button></div></div>`;
   } else {
-    pane.innerHTML = close + '<div id="dnMine"></div>';
+    pane.innerHTML = '<div id="dnMine"></div>';
     const t = mine();
     sheetUi = mountSheet(pane.querySelector('#dnMine'), {
       c: ME.c, st: ME.st, who: 'player', colour: t && t.pc,
@@ -122,7 +138,7 @@ function draw() {
       note: (txt) => txt && TABLE.toast(txt, true),
     });
   }
-  pane.querySelector('.x').onclick = () => toggle(false);
+  penSync();
   pane.onclick = (e) => {
     const f = e.target.closest('[data-f]');
     if (!f || ME.c) return;
@@ -132,8 +148,8 @@ function draw() {
 }
 function edit(c) {
   editing = true;
-  pane.innerHTML = '<button class="x" aria-label="Close">×</button><div id="dnEdit"></div>';
-  pane.querySelector('.x').onclick = () => toggle(false);
+  pane.innerHTML = '<div id="dnEdit"></div>';
+  penSync();
   mountEditor(pane.querySelector('#dnEdit'), c, {
     save: (nc) => {
       TABLE.rpSend({ t: 'char', c: nc, ed: 1 }); // TM1.18.0: an edit, not a level-up (the play state stays)

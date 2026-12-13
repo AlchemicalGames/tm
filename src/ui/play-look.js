@@ -37,18 +37,14 @@ html.pl #dnSlots .aslot{background:rgba(255,255,255,.03);border-color:var(--line
 html.pl #dnSlots .aslot:hover,html.pl #dnSlots .aslot:focus-visible{border-color:var(--accent);background:var(--hov)}
 html.pl #dnSlots .aslot svg{width:14px;height:14px}
 html.pl #dnSlots .aslot span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;font-size:8.4px;line-height:1;max-height:2em;word-break:break-word}
-html.pl #plLast .v{font:800 36px/1 var(--font-body);color:var(--gold2)}
+html.pl #plLast .v{font:800 30px/1 var(--font-body);color:var(--gold2)}html.pl #plLast .v.none{font-weight:400;color:var(--muted)}
 #cbBar .cbI .cbBl{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:#e5534b;box-shadow:0 0 0 2px #0e1115;pointer-events:none}
 .onlyYou{display:block;margin:2px 0 4px;color:var(--onlyYou);font-size:11.5px;font-weight:600}
-.thRow{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0}.thRow button{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid #14110c;box-shadow:0 0 0 1px var(--line);cursor:pointer}
-.thRow button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px var(--gold2)}
+.thRow{display:flex;gap:6px;margin:6px 0}.thRow>button{all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;border-radius:5px;border:2px solid #14110c;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.thRow>button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px var(--gold2)}
 /* TM1.25.1: dock cards that had no background of their own are solid */
 html.pl #plDock .round,html.pl #plDock .joinAsk,html.pl #plDock .dnSaveP{background:#11141a!important;border-radius:12px}
 html.pl #plDock .joinAsk{padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:2px solid #e0b25c;box-shadow:0 0 0 3px var(--accent)33,0 10px 28px rgba(0,0,0,.6)}html.pl #plDock .joinAskT{flex-basis:100%}
-/* TM1.25.1: Adv. / Dis. on a player's dice bar (theme colour: outline off, filled on) */
-#plTray #plAdv{display:flex;flex-direction:column;justify-content:center;gap:6px;width:32px;padding:0 0 0 5px;margin-left:3px;border-left:1px solid var(--line)}#plTray #plAdv[hidden]{display:none}
-#plTray #plAdv button{all:unset;cursor:pointer;box-sizing:border-box;width:32px;padding:5px 0;border:1.5px solid var(--accent);border-radius:7px;color:var(--gold2);font:700 10.5px/1 var(--font-body);text-align:center}#plTray #plAdv button svg{display:none}
-#plTray #plAdv button:hover{background:var(--hov)}#plTray #plAdv button.on{background:var(--accent);color:var(--accent-ink)}#plTray:has(#plAdv:not([hidden])) #plLast{width:52px;margin-left:3px;padding:0 2px}
 /* TM1.25.1: a Tools row is lit while its tool is on; Settings rows */
 .hudPanel .tl.on{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--hov);color:var(--gold2)}
 #hudSet .setRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 4px 8px}#hudSet .sHead,#hudSet .thRow{margin-left:4px}
@@ -62,8 +58,8 @@ html.pl #dnSlots .itCommon{height:31px;align-items:center;gap:3px;padding:0 8px;
 html.pl #dnSlots .itCommon .cm{width:28px;height:25px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 html.pl #dnSlots .itCommon .cm:hover,html.pl #dnSlots .std .aslot:hover{background:var(--hov)}
 html.pl #dnSlots:has(.std) .moreRows{bottom:13px}
-/* TM1.25.1: movement (the runner and its bar) and the open tab's name in the theme colour */
-html.pl #dnBar{--mov:var(--accent)}html.pl #dnStat .mv svg{color:var(--accent)}html.pl #dnBar .tab.on{color:var(--gold2)}
+/* TM1.25.1: movement (the runner and its bar) in the theme colour */
+html.pl #dnBar{--mov:var(--accent)}
 /* TM1.25.1: the Sheet's Gear tab equip boxes: a square that fills with the theme colour and a tick */
 html.pl .dnSheet .gi input[type=checkbox]{appearance:none;-webkit-appearance:none;width:17px;height:17px;margin:0;flex:none;box-sizing:border-box;border-radius:4px;border:1.5px solid #5b636f;background:transparent;cursor:pointer;padding:0}
 html.pl .dnSheet .gi input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231a1306' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
@@ -74,6 +70,8 @@ html.pl .dnSheet .gi input[type=checkbox]:hover{border-color:var(--accent)}
 export const THEMES = [['gold', 'Gold', '#e3ad45'], ['amber', 'Amber', '#e8893a'], ['rose', 'Rose', '#e47fa6'], ['red', 'Red', '#e05a4f'],
   ['purple', 'Purple', '#a98af0'], ['blue', 'Blue', '#5aa2f0'], ['teal', 'Teal', '#36bfae'], ['green', 'Green', '#6cc46a'], ['silver', 'Silver', '#b8c2cc']];
 export const isTheme = (k) => THEMES.some(([t]) => t === k);
+/** TM1.25.2 (F19): a theme's colour for things drawn in it (pings); '' for gold, which keeps the old gold. */
+export const themeHex = (k) => (k && k !== 'gold' && (THEMES.find(([t]) => t === k) || [])[2]) || '';
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lighter = (c) => '#' + c.map((v) => Math.round(v + (255 - v) * 0.3).toString(16).padStart(2, '0')).join('');
@@ -92,6 +90,7 @@ const KEYS = ['--accent', '--gold2', '--accent-ink', '--goldBg', '--hov'];
 /** Recolour an element (the whole screen by default) for a theme key; gold or an unknown key puts the stylesheet's back. */
 export function setTheme(key, el = document.documentElement) {
   const v = themeVars(key);
+  el.dataset.theme = isTheme(key) ? key : 'gold'; // TM1.25.2 (E15): the red theme's HP bar is green
   for (const k of KEYS) if (v[k]) el.style.setProperty(k, v[k]);
   else el.style.removeProperty(k);
 }

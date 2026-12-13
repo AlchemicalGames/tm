@@ -88,7 +88,7 @@ export const DOWN = {
   live: shape({}, { ruler: any, drag: any, tpl: any, fxd: any }),
   pic: shape({ id, d: nul(picture(300000)) }, { tvOnly: flag }),
   prul: shape({ k: id, pts: nul(arr(40, point)) }, { lv: level }),
-  ping: shape({ x: isNum, y: isNum }),
+  ping: shape({ x: isNum, y: isNum }, { c: colour }), // TM1.25.2: c, the pinger's theme colour
   spark: shape({ x: isNum, y: isNum }, { r: isNum, seed: isNum, small: flag, dl: isNum }),
   trap: shape({ i: int(0, 1e7), seed: isNum }),
   wl: shape({}, { lv: level, c: arr(5000, any) }),

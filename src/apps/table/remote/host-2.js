@@ -5,6 +5,7 @@
 import './host.js'; // load order: this file's code runs after the one before it, as in v63
 import { lvNum } from '../../shared/links.js';
 import { campaignId, prefs } from '../prefs.js';
+import { themeHex } from '../../../ui/play-look.js';
 // TM1.20.0 (A): the join gate loads when a player first joins or the remote panel shows (not on the table's first load)
 const forgetLetIn = () => prefs.setItem('remote-ok', '{}');
 addEventListener('tm1:endsession', forgetLetIn); // dnd's End session (dm-live.js)
@@ -392,11 +393,13 @@ export function rsAct(p, d) {
     p.pingAt = now;
     const x = Math.max(0, Math.min(mapScene.cols * CELL, +d.x)),
       y = Math.max(0, Math.min(mapScene.rows * CELL, +d.y));
+    const c = themeHex(t && t.lk && t.lk.th); // TM1.25.2 (F19): in the player's theme colour
+    const m = { t: 'ping', x, y, ...(c ? { c } : {}) };
     if (L === mapScene.cur) {
-      addPing(x, y);
+      addPing(x, y, c);
       pingSfx();
-      tvSend({ t: 'ping', x, y });
-    } else rsToLv(L, { t: 'ping', x, y });
+      tvSend(m);
+    } else rsToLv(L, m);
     return;
   }
   if (d.t === 'ruler') {

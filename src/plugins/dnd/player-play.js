@@ -12,6 +12,7 @@ import { setBookFeatures } from '../../rules/srd/load.js';
 import { BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { pulse } from './pulse.js';
+import { sideWrap } from '../../ui/side-panel.js';
 
 let DNs = null;
 let rules = null;
@@ -55,9 +56,11 @@ export function playerPlayStart(DN, loadPlayer) {
         rules.className = 'hudPanel';
         rules.setAttribute('role', 'dialog');
         rules.setAttribute('aria-label', 'Game rules');
-        rules.innerHTML = '<div class="hd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5C5 3 8 3 10 4.5 12 3 15 3 17 4.5v11c-2-1.5-5-1.5-7 0-2-1.5-5-1.5-7 0z M10 4.5v11"/></svg><span>Game rules</span><button class="x" aria-label="Close" title="Close">×</button></div><div class="dnRulesBody"></div>';
-        rules.querySelector('.x').onclick = () => (rules.hidden = true);
+        rules.innerHTML = '<div class="dnRulesBody"></div>';
+        rules.hidden = true;
         document.body.append(rules);
+        // TM1.25.2 (A): the one right-hand shell (header, ×; opening it closes any other right-hand menu)
+        sideWrap(rules, { title: 'Game rules', icon: 'book', btns: () => [document.querySelector('#hudBtns [data-p="rules"]')] });
         import('./library.js').then((m) => m.libraryView(rules.querySelector('.dnRulesBody'), { player: true }));
       }
       rules.hidden = false;
@@ -161,7 +164,7 @@ export function settingsRows() {
   const again = () => document.dispatchEvent(new Event('tm1:setredraw'));
   hudSettings({
     html: () => `<h4 class="sHead">Your dice</h4><div class="setRow">${R().dpic ? `<img src="${R().dpic}" width="32" height="32" alt="" style="border-radius:6px">` : ''}<button type="button" data-pic="up">Upload a picture</button>${R().dpic ? '<button type="button" data-pic="rm">Remove</button>' : ''}</div>` +
-      `<h4 class="sHead">Theme colour</h4>${themeSwatches(R().th || ((TABLE.tokById(R().tok) || {}).lk || {}).th)}`,
+      `<h4 class="sHead">Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${themeSwatches(R().th || ((TABLE.tokById(R().tok) || {}).lk || {}).th)}</div>`,
     click(e) {
       const th = e.target.closest('[data-th]');
       if (th) {
