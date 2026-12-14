@@ -1,4 +1,4 @@
-// TM1.0: the screen layout in remote play (LOCKED design: tm1/mockups/hud-1.0-mockup.html). One bar style everywhere:
+// The screen layout in remote play (LOCKED design: tm1/mockups/hud-1.0-mockup.html). One bar style everywhere:
 //   top-left     the clock bar: period word, sky dial, a divider, "Wind 3" and an arrow pointing where it blows
 //   top-centre   the initiative bar (the table's #cbBar, restyled), or "Exploring" out of combat
 //   bottom-left  the dice bar (tray.js: two rows of dice, a narrow Last roll box, the Roll pill floating above)
@@ -6,10 +6,11 @@
 //   bottom-right four equal buttons, Sheet · Rules / Tools · Log, each opening the one right-hand panel
 // Also the interface size step-down so the bottom row always fits (--ui), and the phone layout on narrow screens.
 import { TABLE } from '../table-api.js';
+import { prepareOn, setPrepare } from '../../core/prepare.js';
 import { PL, active, uiK } from './state.js';
-import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later (none yet: no wind)
+import { pluginModules } from '../host.js'; // A player's wind plug-in loads later (none yet: no wind)
 import { stage } from './state.js';
-import { sideWrap } from '../../ui/side-panel.js'; // TM1.25.2 (A): every right-hand menu is the one shell, players' too
+import { sideWrap } from '../../ui/side-panel.js'; // Every right-hand menu is the one shell, players' too
 
 const ICON = {
   sheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="2.6"/><path d="M8 17c.6-2.2 2.1-3.2 4-3.2s3.4 1 4 3.2"/></svg>',
@@ -67,12 +68,12 @@ export function buildHud() {
     const b = e.target.closest('[data-p]');
     if (b) openPanel(b.dataset.p);
   });
-  // TM1.17.0: on the DM table the four buttons sit in the DM toolbar (its menus left, the buttons right); a player's
+  // On the DM table the four buttons sit in the DM toolbar (its menus left, the buttons right); a player's
   // page has them alone at the top right
   const dmBar = PL.role === 'dm' && document.getElementById('bar');
   (dmBar || document.body).append(btns);
   setPanel('tools', toolsPanel('tools'));
-  // TM1.25.1: the DM's Settings button opens the table's Settings (which gets the table switches that were in Tools)
+  // The DM's Settings button opens the table's Settings (which gets the table switches that were in Tools)
   if (PL.role === 'dm') setPanel('set', domPanel('gridPanel', () => (dmSettingsRows(), TABLE.$('gridSetBtn').click())));
   else setPanel('set', toolsPanel('set'));
   setPanel('log', {
@@ -88,7 +89,7 @@ export function buildHud() {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (PL.role === 'player' && (e.key === 's' || e.key === 'S')) openPanel('sheet');
     else if (PL.role === 'player' && (e.key === 'c' || e.key === 'C')) openPanel('rules');
-    // TM1.0.5 (item 16): the keys the players' Tools panel shows now work (R measure, P ping, F find me, + and − zoom)
+    // The keys the players' Tools panel shows now work (R measure, P ping, F find me, + and − zoom)
     else if (PL.role === 'player' && /^[rpf+=_-]$/i.test(e.key)) {
       const k = e.key.toLowerCase();
       if (k === 'r') TABLE.rpMode(TABLE.RPS.mode === 'ruler' ? 'move' : 'ruler');
@@ -103,7 +104,7 @@ export function buildHud() {
   });
   addEventListener('keyup', () => setTimeout(toolSync, 0)); // M, P, A and Esc light or unlight the Tools rows
   addEventListener('resize', fit);
-  addEventListener('tm1:hudclose', closeAll); // TM1.0.8.1: the DM table opened a side window of its own (bar-104.js)
+  addEventListener('tm1:hudclose', closeAll); // The DM table opened a side window of its own (bar-104.js)
 }
 
 /** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
@@ -152,7 +153,7 @@ function syncBtns() {
   }
 }
 
-// TM1.25.1 (Hugh): Tools and Settings are two sidebars. Tools: the map tools (lit while on, stopped when the sidebar
+// Tools and Settings are two sidebars. Tools: the map tools (lit while on, stopped when the sidebar
 // closes). Settings (players): size, motion, picture, speed test, sound, zoom, full screen, windows, then what other
 // plug-ins add (Your dice and Theme colour from the dnd plug-in). The DM's Settings button opens the table's Settings.
 const EXTRA = [];
@@ -189,7 +190,7 @@ function animItem() {
     TABLE.toast(PL.fxOff ? 'Animations are off on every screen.' : 'Animations are on.', true);
   }];
 }
-// TM1.0: ground statuses and footprints stay until the DM clears them
+// Ground statuses and footprints stay until the DM clears them
 const clearItem = () => ['clear', 'Clear blood, ash and prints', '', () => {
   if (TABLE.goreReset) TABLE.goreReset();
   TABLE.tokChanged();
@@ -213,7 +214,7 @@ function dmSettingsRows() {
   });
   draw();
   sec.append(box);
-  import('./dm-dice.js').then((m) => m.dmDiceRows()); // TM1.25.3: Your dice, under Theme colour
+  import('./dm-dice.js').then((m) => m.dmDiceRows()); // Your dice, under Theme colour
 }
 
 function toolsPanel(kind) {
@@ -238,7 +239,7 @@ function toolsPanel(kind) {
         el.className = 'hudPanel';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', set ? 'Settings' : 'Tools');
-        // TM1.0.5 (item 19): the interface size, live while dragging; saved on this screen only (tm1:ui)
+        // The interface size, live while dragging; saved on this screen only (tm1:ui)
         el.addEventListener('input', (e) => {
           if (!e.target.matches('#hudUi') || !TABLE.uiScale) return;
           TABLE.uiScale.set(+e.target.value / 100);
@@ -247,7 +248,7 @@ function toolsPanel(kind) {
         el.addEventListener('click', (e) => {
           for (const x of EXTRA) if (x.click(e)) return;
           if (e.target.closest('#hudWinReset')) return void winReset();
-          // TM1.19.1 (Hugh): a player's own frame rate, 60 by default; it drives Settings → Speed's tick box (kept in
+          // A player's own frame rate, 60 by default; it drives Settings → Speed's tick box (kept in
           // this browser as tm1:fps60, which also sets the frame limit)
           const rq = e.target.closest('[data-rq]');
           if (rq) {
@@ -271,6 +272,11 @@ function toolsPanel(kind) {
               .catch(() => (el.querySelector('#hudSpeedP').textContent = 'The speed test could not run.'))
               .finally(() => (b.disabled = false));
             return;
+          }
+          const pp = e.target.closest('[data-prep]');
+          if (pp) {
+            setPrepare(pp.dataset.prep === '1');
+            return fpsSync(el);
           }
           const fp = e.target.closest('[data-fps]');
           if (fp) {
@@ -296,14 +302,15 @@ function toolsPanel(kind) {
         });
         el.hidden = true;
         document.body.append(el);
-        // TM1.25.2 (A): in the one right-hand shell; its × (or another menu opening) closes it as the button does
+        // In the one right-hand shell; its × (or another menu opening) closes it as the button does
         const bt = () => [document.querySelector(`#hudBtns [data-p="${kind}"]`)];
         sideWrap(el, { title: set ? 'Settings' : 'Tools', icon: set ? ICON.set : ICON.tools, btns: bt, close: () => (api.close(), syncBtns()) });
       }
       el.innerHTML =
         (set && TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         (!set ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>' +
-          // TM1.20.0 (F): the same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
+          '<div class="nxRow" title="When a map or level opens, draw all of it first (a loading bar shows the steps). Smoother play; opening takes longer. Counts from the next map or level.">Prepare<button type="button" data-prep="1">On</button><button type="button" data-prep="0">Off</button></div>' +
+          // The same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
           '<div class="nxRow" title="Draw the map at fewer pixels and let the screen scale it up. Auto is much lighter on 4K screens.">Picture<button type="button" data-rq="auto">Auto</button><button type="button" data-rq="1">Full</button><button type="button" data-rq=".75">75%</button><button type="button" data-rq=".5">50%</button></div>' +
           '<div class="nxRow" title="A 20-second pan and zoom over this map that shows how long your frames take (the DM has the same test in Settings → Speed)">Speed<button type="button" id="hudSpeed">Speed test</button><span id="hudSpeedP"></span></div><div id="hudSpeedOut"></div>') +
         items().map(([k, n, key], i) => tl(k, n, key, `data-i="${i}"`)).join('') +
@@ -327,6 +334,7 @@ function fpsSync(el) {
   const chk = TABLE.$('fps60Chk'),
     v = chk && !chk.checked ? '30' : '60';
   for (const b of el.querySelectorAll('[data-fps]')) b.classList.toggle('on', b.dataset.fps === v);
+  for (const b of el.querySelectorAll('[data-prep]')) b.classList.toggle('on', (b.dataset.prep === '1') === prepareOn());
   const rq = TABLE.$('rqSel');
   for (const b of el.querySelectorAll('[data-rq]')) b.classList.toggle('on', !!rq && b.dataset.rq === rq.value);
 }
@@ -392,7 +400,7 @@ function windTitle() {
 
 /**
  * The interface size steps down so the bottom row (dice, the centred Action bar) fits: the layout needs about 1540 px
- * at size 1 (TM1.17.0; apps/table/start.js). Phones and portrait tablets get the phone layout instead.
+ * at size 1 (apps/table/start.js). Phones and portrait tablets get the phone layout instead.
  */
 export function fit() {
   const phone = innerWidth < 760 || (innerWidth < 900 && innerHeight > innerWidth);
@@ -406,7 +414,7 @@ export function fit() {
   topRow();
 }
 /**
- * TM1.0.6.1: on the DM table the Exploring / initiative bar sits in the top row, level with the clock and the toolbar:
+ * On the DM table the Exploring / initiative bar sits in the top row, level with the clock and the toolbar:
  * centred on the screen when it fits, slid sideways into the gap between them when it doesn't, and only when the gap is
  * too small (a narrow window, a long initiative order) does it drop below the toolbar.
  */

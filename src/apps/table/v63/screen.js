@@ -15,6 +15,7 @@ import { REDO_MS, buildFrame, draw, farmIt, farmStart, redoSome } from './screen
 import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
 import { softFill } from '../fog-soft.js';
+import { PREP, prepHook } from '../prep-hook.js';
 import { elevStepsG, paintTerrainG, vDpr } from './speed.js';
 import { tvView } from './tv.js';
 
@@ -558,8 +559,9 @@ export function pump() {
       if (VC.prev) {
         VC.prev = null;
       }
-      // drop tiles far from the view when there are too many
-      if (VC.tiles.size > TILE_MAX) {
+      // drop tiles far from the view when there are too many (by memory when the map is prepared ahead)
+      if (PREP.trim) PREP.trim(need);
+      else if (VC.tiles.size > TILE_MAX) {
         const keep = new Set(need.map((n) => n.key));
         for (const k of VC.tiles.keys()) {
           if (VC.tiles.size <= TILE_MAX) break;
@@ -597,6 +599,7 @@ export async function rebuildAll() {
   const swb = sceneVars.SWAY_ON;
   VC.swv = swb ? ask('swayVer') : 0; // the sway sets these tiles are drawn with
   busy(true);
+  prepHook(!VC.ov);
   clearTimeout(VC.job);
   VC.job = 0;
   camReset(); // no camera hold over a picture of another map or level
@@ -629,6 +632,7 @@ export async function rebuildAll() {
   busy(false);
   draw();
   schedule();
+  prepHook(false, alive);
 }
 // doors, windows, rooms, traps changed: frames and darkness again (on-screen tiles now, the rest as they're needed)
 export function refreshState(fade) {
@@ -666,6 +670,7 @@ export function refreshFrames(fade) {
     }
   }
   VC.fade = fade ? { t0: performance.now(), dur: 650 } : null;
+  if (PREP.stale) PREP.stale();
   schedule();
 }
 vs.zoomT = 0;
@@ -700,9 +705,11 @@ export function viewChanged() {
     if (!V.loaded || !VC.ov) return;
     const k = wantK();
     if (VC.k < k * 0.87 || (VC.k > k * 1.7 && VC.k > 0.3)) {
-      if (useTiles() && !VC.prev) VC.prev = VC.tiles;
-      VC.tiles = new Map();
-      VC.k = k;
+      if (!(PREP.zoom && PREP.zoom(k))) {
+        if (useTiles() && !VC.prev) VC.prev = VC.tiles;
+        VC.tiles = new Map();
+        VC.k = k;
+      }
     }
     if (!screenMissing()) busy(false);
     schedule();

@@ -14,6 +14,7 @@ import { installKeyHints } from '../../ui/tip.js';
 import { TABLE_CSS } from './style.js';
 import { setTheme, themeRow } from '../../ui/play-look.js';
 import { TABLE_HTML } from './template.js';
+import { PREP } from './prep-hook.js';
 
 /**
  * role: 'dm' (table.html), 'tv' (tv.html) or 'player' (play.html, a remote player's page: the TV's page plus the
@@ -106,11 +107,10 @@ export async function startTable(role) {
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
   if (role === 'dm') dmTheme(prefs.prefs);
-  if (role === 'dm' && !lab) {
-    speedTestButton({ table, files, $ });
-    // the benchmark's code loads when it is first clicked (the TV shares this file)
-    $('benchRun').onclick = () => import('./speed-test.js').then((m) => m.benchStart({ table, files, $, parts, camera, version: APP_VERSION }));
-  }
+  // Settings → Speed on the DM table (the TV and players share this file, so it loads apart)
+  if (role === 'dm' && !lab) import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION }));
+  // preparing the map before play (prepare.js) loads the first time a map opens with it on
+  PREP.load = () => import('./prepare.js').then((m) => m.install({ table, camera, role }));
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
       meterOn(fpsShown());
@@ -176,7 +176,7 @@ function joinCode() {
   return found ? found[1].toLowerCase() : '';
 }
 
-/** play.html opened without a join code: TM1.0.4 — a "join the table" card with a box for the DM's link. */
+/** play.html opened without a join code: a "join the table" card with a box for the DM's link. */
 function noJoinCode($) {
   document.body.classList.add('tv');
   const card = $('tvCard');
@@ -196,44 +196,6 @@ function noJoinCode($) {
     if (e.key === 'Enter') go();
   };
   $('joinIn').focus();
-}
-
-/** Settings → Speed → "Speed test" (speed-test.js loads when it is clicked). The list offers Redcliff when the
- * DM's own maps have it, and the public maps. */
-function speedTestButton({ table, files, $ }) {
-  const sel = $('speedMap');
-  let listed = false;
-  sel.onfocus = async () => {
-    if (listed) return;
-    listed = true;
-    const mine = await files.github.list().catch(() => []);
-    const pub = await files.github.listPublic().catch(() => []);
-    const red = (mine || []).filter((m) => /redcliff/i.test(m.name || ''));
-    for (const m of [...red, ...pub.filter((p) => !red.some((q) => q.id === p.id))]) sel.add(new Option(m.name, m.id + '\n' + m.name));
-  };
-  $('speedRun').onclick = async () => {
-    const btn = $('speedRun');
-    btn.disabled = true;
-    $('speedOut').innerHTML = '';
-    try {
-      const test = await import('./speed-test.js');
-      if (sel.value) {
-        const [id, name] = sel.value.split('\n');
-        $('speedProg').textContent = 'Opening ' + name + '…';
-        const doc = await files.github.load(id, name);
-        table.openMap(doc.text, doc.name);
-        await new Promise((done) => setTimeout(done, 1500));
-      }
-      if (!table.V.loaded) throw new Error('Open a map first.');
-      const s = await test.runSpeedTest({ table, parts, camera }, { onTick: (f) => ($('speedProg').textContent = Math.round(f * 100) + '%') });
-      $('speedOut').innerHTML = test.resultHTML(s, table.V.name || 'This map');
-      $('speedProg').textContent = '';
-    } catch (error) {
-      $('speedProg').textContent = error.message || 'The speed test could not run.';
-    } finally {
-      btn.disabled = false;
-    }
-  };
 }
 
 // the DM's own theme colour (Settings → Look), kept in this browser; the TV and players' screens keep theirs
