@@ -1,16 +1,16 @@
-// TM1.21.0 (C): one kind of right sidebar for everything. Every right-hand sidebar (the DM's menus' panels, the Log,
+// one kind of right sidebar for everything. Every right-hand sidebar (the DM's menus' panels, the Log,
 // Tools and Sheet, the add menus, Add NPC, Creatures, a monster's sheet) is in one list, so opening any of them closes
 // the one that was open. New sidebars are made here (sidePanel): a header with an icon, a title and ×, optional tabs,
 // a body that scrolls, a left edge that drags it wider (one width for all, remembered). Older panels that draw
 // themselves join the list with sideAdopt. Esc closes the open one; its bar button is lit while it's open.
-// TM1.25.2 (A): every right-hand menu is this one shell (Hugh: the Tools sidebar's width, background and ×, drawn by one
+// every right-hand menu is this one shell (Hugh: the Tools sidebar's width, background and ×, drawn by one
 // piece of code so they can't drift apart). Older panels (the DM table's Rules, Settings, Players' screen, Controls,
 // Creatures, Spell areas; the corner panels; the Game log; the Sheet) go inside a shell with sideWrap: they keep their id
 // and their own `hidden`, which the shell follows, and the buttons that opened them are lit while they're open.
 import { iconSvg } from './icons.js';
 
 const W_KEY = 'tm1:sideW';
-const LIST = new Map(); // id -> { close(), group, el }
+const LIST = new Map(); // id -> { close, group, el }
 let cur = '';
 let busy = false;
 
@@ -19,7 +19,7 @@ const CSS = `.sideP{position:fixed;right:12px;top:var(--hudPanTop,62px);bottom:v
 .sideH{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;border-bottom:1px solid #2e333d}.sideH .ic{color:var(--gold2,#e3b866);flex:none}
 .sideH>svg{width:18px;height:18px;color:var(--gold2,#e3b866);flex:none}.sideH b{flex:1;font:600 15px Cinzel,Georgia,serif;letter-spacing:.03em;color:var(--text,#e6e2d6);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sideA{display:flex;gap:4px}.sideA:empty{display:none}.sideA button{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:#98a0ad}.sideA button:hover{background:var(--btn,#2a2f3a);color:#fff}
-.sideW>.sideB>.sideIn{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;height:auto;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;zoom:1!important;transform:none!important;overflow:visible!important;backdrop-filter:none!important}
+.sideW>.sideB>.sideIn{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;height:auto;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;zoom:1!important;transform:none!important;overflow:visible!important}
 .sideW>.sideB:has(>.ctBestOn){display:flex;flex-direction:column}.sideW>.sideB>.sideIn.ctBestOn{flex:1 1 auto;min-height:0;height:auto!important}
 .sideW .sideIn>.sTabs{margin:-10px -12px 10px!important}.sideW #helpTitle,.sideW #helpClose,#dnSheetP .dnSheet .hdr>[data-f=menu]{display:none}#dnSheetP .dnSheet .pmenu{right:0}
 body.idle .sideW:has(#gridPanel:not([hidden]),#sndPanel:not([hidden])){opacity:0;pointer-events:none}
@@ -34,7 +34,7 @@ body.hudPhone .sideP{left:8px;right:8px;top:8px;bottom:8px;width:auto;max-width:
 
 const readW = () => {
   try {
-    const w = +localStorage.getItem(W_KEY) || 0; // TM1.25.2: nothing remembered is the default 360 (it was read as 280)
+    const w = +localStorage.getItem(W_KEY) || 0; // nothing remembered is the default 360 (it was read as 280)
     return w ? Math.max(280, Math.min(900, w)) : 0;
   } catch {
     return 0;
@@ -104,8 +104,8 @@ export function sideRegister(id, { isOpen, close, group = '' }) {
 }
 
 /**
- * A new sidebar. tabs: [{ k, label, icon }]; onTab(k) when one is picked; onClose() after it closes; btn: the bar button
- * lit while it's open. Returns { el, body, open(tab?), close(), toggle(), isOpen(), title(text), tab, setTab(k) }.
+ * A new sidebar. tabs: [{ k, label, icon }]; onTab(k) when one is picked; onClose after it closes; btn: the bar button
+ * lit while it's open. Returns { el, body, open(tab?), close, toggle, isOpen, title(text), tab, setTab(k) }.
  */
 export function sidePanel({ id, title = '', icon = '', tabs = null, btn = null, onTab = null, onClose = null, cls = '' }) {
   setup();
@@ -200,11 +200,11 @@ function dragWidth(grip, el) {
 const shellHtml = (icon) => `<div class="sideG" title="Drag to make the sidebar wider or narrower"></div><div class="sideH">${!icon ? '' : icon[0] === '<' ? icon : iconSvg(icon, 18)}<b></b><span class="sideA"></span><button type="button" class="sideX" title="Close (Esc)" aria-label="Close">${iconSvg('x', 16)}</button></div>`;
 
 /**
- * TM1.25.2 (A): an older panel goes inside the one shell. `el` keeps its id, contents and `hidden` (the shell shows
+ * an older panel goes inside the one shell. `el` keeps its id, contents and `hidden` (the shell shows
  * while it shows); it joins the list, so opening it closes the open one, whatever opened it.
  *   title: the header's words (none: the panel's aria-label, followed as it changes); icon: an icons.js name
- *   btns(): the buttons lit while it's open (and unlit when it closes, whichever way)
- *   close(): how it closes (×, Esc, another menu opening); hides it by default
+ *   btns: the buttons lit while it's open (and unlit when it closes, whichever way)
+ *   close: how it closes (×, Esc, another menu opening); hides it by default
  * Returns { shell, acts (the header's place for buttons left of ×), close }.
  */
 export function sideWrap(el, { id = el.id, title = '', icon = '', btns = null, close = null } = {}) {

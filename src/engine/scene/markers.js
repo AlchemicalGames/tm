@@ -205,16 +205,26 @@ export function drawStartMarker(g, o, s) {
   const tip = -Math.min(k * 0.46, 14 * u) - 3 * u,
     r = 11 * u,
     cy = tip - 24 * u;
-  g.shadowColor = 'rgba(0,0,0,.55)';
-  g.shadowBlur = 6;
-  g.shadowOffsetY = 2;
-  g.beginPath();
-  g.arc(0, cy, r, Math.PI * 0.82, Math.PI * 0.18);
-  g.lineTo(0, tip);
-  g.closePath();
+  // a soft drop shadow drawn as two dark copies, not shadowBlur (that blurs on every frame)
+  const pin = () => {
+    g.beginPath();
+    g.arc(0, cy, r, Math.PI * 0.82, Math.PI * 0.18);
+    g.lineTo(0, tip);
+    g.closePath();
+  };
+  g.save();
+  g.translate(0, 2 * u);
+  pin();
+  g.fillStyle = g.strokeStyle = 'rgba(0,0,0,.22)';
+  g.lineJoin = 'round';
+  g.lineWidth = 5 * u;
+  g.stroke();
+  g.fillStyle = 'rgba(0,0,0,.4)';
+  g.fill();
+  g.restore();
+  pin();
   g.fillStyle = '#29b05a';
   g.fill();
-  g.shadowColor = 'transparent';
   g.lineWidth = 1.6 * u;
   g.strokeStyle = '#0d3d1e';
   g.stroke();

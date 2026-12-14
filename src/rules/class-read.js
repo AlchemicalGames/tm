@@ -1,4 +1,4 @@
-// TM1.13.0: the SRD class features as the bar uses them, read from the class slot files (slots/classes/*.slots.json,
+// the SRD class features as the bar uses them, read from the class slot files (slots/classes/*.slots.json,
 // made by tools/make-classes.mjs): which features a character has (each class by its own level; a subclass or a choice
 // such as a fighting style or a Metamagic option only when the sheet names it), their uses and pools, and what each
 // gives the bar. Loads with the first class file a character needs (srd/load.js), never in a first download. Pure
@@ -11,6 +11,7 @@ import { CLS } from './blocks/cls.js';
 import ACTIONS from './slots/actions.slots.json' with { type: 'json' };
 
 const FILES = new Map(); // class key → its file
+const SLOT_BY_ID = new Map(); // every class slot by id, made when the files load (a click is then one look-up)
 const list = (v) => (Array.isArray(v) ? v : []);
 const TAB = { action: 'a', bonus: 'b', reaction: 'r', rider: 'a', free: 'a' };
 const num = (v) => (/^\d+\/\d+$/.test(String(v)) ? String(v).split('/').reduce((a, b) => a / b) : isNaN(+v) ? v : +v);
@@ -42,29 +43,32 @@ export function useClasses(files) {
     CLS.have.add(f.cls);
     registerFx(f.slots);
   }
-  memo.key = null;
+  SLOT_BY_ID.clear();
+  for (const f of FILES.values()) for (const sl of f.slots) if (!SLOT_BY_ID.has(sl.id)) SLOT_BY_ID.set(sl.id, sl);
+  memo.clear();
   CLS.read = READ;
 }
-/** TM1.14.0: the DM's book features (his library's slots/books-features.slots.json, or the rows the DM table sends a
+/** the DM's book features (his library's slots/books-features.slots.json, or the rows the DM table sends a
  *  player): each one acts when the sheet names it. Never part of the app: it only comes from the library. */
 export function useBooks(slots) {
   const have = new Map((BOOKS.slots || []).map((s) => [s.id, s]));
   for (const s of list(slots)) if (s && s.id && s.name) have.set(s.id, s);
   BOOKS.slots = [...have.values()];
   registerFx(BOOKS.slots);
-  memo.key = null;
+  memo.clear();
   CLS.read = READ;
 }
 const BOOKS = { slots: [] };
 
 // ---- which features a character has
-const memo = { key: null, v: null };
+const memo = new Map(); // a few characters' features (a party's turns take turns, so one remembered isn't enough)
 const sheetText = (c) => ' ' + norm(`${(c && c.feats) || ''} ${(c && c.acts) || ''}`) + ' ';
 const named = (s, T) => [s.name, ...list(s.aka)].some((n) => T.includes(' ' + norm(n) + ' '));
 /** [{ s: slot, L: its class's level, k: class }] for every class feature this character has. */
 export function featuresOf(c) {
   const key = (c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}` : '') + '|' + BOOKS.slots.length;
-  if (memo.key === key && memo.v) return memo.v;
+  const hit = memo.get(key);
+  if (hit) return hit;
   const out = [];
   const T = sheetText(c);
   for (const { k, lvl: L } of classesOf(c && c.cls, c && c.lvl)) {
@@ -73,15 +77,15 @@ export function featuresOf(c) {
     const sub = T.includes(' ' + norm(f.subName) + ' ') || f.slots.some((s) => s.sub && s.lvl <= L && named(s, T));
     for (const s of f.slots) if (s.lvl <= L && (!s.sub || sub) && (!s.opt || named(s, T))) out.push({ s, L, k });
   }
-  // TM1.14.0: a book feature when the sheet names it, at its class's level (else the character's)
+  // a book feature when the sheet names it, at its class's level (else the character's)
   const cl = classesOf(c && c.cls, c && c.lvl);
   for (const s of BOOKS.slots) {
     if (s.base || !named(s, T)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
     const k = s.cls && cl.find((x) => x.k === s.cls);
     out.push({ s, L: k ? k.lvl : (c && c.lvl) || 1, k: s.cls || 'books' });
   }
-  memo.key = key;
-  memo.v = out;
+  if (memo.size > 24) memo.clear();
+  memo.set(key, out);
   return out;
 }
 
@@ -101,7 +105,7 @@ export function poolsOf(c) {
     if (b.b !== 'resource' || !b.max) continue;
     const max = poolMax(b.max, c, L);
     const was = out.get(b.res);
-    // TM1.14.0: a pool of dice (superiority dice: d8 by level); a second source adds its own (Martial Adept: one d6)
+    // a pool of dice (superiority dice: d8 by level); a second source adds its own (Martial Adept: one d6)
     const dice = b.die ? Array(max).fill(+atLevel(b.die, L)) : [];
     if (was && b.die && was.dice.length) out.set(b.res, { ...was, max: was.max + max, dice: [...was.dice, ...dice].sort((x, y) => y - x) });
     else out.set(b.res, { kind: b.red ? 'rd' : 'g', dice, id: b.res, n: b.label || s.name, max, per: String(atLevel(b.per, L)) });
@@ -112,7 +116,9 @@ export function poolsOf(c) {
 export const attacksOf = (c) => featuresOf(c).reduce((n, { s, L }) => (s.scale && s.scale.attacks ? Math.max(n, +atLevel(s.scale.attacks, L) || 1) : n), 1);
 
 // ---- the bar
-const actionSlot = (id) => ACTIONS.slots.find((x) => x.id === id) || null;
+const ACTION_BY_ID = new Map();
+for (const sl of ACTIONS.slots) if (!ACTION_BY_ID.has(sl.id)) ACTION_BY_ID.set(sl.id, sl);
+const actionSlot = (id) => ACTION_BY_ID.get(id) || null;
 function rideOf(r, s, L, c) {
   const n = String(r.n || '').startsWith('@') ? +atLevel(s.scale[r.n.slice(1)], L) : +(r.n || 0);
   const d = sides(r.dice);
@@ -121,7 +127,7 @@ function rideOf(r, s, L, c) {
   for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto', 'mark']) if (r[k]) o[k] = r[k];
   if (r.bonus) o.bonus = ab(c, r.bonus);
   if (r.save) o.dc = dcOf(c, s.dcAb);
-  if (r.dice === 'sup') o.sup = 1; // TM1.14.0: a superiority die (the bar rolls the next one left)
+  if (r.dice === 'sup') o.sup = 1; // a superiority die (the bar rolls the next one left)
   if (r.when === 'before the roll') o.pre = 1; // added to the attack roll while the DM decides (Precision Attack)
   if (r.sweep) o.sweep = 1;
   return o;
@@ -175,7 +181,7 @@ export function barOf(s, L, c) {
     } else if (b.b === 'condition' && b.self) o.selfs = [...(o.selfs || []), b.cond];
     else if (b.b === 'grant' && b.slot === 'action') o.surge = 1;
     else if (b.b === 'invoke') {
-      if (b.slots === 'ally attack') o.allyAtk = 1; // TM1.14.0: Commander's Strike
+      if (b.slots === 'ally attack') o.allyAtk = 1; // Commander's Strike
       else if (b.slots === 'action.unarmed') {
         Object.assign(o, { aim: o.aim || 'foe', rng: o.rng || 5, unarmed: 1 });
         if (b.n > 1) o.flurry = b.n;
@@ -200,7 +206,7 @@ export function barOf(s, L, c) {
     else if (b.b === 'condition' && !b.self) o.cond = b.cond;
   }
   const rides = list(s.hit).filter((b) => b.b === 'rider' && !b.auto).map((r) => rideOf(r, s, L, c));
-  // TM1.14.0: a reaction attack's own rider (Riposte, Brace: the superiority die on its hit)
+  // a reaction attack's own rider (Riposte, Brace: the superiority die on its hit)
   const own = list(s.hit).find((b) => b.b === 'rider' && b.auto && o.wpn);
   if (own) o.ownRide = rideOf(own, s, L, c);
   if (o.save && s.dcAb) o.dc = dcOf(c, s.dcAb);
@@ -236,25 +242,25 @@ export function reacts(c, kind) {
   const r = barSlots(c).r;
   return kind === 'uncanny' ? r.some((t) => t.trig === 'hit' && t.halve) : kind === 'deflect' ? r.some((t) => t.trig === 'ranged hit' && t.reduce) : false;
 }
-/** TM1.14.0: the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
+/** the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
  *  [{ label, hit, bonus, what: 'heavy' | 'ranged' | '', title }]. */
 export const togglesOf = (c) => featuresOf(c).flatMap(({ s }) => [...list(s.always), ...list(s.hit)].filter((b) => b.b === 'toggle').map((b) => ({ label: b.label || '−5 / +10', hit: b.hit || 0, bonus: b.bonus || 0, what: b.what || '', title: s.name })));
-/** TM1.14.0: the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
+/** the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
 export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
-/** TM1.14.0: the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
+/** the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
 export const reactsTo = (c, on) => barSlots(c).r.filter((t) => t.trig === on);
-/** TM1.14.0: whether this character's opportunity attacks stop a creature they hit (a speed-0 block on a hit: Sentinel),
+/** whether this character's opportunity attacks stop a creature they hit (a speed-0 block on a hit: Sentinel),
  *  and whether they get them even when it disengaged. */
 export const oaStops = (c) => !!c && featuresOf(c).some(({ s }) => list(s.hit).some((b) => b.b === 'speed' && b.zero));
 /** Every class file loaded (the Lab), each slot once. */
-/** TM1.13.0: a book recipe on a class slot (`base`: Divine Strike for another domain), as the bar's slot at the
+/** a book recipe on a class slot (`base`: Divine Strike for another domain), as the bar's slot at the
  *  character's level in that class; null when that class file isn't loaded or the character has no level in it. */
 export function recipe(id, c) {
-  const s = [...FILES.values()].flatMap((f) => f.slots).find((x) => x.id === id);
+  const s = SLOT_BY_ID.get(id);
   const k = s && classesOf(c.cls, c.lvl).find((x) => x.k === s.cls);
   return k ? barOf(s, k.lvl, c) : null;
 }
-/** TM1.14.0: the book features in use (the Lab's pickers). */
+/** the book features in use (the Lab's pickers). */
 export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 

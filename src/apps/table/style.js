@@ -6,7 +6,7 @@
 import { FONTS, V63_LIBRARY_CSS } from '../shared/styles.js';
 import { PLAY_CSS, PLAY_ROOT } from '../../ui/play-look.js';
 
-const V63_VIEWER_CSS = `:root{--panel:rgba(22,24,30,.92);--line:#3a404d;--text:#e6e2d6;--muted:#9d998c;--accent:#c99a4b;--accent-ink:#1a1408;
+const V63_VIEWER_CSS = `:root{--panel:rgba(22,24,30,.95);--line:#3a404d;--text:#e6e2d6;--muted:#9d998c;--accent:#c99a4b;--accent-ink:#1a1408;
   --font-display:'Cinzel',Georgia,serif;--font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:dark;${PLAY_ROOT}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -165,7 +165,7 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 #tvPanel .tvFoot{margin-top:14px;padding-top:8px;border-top:1px solid var(--line)}
 button.lnk{all:unset;color:var(--gold2);text-decoration:underline;cursor:pointer}`;
 
-// TM1.20.0 (C, D): the saved status beside Home, and Home's question
+// the saved status beside Home, and Home's question
 const HOME_CSS = `#bar #homeBtn[hidden]{display:none}#bar .homeLink{display:inline-flex;align-items:center;justify-content:center;color:inherit;border:1px solid transparent;border-radius:8px;box-sizing:border-box}.mline{display:flex;align-items:center;gap:6px;margin:2px 8px 3px;font-size:12px;color:var(--muted)}.mline[hidden]{display:none}.savedLbl.unsaved{color:#e8b04a}.campLbl{color:var(--gold2);font-weight:600;font-size:13.5px}.campLbl.none{color:#8d8a80;font-weight:400}#mapMenuBtn.dirty{position:relative}#mapMenuBtn.dirty::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#e8b04a}
 .homeAsk{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:9999;background:#1d2027;border:1px solid #3a3f4b;border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px;max-width:420px;box-shadow:0 10px 30px #0008;color:#e9e4d8;font-size:calc(13px*var(--ui,1))}.homeAsk p{width:100%;margin:0 0 4px}`;
 export const TABLE_CSS = [FONTS, V63_VIEWER_CSS, V63_LIBRARY_CSS, ADDED_CSS, HOME_CSS, PLAY_CSS].join('\n');

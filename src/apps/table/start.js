@@ -29,23 +29,23 @@ export async function startTable(role) {
   document.head.append(style);
   document.body.insertAdjacentHTML('afterbegin', TABLE_HTML);
   fillIcons(document);
-  if (role !== 'tv') document.documentElement.classList.add('pl'); // TM1.25.0: the new look (ui/play-look.js); the TV keeps its own
+  if (role !== 'tv') document.documentElement.classList.add('pl'); // the new look (ui/play-look.js); the TV keeps its own
   if (role === 'tv') globalThis.tmTv = true; // the DM window reuses an open TV window instead of reloading it
 
   const page = await bootPage(role === 'dm' ? 'dm' : role);
   const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('./frame.js'), import('./net-link.js')]);
-  // TM1.11.0: the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
+  // the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
   const lab = role === 'dm' && /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
   await prefs.loadPrefs(page.storage, !!lab);
-  // TM0.8.2: the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
+  // the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
-  // TM1.0: in remote play the screen layout needs about 1400 px across at size 1 (TM1.0.1: the Action bar is 740 px) (the phone layout has its own sizes)
-  // TM1.17.0: the bar is 900 wide and centred, the dice bar 300 at the left: about 1540 px (the buttons went to the top)
+  // in remote play the screen layout needs about 1400 px across at size 1 (the Action bar is 740 px) (the phone layout has its own sizes)
+  // the bar is 900 wide and centred, the dice bar 300 at the left: about 1540 px (the buttons went to the top)
   const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1540 : null);
-  // TM1.0.2 (item 2): the DM's screen and the players' scale smoothly with the window (not the in-person TV)
+  // the DM's screen and the players' scale smoothly with the window (not the in-person TV)
   const uiScale = createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
   frame.setRole(role);
-  // TM1.0.5 (item 19): the size slider (Settings · Look; the players' Tools panel has the same), saved on this screen only
+  // the size slider (Settings · Look; the players' Tools panel has the same), saved on this screen only
   const uiRow = () => {
     const r = document.getElementById('uiRange');
     if (!r) return;
@@ -63,19 +63,19 @@ export async function startTable(role) {
   const [table, session, files, scene] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
   ]);
-  // TM0.5: remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
+  // remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
   const remote = role === 'dm' ? await import('./remote/host-index.js') : role === 'player' ? await import('./remote/player-index.js') : null;
-  // TM0.6: the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
+  // the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  await plugins.definePlugins(role); // TM1.19.0: a player's scenery plug-ins load later (plugins/index.js)
+  await plugins.definePlugins(role); // a player's scenery plug-ins load later (plugins/index.js)
   plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide,
-    speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))), // TM1.20.0 (F): Tools → Speed test on a player's page
-    github: lab ? lab.readOnly(files.github) : files.github, campaign: prefs.campaignId }, role, plugins.START_ORDER); // TM1.22.0: the campaign being played
+    speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))), // Tools → Speed test on a player's page
+    github: lab ? lab.readOnly(files.github) : files.github, campaign: prefs.campaignId }, role, plugins.START_ORDER); // the campaign being played
   const { vs, V, $ } = table;
   files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
-  // TM0.7.1: Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
-  // TM1.0.3: a second line, the slowest frame of the last 2 s split into its parts (frame-parts.js)
+  // Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
+  // a second line, the slowest frame of the last 2 s split into its parts (frame-parts.js)
   const meter = createFpsMeter({ limit: frame.getMaxFps, extra: () => [[table.LAY.single ? 'one canvas' : 'layers', farm.farmStats().on ? 'tile worker' : '', camera.camMoving() ? 'camera moving' : ''].filter(Boolean).join(' · '), parts.fpLine()].filter(Boolean).join('\n') });
   const meterOn = (on) => {
     meter.show(on);
@@ -94,8 +94,8 @@ export async function startTable(role) {
     prefs.prefs.setItem('fpsShow', event.target.checked ? '1' : '0');
     meterOn(event.target.checked);
   };
-  // TM0.4.1: at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting).
-  // TM1.19.1 (Hugh): 60 is the default on every page (DM table, TV and players); unticking it ("0") goes back to 30.
+  // at most 30 frames a second, or 60 with "Smoother motion" ticked (shared with the TV through the setting).
+  // 60 is the default on every page (DM table, TV and players); unticking it ("0") goes back to 30.
   const fps60 = () => prefs.prefs.getItem('fps60') !== '0';
   frame.setMaxFps(fps60() ? 60 : 30);
   parts.FP.interval = 1000 / frame.getMaxFps();
@@ -108,7 +108,8 @@ export async function startTable(role) {
   if (role === 'dm') dmTheme(prefs.prefs);
   if (role === 'dm' && !lab) {
     speedTestButton({ table, files, $ });
-    benchButton({ table, files, $ });
+    // the benchmark's code loads when it is first clicked (the TV shares this file)
+    $('benchRun').onclick = () => import('./speed-test.js').then((m) => m.benchStart({ table, files, $, parts, camera, version: APP_VERSION }));
   }
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
@@ -123,7 +124,7 @@ export async function startTable(role) {
 
   // the order v63 started in
   if (vs.ROLE === 'dm') table.mpicLoad();
-  if (vs.ROLE === 'dm') table.srdLoad(); // TM0.7: the TV and players fetch it when a monster is first drawn (monIcon)
+  if (vs.ROLE === 'dm') table.srdLoad(); // the TV and players fetch it when a monster is first drawn (monIcon)
   table.syncBtns();
   table.syncGridUI();
   const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
@@ -141,7 +142,7 @@ export async function startTable(role) {
       $('startOpen').focus();
     }
   } else if (fresh) {
-    // TM1.0.5: the start page's plain DM table card: options yes, the last map no (only Continue brings it back)
+    // the start page's plain DM table card: options yes, the last map no (only Continue brings it back)
     table.restore(true);
     $('startCard').hidden = false;
     $('startOpen').focus();
@@ -150,13 +151,13 @@ export async function startTable(role) {
     $('startOpen').focus();
   }
   if (vs.ROLE === 'dm') {
-    // TM1.0.4: hold ? to see every button's key; a tap still opens Controls
+    // hold ? to see every button's key; a tap still opens Controls
     installKeyHints({
       tap: () => table.showHelp($('helpCard').hidden),
       extra: [['Fit the map', '0'], ['Full screen', 'F'], ['Reset (twice)', 'R R'], ['All sound on/off', 'S'], ['Wildlife · Wind · Weather', 'W · N · Y'],
         ['Lock the TV view', 'L'], ['Level up / down', 'PgUp · PgDn'], ['Settings', ','], ['Close a panel', 'Esc']],
     });
-    table.setMarkers(table.markersDefault()); // TM1.0.5: on for the DM's own screen from the start (item 2)
+    table.setMarkers(table.markersDefault()); // on for the DM's own screen from the start (item 2)
     if (!lab) table.tvSend({ t: 'dmhello' });
     if (!lab) remote.rsBootDm();
   }
@@ -197,7 +198,7 @@ function noJoinCode($) {
   $('joinIn').focus();
 }
 
-/** TM1.19.0: Settings → Speed → "Speed test" (speed-test.js loads when it is clicked). The list offers Redcliff when the
+/** Settings → Speed → "Speed test" (speed-test.js loads when it is clicked). The list offers Redcliff when the
  * DM's own maps have it, and the public maps. */
 function speedTestButton({ table, files, $ }) {
   const sel = $('speedMap');
@@ -235,81 +236,7 @@ function speedTestButton({ table, files, $ }) {
   };
 }
 
-/**
- * Settings → Speed → Run benchmark: the fixed BENCH path on Goblin Cave (the public copy) and on Redcliff (from the DM's
- * own maps) in a forced storm, then Copy report. Before-and-after runs of a change are compared by hand.
- */
-function benchButton({ table, files, $ }) {
-  let report = '';
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-  const play = {
-    fx: () => {
-      const r = document.getElementById('view').getBoundingClientRect();
-      const { vs } = table;
-      const pt = [(r.width / 2 - vs.panX) / vs.zoom / 60, (r.height / 2 - vs.panY) / vs.zoom / 60];
-      return import('../../plugins/play/index.js').then((p) => p.benchArea(pt)).catch(() => {});
-    },
-    dice: () => {
-      const d20 = document.querySelector('.plDie[data-n="20"]');
-      if (!d20) return;
-      d20.click();
-      document.getElementById('plRoll')?.click();
-    },
-  };
-  const prog = (text) => ($('speedProg').textContent = text);
-  $('benchCopy').onclick = () => navigator.clipboard.writeText(report).then(() => prog('Report copied.'), () => prog('Could not copy.'));
-  $('benchRun').onclick = async () => {
-    $('benchRun').disabled = $('speedRun').disabled = true;
-    $('benchCopy').hidden = true;
-    $('speedOut').innerHTML = '';
-    const runs = [];
-    try {
-      const test = await import('./speed-test.js');
-      const mine = (await files.github.list().catch(() => [])) || [];
-      const pub = (await files.github.listPublic().catch(() => [])) || [];
-      const maps = [
-        { name: 'Goblin Cave', doc: pub.find((m) => /goblin/i.test(m.name || m.id || '')) },
-        { name: 'Redcliff (storm)', doc: mine.find((m) => /redcliff/i.test(m.name || '')), storm: true },
-      ];
-      for (const m of maps) {
-        if (!m.doc) {
-          runs.push({ name: m.name, skip: 'not in the map list' });
-          continue;
-        }
-        prog('Opening ' + m.name + '…');
-        const doc = await files.github.load(m.doc.id, m.doc.name);
-        table.openMap(doc.text, doc.name);
-        await wait(2500);
-        if (m.storm) {
-          document.querySelector('#wxBtns button[data-x="storm"]')?.click();
-          // straight to a full storm (forcing it fades in over many seconds)
-          await import('../../plugins/weather/index.js')
-            .then((w) => {
-              for (const k in w.WX.c) w.WX.c[k] = k === 'storm' ? 1 : 0;
-              w.WX.wet = 1;
-            })
-            .catch(() => {});
-          await wait(1500);
-        }
-        const s = await test.runSpeedTest({ table, parts, camera }, { script: test.BENCH, play, onTick: (f) => prog(m.name + ' ' + Math.round(f * 100) + '%') });
-        runs.push({ name: m.name, s });
-        $('speedOut').insertAdjacentHTML('beforeend', test.resultHTML(s, m.name));
-      }
-      for (const r of runs) if (r.skip) $('speedOut').insertAdjacentHTML('beforeend', `<p class="hint">${r.name}: skipped (${r.skip}).</p>`);
-      const fps = $('fps60Chk') && $('fps60Chk').checked ? 60 : 30;
-      const screen = `${innerWidth}×${innerHeight} at ${devicePixelRatio}× · quality ${($('rqSel') || {}).value || 'auto'} · ${fps} fps`;
-      report = test.reportText(runs, { version: APP_VERSION, when: new Date().toLocaleString(), screen });
-      $('benchCopy').hidden = false;
-      prog('');
-    } catch (error) {
-      prog(error.message || 'The benchmark could not run.');
-    } finally {
-      $('benchRun').disabled = $('speedRun').disabled = false;
-    }
-  };
-}
-
-// TM1.25.0: the DM's own theme colour (Settings → Look), kept in this browser; the TV and players' screens keep theirs
+// the DM's own theme colour (Settings → Look), kept in this browser; the TV and players' screens keep theirs
 function dmTheme(prefs) {
   const box = document.getElementById('dmTheme');
   const now = prefs.getItem('theme') || 'gold';

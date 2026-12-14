@@ -1,10 +1,11 @@
-// TM1.9.0: the + catalogue (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part B). A + at the end of each tab of
+// the + catalogue (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part B). A + at the end of each tab of
 // the Action bar opens a list of every slot the game knows: the SRD's spells and actions, the DM's book slots (when his
 // library connection has the key) and the custom abilities he loaded into this game. A player adds any of them to
 // their character, or removes one they added, with no approval; the DM sees it in the game log. On the DM table the
 // same + adds slots to any creature (monsters and NPCs too, and their monster actions). Added slot ids live in the
 // sheet state (`sh.ax`) for characters and on the token (`t.ax`) for monsters, so a saved game keeps them.
 // Loaded at the first click or key (action-bar.js barMore), with the extra icons; never part of a first download.
+import { byName } from '../../rules/lookup.js';
 import { TABLE } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
@@ -43,7 +44,7 @@ const CSS = `.dnCat .for{margin:0 0 6px;color:#98a0ad;font-size:12px}.dnCat inpu
 export function start(bar, b) {
   BAR = bar;
   B = b;
-  Object.assign(ICONS, ICONS2, { coin: ICONS.coin }); // TM1.25.1: the coin pouch keeps its stack of coins
+  Object.assign(ICONS, ICONS2, { coin: ICONS.coin }); // the coin pouch keeps its stack of coins
   B.add = addTo;
   const st = document.createElement('style');
   st.textContent = CSS;
@@ -109,7 +110,7 @@ export function addTo(T, tok, ax, c = null) {
     const tab = k === 'l' && !out.l ? 'a' : k;
     out[tab] = [...(out[tab] || []), t];
   }
-  // TM1.9.0: a movable effect of theirs on the map (Flaming Sphere, Mage Hand…): Move it, on the bonus action tab
+  // a movable effect of theirs on the map (Flaming Sphere, Mage Hand…): Move it, on the bonus action tab
   for (const T of tok ? TABLE.V.tpls.filter((q) => q.own === tok.id && q.pm > 0) : []) {
     out.b = [...(out.b || []), { id: 'px:' + T.id, i: 'teleport', k: 'abil', n: `Move ${T.nm || 'it'}`, m: `Move ${T.nm || 'it'} up to ${T.pm} ft: click where it goes.`, r: [['Moves', T.pm + ' ft']], ann: 1, run: () => moveIt(T) }];
   }
@@ -139,34 +140,34 @@ function moveIt(T) {
   addEventListener('keydown', esc1, true);
 }
 
-const feat = (s, c) => featureBits(s, c); // TM1.10.1 (S16)
+const feat = (s, c) => featureBits(s, c);
 function build(s, mon, c) {
   const base = { add: s.id, ic: s.icon, fromCat: 1 };
   // a monster's action: built the way that monster's own bar builds it
   if (s.for === 'monster') {
     const SRD = TABLE.vs && TABLE.vs.SRD;
     const key = SRD && Object.keys(SRD.m).find((k) => slug(SRD.m[k].n) === s.id.split('/')[0]);
-    if (!key) return beastAttack(s, base); // TM1.9.0: a player's page (no monster data): Wild Shape's, Polymorph's attacks
+    if (!key) return beastAttack(s, base); // a player's page (no monster data): Wild Shape's, Polymorph's attacks
     const m = SRD.m[key];
     const T = monsterSlots(m, B.srd, TABLE.SPELLS || [], B.aslots);
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
-  // TM1.12.0: a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
+  // a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
   if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a' };
   // an item with no attack goes on the bar as Use an object, picking that item
   if (s.for === 'item') return { ...base, id: '+:' + s.id, i: 'use', k: 'item', n: s.name, m: s.does || '', r: [], itemId: s.id, tab: 'a' };
-  // TM1.12.0: a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is
+  // a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is
   if (s.for === 'feature' && (s.always || []).some((b) => b && b.b === 'buff' && b.self)) return { ...barAction(s), ...base, id: '+:' + s.id, k: FILE_KIND[s.kind] || 'abil', ...(s.for === 'feature' ? feat(s, c) : {}) };
   const lc = String(s.name).toLowerCase();
   const rules = new Map(B.rulesOf && B.rulesOf() ? B.rulesOf() : []);
   if (s.src !== 'SRD' || s.for !== 'spell') rules.set(lc, rowOf(s));
   const acts = s.for === 'spell' || statusOf(s) !== 'note' || (s.roll && (s.roll.save || s.roll.attack));
   if (acts) {
-    const srd = s.for === 'spell' && s.src === 'SRD' ? (B.srd || []).find((x) => x.n.toLowerCase() === lc) : null;
+    const srd = s.for === 'spell' && s.src === 'SRD' ? byName(B.srd, lc) : null;
     const t = spellSlot({ n: s.name, lvl: s.level || 0, ...(srd ? {} : { time: s.cast || '' }) }, srd || null, c, { presets: B.presets, rules, aslots: B.aslots });
     if (t) {
-      if (s.kind !== 'spell') Object.assign(t, { k: FILE_KIND[s.kind] || 'abil', cost: null, lv: 0, m: s.does || t.m }, feat(s, c)); // TM1.10.1 (S16)
+      if (s.kind !== 'spell') Object.assign(t, { k: FILE_KIND[s.kind] || 'abil', cost: null, lv: 0, m: s.does || t.m }, feat(s, c));
       return { ...t, ...base, id: '+:' + s.id, tab: mon && s.when === 'legendary' ? 'l' : t.tab };
     }
   }
@@ -195,13 +196,13 @@ function entries() {
   const out = [];
   const dm = B.role === 'dm';
   for (const s of (B.aslots && B.aslots.values()) || []) {
-    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || (!dm && s.for === 'monster')) continue; // TM1.12.0: the improvised weapon can be added
+    if (!s || (s.for === 'action' && s.bar !== 'add') || s.bar === 'no' || (!dm && s.for === 'monster')) continue; // the improvised weapon can be added
     out.push(entry(s));
   }
   if (!dm && remote) for (const e of remote) if (!out.some((x) => x.id === e.id)) out.push(e);
   return out;
 }
-// TM1.20.0: the Armoury's entries (price, rarity); TM1.21.0 (E): the weapon category, Armoury type and what it is for (the menus' chips)
+// the Armoury's entries (price, rarity); the weapon category, Armoury type and what it is for (the menus' chips)
 const entry = (s) => ({ id: s.id, n: s.name, k: s.kind, lv: s.level, w: s.when, d: String(s.does || '').slice(0, 140), i: s.icon, src: s.src, from: s.from || '',
   ...(s.cat ? { cat: s.cat } : {}), ...(s.type ? { ty: s.type } : {}), ...(s.for ? { fr: s.for } : {}), ...(s.arm ? { arm: 1, pr: s.price, g: s.guess ? 1 : 0, r: s.rarity || '' } : {}) });
 /** The list the DM table sends a player who opens a menu: his book and custom slots (never monster actions). */
@@ -244,7 +245,7 @@ function show(tab) {
 const mine = (tab) => {
   const A = BAR.actor();
   if (!A) return null;
-  if (tab === 'i') return { A, ax: (A.kind === 'mon' ? A.t.gx : A.st.sh.gx) || [], items: 1 }; // TM1.17.0: items go in by name
+  if (tab === 'i') return { A, ax: (A.kind === 'mon' ? A.t.gx : A.st.sh.gx) || [], items: 1 }; // items go in by name
   return { A, ax: (A.kind === 'mon' ? A.t.ax : A.st.sh.ax) || [] };
 };
 // the monster type of a legendary action's monster (the Legendary menu's filter)
@@ -306,7 +307,7 @@ function fill(tab = curTab) {
 }
 function sub(e) {
   const k = { spell: e.lv ? `Level ${e.lv} spell` : 'Cantrip', attack: 'Attack', ability: 'Ability', feat: 'Feat', trait: 'Trait', item: 'Item', monster: 'Monster action', legendary: 'Legendary action' }[e.k] || e.k;
-  if (e.arm) return [e.r || 'Item', e.pr !== undefined ? priceText({ price: e.pr, guess: e.g }) : '', e.src !== 'SRD' ? e.src : ''].filter(Boolean).join(' · '); // TM1.20.0
+  if (e.arm) return [e.r || 'Item', e.pr !== undefined ? priceText({ price: e.pr, guess: e.g }) : '', e.src !== 'SRD' ? e.src : ''].filter(Boolean).join(' · ');
   return [k, WHEN_SAY[e.w] || e.w, e.src !== 'SRD' ? e.src : '', e.from].filter(Boolean).join(' · ');
 }
 const WHEN_SAY = { action: 'action', bonus: 'bonus action', reaction: 'reaction', free: 'free', passive: 'always on', long: 'takes longer', legendary: 'legendary' };
@@ -352,8 +353,8 @@ export function setAdded(A, id, on) {
   TABLE.toast(`${s ? s.name : 'Slot'} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'the'} bar.`);
 }
 
-// TM1.17.0: an item slot's id from a name added to the Items tab
-const itemId = (n) => (entries().find((e) => (e.arm || e.k === 'item') && e.n.toLowerCase() === String(n).toLowerCase()) || {}).id; // TM1.21.0: weapons too
+// an item slot's id from a name added to the Items tab
+const itemId = (n) => (entries().find((e) => (e.arm || e.k === 'item') && e.n.toLowerCase() === String(n).toLowerCase()) || {}).id; // weapons too
 /** Add one of an item to (or take one off) what this creature carries: `sh.gx` for characters, `t.gx` on a monster's token. */
 export function setItem(A, name, on) {
   if (!name) return;
@@ -364,7 +365,7 @@ export function setItem(A, name, on) {
     else if (i >= 0) g.splice(i, 1);
     return g;
   };
-  // TM1.21.0 (E): a weapon brings its attack onto the bar (unless it's there already); its last one going takes it off,
+  // a weapon brings its attack onto the bar (unless it's there already); its last one going takes it off,
   // if the weapon put it there
   const ws = slotOf(itemId(name));
   const arms = (o) => {
@@ -381,7 +382,7 @@ export function setItem(A, name, on) {
     if (TABLE.tokChanged) TABLE.tokChanged();
     BAR.redraw();
   } else BAR.patch(A, (sh) => (arms(sh), (sh.gx = next(sh.gx))));
-  // TM1.20.0 (E): the DM's + on someone's Items tab gives it them: their player gets the card
+  // the DM's + on someone's Items tab gives it them: their player gets the card
   const RS = TABLE.RS;
   if (on && B.role === 'dm' && RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });
   TABLE.toast(`${name} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'their'} items.`);
@@ -393,7 +394,7 @@ function onRight(e) {
   const A = BAR.actor();
   if (!A) return;
   const it = el.dataset.it != null && B.itemRow ? B.itemRow(A, +el.dataset.it) : null;
-  // TM1.20.0 (E): the DM can take any item away (a stolen ring), not only ones added by hand
+  // the DM can take any item away (a stolen ring), not only ones added by hand
   if (it && !it.coin && B.role === 'dm' && !it.added) {
     e.preventDefault();
     e.stopPropagation();

@@ -1,9 +1,9 @@
 // Remote screens: a remote player's page (play.html), the TV view plus the player's own toolbar.
 //
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
-// hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
+// hand patches listed there (one message schema, snapshot then patches, playerView, the TM1 map model). See tm1/tm0.5-notes.md.
 import { emit } from '../../../plugins/host.js';
-import CAMP_PICTURE from './join-bg.webp'; // TM1.0: the home page's camp picture behind the join card (small and soft: it's blurred anyway)
+import CAMP_PICTURE from './join-bg.webp'; // the home page's camp picture behind the join card (small and soft: it's blurred anyway)
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { iconSvg } from '../../../ui/icons.js';
@@ -115,8 +115,8 @@ export async function rpBoot() {
     RPS.pid = ss.pid;
     RPS.name = ss.name;
     RPS.pic = ss.pic || null;
-    if (isPlayerColour(ss.col)) RPS.col = ss.col; // TM0.8
-    if (isDicePattern(ss.pat)) RPS.pat = ss.pat; // TM0.8.2
+    if (isPlayerColour(ss.col)) RPS.col = ss.col;
+    if (isDicePattern(ss.pat)) RPS.pat = ss.pat;
     rpConnect();
   } else rpForm();
 }
@@ -126,7 +126,6 @@ export function rpUI() {
 body.rp #view{cursor:grab}body.rp #view.door{cursor:pointer}body.rp #view.grab{cursor:grabbing}body.rp.rpAim #view{cursor:crosshair}
 body.tv.rp #sndPanel:not([hidden]){display:block!important;position:fixed;top:auto;bottom:calc((var(--rpBarH,60px) + 18px) / var(--ui,1));right:50%;left:auto;transform:translateX(50%);width:min(360px,calc((100vw - 16px) / var(--ui,1)));box-sizing:border-box;max-height:calc((100vh - var(--rpBarH,60px) - 40px) / var(--ui,1));overflow:auto;z-index:12}
 #rpCard{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(14,15,19,0),rgba(14,15,19,.7)),linear-gradient(rgba(30,32,38,.58),rgba(30,32,38,.58)),var(--rp-camp,none) center/cover no-repeat,#0e0f13;filter:none;padding:16px;overflow:auto}
-#rpCard .rpBox{backdrop-filter:blur(4px)}
 body.hudOn{--rpBarH:calc(var(--hudB) * var(--ui,1) + var(--hudGap,6px) * var(--ui,1))}
 body.hudOn #rpBar{display:none!important}
 #rpCard .rpBox{width:min(420px,100%);background:var(--field);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;color:var(--text);font:15px/1.45 var(--font-body),system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -398,7 +397,7 @@ export function rpForm() {
     sfxCtx(); // the Join tap lets the browser play sound
     RPS.pid = newPlayerId();
     RPS.name = n;
-    RPS.pic = RPS.tlook === 'ini' || RPS.tlook === 'cls' ? null : enc(); // TM1.25.0: only in Picture mode (join-look.js)
+    RPS.pic = RPS.tlook === 'ini' || RPS.tlook === 'cls' ? null : enc(); // only in Picture mode (join-look.js)
     RPS.claim = null;
     try {
       sessionStorage.setItem('tm1:rp-' + RP.code, JSON.stringify({ pid: RPS.pid, name: RPS.name, pic: RPS.pic, col: RPS.col, pat: RPS.pat }));
@@ -410,8 +409,8 @@ export function rpForm() {
   };
   rpColours();
   prev();
-  joinLook(); // TM1.25.0: Your token and Theme colour
-  // TM0.9.1: first who they're playing (a D&D Beyond character, one from before, or just a name), then their look and dice
+  joinLook(); // Your token and Theme colour
+  // first who they're playing (a D&D Beyond character, one from before, or just a name), then their look and dice
   for (const b of document.querySelectorAll('#rpWho [data-who]')) b.onclick = () => rpWho(b.dataset.who);
   rpWho(RPS.who || '');
   RPS.claim = null;
@@ -419,7 +418,7 @@ export function rpForm() {
   rpRoster(RPS.roster);
   rpLobby();
 }
-/** TM0.9.1: the join card's first step. 'ddb' (the dnd plug-in fills #rpWhoDdb and shows the rest once a character is
+/** the join card's first step. 'ddb' (the dnd plug-in fills #rpWhoDdb and shows the rest once a character is
  *  read), 'saved' (the list; picking one joins), 'name' (just a name, then the look and dice), or '' (nothing picked). */
 export function rpWho(choice) {
   RPS.who = choice;
@@ -433,7 +432,7 @@ export function rpWho(choice) {
   document.dispatchEvent(new CustomEvent('rp:who', { detail: choice }));
 }
 // v62: characters from the DM's saved game. Picking one joins straight away as that character.
-// TM0.8: the colour picker. Colours other players already have are greyed out; one is picked to start with.
+// the colour picker. Colours other players already have are greyed out; one is picked to start with.
 export function rpColours(taken) {
   if (Array.isArray(taken)) RPS.taken = taken.filter(isPlayerColour);
   const box = $('rpColours');
@@ -459,14 +458,14 @@ export function rpColours(taken) {
   }
   // a preview of their dice in the colour picked (the same flat dice as the tray)
   const prev = $('rpDicePrev');
-  const look = RPS.pat === 'pic' && RPS.dpic ? RPS.dpic : RPS.pat; // TM1.0.1: their own picture
+  const look = RPS.pat === 'pic' && RPS.dpic ? RPS.dpic : RPS.pat; // their own picture
   if (prev) prev.innerHTML = dieSVG(20, 20, 64, RPS.col, look) + dieSVG(6, 6, 56, RPS.col, look);
   rpPatterns();
   const nm = (PLAYER_COLOURS.find(([c]) => c === RPS.col) || ['', ''])[1];
   const pn = RPS.pat && RPS.pat !== 'plain' ? ' ' + (DICE_PATTERNS.find(([k]) => k === RPS.pat) || ['', ''])[1].toLowerCase() : '';
   if ($('rpColName')) $('rpColName').textContent = nm ? nm + pn + ' dice' + (t.length ? ' · greyed-out colours are taken' : '') : '';
 }
-// TM0.8.2: dice patterns (any player can have any pattern), each shown as a small d6 in the player's colour
+// dice patterns (any player can have any pattern), each shown as a small d6 in the player's colour
 export function rpPatterns() {
   const box = $('rpPats');
   if (!box) return;
@@ -487,12 +486,12 @@ export function rpPatterns() {
     };
     box.append(b);
   }
-  // TM1.0.1: or a picture of their own (it goes to the DM table once they've joined)
+  // or a picture of their own (it goes to the DM table once they've joined)
   const up = mkEl('button', RPS.pat === 'pic' ? 'on' : null);
   up.type = 'button';
   up.title = 'Upload a picture for your dice';
   up.setAttribute('aria-label', 'Upload a picture for your dice');
-  // TM1.0.2 (item 6): an upload picture and one short word, so it fits the tile like the patterns do
+  // an upload picture and one short word, so it fits the tile like the patterns do
   up.innerHTML = RPS.dpic ? dieSVG(6, null, 34, RPS.col, RPS.dpic) : '<span class="rpPicUp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><small>Picture</small></span>';
   up.onclick = () => {
     const f = document.createElement('input');
@@ -514,7 +513,7 @@ export function rpRoster(list, taken, camp) {
   if (taken) rpColours(taken);
   const h = document.querySelector('#rpCard h1');
   if (h && camp && camp.nm) {
-    // TM1.22.0 (C): the campaign's name and icon; the characters listed are this campaign's only
+    // the campaign's name and icon; the characters listed are this campaign's only
     h.innerHTML = iconSvg(camp.ic || 'swords', 22) + ' ';
     h.append('Joining: ' + camp.nm);
     h.dataset.camp = camp.nm;
@@ -524,7 +523,7 @@ export function rpRoster(list, taken, camp) {
   if (!box) return;
   const L = box.querySelector('.rpChL');
   L.textContent = '';
-  // TM0.9.1: the list shows when "A character from before" is picked; with none saved that choice is greyed out
+  // the list shows when "A character from before" is picked; with none saved that choice is greyed out
   const saved = document.querySelector('#rpWho [data-who="saved"]');
   if (saved) {
     saved.disabled = !RPS.roster.length;
@@ -543,7 +542,7 @@ export function rpRoster(list, taken, camp) {
       av.append(im);
     } else av.textContent = tokInitials(q.nm);
     const nmEl = mkEl('span', 'rpChN', q.nm || 'Character');
-    if (typeof q.sub === 'string' && q.sub) nmEl.append(mkEl('small', null, q.sub)); // TM0.9: "Warlock 4" for a saved character
+    if (typeof q.sub === 'string' && q.sub) nmEl.append(mkEl('small', null, q.sub)); // "Warlock 4" for a saved character
     b.append(av, nmEl);
     b.title = 'Play as ' + q.nm;
     b.onclick = () => {
@@ -597,14 +596,14 @@ export function rpJoinSend(c) {
     c.send({
       t: 'join',
       pid: RPS.pid,
-      ...(browserId() ? { bid: browserId() } : {}), // TM1.20.0: for the DM's blocklist
+      ...(browserId() ? { bid: browserId() } : {}), // for the DM's blocklist
       name: RPS.name,
       pic: RPS.pic,
       ver: APP_VERSION,
       proto: PROTOCOL,
       ...(RPS.claim ? { claim: RPS.claim } : {}),
-      ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}), // TM0.8
-      ...(RPS.pat && RPS.pat !== 'plain' && RPS.pat !== 'pic' && !RPS.claim ? { pat: RPS.pat } : {}), // TM0.8.2
+      ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}),
+      ...(RPS.pat && RPS.pat !== 'plain' && RPS.pat !== 'pic' && !RPS.claim ? { pat: RPS.pat } : {}),
     });
   } catch (e) {}
 }
@@ -726,7 +725,7 @@ export function rpEnd(why) {
   const T = {
     ended: 'The DM has ended the session.',
     removed: 'The DM removed you from the table.',
-    away: 'The DM didn\u2019t let you in.', // TM1.20.0 (A): Join again asks again
+    away: 'The DM didn\u2019t let you in.', // Join again asks again
     newlink: 'The DM made a new link for this session. Ask them for it.',
     version: 'The DM is using a newer (or older) version of the app. Reload to update.',
   };

@@ -1,16 +1,16 @@
-// TM1.0.7: the Lab (tm-maps project-docs/tm1/slots-plan.md §8), for everyone, from the home page. A test grid with the
+// the Lab (tm-maps project-docs/tm1/slots-plan.md §8), for everyone, from the home page. A test grid with the
 // demo's party (Fighter, Cleric, Wizard, Rogue) and monsters (Gnoll, Orc, Kobold) and every slot in a list: pick one
 // and play it from any token at any token or square, as a hit, miss, crit, save, fail or kill, with its damage rolled
 // from the slot's own rules. The Animations tab plays every recipe with its sample settings. No map, no players.
 // Tokens drag; a click picks the target, a right-click (or Shift-click) the one acting.
-// TM1.0.8: Edit (only when the map library's token can write to the repo, or ?edit=1 asks for it) opens the slot
+// Edit (only when the map library's token can write to the repo, or ?edit=1 asks for it) opens the slot
 // editor beside the grid (edit.js, loaded then): every change replays here at once.
-// TM1.11.0: the Slots tab plays on the real DM table (table.html?lab in a frame: apps/table/lab-mode.js), with the
+// the Slots tab plays on the real DM table (table.html?lab in a frame: apps/table/lab-mode.js), with the
 // table's own action bar. Each sample character has a sample bar; a slot picked here is used by whoever acts (it goes
 // on their bar first). Nothing waits for a click: attacks hit, saves fail, damage rolls and lands. A floating list
 // beside the bar shows every step of the last play. The book slots load at once when the library is connected (read
 // only). The Animations tab keeps the plain grid above.
-// TM1.24.0 (E, F): in the home page's look (shared/look.js), with the top bar: the list, the board and the steps in three
+// in the home page's look (shared/look.js), with the top bar: the list, the board and the steps in three
 // glass columns; Who and Level, Add dummy and Reset above the board; the steps as cards with a coloured edge. Custom
 // abilities (?custom=1) and Edit lay out as list | editor | the board made small with the steps under it, and in Custom
 // your abilities come first in the list, then every slot to start from.
@@ -64,9 +64,9 @@ const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system
 #lab .steps.min ol,#lab .steps.min p{display:none}#lab .steps p{margin:0;padding:2px 12px 10px;color:#98a0ad}
 html.look body{overflow:hidden}
 #lab{grid-template-columns:calc(330*var(--u)) minmax(0,1fr) calc(340*var(--u));grid-template-rows:minmax(0,1fr);grid-template-areas:"side main steps";gap:calc(12*var(--u));padding:calc(12*var(--u));height:calc(100vh - 53*var(--u));box-sizing:border-box;font-size:calc(14.5*var(--u))}
-#lab>aside:first-child{grid-area:side;padding:calc(14*var(--u));border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px)}
+#lab>aside:first-child{grid-area:side;padding:calc(14*var(--u));border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass)}
 #lab>main{grid-area:main;display:flex;flex-direction:column;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);overflow:hidden}
-#lab>.steps{grid-area:steps;position:static;width:auto;max-height:none;min-height:0;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px);box-shadow:none;font-size:calc(13.5*var(--u))}
+#lab>.steps{grid-area:steps;position:static;width:auto;max-height:none;min-height:0;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);box-shadow:none;font-size:calc(13.5*var(--u))}
 #lab .stage{position:relative;flex:1;min-height:0}
 #lab header.labTools{display:flex;flex-wrap:wrap;gap:calc(10*var(--u));align-items:center;padding:calc(10*var(--u)) calc(14*var(--u));border-bottom:1px solid var(--hline)}
 #lab header.labTools .grow{flex:1}
@@ -105,7 +105,7 @@ html.look body{overflow:hidden}
 #lab .steps p{padding:0 calc(14*var(--u)) calc(12*var(--u));color:var(--dim2)}
 #lab.editing{grid-template-columns:calc(320*var(--u)) minmax(0,1fr) minmax(calc(480*var(--u)),36vw);grid-template-rows:minmax(0,1fr) minmax(0,38%);grid-template-areas:"side ed main" "side ed steps"}
 #lab.editing>main{min-height:0}
-#lab #edit{grid-area:ed;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);backdrop-filter:blur(6px);padding:0 calc(22*var(--u)) calc(30*var(--u));font-size:calc(14.5*var(--u));scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
+#lab #edit{grid-area:ed;border:1px solid var(--hline);border-radius:calc(16*var(--u));background:var(--glass);padding:0 calc(22*var(--u)) calc(30*var(--u));font-size:calc(14.5*var(--u));scrollbar-width:thin;scrollbar-color:#4a4434 transparent}
 #lab #edit .eh{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:calc(10*var(--u));margin:0 calc(-22*var(--u)) calc(6*var(--u));padding:calc(14*var(--u)) calc(22*var(--u));border-bottom:1px solid var(--hline);background:rgba(14,17,21,.96)}
 #lab #edit .eh h2{flex:1;margin:0;font-size:calc(24*var(--u));color:var(--ink)}
 #lab #edit{counter-reset:sec}
@@ -135,9 +135,9 @@ let to = 'O';
 let point = null; // [x, y] in squares when a square is the target
 let timer = 0;
 const played = []; // for tests: { name, recipe, end, ok }
-let rowsHook = null; // TM1.0.8: the editor's list (with its filters and marks)
+let rowsHook = null; // the editor's list (with its filters and marks)
 let ed = null; // the editor, once Edit is on
-const bookIds = new Set(); // TM1.11.0: the slots that came from the library's book file
+const bookIds = new Set(); // the slots that came from the library's book file
 
 for (const [id, [x, y, colour, name, pc]] of Object.entries(START)) TOK[id] = { id, name, colour, pc, x, y, scale: 1, rs: blankRS() };
 
@@ -145,7 +145,7 @@ for (const [id, [x, y, colour, name, pc]] of Object.entries(START)) TOK[id] = { 
 const COLS = 14;
 const ROWS = 9;
 function fit() {
-  const r = (cv.hidden ? cv.parentElement : cv).getBoundingClientRect(); // TM1.11.0: hidden on the Slots tab, it still plays
+  const r = (cv.hidden ? cv.parentElement : cv).getBoundingClientRect(); // hidden on the Slots tab, it still plays
   dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr);
   cv.height = Math.round(r.height * dpr);
@@ -305,7 +305,7 @@ const msg = el('div', { class: 'msg' });
 const say = (text) => (msg.textContent = text);
 const list = el('div', { id: 'list' });
 const find = el('input', { attrs: { type: 'search', placeholder: 'Search slots…', 'aria-label': 'Search' } });
-// TM1.12.0: which slot file (the actions everyone has, weapons, items, spells and monsters, your library)
+// which slot file (the actions everyone has, weapons, items, spells and monsters, your library)
 const FILES = [['', 'All files'], ['action', 'Actions'], ['weapon', 'Weapons'], ['item', 'Items'], ['main', 'Spells, features, monsters'], ['book', 'Your library'], ['lab', 'Lab tests']];
 const fileOf = (t) => (bookIds.has(t.id) ? 'book' : /^(action|weapon|item|lab)./.test(t.id) ? t.id.split('.')[0] : 'main');
 const fileSel = el('select', { attrs: { 'aria-label': 'Slot file', title: 'Slot file' } }, FILES.map(([v, n]) => el('option', { text: n, attrs: { value: v } })));
@@ -313,7 +313,7 @@ fileSel.id = 'labFile';
 const who = el('div', { class: 'who' });
 const tabBtn = (k, text) => el('button', { class: 'b' + (k === tab ? ' on' : ''), text, data: { tab: k } });
 const tabs = el('div', { class: 'tabs' }, [tabBtn('slots', 'Slots'), tabBtn('anims', 'Animations')]);
-const opened = new Set(); // TM1.0.8.1: the variant groups opened in the list (same name and kind: Bite on 60 creatures)
+const opened = new Set(); // the variant groups opened in the list (same name and kind: Bite on 60 creatures)
 function fill() {
   const q = find.value.trim().toLowerCase();
   const rows = tab === 'slots' && rowsHook
@@ -325,7 +325,7 @@ function fill() {
   const one = ([key, name, sub, item], cls = '') => {
     const ni = item.slot && notImplemented(item.slot);
     const b = el('button', { class: 'it' + cls + (ni ? ' ni' : '') + (isOn(item) ? ' on' : ''), attrs: ni ? { title: 'Not implemented yet: the table doesn’t act on it' } : {}, data: { key } }, [el('span', { text: cls && item.slot && item.slot.from ? item.slot.from : name }), el('small', { text: sub })]);
-    if (item.slot) b.insertAdjacentHTML('afterbegin', iconHtml(item.slot)); // TM1.9.0: its icon, coloured by kind
+    if (item.slot) b.insertAdjacentHTML('afterbegin', iconHtml(item.slot)); // its icon, coloured by kind
     b.addEventListener('click', () => {
       sel = item;
       list.querySelectorAll('.it.on').forEach((x) => x.classList.remove('on'));
@@ -363,7 +363,7 @@ function fill() {
     });
     out.push(g, ...(open ? rs.map((r) => one(r, ' var')) : []));
   }
-  // TM1.24.0 (F): in Custom, your abilities first, then every slot to start from
+  // in Custom, your abilities first, then every slot to start from
   if (wantCustom && tab === 'slots') {
     const mine = (b) => /^custom\./.test(b.dataset.key || '');
     const yours = out.filter(mine);
@@ -387,26 +387,26 @@ reduced.addEventListener('click', () => reduced.classList.toggle('on', (OPT.redu
 const cv = el('canvas', { attrs: { 'aria-label': 'Test grid' } });
 const g = cv.getContext('2d');
 document.head.append(el('style', { text: CSS }));
-const wantCustom = new URLSearchParams(location.search).has('custom'); // TM1.9.0, used early since TM1.24.0 (F)
+const wantCustom = new URLSearchParams(location.search).has('custom'); // read early: the page's look depends on it
 lookPage(wantCustom ? 'custom' : 'lab', { app: true });
-document.title = (wantCustom ? 'Custom abilities' : 'The Lab') + ' · Tabletop Map Editor'; // TM1.23.0 (A): The Lab
+document.title = (wantCustom ? 'Custom abilities' : 'The Lab') + ' · Tabletop Map Editor'; // The Lab
 const editBtn = el('button', { class: 'b', text: 'Edit', attrs: { type: 'button', title: 'Edit slots (saved to your map library)' } });
 editBtn.hidden = true;
 const filters = el('div', { id: 'filters' });
 filters.hidden = true;
 const panel = el('aside', { id: 'edit', attrs: { 'aria-label': 'Slot editor' } });
 panel.hidden = true;
-// TM1.11.0: the real DM table in a frame (the Slots tab), its Reset, and the steps of the last play
+// the real DM table in a frame (the Slots tab), its Reset, and the steps of the last play
 const tableEl = el('iframe', { attrs: { src: pageHref('table') + '?lab', title: 'Test table' } });
 const resetBtn = el('button', { class: 'b', text: 'Reset board', attrs: { type: 'button', title: 'Reset: full HP, uses and spell slots back, conditions off' } });
-const dummyBtn = el('button', { class: 'b', text: 'Add dummy', attrs: { type: 'button', title: 'Add a training dummy (AC 0, never falls; counts the damage it takes)' } }); // TM1.15.0
+const dummyBtn = el('button', { class: 'b', text: 'Add dummy', attrs: { type: 'button', title: 'Add a training dummy (AC 0, never falls; counts the damage it takes)' } });
 const animBar = el('div', { class: 'bar' }, [who, ...ends, reduced]);
-// TM1.13.0: the class and level picker: the first party member becomes that class at that level (any 1–20)
+// the class and level picker: the first party member becomes that class at that level (any 1–20)
 const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
 const clsSel = el('select', { attrs: { 'aria-label': 'Class', title: 'Class of the first party member' } }, [el('option', { text: 'Sample party', attrs: { value: '' } }), ...CLASSES.map((k) => el('option', { text: k[0].toUpperCase() + k.slice(1), attrs: { value: k } }))]);
 const lvlIn = el('input', { attrs: { type: 'number', min: '1', max: '20', value: '5', 'aria-label': 'Level', title: 'Level (1–20)' } });
 const quick = [1, 5, 11, 17].map((L) => el('button', { class: 'b', text: String(L), attrs: { type: 'button', title: `Level ${L}` }, data: { lvl: String(L) } }));
-// TM1.14.0: a subclass (the SRD one, or a book one when the library is connected) and feats from the books
+// a subclass (the SRD one, or a book one when the library is connected) and feats from the books
 let bookFeats = [];
 const subSel = el('select', { attrs: { 'aria-label': 'Subclass', title: 'Subclass (book ones need the library)' } });
 const featSel = el('select', { attrs: { 'aria-label': 'Add a feat', title: 'Add a feat or trait from the books (needs the library)' } });
@@ -510,9 +510,9 @@ cv.addEventListener('pointerup', (e) => {
   redraw();
 });
 addEventListener('resize', () => (fit(), redraw()));
-new ResizeObserver(() => (fit(), redraw())).observe(cv); // TM1.0.8.1: the grid stretched when the Edit panel opened
+new ResizeObserver(() => (fit(), redraw())).observe(cv); // the grid stretched when the Edit panel opened
 
-// ---- TM1.0.8: Edit mode
+// ---- Edit mode
 const editLib = () => import('./edit.js');
 async function startEditing(custom = false) {
   if (ed) return ed;
@@ -529,7 +529,7 @@ async function startEditing(custom = false) {
       panel, filters,
       setRows: (fn) => (rowsHook = fn),
       select: (slot) => (sel = { ...(sel || {}), slot }),
-      replay: () => sel && sel.slot && toTable(sel.slot), // TM1.11.0: the table uses the edited slot from now on
+      replay: () => sel && sel.slot && toTable(sel.slot), // the table uses the edited slot from now on
       playRecipe: () => sel && sel.slot && (toTable(sel.slot), useOnTable(sel.slot.id)),
       say, refresh: fill,
     }, { custom: custom === true });
@@ -551,7 +551,7 @@ addEventListener('beforeunload', (e) => {
   if (ed && ed.unsaved()) e.preventDefault();
 });
 const wantEdit = new URLSearchParams(location.search).has('edit');
-// TM1.9.0: ?custom=1 (the home page's Custom abilities card, the DM table's Game → Custom abilities): Custom mode, no key
+// ?custom=1 (the home page's Custom abilities card, the DM table's Game → Custom abilities): Custom mode, no key
 if (wantCustom) startEditing(true);
 else editLib().then((m) => m.canEdit()).then((ok) => {
   editBtn.hidden = !ok;
@@ -562,9 +562,9 @@ whoText();
 showTab();
 fill();
 redraw();
-// TM1.11.0: the book slots too, at once (read only) when the map library is connected
+// the book slots too, at once (read only) when the map library is connected
 Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBooks()).catch(() => null), import('../../rules/slots/lab.slots.json'), wantCustom ? null : editLib().then((m) => m.readBookFeatures()).catch(() => null)]).then(([T, books, labFile, feats]) => {
-  // TM1.12.0: the Lab's own test slots (one per new block), on the test table too
+  // the Lab's own test slots (one per new block), on the test table too
   const tests = (labFile.default || labFile).slots;
   T.add({ slots: tests });
   onTable((A) => tests.forEach((x) => A.setSlot(JSON.parse(JSON.stringify(x)))));
@@ -572,7 +572,7 @@ Promise.all([loadSlots(true), wantCustom ? null : editLib().then((m) => m.readBo
     T.add(books);
     for (const b of books.slots) if (b && b.id) bookIds.add(b.id);
   }
-  // TM1.14.0: the book features too, and the Subclass and Feats pickers from them
+  // the book features too, and the Subclass and Feats pickers from them
   if (feats) {
     T.add(feats);
     for (const b of feats.slots) if (b && b.id) bookIds.add(b.id);
@@ -597,16 +597,16 @@ globalThis.tmLab = {
   busy: () => busy(),
   recipes: () => Object.keys(R).length,
   where: (id) => [G.ox + TOK[id].x * G.S, G.oy + TOK[id].y * G.S], // in the canvas
-  edit: () => startEditing(), // TM1.0.8
-  custom: () => startEditing(true), // TM1.9.0
+  edit: () => startEditing(),
+  custom: () => startEditing(true),
   editor: () => ed,
   selected: () => sel && sel.slot,
   token: (id) => ({ x: TOK[id].x, y: TOK[id].y }),
-  table: () => tableApi(), // TM1.11.0: the test table's own (lab-mode.js), once it is ready
+  table: () => tableApi(), // the test table's own (lab-mode.js), once it is ready
   steps: () => plays.map((p) => p.slice()),
 };
 
-// ---- TM1.11.0: the test table
+// ---- the test table
 let ready = false;
 const waiting = [];
 const tableApi = () => (ready && tableEl.contentWindow && tableEl.contentWindow.tmLab) || null;
@@ -645,7 +645,7 @@ function addStep(e) {
   if (plays.length > 30) plays.shift();
   drawSteps();
 }
-/** TM1.24.0 (E): a step's kind, for its coloured edge: attack, damage, save, condition or healing. */
+/** a step's kind, for its coloured edge: attack, damage, save, condition or healing. */
 function stepKind(t) {
   return /\bsave\b|saving throw/i.test(t) ? 'save' : /heal|regain/i.test(t) ? 'heal' : /damage|\bHP\b|takes? \d/i.test(t) ? 'dmg' : /attack|\bhits?\b|miss/i.test(t) ? 'hit' : /prone|grappled|restrained|frightened|charmed|poisoned|blinded|stunned|paralyzed|incapacitated|condition|concentrat/i.test(t) ? 'cond' : '';
 }
@@ -675,7 +675,7 @@ addEventListener('message', (ev) => {
     ready = true;
     document.body.dataset.table = 'ready';
     for (const fn of waiting.splice(0)) fn(tableApi());
-    // TM1.20.0 (E): the Armoury's Try it: the Fighter gets the item (sessionStorage note from armoury.html)
+    // the Armoury's Try it: the Fighter gets the item (sessionStorage note from armoury.html)
     try {
       const e = JSON.parse(sessionStorage.getItem('tm1:try-item') || 'null');
       if (e && new URLSearchParams(location.search).has('try')) {

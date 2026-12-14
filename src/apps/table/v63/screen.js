@@ -5,7 +5,7 @@
 import { ask } from '../../../plugins/host.js';
 import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-// TM0.7.2: the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
+// the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
 import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
 import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
@@ -14,6 +14,7 @@ import { V, bldAt, isTree, roofOn, stampRoofShown } from './rooms.js';
 import { REDO_MS, buildFrame, draw, farmIt, farmStart, redoSome } from './screen-2.js';
 import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
+import { softFill } from '../fog-soft.js';
 import { elevStepsG, paintTerrainG, vDpr } from './speed.js';
 import { tvView } from './tv.js';
 
@@ -107,9 +108,9 @@ export function winInside(o, i) {
     sg = vs.RG.winFlip.get(i) ? 1 : -1;
   return { x: o.x - Math.sin(a) * CELL * 0.5 * sg, y: o.y + Math.cos(a) * CELL * 0.5 * sg };
 }
-// TM1.0.3: the trees that sway at a tile zoom k come from the wind plug-in (none without it); see tile-base.js swayedSteps
+// the trees that sway at a tile zoom k come from the wind plug-in (none without it); see tile-base.js swayedSteps
 sceneVars.swaySetFor = (k) => ask('swaySet', k);
-// TM0.7.2: the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame() (screen-2.js) all at once
+// the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame (screen-2.js) all at once
 export const frameSteps = (t) => swayedSteps(t, frameStepsRaw(t));
 function* frameStepsRaw(t) {
   t.v = (t.v || 0) + 1;
@@ -132,7 +133,7 @@ function* frameStepsRaw(t) {
   g.beginPath();
   g.rect(0, 0, W, H);
   g.clip();
-  // TM1.0.3: swaying trees the players can't see (dark rooms, fog) stand at rest in the tile, under its darkness; the live
+  // swaying trees the players can't see (dark rooms, fog) stand at rest in the tile, under its darkness; the live
   // layer draws only the ones they can see. The frame is redone when that changes (refreshFrames).
   const SS = sceneVars.SWAYSET;
   if (SS && SS.size) {
@@ -193,7 +194,7 @@ function* frameStepsRaw(t) {
     g.clip();
     for (const o of objs)
       if (isTree(o.type) && inRect(o, R)) {
-        // TM1.0.3: by object: set trees are drawn live, or at rest (crown only) where the players can't see them
+        // by object: set trees are drawn live, or at rest (crown only) where the players can't see them
         const set = sceneVars.SWAY_ON && sceneVars.SWAYSET && sceneVars.SWAYSET.has(o);
         if (!set) drawObj(g, o, 1, ppc);
         else if (sceneVars.swayHidden(o.x, o.y)) {
@@ -440,16 +441,7 @@ export function buildDark(t, keepOld) {
   g.fillStyle = 'rgba(0,0,0,.6)';
   g.fill(PA[1]);
   t.empty = false;
-  if (spAny) {
-    const bl = Math.max(0.5, ppc * 0.03),
-      hasF = 'filter' in g;
-    if (hasF) g.filter = 'blur(' + bl.toFixed(1) + 'px)';
-    g.fillStyle = '#000';
-    g.fill(spP[0]);
-    g.fillStyle = 'rgba(0,0,0,.6)';
-    g.fill(spP[1]);
-    if (hasF) g.filter = 'none';
-  }
+  if (spAny) softFill(g, spP, ['#000', 'rgba(0,0,0,.6)'], Math.max(0.5, ppc * 0.03), { s, ox, oy, cw: t.cw, ch: t.ch }); // no blur filter: slow mid-pan
   // cut out the walls and doors the players can see, and the roofs still on
   g.globalCompositeOperation = 'destination-out';
   for (const [i, rs] of vs.RG.walls) {
@@ -476,7 +468,7 @@ export function buildDark(t, keepOld) {
     g.fillStyle = '#000';
     g.fill();
   }
-  // v44.1: windmills sit on the roof, so they show over dark rooms too
+  // windmills sit on the roof, so they show over dark rooms too
   mapScene.objects.forEach((o, i) => {
     const d = STAMPS[o.type];
     if (d.top && !d.anim && o !== V.peekM && (!o.hid || V.found.has(i)) && inRect(o, R)) maskObj(g, o, ppc);
@@ -526,7 +518,7 @@ export function tileFor(n) {
     t = newTile(VC.k, x, y, Math.min(tw, MW - x), Math.min(tw, MH - y));
     t.key = n.key;
     VC.tiles.set(n.key, t);
-    VC.made = (VC.made || 0) + 1; // TM1.19.0: tiles started (the speed test counts them)
+    VC.made = (VC.made || 0) + 1; // tiles started (the speed test counts them)
   }
   return t;
 }
@@ -539,7 +531,10 @@ export function pump() {
   VC.job = 0;
   if (!V.loaded || !VC.ov) return;
   const t0 = performance.now();
-  vs.TILE_DL = sceneVars.TILE_DL = t0 + 12;
+  // while the camera moves: about 4 ms of tile work, once a frame (the old tile shows meanwhile); when still, 12 ms
+  const moving = camMoving(),
+    budget = moving ? 4 : 12;
+  vs.TILE_DL = sceneVars.TILE_DL = t0 + budget;
   let more = redoSome(t0);
   if (screenMissing()) busy(true);
   if (useTiles()) {
@@ -547,12 +542,12 @@ export function pump() {
     let pend = false;
     for (const n of need) {
       const t = tileFor(n);
-      // TM0.7.2: the ground picture from the tile worker when it can (its answer schedules the next pump)
+      // the ground picture from the tile worker when it can (its answer schedules the next pump)
       if (t.stage === 0 && farmIt(t)) {
         pend = true;
         continue;
       }
-      while (t.stage < 3 && performance.now() - t0 < 12) stepTile(t);
+      while (t.stage < 3 && performance.now() - t0 < budget) stepTile(t);
       if (t.stage < 3) {
         more = true;
         break;
@@ -568,14 +563,14 @@ export function pump() {
         const keep = new Set(need.map((n) => n.key));
         for (const k of VC.tiles.keys()) {
           if (VC.tiles.size <= TILE_MAX) break;
-          if (!keep.has(k)) (releaseTile(VC.tiles.get(k)), VC.tiles.delete(k)); // TM1.20.0 (F): its canvases are reused
+          if (!keep.has(k)) (releaseTile(VC.tiles.get(k)), VC.tiles.delete(k)); // its canvases are reused
         }
       }
     }
   }
   busy(more && screenMissing());
   draw();
-  if (more) VC.job = setTimeout(pump, 0);
+  if (more) VC.job = setTimeout(pump, moving ? 12 : 0);
 }
 export function schedule() {
   if (!VC.job) VC.job = setTimeout(pump, 0);
@@ -598,13 +593,13 @@ export function busy(on) {
 // full rebuild (map loaded, grid look changed): overview first (one quick pass over the whole map), then tiles
 export async function rebuildAll() {
   if (!V.loaded) return;
-  sceneVars.SWAY_ON = !!ask('swayOn'); // TM0.6: the wind plug-in
+  sceneVars.SWAY_ON = !!ask('swayOn'); // the wind plug-in
   const swb = sceneVars.SWAY_ON;
-  VC.swv = swb ? ask('swayVer') : 0; // TM1.0.3: the sway sets these tiles are drawn with
+  VC.swv = swb ? ask('swayVer') : 0; // the sway sets these tiles are drawn with
   busy(true);
   clearTimeout(VC.job);
   VC.job = 0;
-  camReset(); // TM0.7: no camera hold over a picture of another map or level
+  camReset(); // no camera hold over a picture of another map or level
   const gen = ++VC.gen,
     alive = () => gen === VC.gen && V.loaded,
     t0 = performance.now();
@@ -622,8 +617,8 @@ export async function rebuildAll() {
   buildFrame(ov);
   buildDark(ov);
   VC.ov = ov;
-  VC.ovN = (VC.ovN || 0) + 1; // TM1.21.0: the pan picture (speed.js SCR.cm) is of the last overview: never slide it over this one
-  farmStart(); // TM0.7.2: the tile worker gets the level now
+  VC.ovN = (VC.ovN || 0) + 1; // the pan picture (speed.js SCR.cm) is of the last overview: never slide it over this one
+  farmStart(); // the tile worker gets the level now
   VC.sway = swb;
   VC.ovLv = mapScene.cur;
   VC.tiles = new Map();
@@ -650,7 +645,7 @@ export function refreshFrames(fade) {
     need = new Set(order),
     all = [...order.map((k) => VC.tiles.get(k)).filter(Boolean), VC.ov, ...VC.tiles.values()],
     t0 = performance.now();
-  // TM0.7.2: the tiles on screen are redone nearest the middle first for up to REDO_MS (the overview last when tiles
+  // the tiles on screen are redone nearest the middle first for up to REDO_MS (the overview last when tiles
   // cover the screen); the rest keep showing until their new pictures are made in the background (pump), then swap in,
   // joining the fade. v63 redid every one at once, a long pause on big screens.
   VC.redo = new Set();
@@ -674,11 +669,11 @@ export function refreshFrames(fade) {
   schedule();
 }
 vs.zoomT = 0;
-// TM0.4.1 (speed): while the view is only being panned (same zoom), the still screen picture and the swaying crowns are slid
+// while the view is only being panned (same zoom), the still screen picture and the swaying crowns are slid
 // instead of redrawn every frame; PAN_REST ms after the last move everything is drawn exactly again.
 export const PAN_REST = 160;
 export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
-// TM1.0.3: a camera position on whole device pixels (so the picture slid during a pan is exact when it stops, speed.js scrDraw)
+// a camera position on whole device pixels (so the picture slid during a pan is exact when it stops, speed.js scrDraw)
 export const devPx = (p) => {
   const d = vDpr();
   return Math.round(p * d) / d;
@@ -686,7 +681,7 @@ export const devPx = (p) => {
 export function viewChanged() {
   vs.panX = devPx(vs.panX);
   vs.panY = devPx(vs.panY);
-  // TM0.7: a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
+  // a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
   if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(VC.ov, draw);
   if (vs.panZ === vs.zoom) {
     vs.panT = performance.now();

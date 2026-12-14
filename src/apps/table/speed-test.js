@@ -1,4 +1,4 @@
-// TM1.19.0: Settings → Speed → "Speed test" on the DM table. A button only: it never runs on its own, and it loads only
+// Settings → Speed → "Speed test" on the DM table. A button only: it never runs on its own, and it loads only
 // when clicked (no download until then). It plays the same 20-second pan and zoom over the open map (or a map picked
 // from the list), the way a mouse would (wheel steps and drags on the map), and reports how long the frames took:
 // median, 95th percentile and worst, how many went over the budget at 30 and 60 frames a second, and the slowest frames
@@ -52,7 +52,7 @@ export const BENCH = (() => {
   const pan = (ms, dx, dy) => {
     out.push([t, 'down']);
     const steps = Math.round(ms / 33);
-    for (let i = 1; i <= steps; i++) out.push([t + i * 33, 'move', (dx * i) / steps, (dy * i) / steps]);
+    for (let i = 1; i <= steps; i++) out.push([t + (i * ms) / steps, 'move', (dx * i) / steps, (dy * i) / steps]);
     t += ms;
     out.push([t, 'up']);
     t += 300;
@@ -94,7 +94,7 @@ function cause(frame, rests) {
 }
 
 /**
- * TM1.20.0 (F): what else happened around a slow frame, from samples taken every 10 ms ({ at, tiles, heap, net }): an
+ * what else happened around a slow frame, from samples taken every 10 ms ({ at, tiles, heap, net }): an
  * update from the DM arrived in it (player pages), tiles were started in the 100 ms before it, or memory was cleaned up
  * (the browser's used memory fell by over 1 MB: Chrome and Edge only).
  */
@@ -146,7 +146,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
   const y0 = r.top + r.height / 2;
   const { VC, SCR } = table;
   const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0, masks: (table.vs && table.vs.maskN) || 0, updates: (table.vs && table.vs.netRx) || 0 });
-  const samples = []; // TM1.20.0 (F): tiles, memory and DM updates every 10 ms
+  const samples = []; // tiles, memory and DM updates every 10 ms
   const heap = () => (performance.memory && performance.memory.usedJSHeapSize) || 0;
   const before = counts();
   const wasOn = parts.FP.on;
@@ -206,10 +206,10 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
 }
 
 /** The result as a few lines for the Settings window. */
-export function resultHTML(s, mapName) {
+export function resultHTML(s, mapName, run = 'the 20 s run') {
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
   const spikes = s.spikes.length ? s.spikes.map((p) => `${p.ms} ms (${[p.cause, ...(p.also || [])].join('; ')})`).join(', ') : 'none';
-  return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames.</p>
+  return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames in ${run}.</p>
 <table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('99th percentile', s.p99 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins${s.work.updates ? ` · ${s.work.updates} DM updates` : ''}`)}</table>`;
 }
 
@@ -226,4 +226,78 @@ export function reportText(runs, about) {
     if (s.spikes.length) lines.push('slowest: ' + s.spikes.map((p) => p.ms + ' ms (' + [p.cause, ...(p.also || [])].join('; ') + ')').join(', '));
   }
   return lines.join('\n');
+}
+
+/**
+ * Settings → Speed → Run benchmark: the fixed BENCH path on Goblin Cave (the public copy) and on Redcliff (from the DM's
+ * own maps) in a forced storm, then Copy report. Before-and-after runs of a change are compared by hand.
+ */
+export function benchStart({ table, files, $, parts, camera, version }) {
+  let report = '';
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const play = {
+    fx: () => {
+      const r = document.getElementById('view').getBoundingClientRect();
+      const { vs } = table;
+      const pt = [(r.width / 2 - vs.panX) / vs.zoom / 60, (r.height / 2 - vs.panY) / vs.zoom / 60];
+      return import('../../plugins/play/index.js').then((p) => p.benchArea(pt)).catch(() => {});
+    },
+    dice: () => {
+      const d20 = document.querySelector('.plDie[data-n="20"]');
+      if (!d20) return;
+      d20.click();
+      document.getElementById('plRoll')?.click();
+    },
+  };
+  const prog = (text) => ($('speedProg').textContent = text);
+  $('benchCopy').onclick = () => navigator.clipboard.writeText(report).then(() => prog('Report copied.'), () => prog('Could not copy.'));
+  $('benchRun').onclick = async () => {
+    $('benchRun').disabled = $('speedRun').disabled = true;
+    $('benchCopy').hidden = true;
+    $('speedOut').innerHTML = '';
+    const runs = [];
+    try {
+      const mine = (await files.github.list().catch(() => [])) || [];
+      const pub = (await files.github.listPublic().catch(() => [])) || [];
+      const maps = [
+        { name: 'Goblin Cave', doc: pub.find((m) => /goblin/i.test(m.name || m.id || '')) },
+        { name: 'Redcliff (storm)', doc: mine.find((m) => /redcliff/i.test(m.name || '')), storm: true },
+      ];
+      for (const m of maps) {
+        if (!m.doc) {
+          runs.push({ name: m.name, skip: 'not in the map list' });
+          continue;
+        }
+        prog('Opening ' + m.name + '…');
+        const doc = await files.github.load(m.doc.id, m.doc.name);
+        table.openMap(doc.text, doc.name);
+        await wait(2500);
+        if (m.storm) {
+          document.querySelector('#wxBtns button[data-x="storm"]')?.click();
+          // straight to a full storm (forcing it fades in over many seconds)
+          await import('../../plugins/weather/index.js')
+            .then((w) => {
+              for (const k in w.WX.c) w.WX.c[k] = k === 'storm' ? 1 : 0;
+              w.WX.wet = 1;
+            })
+            .catch(() => {});
+          await wait(1500);
+        }
+        const s = await runSpeedTest({ table, parts, camera }, { script: BENCH, play, onTick: (f) => prog(m.name + ' ' + Math.round(f * 100) + '%') });
+        runs.push({ name: m.name, s });
+        $('speedOut').insertAdjacentHTML('beforeend', resultHTML(s, m.name, 'the benchmark'));
+      }
+      for (const r of runs) if (r.skip) $('speedOut').insertAdjacentHTML('beforeend', `<p class="hint">${r.name}: skipped (${r.skip}).</p>`);
+      const fps = $('fps60Chk') && $('fps60Chk').checked ? 60 : 30;
+      const screen = `${innerWidth}×${innerHeight} at ${devicePixelRatio}× · quality ${($('rqSel') || {}).value || 'auto'} · ${fps} fps`;
+      report = reportText(runs, { version, when: new Date().toLocaleString(), screen });
+      $('benchCopy').hidden = false;
+      prog('');
+    } catch (error) {
+      prog(error.message || 'The benchmark could not run.');
+    } finally {
+      $('benchRun').disabled = $('speedRun').disabled = false;
+    }
+  };
+  $('benchRun').onclick();
 }

@@ -1,4 +1,4 @@
-// TM1.24.0 (A): one look for the Rules, Armoury, Bestiary, The Lab and Custom abilities pages, in line with the home page
+// one look for the Rules, Armoury, Bestiary, The Lab and Custom abilities pages, in line with the home page
 // (tm-maps project-docs/tm1/tm1.24.0-plan.md, mockup mockups/pages-look.html): the home page's colours and gold, a
 // picture behind a darker veil, see-through "glass" panels, chips, a gold search box, and the home page's 4K unit (--u:
 // 1px at 1080p, 2px at 4K). Class names start with "lk" so they never meet the table's own.
@@ -19,7 +19,9 @@ html.look.lkApp body::before{background:linear-gradient(90deg,rgba(6,7,9,.86),rg
 html.look body>*{position:relative;z-index:1}
 html.look .ic,html.look svg.ic{flex:none}
 .lkTop{position:sticky;top:0;z-index:20!important;display:flex;align-items:center;gap:calc(22*var(--u));padding:calc(12*var(--u)) 4vw;background:linear-gradient(180deg,rgba(6,7,9,.88),rgba(6,7,9,0))}
-html.lkApp .lkTop{position:relative;background:rgba(8,10,12,.8);border-bottom:1px solid var(--gline);padding:calc(8*var(--u)) calc(16*var(--u));backdrop-filter:blur(6px)}
+html.lkApp .lkTop{position:relative;background:rgba(8,10,12,.8);border-bottom:1px solid var(--gline);padding:calc(8*var(--u)) calc(16*var(--u))}
+html.lkBlur.lkApp .lkTop,html.lkBlur .lkGlass{backdrop-filter:blur(6px)}
+html.look:not(.lkBlur){--glass:rgba(14,17,21,.9)}
 .lkTop .homeBtn{display:grid;place-items:center;width:calc(36*var(--u));height:calc(36*var(--u));border-radius:calc(10*var(--u));border:1px solid #5a5040;background:rgba(10,12,15,.6);color:var(--gold2)}
 .lkTop .homeBtn:hover,.lkTop .homeBtn:focus-visible{border-color:var(--gold);color:var(--gold2)}
 .lkTop .homeBtn svg{width:calc(18*var(--u));height:calc(18*var(--u))}
@@ -36,7 +38,7 @@ html.lkApp .lkTop{position:relative;background:rgba(8,10,12,.8);border-bottom:1p
 .lkHead p{margin:calc(10*var(--u)) 0 0;color:var(--dim);font-size:calc(19*var(--u))}
 .lkHead .lkSrc{display:block;margin-top:calc(6*var(--u));font-size:calc(12.5*var(--u));color:var(--dim2)}
 .lkHead .lkActs{margin-left:auto;display:flex;flex-wrap:wrap;gap:calc(10*var(--u))}
-.lkGlass{background:var(--glass);backdrop-filter:blur(6px);border:1px solid var(--hline);border-radius:calc(16*var(--u));box-sizing:border-box}
+.lkGlass{background:var(--glass);border:1px solid var(--hline);border-radius:calc(16*var(--u));box-sizing:border-box}
 .lkKicker{display:block;font-size:calc(12*var(--u));text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin:0 0 calc(8*var(--u))}
 .lkKicker.gold{color:var(--gold2)}
 .lkBtn{display:inline-flex;align-items:center;gap:calc(8*var(--u));background:rgba(10,12,15,.6);border:1px solid #5a5040;border-radius:calc(10*var(--u));padding:calc(9*var(--u)) calc(16*var(--u));font:inherit;font-weight:600;font-size:calc(14.5*var(--u));color:var(--ink);cursor:pointer;white-space:nowrap;text-decoration:none}
@@ -64,10 +66,13 @@ html.lkApp .lkTop{position:relative;background:rgba(8,10,12,.8);border-bottom:1p
 
 /** Put the look on this page: the picture (by page name), the CSS once, and the 4K unit kept up to date. app: a
  * whole-screen tool (the Lab, Custom abilities) with a darker veil. */
+/** The pages that keep the glass blur (the play screens, editor and Lab go without: it slows drawing). */
+export const BLUR = ['rules', 'armoury', 'bestiary'];
 export function pageLook(name, { app = false } = {}) {
   const root = document.documentElement;
   root.classList.add('look');
   root.classList.toggle('lkApp', app);
+  root.classList.toggle('lkBlur', BLUR.includes(name)); // glass blur only on these pages: it costs frames elsewhere
   root.style.setProperty('--look-picture', `url("${pagePicture(name)}")`);
   if (!document.getElementById('lookCss')) {
     const st = document.createElement('style');

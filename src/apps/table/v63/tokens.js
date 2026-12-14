@@ -15,11 +15,13 @@ import { draw } from './screen-2.js';
 import { saveSession } from './session.js';
 import { fxCol, fxHides, fxName, measureTxt } from './tokens-3.js';
 import { drawBadges } from './tok-badges.js';
-import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js'; // TM1.19.0
+import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js';
 import { liveSend } from './tv.js';
 import { isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
 import { drawClassIcon } from '../../../ui/class-icons.js';
+import { glowRing } from '../../../engine/glow.js';
+import { shine } from '../tok-shine.js';
 
 /* ======================================================================
    v32 — Table play: DM window + TV window, secret doors, tokens, ruler, ping, spell areas.
@@ -37,7 +39,7 @@ export const SZ_OPTS = [
   [4, 'Gargantuan'],
 ];
 export const KIND = {
-  p: { name: 'Party', col: '#3b6fb0', ring: '#e8f5d8' }, // TM1.25.0: players blue (enemies red); was green
+  p: { name: 'Party', col: '#3b6fb0', ring: '#e8f5d8' }, // players blue (enemies red); was green
   m: { name: 'Monster', col: '#a8352b', ring: '#ffd9cf' },
   n: { name: 'NPC', col: '#3d6fb0', ring: '#dbe8ff' },
 };
@@ -70,15 +72,15 @@ export const CONDS = [
   ['stunned', 'Stunned', 'St', '#ffd36e'],
   ['unconscious', 'Unconscious', 'Un', '#a0a6b8'],
   ['concentrating', 'Concentrating', 'Co', '#6fc8ff'],
-  // TM1.0: markers from actions and spells (rules help: the DM can add or remove any of them)
+  // markers from actions and spells (rules help: the DM can add or remove any of them)
   ['dodging', 'Dodging', 'Do', '#e6c84a'],
   ['raging', 'Raging', 'Ra', '#ff7a4a'],
   ['blessed', 'Blessed', 'Bs', '#ffe9a8'],
   ['marked', 'Hunter’s Mark', 'HM', '#7fe08a'],
   ['hexed', 'Hexed', 'Hx', '#c890ff'],
   ['inspired', 'Inspired', 'Is', '#a0d0ff'],
-  ['stopped', 'Speed 0', 'S0', '#ff9a5a'], // TM1.0.1: Sentinel
-  // TM1.0.2: markers that change rolls, AC or movement (item 13); the DM can add or remove any of them
+  ['stopped', 'Speed 0', 'S0', '#ff9a5a'], // Sentinel
+  // markers that change rolls, AC or movement (item 13); the DM can add or remove any of them
   ['baned', 'Baned', 'Bn', '#9a72b8'],
   ['shielded', 'Shield', 'Sh', '#8fd0ff'],
   ['sfaith', 'Shield of Faith', 'SF', '#ffe9a8'],
@@ -89,10 +91,10 @@ export const CONDS = [
   ['helped', 'Helped', 'He', '#7fe08a'],
   ['hidden', 'Hidden', 'Hi', '#9d998c'],
   ['disengaged', 'Disengaged', 'Di', '#e6c84a'],
-  ['dashing', 'Dashing', 'Da', '#f0c070'], // TM1.19.0: a dust trail on each move for the rest of the turn
+  ['dashing', 'Dashing', 'Da', '#f0c070'], // a dust trail on each move for the rest of the turn
   ['reckless', 'Reckless', 'Rk', '#ff7a4a'],
   ['turned', 'Turned', 'Tu', '#ffe9a8'],
-  ['guided', 'Guidance', 'Gd', '#9fe0c0'], // TM1.0.5 (item 17)
+  ['guided', 'Guidance', 'Gd', '#9fe0c0'],
   ['resisted', 'Resistance', 'Rz', '#c0d0ff'],
   ['heated', 'Heat Metal', 'Ht', '#ff8a4a'],
   ['goaded', 'Goaded', 'Go', '#ff8a70'],
@@ -101,12 +103,12 @@ export const CONDS = [
   ['empowered', 'Empowered', 'Em', '#ff9a5a'],
   ['heroic', 'Heroism', 'Hr', '#ffe9a8'],
   ['aided', 'Aid', 'Ai', '#ffe9a8'],
-  ['warded', 'Protection from Evil and Good', 'PE', '#ffe9a8'], // TM1.10.1 (S14)
+  ['warded', 'Protection from Evil and Good', 'PE', '#ffe9a8'],
   ['sanct', 'Sanctuary', 'Sa', '#ffe9a8'],
   ['bark', 'Barkskin', 'Bk', '#7fe08a'],
   ['dward', 'Death Ward', 'DW', '#ffe9a8'],
   ['bloodied', 'Bloodied', 'Bd', '#ff5a48'],
-  ['dmgtaken', 'Damage taken', 'Dt', '#ff9a5a'], // TM1.15.0: the training dummy's running total
+  ['dmgtaken', 'Damage taken', 'Dt', '#ff9a5a'], // the training dummy's running total
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];
 export const CONDMAP = Object.fromEntries(CONDS.map((c) => [c[0], c]));
@@ -241,7 +243,7 @@ export function snapTok(x, y, sz) {
 export function tokInitials(n) {
   n = String(n || '').trim();
   if (!n) return '?';
-  const w = n.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/), // TM1.25.3: "Maus (Jerbeen)" is MJ, not M(
+  const w = n.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/), // "Maus (Jerbeen)" is MJ, not M(
     last = w[w.length - 1];
   if (w.length > 1 && /^\d+$/.test(last)) return (w[0][0] || '').toUpperCase() + last;
   if (w.length > 1) return ((w[0][0] || '') + (w[1][0] || '')).toUpperCase();
@@ -349,7 +351,7 @@ export function drawTok(g, s, t, x, y, o) {
   g.save();
   g.translate(x, y);
   g.globalAlpha = (o.fade ? 0.45 : o.away ? 0.5 : 1) * (dead ? deadAlpha(t) : isDown(t) ? 0.7 : 1);
-  if (!dead && isDown(t)) g.scale(1, 0.62); // TM1.19.0: knocked down (death.js)
+  if (!dead && isDown(t)) g.scale(1, 0.62); // knocked down (death.js)
   g.fillStyle = 'rgba(0,0,0,.42)';
   g.beginPath();
   g.arc(R * 0.07, R * 0.12, R * 1.04, 0, TAU);
@@ -358,10 +360,7 @@ export function drawTok(g, s, t, x, y, o) {
   g.beginPath();
   g.arc(0, 0, R, 0, TAU);
   g.fill();
-  const gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R);
-  gr.addColorStop(0, 'rgba(255,255,255,.3)');
-  gr.addColorStop(1, 'rgba(0,0,0,.28)');
-  g.fillStyle = gr;
+  g.fillStyle = shine(g, R);
   g.fill();
   const im = (t.pic && picImg(t.id)) || monPicImg(t);
   if (im) {
@@ -381,7 +380,7 @@ export function drawTok(g, s, t, x, y, o) {
   g.beginPath();
   g.arc(0, 0, R + Math.max(R * 0.11, 1.5 / s) / 2, 0, TAU);
   g.stroke();
-  const txt = (t.lk && t.lk.ini) || tokInitials(t.nm); // TM1.25.0: their own initials or a class icon (t.lk)
+  const txt = (t.lk && t.lk.ini) || tokInitials(t.nm); // their own initials or a class icon (t.lk)
   g.fillStyle = dead ? '#d8d4cc' : '#fff8ea';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -413,16 +412,8 @@ export function drawTok(g, s, t, x, y, o) {
     g.stroke();
   }
   if (o.turn) {
-    // TM1.0.1: whose turn it is, on the map too (remote play; under the condition markers)
-    g.save();
-    g.shadowColor = 'rgba(243,200,90,.9)';
-    g.shadowBlur = 10 / s;
-    g.strokeStyle = 'rgba(240,184,74,.95)';
-    g.lineWidth = Math.max(R * 0.09, 2.5 / s);
-    g.beginPath();
-    g.arc(0, 0, R * 1.34, 0, TAU);
-    g.stroke();
-    g.restore();
+    // whose turn it is, on the map too (remote play; under the condition markers)
+    glowRing(g, 0, 0, R * 1.34, { stroke: 'rgba(240,184,74,.95)', shadow: 'rgba(243,200,90,.9)', w: Math.max(R * 0.09, 2.5 / s), blur: 10 / s }); // a sprite: shadowBlur each frame is slow
     g.strokeStyle = 'rgba(243,220,171,.5)';
     g.lineWidth = Math.max(R * 0.04, 1 / s);
     g.setLineDash([R * 0.25, R * 0.18]);
@@ -431,7 +422,7 @@ export function drawTok(g, s, t, x, y, o) {
     g.stroke();
     g.setLineDash([]);
   }
-  drawBadges(g, t, R, s, CONDMAP, o.fade); // TM1.15.0: icons, tok-badges.js
+  drawBadges(g, t, R, s, CONDMAP, o.fade); // icons, tok-badges.js
   if (o.hp && t.hpMax > 0) tokHpBar(g, s, t, R, o.fade);
   if (o.label && t.nm && s * CELL >= 40) {
     g.globalAlpha = o.fade ? 0.6 : 1;
@@ -464,19 +455,38 @@ export function tokHits(tpls) {
   }
   return hit;
 }
-/** TM0.8: the in-person TV (tv.html, the laptop's second screen): just the map. Players use physical minis and dice, so
+/** the in-person TV (tv.html, the laptop's second screen): just the map. Players use physical minis and dice, so
  * no tokens, no initiative bar, no token paths; spell areas, pings and the ruler still show. A remote player's page is
  * not this (it runs in the TV role too, with RP set). */
 export const tvPlain = () => vs.ROLE === 'tv' && !RP;
+const DRAW_L = [],
+  DRAW_VIS = [],
+  DRAW_ROWS = [],
+  OPTS = {};
+const deadN = (t) => (t.cond && t.cond.includes('dead') ? 1 : 0);
+const byDrawOrder = (a, b) => deadN(b) - deadN(a) || b.sz - a.sz;
+function tokOpts(t, pl, hits) {
+  OPTS.fade = vs.ROLE !== 'tv' && !pl;
+  OPTS.away = vs.ROLE === 'dm' && !!RS && RS.away.has(t.id);
+  OPTS.hot = (vs.ROLE === 'dm' && t.id === vs.hoverTok) || (!!RP && !!RPS && t.id === RPS.tok);
+  OPTS.hit = hits.get(t.id);
+  OPTS.label = vs.ROLE === 'dm' || t.k === 'p';
+  OPTS.hp = vs.ROLE === 'dm' && dmOn() && t.k !== 'p';
+  OPTS.turn = !!vs.turnRing && vs.turnRing === t.id; // set by the play plug-in in remote play only
+  return OPTS;
+}
 export function drawTokens(g, s, drag, tpls) {
-  if (tvPlain()) return; // TM0.8
-  const L = V.tokens.filter((t) => t.lv === mapScene.cur);
+  if (tvPlain()) return;
+  // the lists are kept between frames (less garbage while the camera moves)
+  const L = DRAW_L;
+  L.length = 0;
+  for (const t of V.tokens) if (t.lv === mapScene.cur) L.push(t);
   if (!L.length) return;
-  const dead = (t) => ((t.cond || []).includes('dead') ? 1 : 0);
-  L.sort((a, b) => dead(b) - dead(a) || b.sz - a.sz);
+  L.sort(byDrawOrder);
   const hits = tokHits(tpls),
     now = performance.now(),
-    vis = [];
+    vis = DRAW_VIS;
+  vis.length = 0;
   for (const t of L) {
     let x = t.x,
       y = t.y;
@@ -488,28 +498,25 @@ export function drawTokens(g, s, drag, tpls) {
         y = t.y;
       }
     }
-    const tf = V.tokFx && V.tokFx[t.id]; // TM1.0.7: an animation is moving this token (lunge, recoil, knock-back)
+    const tf = V.tokFx && V.tokFx[t.id]; // an animation is moving this token (lunge, recoil, knock-back)
     if (tf) (x += tf.dx), (y += tf.dy);
     const pl = tokPlayers(t, x, y);
     if (vs.ROLE === 'tv' ? !pl : !(pl || dmOn())) continue;
-    vis.push([t, x, y, pl]);
+    const row = DRAW_ROWS[vis.length] || (DRAW_ROWS[vis.length] = []);
+    row[0] = t;
+    row[1] = x;
+    row[2] = y;
+    row[3] = pl;
+    vis.push(row);
     bloodSeen(t, now);
-    deathSeen(t, now); // TM1.19.0: a death, a rise, down or up plays its animation (death.js)
-    moveSeen(t); // TM1.19.0: the Dash trail
+    deathSeen(t, now); // a death, a rise, down or up plays its animation (death.js)
+    moveSeen(t); // the Dash trail
   }
-  for (const [t, x, y] of vis) deathUnder(g, s, t, x, y, now); // v62: blood under the dead; TM1.19.0: remains by kind
-  ropesDraw(g, s, vis); // TM1.19.0: a grapple's rope
+  for (const [t, x, y] of vis) deathUnder(g, s, t, x, y, now); // v62: blood under the dead; remains by kind
+  ropesDraw(g, s, vis); // a grapple's rope
   for (const [t, x, y, pl] of vis)
-    drawTok(g, s, t, x, y, {
-      fade: vs.ROLE !== 'tv' && !pl,
-      away: vs.ROLE === 'dm' && !!RS && RS.away.has(t.id),
-      hot: (vs.ROLE === 'dm' && t.id === vs.hoverTok) || (!!RP && !!RPS && t.id === RPS.tok),
-      hit: hits.get(t.id),
-      label: vs.ROLE === 'dm' || t.k === 'p',
-      hp: vs.ROLE === 'dm' && dmOn() && t.k !== 'p',
-      turn: !!vs.turnRing && vs.turnRing === t.id, // TM1.0.1: set by the play plug-in in remote play only
-    });
-  for (const [t, x, y] of vis) deathOver(g, s, t, x, y); // TM1.19.0: the DM's death save marks
+    drawTok(g, s, t, x, y, tokOpts(t, pl, hits));
+  for (const [t, x, y] of vis) deathOver(g, s, t, x, y); // the DM's death save marks
 }
 /* ---------- measuring: 5 ft squares; diagonals 5 ft each (standard) or 5/10/5 (variant) ---------- */
 export const snapC = (p) => [(Math.floor(p.x / CELL) + 0.5) * CELL, (Math.floor(p.y / CELL) + 0.5) * CELL];
@@ -518,10 +525,10 @@ export function drawMeasure(g, s, pts, col, plain, TXT, part) {
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  // TM0.9.1: a path drawn in two parts (within / beyond the speed) shades only its own end square and labels once
+  // a path drawn in two parts (within / beyond the speed) shades only its own end square and labels once
   const ends = !part ? [pts[0], pts[pts.length - 1]] : part.endAt === 'start' ? [pts[0]] : [pts[pts.length - 1]];
   for (const p of ends) {
-    g.fillStyle = /^#[0-9a-f]{6}$/i.test(col) ? col + '29' : 'rgba(255,214,110,.16)'; // TM1.25.3: the end squares in the line's colour
+    g.fillStyle = /^#[0-9a-f]{6}$/i.test(col) ? col + '29' : 'rgba(255,214,110,.16)'; // the end squares in the line's colour
     g.fillRect(p[0] - CELL / 2, p[1] - CELL / 2, CELL, CELL);
   }
   const path = () => {
@@ -616,7 +623,7 @@ export function tplOrigin(T) {
     const L = vs.ROLE === 'tv' && vs.LIVE && vs.LIVE.drag && vs.LIVE.drag.id === t.id ? vs.LIVE.drag.to : null;
     return L ? { x: L[0], y: L[1], t } : { x: t.x, y: t.y, t };
   }
-  // TM1.10.1 (S12): a cone, line or self cube cast by a creature (`o`: its size in squares) starts at the edge of its space
+  // a cone, line or self cube cast by a creature (`o`: its size in squares) starts at the edge of its space
   const h = ((T.o || 0) * CELL) / 2,
     a = T.ang || 0;
   return { x: T.x + Math.cos(a) * h, y: T.y + Math.sin(a) * h };

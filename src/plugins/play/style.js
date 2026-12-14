@@ -5,7 +5,7 @@ export const PLAY_CSS = `
 #plStack,.hudBar,.hudPanel,#hudExplore{--hi:var(--gold2);
   --fd:'Cinzel',Georgia,serif;--fb:var(--font-body);color:var(--text);font:14px/1.45 var(--fb)}
 /* TM1.0: one bar style (locked: tm1/mockups/hud-1.0-mockup.html). Top bars 52 px, bottom bars 112 px, at size 1. */
-.hudBar{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);box-sizing:border-box}
+.hudBar{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);box-sizing:border-box}
 .hudBar[hidden],.hudPanel[hidden]{display:none!important}
 body{--hudGap:6px;--hudTop:6px;--hudT:44px;--hudB:142px;--hudPanTop:calc(var(--hudTop) + var(--hudT) + 8px)} /* TM1.0.2 (item 1): the dice bar is the Action bar's height too. TM1.17.0: 142 tall (2 rows of slots), 6 from the bottom; the top row 6 from the top; windows on the right open below it (--hudPanTop) */
 /* TM1.0.6.1: the top bars are the DM toolbar's 44 px (was 52); on the DM table the Exploring / initiative bar (--hudMid)
@@ -35,7 +35,7 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 /* TM1.17.0: the four screen buttons are one row at the top right (on the DM table, inside the DM toolbar, hud.js) */
 #hudBtns{position:fixed;right:12px;top:var(--hudTop);height:var(--hudT);display:flex;align-items:center;gap:4px;padding:0 5px;z-index:9;zoom:var(--ui,1)}
 #hudBtns .hudBig{width:36px;height:34px}
-#bar #hudBtns{position:static;height:auto;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;zoom:1;gap:2px}
+#bar #hudBtns{position:static;height:auto;padding:0;background:none;border:0;box-shadow:none;zoom:1;gap:2px}
 #bar #hudBtns::before{content:'';width:1px;height:24px;background:var(--line);margin:0 5px}
 .hudBig{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;background:transparent;border:1px solid transparent;color:#f1eee6;font:600 12.5px var(--fb);cursor:pointer;padding:0}
 .hudBig svg{width:20px;height:20px;color:currentColor;flex:none}.hudBig span{display:none}/* TM1.0.4: icons only, the name on hover */
@@ -63,7 +63,7 @@ body.hudOn #cbBar .cbHp i{display:block;height:100%;background:#e5534b}
 #plClockWrap{position:relative}
 /* TM1.0.5: (dial) word, a fixed width so the wind beside it never moves as the word changes */
 .plChip{display:flex;align-items:center;gap:8px;width:118px;cursor:pointer;font-size:14px;color:var(--hi);white-space:nowrap}.plChip .dial{flex:none;display:block}.plChip .p{flex:1;min-width:0}
-#plPop{position:absolute;left:0;top:calc(100% + 10px);width:330px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;z-index:2;max-height:calc(100vh - 140px);overflow:auto}
+#plPop{position:absolute;left:0;top:calc(100% + 10px);width:330px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:none;z-index:2;max-height:calc(100vh - 140px);overflow:auto}
 #plClockWrap:hover #plPop,#plClockWrap.pin #plPop{display:block}
 #plPop:before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
 #plPop .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}

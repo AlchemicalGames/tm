@@ -1,11 +1,22 @@
 # Working on TM1 (this repo is public)
 
 - **Public repo:** never add personal names, private details, tokens, real character sheets, private maps or private rules data. Run `npm run check:public` before committing.
-- **Tests:** `npm test` runs lint, 280 unit tests, the build and the browser tests (about 15–30 min; run it in the background and don't run other browser tests alongside it). `npm run test:unit` is quick. When a feature deliberately changes behaviour that a golden test (`tests/golden/v63/`) checks, update that test on purpose and say so in the commit. New features get their own tests (`tests/e2e/tm1NN.test.mjs`, `tests/unit/tm1NN.test.mjs`).
+- **Tests:** `npm test` runs lint, the unit tests, the build and the browser tests (about 15–30 min; run it in the background and don't run other browser tests alongside it). `npm run test:unit` is quick. When a feature deliberately changes behaviour that a golden test (`tests/golden/v63/`) checks, update that test on purpose and say so in the commit. New features get their own tests (`tests/e2e/tm1NN.test.mjs`, `tests/unit/tm1NN.test.mjs`).
 - **Layers:** core → model → stamps/terrain → rules → engine → net/library/ui → plugins → apps (`tools/layers.mjs`, enforced by lint). Plug-ins never import the table; they use `src/plugins/table-api.js` (`TABLE`) and reach other plug-ins only through their `index.js`. Only the frame scheduler may call `requestAnimationFrame`.
-- **Moved code:** `v63/` folders, stamp art and scene drawing are imported only through their `index.js`. Files have an 800-line limit: `v63/screen.js` and `v63/tokens.js` are near it, so new table drawing goes in `screen-2.js` or a new file.
-- **Download budgets** are enforced by `tests/e2e/budgets.test.mjs`: a joined player about 563.6 of 565 KB on a windy map (CI), the TV about 421 of 423, the table about 628.4 of 630 (TM1.10.1, TM1.18.0, TM1.19.0, TM1.20.0, TM1.21.0, TM1.22.0 and TM1.23.0 raised them; the home page 16 KB; wind, weather and wildlife load late on player pages; CI also counts the 0.7 KB tile worker for players). A new lazy file that imports part of a first-load chunk splits that chunk and costs download (see the comments in `bar-add.js`, `custom.js`, `icons-2.js`). New DM-side code must load lazily.
+- **Moved code:** `v63/` folders, stamp art and scene drawing are imported only through their `index.js`. Files have an 800-line limit; new code goes in a new file named by its job, outside the moved-code folders.
+- **Download budgets** are enforced by `tests/e2e/budgets.test.mjs` and `remote.test.mjs` (the numbers and why each was raised are in their comments). Wind, weather and wildlife load late on player pages. A new lazy file that imports part of a first-load chunk splits that chunk and costs download (see the comments in `bar-add.js`, `custom.js`, `icons-2.js`). New DM-side code must load lazily. Never raise a budget to ship without asking.
 - **Network:** a new DOWN message type needs an entry in `src/net/schema.js`, and if it's broadcast it must also be forwarded in `remote/host.js rsFwd`. Monster HP and DCs never reach players.
 - **UI:** a new pop-up that asks someone to decide goes in the dock (`dock(el)` from `src/plugins/play/index.js`). Overlays scale with `--ui` / `uiK()`. Give buttons a `title` like "Name (Key)" for the quick tooltip. Don't use `card` as a class inside overlays.
 - **Speed:** keep always-loaded parts tiny. The test browser draws in software; force the speed paths with `localStorage['tm1:layers'] = '1'` and `localStorage['tm1:tileWorker'] = '1'`.
 - Keep scratch scripts outside the repo folder (ESLint checks everything in it).
+
+## Rules while refactoring
+1. Nothing new in moved-code folders (`v63/`): new behaviour goes in a named module outside them; moving a job out deletes it from v63.
+2. Refactors change no behaviour: golden tests stay as they are; a golden that changes in a refactor is a bug.
+3. Pure rules: `src/rules/` uses no DOM, browser storage, network, `TABLE` or `vs`.
+4. One copy of each helper: one `esc` (being gathered into `src/ui/html.js`), `mod` from `src/rules/character.js`, dice from `src/rules/dice.js`, random from `src/core/random.js`.
+5. Files by job, never `name-2.js` for new files.
+6. Comments say why, not when: no new `TM1.x:` tags; remove old ones in files you change, keeping any constraint they explain.
+7. Adapters between v63 and a new module start with `// Adapter: <purpose>. Remove in TM1.x.`
+8. No speed killers in per-frame code: no canvas `filter`, `shadowBlur` or `getImageData` (glows come from `engine/glow.js`); `backdrop-filter` only on the home page, Armoury, Bestiary and Rules (lint checks it). Run the Speed test benchmark before and after any change to drawing.
+9. Remove completely: what is replaced goes with its code, settings, messages, tests and docs.

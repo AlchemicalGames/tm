@@ -1,18 +1,18 @@
-// TM1.25.0: the play screens (DM table, players' pages, the Lab's table) in the pages' look (tm-maps
+// the play screens (DM table, players' pages, the Lab's table) in the pages' look (tm-maps
 // project-docs/tm1/tm1.25.0-plan.md, mockup mockups/play-look.html). Only the style changes: every menu, bar and panel
 // keeps its place, size, items and ids. The table's stylesheet names its colours (--panel, --line, --text, --muted,
 // --accent, --accent-ink, --gold2, --goldBg, --btn, --field, --font-body) with today's values on :root, which the TV keeps;
 // html.pl (every screen but the TV) gives them the new look's values, and the rules below soften corners, turn tick boxes
 // into switches and tabs into chips. Interface size (--ui) is untouched.
 //
-// Theme colour (gold by default): setTheme() swaps the few values everything gold reads (--accent, --gold2, the tints
+// Theme colour (gold by default): setTheme swaps the few values everything gold reads (--accent, --gold2, the tints
 // and the text on gold) for one colour. Meaning colours (slot kinds, resource orbs, Action / Bonus / Reaction, bloodied
 // red, a player's dice) never read them.
 
 /** Today's values (the TV); the table's :root rule adds these to its own. */
 export const PLAY_ROOT = '--gold2:#f3dcab;--goldBg:#3a3222;--btn:#262b34;--field:#11131a;--hov:#2a2f3a;--onlyYou:#d3b6f3';
 
-export const PLAY_CSS = `html.pl{--panel:rgba(14,17,21,.9);--line:rgba(255,255,255,.09);--text:#e9ecef;--muted:#aab3bc;--accent:#e3ad45;--accent-ink:#1a1306;--gold2:#f5c867;--goldBg:rgba(227,173,69,.12);--btn:rgba(255,255,255,.05);--field:rgba(10,12,15,.85);--hov:rgba(227,173,69,.1);--font-body:"Segoe UI",system-ui,sans-serif}
+export const PLAY_CSS = `html.pl{--panel:rgba(14,17,21,.95);--line:rgba(255,255,255,.09);--text:#e9ecef;--muted:#aab3bc;--accent:#e3ad45;--accent-ink:#1a1306;--gold2:#f5c867;--goldBg:rgba(227,173,69,.12);--btn:rgba(255,255,255,.05);--field:rgba(10,12,15,.85);--hov:rgba(227,173,69,.1);--font-body:"Segoe UI",system-ui,sans-serif}
 html.pl #bar,html.pl .bmenu,html.pl #gridPanel,html.pl #sndPanel,html.pl .vpanel,html.pl .vpop,html.pl .card,html.pl .hudBar,html.pl .hudPanel,html.pl .plPanel,html.pl #plPop,html.pl #plRollPop,html.pl #dnSheetP,html.pl #dnApply,html.pl .sideP{border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
 html.pl #lvPill,html.pl #toolPill{border-radius:12px}
 html.pl button.primary{font-weight:600}html.pl button.primary:hover{background:var(--gold2);border-color:var(--gold2)}
@@ -75,7 +75,7 @@ html.pl .dnSheet .gi input[type=checkbox]:hover{border-color:var(--accent)}
 export const THEMES = [['gold', 'Gold', '#e3ad45'], ['amber', 'Amber', '#e8893a'], ['rose', 'Rose', '#e47fa6'], ['red', 'Red', '#e05a4f'],
   ['purple', 'Purple', '#a98af0'], ['blue', 'Blue', '#5aa2f0'], ['teal', 'Teal', '#36bfae'], ['green', 'Green', '#6cc46a'], ['silver', 'Silver', '#b8c2cc']];
 export const isTheme = (k) => THEMES.some(([t]) => t === k);
-/** TM1.25.2 (F19): a theme's colour for things drawn in it (pings); '' for gold, which keeps the old gold. */
+/** a theme's colour for things drawn in it (pings); '' for gold, which keeps the old gold. */
 export const themeHex = (k) => (k && k !== 'gold' && (THEMES.find(([t]) => t === k) || [])[2]) || '';
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -95,7 +95,7 @@ const KEYS = ['--accent', '--gold2', '--accent-ink', '--goldBg', '--hov'];
 /** Recolour an element (the whole screen by default) for a theme key; gold or an unknown key puts the stylesheet's back. */
 export function setTheme(key, el = document.documentElement) {
   const v = themeVars(key);
-  el.dataset.theme = isTheme(key) ? key : 'gold'; // TM1.25.2 (E15): the red theme's HP bar is green
+  el.dataset.theme = isTheme(key) ? key : 'gold'; // the red theme's HP bar is green
   for (const k of KEYS) if (v[k]) el.style.setProperty(k, v[k]);
   else el.style.removeProperty(k);
 }

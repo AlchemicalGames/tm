@@ -85,6 +85,16 @@ const oneScheduler = {
   },
 };
 
+// Glass blur (backdrop-filter) slows every frame drawn under it: only the home page, Armoury, Bestiary and Rules keep it.
+const blurMsg = 'backdrop-filter only on the home page, Armoury, Bestiary and Rules (it slows drawing).';
+const noBlur = {
+  files: ['src/**/*.js'],
+  ignores: ['src/apps/start/**', 'src/apps/armoury/**', 'src/apps/bestiary/**', 'src/apps/rules/**', 'src/ui/page-look.js'],
+  rules: {
+    'no-restricted-syntax': ['error', { selector: 'Literal[value=/backdrop-filter|backdropFilter/]', message: blurMsg }, { selector: 'TemplateElement[value.raw=/backdrop-filter/]', message: blurMsg }, { selector: 'MemberExpression[property.name="backdropFilter"]', message: blurMsg }],
+  },
+};
+
 export default [
   { ignores: ['dist/**', 'dist-single/**', 'node_modules/**', 'src/vendor/**', 'tests/golden/**'] },
   js.configs.recommended,
@@ -97,6 +107,7 @@ export default [
   movedRules,
   ...pluginRules,
   oneScheduler,
+  noBlur,
   {
     files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests
     languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: globals.browser },

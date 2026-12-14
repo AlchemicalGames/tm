@@ -17,13 +17,15 @@ export function createScheduler(options = {}) {
   let waiting = false;
   let pendingReasons = [];
   let frames = 0;
+  let snapshot = null;
 
   function runFrame(time) {
     waiting = false;
     const why = pendingReasons;
     pendingReasons = [];
     frames++;
-    for (const listener of [...listeners]) listener(time, why);
+    if (!snapshot) snapshot = [...listeners]; // copied only when the listeners change, not every frame
+    for (const listener of snapshot) listener(time, why);
   }
 
   /** Ask for one frame. With `delay` (ms) the request is made later; a newer delayed request for the same reason replaces it. */
@@ -38,7 +40,7 @@ export function createScheduler(options = {}) {
     }
     reasons.set(reason, (reasons.get(reason) || 0) + 1);
     pendingReasons.push(reason);
-    if (waiting || isHidden()) return; // a hidden tab draws nothing; resume() picks the request up
+    if (waiting || isHidden()) return; // a hidden tab draws nothing; resume picks the request up
     waiting = true;
     raf(runFrame);
   }
@@ -54,13 +56,18 @@ export function createScheduler(options = {}) {
   /** Run `listener(time, reasons)` on every scheduled frame. Returns a function that removes it. */
   function onFrame(listener) {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    snapshot = null;
+    return () => {
+      snapshot = null;
+      return listeners.delete(listener);
+    };
   }
 
   function stop() {
     for (const id of timers.values()) clearTimer(id);
     timers.clear();
     listeners.clear();
+    snapshot = null;
     pendingReasons = [];
   }
 

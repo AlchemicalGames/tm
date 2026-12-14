@@ -1,8 +1,8 @@
 // Animated stamps: flames, steam, water, mist, portals, windmills and the rest, each from its own small picture.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
+// Moved from the frozen v63 viewer (src/apps/table/v63/; into this plug-in by a script, see
 // tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// code v63 ran as the page loaded runs in load, when the plug-in starts (src/plugins/host.js).
 import { drawMood, drawObj, fogMask, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { ANIM_STILL, CELL, MOODS, STAMPS, WIND, hash2 } from '../../stamps/art/index.js';
 import {
@@ -41,7 +41,7 @@ export function animShown(o) {
   return true;
 }
 export function animDelay() {
-  return Math.round(Math.max(frameBeat(), Math.min(160, vs.VFT * 1.15))); // TM0.6: 33 ms, or 17 with Smoother motion
+  return Math.round(Math.max(frameBeat(), Math.min(160, vs.VFT * 1.15))); // 33 ms, or 17 with Smoother motion
 }
 export function animObjs() {
   const k = mapScene.objects;
@@ -137,7 +137,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
         AB.late = true;
         f = L.f.find(Boolean);
         if (!f) {
-          // TM0.7.1: not made at this zoom yet: the same loop at the last zoom it was made at, scaled (v63 left it out)
+          // not made at this zoom yet: the same loop at the last zoom it was made at, scaled (v63 left it out)
           const P = ALS.get(k0);
           const g = P && (P.f[i] || P.f.find(Boolean));
           if (!g) return;
@@ -154,7 +154,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     G.drawImage(f, Math.round(px) - ri, Math.round(py) - ri);
     return;
   }
-  // TM0.7.1: pictures are drawn on whole pixels (rounded) and keyed without the screen position, so a pan doesn't make every
+  // pictures are drawn on whole pixels (rounded) and keyed without the screen position, so a pan doesn't make every
   // animated stamp draw itself again each frame (v63 keyed them on the sub-pixel offset, and water under other stamps on
   // the whole view): during a pan most of them ran out of the frame's budget and stood still
   const fx = 0,
@@ -204,7 +204,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
     e.fx = fx;
     e.fy = fy;
     const g = animRender(e.c, o, s, ri, fx, fy, still ? ANIM_STILL : now);
-    // water under the stamps: cut out where stamps sit, straight from the tiles' stamp layers (TM1.0.3: in world space,
+    // water under the stamps: cut out where stamps sit, straight from the tiles' stamp layers (in world space,
     // at the stamp's own pixel position, so a pan never makes it again; v56 cut it from a screen-sized mask per view)
     if (mask) cutUnder(g, o, s, ri, R);
     e.k = key;
@@ -212,7 +212,7 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
   }
   G.drawImage(e.c, Math.round(px) - ri, Math.round(py) - ri);
 }
-// TM1.0.3: the tiles on the page under an animated stamp (overview first, then old-zoom tiles, then tiles, as laid on screen)
+// the tiles on the page under an animated stamp (overview first, then old-zoom tiles, then tiles, as laid on screen)
 function pageTiles() {
   const out = [VC.ov];
   if (useTiles()) {
@@ -251,19 +251,23 @@ function growScratch(n) {
   if (c.width < n || c.height < n) c.width = c.height = Math.max(c.width, n);
   return c;
 }
-// TM0.7.1: the last loop of each animated stamp kind made at any zoom (a stand-in while the loop is made at a new zoom)
+// the last loop of each animated stamp kind made at any zoom (a stand-in while the loop is made at a new zoom)
 export const ALS = new Map();
 export const AB = { dl: 0, late: false };
+const UND = [],
+  OVR = [];
 export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
-  const an = animObjs().filter((o) => o !== V.peekM && inRect(o, v) && animShown(o));
-  if (!an.length) return;
+  // the lists are kept between frames (less garbage while the camera moves)
+  const und = UND,
+    ovr = OVR;
+  und.length = ovr.length = 0;
+  for (const o of animObjs()) if (o !== V.peekM && inRect(o, v) && animShown(o)) (STAMPS[o.type].under ? und : ovr).push(o);
+  if (!und.length && !ovr.length) return;
   AB.dl = performance.now() + 10;
   AB.late = false;
   const still = !sceneVars.ANIM_ON || dmStill(),
     ox = vs.panX * dpr + shx,
     oy = vs.panY * dpr + shy;
-  const und = an.filter((o) => STAMPS[o.type].under),
-    ovr = an.filter((o) => !STAMPS[o.type].under);
   if (!litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still)) {
     for (const o of und) animDraw(vg, o, s, ox, oy, now, still, true);
     for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
@@ -272,7 +276,7 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   vg.setTransform(1, 0, 0, 1, 0, 0);
   // the stamps only change 8–12 times a second, so they don't ask for faster redraws than that
   if (AB.late) {
-    sceneVars.layerAgain = 1; // TM0.7.2: the table draws its slow layer again next frame
+    sceneVars.layerAgain = 1; // the table draws its slow layer again next frame
     wantFrame(16);
   }
   else if (!still) wantFrame(Math.max(80, animDelay()));
@@ -295,7 +299,7 @@ function litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still) {
     y0 = 1e9,
     x1 = -1e9,
     y1 = -1e9;
-  for (const o of und.concat(ovr)) {
+  for (const list of [und, ovr]) for (const o of list) {
     const r = animR(o) * s + 2,
       px = o.x * s + ox,
       py = o.y * s + oy;

@@ -1,16 +1,17 @@
-// The play plug-in (TM0.8): turns, the game clock, shared 2D dice, group rolls and the game log — remote play only.
+// The play plug-in : turns, the game clock, shared 2D dice, group rolls and the game log — remote play only.
 // The DM table and each remote player's page run it; the in-person TV never does (it shows just the map). Locked
 // designs: tm1/mockups/clock-mockup.html and tm1/mockups/dice-tray-mockup.html.
 //
 // This file is always loaded and stays small: it keeps the game clock and log in the session and game saves. Everything
 // else (live.js: the DM's authority, the tray, the clock chip, turn banners) is fetched once remote play starts, and the
-// roll stage (stage.js) on the first roll, so in-person play downloads none of it.
+// roll stage (stage.js) and the effects (fx.js) a couple of seconds after a map opens (warm-up.js), not at start-up.
 import { TABLE } from '../table-api.js';
-import { PL, active, fx } from './state.js';
+import { PL, active, fx, stage } from './state.js';
+import { warmUp } from './warm-up.js';
 import { clockFrom } from '../../rules/clock.js';
 
 export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
-export { dock, nudges } from './dock.js'; // TM1.0.5 (item 22)
+export { dock, nudges } from './dock.js';
 
 let live = null;
 let dm = null;
@@ -36,22 +37,22 @@ const later = (fn) => {
     loadLive();
   }
 };
-/** TM1.0: another plug-in's right-hand panel (Sheet, Rules) for the screen layout's buttons: { open, close, isOpen }. */
+/** another plug-in's right-hand panel (Sheet, Rules) for the screen layout's buttons: { open, close, isOpen }. */
 export function hudPanel(name, panel) {
   later(() => live.setPanel(name, panel));
 }
-/** TM1.25.1: rows at the end of a player's Settings sidebar: { html(), click(e) → true when handled }. */
+/** rows at the end of a player's Settings sidebar: { html, click(e) → true when handled }. */
 export function hudSettings(x) {
   later(() => live.setExtra(x));
 }
-/** TM1.0: open one of the right-hand panels by name (the layout's buttons and shortcut keys do the same). */
+/** open one of the right-hand panels by name (the layout's buttons and shortcut keys do the same). */
 export function hudOpen(name) {
   later(() => live.openPanel(name));
 }
-/** TM1.0.1 (DM): the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
+/** the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
 export const loadReveal = () => import('./reveal.js');
-export const loadDiceLook = () => import('./dice-look.js'); // TM1.25.3: Your dice in a player's Settings
-/** TM1.22.0 (E): the in-person TV plays the finisher the DM's table sent it (fx.js, fetched on the first one). */
+export const loadDiceLook = () => import('./dice-look.js'); // Your dice in a player's Settings
+/** the in-person TV plays the finisher the DM's table sent it (fx.js, fetched on the first one). */
 export const finTv = (m) => fx().then((f) => f.finTv(m));
 /** The Speed test benchmark: a 20 ft fire sphere's animation at pt ([x, y] in squares), on this screen only. */
 export const benchArea = (pt) => fx().then((f) => f.anim()).then((a) => a.animPlay('area', { from: pt, pt, tgt: pt, tgts: [], per: {}, r: 4, w: 1, shape: 'sphere', type: 'fire' }, 1234, { fallback: 'area' }));
@@ -65,21 +66,22 @@ setInterval(() => {
 export const plugin = {
   name: 'play',
   roles: ['dm', 'player'],
-  loads: 'its live part when remote play starts (Remote screens ticked, or a player joined); the roll stage on the first roll',
+  loads: 'its live part when remote play starts (Remote screens ticked, or a player joined); the roll stage and effects soon after a map opens',
   start() {
     PL.role = TABLE.RP ? 'player' : 'dm';
-    if (PL.role === 'dm') PL.fxOff = (TABLE.prefs && TABLE.prefs.getItem('fxOff')) === '1'; // TM1.0.2: the DM's animations switch
-    // TM1.15.0: the effect popups' "3 rounds left" (the table's effect-hover.js asks)
+    if (PL.role === 'dm') PL.fxOff = (TABLE.prefs && TABLE.prefs.getItem('fxOff')) === '1'; // the DM's animations switch
+    // the effect popups' "3 rounds left" (the table's effect-hover.js asks)
     TABLE.vs.fxClock = () =>
       PL.role === 'dm'
         ? { now: PL.clock ? PL.clock.s : 0, combat: !!(TABLE.CB && TABLE.CB.on && TABLE.CB.started) }
         : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) };
   },
   hooks: {
-    // TM1.19.0: a death, a rise, a character going down or getting up, seen on this screen (apps/table/v63/death.js)
+    // a death, a rise, a character going down or getting up, seen on this screen (apps/table/v63/death.js)
     deathFx: (recipe, id, col, from) => void fx().then((f) => f.deathAnim(recipe, id, col, from)), // and the Dash trail (from: where the move began)
     // the game clock and log travel in the session and game saves, remote play or not
     open: (session) => {
+      warmUp({ fx, stage, reveal: loadReveal }, PL.role === 'dm'); // textures, effects and dice ready before first use
       if (PL.role !== 'dm') return;
       PL.clock = clockFrom(session && session.clock);
       PL.log = Array.isArray(session && session.log) ? session.log.filter((e) => e && e.who && Array.isArray(e.text)).slice(-200) : [];
@@ -105,7 +107,7 @@ export const plugin = {
       });
     },
     tvMessage: (m) => {
-      // TM1.0.1: a DM's roll shown after the fact, verdicts, damage and healing landing, announcements, animations,
+      // a DM's roll shown after the fact, verdicts, damage and healing landing, announcements, animations,
       // dice pictures
       if (PL.role !== 'player' || !['roll', 'log', 'reveal', 'verdict', 'hit', 'ann', 'fx', 'dicepic'].includes(m.t)) return false;
       later(() => live.playerMessage(m));
@@ -114,7 +116,7 @@ export const plugin = {
     remoteUp: (p, d) => {
       if (PL.role !== 'dm') return false;
       if (d.t === 'roll' || d.t === 'look') {
-        later(() => dm.dmRemoteUp(p, d)); // TM1.25.0: a look can come before the DM side has loaded
+        later(() => dm.dmRemoteUp(p, d)); // a look can come before the DM side has loaded
         return true;
       }
       return dm ? dm.dmRemoteUp(p, d) : false;

@@ -1,4 +1,4 @@
-// TM1.0.2 (item 15): ongoing effects show on the creatures that have them, on the DM's screen and the remote players'
+// ongoing effects show on the creatures that have them, on the DM's screen and the remote players'
 // (the in-person TV draws no tokens, so it has none): red strokes flicking off a raging creature, magic motes drifting
 // off one holding concentration, frost on the paralysed, a crackle on the stunned, chains round the grappled or
 // restrained, a dark band on the blinded, pink hearts on the charmed, green bubbles on the poisoned, a shimmer on the
@@ -11,11 +11,12 @@ import { TABLE } from '../table-api.js';
 import { PL } from './state.js';
 import { looksOf } from '../../rules/effects.js';
 import { mapScene } from '../../engine/scene/index.js';
+import { glowRing } from '../../engine/glow.js';
 
 let cv = null;
 let g = null;
 let timer = 0;
-// TM1.0.7: arrows stuck in a creature (fx.js adds each as it lands) stay until the end of that creature's turn
+// arrows stuck in a creature (fx.js adds each as it lands) stay until the end of that creature's turn
 const stuck = new Map(); // token id -> [angle the arrow came from, ...]
 let turnWas = '';
 export function stickArrow(id, ang) {
@@ -304,9 +305,8 @@ const LOOK = {
   },
   outline(x, y, r, s) {
     g.save();
-    g.shadowColor = '#d08cff';
-    g.shadowBlur = 12;
-    ring(x, y, r + 1, '#d08cff', 2.5, 0.6 + 0.3 * Math.sin(s * 3));
+    g.globalAlpha = 0.6 + 0.3 * Math.sin(s * 3);
+    glowRing(g, x, y, r + 1, { stroke: '#d08cff', w: 2.5, blur: 12 });
     g.restore();
   },
   after(x, y, r, s) {

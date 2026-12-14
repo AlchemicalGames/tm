@@ -37,16 +37,17 @@ import {
 } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
 
+const ONE_OV = ['ov']; // marks "the overview only" in draw without making an array each frame
 export function draw() {
   requestRender();
 }
 export function drawNow() {
   const t0 = performance.now(),
-    fp = fpStart(); // TM1.0.3: the frame meter's breakdown (frame-parts.js), when it is shown
+    fp = fpStart(); // the frame meter's breakdown (frame-parts.js), when it is shown
   try {
     drawFrame(fp);
     if (fp) fpEnd();
-    // TM0.7.2: a glow was drawn: the next frame copies the picture under it (drawFrame); once the glows are gone, one
+    // a glow was drawn: the next frame copies the picture under it (drawFrame); once the glows are gone, one
     // more frame so the screen always comes to rest as three layers
     const was = LAY.flat;
     LAY.flat = !!sceneVars.additive;
@@ -55,7 +56,7 @@ export function drawNow() {
     vs.VFT = vs.VFT * 0.7 + (performance.now() - t0) * 0.3;
   }
 }
-// TM0.7.2: the slow layer's last key and next due time; flat: the last frame drew a glow (see drawFrame)
+// the slow layer's last key and next due time; flat: the last frame drew a glow (see drawFrame)
 export const LAY = { k: '', next: 0, flat: false, single: undefined };
 // On a computer that draws without a graphics card (the browser's software drawing) stacked canvases cost more than
 // they save: there the screen stays one canvas (the layers are hidden and copied onto the view every frame, as v63 drew).
@@ -87,7 +88,7 @@ export function drawFrame(fp) {
     view.width = Math.round(cw * dpr);
     view.height = Math.round(ch * dpr);
   }
-  // TM0.7.2: the screen is three canvases (basics.js); this one, the view, is cleared and drawn every frame
+  // the screen is three canvases (basics.js); this one, the view, is cleared and drawn every frame
   for (const c of [layGround, laySlow])
     if (c.width !== view.width || c.height !== view.height) {
       c.width = view.width;
@@ -112,7 +113,7 @@ export function drawFrame(fp) {
     LAY.single = softwareDrawing();
     if (LAY.single) for (const c of [layGround, laySlow]) c.style.visibility = 'hidden';
   }
-  // one canvas: everything straight onto the view, every frame (as TM0.7.1); layers: each canvas only when it changes
+  // one canvas: everything straight onto the view, every frame (as ); layers: each canvas only when it changes
   const single = LAY.single,
     G = single ? vg : layG,
     SL = single ? vg : layS,
@@ -120,8 +121,8 @@ export function drawFrame(fp) {
   if (single) SCR.blit = '';
   sceneVars.additive = 0;
   const now = performance.now();
-  emit('frameStart', now); // TM0.6: the effects plug-ins move on (wind, weather)
-  // TM1.0.3: new sway sets (another N, screen size or level) are new tiles too
+  emit('frameStart', now); // the effects plug-ins move on (wind, weather)
+  // new sway sets (another N, screen size or level) are new tiles too
   if (!!ask('swayOn') !== sceneVars.SWAY_ON || (sceneVars.SWAY_ON && VC.ov && ask('swayVer') !== VC.swv)) rebuildAll();
   let shx = 0,
     shy = 0;
@@ -148,7 +149,7 @@ export function drawFrame(fp) {
   const SW = !!VC.sway,
     TSIG = tileSig(v);
   if (!fa && !shx && !shy) {
-    // TM0.7.1: while the camera moves the still picture is held (slid and scaled); what is drawn over it stays live
+    // while the camera moves the still picture is held (slid and scaled); what is drawn over it stays live
     if (camMoving() && camCanHold(VC.ov)) scrHeld(G, s, dpr, v, TSIG);
     else scrDraw(G, s, dpr, v, SW, TSIG);
   } else {
@@ -156,7 +157,7 @@ export function drawFrame(fp) {
     G.setTransform(1, 0, 0, 1, 0, 0);
     G.fillStyle = '#000';
     G.fillRect(0, 0, view.width, view.height);
-    const split = SW ? (!useTiles() ? [VC.ov] : screenMissing() ? null : [...VC.tiles.values()]) : null;
+    const split = SW ? (!useTiles() ? ONE_OV : screenMissing() ? null : VC.tiles) : null;
     if (split) {
       put(VC.ov, 1);
       if (useTiles()) {
@@ -164,7 +165,8 @@ export function drawFrame(fp) {
         for (const t of VC.tiles.values()) put(t, 1);
       }
       drawLayer('crowns', G, s, dpr, shx, shy);
-      for (const t of split) put(t, 2);
+      if (split === ONE_OV) put(VC.ov, 2);
+      else for (const t of split.values()) put(t, 2);
     } else {
       put(VC.ov);
       if (useTiles()) {
@@ -175,7 +177,7 @@ export function drawFrame(fp) {
     }
   }
   if (fp) fpMark('still');
-  // TM0.7.2: the swaying crowns and the animated stamps (steam, flames, water…, each from its own little picture redrawn 4–12
+  // the swaying crowns and the animated stamps (steam, flames, water…, each from its own little picture redrawn 4–12
   // times a second, v18/v56) on their own canvas, drawn only when the camera or the picture under them changed or their
   // time came (66 ms with trees swaying, else 80); v63 drew them, and the whole still picture, every frame
   const moving = panning() || camMoving(),
@@ -187,7 +189,7 @@ export function drawFrame(fp) {
       layS.setTransform(1, 0, 0, 1, 0, 0);
       layS.clearRect(0, 0, view.width, view.height);
     }
-    if (SW && !fa && !shx && !shy) emit('crownsLive', SL, s, dpr, 0, 0, moving); // TM1.0.3: held while this camera moves
+    if (SW && !fa && !shx && !shy) emit('crownsLive', SL, s, dpr, 0, 0, moving); // held while this camera moves
     if (fp) fpMark('crowns');
     drawLayer('animated', SL, s, dpr, shx, shy, v, now, TSIG);
     if (fp) fpMark('animated');
@@ -221,7 +223,7 @@ export function drawFrame(fp) {
     if (fin) setTimeout(finishTraps, 30);
     if (V.anims.some((a) => !a.done)) draw();
   }
-  // TM0.6: the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
+  // the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
   if (fp) fpMark('copy/traps');
   for (const layer of ['sky', 'water', 'creatures', 'air']) {
     drawLayer(layer, vg, s, dpr, shx, shy, now);
@@ -240,12 +242,12 @@ export function drawFrame(fp) {
   }
   if (dmOn()) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
-    mapScene.objects.forEach((o, i) => {
+    const objs = mapScene.objects; // plain loops: no callbacks made every frame
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
       if (isTrap(o)) drawTrapMarker(vg, o, s, i === vs.hoverTrap, V.sprung.has(i));
-    });
-    mapScene.objects.forEach((o, i) => {
-      if (o.type === 'caveentry' && !V.open.has(i) && doorShown(i)) drawCaveMarker(vg, o, s, i === vs.hoverDoor);
-    });
+      else if (o.type === 'caveentry' && !V.open.has(i) && doorShown(i)) drawCaveMarker(vg, o, s, i === vs.hoverDoor);
+    }
     vSecretMarks(vg, s);
     vHidMarks(vg, s);
     vg.setTransform(1, 0, 0, 1, 0, 0);
@@ -492,14 +494,14 @@ export function redoSome(t0) {
       VC.redo.delete(t);
       continue;
     }
-    while (performance.now() - t0 < 12) if (redoStep(t)) break;
+    while (performance.now() < vs.TILE_DL) if (redoStep(t)) break; // the pump's budget (smaller while the camera moves)
     if (t.re) return true;
     VC.redo.delete(t);
     draw();
   }
   return VC.redo.size > 0;
 }
-// TM0.7.2: the screen as one picture (the three canvases laid together), for tests and the console
+// the screen as one picture (the three canvases laid together), for tests and the console
 export function screenPicture() {
   const c = document.createElement('canvas');
   c.width = view.width;
@@ -508,12 +510,12 @@ export function screenPicture() {
   for (const l of [layGround, laySlow, view]) g.drawImage(l, 0, 0);
   return c;
 }
-// TM0.7.2: a tile's ground picture from the tile worker (../tile-farm.js) when it can; the page draws it otherwise.
+// a tile's ground picture from the tile worker (../tile-farm.js) when it can; the page draws it otherwise.
 // Not for upper levels (their ground shows the level below, a picture the worker doesn't have).
 export function farmIt(t) {
   if (t.pend) return true;
   if (t.stage !== 0 || t.it || LVPIC.has(mapScene.cur)) return false;
-  const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // TM1.0.3: the trees this tile leaves out
+  const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // the trees this tile leaves out
   t.sway = set ? set.idx : null;
   const ok = farmTile(
     t,
@@ -543,7 +545,7 @@ function farmScene() {
     vars: { ANIM_ON: S.ANIM_ON, ANIM_T: S.ANIM_T, gridLook: S.gridLook, quickShadow: S.quickShadow, SWAY_ON: S.SWAY_ON, SWAYK: [...(S.SWAYK || [])] },
   };
 }
-// TM0.7.2: rebuildAll made a new overview (map or level opened): the tile worker starts on it straight away
+// rebuildAll made a new overview (map or level opened): the tile worker starts on it straight away
 export function farmStart() {
   if (!LVPIC.has(mapScene.cur)) farmWarm(VC.ov, farmScene);
 }

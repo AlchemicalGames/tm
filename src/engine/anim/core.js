@@ -1,6 +1,7 @@
 // TM1.0.7: the animation engine's shared parts: state, colours, points, sounds and drawing helpers.
 // Ported from the merged demo (tm-maps mockups/fx-primitives-merged.html). Positions are in grid squares; the host
 // (play/anim-host.js on the table, the Lab on its own page) fills TOK and sets the canvas and scale in G.
+import { glowRing } from '../glow.js';
 
 /** Engine state the primitives share. */
 export const G={ctx:null,S:40,W:0,H:0,ox:0,oy:0,pcount:0,MAXP:900,freezeUntil:0,slowUntil:0,slowF:1,realNow:0,testing:false,spawn:()=>{},ghost:()=>{},audio:null};
@@ -69,6 +70,8 @@ export function play(n){if(!OPT.sound||G.testing||!n||!SND[n])return;try{SND[n](
 export function line(x0,y0,x1,y1){ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
 export function tri(a,b,c,d,e,f){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath();ctx.fill()}
 export function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(r,.1),0,Math.PI*2);ctx.fill()}
+// a glowing ring from the sprite cache (engine/glow.js): shadowBlur on every frame is slow; al = opacity
+export function gring(x,y,r,c,w,blur,al=1){const a0=ctx.globalAlpha;ctx.globalAlpha=a0*al;glowRing(ctx,x,y,Math.max(r,.1),{stroke:c,w,blur});ctx.globalAlpha=a0}
 export function ring(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(r,.1),0,Math.PI*2);ctx.stroke()}
 export function star(x,y,r){ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke()}
 export function puff(x,y,r,c,a){if(a<=0||r<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(c,a));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;circ(x,y,r)}

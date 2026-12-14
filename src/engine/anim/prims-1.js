@@ -1,5 +1,5 @@
 // TM1.0.7: animation primitives (motion, impacts, text, marks, time). Ported from the merged demo (tm-maps mockups/fx-primitives-merged.html).
-import { clamp, ease, mulberry, blankRS, rgba, hash, TYPES, OPT, col, TOK, pt, tok, dist, line, tri, circ, ring, star, puff, txt, bez, sprite, drawBolt, X, Y, G, P } from './core.js';
+import { clamp, ease, mulberry, blankRS, rgba, hash, TYPES, OPT, col, TOK, pt, tok, dist, line, tri, circ, ring, gring, star, puff, txt, bez, sprite, drawBolt, X, Y, G, P } from './core.js';
 
 let ctx = null;
 let S = 40;
@@ -218,7 +218,7 @@ P.mark={layer:s=>{const m=MK[s.kind];if(!m)throw Error('mark kind '+s.kind);retu
           else{puff(bx,by-fl*5,S*.05,TYPES[t]||'#ffffff',fa*.7)}}}break}
       case 'frost':{ctx.strokeStyle='rgba(225,245,255,.9)';ctx.lineWidth=2;for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.3,r0=S*.34,r1=S*(.46+.06*(i%2));line(x+Math.cos(a)*r0,y+Math.sin(a)*r0,x+Math.cos(a)*r1,y+Math.sin(a)*r1);star(x+Math.cos(a)*r1,y+Math.sin(a)*r1,3)}break}
       case 'rake':{const la=e.ang+.7,lx=Math.cos(la),ly=Math.sin(la),px=-ly,py=lx;ctx.strokeStyle='rgba(200,20,20,.8)';ctx.lineWidth=3;for(let i=0;i<3;i++){const ox=x+px*(i-1)*S*.13,oy=y+py*(i-1)*S*.13;line(ox-lx*S*.25,oy-ly*S*.25,ox+lx*S*.25,oy+ly*S*.25)}break}
-      case 'glow':{const c=col(s,TYPES.radiant),R=S*(.5+.05*Math.sin(e.age/150));ctx.strokeStyle=rgba(c,.8);ctx.lineWidth=3;ctx.shadowColor=c;ctx.shadowBlur=16;ring(x,y,R);break}
+      case 'glow':{const c=col(s,TYPES.radiant),R=S*(.5+.05*Math.sin(e.age/150));gring(x,y,R,c,3,16,.8);break}
       case 'shadow':{ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+S*.12,S*.36,S*.18,0,0,7);ctx.fill();break}
     }}
 };

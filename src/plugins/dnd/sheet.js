@@ -1,7 +1,8 @@
-// The character sheet (TM0.9), the same on the DM table and on a player's own page. Rolls go through the play plug-in's
+// The character sheet , the same on the DM table and on a player's own page. Rolls go through the play plug-in's
 // dice (the DM table decides every result); changes to HP, slots, death saves and this turn's action economy are
 // asked for through `set` (a player's page sends them to the DM; the DM applies them straight away). Rules help, never
 // enforce: everything is a button the player can press or not, and every number can be changed.
+import { byName } from '../../rules/lookup.js';
 import { ABILITIES, ABILITY_NAMES, SKILLS, applyHp, classKeyOf, deathSave, mod, rollRequest, sheetState, signed, slotsLeft } from '../../rules/character.js';
 import { fxRoll, SKILL_AB } from '../../rules/blocks/fx.js';
 import { d20Of } from '../../rules/dice.js';
@@ -24,7 +25,7 @@ const ORD = ['Cantrips', '1st level', '2nd level', '3rd level', '4th level', '5t
 
 /**
  * Draw a sheet into `root`. o: { c (character), st: { hp, hpMax, thp, sh }, who: 'player' | 'dm', colour,
- *   roll(request) -> Promise<roll|null>, set({ hp?, thp?, sh? }), edit(), upload(), save(), note(text) }.
+ *   roll(request) -> Promise<roll|null>, set({ hp?, thp?, sh? }), edit, upload, save, note(text) }.
  * Returns { update(c, st) } to redraw with new data (keeps what is open and where it is scrolled).
  */
 export function mountSheet(root, o) {
@@ -35,7 +36,7 @@ export function mountSheet(root, o) {
 
   async function roll(what, extra = {}) {
     const req = { ...rollRequest(c, what), ...extra };
-    // TM1.0.5 (item 17): Guidance on an ability check, Resistance on a save: a d4 added, then the marker is used up
+    // Guidance on an ability check, Resistance on a save: a d4 added, then the marker is used up
     const t = o.tok && o.tok();
     const use = t && (what.k === 'check' || what.k === 'skill' ? 'guided' : what.k === 'save' ? 'resisted' : '');
     if (use && (t.cond || []).includes(use)) {
@@ -43,7 +44,7 @@ export function mountSheet(root, o) {
       req.label = `${req.label} + ${use === 'guided' ? 'Guidance' : 'Resistance'}`.slice(0, 80);
       if (o.setCond) o.setCond(use, false);
     }
-    // TM1.12.0: checks and saves are slots too (actions.slots.json): lasting effects change them as they change the bar's
+    // checks and saves are slots too (actions.slots.json): lasting effects change them as they change the bar's
     // rolls (Help's advantage, then used up — TM1.10.1 S20; a potion's advantage on Strength checks; Reliable Talent…)
     const kind = what.k === 'skill' ? 'check' : what.k;
     if (t && ['check', 'save', 'init'].includes(kind)) {
@@ -55,7 +56,7 @@ export function mountSheet(root, o) {
       if (f.mn) req.mn = f.mn;
       if (o.setCond) for (const m of f.use) o.setCond(m, false);
     }
-    if (!ui.adv && +document.body.dataset.nextAdv) ui.adv = +document.body.dataset.nextAdv; // TM1.17.0 (J): set in Tools
+    if (!ui.adv && +document.body.dataset.nextAdv) ui.adv = +document.body.dataset.nextAdv; // set in Tools
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
       req.adv = ui.adv;
       ui.adv = 0;
@@ -90,9 +91,9 @@ export function mountSheet(root, o) {
     o.note(`${sp.n}: used a ${ORD[pick.lvl]} ${pick.pact ? 'pact ' : ''}slot.`);
   }
 
-  // TM1.0.4 (review, mockup 7): the top stays put — who, AC / initiative / speed / proficiency, HP with damage, heal,
+  // the top stays put — who, AC / initiative / speed / proficiency, HP with damage, heal,
   // temporary HP and hit die as icons, resources in the Action bar's colours and the next d20; then five tabs.
-  const mageOn = () => { // TM1.0.5 (item 17): Mage Armor on the token sets the base AC
+  const mageOn = () => { // Mage Armor on the token sets the base AC
     const t = o.tok && o.tok();
     return !!(t && (t.cond || []).includes('marmor'));
   };
@@ -104,7 +105,7 @@ export function mountSheet(root, o) {
     const tPct = Math.min(100 - hpPct, (100 * (st.thp || 0)) / tot);
     const res = resourcesOf(c).filter((r) => r.max > 0).map((r) => {
       const left = Math.max(0, r.max - ((s.rs || {})[r.id] || 0));
-      if (r.max >= 99) return `<span class="rs" title="${esc(r.n)}: unlimited">${esc(r.n)} <em>∞</em></span>`; // TM1.0.6 (C13)
+      if (r.max >= 99) return `<span class="rs" title="${esc(r.n)}: unlimited">${esc(r.n)} <em>∞</em></span>`;
       const dots = r.max > 8 ? `<em>${left}/${r.max}</em>` : Array.from({ length: r.max }, (_, i) => `<i class="o ${r.kind || 'g'}${i < left ? '' : ' e'}"></i>`).join('');
       return `<span class="rs" title="${esc(r.n)}: ${left} of ${r.max} left (back on a ${r.per} rest)">${esc(r.n)} ${dots}</span>`;
     });
@@ -122,7 +123,7 @@ ${o.edit || o.upload || o.save ? `<button class="ic" data-f="menu" title="Edit s
 ${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}
 ${st.hp <= 0 ? death() : ''}`;
   }
-  // TM1.0.5 (item 15): conditions on the token as chips (add / remove, turns left), and Inspiration (spend it for advantage
+  // conditions on the token as chips (add / remove, turns left), and Inspiration (spend it for advantage
   // on the next d20: the dice glow); the same as the token menu, through the DM table
   function conds() {
     const t = o.tok && o.tok();
@@ -172,7 +173,7 @@ ${w.hit === null ? '<span class="nohit" title="No attack roll on the sheet for t
     const known = new Set(c.spells.map((s) => s.n.toLowerCase()));
     const desc = (n) => {
       if (!ui.srd) return '';
-      const s = ui.srd.find((x) => x.n.toLowerCase() === n.toLowerCase());
+      const s = byName(ui.srd, n);
       return s ? `${s.school} · ${s.time} · ${s.range} · ${s.comp} · ${s.dur}\n\n${s.text}${s.higher ? '\n\nAt higher levels. ' + s.higher : ''}` : '';
     };
     let h = `<h4>Spells<span class="sp"></span><label style="text-transform:none;letter-spacing:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="dnAll"${ui.all ? ' checked' : ''}> Show all</label></h4>`;
@@ -199,7 +200,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
     }
     return h;
   }
-  // TM1.0.1 (B5): gear — the Equipment list from the PDF plus anything added here, each with an Equipped switch; AC,
+  // gear — the Equipment list from the PDF plus anything added here, each with an Equipped switch; AC,
   // speed and the bar follow what's on (saved in the sheet state, so the DM sees it too)
   function gear() {
     const items = itemsOf(c, sh());
@@ -213,7 +214,7 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
 ${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note" title="Bonuses your D&amp;D Beyond sheet counts in its AC that aren’t armour or a shield (a fighting style, a ring…). Counted while your armour is ${g.armour ? 'on' : 'off'}.">${g.other > 0 ? '+' : ''}${g.other} AC from features</div>` : ''}
 ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}${o.theme ? `<h4>Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${o.theme.swatches}</div>` : ''}`;
   }
-  // TM1.0.4: what the character can do, and where each one is on the Action bar; then the sheet's own words
+  // what the character can do, and where each one is on the Action bar; then the sheet's own words
   function features() {
     const T = characterSlots(c);
     const WHERE = { a: ['Action tab', '#46c35f'], b: ['Bonus tab', '#f0913a'], r: ['Reaction tab', '#b67cf2'], t: ['Always on', '#b9b4a6'] };
@@ -235,7 +236,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }
   const TABS = [['stats', 'Stats', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['combat', 'Combat', 'M19 3l-9.5 9.5M19 3h2v2l-9.5 9.5M7 13l4 4M5.5 18.5l2-2'],
     ['spells', 'Spells', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'], ['gear', 'Gear', 'M5 9h14l-1.5 11h-11zM9 9V6a3 3 0 0 1 6 0v3'],
-    ['feat', 'Features', 'M12 3l2.6 5.5 6 .7-4.4 4 1.2 6L12 16.3 6.6 19.2l1.2-6-4.4-4 6-.7z'], ['cond', 'Conditions', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16v.5']]; // TM1.17.0 (J)
+    ['feat', 'Features', 'M12 3l2.6 5.5 6 .7-4.4 4 1.2 6L12 16.3 6.6 19.2l1.2-6-4.4-4 6-.7z'], ['cond', 'Conditions', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16v.5']];
   function pane() {
     if (ui.tab === 'combat') return attacks() || '<div class="note">No attacks on this sheet.</div>';
     if (ui.tab === 'spells') return spells() || '<div class="note">No spells on this sheet.</div>';
@@ -250,14 +251,14 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     root.innerHTML = `<div class="dnSheet"><div class="pin">${hdr()}<div class="stabs" role="tablist">${TABS.map(([k, n, d]) => `<button type="button" role="tab" data-tab="${k}" class="${ui.tab === k ? 'cur' : ''}" aria-selected="${ui.tab === k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('')}</div></div>
 <div class="pane">${pane()}</div></div>`;
     root.scrollTop = y;
-    if (typing) { // TM1.0.1: keep the cursor in the HP box when the sheet is redrawn while typing
+    if (typing) { // keep the cursor in the HP box when the sheet is redrawn while typing
       const box = root.querySelector('#dnHpIn');
       if (box) box.focus();
     }
   }
 
   root.addEventListener('click', async (e) => {
-    // TM1.21.0 (E): the + on Features opens Add feats and traits (for this character: the DM acts as its token first)
+    // the + on Features opens Add feats and traits (for this character: the DM acts as its token first)
     if (e.target.closest('[data-ftadd]')) {
       const tk = o.tok && o.tok();
       return void import('./action-bar.js').then(async (m) => {
@@ -299,7 +300,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       if (d.r === 'death') {
         const r = await roll({ k: 'death' });
         if (!r) return;
-        if (r.mask) return void o.note('Death save rolled. The DM sees how it went.'); // TM1.19.0: secret; the DM table marks it
+        if (r.mask) return void o.note('Death save rolled. The DM sees how it went.'); // secret; the DM table marks it
         const out = deathSave(sh().ds, d20Of(r));
         const s = sheetState(st.sh);
         s.ds = out.ds;
@@ -377,7 +378,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       return;
     }
     if (d.pic && o.dicePic) return o.dicePic.set(d.pic === 'up');
-    if (d.th && o.theme) return o.theme.set(d.th); // TM1.25.0
+    if (d.th && o.theme) return o.theme.set(d.th);
     if (d.f === 'menu') return void ((ui.menu = !ui.menu), draw());
     if (d.f) ui.menu = false;
     if (d.f === 'edit') o.edit();
@@ -424,7 +425,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     else ui.open.delete(k);
   }, true);
   draw();
-  // TM1.0.5: the conditions and inspiration live on the token: redraw when they change (not while a list is open)
+  // the conditions and inspiration live on the token: redraw when they change (not while a list is open)
   let csig = '';
   const watch = setInterval(() => {
     if (!root.isConnected) return clearInterval(watch);

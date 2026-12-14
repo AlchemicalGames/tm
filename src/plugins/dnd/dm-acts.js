@@ -1,9 +1,10 @@
-// TM1.0.2, the DM table's side of the new mechanics (loaded with dm-play.js): a spell cast by anyone — a player, the DM
+// The DM table's side of the new mechanics (loaded with dm-play.js): a spell cast by anyone — a player, the DM
 // acting as a character or an NPC, a monster from its Spellcasting — carried out from its targeting details (saves for
 // one creature, several or everyone in an area, markers with how long they last, conditions with no save, Sleep's and
 // Color Spray's hit-point pools: items 13, 19); areas the DM places (item 19 step 4); contested checks (item 18);
 // pushes; Turn Undead; monsters' opportunity attacks when a player walks away (item 4); and which creature the DM acts
 // as (item 17: a ring only the DM sees, the name above his bar).
+import { byName } from '../../rules/lookup.js';
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, fx, dock } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
@@ -11,7 +12,7 @@ import { scaledDamage } from '../../rules/targeting.js';
 import { repeatAt } from '../../rules/upcast.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
-import { escapeDc } from './dm-riders.js'; // TM1.10.1 (S4)
+import { escapeDc } from './dm-riders.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { charOf, log, hooks } from './dm.js';
@@ -26,16 +27,16 @@ let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
 let srd = [];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
-/** TM1.10.1 (S9): how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
+/** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
 const monOf = (t) => (t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon]) || null;
 const playerOf = (t) => {
   if (!t || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // TM1.0.6: silent for 16 s = no screen
+  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 
-/** TM1.10.1 (S18): saves waiting on an attack spell's hit, by caster: { at, go }. A miss or a minute passing drops it. */
+/** saves waiting on an attack spell's hit, by caster: { at, go }. A miss or a minute passing drops it. */
 const HIT = new Map();
 function onHit(m) {
   const P = m && m.from && HIT.get(m.from);
@@ -48,9 +49,9 @@ export function actsStart(fns, spells) {
   srd = spells || [];
   hooks.roll.push(onRoll);
   hooks.moved.push(moved);
-  hooks.moved.push(drag); // TM1.0.6 (N9)
+  hooks.moved.push(drag);
   addEventListener('tm1:verdict', (e) => onHit(e.detail));
-  hooks.oaDm.push(offerOA); // TM1.0.6 (A3): a party member with no screen: the DM gets the offer
+  hooks.oaDm.push(offerOA); // a party member with no screen: the DM gets the offer
   selectWire();
   setInterval(tick, 250);
 }
@@ -63,7 +64,7 @@ function slotFor(me, sp, given) {
   const name = String(sp || '').toLowerCase();
   if (c) {
     const s = c.spells.find((x) => x.n.replace(/^zzz_\s*/i, '').trim().toLowerCase() === name);
-    const S = srd.find((x) => x.n.toLowerCase() === name);
+    const S = byName(srd, name);
     if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
   }
   const m = monOf(me);
@@ -74,13 +75,13 @@ const inTpl = (tplId) => {
   const T = TABLE.V.tpls.find((q) => q.id === tplId);
   if (!T) return [];
   const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
-  return TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // TM1.0.6 (N6): any of its squares
+  return TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // any of its squares
 };
 /**
  * A spell was cast: d = { sp, to, tgts: [ids], tpl, sid, slot, a, dc, c, man } (a player's message, or the DM's own).
  * Saves, markers, conditions and the area's pulse; damage comes later from the caster's Roll damage (the save's id).
  */
-// TM1.0.5 (item 24): spells whose failed save pushes the creature away from the caster (squares of 5 ft)
+// spells whose failed save pushes the creature away from the caster (squares of 5 ft)
 const PUSHES = { thunderwave: 2 };
 // a monster's caster level for cantrips (its challenge rating, at least 1)
 const monLevel = (m) => {
@@ -88,7 +89,7 @@ const monLevel = (m) => {
   const cr = M ? +String(M.cr || '1').split('/').reduce((a, b) => a / b) : 1;
   return Math.max(1, Math.round(cr) || 1);
 };
-/** TM1.0.5 (item 17): dm-spells.js, set by dm-play.js */
+/** dm-spells.js, set by dm-play.js */
 export const SP = {};
 export function castFor(me, d) {
   const t = slotFor(me, d.sp, d.aslot);
@@ -98,7 +99,7 @@ export function castFor(me, d) {
   const c = charOf(me);
   const sp = String(d.sp || '');
   log(me, [[me.nm || 'Someone', 1], [' cast '], [sp], ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!TABLE.tokPlayers(me) || !!me.hide));
-  // TM1.0.6 (N2, N3): a concentration spell gets an id its effects carry; a second one ends the first
+  // a concentration spell gets an id its effects carry; a second one ends the first
   const cc = (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
   const tag = (x, c) => cc && api.concTag && api.concTag(x, c, cc);
   if (cc && d.tpl) {
@@ -110,7 +111,7 @@ export function castFor(me, d) {
     api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: TABLE.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
     return;
   }
-  if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // TM1.9.0: Find Familiar (no bar slot)
+  if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
   const dc = (c && c.sc && c.sc.dc) || t.dc || 0;
   let targets = tgt ? [tgt] : tgts;
   if (d.tpl) {
@@ -123,7 +124,7 @@ export function castFor(me, d) {
     if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
   }
   if (!targets.length && t.aim === '') targets = [me];
-  const onFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // TM1.9.0: summons, forms, compulsions, zones
+  const onFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // summons, forms, compulsions, zones
   const dur = DUR(I.dur);
   // back from the dead at 1 HP (Revivify, Raise Dead…), or stable at 0 (Spare the Dying): death saves cleared (item 22)
   if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
@@ -142,31 +143,31 @@ export function castFor(me, d) {
   }
   // markers (Bless, Shield of Faith, Haste, Hunter's Mark…): on, for as long as the spell lasts; a mark knows whose it is
   if (I.buff && !I.save) for (const x of targets) {
-    if (I.buff === 'marked' || I.buff === 'hexed') x.mkBy = { ...(x.mkBy || {}), [I.buff]: me.id }; // TM1.18.0 (G): its own field (mk is a monster's picture key on players' screens)
+    if (I.buff === 'marked' || I.buff === 'hexed') x.mkBy = { ...(x.mkBy || {}), [I.buff]: me.id }; // its own field (mk is a monster's picture key on players' screens)
     api.setCond(x, I.buff, 1, me, dur || 60);
     tag(x, I.buff);
   }
   // conditions with no save: Invisibility, Power Word Stun/Kill; Sleep and Color Spray work through a pool of hit points
   if (I.cond && !I.save) noSave(me, t, I, targets, d.slot || t.lv, tag);
-  // TM1.0.5 (item 17): Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast
+  // Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast
   if (SP.AURAS && SP.AURAS[sp.toLowerCase()]) return void SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv);
   if (I.save && targets.length) {
     const cond = I.buff && I.save ? I.buff : I.cond || '';
-    // TM1.0.5 (item 24): cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
+    // cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
-    const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {}; // TM1.0.5 (item 17)
+    const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {};
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // TM1.0.6 (C1): an attack spell's damage comes from its hit
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always, cc, onFail,
-      tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // TM1.0.6 (C9): an instant area goes with its round
-    // TM1.10.1 (S18): an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
+      tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // an instant area goes with its round
+    // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), go: save });
     const sid = save();
     if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half: !!I.half });
-  } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // TM1.0.5: Spiritual Weapon, Spike Growth…
-  // TM1.10.1 (S6): a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
+  } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // Spiritual Weapon, Spike Growth…
+  // a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
   // its own where it lands
   if (!I.save && !I.atk && !d.tpl && !I.heal && !I.temp && t.anim && t.anim.use) ownFx(me, targets.length ? targets : [me], t.anim);
 }
@@ -203,7 +204,7 @@ export function placeTpl(caster, S) {
   const N = { id: TABLE.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: TABLE.DMGC && TABLE.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
   if (S.fx && TABLE.FX && TABLE.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
-  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = caster.sz || 1; // TM1.10.1 (S12): from the edge of its space
+  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = caster.sz || 1; // from the edge of its space
   if (caster.lv === mapScene.cur && TABLE.fxSound) {
     TABLE.fxSound(N);
     TABLE.fxFire(N);
@@ -214,13 +215,13 @@ export function placeTpl(caster, S) {
   return N;
 }
 /**
- * TM1.0.7: an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
+ * an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
  * they can see) and its slot's own recipe; one with damage (`hold`) waits there for the damage to land, after the saves. A lasting area with its own
  * art on the map (`old`: Entangle, Sleet Storm, Wall of Fire…) keeps that art: only the creatures' numbers play.
  */
-// TM1.10.1 (S17): ok on an area means it waits for its saves (shown as Saved on those who made them)
+// ok on an area means it waits for its saves (shown as Saved on those who made them)
 function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
-  const h = T.o ? (T.o * CELL) / 2 : 0; // TM1.10.1 (S12): from the edge of the caster's space, as the template
+  const h = T.o ? (T.o * CELL) / 2 : 0; // from the edge of the caster's space, as the template
   const m = { kind: 'area', x: T.x + Math.cos(T.ang || 0) * h, y: T.y + Math.sin(T.ang || 0) * h, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
     ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(sv && rid ? { ok: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
@@ -228,7 +229,7 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /**
- * TM1.0.8: a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
+ * a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
  * is in (saveRolled) and its damage has landed, then plays it once per target with the right ending.
  */
 export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
@@ -237,19 +238,19 @@ export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
   const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
   if (TABLE.RS && TABLE.RS.on && seen.length) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
-/** TM1.10.1 (S6): a slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
+/** a slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
 export function ownFx(by, targets, anim) {
   if (!anim || !anim.use) return;
   const m = { t: 'fx', kind: 'own', from: by.id, fx: '@' + String(anim.use).slice(0, 30), tgts: targets.slice(0, 20).map((x) => x.id) };
   fx().then((f) => f.message(m));
   if (TABLE.RS && TABLE.RS.on && (by.k === 'p' || (TABLE.tokPlayers(by) && !by.hide))) TABLE.tvSend({ ...m, tgts: targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide)).slice(0, 20).map((x) => x.id) });
 }
-/** TM1.10.1 (S6): the recipe a creature's spell or ability plays (healing that lands plays its slot's own). */
+/** the recipe a creature's spell or ability plays (healing that lands plays its slot's own). */
 export const animOf = (me, sp) => {
   const t = sp ? slotFor(me, sp) : null;
   return t && t.anim && t.anim.use ? String(t.anim.use).slice(0, 30) : '';
 };
-/** TM1.0.8: one creature's save is in (for the save spell's animation, if one is waiting). */
+/** one creature's save is in (for the save spell's animation, if one is waiting). */
 export function saveRolled(sid, to, saved) {
   const m = { t: 'fx', kind: 'saved', rid: String(sid).slice(0, 40), to, ...(saved ? { ok: 1 } : {}) };
   fx().then((f) => f.message(m));
@@ -275,7 +276,7 @@ export function healArea(caster, tplId, n, max, rid, spell) {
 // ---- shoves and pushes: the token slides straight away, square by square, and stops at a wall
 export function push(from, tgt, squares, toward = false) {
   const solid = TABLE.isSolidCell || (() => false);
-  const st = pushStep(from, tgt, toward ? -1 : 1); // TM1.10.1 (S4): or a pull, which stops next to the puller
+  const st = pushStep(from, tgt, toward ? -1 : 1); // or a pull, which stops next to the puller
   let x = tgt.x;
   let y = tgt.y;
   for (let i = 0; i < squares; i++) {
@@ -294,7 +295,7 @@ export function push(from, tgt, squares, toward = false) {
   TABLE.tokChanged();
   TABLE.draw();
 }
-/** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. TM1.13.0: Turn the Unholy (a
+/** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. Turn the Unholy (a
  *  paladin of Devotion) turns fiends too. */
 export function turnUndead(cleric, dc, name = '') {
   const n = /unholy/i.test(name) ? 'Turn the Unholy' : 'Turn Undead';
@@ -307,7 +308,7 @@ export function turnUndead(cleric, dc, name = '') {
 
 // ---- contested checks (item 18)
 const C = new Map(); // sid -> { kind, a (attacker id), d (defender id), at, dt, ab }
-/** TM1.0.6 (N11): contests still waiting for this token's player (sent again when they reconnect). */
+/** contests still waiting for this token's player (sent again when they reconnect). */
 export function openContests(t) {
   return [...C.values()].filter((r) => r.sent && r.d === t.id && r.dt === null).map((r) => ({ t: 'contest', ...r.msg }));
 }
@@ -318,13 +319,13 @@ export async function contest(from, msg) {
   const kind = msg.c;
   const r = { kind, a: from.id, d: to.id, at: null, dt: null, sid: msg.sid, made: Date.now() };
   C.set(msg.sid, r);
-  // TM1.10.1 (S4): a monster's grapple or web has its own escape DC: the check is against it (a tie fails)
+  // a monster's grapple or web has its own escape DC: the check is against it (a tie fails)
   if (kind === 'escape' && escapeDc(from)) {
     r.dt = escapeDc(from) - 1;
     r.dc = 1;
     return draw();
   }
-  // TM1.17.0 (K1): contested checks off: the check is against the other side's passive score (10 + the skill), no roll
+  // contested checks off: the check is against the other side's passive score (10 + the skill), no roll
   if (!B.house.contest) {
     const k = kind === 'escape' ? 'athletics' : skOf(to, 'athletics') >= skOf(to, 'acrobatics') ? 'athletics' : 'acrobatics';
     r.dt = 10 + skOf(to, k);
@@ -336,7 +337,7 @@ export async function contest(from, msg) {
     r.sent = 1;
     r.msg = { sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] };
     TABLE.rsTo(p, { t: 'contest', ...r.msg });
-  } else if (to.k === 'p') r.dmWait = 1; // TM1.0.6 (A3): a party member with no screen: the DM presses Roll for them
+  } else if (to.k === 'p') r.dmWait = 1; // a party member with no screen: the DM presses Roll for them
   else await resist(r);
   draw();
 }
@@ -381,7 +382,7 @@ function settle(r) {
   const W = { grapple: win ? 'grapples' : 'fails to grapple', shove: win ? 'shoves' : 'fails to shove', escape: win ? 'escapes from' : 'fails to escape' }[r.kind];
   api.logUse(a, `${W} ${r.kind === 'escape' ? (d === a ? 'the hold' : d.nm || 'the grappler') : d.nm || 'it'} (${said})`, null, r.kind === 'escape' ? 'esc' : r.kind === 'grapple' ? 'grap' : 'shove');
   if (!win) return;
-  if (r.kind !== 'shove') ownFx(a, [d], { use: r.kind === 'escape' ? 'escape' : 'grapple' }); // TM1.10.1 (S6)
+  if (r.kind !== 'shove') ownFx(a, [d], { use: r.kind === 'escape' ? 'escape' : 'grapple' });
   if (r.kind === 'grapple') {
     d.gb = a.id;
     api.setCond(d, 'grappled', 1, a);
@@ -389,7 +390,7 @@ function settle(r) {
   if (r.kind === 'escape') {
     delete a.gb;
     api.setCond(a, 'grappled', 0, d);
-    if (a.gres) api.setCond(a, 'restrained', 0, null); // TM1.10.1 (S4): a web, or the grapple's restraint
+    if (a.gres) api.setCond(a, 'restrained', 0, null); // a web, or the grapple's restraint
   }
   if (r.kind === 'shove') {
     const p = playerOf(a);
@@ -399,7 +400,7 @@ function settle(r) {
 }
 /** The shove's winner (the DM's side): knock prone or push 5 ft. */
 export function shoveDone(a, d, how) {
-  ownFx(a, [d], { use: how === 'push' ? 'shovepush' : 'shoveprone' }); // TM1.10.1 (S6)
+  ownFx(a, [d], { use: how === 'push' ? 'shovepush' : 'shoveprone' });
   if (how === 'push') push(a, d, 1);
   else api.setCond(d, 'prone', 1, a);
 }
@@ -423,7 +424,7 @@ function panel() {
     box.id = 'dnActs';
     document.body.append(box);
   }
-  return dock(box); // TM1.0.5 (item 22): on top of the dock
+  return dock(box); // on top of the dock
 }
 function draw() {
   const b = panel();
@@ -440,7 +441,7 @@ function draw() {
 }
 export const contests = () => [...C.values()].map((r) => ({ ...r }));
 
-// ---- TM1.0.6 (N9): a grappler that moves drags what it holds along (its speed is already halved while it does)
+// ---- a grappler that moves drags what it holds along (its speed is already halved while it does)
 function drag(t, was) {
   if (!t || !was || was.lv !== t.lv) return;
   const dx = t.x - was.x;
@@ -457,7 +458,7 @@ function drag(t, was) {
   }
   if (any) TABLE.tokChanged();
 }
-// TM1.19.0 (A2): the grappler moved: drag the creature along (the rope stays; half speed unless it is two or more sizes
+// the grappler moved: drag the creature along (the rope stays; half speed unless it is two or more sizes
 // smaller), or let go (the grapple and the rope end, and it stays where it was). Asked of whoever moves the grappler.
 const ASKED = new Map(); // grappled id -> its place before this move (until answered)
 function dragAsk(t, g, dx, dy) {
@@ -495,7 +496,7 @@ const halfSpeed = (t, g) => dragHalves(t, g, TABLE.vs.SRD);
 function moved(t, was) {
   const { CB } = TABLE;
   if (!(CB.on && CB.started) || !t || t.k !== 'p' || (t.cond || []).includes('disengaged') || t.forced) return;
-  // TM1.0.6 (B5): moved by the DM outside its own turn counts as forced (no opportunity attacks)
+  // moved by the DM outside its own turn counts as forced (no opportunity attacks)
   const cur = CB.ord && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
   if (cur !== t.id) return;
   const from = { ...t, x: was.x, y: was.y };
@@ -512,7 +513,7 @@ function offerOA(m, t) {
   const el = document.createElement('div');
   el.className = 'round oa';
   el.innerHTML = `<h4>Opportunity attack</h4><div class="sub">${esc(m.nm || 'A monster')}${m.k === 'p' ? ' (no screen: yours to play)' : ''} can make an opportunity attack on ${esc(t.nm || 'them')}.</div><div class="row"><button class="primary" data-o="1">Attack</button><button data-o="0">Skip</button></div>`;
-  oaShow(m.id); // TM1.0.5 (item 21): its reach stays drawn while the offer waits
+  oaShow(m.id); // its reach stays drawn while the offer waits
   el.onclick = (e) => {
     const x = e.target.closest('[data-o]');
     if (!x) return;
@@ -527,7 +528,7 @@ function offerOA(m, t) {
     actAs(m.id);
     setTimeout(() => reactAttack(t.id, { label: 'opportunity attack' }), 50);
   };
-  b.append(el); // TM1.0.6 (B4): it stays (and nudges) until Attack or Skip
+  b.append(el); // it stays (and nudges) until Attack or Skip
   dock(b);
 }
 export const oaOffers = () => [...panel().querySelectorAll('.round.oa')].map((e) => e.textContent);
@@ -538,7 +539,7 @@ let ring = null;
 function selectWire() {
   const view = TABLE.view;
   view.addEventListener('pointerdown', (e) => {
-    // TM1.0.5 (item 23): a click while an action waits for a target (one, several, an area, a push direction…) only picks
+    // a click while an action waits for a target (one, several, an area, a push direction…) only picks
     // the target: the aim ends on this same click, so whether it was aiming is read here, before the aim takes it
     const busy = document.body.classList.contains('dnAiming') || aiming();
     down = e.button === 0 && !busy && document.body.classList.contains('hudOn') ? { x: e.clientX, y: e.clientY, at: performance.now(), t: TABLE.tokAt(TABLE.toWorldPt(e)) } : null;
@@ -579,12 +580,12 @@ function tick() {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;
     const h = TABLE.tokById(g.gb);
     const out = (x) => (x.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c));
-    if (!h || out(h) || out(g) /* TM1.19.0: either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // TM1.10.1 (S20): out of its reach
+    if (!h || out(h) || out(g) /* TM1.19.0: either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
       delete g.gb;
       api.setCond(g, 'grappled', 0, null);
     }
   }
-  // TM1.0.6 (A3): a player who drops out while their contest waits: the DM rolls it for them
+  // a player who drops out while their contest waits: the DM rolls it for them
   for (const r of C.values()) if (r.sent && r.dt === null && !r.dmWait && !playerOf(TABLE.tokById(r.d))) {
     r.dmWait = 1;
     draw();

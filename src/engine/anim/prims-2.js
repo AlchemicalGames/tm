@@ -1,5 +1,5 @@
 // TM1.0.7: animation primitives (areas, zones, walls, spell objects, summons, links, auras). Ported from the merged demo (tm-maps mockups/fx-primitives-merged.html).
-import { clamp, ease, life, mulberry, rgba, hash, TYPES, OPT, col, TOK, pt, blankRS, line, tri, circ, ring, star, puff, txt, jag, poly, flame, X, Y, G, P } from './core.js';
+import { clamp, ease, life, mulberry, rgba, hash, TYPES, OPT, col, TOK, pt, blankRS, line, tri, circ, ring, gring, star, puff, txt, jag, poly, flame, X, Y, G, P } from './core.js';
 
 let ctx = null;
 let S = 40;
@@ -133,13 +133,13 @@ P.aura={layer:2,dur:s=>s.dur||4000,snd:s=>({rage:'roar',chains:'clang',frozen:'s
       case 'hearts':for(const[an,q]of e.bits.slice(0,4)){const f=(tm/1400+q)%1;txt('♥',x+Math.cos(an)*r*.8,y-r*.4-f*S*.5,S*.2,c,'#2a0a14',2)}break;
       case 'bubbles':ctx.strokeStyle=rgba(c,.85);ctx.lineWidth=1.5;for(const[an,q]of e.bits.slice(0,6)){const f=(tm/1200+q)%1;ring(x+Math.cos(an)*r*.8,y-f*S*.6,2+q*4)}break;
       case 'shimmer':ctx.strokeStyle=rgba(c,.5+.3*Math.sin(tm/200));ctx.lineWidth=2;ctx.setLineDash([4,5]);ring(x,y,r*1.15);ctx.setLineDash([]);break;
-      case 'gold':ctx.strokeStyle=rgba(c,.6+.3*Math.sin(tm/250));ctx.lineWidth=3;ctx.shadowColor=c;ctx.shadowBlur=12;ring(x,y,r*1.18);break;
+      case 'gold':gring(x,y,r*1.18,c,3,12,.6+.3*Math.sin(tm/250));break;
       case 'wisps':for(const[an]of e.bits.slice(0,8)){const aa=an+tm/900;puff(x+Math.cos(aa)*r*1.15,y+Math.sin(aa)*r*1.15,4,c,.85)}break;
       case 'shield':ctx.strokeStyle=rgba(c,.85);ctx.lineWidth=3;ring(x,y,r*1.2);ctx.fillStyle=rgba(c,.08);circ(x,y,r*1.2);break;
       case 'streaks':ctx.strokeStyle=rgba(c,.5);ctx.lineWidth=2;for(let i=-2;i<=2;i++){const o=((tm/120+i*.3)%1);line(x-r*1.2-o*S*.4,y+i*r*.3,x-r*1.6-o*S*.4,y+i*r*.3)}break;
       case 'slow':{const f=(tm/1800)%1;ctx.strokeStyle=rgba(c,.6*(1-f));ctx.lineWidth=2;ring(x,y,r*(1+f*.6));break}
       case 'mark':{ctx.strokeStyle=rgba(c,.95);ctx.lineWidth=3;const my=y-r*1.45;line(x-6,my-6,x+6,my+6);line(x-6,my+6,x+6,my-6);break}
-      case 'outline':ctx.strokeStyle=rgba(c,.9);ctx.lineWidth=3;ctx.shadowColor=c;ctx.shadowBlur=18;ring(x,y,r*1.05);break;
+      case 'outline':gring(x,y,r*1.05,c,3,18,.9);break;
       case 'burning':ctx.globalCompositeOperation='lighter';for(const[an,q]of e.bits.slice(0,7)){const f=.6+.4*Math.sin(tm/90+q*20);flame(x+Math.cos(an)*r*.7,y+r*.3,S*.3*f,S*.08,c,.7)}break;
       case 'stone':{const q=Math.min(1,tm/1200);ctx.fillStyle=`rgba(150,146,138,${.85*q})`;ctx.beginPath();ctx.arc(x,y,r,Math.PI/2-q*Math.PI,Math.PI/2+q*Math.PI);ctx.closePath();ctx.fill();break}
       case 'shake':{const j=Math.sin(tm/30)*2;ctx.strokeStyle=rgba(c,.7);ctx.lineWidth=2;ring(x+j,y,r*1.15);break}
