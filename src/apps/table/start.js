@@ -106,7 +106,10 @@ export async function startTable(role) {
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
   if (role === 'dm') dmTheme(prefs.prefs);
-  if (role === 'dm' && !lab) speedTestButton({ table, files, $ });
+  if (role === 'dm' && !lab) {
+    speedTestButton({ table, files, $ });
+    benchButton({ table, files, $ });
+  }
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
       meterOn(fpsShown());
@@ -228,6 +231,80 @@ function speedTestButton({ table, files, $ }) {
       $('speedProg').textContent = error.message || 'The speed test could not run.';
     } finally {
       btn.disabled = false;
+    }
+  };
+}
+
+/**
+ * Settings → Speed → Run benchmark: the fixed BENCH path on Goblin Cave (the public copy) and on Redcliff (from the DM's
+ * own maps) in a forced storm, then Copy report. Before-and-after runs of a change are compared by hand.
+ */
+function benchButton({ table, files, $ }) {
+  let report = '';
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const play = {
+    fx: () => {
+      const r = document.getElementById('view').getBoundingClientRect();
+      const { vs } = table;
+      const pt = [(r.width / 2 - vs.panX) / vs.zoom / 60, (r.height / 2 - vs.panY) / vs.zoom / 60];
+      return import('../../plugins/play/index.js').then((p) => p.benchArea(pt)).catch(() => {});
+    },
+    dice: () => {
+      const d20 = document.querySelector('.plDie[data-n="20"]');
+      if (!d20) return;
+      d20.click();
+      document.getElementById('plRoll')?.click();
+    },
+  };
+  const prog = (text) => ($('speedProg').textContent = text);
+  $('benchCopy').onclick = () => navigator.clipboard.writeText(report).then(() => prog('Report copied.'), () => prog('Could not copy.'));
+  $('benchRun').onclick = async () => {
+    $('benchRun').disabled = $('speedRun').disabled = true;
+    $('benchCopy').hidden = true;
+    $('speedOut').innerHTML = '';
+    const runs = [];
+    try {
+      const test = await import('./speed-test.js');
+      const mine = (await files.github.list().catch(() => [])) || [];
+      const pub = (await files.github.listPublic().catch(() => [])) || [];
+      const maps = [
+        { name: 'Goblin Cave', doc: pub.find((m) => /goblin/i.test(m.name || m.id || '')) },
+        { name: 'Redcliff (storm)', doc: mine.find((m) => /redcliff/i.test(m.name || '')), storm: true },
+      ];
+      for (const m of maps) {
+        if (!m.doc) {
+          runs.push({ name: m.name, skip: 'not in the map list' });
+          continue;
+        }
+        prog('Opening ' + m.name + '…');
+        const doc = await files.github.load(m.doc.id, m.doc.name);
+        table.openMap(doc.text, doc.name);
+        await wait(2500);
+        if (m.storm) {
+          document.querySelector('#wxBtns button[data-x="storm"]')?.click();
+          // straight to a full storm (forcing it fades in over many seconds)
+          await import('../../plugins/weather/index.js')
+            .then((w) => {
+              for (const k in w.WX.c) w.WX.c[k] = k === 'storm' ? 1 : 0;
+              w.WX.wet = 1;
+            })
+            .catch(() => {});
+          await wait(1500);
+        }
+        const s = await test.runSpeedTest({ table, parts, camera }, { script: test.BENCH, play, onTick: (f) => prog(m.name + ' ' + Math.round(f * 100) + '%') });
+        runs.push({ name: m.name, s });
+        $('speedOut').insertAdjacentHTML('beforeend', test.resultHTML(s, m.name));
+      }
+      for (const r of runs) if (r.skip) $('speedOut').insertAdjacentHTML('beforeend', `<p class="hint">${r.name}: skipped (${r.skip}).</p>`);
+      const fps = $('fps60Chk') && $('fps60Chk').checked ? 60 : 30;
+      const screen = `${innerWidth}×${innerHeight} at ${devicePixelRatio}× · quality ${($('rqSel') || {}).value || 'auto'} · ${fps} fps`;
+      report = test.reportText(runs, { version: APP_VERSION, when: new Date().toLocaleString(), screen });
+      $('benchCopy').hidden = false;
+      prog('');
+    } catch (error) {
+      prog(error.message || 'The benchmark could not run.');
+    } finally {
+      $('benchRun').disabled = $('speedRun').disabled = false;
     }
   };
 }

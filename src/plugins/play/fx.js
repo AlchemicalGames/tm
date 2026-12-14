@@ -13,7 +13,7 @@ import { FX_CSS } from './fx-css.js';
 // everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits
 // half-played. The roll itself only gets a light cue on the attacker.
 let animP = null;
-const anim = () => (animP ||= import('./anim-host.js').then((m) => (m.animStart(), m)));
+export const anim = () => (animP ||= import('./anim-host.js').then((m) => (m.animStart(), m)));
 const held = new Map(); // target id -> a hit waiting for its damage { from, fx, v, at }
 const seedOf = (str) => {
   let h = 2166136261;

@@ -41,6 +41,44 @@ export const SCRIPT = (() => {
   return out;
 })();
 
+/**
+ * The benchmark (Run benchmark, Settings → Speed): the same kind of moves with play mixed in, timed from the start so
+ * every run is the same path. Pan across, zoom in in steps, pan while zoomed, hold still, an area spell, a dice roll,
+ * hold again, zoom back out, pan. About 30 s.
+ */
+export const BENCH = (() => {
+  const out = [];
+  let t = 0;
+  const pan = (ms, dx, dy) => {
+    out.push([t, 'down']);
+    const steps = Math.round(ms / 33);
+    for (let i = 1; i <= steps; i++) out.push([t + i * 33, 'move', (dx * i) / steps, (dy * i) / steps]);
+    t += ms;
+    out.push([t, 'up']);
+    t += 300;
+  };
+  const zoom = (n, dir) => {
+    for (let i = 0; i < n; i++) out.push([t + i * 250, 'wheel', dir]);
+    t += n * 250 + 500;
+  };
+  const hold = (ms) => (t += ms);
+  pan(3000, -700, 0);
+  pan(3000, 700, 0);
+  zoom(3, -1);
+  pan(2500, -400, 250);
+  zoom(3, -1);
+  pan(2500, 400, -250);
+  hold(2500);
+  out.push([t, 'fx']);
+  hold(3000);
+  out.push([t, 'dice']);
+  hold(3000);
+  zoom(6, 1);
+  pan(2500, 300, 300);
+  out.push([t, 'end']);
+  return out;
+})();
+
 const PART_NAMES = { still: 'tile redraw', crowns: 'trees', animated: 'animated stamps', 'copy/traps': 'copying layers', sky: 'weather', water: 'waves', creatures: 'wildlife', air: 'wind and weather', tokens: 'tokens', hud: 'markers and labels', gpu: 'graphics card / browser' };
 const pct = (list, p) => (list.length ? list[Math.min(list.length - 1, Math.floor(p * list.length))] : 0);
 
@@ -87,6 +125,7 @@ export function summarise(frames, rests, work, samples = []) {
     frames: frames.length,
     median: +pct(times, 0.5).toFixed(1),
     p95: +pct(times, 0.95).toFixed(1),
+    p99: +pct(times, 0.99).toFixed(1),
     worst: +(times.at(-1) || 0).toFixed(1),
     over30: times.filter((t) => t > 1000 / 30).length,
     over60: times.filter((t) => t > 1000 / 60).length,
@@ -99,7 +138,7 @@ export function summarise(frames, rests, work, samples = []) {
  * Run the test. `t` = { table, parts, camera }. `onTick(fraction)` shows progress. Resolves to the summary.
  * `speed` < 1 plays the script faster (the browser tests use it); the moves are the same.
  */
-export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
+export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = SCRIPT, play = {} } = {}) {
   const { table, parts, camera } = t;
   const view = document.getElementById('view');
   const r = view.getBoundingClientRect();
@@ -126,6 +165,8 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
   let py = y0;
   const fire = (step) => {
     const [, kind, a, b] = step;
+    if (kind === 'fx' || kind === 'dice') return play[kind] && play[kind]();
+    if (kind === 'end') return;
     if (kind === 'wheel') {
       lastWheel = performance.now();
       view.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 * a, clientX: x0, clientY: y0, bubbles: true, cancelable: true }));
@@ -136,13 +177,13 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
     const type = kind === 'down' ? 'pointerdown' : kind === 'up' ? 'pointerup' : 'pointermove';
     view.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: kind === 'up' ? 0 : 1, clientX: px, clientY: py, bubbles: true }));
   };
-  const total = SCRIPT.at(-1)[0];
+  const total = script.at(-1)[0];
   const started = performance.now();
   // the drags are made up (no real pointer to capture): the map's pointer capture does nothing during the run
   const capture = [view.setPointerCapture, view.releasePointerCapture];
   view.setPointerCapture = view.releasePointerCapture = () => {};
   try {
-    for (const step of SCRIPT) {
+    for (const step of script) {
       const due = started + step[0] * speed;
       const wait = due - performance.now();
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
@@ -168,6 +209,21 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1 } = {}) {
 export function resultHTML(s, mapName) {
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
   const spikes = s.spikes.length ? s.spikes.map((p) => `${p.ms} ms (${[p.cause, ...(p.also || [])].join('; ')})`).join(', ') : 'none';
-  return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames in the 20 s run.</p>
-<table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins${s.work.updates ? ` · ${s.work.updates} DM updates` : ''}`)}</table>`;
+  return `<p class="hint" style="margin:6px 0 4px">${mapName}: ${s.frames} frames.</p>
+<table style="border-collapse:collapse;font-size:.92em">${row('Median frame', s.median + ' ms')}${row('95th percentile', s.p95 + ' ms')}${row('99th percentile', s.p99 + ' ms')}${row('Worst frame', s.worst + ' ms')}${row('Over budget at 30 fps (33 ms)', s.over30)}${row('Over budget at 60 fps (17 ms)', s.over60)}${row('Slowest frames', spikes)}${row('Work done', `${s.work.tiles} tiles started · ${s.work.full} whole redraws · ${s.work.margins} pan margins${s.work.updates ? ` · ${s.work.updates} DM updates` : ''}`)}</table>`;
+}
+
+/** The benchmark's report as plain text for Copy report: what ran, where, and each map's numbers. */
+export function reportText(runs, about) {
+  const lines = ['TM speed benchmark ' + about.version + ' · ' + about.when, about.screen];
+  for (const r of runs) {
+    if (r.skip) {
+      lines.push('', r.name + ': skipped (' + r.skip + ')');
+      continue;
+    }
+    const s = r.s;
+    lines.push('', r.name + ' (' + s.frames + ' frames)', 'median ' + s.median + ' ms · 95th ' + s.p95 + ' ms · 99th ' + s.p99 + ' ms · worst ' + s.worst + ' ms', 'over 16.7 ms: ' + s.over60 + ' · over 33.3 ms: ' + s.over30, 'tiles built: ' + s.work.tiles + ' · whole redraws: ' + s.work.full + ' · pan margins: ' + s.work.margins + (s.work.updates ? ' · DM updates: ' + s.work.updates : ''));
+    if (s.spikes.length) lines.push('slowest: ' + s.spikes.map((p) => p.ms + ' ms (' + [p.cause, ...(p.also || [])].join('; ') + ')').join(', '));
+  }
+  return lines.join('\n');
 }

@@ -148,6 +148,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <label class="check" title="The toolbar fades away while the mouse is still and comes back when it moves."><input type="checkbox" id="hideUiChk" checked> Hide the toolbar when the mouse is still</label>
   <label class="check" title="For testing speed: a small box in the corner with the frames drawn each second, how long they took and the longest wait between two frames. Shows on the TV too."><input type="checkbox" id="fpsChk"> Show frame rate (debug)</label>
   <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="speedRun" title="Speed test: a 20-second pan and zoom over the map, then how long the frames took. Nothing is saved.">Speed test</button><select id="speedMap" aria-label="Map for the speed test" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:3px 6px"><option value="">This map</option></select><span id="speedProg" class="hint"></span></div>
+  <div class="row" style="gap:6px;align-items:center;margin-top:6px"><button id="benchRun" title="Benchmark: the same 30-second path on Goblin Cave and on Redcliff in a storm (pans, zooms, a spell and a dice roll). Run it before and after a change and compare.">Run benchmark</button><button id="benchCopy" hidden title="Copy the benchmark report">Copy report</button></div>
   <div id="speedOut"></div>
   </section>
   <section data-gs="help" hidden></section>
