@@ -11,15 +11,14 @@
 // Animations); Copy from other campaign makes a fresh copy (as after a long rest) of an NPC from any other campaign.
 import { TABLE } from '../table-api.js';
 import { npcSheet, NPC_RACES, NPC_CLASSES } from '../../rules/npc-make.js';
-import { cleanCharacter } from '../../rules/character.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { iconSvg } from '../../ui/icons.js';
 import { cid, cstore, paths } from './camp.js';
 import { cleanNpcs, npcsText, listCampaigns, loadNpcs, longRestCopy } from '../../rules/campaign.js';
+import { esc } from '../../ui/html.js';
 
 const LOCAL = () => 'tm1:npcs' + (cid() ? '@' + cid() : '');
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CSS = `#dnNpc .f{display:grid;grid-template-columns:72px 1fr;gap:7px 8px;align-items:center;padding:2px 0 4px}
 #dnNpc label{color:var(--muted);font-size:12px}
 #dnNpc input,#dnNpc select{box-sizing:border-box;width:100%;background:#14171c;border:1px solid var(--line);border-radius:6px;color:var(--text);font:13px system-ui;padding:4px 6px}

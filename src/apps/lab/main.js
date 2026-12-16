@@ -22,6 +22,7 @@ import { blankRS, rgba } from '../../engine/anim/core.js';
 import { START, COMBOS } from '../../engine/anim/samples.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { notImplemented } from '../../rules/blocks/index.js';
+import { rollDie } from '../../core/random.js';
 import { iconHtml } from '../../plugins/dnd/icons-2.js';
 
 const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
@@ -228,7 +229,7 @@ function tokens() {
 
 // ---- playing a slot: its own recipe, or the plain one for its kind; its damage rolled from its rules
 const partsOf = (R0) => (R0.dmg && R0.dmg.dice ? [R0.dmg] : R0.parts && R0.parts.length ? R0.parts : R0.rider && R0.rider.dmg ? R0.rider.dmg : []);
-const rollParts = (parts, crit) => parts.reduce((s, p) => s + (p.bonus || 0) + (p.dice || []).reduce((a, d) => a + Array.from({ length: crit ? 2 : 1 }, () => 1 + Math.floor(Math.random() * d)).reduce((x, y) => x + y, 0), 0), 0);
+const rollParts = (parts, crit) => parts.reduce((s, p) => s + (p.bonus || 0) + (p.dice || []).reduce((a, d) => a + Array.from({ length: crit ? 2 : 1 }, () => rollDie(d)).reduce((x, y) => x + y, 0), 0), 0);
 function typeOf(t) {
   const p = partsOf(t.rules || {})[0];
   const ty = String((p && p.type) || '').toLowerCase();

@@ -19,7 +19,7 @@ import { goreLoad, goreReset } from './monsters.js';
 import { computeVisible, doorShown, shelterAt } from './rooms-2.js';
 import { V, buildRegions, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
-import { TB, VC, chestOpenNow, devPx, rebuildAll, refreshState, viewChanged } from './screen.js';
+import { VC, chestOpenNow, devPx, rebuildAll, refreshState, viewChanged } from './screen.js';
 import { syncLvUI } from './session-2.js';
 import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from './sound-2.js';
 import { toggleMarkers } from './sound-3.js';
@@ -665,12 +665,6 @@ document.addEventListener('fullscreenchange', () => {
 // pointer: click doors, drag to pan, right-click rooms
 /* ---------- v28: levels. Click stairs, a ladder or a trapdoor to go where it leads; the room you arrive in lights up.
    Each level keeps its own doors, lit rooms, sprung traps and fog while you're elsewhere (V.lvs, saved with the session). ---------- */
-// the overview already pictures the level on screen (terrain + stamps): the level above reuses it for its open air
-export function lvPicSrc() {
-  const t = VC.ov;
-  if (!t || !t.base || VC.ovLv !== mapScene.cur) return null;
-  return { c: t.base, sx: TB, sy: TB, sw: t.cw - 2 * TB, sh: t.ch - 2 * TB };
-}
 export function lvStartLevel() {
   if (mapScene.objects.some((o) => o.type === 'partystart')) return mapScene.cur;
   for (const n of lvList()) if (n !== mapScene.cur && lvData(n).objects.some((o) => o.type === 'partystart')) return n;

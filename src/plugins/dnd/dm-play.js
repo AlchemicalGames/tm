@@ -11,7 +11,6 @@ import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
 import { loadSpells } from '../../rules/srd/load.js';
-import { CELL } from '../../stamps/art/index.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
@@ -23,6 +22,7 @@ import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, le
 import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
+import { esc } from '../../ui/html.js';
 void actAs;
 
 const R = new Map(); // save rounds by id
@@ -34,10 +34,8 @@ let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
 const ABBR = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
 const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export { castFor }; // TM1.0.5: for tests and the console
-export const blocksNow = () => import('./dm-blocks.js'); // TM1.9.0: for tests and the console
 export const ridersNow = () => import('./dm-riders.js'); // TM1.10.1: for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');

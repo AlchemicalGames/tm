@@ -2,6 +2,7 @@
 // and links to the pages the home page lists, the current one in gold. It replaces those pages' own Home button
 // (home-btn.js stays for any other page). The Home button keeps id="homeBtn" (the tests click it).
 import { iconSvg } from './icons.js';
+import { esc } from './html.js';
 
 // the home page's right-hand list, in its order (apps/start/main.js LIST)
 export const PAGES = [
@@ -13,7 +14,6 @@ export const PAGES = [
   { key: 'custom', page: 'lab', q: '?custom=1', icon: 'star', title: 'Custom abilities', tip: 'Make your own abilities for your games' },
 ];
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** The bar as an element. active: this page's key; href(page): the address of a page (boot.js pageHref). */
 export function pageBar(active, href) {

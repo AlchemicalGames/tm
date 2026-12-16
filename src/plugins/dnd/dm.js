@@ -4,7 +4,7 @@
 // own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
-import { applyHp, cleanCharacter, levelUp, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { applyHp, cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
@@ -15,23 +15,21 @@ import { addStyle } from './style.js';
 import { DM_CSS } from './dm-style.js';
 import { attachTips, markRules } from './tips.js';
 import { secretDeathSave } from './dm-death.js';
-import { esc, mountSheet } from './sheet.js';
+import { mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { askOverwrite, characterFileText, readCharacterFile } from './import.js';
 import { DM, B, BAR } from './bar-state.js';
 import { loadRules, rulesFor, armouryFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { setBookSlots, loadSlots, setBookFeatures } from '../../rules/srd/load.js';
-import { rowOf } from '../../rules/blocks/row.js';
 import { libraryMessage } from '../../library/github.js';
 import { campaign, cstore, paths, setParty } from './camp.js'; // TM1.22.0: the campaign's characters
+import { esc } from '../../ui/html.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
 let panel = null;
 let tab = 'lib';
-let lib = null;
 let open = null; // the sheet shown in the panel: { id, tok }
 let sheetUi = null;
 const seen = { turn: null, pos: new Map(), sig: new Map() };
@@ -159,9 +157,8 @@ function drawPanel() {
     drawPanel();
   };
   const body = panel.querySelector('#dnBody');
-  lib = null;
   sheetUi = null;
-  if (tab === 'lib') lib = libraryView(body);
+  if (tab === 'lib') libraryView(body);
   else if (open) drawSheet(body);
   else drawCharacters(body);
 }
@@ -768,7 +765,7 @@ export function decorateCard(C, m, t, pin) {
   const NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
   C.querySelectorAll('.mcAb td').forEach((td, i) => {
     const a = ABS[i];
-    const v = Math.floor((m.ab[i] - 10) / 2);
+    const v = mod(m.ab[i]);
     td.title = `${NAMES[a]} check`;
     td.onclick = () => roll({ dice: [20], bonus: v ? [{ v, k: a.replace(/^./, (x) => x.toUpperCase()) }] : [], label: `${NAMES[a]} check` });
   });

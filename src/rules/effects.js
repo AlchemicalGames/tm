@@ -3,7 +3,6 @@
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
-import { mod } from './character.js';
 import { fxRoll, fxAc, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
@@ -58,8 +57,6 @@ export function acMods(t, footwork = 0) {
   if (f.v) (v += f.v, why.push(...f.why));
   return { v, why };
 }
-/** Mage Armor: 13 + DEX when no armour is worn (else the AC from gear stands). */
-export const mageArmorAc = (c, wearingArmour) => (wearingArmour ? null : 13 + mod((c && c.ab && c.ab.dex) || 10));
 /** Extra damage dice the attacker adds against this target: Hunter's Mark / Hex (1d6 when the target carries the caster's mark). */
 export function markDice(attacker, target) {
   const out = [];

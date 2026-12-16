@@ -81,9 +81,11 @@ test('a player: Tools and Settings, Adv. / Dis. on the dice bar, theme from Sett
   // Settings: size, motion, picture, speed, then Your dice and Theme colour; a colour recolours the screen and the DM keeps it
   for (const sel of ['#hudUi', '#hudSet [data-fps="60"]', '#hudSet [data-rq="auto"]', '#hudSpeed', '#hudSet [data-pic="up"]', '#hudSet [data-th="teal"]']) assert.ok(await page.isVisible(sel), sel);
   await page.click('#hudSet [data-th="teal"]');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()), '#36bfae');
   const tok = await run(page, 'return L.RPS.tok');
   assert.ok(await until(() => run(dm, 'return (t.tokById(arg).lk || {}).th === "teal"', tok)), 'the DM table keeps it');
+  // once a second the page takes its colour from its token, so it is settled once the DM's copy is back
+  assert.ok(await until(() => run(page, 'return (t.tokById(arg).lk || {}).th === "teal"', tok)), 'and it comes back to the player');
+  assert.ok(await until(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() === '#36bfae')), 'the screen is teal');
   // the Sheet's Gear tab has no dice or theme rows now; its equip boxes are filled squares when ticked
   await page.click('#hudBtns [data-p="sheet"]');
   await page.click('#dnSheetP [data-tab="gear"]');

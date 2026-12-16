@@ -81,22 +81,6 @@ export function lvPlaceTip(o) {
       ' placed. To make it lead somewhere, select it and pick a level in Up leads and/or Down leads.',
   );
 }
-export function lvAutoLink(o) {
-  const t = lvDefTo(o);
-  if (t === null) return null;
-  const r = lvLink(o, t);
-  if (!r) return null;
-  toast(
-    STAMPS[o.type].name +
-      ': leads to ' +
-      lvLabel(t) +
-      (r.made ? ' (new level)' : '') +
-      '.' +
-      (r.added ? ' Matching ' + STAMPS[r.pt].name.toLowerCase() + ' added there.' : '') +
-      ' Double-click to go there; change it in the card.',
-  );
-  return r;
-}
 export function lvTravel(o, t) {
   if (!o) return;
   if (t === undefined) t = lkUp(o) ?? lkDn(o);

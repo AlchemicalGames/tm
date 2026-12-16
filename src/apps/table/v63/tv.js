@@ -585,18 +585,6 @@ export async function saveFileOut(name, text) {
     toast('Couldn’t save the file here.');
   }
 }
-export function partyFile() {
-  return JSON.stringify(
-    {
-      tme: 'party',
-      v: 1,
-      name: vs.PARTY.name,
-      members: vs.PARTY.members.map((m) => ({ nm: m.nm, col: m.col, sz: m.sz })),
-    },
-    null,
-    1,
-  );
-}
 export function loadPartyText(text) {
   let d;
   try {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createEmitter } from '../../src/core/events.js';
 import { createIdSource, isId, makeId } from '../../src/core/ids.js';
 import { createLog } from '../../src/core/log.js';
-import { clamp, clampInt, finiteOr, mod } from '../../src/core/maths.js';
+import { clamp, clampInt, finiteOr } from '../../src/core/maths.js';
 import { randomInt, seedFromText, seededRandom } from '../../src/core/random.js';
 import { SETTINGS_PREFIX, createSettings } from '../../src/core/settings.js';
 import { DATABASE_NAME, openStorage } from '../../src/core/storage.js';
@@ -102,7 +102,6 @@ test('maths helpers', () => {
   assert.equal(clampInt(999, 4, 200, 32), 200);
   assert.equal(finiteOr('3.5', 0), 3.5);
   assert.equal(finiteOr(Infinity, 1), 1);
-  assert.equal(mod(-1, 5), 4);
 });
 
 test('log: keeps recent entries and tells listeners', () => {

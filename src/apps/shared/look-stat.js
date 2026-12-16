@@ -2,13 +2,10 @@
 // line above the name, four stat boxes (AC, HP, speed, challenge), the six abilities as tiles, then the other lines,
 // and traits and actions under gold headings. The DM table keeps its own stat block (ui/stat-block.js). Keeps the
 // class "sbk" on the block (the tests read its text).
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { esc } from '../../ui/html.js';
+import { mod, signed } from '../../core/ability.js';
 const SIZE = { T: 'Tiny', S: 'Small', M: 'Medium', L: 'Large', H: 'Huge', G: 'Gargantuan' };
 const AB = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
-const mod = (s) => {
-  const m = Math.floor((s - 10) / 2);
-  return (m >= 0 ? '+' : '−') + Math.abs(m);
-};
 /** "15 (leather armor, shield)" → ["15", "leather armor, shield"]. */
 const split = (v) => {
   const m = /^\s*([^(]+?)\s*(?:\((.*)\))?\s*$/.exec(String(v ?? ''));
@@ -50,7 +47,7 @@ export function statBlockLook(m, icon = '') {
   const type = `${SIZE[m.z] || m.z || ''} ${m.t || ''}${m.a ? ' · ' + m.a : ''}${m.bk ? ' · ' + m.bk : ''}`;
   return `<article class="sbk lkSb"><div class="sbTop">${icon ? `<span class="sbTok">${icon}</span>` : ''}<div><span class="sbType">${esc(type)}</span><h2>${esc(m.n)}</h2></div></div>
 <div class="sbStats">${box('Armor Class', [ac, acWhy])}${box('Hit Points', hp)}${box('Speed', [sp[0] || '', sp.slice(1).join(',').trim()])}${box('Challenge', [String(m.cr ?? ''), xp])}</div>
-<div class="sbBody"><div class="sbAbs">${(m.ab || []).map((s, i) => `<div><small>${AB[i]}</small><b>${s}</b><i>${mod(s)}</i></div>`).join('')}</div>
+<div class="sbBody"><div class="sbAbs">${(m.ab || []).map((s, i) => `<div><small>${AB[i]}</small><b>${s}</b><i>${signed(mod(s))}</i></div>`).join('')}</div>
 ${line('Saving Throws', m.sv)}${line('Skills', m.sk)}${line('Damage Vulnerabilities', m.vu)}${line('Damage Resistances', m.re)}${line('Damage Immunities', m.im)}${line('Condition Immunities', m.ci)}${line('Senses', m.se)}${line('Languages', m.la || '—')}${m.pb ? line('Proficiency Bonus', '+' + m.pb) : ''}
 ${m.tr && m.tr.length ? `<h3>Traits</h3>${ents(m.tr)}` : ''}${m.ac2 && m.ac2.length ? `<h3>Actions</h3>${ents(m.ac2)}` : ''}${m.rx && m.rx.length ? `<h3>Reactions</h3>${ents(m.rx)}` : ''}${m.lg && m.lg.length ? `<h3>Legendary Actions</h3>${ents(m.lg)}` : ''}</div></article>`;
 }

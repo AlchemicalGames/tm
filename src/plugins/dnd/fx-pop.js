@@ -3,6 +3,7 @@
 // what effect-info.js says and nothing else, so never a DC or HP. Grows with the interface size (--ui).
 import { effectInfo } from '../../rules/effect-info.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
+import { esc } from '../../ui/html.js';
 
 const CSS = `#tmFxPop{position:fixed;z-index:210;max-width:300px;padding:8px 11px 9px;border-radius:9px;background:#181b22;
 border:1px solid var(--line);color:var(--text);font:12.5px/1.42 var(--font-body),system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.6);
@@ -25,7 +26,6 @@ function el() {
   document.body.append(pop);
   return pop;
 }
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** The popup's HTML for effect c on token t (exported for the tests). */
 export function popHtml(t, c, ctx) {

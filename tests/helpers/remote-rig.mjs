@@ -17,6 +17,16 @@ export async function until(check, ms = 15000) {
   }
   return false;
 }
+/**
+ * Wait until it is this player's turn on their own page, and their action bar knows it. The DM's page knows first; a turn
+ * that arrives while a player is aiming cancels the aim. The bar looks every 400 ms, so a 450 ms timer in the same page
+ * always ends after it has looked.
+ */
+export async function myTurn(page) {
+  if (!(await until(() => run(page, 'const rx = t.CB.rx; return !!(rx && rx.st && rx.q[0] && rx.q[0].id === L.RPS.tok)')))) return false;
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 450)));
+  return true;
+}
 /** Run `body` in the page: T (all modules), t (the table code), S (scene), V, L (net-link), arg. */
 export const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
   const T = await window.tmTable;

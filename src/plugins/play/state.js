@@ -60,11 +60,6 @@ export function whoOf(id) {
   if (patternOf(t) !== 'plain') w.pat = patternOf(t);
   return w;
 }
-export const myWho = () => whoOf(myId());
-
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-/** Text made safe to put in HTML (names come from players). */
-export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
 
 /** The roll stage (animation, lanes, group board, log panel): its own download, fetched on first use. */
 export function stage() {

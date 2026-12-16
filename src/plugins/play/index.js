@@ -45,10 +45,6 @@ export function hudPanel(name, panel) {
 export function hudSettings(x) {
   later(() => live.setExtra(x));
 }
-/** open one of the right-hand panels by name (the layout's buttons and shortcut keys do the same). */
-export function hudOpen(name) {
-  later(() => live.openPanel(name));
-}
 /** the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
 export const loadReveal = () => import('./reveal.js');
 export const loadDiceLook = () => import('./dice-look.js'); // Your dice in a player's Settings
@@ -56,8 +52,6 @@ export const loadDiceLook = () => import('./dice-look.js'); // Your dice in a pl
 export const finTv = (m) => fx().then((f) => f.finTv(m));
 /** The Speed test benchmark: a 20 ft fire sphere's animation at pt ([x, y] in squares), on this screen only. */
 export const benchArea = (pt) => fx().then((f) => f.anim()).then((a) => a.animPlay('area', { from: pt, pt, tgt: pt, tgts: [], per: {}, r: 4, w: 1, shape: 'sphere', type: 'fire' }, 1234, { fallback: 'area' }));
-/** For tests and the console: the live part's functions (null until remote play starts). */
-export const liveModule = () => live;
 // the DM's live part comes when Remote screens is ticked; a player's once they have joined
 setInterval(() => {
   if (!live && PL.role && active()) loadLive();

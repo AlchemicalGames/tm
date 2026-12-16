@@ -50,7 +50,6 @@ export const tRect = (t) => {
 // the same size, cleared, instead of making new ones: fewer canvases for the browser to clean up mid-pan
 const POOL = [];
 const POOL_MAX = 48;
-export const poolStats = () => ({ kept: POOL.length });
 /** A dropped tile's canvases go back to the pool (call only once nothing draws the tile any more). */
 export function releaseTile(t) {
   if (!t) return;

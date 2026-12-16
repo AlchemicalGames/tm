@@ -1,0 +1,261 @@
+# Architecture
+
+One short section per feature: who owns it, the main functions, the messages it sends, its tests, and what to watch for.
+**Read only the section for the job.** When a change moves a job to another file, update its section in the same commit
+(a unit test checks that every path named here exists). Paths are under `src/` unless they start with `tests/` or `tools/`.
+
+**Contents:** [Pages](#pages) · [Layers](#layers-and-moved-code) · [Map document](#map-document) · [Stamps and ground](#stamps-and-ground) ·
+[Drawing](#drawing-a-level) · [Table screen](#the-table-screen-tiles-and-frames) · [Preparing](#preparing-the-map-before-play) ·
+[Editor](#map-editor) · [Session](#table-session-doors-rooms-levels) · [Fog and sight](#fog-sight-and-light) ·
+[Tokens](#tokens-and-movement) · [Combat](#combat-and-turns) · [TV](#tv) · [Remote play](#remote-play) ·
+[Dice, clock, log](#dice-clock-and-log) · [Characters](#characters-and-sheets) · [Slots](#slots-blocks-and-the-rules-data) ·
+[Action bar](#action-bar) · [Hits and saves](#hits-damage-saves-and-conditions) · [Monsters and NPCs](#monsters-and-npcs) ·
+[Effects on screen](#effects-on-screen) · [Scenery plug-ins](#scenery-plug-ins) · [Library](#library-and-saving) ·
+[Campaigns](#campaigns) · [Armoury](#armoury-and-items) · [Lab](#the-lab) · [Look and menus](#look-menus-and-tooltips) ·
+[Speed test](#speed-settings-and-the-speed-test) · [Build and checks](#build-tests-and-checks)
+
+## Pages
+
+| Page | Entry | Notes |
+|---|---|---|
+| `index.html` | `apps/start/main.js` | Home: join, host, continue, campaigns |
+| `editor.html` | `apps/editor/main.js` | Map editor |
+| `table.html` | `apps/table/main.js` | DM table; `?lab` is the Lab's table |
+| `tv.html` | `apps/tv/main.js` | The same table code in the role `tv` |
+| `play.html` | `apps/player/main.js` | The same table code in the role `player` |
+| `lab.html`, `rules.html`, `armoury.html`, `bestiary.html`, `campaigns.html` | `apps/<name>/main.js` | Share `apps/shared/look.js` |
+
+- `table.html`, `tv.html` and `play.html` all go through `startTable(role)` in `apps/table/start.js`: the page's HTML goes up,
+  then `apps/table/v63/index.js` loads and wires itself to it. `vs.ROLE` says which page it is.
+- **Tests:** `tests/e2e/site.test.mjs`, `tests/e2e/tm1230.test.mjs` (home), `tests/e2e/tm1240.test.mjs` (the five look-alike pages).
+- **Watch for:** each page has a download budget (`tests/e2e/budgets.test.mjs`); the TV has almost no room. A helper used by
+  one more page can become its own chunk. Run the budgets test after adding an import to anything the TV loads.
+
+## Layers and moved code
+
+- `tools/layers.mjs` says which folder may import from which; lint enforces it. Plug-ins reach the table only through
+  `plugins/table-api.js` (`TABLE`), filled by the table at start, and each other only through `index.js`.
+- **Moved code** (`v63/` folders, `apps/table/remote/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
+  Its files run in the order their `index.js` lists and share state on `vs` (`apps/table/v63/vars.js`) and `V` (`rooms.js` beside it).
+  Importing one directly changes the load order.
+- **Shared helpers, one of each:** `esc` (`ui/html.js`), `mod` and `signed` (`core/ability.js`, passed on by `rules/character.js`),
+  `rollDie` and `seededRandom` (`core/random.js`), rolls (`rules/dice.js`), hit dice (`rules/hit-dice.js`), name look-ups (`rules/lookup.js`).
+- **Tests:** `tests/unit/lint-layers.test.mjs`, `tests/unit/tm1270.test.mjs`, `npm run health`.
+
+## Map document
+
+- **Owner:** `model/map.js` (`createMap`, `loadMap`, `saveMap`), `model/level.js`, `model/objects.js`, `model/terrain-codec.js`;
+  undo in `model/history.js` (`createHistory`); whole-map edits in `model/edit.js` (`resizeMap`, `addLevel`, `setLinks`).
+- **Tests:** `tests/unit/model.test.mjs`, `tests/unit/history.test.mjs`, `tests/unit/roundtrip.test.mjs` (golden: loads and saves byte for byte as v63 did).
+- **Watch for:** map files must still open in v63; anything new is an addition v63 ignores. Golden files are compared byte for byte (no CRLF).
+
+## Stamps and ground
+
+- **Owner:** `stamps/registry.js` (one entry per stamp: art and facts; `getStamp`, `stampsWithFlag`), `terrain/registry.js` (`getTerrain`,
+  `groundsBlend`), `stamps/map-catalog.js` (what the map loader needs). Art: `stamps/art/`, `stamps/kit/`, `terrain/art/`.
+- **Tests:** `tests/unit/registry.test.mjs`, `tests/e2e/pictures.test.mjs` (golden pictures of every stamp and ground).
+- **Watch for:** later art files adjust earlier tables, so order matters. The art's `mulberry` is a separate number stream from
+  `seededRandom`: swapping it changes every picture.
+
+## Drawing a level
+
+- **Owner:** `engine/level-scene.js` (`showLevel`, `startLevel`, `touchGround`, `touchFog`) puts a level "on the board", the one shared scene
+  `mapScene` in `engine/scene/`; `engine/static-scene.js` draws a whole level as a still; `engine/ground-tiles.js` keeps ground cached for live screens;
+  `engine/mood-cache.js` keeps lighting layers; `engine/glow.js` (`glowRing`) makes glow sprites.
+- **Frames:** only `engine/scheduler.js` asks the browser for a frame. Ask it with a reason; nothing draws while nothing changes.
+- `engine/map-view.js` with `engine/camera.js` and `engine/tiles.js` is a camera-based view no page uses yet.
+- **Tests:** `tests/unit/engine.test.mjs`, `tests/e2e/pictures.test.mjs`.
+- **Watch for:** there is one board, so drawing another level means swapping it under the running screen. No canvas `filter`, `shadowBlur` or
+  `getImageData` in per-frame code.
+
+## The table screen (tiles and frames)
+
+- **Owner:** `apps/table/v63/screen.js` and `screen-2.js` beside it (overview, tiles, `drawFrame`), `apps/table/frame.js` (the table's one `draw()`),
+  `apps/table/camera.js` (smooth wheel zoom), `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of),
+  `apps/table/tile-farm.js` and `apps/table/tile-worker.js` (tiles drawn off the page), `apps/table/fog-soft.js`.
+- **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
+- **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
+  the test browser with `tm1:layers` and `tm1:tileWorker` set to `'1'`.
+
+## Preparing the map before play
+
+- **Owner:** `apps/table/prepare.js` (the bar, every tile of the level, zoom steps while still, the memory budget), reached through the adapter
+  `apps/table/prep-hook.js`; the setting is in `core/prepare.js`.
+- **Tests:** `tests/e2e/tm1261.test.mjs`, `tests/unit/tm1261.test.mjs`.
+- **Watch for:** off by default on touch screens and in automated browsers. Prepared tiles are the table's own tiles, never a second copy.
+
+## Map editor
+
+- **Owner:** `apps/editor/session.js` (the open map, undo, levels, autosave), `apps/editor/files.js` (save, open, download), `apps/editor/frame.js`;
+  tools by job in `apps/editor/v63/` (`place.js`, `walls.js`, `area.js`, `selection.js`, `library.js`, `levels-ui.js`, `pointer.js`…).
+- **Tests:** `tests/e2e/editor-parity.test.mjs` (golden sessions), `tests/e2e/editor.test.mjs`.
+- **Watch for:** every edit goes through `commit` in `session.js`, or undo and autosave miss it.
+
+## Table session (doors, rooms, levels)
+
+- **Owner:** `apps/table/session.js` (opening a map, switching levels), `apps/table/v63/session.js` to `session-3.js` (doors, rooms, the toolbar, keeping the session),
+  `apps/table/v63/rooms.js` and `rooms-2.js` (rooms worked out from walls and doors, roofs), `apps/table/prefs.js` (what this browser remembers).
+- **Messages:** `map`, `nomap`, `view`, `center`, `goto`, `live`, `trap`, `spark`.
+- **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`.
+- **Watch for:** sessions are kept per campaign (see [Campaigns](#campaigns)).
+
+## Fog, sight and light
+
+- **Owner:** `engine/fog.js` (`floodReveal`), `apps/table/v63/tokens.js` and its numbered parts (who sees what), `engine/scene/mood.js` (light from stamps and
+  glowing ground), `plugins/play/light.js` (time of day, remote play only).
+- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/remote.test.mjs`.
+- **Watch for:** what a player may see is decided in `net/player-view.js`, not by the drawing.
+
+## Tokens and movement
+
+- **Owner:** `apps/table/v63/tokens.js` to `tokens-5.js` (tokens, ruler, spell areas, drawing), `apps/table/v63/tok-badges.js` (effect badges),
+  `apps/table/v63/game.js` (paths, HP), `apps/table/move-limit.js` (how far this turn), `apps/table/v63/death.js` (deaths by creature type),
+  `apps/table/prints.js` (footprints), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
+- **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
+- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths), `tests/e2e/tm1150.test.mjs` (badges).
+- **Watch for:** a token is a plain object on `V.tokens`; HP and conditions are still written from several files. Call `tokChanged()` after a change so
+  the screens hear of it.
+
+## Combat and turns
+
+- **Owner:** `apps/table/v63/combat.js` (`CB`: the initiative queue), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
+  `rules/finisher.js` (`finalBlow`).
+- **Messages:** down `live` carries the queue; up `init`, `endturn`.
+- **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`.
+- **Watch for:** hidden monsters roll but stay out of the queue and off every player's screen until seen.
+
+## TV
+
+- **Owner:** `apps/table/v63/tv.js` and `tv-2.js` (`tvSend`, `tvPush`, `tvApply`), over a BroadcastChannel between two windows of one browser.
+- **Messages:** `hello` up, `state` down, plus the small ones in `net/schema.js`.
+- **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`.
+- **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. The menus' code for the party, the token
+  menu and spells lives in these two files too.
+
+## Remote play
+
+- **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side `apps/table/remote/player.js` and its parts,
+  `join-look.js`. `apps/table/net-link.js` is where the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
+  `net/schema.js` (every message, checked), `net/player-view.js` (`playerObjects`, `playerView`: what a player may know), `net/join-gate.js`.
+- **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
+- **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`. Rig: `tests/helpers/remote-rig.mjs`.
+- **Watch for:** the DM table is the only authority. A new down message needs a `net/schema.js` entry and, if broadcast, forwarding in `host.js` `rsFwd`.
+  Monster HP, DCs, hidden things and unsprung traps never leave the DM table.
+
+## Dice, clock and log
+
+- **Owner:** the play plug-in. `rules/dice.js` (`cleanRequest`, `rollDice`, `forceTotal`), `rules/clock.js`, `rules/group-roll.js`, `rules/game-log.js` are the pure parts;
+  `plugins/play/dm.js` is the authority that rolls; `plugins/play/stage.js` animates; `plugins/play/tray.js` is the dice bar; `plugins/play/reveal.js` is the DM's
+  Show / Modify / Hide; `plugins/play/dock.js` holds every pop-up that asks for a decision.
+- **Messages:** down `roll`, `log`, `reveal`, `dicepic`; up `roll`, `dicepic`.
+- **Tests:** `tests/unit/rules.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm101.test.mjs`, `tests/unit/tm1253.test.mjs` (advantage on any dice).
+- **Watch for:** the result is decided first, then shown. DM rolls are private until shown. `plugins/play/live.js` loads only once remote play starts.
+
+## Characters and sheets
+
+- **Owner:** `rules/character.js` (`cleanCharacter`, `rollRequest`, `levelUp`, live play state), `rules/features.js` (reading the sheet's feature text), `rules/gear.js` (AC),
+  `library/pdf-fields.js` (the PDF's boxes), `plugins/dnd/import.js`, `plugins/dnd/sheet.js` (shown on both sides), `plugins/dnd/sheet-edit.js`, `plugins/dnd/dm-live.js`
+  (play state kept between maps).
+- **Messages:** down `sheet`; up `char`, `chset`, `look`.
+- **Tests:** `tests/unit/characters.test.mjs`, `tests/unit/features.test.mjs`, `tests/e2e/tm09.test.mjs`, `tests/e2e/tm1180b.test.mjs`.
+- **Watch for:** PDFs are read in the player's own browser. Never commit a real one; tests build theirs in `tests/helpers/ddb-pdf.mjs`.
+
+## Slots, blocks and the rules data
+
+- A **slot** is anything the bar can show (spell, attack, feature, item, monster action), as data in `rules/slots/`. What it does is a list of **blocks**.
+- **Owner:** `rules/slots.js` (`slotSet`), `rules/blocks/index.js` (`BLOCKS`, `checkAll`, `statusOf`), `rules/blocks/read.js` (`rulesOf`: blocks → what the table works from),
+  `rules/blocks/fx.js` (lasting effects), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (class features),
+  `rules/srd/load.js` (loads each file when first needed), `rules/targeting.js` (aim, area, range), `rules/upcast.js`.
+- **The DM's own books** come from the library at run time, through `plugins/dnd/dm-rules.js`; each player gets only their own rows (`rulesFor`), in `sheet`.
+- **Tests:** `tests/unit/tm108.test.mjs`, `tests/unit/tm1120.test.mjs`, `tests/unit/tm1130.test.mjs`, `tests/unit/tm1140.test.mjs`, `tests/unit/tm102.test.mjs`
+  (no SRD slot may fail the audit). `node tools/slot-coverage.mjs` counts what acts.
+- **Watch for:** some slots are still written in code (`rules/actions.js`, `rules/effects.js`, `plugins/dnd/reactions.js`). A slot change covers both kinds.
+
+## Action bar
+
+- **Owner:** `plugins/dnd/action-bar.js` (the bar), `plugins/dnd/bar-state.js` (`B`, `BAR`, `DM`: shared state), `plugins/dnd/bar-flow.js` (`use`: what a click does), `plugins/dnd/aim.js` (targets),
+  `plugins/dnd/bar-more.js` (areas and the rest), `plugins/dnd/bar-mon.js` (monsters), `plugins/dnd/bar-itab.js` and `plugins/dnd/bar-items.js` (items), `plugins/dnd/bar-add.js` (the + menus),
+  `plugins/dnd/reactions.js`; the slots shown come from `rules/actions.js` and `rules/monsters.js`.
+- **Messages:** up `act`, `cat`; down `prompt`, `oa`, `cat`.
+- **Tests:** `tests/unit/actions.test.mjs`, `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`, `tests/e2e/tm190.test.mjs`.
+- **Watch for:** DM-only parts load through `setDmApi`, so a player never downloads them. An item only counts down when it is a consumable.
+
+## Hits, damage, saves and conditions
+
+- **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration), `plugins/dnd/save-math.js` (damage after a save),
+  `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-riders.js` (monster riders), `plugins/dnd/dm-spells.js`
+  (auras, repeat saves), `plugins/dnd/dm-death.js`; numbers in `rules/effects.js`; popup words in `rules/effect-info.js`.
+- **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
+- **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`.
+- **Watch for:** rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
+
+## Monsters and NPCs
+
+- **Owner:** `apps/table/srd-data.js` (SRD data, packed), `apps/table/v63/monsters.js` (the stat card, linking a token), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
+  and `rules/mon-fx.js` (stat block text → slots), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
+  `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
+- **Tests:** `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.
+- **Watch for:** monster HP stays on the DM's screen; players get "bloodied" and damage numbers. Book monsters never enter this repo.
+
+## Effects on screen
+
+- **Owner:** `engine/anim/` (recipes are data in `engine/anim/recipes.js`, built from primitives in `prims-1.js` to `prims-3.js` and run by `engine/anim/engine.js`),
+  `plugins/play/anim-host.js` (plays them), `plugins/play/fx.js` (when), `plugins/play/auras.js` (lasting effects), `plugins/play/warm-up.js`.
+- **Tests:** `tests/unit/tm107.test.mjs`, `tests/unit/tm1101g.test.mjs` (every slot has an animation that plays), `tests/e2e/tm107.test.mjs`.
+- **Watch for:** build new effects from primitives in a recipe. Same recipe, values and seed must give the same steps on every screen. Never on the TV.
+
+## Scenery plug-ins
+
+- **Owner:** `plugins/wind/`, `plugins/weather/`, `plugins/wildlife/`, `plugins/ambience/`, `plugins/animated/`, run by `plugins/host.js` (the hooks and layers are listed at its top),
+  added in `plugins/index.js`.
+- **Messages:** `wind`, `wx`, `wxf`, `wl`, `wls`.
+- **Tests:** `tests/e2e/effects.test.mjs` (golden, frame by frame), `tests/unit/plugins.test.mjs`, `tests/e2e/tm071.test.mjs`.
+- **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). Wind never stops while the camera moves. Which trees sway is fixed per tree and zoom
+  (`plugins/wind/sway-pick.js`), so the tiles can leave them out.
+
+## Library and saving
+
+- **Owner:** `library/store.js` (`createStore`: one interface over three places), `library/github.js`, `library/local.js` (a folder, or this browser), `library/docs-at.js` (save with a conflict check),
+  `library/backup.js` and `library/zip.js`, `library/previews.js`; the dialogs are `apps/shared/library-dialogs.js`.
+- **Tests:** `tests/unit/library.test.mjs`, `tests/unit/tm1160.test.mjs`, `tests/e2e/tm1160.test.mjs`. `node tools/validate-content.mjs <folder>` checks a whole library.
+- **Watch for:** tokens stay in the browser: never in a map, a link or a file. Nothing is asked until the first save.
+
+## Campaigns
+
+- **Owner:** `rules/campaign.js` (pure: `campPaths`, `startMap`, `finishMap`, export and import), `apps/campaigns/main.js` (the page), `plugins/dnd/camp.js` (at the table),
+  `apps/shared/campaign-host.js` (hosting one).
+- **Tests:** `tests/unit/tm1220-campaigns.test.mjs`, `tests/e2e/tm1220-campaigns.test.mjs`.
+- **Watch for:** everything that changes in play belongs to the campaign. One map at a time; another map asks first, because its progress is cleared.
+
+## Armoury and items
+
+- **Owner:** `rules/armoury.js` (`compile`: an entry → a normal slot), `apps/armoury/main.js` (the page), `plugins/dnd/armoury-dm.js` (at the table), `plugins/dnd/give.js`, `plugins/dnd/coin-pouch.js`.
+- **Messages:** down `gift`, `coins`; up `coins`.
+- **Tests:** `tests/unit/tm1200.test.mjs`, `tests/e2e/tm1200.test.mjs`, `tests/unit/tm117.test.mjs` (coins).
+
+## The Lab
+
+- **Owner:** `apps/lab/main.js` (the page), `apps/lab/edit.js` and `apps/lab/form.js` (the slot editor and Custom abilities), `apps/table/lab-mode.js` (the real table in a frame),
+  `apps/table/lab-party.js`, `plugins/dnd/bar-lab.js`, `plugins/dnd/custom.js` (custom abilities at the table).
+- **Tests:** `tests/e2e/tm107-lab.test.mjs`, `tests/e2e/tm108-editor.test.mjs`, `tests/e2e/tm1110.test.mjs`.
+- **Watch for:** Edit mode shows only when the library can be written to.
+
+## Look, menus and tooltips
+
+- **Owner:** `ui/play-look.js` (DM table and players), `ui/page-look.js` and `ui/page-bar.js` (the other pages), `ui/side-panel.js` (`sidePanel`, `sideWrap`: the one right-hand menu),
+  `ui/tip.js` (tooltips from `title`, "Name (Key)"), `ui/ui-scale.js`, `ui/icons.js`, `ui/effect-icons.js`, `ui/float-win.js`; the DM's bar is `apps/table/v63/bar-104.js` and `bar-menus.js`.
+- **Tests:** `tests/e2e/tm1250.test.mjs`, `tests/e2e/tm1252.test.mjs`, `tests/unit/tm104.test.mjs`.
+- **Watch for:** text going into markup passes through `esc`. Sizes scale with `--ui`. `backdrop-filter` only on the home, Armoury, Bestiary and Rules pages.
+
+## Speed settings and the Speed test
+
+- **Owner:** `apps/table/speed-settings.js`, `apps/table/speed-test.js` (the test and Run benchmark), `apps/table/frame-parts.js` (where a frame goes), `ui/fps-meter.js`, `engine/quality.js`.
+- **Tests:** `tests/e2e/tm1190.test.mjs`, `tests/e2e/tm1260.test.mjs`.
+- **Watch for:** the test browser draws in software, so only counts mean anything there, not times.
+
+## Build, tests and checks
+
+- `tools/build.mjs` builds `dist/` with esbuild (the same source always gives the same files). `TM_META=<file>` writes what is in each chunk; `TM_NOMINIFY=1` keeps names readable.
+- `npm run lint` (layers, purity, style), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
+  wrong is in `tools/health-baseline.json` and only shrinks), `npm run check:public` (nothing private in this repo).
+- `npm test` runs lint, health, unit tests, the build and the browser tests. `.github/workflows/deploy.yml` does the same on every push to `main`, then deploys.

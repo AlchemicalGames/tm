@@ -4,13 +4,14 @@
 import { TABLE } from '../table-api.js';
 import { opportunity } from './action-bar.js';
 import { loadLive, dock, PL } from '../play/index.js';
-import { blankCharacter, rollRequest, sheetState } from '../../rules/character.js';
+import { blankCharacter, sheetState } from '../../rules/character.js';
 import { addStyle } from './style.js';
 import { attachTips } from './tips.js';
-import { esc, mountSheet } from './sheet.js';
+import { mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { sideWrap } from '../../ui/side-panel.js';
 import { iconSvg } from '../../ui/icons.js';
+import { esc } from '../../ui/html.js';
 
 const ME = { c: null, st: null, got: false };
 let btn = null;

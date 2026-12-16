@@ -3,10 +3,11 @@
 // what the creature carries (a character's `sh.gx`, a monster's or NPC's `t.gx`) and its player gets a card in the dock:
 // "The DM has given you a Flame Tongue". Take away (the Items tab's right-click, DM only) sets an item's count to 0.
 import { TABLE } from '../table-api.js';
-import { DM, BAR, esc } from './bar-state.js';
+import { DM, BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { TABS, tabOf, priceText } from '../../rules/armoury.js';
 import { ARM, loadArmoury, entryFor } from './armoury-dm.js';
+import { esc } from '../../ui/html.js';
 
 const CSS = `#dnGive{position:fixed;right:calc(20px*var(--ui,1));top:calc(90px*var(--ui,1));width:calc(380px*var(--ui,1));max-height:70vh;display:flex;flex-direction:column;background:#1a1d24;border:1px solid #343a46;border-radius:12px;box-shadow:0 12px 30px #0009;z-index:60;color:#e8e3d6;font-size:calc(13px*var(--ui,1))}
 #dnGive .hd{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;cursor:move}#dnGive .hd b{flex:1}#dnGive .x{all:unset;cursor:pointer;width:24px;text-align:center;color:#98a0ad}

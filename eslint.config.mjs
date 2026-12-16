@@ -8,7 +8,8 @@ const sharedRules = {
   'no-var': 'error',
   'prefer-const': 'error',
   eqeqeq: 'error',
-  'max-lines': ['error', { max: 800, skipBlankLines: false, skipComments: false }],
+  // a nudge; tools/health.mjs fails the build over the limit unless the first line says why (// Size: <why>)
+  'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
 };
 
 // Folders holding code moved from v63 (stamp and ground art, scene drawing, the editor's tools and panels). Everything else imports them
@@ -49,8 +50,8 @@ const layerRules = Object.keys(LAYERS).flatMap((layer) => [
   },
 ]).filter((block) => block.files.length);
 
-// Moved code keeps v63's own style, so the style rules are off there. Undefined names, layer imports and
-// the file length limit still apply.
+// Moved code keeps v63's own style, so the style rules are off there. Undefined names and
+// layer imports still apply.
 const movedRules = {
   files: movedGlobs,
   rules: {
@@ -85,6 +86,19 @@ const oneScheduler = {
   },
 };
 
+// Stamp and ground art is drawing code: long on purpose.
+const longArt = { files: ['src/stamps/art/**/*.js', 'src/terrain/art/**/*.js'], rules: { 'max-lines': 'off' } };
+
+// Rules are pure: no page, no browser storage (imports from plugins and apps are barred by the layers above). After
+// oneScheduler, whose global it repeats, since a later block replaces the rule.
+const pureRules = {
+  files: ['src/rules/**/*.js'],
+  rules: {
+    'no-restricted-globals': ['error', 'document', 'window', 'localStorage', 'sessionStorage', 'requestAnimationFrame'],
+    'no-restricted-properties': ['error', ...['document', 'window', 'localStorage', 'sessionStorage'].map((property) => ({ object: 'globalThis', property })), { property: 'requestAnimationFrame' }],
+  },
+};
+
 // Glass blur (backdrop-filter) slows every frame drawn under it: only the home page, Armoury, Bestiary and Rules keep it.
 const blurMsg = 'backdrop-filter only on the home page, Armoury, Bestiary and Rules (it slows drawing).';
 const noBlur = {
@@ -107,6 +121,8 @@ export default [
   movedRules,
   ...pluginRules,
   oneScheduler,
+  pureRules,
+  longArt,
   noBlur,
   {
     files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests

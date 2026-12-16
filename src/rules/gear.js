@@ -115,7 +115,7 @@ export function startSet(c, items) {
 export function acNow(c, sh, mageArmor = false) {
   const r = acBase(c, sh);
   if (!mageArmor || r.armour) return r;
-  const dex = Math.floor((((c && c.ab && c.ab.dex) || 10) - 10) / 2);
+  const dex = mod((c && c.ab && c.ab.dex) || 10);
   const ma = 13 + dex + (r.shield ? 2 : 0);
   if (ma <= r.ac) return r;
   return { ...r, ac: ma, lower: false, how: `Mage Armor 13 ${dex < 0 ? '−' : '+'} ${Math.abs(dex)}${r.shield ? ' + 2 shield' : ''}`, mage: true };

@@ -79,8 +79,3 @@ export async function savePreview(store, id, blob) {
   return true;
 }
 
-/** Forget what was read (after the place things are saved in changes). */
-export const forgetPreviews = () => {
-  cache.clear();
-  ghHave = null;
-};

@@ -5,10 +5,9 @@
 import { TABLE } from '../table-api.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { loadSlots } from '../../rules/srd/load.js';
+import { esc } from '../../ui/html.js';
 // the plug-in's state comes in with each call (importing index.js would split the first downloads' chunks)
 let DN = { custom: null };
-// its own esc: importing bar-state.js would split that file off the first download's chunks (budgets.test.mjs)
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** The Lab's Custom mode keeps the DM's custom abilities in this browser under this key (apps/lab/custom.js). */
 export const STORE = 'tm1:custom-slots';

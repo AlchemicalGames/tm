@@ -1,5 +1,6 @@
 // TM1.0.4: the hold-? key hints (tip.js loads this the first time ? is held).
-import { esc, hide, parseTip } from './tip.js';
+import { hide, parseTip } from './tip.js';
+import { esc } from './html.js';
 
 const CSS = `#tmKeys{position:fixed;inset:0;z-index:199;pointer-events:none;background:rgba(8,9,12,.35)}
 #tmKeys .kb{position:fixed;transform:translate(-50%,-30%);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:5px;background:#f3dcab;color:#1a1408;

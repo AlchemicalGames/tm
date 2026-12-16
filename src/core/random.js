@@ -25,8 +25,8 @@ export function seedFromText(text) {
 /** A whole number from min to max inclusive. */
 export const randomInt = (random, min, max) => min + Math.floor(random() * (max - min + 1));
 
-/** One item of a list. */
-export const randomPick = (random, list) => list[Math.floor(random() * list.length)];
+/** One die: 1 to `sides`. */
+export const rollDie = (sides, random = Math.random) => 1 + Math.floor(random() * sides);
 
 /** Random source for things that must not be guessable (ids, join codes). */
 export function secureRandom() {

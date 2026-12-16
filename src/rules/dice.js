@@ -1,5 +1,6 @@
 // Dice (TM0.8): flat 2D dice d4–d100. The result is decided first (by the DM table, the one authority), then every
 // screen animates onto it. Pure functions; `random` is any function giving numbers in [0, 1).
+import { rollDie } from '../core/random.js';
 
 export const SIDES = [4, 6, 8, 10, 12, 20, 100];
 export const MAX_DICE = 40;
@@ -61,14 +62,14 @@ export function rollDice(request, random = Math.random) {
     keep = i;
     if (neg) neg = neg.map((j) => (j > i ? j + 1 : j));
   }
-  const res = dice.map((n) => 1 + Math.floor(random() * n));
+  const res = dice.map((n) => rollDie(n, random));
   // TM1.12.0 (reroll block): a d20 (`rr`) or a damage die (`rd`) showing that or less is rolled again once, the new one
   // staying (Halfling Lucky, Great Weapon Fighting); `mn`: a d20 under it counts as it (Reliable Talent)
   const rer = [];
   if (q.rr || q.rd)
     res.forEach((v, i) => {
       const le = dice[i] === 20 ? q.rr : q.rd;
-      if (le && v <= le && !(neg && neg.includes(i))) (res[i] = 1 + Math.floor(random() * dice[i])), rer.push(i);
+      if (le && v <= le && !(neg && neg.includes(i))) (res[i] = rollDie(dice[i], random)), rer.push(i);
     });
   if (q.mn) res.forEach((v, i) => dice[i] === 20 && v < q.mn && (res[i] = q.mn));
   let ds = null;

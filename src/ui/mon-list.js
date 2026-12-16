@@ -3,6 +3,7 @@
 // search text, CR from–to, type, size and book; sort by name or CR. Pure DOM and data: the caller gives the monsters
 // ({ key: stat block }), the silhouettes ({ icon key: SVG path on a 512 grid }) and what a click does.
 
+import { esc } from './html.js';
 export const CRS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
 export const crNum = (cr) => (String(cr).includes('/') ? 1 / +String(cr).split('/')[1] : +cr || 0);
 const SIZE_W = { T: 'Tiny', S: 'Small', M: 'Medium', L: 'Large', H: 'Huge', G: 'Gargantuan' };
@@ -42,7 +43,6 @@ background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.mlR:h
 .mlR span{color:#b9b4a6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mlR .cr{color:#f3dcab}
 .mlH{position:sticky;top:0;background:#181b22;cursor:default;color:#9d998c;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.mlH:hover{background:#181b22}`;
 let styled = false;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** A silhouette as SVG (the SRD's 512-unit paths). */
 export const silhouette = (d) => (d ? `<svg viewBox="0 0 512 512" aria-hidden="true"><path d="${esc(d)}" fill="#cfcabd"/></svg>` : '<svg viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="150" fill="#3a404d"/></svg>');
 

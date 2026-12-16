@@ -4,13 +4,13 @@
 // build: the standard array, starting armour and weapons, a sensible SRD spell list. Pure; the DM can change anything.
 // Also the sheet maker the Lab's sample party uses (apps/table/lab-party.js).
 import { NPC_RACES, NPC_CLASSES, NPC_PROFS, NPC_SAVE, FULL, W, AMMO, ARMOUR } from './npc-data.js';
+import { mod } from '../core/ability.js';
 
 export { NPC_RACES, NPC_CLASSES };
 
 const SK = ['acrobatics', 'animal', 'arcana', 'athletics', 'deception', 'history', 'insight', 'intimidation', 'investigation', 'medicine', 'nature', 'perception', 'performance', 'persuasion', 'religion', 'sleight', 'stealth', 'survival'];
 const SK_AB = { acrobatics: 'dex', animal: 'wis', arcana: 'int', athletics: 'str', deception: 'cha', history: 'int', insight: 'wis', intimidation: 'cha', investigation: 'int', medicine: 'wis', nature: 'int', perception: 'wis', performance: 'cha', persuasion: 'cha', religion: 'int', sleight: 'dex', stealth: 'dex', survival: 'wis' };
 const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-export const mod = (n) => Math.floor((n - 10) / 2);
 /** A spell row as a sheet lists it. */
 export const spell = (n, lvl, save = '') => ({ n, lvl, src: '', save, time: '', range: '', comp: '', dur: '', notes: '' });
 

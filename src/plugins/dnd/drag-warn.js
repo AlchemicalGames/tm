@@ -8,8 +8,9 @@ import { TABLE } from '../table-api.js';
 import { leavesReach, reachOfMonster, canReact } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
-import { B, esc } from './bar-state.js';
+import { B } from './bar-state.js';
 import { movePreview } from './bar-move.js';
+import { esc } from '../../ui/html.js';
 
 let svg = null;
 let note = null;

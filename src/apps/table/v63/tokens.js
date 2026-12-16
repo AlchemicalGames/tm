@@ -168,8 +168,6 @@ export const SPELLS = [
   ['Cloud of Daggers', 'square', 5, 5, 'other', 'daggers'],
 ];
 export const SDOOR = new Set(['door', 'doubledoor', 'irondoor']);
-export const escH = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const mkEl = (tag, cls, txt) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;

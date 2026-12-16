@@ -9,17 +9,18 @@
 import { TABLE } from '../table-api.js';
 import { loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, KINDS } from '../../rules/actions.js';
-import { parseDamage, slotsLeft, classLevel, SKILLS } from '../../rules/character.js';
+import { parseDamage, slotsLeft, classLevel, mod, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { fxDamage } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
-import { B, DM, BAR, esc, nm, fxOf, typeOf, ORD } from './bar-state.js';
+import { B, DM, BAR, nm, fxOf, ORD } from './bar-state.js';
 // TM1.17.0: the rarer flows (contests, potions, slot levels, areas, Metamagic…) load on first use: a player's first download stays in budget
 const more = (f) => void import('./bar-more.js').then(f);
 import { useObject, useItem, readyPick, ammo } from './bar-items.js';
+import { esc } from '../../ui/html.js';
 
 // ---- rolling: a player's own roll, or the DM's (a monster's, or a character he acts for, shown as theirs)
 export async function roll(A, req) {
@@ -63,10 +64,9 @@ function packTactics(A, target) {
 function reliable(A, k) {
   if (A.kind !== 'pc' || !A.c || classLevel(A.c, 'rogue') < 11) return false;
   const sk = SKILLS.find((x) => x[0] === k);
-  const ab = sk && A.c.ab ? Math.floor(((A.c.ab[sk[2]] || 10) - 10) / 2) : 0;
+  const ab = sk && A.c.ab ? mod(A.c.ab[sk[2]] || 10) : 0;
   return !!sk && ((A.c.sk && A.c.sk[k]) || 0) - ab >= (A.c.prof || 2);
 }
-const ally = (A, t) => t && (A.kind === 'pc' ? t.k === 'p' : t.k !== 'p');
 
 /** A slot was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
 export function use(A, t, tab, slot = 0) {
@@ -273,7 +273,7 @@ async function spell(A, t, tab, tgt, slot) {
     heal(A, tgt || A.t, r ? r.total : h.bonus, { rid: r && r.id, spell: t.n });
   }
   if (I.temp) {
-    const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? Math.floor(((A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) - 10) / 2) : 0;
+    const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? mod(A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) : 0;
     // TM1.0.6 (C11): read from the spell's "At Higher Levels" (False Life: +5 per slot level); Armor of Agathys by name
     const up = I.up && I.up.per === 'temp' ? Math.max(0, at - (I.up.from || t.lv || 1)) * I.up.add : /armor of agathys/i.test(t.n) ? Math.max(0, at - (t.lv || 1)) * 5 : 0;
     const r = I.temp.dice.length ? await roll(A, { dice: I.temp.dice, bonus: [{ v: I.temp.bonus + up, k: 'Temp HP' }], label: `${t.n}: temporary HP` }) : null;
@@ -412,7 +412,7 @@ function riders() {
 export function spellRider(A, t) {
   const c = A && A.c;
   if (!c || !c.ab) return 0;
-  const m = (k) => Math.floor(((c.ab[k] || 10) - 10) / 2);
+  const m = (k) => mod(c.ab[k] || 10);
   if (/^spiritual weapon/i.test(t.n) && c.sc) return m(String(c.sc.ab || 'wis').toLowerCase());
   if (/^eldritch blast$/i.test(t.n) && /agonizing blast/i.test(String(c.feats || '') + ' ' + String(c.notes || ''))) return m('cha');
   return 0;

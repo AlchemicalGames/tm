@@ -8,9 +8,10 @@
 // PL.revealHooks), so one click decides both. Nothing reaches players until the DM picks; a roll left alone stays private.
 // Monster saves rolled together share one pop-up (a batch).
 import { TABLE } from '../table-api.js';
-import { PL, esc, release, toPlayers } from './state.js';
+import { PL, release, toPlayers } from './state.js';
 import { forceTotal } from '../../rules/dice.js';
 import { dock } from './dock.js';
+import { esc } from '../../ui/html.js';
 
 const st = document.createElement('style');
 st.textContent = `
@@ -191,14 +192,4 @@ function close(box, why) {
 /** TM1.0.6: draw the open pop-ups again (a reaction changed the target: Shield's +5 AC). */
 export function revealRefresh() {
   for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus')) draw(box);
-}
-/** For tests and the console: the open pop-ups. */
-export const revealState = () => [...open.values()].map((b) => ({ key: b.key, n: b.rolls.length, mode: b.mode, total: b.total, hook: !!b.hook, buttons: b.hook && b.hook.buttons ? b.hook.buttons.map((x) => x[1]) : [] }));
-/** For tests: decide the newest pop-up as a DM would. */
-export function revealPick(mode, v = null, total = null) {
-  const box = [...open.values()].pop();
-  if (!box) return false;
-  if (total !== null) box.total = total;
-  decide(box, mode, v);
-  return true;
 }

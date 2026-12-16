@@ -4,11 +4,12 @@
 // DM's D&D rules: bonus action by default, or action, or free; Fast Hands makes every item a bonus action). An item the
 // game has no slot for, or one that only tells the DM, has the m. Clicking one uses it, as Use an object does.
 import { TABLE } from '../table-api.js';
-import { B, BAR, esc } from './bar-state.js';
+import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf, startSet } from '../../rules/gear.js';
 import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
+import { esc } from '../../ui/html.js';
 
 // the slot blocks load with the slots (a player's first download stays small); the tab redraws when they arrive
 let BK = null;

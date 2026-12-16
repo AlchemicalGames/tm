@@ -9,8 +9,9 @@ import { PL, whoOf, dock } from '../play/index.js';
 import { coinsOf, coinTotalGp, exchange, giveCoins } from '../../rules/gear.js';
 import '../../rules/actions.js'; // (keeps gear.js in the same chunk as the rules the bar loads: one file for players, not two)
 import { sheetState } from '../../rules/character.js';
-import { B, BAR, DM, esc } from './bar-state.js';
+import { B, BAR, DM } from './bar-state.js';
 import { ICONS } from './icons.js';
+import { esc } from '../../ui/html.js';
 
 const ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const NAME = { pp: 'platinum', gp: 'gold', ep: 'electrum', sp: 'silver', cp: 'copper' };

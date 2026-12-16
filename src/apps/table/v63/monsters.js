@@ -17,6 +17,9 @@ import { badgeUnder } from './effect-hover.js';
 import { addDummy, hpWords } from '../../../rules/dummy.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
+import { esc } from '../../../ui/html.js';
+import { mod, signed } from '../../../core/ability.js';
+import { rollHitDice } from '../../../rules/hit-dice.js';
 
 /* ---------- v63: built-in monster data. Monster statistics: System Reference Document 5.1 by Wizards of the Coast LLC,
    CC BY 4.0 (creativecommons.org/licenses/by/4.0). Monster silhouettes: game-icons.net (Lorc, Delapouite and contributors),
@@ -254,16 +257,6 @@ export function monPicDrop(t, cx, cy) {
   cbRender();
   showTokMenu(t, cx, cy);
 }
-// rolling hit points from the hit dice ("2d6", "19d12+133")
-export function rollDice(hd) {
-  const m = String(hd || '')
-    .replace(/\s+/g, '')
-    .match(/^(\d+)d(\d+)([+-]\d+)?$/);
-  if (!m) return 0;
-  let s = +(m[3] || 0);
-  for (let i = 0; i < +m[1]; i++) s += 1 + Math.floor(Math.random() * +m[2]);
-  return Math.max(1, s);
-}
 // token menu: which SRD monster this token uses, its stat card, its picture
 export function monMenu(M, t, cx, cy) {
   if (!vs.SRD) {
@@ -383,7 +376,7 @@ export function monPlaceItem(d, base) {
   d.mon = k;
   if (!(d.hp > 0)) d.hp = vs.SRD.m[k].hp; // TM0.9.1: HP left blank: the monster's own (average) HP
   if (renderTokPanel.roll) {
-    const r = rollDice(vs.SRD.m[k].hd);
+    const r = rollHitDice(vs.SRD.m[k].hd);
     if (r) d.hp = r;
   }
   return d;
@@ -410,14 +403,8 @@ export function monFill(L) {
   return L;
 }
 /* ----- the stat card ----- */
-export const mcEsc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const mcMod = (v) => {
-  const m = Math.floor((v - 10) / 2);
-  return (m >= 0 ? '+' : '\u2212') + Math.abs(m);
-};
 export function mcDesc(d) {
-  return mcEsc(d)
+  return esc(d)
     .replace(
       /^(Melee or Ranged Weapon Attack|Melee Weapon Attack|Ranged Weapon Attack|Melee Spell Attack|Ranged Spell Attack):/,
       '<i>$1:</i>',
@@ -429,18 +416,18 @@ export function mcFeats(title, L) {
   if (!L || !L.length) return '';
   return (
     (title ? '<h4>' + title + '</h4>' : '') +
-    L.map((f) => '<p><b>' + mcEsc(f[0]) + '.</b> ' + mcDesc(f[1]) + '</p>').join('')
+    L.map((f) => '<p><b>' + esc(f[0]) + '.</b> ' + mcDesc(f[1]) + '</p>').join('')
   );
 }
 export function monCardHtml(m, t, pin) {
   const nm =
     t.nm && monBase(t.nm) !== m.n.toLowerCase()
-      ? mcEsc(t.nm) + ' <small>(' + mcEsc(m.n) + ')</small>'
-      : mcEsc(t.nm || m.n);
+      ? esc(t.nm) + ' <small>(' + esc(m.n) + ')</small>'
+      : esc(t.nm || m.n);
   const hp = t.hpMax > 0 ? '<b>' + t.hp + '</b> / ' + t.hpMax : hpWords(m),
     cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => CONDMAP[c][1]);
   const ln = (k, v, c) =>
-    v ? '<div class="mcL' + (c ? ' ' + c : '') + '"><b>' + k + '</b> ' + mcEsc(v) + '</div>' : '';
+    v ? '<div class="mcL' + (c ? ' ' + c : '') + '"><b>' + k + '</b> ' + esc(v) + '</div>' : '';
   return (
     (pin ? '<button class="mcX" aria-label="Close" title="Close (Esc)">\u00d7</button>' : '') +
     '<h3>' +
@@ -448,24 +435,24 @@ export function monCardHtml(m, t, pin) {
     '</h3><div class="mcSub">' +
     SZW[m.z] +
     ' ' +
-    mcEsc(m.t) +
+    esc(m.t) +
     ', ' +
-    mcEsc(m.a) +
+    esc(m.a) +
     '</div>' +
-    (cs.length ? '<div class="mcNow">' + cs.map(mcEsc).join(' \u00b7 ') + '</div>' : '') +
+    (cs.length ? '<div class="mcNow">' + cs.map(esc).join(' \u00b7 ') + '</div>' : '') +
     '<div class="mcTop"><span><b>AC</b> ' +
-    mcEsc(m.ac) +
+    esc(m.ac) +
     '</span><span><b>HP</b> ' +
     hp +
     ' <small>(' +
-    mcEsc(m.hd) +
+    esc(m.hd) +
     ')</small></span><span><b>Speed</b> ' +
-    mcEsc(m.sp) +
+    esc(m.sp) +
     '</span></div>' +
     '<table class="mcAb"><tr>' +
     ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map((a) => '<th>' + a + '</th>').join('') +
     '</tr><tr>' +
-    m.ab.map((v) => '<td>' + v + ' <small>(' + mcMod(v) + ')</small></td>').join('') +
+    m.ab.map((v) => '<td>' + v + ' <small>(' + signed(mod(v)) + ')</small></td>').join('') +
     '</tr></table>' +
     ln('Saving throws', m.sv) +
     ln('Skills', m.sk) +

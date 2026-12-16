@@ -112,6 +112,9 @@ The stamp art, ground textures, scene drawing, and the editor's and table's `v63
 by script from the previous single-file app, so pictures and behaviour stayed the same. Import them only
 through their `index.js` (it keeps the load order). New code goes around them where it can.
 
+[docs/architecture.md](docs/architecture.md) says, feature by feature, which files own it, what they send and
+which tests cover it.
+
 Plug-ins never import the table. The table calls them through hooks in `src/plugins/host.js`, and what
 it lends them is in `src/plugins/table-api.js`. A plug-in reaches another only through its `index.js`.
 
@@ -130,7 +133,7 @@ them. New features have their own tests.
 ```
 npm ci
 npx playwright install chromium   # once
-npm test                          # lint, unit tests, build, browser tests
+npm test                          # lint, health check, unit tests, build, browser tests
 npm run serve                     # look at the built site on this computer
 ```
 

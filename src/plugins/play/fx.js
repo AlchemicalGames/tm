@@ -3,11 +3,12 @@
 // on a light canvas of its own over the map (not the map renderer), with sounds made in the browser (Web Audio, no
 // files), following each screen's Sound setting. Its own download, fetched on the first one.
 import { TABLE } from '../table-api.js';
-import { PL, esc, myId, uiK } from './state.js';
+import { PL, myId, uiK } from './state.js';
 import { blip } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../model/constants.js';
 import { FX_CSS } from './fx-css.js';
+import { esc } from '../../ui/html.js';
 
 // TM1.0.7: attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
 // everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits

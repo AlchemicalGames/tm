@@ -2,7 +2,7 @@
 // change one that was imported. A sheet made here works out saves, skills and passives from the scores; an imported
 // one keeps the bonuses D&D Beyond worked out (they include magic items and features) unless the scores change.
 import { ABILITIES, SKILLS, cleanCharacter, levelOf, recompute } from '../../rules/character.js';
-import { esc } from './sheet.js';
+import { esc } from '../../ui/html.js';
 
 export function mountEditor(root, c0, { save, cancel }) {
   const c = structuredClone(c0);

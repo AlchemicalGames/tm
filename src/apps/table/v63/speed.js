@@ -12,8 +12,8 @@ import { $, PRUL, view } from './basics.js';
 import { drawGore } from './monsters-2.js';
 import { V } from './rooms.js';
 import { draw } from './screen-2.js';
-import { TB, VC, panning, rebuildAll, screenMissing, useTiles, vScratch, viewChanged } from './screen.js';
-import { saveSession, snapPan, toast } from './session.js';
+import { TB, VC, panning, rebuildAll, useTiles, vScratch } from './screen.js';
+import { toast } from './session.js';
 import { pingSfx } from './sound.js';
 import { drawScars, tplQuiet } from './tokens-2.js';
 import { fxCol } from './tokens-3.js';
@@ -39,31 +39,14 @@ import { moodCache } from '../../../engine/mood-cache.js';
 import { pixelRatio } from '../../../engine/quality.js';
 import {
   MK,
-  bankEdge,
   blur1,
-  devCells,
-  drawBelow,
-  drawCarve,
-  drawDiagHalves,
-  drawElevation,
-  drawFx,
-  edgeRuns,
-  hardTerrain,
-  inkEdge,
-  liquidRuns,
   mapScene,
   marching,
-  maskPaint,
-  pat,
-  plIn,
   sceneVars,
-  scratchC,
-  terrainMasks,
-  viewWorld,
   vnoise,
   worldPolys,
 } from '../../../engine/scene/index.js';
-import { CELL, NATURAL_EDGE, SHORE_WET, TAU, UNDER_BG } from '../../../stamps/art/index.js';
+import { CELL, TAU } from '../../../stamps/art/index.js';
 
 /* ======================================================================
    v56 — performance round 2 (2026-11-30, after the measured review):

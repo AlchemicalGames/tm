@@ -1,9 +1,11 @@
 # Working on TM1 (this repo is public)
 
+**Where things are:** `docs/architecture.md`, one section per feature (owner files, messages, tests, gotchas). Read only the section for the job, and update it when a job moves to another file.
+
 - **Public repo:** never add personal names, private details, tokens, real character sheets, private maps or private rules data. Run `npm run check:public` before committing.
-- **Tests:** `npm test` runs lint, the unit tests, the build and the browser tests (about 15–30 min; run it in the background and don't run other browser tests alongside it). `npm run test:unit` is quick. When a feature deliberately changes behaviour that a golden test (`tests/golden/v63/`) checks, update that test on purpose and say so in the commit. New features get their own tests (`tests/e2e/tm1NN.test.mjs`, `tests/unit/tm1NN.test.mjs`).
+- **Tests:** `npm test` runs lint, the health check, the unit tests, the build and the browser tests (about 15–30 min; run it in the background and don't run other browser tests alongside it). `npm run test:unit` is quick. When a feature deliberately changes behaviour that a golden test (`tests/golden/v63/`) checks, update that test on purpose and say so in the commit. New features get their own tests (`tests/e2e/tm1NN.test.mjs`, `tests/unit/tm1NN.test.mjs`).
 - **Layers:** core → model → stamps/terrain → rules → engine → net/library/ui → plugins → apps (`tools/layers.mjs`, enforced by lint). Plug-ins never import the table; they use `src/plugins/table-api.js` (`TABLE`) and reach other plug-ins only through their `index.js`. Only the frame scheduler may call `requestAnimationFrame`.
-- **Moved code:** `v63/` folders, stamp art and scene drawing are imported only through their `index.js`. Files have an 800-line limit; new code goes in a new file named by its job, outside the moved-code folders.
+- **Moved code:** `v63/` folders, stamp art and scene drawing are imported only through their `index.js`. Files stay under 1,000 lines of code (blank lines and comments don't count; stamp and ground art is exempt); a file that must go over says why on its first line, `// Size: <why>`. New code goes in a new file named by its job, outside the moved-code folders.
 - **Download budgets** are enforced by `tests/e2e/budgets.test.mjs` and `remote.test.mjs` (the numbers and why each was raised are in their comments). Wind, weather and wildlife load late on player pages. A new lazy file that imports part of a first-load chunk splits that chunk and costs download (see the comments in `bar-add.js`, `custom.js`, `icons-2.js`). New DM-side code must load lazily. Never raise a budget to ship without asking.
 - **Network:** a new DOWN message type needs an entry in `src/net/schema.js`, and if it's broadcast it must also be forwarded in `remote/host.js rsFwd`. Monster HP and DCs never reach players.
 - **UI:** a new pop-up that asks someone to decide goes in the dock (`dock(el)` from `src/plugins/play/index.js`). Overlays scale with `--ui` / `uiK()`. Give buttons a `title` like "Name (Key)" for the quick tooltip. Don't use `card` as a class inside overlays.
@@ -11,10 +13,11 @@
 - Keep scratch scripts outside the repo folder (ESLint checks everything in it).
 
 ## Rules while refactoring
+Lint and `npm run health` enforce what they can. `tools/health-baseline.json` lists what was already wrong: it only shrinks.
 1. Nothing new in moved-code folders (`v63/`): new behaviour goes in a named module outside them; moving a job out deletes it from v63.
 2. Refactors change no behaviour: golden tests stay as they are; a golden that changes in a refactor is a bug.
 3. Pure rules: `src/rules/` uses no DOM, browser storage, network, `TABLE` or `vs`.
-4. One copy of each helper: one `esc` (being gathered into `src/ui/html.js`), `mod` from `src/rules/character.js`, dice from `src/rules/dice.js`, random from `src/core/random.js`.
+4. One copy of each helper: `esc` from `src/ui/html.js`, `mod` from `src/rules/character.js` (in `ui/`, from `src/core/ability.js`), dice from `src/rules/dice.js` (one die: `rollDie` in `src/core/random.js`), random from `src/core/random.js`.
 5. Files by job, never `name-2.js` for new files.
 6. Comments say why, not when: no new `TM1.x:` tags; remove old ones in files you change, keeping any constraint they explain.
 7. Adapters between v63 and a new module start with `// Adapter: <purpose>. Remove in TM1.x.`

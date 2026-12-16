@@ -18,7 +18,6 @@ export const DM = {};
 export const setDmApi = (api) => Object.assign(DM, api);
 // the bar's own functions (action-bar.js fills these in): actor, draw, patch, spend, payInfo, resRows, redraw
 export const BAR = {};
-export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const nm = (t) => String((t && t.nm) || 'Someone').slice(0, 30);
 export const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;

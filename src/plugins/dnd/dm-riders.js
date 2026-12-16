@@ -10,6 +10,7 @@ import { TABLE } from '../table-api.js';
 import { loadLive, whoOf, dock } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList } from '../../rules/blocks/dice.js';
+import { esc } from '../../ui/html.js';
 
 let api = null;
 const ESC = new Map(); // token id → the escape DC of what holds it
@@ -17,7 +18,6 @@ const ESC = new Map(); // token id → the escape DC of what holds it
 export const escapeDc = (t) => (t && ESC.get(t.id)) || 0;
 /** api: { setCond, push, damage, log }. */
 export const ridersStart = (a) => (api = a);
-const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** A monster's hit landed (after its damage roll, or at once when it does no damage). */
 export const onHit = (A, t, tgt) => apply(A.t, t, tgt, t.on || []);

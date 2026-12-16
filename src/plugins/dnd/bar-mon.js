@@ -2,9 +2,10 @@
 // plays monsters: dm-play.js hands it to the Action bar through setDmApi.
 import { TABLE } from '../table-api.js';
 import { loadLive } from '../play/index.js';
-import { B, BAR, DM, esc } from './bar-state.js';
+import { B, BAR, DM } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
 import { chooseSlot } from './bar-more.js';
+import { esc } from '../../ui/html.js';
 
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
 export function multiattack(A, t) {

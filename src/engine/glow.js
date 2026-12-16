@@ -46,6 +46,3 @@ export function glowRing(g, x, y, r, { stroke, shadow = stroke, w = 2, blur = 10
   const half = (c.width / 2) * k;
   g.drawImage(c, x - half, y - half, c.width * k, c.height * k);
 }
-
-/** For tests: how many sprites are kept. */
-export const glowCount = () => cache.size;

@@ -3,10 +3,10 @@
 import { TABLE } from '../table-api.js';
 import { CONDITIONS } from '../../rules/srd/conditions.js';
 import { loadLibrary, loadSpells } from '../../rules/srd/load.js';
-import { esc } from './sheet.js';
 import { markRules } from './tips.js';
 import { iconSvg } from '../../ui/icons.js';
 import { TURN_GUIDE, TABLE_NOTES } from '../../rules/srd/turn-guide.js';
+import { esc } from '../../ui/html.js';
 
 const CATS = [['all', 'All'], ['rules', 'Rules'], ['cond', 'Conditions'], ['spell', 'Spells'], ['mon', 'Monsters'], ['item', 'Items']];
 // TM1.21.0 (I): an icon on each chip and on each row, by kind

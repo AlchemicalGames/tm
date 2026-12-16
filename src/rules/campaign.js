@@ -10,7 +10,6 @@
 // The functions that read and write take the store (library/store.js) as an argument, so this file needs no page.
 import { cleanCharacter, cleanLive, sheetState } from './character.js';
 
-export const CAMPAIGN_KEY = 'campaign'; // the setting (tm1:campaign): the campaign this computer is playing
 export const INDEX = 'campaigns/index.json';
 export const CAMPAIGN_ICONS = ['swords', 'skull', 'map', 'shield', 'book', 'compass', 'star', 'moon', 'tree', 'flask', 'scroll', 'key', 'flag', 'spark', 'users', 'hammer', 'dice', 'home', 'eye', 'trap'];
 

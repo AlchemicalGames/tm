@@ -3,6 +3,7 @@
 // win), a weapon's numbers worked out when there is no sheet row (added by hand, the Lab, unarmed, improvised), a
 // resource block's pool, reaction triggers, and the items a character carries. Loads with the slot files, never in a
 // player's first download. Pure functions; rules help, the DM decides.
+import { mod } from '../../core/ability.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
@@ -60,7 +61,7 @@ export function weaponBits(s, name = '') {
   return out;
 }
 
-const modOf = (c, k) => Math.floor((((c && c.ab && c.ab[k]) || 10) - 10) / 2);
+const modOf = (c, k) => mod((c && c.ab && c.ab[k]) || 10);
 const sign = (v) => (v ? (v > 0 ? '+' : '') + v : '');
 /** A weapon's to-hit and damage worked out (no sheet row): { hit, dmg, dice: [sides] }. `magic`: +1, +2, +3. */
 export function weaponAttack(s, c, magic = 0) {

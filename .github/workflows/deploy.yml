@@ -36,6 +36,8 @@ jobs:
         run: npm run check:public
       - name: Lint and layer rules
         run: npm run lint
+      - name: Health check (tools/health.mjs)
+        run: npm run health
       - name: Unit tests
         run: npm run test:unit
       - name: Build

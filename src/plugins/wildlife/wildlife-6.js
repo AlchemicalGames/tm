@@ -5,7 +5,7 @@
 // code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
 import { mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, STAMPS, WIND } from '../../stamps/art/index.js';
-import { OPENABLE, V, bldSeen, roofUp, secretHid, stampRoofUp, stampSeen, vScratch, vs } from '../table-api.js';
+import { OPENABLE, V, bldSeen, roofUp, secretHid, stampRoofUp, stampSeen, vs } from '../table-api.js';
 import { wxWild } from '../weather/index.js';
 import { WD, windEff } from '../wind/index.js';
 import { pv } from './vars.js';

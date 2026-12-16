@@ -8,6 +8,7 @@
 // Key hints: holding ? shows every visible button's key as a gold chip on the button, plus an optional card of keys
 // that have no button. A quick tap of ? still does what it did (`tap`).
 
+import { esc } from './html.js';
 const KEY = /^(?:(?:Ctrl|Shift|Alt|Cmd)\+\S+|[A-Z0-9?+−\-/[\],.]|Page (?:Up|Down)|Esc|Del|Space)(?:\s*(?:or|,|·)\s*\S.*)?$/;
 const CSS = `#tmTip{position:fixed;z-index:200;max-width:280px;padding:7px 10px;border-radius:8px;background:#181b22;border:1px solid #4a5262;color:#e6e2d6;
 font:12.5px/1.4 'IBM Plex Sans',system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.6);pointer-events:none;zoom:var(--ui,1)}
@@ -18,7 +19,6 @@ let tip = null;
 let timer = 0;
 let over = null;
 
-export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** Split a title into { name, key, more }: "Ruler: measure in feet (M)" → Ruler · M · measure in feet. */
 export function parseTip(title, label) {

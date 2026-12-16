@@ -5,9 +5,10 @@
 import { TABLE } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
 import { DAMAGE_TYPES_SHORT } from '../../rules/blocks/fx.js';
-import { B, esc } from './bar-state.js';
+import { B } from './bar-state.js';
 import { itemRows } from './bar-itab.js';
 import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
+import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 // TM1.18.0 (H4): using an item no longer counts it down (the player sets counts by hand on the Items tab)

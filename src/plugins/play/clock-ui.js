@@ -1,9 +1,9 @@
 // The game clock chip and its hover card (locked design: tm1/mockups/clock-mockup.html). Bottom-left, above the dice
 // tray, beside the wind chip; remote play only. The DM's card adds the time controls.
 import { TABLE } from '../table-api.js';
-import { PL, esc } from './state.js';
+import { PL } from './state.js';
 import { PERIODS, PERIOD_START, dayText, hourOf, nextPeriodText, periodAt, skyAt, spanText } from '../../rules/clock.js';
-import { pluginModules } from '../host.js'; // TM1.19.0: a player's wind plug-in loads later
+import { esc } from '../../ui/html.js';
 
 let uid = 0;
 /** The sky dial. TM1.0.5 (the DM): a full round dial, the sky's colour inside a round gold rim, the sun (6 am–6 pm) or the
@@ -156,14 +156,4 @@ export function showClock() {
   }
 }
 
-/** A player's wind chip (the DM's own wind chip is the table's, moved beside the clock). */
-export function windText() {
-  const W = pluginModules.wind;
-  if (!W) return 'No wind here';
-  const { WD, WNAME, windEff, windFrom, windUnder } = W;
-  if (!WD.on) return 'Wind off';
-  if (windUnder()) return 'No wind here';
-  const e = windEff();
-  return e ? `Wind <b>${e}</b> · ${WNAME[e]} from the ${windFrom(WD.ta)}` : 'Wind <b>0</b> · calm';
-}
 export { spanText };

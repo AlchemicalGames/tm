@@ -9,6 +9,7 @@ import { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, a
 import { rulesOf } from './blocks/read.js';
 import { matchSlot, weaponBits, weaponSlotOf, carried, ammoLeft } from './blocks/use.js';
 import { registerFx } from './blocks/fx.js';
+import { mod } from '../core/ability.js';
 
 export { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot };
 
@@ -94,7 +95,7 @@ export function checkSlot(t, recipes = null) {
  */
 export function featureBits(s, c) {
   const R = s.roll || {};
-  const ab = (k) => Math.floor((((c && c.ab && c.ab[k]) || 10) - 10) / 2);
+  const ab = (k) => mod((c && c.ab && c.ab[k]) || 10);
   const out = {};
   if (s.range && s.range.ft) out.rng = s.range.ft;
   if (R.dc) out.dc = R.dc;

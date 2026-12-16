@@ -345,4 +345,3 @@ const LOOK = {
     g.restore();
   },
 };
-export const aurasState = () => ({ on: !!timer });

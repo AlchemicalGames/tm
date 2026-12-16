@@ -6,7 +6,7 @@
 // as (item 17: a ring only the DM sees, the name above his bar).
 import { byName } from '../../rules/lookup.js';
 import { TABLE } from '../table-api.js';
-import { PL, loadLive, fx, dock } from '../play/index.js';
+import { loadLive, fx, dock } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { repeatAt } from '../../rules/upcast.js';
@@ -22,10 +22,10 @@ import { reactAttack } from './reactions.js';
 import { oaShow, oaClear } from './drag-warn.js';
 import { dragHalves } from '../../rules/effects.js';
 import { aiming } from './aim.js';
+import { esc } from '../../ui/html.js';
 
 let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
 let srd = [];
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
 /** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
@@ -531,7 +531,6 @@ function offerOA(m, t) {
   b.append(el); // it stays (and nudges) until Attack or Skip
   dock(b);
 }
-export const oaOffers = () => [...panel().querySelectorAll('.round.oa')].map((e) => e.textContent);
 
 // ---- item 17: the DM picks who he acts as by clicking a token (in remote play); a ring only he sees; Esc or empty map clears
 let down = null;

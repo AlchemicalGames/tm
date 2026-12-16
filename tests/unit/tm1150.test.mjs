@@ -7,7 +7,7 @@ import { registerFx } from '../../src/rules/blocks/fx.js';
 import { EFFECT_ICONS, effectIconSvg, iconKey } from '../../src/ui/effect-icons.js';
 import { CONDITIONS } from '../../src/rules/srd/conditions.js';
 import { monRows, filterRows, crNum, typeOf } from '../../src/ui/mon-list.js';
-import { statBlockHtml } from '../../src/ui/stat-block.js';
+import { statBlockLook } from '../../src/apps/shared/look-stat.js';
 import { DUMMY, addDummy, hpWords, isDummy } from '../../src/rules/dummy.js';
 import { playerView } from '../../src/net/player-view.js';
 import { checkMonster, slotsOf, avgHd, slugKey } from '../../tools/make-book-monsters.mjs';
@@ -91,7 +91,7 @@ test('TM1.15.0: the training dummy', () => {
   assert.ok(isDummy({ mon: 'dummy' }));
   const I = effectInfo({ cond: ['dmgtaken'], dmgT: 47, dmgL: 12 }, 'dmgtaken', { condMap: MAP });
   assert.match(I.lines[0], /47 in all \(last hit 12\)/);
-  assert.match(statBlockHtml(DUMMY), /∞/);
+  assert.match(statBlockLook(DUMMY), /∞/);
 });
 
 test('TM1.15.0: the monster list filters and sorts', () => {

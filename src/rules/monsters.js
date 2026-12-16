@@ -2,7 +2,7 @@
 // damage" kept), area actions (breath weapons, Frightful Presence, auras) placed as areas, Recharge 5–6 and X/Day uses
 // counted, Multiattack as a chain of the attacks it names (it doesn't use up the Action first), a Legendary tab (3 a
 // round), and its Spellcasting read into spell slots with its own DC, attack bonus and slots. Pure functions.
-import { toHitOf } from './character.js';
+import { mod, toHitOf } from './character.js';
 import { rangeOf, spellSlot, STANDARD, OPPORTUNITY, READIED } from './actions.js';
 import { saveRider, hitFx } from './mon-fx.js';
 import { DMG_TYPES } from './targeting.js';
@@ -142,7 +142,7 @@ export function monsterSpells(m) {
   const lvl = +((/(\d+)(?:st|nd|rd|th)-level spellcaster/i.exec(text) || [0, 0])[1]);
   const abScore = (m.ab && m.ab[ABIL_I[ab] ?? 3]) || 10;
   const prof = m.pb || 2;
-  const out = { dc: dc || 8 + prof + Math.floor((abScore - 10) / 2), atk: atk ? +atk[1] : prof + Math.floor((abScore - 10) / 2), ab: ab.slice(0, 3), lvl, slots: {}, spells: [], innate: /innate/i.test(tr[0]) };
+  const out = { dc: dc || 8 + prof + mod(abScore), atk: atk ? +atk[1] : prof + mod(abScore), ab: ab.slice(0, 3), lvl, slots: {}, spells: [], innate: /innate/i.test(tr[0]) };
   const perTrait = perDayOf(tr[0]);
   const lines = text.replace(/\s+(At will:|\d\/day(?: each)?:)/gi, '\n$1').split('\n');
   const inline = /can innately cast ([a-z' ]+?)(?:,| requiring|\.)/i.exec(text);

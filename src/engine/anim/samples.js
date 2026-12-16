@@ -5,8 +5,6 @@ import { ZC, WC, AU } from './prims-2.js';
 
 /** Where each test token starts: [column, row, colour, name, party]. */
 export const START = { F: [6, 4, '#3f7fd8', 'Fighter', 1], C: [3, 5, '#d9a930', 'Cleric', 1], W: [2, 3, '#8a5ad8', 'Wizard', 1], R: [4, 6, '#3fa87a', 'Rogue', 1], G: [7, 4, '#a8743a', 'Gnoll', 0], O: [9, 3, '#b04040', 'Orc', 0], K: [9, 5, '#8a6a4a', 'Kobold', 0] };
-export const PC={projectile:'#e39b3b',swing:'#b9b4a8',beam:'#a374f0',bolt:'#6fb4ff',burst:'#ff7a45',ring:'#3fc7b9',cone:'#ff5d5d',particles:'#e8bf3a',tween:'#5fc95f',stamp:'#ec74b2',screen:'#8f99a4',mark:'#b08a5a',time:'#2fb8a6',
-  area:'#ff9f6a',zone:'#7fbf4a',wall:'#c9a36a',proxy:'#9ec8ff',summon:'#8ad0a0',link:'#d0a0ff',aura:'#ffd23f',icon:'#f0d070',dice:'#ffb84a',shield:'#7ab0ff',reflect:'#e0e0a0',morph:'#c080e0',fade:'#a0b8d0',drain:'#d04060',light:'#fff2a8',ground:'#a08060',weather:'#8ab0d8',sigil:'#b48cff',speech:'#ffa0c8',recipe:'#888c92'};
 export const VOLLEY_PTS=[[9.1,3.6],[9.9,4.1],[9.3,4.9],[8.6,4.3],[10.2,5.2],[9.6,3.2],[8.9,5.6]];
 // [key, title, origin, description, variants]
 export const PRIMS=[

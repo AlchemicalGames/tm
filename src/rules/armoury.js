@@ -53,13 +53,6 @@ export function priceText(e) {
   if (p > 0 && p < 1) return pre + Math.round(p * 10) + ' sp';
   return pre + Math.round(p).toLocaleString('en-GB') + ' gp';
 }
-/** A price from SRD text: "Cost: 15 gp" → 15, "5 sp" → 0.5, "2 cp" → 0.02 (null when there is none). */
-export function priceFromText(text) {
-  const m = /([\d,]+)\s*(gp|sp|cp|ep|pp)\b/i.exec(String(text || ''));
-  if (!m) return null;
-  const n = +m[1].replace(/,/g, '');
-  return { gp: 1, sp: 0.1, cp: 0.01, ep: 0.5, pp: 10 }[m[2].toLowerCase()] * n;
-}
 /** A guessed price inside the rarity's band: `at` 0 (weakest) to 1 (strongest), rounded to a tidy number. */
 export function guessPrice(rarity, at = 0.5) {
   const band = PRICE_BANDS[rarity] || PRICE_BANDS.uncommon;

@@ -187,7 +187,6 @@ export {
 export {
   fillTo,
   lkPick,
-  lvAutoLink,
   lvDefTo,
   lvGhost,
   lvPlaceTip,

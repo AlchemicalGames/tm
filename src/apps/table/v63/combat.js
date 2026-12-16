@@ -19,6 +19,7 @@ import { emit } from '../../../plugins/host.js';
 
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { rollDie } from '../../../core/random.js';
 
 /* ---------- v60: Remote screens. Ticking Remote screens in the TV panel makes this DM window a host (PeerJS);
    players open <app>#join=<code>, make a character (name + optional picture) and get a party token.
@@ -83,7 +84,7 @@ export async function rsPic(d) {
    far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. ---------- */
 export const CB = { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map(), rx: null };
 export const cbCmp = (a, b) => b.init - a.init || b.tb - a.tb;
-export const cbRoll = () => 1 + Math.floor(Math.random() * 20);
+export const cbRoll = () => rollDie(20);
 export const cbVis = (t) => t.lv === mapScene.cur && tokPlayers(t);
 export const cbRemote = (id) => RS && [...RS.pl.values()].find((p) => p.tok === id);
 export const cbTracked = (id) => CB.ord.some((e) => e.id === id) || CB.wait.some((e) => e.id === id) || CB.need.has(id);

@@ -1,6 +1,7 @@
 // TM1.11.0: the Lab's sample party (made up, SRD 5.1 only): four 5th-level characters whose sheets give each one a
 // sample action bar on the Lab's table (lab-mode.js). The same shape a D&D Beyond PDF gives (rules/character.js).
-import { sheet, spell, mod } from '../../rules/npc-make.js';
+import { sheet, spell } from '../../rules/npc-make.js';
+import { mod } from '../../core/ability.js';
 import { FULL, W } from '../../rules/npc-data.js';
 
 /** The four sample characters, by the Lab's token ids. */

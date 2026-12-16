@@ -26,8 +26,8 @@ import { prompt as barPrompt } from './action-bar.js';
 import { B } from './bar-state.js';
 import { finalBlow } from '../../rules/finisher.js';
 import { askEndCombat } from './end-ask.js';
+import { esc } from '../../ui/html.js';
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TYPES = /(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)/i;
 let api = {};
 let host = null;
@@ -554,13 +554,6 @@ function panTo(t) {
   vs.panX = b.width / 2 - t.x * vs.zoom;
   vs.panY = b.height / 2 - t.y * vs.zoom;
   TABLE.draw();
-}
-/** For tests and the console. */
-export const confirmState = () => boxes.map((b) => ({ id: b.roll.id, kind: b.kind, tgt: b.tgt && b.tgt.id, sug: b.el.querySelector('.sug') ? b.el.querySelector('.sug').dataset.v : '', total: b.roll.total + b.extra }));
-export function confirmPick(v, i = 0) {
-  const b = boxes[i];
-  if (b) choose(b, v);
-  return !!b;
 }
 
 const CSS = `

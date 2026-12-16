@@ -298,31 +298,6 @@ export const WL_TA = {
   arcane: 0.2,
   winter: 0.08,
 };
-// how much of a creature is under tree crowns (or, for fish, boats and jetties): 0 = none … 1 = all
-export function wlHidden(c, keys, big) {
-  const M = WL.masks;
-  if (!M || M.sig !== WL.sig) return 0;
-  const L = big ? CELL * (c.k === 'deer' ? 0.3 : 0.18) * (c.sc || 1) : 0,
-    ca = Math.cos(c.a),
-    sa = Math.sin(c.a);
-  let h = 0,
-    n = 0;
-  for (const f of big ? [0, 1, -1, 0.5, -0.5] : [0]) {
-    const x = c.x + ca * L * f,
-      y = c.y + sa * L * f,
-      X = Math.floor(x * M.k),
-      Y = Math.floor(y * M.k);
-    n++;
-    if (X < 0 || Y < 0 || X >= M.W || Y >= M.Hh) continue;
-    const j = Y * M.W + X;
-    for (const k of keys)
-      if (M[k].bit[j]) {
-        h++;
-        break;
-      }
-  }
-  return h / n;
-}
 export const WL_BIG = new Set(['deer', 'fox', 'dog', 'swan', 'bigfish', 'snake', 'cat']);
 // TM0.4.1 (speed): with mood lighting v63 drew every creature on a full-screen scratch layer, laid the mood's tint over
 // it (source-atop) and copied the layer onto the screen, every frame: most of the frame time on big maps such as
@@ -505,28 +480,6 @@ export function wlTick(ms) {
     );
 }
 /* ---------- TV: draw what the DM window sends ---------- */
-export const WL_FIELDS = [
-  'k',
-  'x',
-  'y',
-  'a',
-  'z',
-  'act',
-  'ph',
-  'vr',
-  'sc',
-  'st',
-  'L',
-  'sp',
-  'sz',
-  'v',
-  'drop',
-  'al',
-  'look',
-  'up',
-  'hx',
-  'hy',
-];
 export function wlPack(c) {
   return [
     c.id,

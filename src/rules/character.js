@@ -7,6 +7,9 @@
 // lives on the party token in the game (`sheetState`), not in the character.
 
 import { joinBoxes } from './features.js';
+import { mod, signed } from '../core/ability.js';
+
+export { mod, signed };
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABILITY_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
@@ -21,8 +24,6 @@ const SKILL = Object.fromEntries(SKILLS.map(([k, n, a]) => [k, { n, a }]));
 export const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
 const HIT_DIE = { barbarian: 12, fighter: 10, paladin: 10, ranger: 10, bard: 8, cleric: 8, druid: 8, monk: 8, rogue: 8, warlock: 8, sorcerer: 6, wizard: 6 };
 
-export const mod = (score) => Math.floor((Number(score) - 10) / 2);
-export const signed = (n) => (n >= 0 ? '+' : '−') + Math.abs(n);
 /** Proficiency bonus by total level (2014). */
 export const profByLevel = (level) => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
 

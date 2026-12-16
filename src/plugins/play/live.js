@@ -1,7 +1,7 @@
 // The play plug-in's live part (TM0.8): everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
 import { TABLE } from '../table-api.js';
-import { PL, DM_WHO, active, colourOf, myId, myToken, patternOf, stage, uiK, diePat } from './state.js';
+import { PL, DM_WHO, active, colourOf, myId, myToken, patternOf, stage, diePat } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock } from './clock-ui.js';
 import { buildHud, hudTick } from './hud.js';

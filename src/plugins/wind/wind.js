@@ -3,12 +3,11 @@
 // Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
 // tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
 // code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
-import { drawMood, drawObj, isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
-import { CELL, MOODS, STAMPS, TAU, WIND, hash2, windGust, windT } from '../../stamps/art/index.js';
+import { drawMood, isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
+import { CELL, STAMPS, TAU, WIND, hash2, windGust } from '../../stamps/art/index.js';
 import {
   SND_TREE,
   V,
-  VC,
   cellVisible,
   dmStill,
   draw,
@@ -18,9 +17,7 @@ import {
   terrKey,
   toast,
   tvSend,
-  useTiles,
   vScratch,
-  view,
   viewRect,
   vs,
 } from '../table-api.js';

@@ -10,9 +10,8 @@ import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
 import { characterSlots, resourcesOf } from '../../rules/actions.js';
+import { esc } from '../../ui/html.js';
 
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
 const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const SV = (d, w = 15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {

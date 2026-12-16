@@ -14,9 +14,9 @@ import { diceList } from '../../rules/blocks/dice.js';
 import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
 import { charOf, log, setCharHp } from './dm.js';
-import { esc } from './bar-state.js';
 // reaching all dm-play.js reaches keeps the bundler from splitting the DM table's chunks (budgets.test.mjs)
 import './dm-play.js';
+import { esc } from '../../ui/html.js';
 
 let api = null; // dm-play.js: startSave, setCond, damage, placeTpl
 export function start(a) {
@@ -61,11 +61,6 @@ export async function onCast(me, sp, d, targets, dc) {
 export async function onFail(me, sp, t, dc) {
   const s = await slotNamed(sp);
   for (const b of s ? failList(s) : []) DO[b.b]({ b, me, sp: s.name, T: null, targets: [t], dc, d: {} });
-}
-/** Does this spell have fail-blocks? (castFor asks before its save round.) */
-export async function hasFail(sp) {
-  const s = await slotNamed(sp);
-  return !!(s && failList(s).length);
 }
 
 // ---- a card in the dock

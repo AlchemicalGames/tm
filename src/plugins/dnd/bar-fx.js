@@ -4,6 +4,7 @@
 // (fx-pop.js, loaded the first time). Never HP or a DC: the popup only says what effect-info.js says.
 import { TABLE } from '../table-api.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
+import { esc } from '../../ui/html.js';
 
 const CSS = `#dnFx{position:fixed;left:calc(50% + 450px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:translateX(-100%) scale(var(--ui,1));
 transform-origin:100% 100%;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:5px;max-width:330px;z-index:10}#dnFx[hidden]{display:none}
@@ -11,7 +12,6 @@ transform-origin:100% 100%;display:flex;flex-wrap:wrap-reverse;justify-content:f
 font:700 11px/1 var(--font-body),system-ui,sans-serif;cursor:default;padding:0}#dnFx .more{color:#cfcabd;border-color:var(--line);cursor:pointer}
 #dnFx:not(.all) .fx.x{display:none}`;
 const MAX = 8;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 let el = null;
 let tok = null;

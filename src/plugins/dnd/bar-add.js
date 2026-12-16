@@ -9,13 +9,12 @@ import { byName } from '../../rules/lookup.js';
 import { TABLE } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
-import { esc } from './bar-state.js';
 import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
 import './action-bar.js';
 import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
-import { spellSlot, TAB_NAMES } from '../../rules/actions.js';
+import { spellSlot } from '../../rules/actions.js';
 import { featureBits } from '../../rules/slots.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { slug, monsterSlotId } from '../../rules/slot-apply.js';
@@ -26,6 +25,7 @@ import { diceList } from '../../rules/blocks/dice.js';
 import { MENUS, SUBS, menuList, menuStart, onMenu, subStart, weaponAttack } from '../../rules/add-menus.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { iconSvg } from '../../ui/icons.js';
+import { esc } from '../../ui/html.js';
 
 let BAR = null;
 let B = null;

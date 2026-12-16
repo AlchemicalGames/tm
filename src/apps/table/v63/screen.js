@@ -16,11 +16,10 @@ import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
 import { softFill } from '../fog-soft.js';
 import { PREP, prepHook } from '../prep-hook.js';
-import { elevStepsG, paintTerrainG, vDpr } from './speed.js';
+import { elevStepsG, vDpr } from './speed.js';
 import { tvView } from './tv.js';
 
 import {
-  drawGrid,
   drawMood,
   drawObj,
   drawPaper,
@@ -721,8 +720,6 @@ vs.hoverDoor = -1;
 vs.hoverLink = -1;
 vs.hoverLinkT = undefined;
 vs.hoverChest = -1;
-export const rafD = 0;
-export const vAnimTO = 0;
 export const vScr = {};
 export function vScratch(n, w, h) {
   let c = vScr[n];

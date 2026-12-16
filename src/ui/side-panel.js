@@ -1,8 +1,7 @@
 // one kind of right sidebar for everything. Every right-hand sidebar (the DM's menus' panels, the Log,
 // Tools and Sheet, the add menus, Add NPC, Creatures, a monster's sheet) is in one list, so opening any of them closes
 // the one that was open. New sidebars are made here (sidePanel): a header with an icon, a title and ×, optional tabs,
-// a body that scrolls, a left edge that drags it wider (one width for all, remembered). Older panels that draw
-// themselves join the list with sideAdopt. Esc closes the open one; its bar button is lit while it's open.
+// a body that scrolls, a left edge that drags it wider (one width for all, remembered). Esc closes the open one; its bar button is lit while it's open.
 // every right-hand menu is this one shell (Hugh: the Tools sidebar's width, background and ×, drawn by one
 // piece of code so they can't drift apart). Older panels (the DM table's Rules, Settings, Players' screen, Controls,
 // Creatures, Spell areas; the corner panels; the Game log; the Sheet) go inside a shell with sideWrap: they keep their id
@@ -75,32 +74,6 @@ export function sideClose(id = cur) {
   const o = LIST.get(id);
   if (o && o.isOpen()) o.close();
   if (cur === id) cur = '';
-}
-/** The open sidebar's id, or ''. */
-export const sideOpen = () => (cur && LIST.get(cur) && LIST.get(cur).isOpen() ? cur : '');
-
-/**
- * An older panel that shows and hides itself joins the list: when it shows, the others close; `close` hides it.
- * group: panels that close each other themselves (the corner buttons' panels) are never closed by one another here.
- */
-export function sideAdopt(id, el, close, { group = '' } = {}) {
-  setup();
-  if (!el) return;
-  const isOpen = () => !el.hidden && el.isConnected;
-  LIST.set(id, { el, close, group, isOpen });
-  let was = isOpen();
-  new MutationObserver(() => {
-    const now = isOpen();
-    if (now && !was) sideOpened(id);
-    if (!now && cur === id) cur = '';
-    was = now;
-  }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
-}
-
-/** A sidebar with no element of its own to watch (the corner buttons' panels): it calls sideOpened(id) when it opens. */
-export function sideRegister(id, { isOpen, close, group = '' }) {
-  setup();
-  LIST.set(id, { el: null, close, group, isOpen });
 }
 
 /**
@@ -242,5 +215,3 @@ export function sideWrap(el, { id = el.id, title = '', icon = '', btns = null, c
   return { shell, acts: shell.querySelector('.sideA'), close: shut, sync };
 }
 
-/** For tests: forget the list. */
-export const sideReset = () => (LIST.clear(), (cur = ''));

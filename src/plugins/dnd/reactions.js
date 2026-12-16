@@ -10,9 +10,10 @@ import { attackMods, KINDS, actionSlot } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
 import { d20Of } from '../../rules/dice.js';
 import { startAim } from './aim.js';
-import { B, BAR, DM, esc, nm } from './bar-state.js';
+import { B, BAR, DM, nm } from './bar-state.js';
 import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch } from './bar-flow.js';
 import { oaShow } from './drag-warn.js';
+import { esc } from '../../ui/html.js';
 
 // TM1.0.6 (A3): the DM table answering for a party member with no screen carries the message out itself
 const toDm = (m, who = null) => (B.role === 'dm' ? DM.fromPlayer && DM.fromPlayer({ tok: (who || (BAR.actor() || {}).t || {}).id }, m) : TABLE.rpSend(m));

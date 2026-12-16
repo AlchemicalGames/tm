@@ -3,6 +3,7 @@
 // disadvantage, a bonus, resistance, AC, a reroll. Slot files register their markers here when they load (registerFx);
 // the always-loaded roll, AC and damage code then asks what a creature's markers do. Small on purpose: it is in every
 // first download. Pure functions; rules help, the DM decides.
+import { mod } from '../../core/ability.js';
 
 /** marker → { n: name, ends, lost, dur, has: [blocks] } */
 export const FX = new Map();
@@ -63,7 +64,7 @@ const AB = /^(str|dex|con|int|wis|cha)$/;
 function amount(v, e, c) {
   if (typeof v === 'number' || !v) return +v || 0;
   if (!c) return 0;
-  if (AB.test(v)) return Math.floor((((c.ab && c.ab[v]) || 10) - 10) / 2);
+  if (AB.test(v)) return mod((c.ab && c.ab[v]) || 10);
   const m = new RegExp(e.cls + '\\s+(\\d+)', 'i').exec(String(c.cls || ''));
   const L = m ? +m[1] : +c.lvl || 1;
   let out = 0;

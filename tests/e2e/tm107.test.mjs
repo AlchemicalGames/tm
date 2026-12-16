@@ -3,7 +3,7 @@
 // and a remote player in one browser (remote-rig.mjs). Made-up sheets only (tests/helpers/ddb-pdf.mjs).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, sleep, myTurn } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
 import { makePdf, BATTLE_MASTER, WIZARD_20 } from '../helpers/ddb-pdf.mjs';
@@ -34,6 +34,7 @@ async function fight(dm, tok, mon = 'goblin') {
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
 }
 async function attack(page, aslot = 'Longsword') {
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.click('#dnBar .tab[data-k="a"]');
   assert.ok(await until(() => page.isVisible(`#dnSlots .aslot[aria-label="${aslot}"]`)), aslot + ' on the bar');
   await page.click(`#dnSlots .aslot[aria-label="${aslot}"]`);

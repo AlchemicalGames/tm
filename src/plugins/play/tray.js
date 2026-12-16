@@ -96,7 +96,6 @@ export function setTrayColour(c, pat = 'plain') {
   pattern = pat;
   drawTray();
 }
-export const trayColour = () => colour;
 
 export function drawTray() {
   if (!els) return;

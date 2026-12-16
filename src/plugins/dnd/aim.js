@@ -11,6 +11,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { feetBetween } from '../../rules/actions.js';
 import { B } from './bar-state.js';
+import { esc } from '../../ui/html.js';
 
 /** TM1.25.1 (Hugh): what is being aimed sits still, centred above the Action bar (it followed the cursor). */
 function lblDock() {
@@ -28,7 +29,6 @@ let lbl = null;
 let ban = null; // TM1.17.0: the right-click pop-up (the banner is gone)
 let wired = false;
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const aiming = () => !!A;
 
 function wire() {

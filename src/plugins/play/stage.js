@@ -5,19 +5,21 @@
 // number. Each roll gets its own row (lane), up to 3 at once; a 4th waits ("Bram is next to roll…"). Rolls never
 // overlap or cancel each other. Secret DM rolls play only on the DM's screen.
 import { TABLE } from '../table-api.js';
-import { PL, active, colourOf, esc, myId, myToken, patternOf, uiK, diePat, hold, release, fx } from './state.js';
+import { PL, active, colourOf, myId, myToken, patternOf, uiK, diePat, hold, release, fx } from './state.js';
 import { STAGE_CSS } from './stage-style.js';
 import { dieSVG } from './dice-art.js';
 import { blip } from './sound.js';
 import { setLast, slotRect } from './tray.js';
 import { playerRoll } from './screen.js';
 import { bonusText, d20Of, dropped } from '../../rules/dice.js';
+import { rollDie } from '../../core/random.js';
 import { KINDS, filterLog, groupByRound } from '../../rules/game-log.js';
 import { canRoll, includedCount } from '../../rules/group-roll.js';
 import { clockText, dayOf } from '../../rules/clock.js';
 import { initials, shade } from '../../rules/players.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { sideWrap } from '../../ui/side-panel.js';
+import { esc } from '../../ui/html.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LANES = [null, null, null];
@@ -146,7 +148,7 @@ async function animate(start, result) {
   await wait(20);
   fly(els);
   let tick = setInterval(() => els.forEach((el, i) => {
-    if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col, pat);
+    if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], rollDie(dice[i]), size, col, pat);
   }), 70);
   const t0 = performance.now();
   let roll = start;
@@ -178,7 +180,7 @@ async function animate(start, result) {
       await wait(20);
       fly(els);
       tick = setInterval(() => els.forEach((el, i) => {
-        if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], 1 + Math.floor(Math.random() * dice[i]), size, col, pat);
+        if (el.classList.contains('tumble')) el.innerHTML = dieSVG(dice[i], rollDie(dice[i]), size, col, pat);
       }), 70);
     }
   }

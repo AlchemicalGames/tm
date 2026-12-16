@@ -27,7 +27,6 @@ import {
   drawWallNet,
   fogMask,
   hidOK,
-  isSolidCell,
   isTrap,
   mapScene,
   objInView,

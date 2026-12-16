@@ -26,12 +26,13 @@ import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
-import { B, DM, BAR, esc, ORD } from './bar-state.js';
+import { B, DM, BAR, ORD } from './bar-state.js';
 import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
 import { itemsHTML, itemTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
+import { esc } from '../../ui/html.js';
 
 export { setDmApi } from './bar-state.js';
 // TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
@@ -144,7 +145,6 @@ export function actAs(id) {
   lastSig = '';
   draw();
 }
-export const actingAs = () => B.actAs;
 
 // ---- who the bar is for
 const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
@@ -783,12 +783,6 @@ function refund(k) {
 // the reactions offered at their moment and the save pop-ups live in reactions.js (they use the bar's own parts)
 export { savePrompt, saveEnd, prompt, opportunity, reactAttack, contestPrompt } from './reactions.js';
 
-/** For tests and the console. */
-export const barState = () => {
-  const A = actor();
-  return { tab: B.tab, role: B.role, shown: !!(B.el && !B.el.hidden), armed: B.armed && B.armed.n, aiming: aiming(), next: !!B.next, nextText: B.next ? B.next.textContent : '',
-    aslots: (A || { aslots: {} }).aslots, res: resRows(A), ac: A && A.ac ? A.ac.ac : null, pend: [...B.pend.keys()], actAs: B.actAs, who: A ? A.t.id : '', queue: B.queue.length };
-};
 export { hudPanel, loadLive };
 export function selectTab(k) {
   B.tab = k;
