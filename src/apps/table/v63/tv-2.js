@@ -4,6 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './tv.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { game } from '../game-link.js';
 import { emit } from '../../../plugins/host.js';
 import { RS, rsSyncUI } from '../net-link.js';
 import { $, view } from './basics.js';
@@ -186,10 +187,7 @@ export function showTokMenu(t, cx, cy) {
     b.style.setProperty('--cc', col);
     b.setAttribute('aria-pressed', on);
     b.onclick = () => {
-      t.cond = t.cond || [];
-      if (t.cond.includes(k)) t.cond = t.cond.filter((x) => x !== k);
-      else t.cond.push(k);
-      tokChanged();
+      game.dispatch({ type: on ? 'removeCondition' : 'addCondition', tokenId: t.id, cond: k });
       showTokMenu(t, cx, cy);
     };
     ch.append(b);
@@ -211,8 +209,7 @@ export function showTokMenu(t, cx, cy) {
     const base = String(t.nm || '').replace(/\s+\d+$/, '') || KIND[t.k].name,
       nm = numbered(base, 1)[0],
       sp = freeSpots(t.x, t.y, 2, null),
-      c = { ...t, id: tokId(), nm, cond: [], pid: undefined };
-    if (c.hpMax > 0) c.hp = c.hpMax;
+      c = { ...t, id: tokId(), nm, cond: [], pid: undefined, ...(t.hpMax > 0 ? { hp: t.hpMax } : {}) };
     delete c.pid;
     const q = sp.find((s) => Math.hypot(s[0] - t.x, s[1] - t.y) > 1) || sp[0];
     [c.x, c.y] = snapTok(q[0], q[1], c.sz);

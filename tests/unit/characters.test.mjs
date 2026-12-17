@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PdfError, pdfText, readPdfFields } from '../../src/library/pdf-fields.js';
 import {
-  applyHp, blankCharacter, cleanCharacter, deathSave, fromDdbFields, levelOf, monsterDamage, newTurn, parseDamage, recompute,
+  blankCharacter, cleanCharacter, deathSave, fromDdbFields, levelOf, monsterDamage, newTurn, parseDamage, recompute,
   rest, rollRequest, sheetState, slotHeader, slotsLeft, spellLevelHeader, toHitOf,
 } from '../../src/rules/character.js';
+import { applyHp } from '../../src/rules/hit-points.js';
 import { validate } from '../../src/net/schema.js';
 import { CONDITIONS } from '../../src/rules/srd/conditions.js';
 import { loadLibrary, loadSpells, splitSections } from '../../src/rules/srd/load.js';

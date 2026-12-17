@@ -30,6 +30,27 @@ const HELPERS = [
 // regular expression looking for one anywhere else looks like.
 const FEATURE_TEXT = /(?<![\w)\]])\/(?![/*])(?:\\.|[^/\\\n])*(evasion|magic resistance|legendary resistance|pack tactics|disciple of life|agonizing blast|two-weapon fighting|relentless rage|reliable talent)\b(?:\\.|[^/\\\n])*\/[a-z]*\s*\.(test|exec)\b/i;
 
+// Hit points, conditions and turns change only through the game coordinator (a command: src/game/transition.js). What a
+// write to a token's or the queue's field looks like, and what has a field of the same name but isn't a token.
+const STATE_HOME = /^src\/(game\/|apps\/table\/game-coordinator\.js$)/;
+const STATE_WRITES = [
+  /(?<![\w$.])((?:[\w$]+\.)*[\w$]+)\.(hp|hpMax|thp|cond)\s*(?:=(?![=>])|[-+*/]=|\+\+|--|\.(?:push|splice|pop|shift|unshift|sort|reverse)\()/g,
+  /\bdelete\s+((?:[\w$]+\.)*[\w$]+)\.(hp|hpMax|thp|cond)\b/g,
+  /\bObject\.assign\(\s*([\w$.]+)\s*,\s*\{[^}]*?\b(hp|hpMax|thp|cond)\s*:/g,
+  /(?<![\w$])((?:TABLE\.|T\.|table\.)?CB)\.(on|started|round|ord|pos|wait|need)\s*(?:=(?![=>])|[-+]=|\+\+|--|\.(?:push|splice|pop|shift|unshift|sort|reverse|set|delete|clear)\()/g,
+  /\bObject\.assign\(\s*((?:TABLE\.)?CB)\s*,\s*\{\s*(\w+)/g,
+];
+const NOT_TOKENS = {
+  'src/apps/table/v63/creatures.js': ['S'], // the Add Creatures form
+  'src/apps/table/v63/monsters.js': ['d'], // what the form is about to place
+  'src/apps/table/v63/tokens.js': ['OPTS'], // drawing options
+  'src/plugins/dnd/dm.js': ['patch'], // a player's change to their sheet, on its way to the command
+  'src/plugins/dnd/player.js': ['ME.st', 'pend'], // the player's own copy, shown until the DM's table answers
+  'src/plugins/wind/wind-3.js': ['T'], // a tree's sway
+  'src/rules/actions.js': ['t'], // an action bar tile
+  'src/rules/class-read.js': ['o'], // an action bar tile
+};
+
 // Instruction files are read in every session, so they stay small. The private notes are checked where they sit beside this repo.
 const CAPS = [['CLAUDE.md', 5], ['../tm-maps/CLAUDE.md', 9], ['../tm-maps/STATUS.md', 4]];
 
@@ -87,13 +108,16 @@ export function problemsIn(files, baseline = { numbered: [], cycles: [] }) {
   const scripts = new Map([...files].filter(([path]) => path.endsWith('.js')));
   for (const [path, source] of files) {
     const code = stripComments(source);
-    if (path.startsWith('src/rules/')) {
+    if (/^src\/(rules|game)\//.test(path)) {
       const global = /(?<![.\w$'"])(document|window|localStorage|sessionStorage)\s*[.[(]/.exec(code);
       if (global) problems.push(`${path}: rules code is pure, but it uses ${global[1]}`);
       if (/\bfrom\s*['"][^'"]*(plugins|apps)\//.test(code)) problems.push(`${path}: rules code is pure, but it imports from plugins/ or apps/`);
     }
     for (const { what, use, find, homes } of HELPERS) {
       if (!homes.includes(path) && find.test(code)) problems.push(`${path}: ${what} of its own; use ${use}`);
+    }
+    if (!STATE_HOME.test(path)) for (const find of STATE_WRITES) for (const [, owner, field] of code.matchAll(find)) {
+      if (!(NOT_TOKENS[path] || []).includes(owner)) problems.push(`${path}: writes ${owner}.${field} itself; send a command (TABLE.game.dispatch, or game from apps/table/game-link.js)`);
     }
     const feature = !path.startsWith('src/rules/combat/') && FEATURE_TEXT.exec(code);
     if (feature) problems.push(`${path}: looks for "${feature[1]}" in text; use characterHas or monsterHas from src/rules/combat/features.js`);

@@ -7,12 +7,13 @@ export const LAYERS = {
   stamps: ['core', 'terrain'],
   terrain: ['core', 'stamps'],
   rules: ['core', 'model', 'stamps', 'terrain'],
+  game: ['core', 'model', 'rules'],
   engine: ['core', 'model', 'stamps', 'terrain', 'rules'],
   net: ['core', 'model', 'rules'],
   library: ['core', 'model'],
   ui: ['core'],
   plugins: ['core', 'model', 'stamps', 'terrain', 'rules', 'engine', 'net', 'library', 'ui'],
-  apps: ['core', 'model', 'stamps', 'terrain', 'rules', 'engine', 'net', 'library', 'ui', 'plugins'],
+  apps: ['core', 'model', 'stamps', 'terrain', 'rules', 'engine', 'net', 'library', 'ui', 'plugins', 'game'],
 };
 
 /** Folders a file in `layer` must not import from. */

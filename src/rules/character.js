@@ -8,8 +8,9 @@
 
 import { joinBoxes } from './features.js';
 import { mod, signed } from '../core/ability.js';
+import { COINS, clampInt, cleanCoins, clip, newTurn, sheetState } from './sheet-state.js';
 
-export { mod, signed };
+export { COINS, cleanCoins, mod, newTurn, sheetState, signed };
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABILITY_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
@@ -27,26 +28,12 @@ const HIT_DIE = { barbarian: 12, fighter: 10, paladin: 10, ranger: 10, bard: 8, 
 /** Proficiency bonus by total level (2014). */
 export const profByLevel = (level) => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
 
-const clampInt = (v, lo, hi, d) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
-};
-// eslint-disable-next-line no-control-regex -- control characters are what it removes
-const clip = (v, max) => String(v === null || v === undefined ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
 const num = (text) => {
   const m = /[+−-]?\s*\d+/.exec(String(text || '').replace('−', '-'));
   return m ? parseInt(m[0].replace(/\s+/g, ''), 10) : NaN;
 };
-/** TM1.17.0: the five coins, smallest first. */
-export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'];
 /** A coin box's text ("1,250", " 30 ") → a whole number ≥ 0 (missing → 0). */
 const coinOf = (v) => clampInt(num(String(v || '').replace(/[,\s]/g, '')), 0, 9999999, 0);
-/** Coins from anywhere (a sheet, a file, an older sheet without them): { cp, sp, ep, gp, pp }, whole numbers ≥ 0. */
-export function cleanCoins(o) {
-  const out = {};
-  for (const k of COINS) out[k] = o && typeof o === 'object' ? clampInt(o[k], 0, 9999999, 0) : 0;
-  return out;
-}
 const LIMITS = { atk: 24, spells: 120, feats: 24000, text: 4000, gear: 80 };
 
 /** Total level from "Warlock 4" or "Fighter 3 / Wizard 2". */
@@ -315,20 +302,19 @@ export const liveOfToken = (t) => cleanLive({ hp: t.hp, thp: t.thp || 0, cond: t
 /** TM1.18.0 (A): the same play state? (the time it was taken doesn't count) */
 export const sameLive = (a, b) => !!a && !!b && JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
 /**
- * TM1.18.0 (A): a token takes its character's play state. keep: the token's own sheet state whose turn counters stay
- * (a reload in the middle of a turn). Spell markers on the token (blessed, marked…) stay; lasting conditions come from
- * the character. HP never goes over the character's max.
+ * What a token takes from its character's play state: { hpMax, hp, thp, cond, sh }, or null when there is none. keep: the
+ * token's own sheet state whose turn counters stay (a reload in the middle of a turn). Spell markers on the token
+ * (blessed, marked…) stay; lasting conditions come from the character. HP never goes over the character's max.
  */
-export function liveToToken(t, c, keep = null) {
+export function liveForToken(t, c, keep = null) {
   const L = c && c.live;
-  if (!L) return false;
-  t.hpMax = c.hp;
-  t.hp = Math.min(c.hp, L.hp);
-  t.thp = L.thp;
-  t.cond = [...(t.cond || []).filter((k) => !LIVE_CONDS.includes(k)), ...L.cond];
+  if (!L) return null;
   const turn = keep ? sheetState(keep) : {};
-  t.sh = sheetState({ ...L.sh, ...Object.fromEntries(TURN_KEYS.map((k) => [k, turn[k] || 0])) });
-  return true;
+  return {
+    hpMax: c.hp, hp: Math.min(c.hp, L.hp), thp: L.thp,
+    cond: [...(t.cond || []).filter((k) => !LIVE_CONDS.includes(k)), ...L.cond],
+    sh: sheetState({ ...L.sh, ...Object.fromEntries(TURN_KEYS.map((k) => [k, turn[k] || 0])) }),
+  };
 }
 /**
  * TM1.18.0 (C1): a level-up. The sheet comes from the new PDF; the items added at the table, coins, equipped gear,
@@ -430,58 +416,6 @@ export function rollRequest(c, what) {
 
 // ---- what changes in play (kept on the party token as `sh`; HP on the token as hp / hpMax, temporary HP as thp)
 
-/** The per-game sheet state, cleaned: { a, b, r: action/bonus/reaction used, ft: feet moved this turn, sl: { level: spent },
- *  ps: pact slots spent, ds: [successes, failures], hd: hit dice spent, rs: { counter: used } (TM1.0: ki, rage…),
- *  x: attacks made in this turn's Attack action (TM1.0: Extra Attack), dsh: Dashes this turn (TM1.0) }. */
-export function sheetState(s) {
-  const o = s && typeof s === 'object' ? s : {};
-  const sl = {};
-  for (let L = 1; L <= 9; L++) {
-    const n = clampInt(o.sl && o.sl[L], 0, 9, 0);
-    if (n) sl[L] = n;
-  }
-  const ds = Array.isArray(o.ds) ? [clampInt(o.ds[0], 0, 3, 0), clampInt(o.ds[1], 0, 3, 0)] : [0, 0];
-  const rs = {};
-  // TM1.0.1: more counters (features read from the sheet have ids like "f3k9"), up to 24
-  if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 24)) if (/^[a-z0-9]{1,8}$/.test(k)) {
-    const n = clampInt(o.rs[k], 0, 100, 0);
-    if (n) rs[k] = n;
-  }
-  const out = { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
-  // TM1.0.1 (gear): which of the character's items are equipped (indexes into its gear, then the added ones); unset =
-  // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
-  if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].slice(0, 100);
-  if (Array.isArray(o.gx)) out.gx = o.gx.map((g) => clip(g, 40)).filter(Boolean).slice(0, 40);
-  // TM1.9.0: slots added from the + catalogue (slot ids: spell.shield, book.alert, custom.x and so on)
-  if (Array.isArray(o.ax)) out.ax = [...new Set(o.ax.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
-  // TM1.21.0 (E): the ones of those a weapon item put there (removing the weapon takes its attack off again)
-  if (Array.isArray(o.axw)) out.axw = [...new Set(o.axw.filter((i) => typeof i === 'string' && i.length > 0 && i.length <= 80))].slice(0, 30);
-  // TM1.12.0: items used up (item slot ids, "ammo.arrow"…): how many of each
-  if (o.iu && typeof o.iu === 'object') {
-    const iu = {};
-    for (const k of Object.keys(o.iu).slice(0, 16)) if (/^[a-z0-9.-]{1,40}$/.test(k) && clampInt(o.iu[k], 0, 999, 0)) iu[k] = clampInt(o.iu[k], 0, 999, 0);
-    if (Object.keys(iu).length) out.iu = iu;
-  }
-  // TM1.18.0 (H4): item counts set by hand on the Items tab (item key → how many; 0 = gone)
-  if (o.qn && typeof o.qn === 'object') {
-    const qn = {};
-    for (const k of Object.keys(o.qn).slice(0, 80)) if (k.length <= 60) qn[k] = clampInt(o.qn[k], 0, 9999, 0);
-    if (Object.keys(qn).length) out.qn = qn;
-  }
-  // TM1.19.0 (A5): ammunition and thrown weapons spent since the last Recover ammo (item key → how many)
-  if (o.as && typeof o.as === 'object') {
-    const as = {};
-    for (const k of Object.keys(o.as).slice(0, 12)) if (k.length <= 60 && clampInt(o.as[k], 0, 999, 0)) as[k] = clampInt(o.as[k], 0, 999, 0);
-    if (Object.keys(as).length) out.as = as;
-  }
-  // TM1.17.0: the coins now (a full replacement for the sheet's, once anything changes them at the table)
-  if (o.coins && typeof o.coins === 'object') out.coins = cleanCoins(o.coins);
-  return out;
-}
-
-/** A new turn: the action, bonus action, reaction and movement come back. */
-export const newTurn = (s) => ({ ...sheetState(s), a: 0, b: 0, r: 0, ft: 0, x: 0, dsh: 0 });
-
 /**
  * A death saving throw's d20 (2014): 10 or more succeeds, 1 counts as two failures, 20 brings the creature back with 1 HP.
  * Returns { ds, outcome: 'up' | 'stable' | 'dead' | '' }.
@@ -527,15 +461,6 @@ export function slotsLeft(c, sh) {
   for (let L = 1; L <= 9; L++) if (c.slots[L]) out.push({ lvl: L, n: c.slots[L], used: Math.min(c.slots[L], s.sl[L] || 0), pact: false });
   if (c.pact) out.push({ lvl: c.pact.lvl, n: c.pact.n, used: Math.min(c.pact.n, s.ps), pact: true });
   return out.sort((a, b) => a.lvl - b.lvl);
-}
-
-/** Damage to a creature with temporary HP: temporary HP goes first. Healing never goes over max. Returns { hp, thp }. */
-export function applyHp({ hp, hpMax, thp = 0 }, amount) {
-  if (amount >= 0) return { hp: Math.min(hpMax, hp + amount), thp };
-  let dmg = -amount;
-  const fromTemp = Math.min(thp, dmg);
-  dmg -= fromTemp;
-  return { hp: Math.max(0, hp - dmg), thp: thp - fromTemp };
 }
 
 /** The small card a joining player sees: "Warlock 4 · AC 15 · HP 31". */

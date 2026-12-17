@@ -6,6 +6,7 @@ import './tv-2.js'; // load order: this file's code runs after the one before it
 import { vs } from './vars.js';
 import { nextFrame } from '../frame.js';
 import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
+import { game } from '../game-link.js';
 import { $, PICS, view } from './basics.js';
 import { picKey } from './monsters.js';
 import { V } from './rooms.js';
@@ -19,7 +20,6 @@ import { emit } from '../../../plugins/host.js';
 
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
-import { rollDie } from '../../../core/random.js';
 
 /* ---------- v60: Remote screens. Ticking Remote screens in the TV panel makes this DM window a host (PeerJS);
    players open <app>#join=<code>, make a character (name + optional picture) and get a party token.
@@ -83,126 +83,40 @@ export async function rsPic(d) {
    token icons across the top of every screen: whoever's turn it is on the left, larger; End turn sends them to the
    far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. ---------- */
 export const CB = { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map(), rx: null };
-export const cbCmp = (a, b) => b.init - a.init || b.tb - a.tb;
-export const cbRoll = () => rollDie(20);
+// CB is read everywhere; only the game coordinator writes it (src/game/turns.js has the rules). These ask it.
 export const cbVis = (t) => t.lv === mapScene.cur && tokPlayers(t);
 export const cbRemote = (id) => RS && [...RS.pl.values()].find((p) => p.tok === id);
-export const cbTracked = (id) => CB.ord.some((e) => e.id === id) || CB.wait.some((e) => e.id === id) || CB.need.has(id);
 export const cbDead = (t) => (t.cond || []).includes('dead');
+const fighters = () =>
+  V.tokens.map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t) }));
 export function cbStart() {
   if (!V.loaded) {
     toast('Open a map first.');
     return;
   }
-  Object.assign(CB, { on: true, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map() });
-  for (const t of V.tokens) {
-    if (cbDead(t)) continue;
-    if (t.lv !== mapScene.cur && !cbRemote(t.id)) continue;
-    if (t.k === 'p') CB.need.set(t.id, 1);
-    else {
-      const e = { id: t.id, init: cbRoll(), tb: Math.random() };
-      (cbVis(t) ? CB.ord : CB.wait).push(e);
-    }
-  }
-  if (!CB.need.size) cbGo();
-  cbChanged();
+  game.dispatch({ type: 'startCombat', fighters: fighters() });
   toast(
     CB.need.size
       ? 'Combat started. Waiting for initiative rolls; type the table players\u2019 rolls in the box at the top.'
       : 'Combat started.',
   );
 }
-export function cbGo() {
-  CB.started = true;
-  CB.ord.sort(cbCmp);
-  CB.pos = 0;
-  CB.round = 1;
-}
-export function cbInsert(e) {
-  if (!CB.started) {
-    CB.ord.push(e);
-    return;
-  }
-  let j = CB.ord.findIndex((o) => cbCmp(e, o) < 0);
-  if (j < 0) j = CB.ord.length;
-  CB.ord.splice(j, 0, e);
-  if (CB.ord.length > 1 && j <= CB.pos) CB.pos++;
-}
-export function cbInit(id, v) {
-  if (!CB.on || !CB.need.has(id)) return;
-  v = Math.round(+v);
-  if (!isFinite(v)) return;
-  v = Math.max(-10, Math.min(60, v));
-  CB.need.delete(id);
-  cbInsert({ id, init: v, tb: Math.random() });
-  if (!CB.started && !CB.need.size) cbGo();
-  cbChanged();
-}
-export function cbStartNow() {
-  if (CB.on && !CB.started) {
-    cbGo();
-    cbChanged();
-  }
-}
+export const cbInsert = (entry) => game.dispatch({ type: 'insertTurn', entry });
+export const cbInit = (tokenId, value) => game.dispatch({ type: 'setInitiative', tokenId, value });
+export const cbStartNow = () => game.dispatch({ type: 'beginTurns' });
 export function cbEndCombat() {
-  Object.assign(CB, { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map() });
-  cbChanged();
+  game.dispatch({ type: 'endCombat' });
   toast('Combat over.');
 }
-export function cbNext() {
-  if (!CB.started || !CB.ord.length) return;
-  CB.pos++;
-  if (CB.pos >= CB.ord.length) {
-    CB.pos = 0;
-    CB.round++;
-  }
-  cbChanged();
-}
+/** The next turn. tokenId: only if it is that token's turn (a player ending their own). */
+export const cbNext = (tokenId) => game.dispatch({ type: 'nextTurn', tokenId });
+export const cbRestore = (saved) => game.dispatch({ type: 'restoreTurns', saved, ids: V.tokens.map((t) => t.id) });
 // keep the queue in step with the map: gone tokens leave, new monsters roll, hidden ones join once seen
 export function cbSync() {
-  if (vs.ROLE !== 'dm' || !CB.on || !V.loaded) return;
-  const ids = new Set(V.tokens.map((t) => t.id));
-  let ch = false;
-  const gone = (id) => {
-    if (!ids.has(id)) return true;
-    const t = tokById(id);
-    return t.k !== 'p' && cbDead(t);
-  };
-  for (let j = CB.ord.length - 1; j >= 0; j--) {
-    if (gone(CB.ord[j].id)) {
-      CB.ord.splice(j, 1);
-      if (j < CB.pos) CB.pos--;
-      ch = true;
-    }
-  }
-  if (CB.pos >= CB.ord.length) CB.pos = 0;
-  CB.wait = CB.wait.filter((e) => !gone(e.id));
-  for (const id of [...CB.need.keys()]) if (!ids.has(id)) CB.need.delete(id);
-  for (const t of V.tokens) {
-    if (cbTracked(t.id) || cbDead(t)) continue;
-    if (t.lv !== mapScene.cur && !cbRemote(t.id)) continue;
-    ch = true;
-    if (t.k === 'p') CB.need.set(t.id, 1);
-    else {
-      const e = { id: t.id, init: cbRoll(), tb: Math.random() };
-      if (cbVis(t)) cbInsert(e);
-      else CB.wait.push(e);
-    }
-  }
-  for (const e of CB.wait.slice()) {
-    const t = tokById(e.id);
-    if (t && cbVis(t)) {
-      CB.wait = CB.wait.filter((q) => q !== e);
-      cbInsert(e);
-      ch = true;
-    }
-  }
-  if (!CB.started && CB.on && !CB.need.size) {
-    cbGo();
-    ch = true;
-  }
-  if (ch) cbRender();
+  if (vs.ROLE === 'dm' && CB.on && V.loaded) game.dispatch({ type: 'syncTurns', fighters: fighters() });
 }
+/** The coordinator changed the queue: every screen shows it. */
+export const cbShow = (result) => (result.type === 'syncTurns' ? cbRender() : cbChanged());
 export function cbChanged() {
   cbSync();
   cbRender();
@@ -300,12 +214,12 @@ export function cbRender() {
     if (dm) {
       const eb = mkEl('button', 'cbBtn', 'End turn');
       eb.title = 'End ' + (cur ? cur.nm : 'this') + '\u2019s turn';
-      eb.onclick = cbNext;
+      eb.onclick = () => cbNext();
       row.append(eb);
       if (CB.wait.length) {
         const w = mkEl('div', 'cbWait');
         w.append(mkEl('span', null, 'Hidden:'));
-        for (const e of CB.wait.slice().sort(cbCmp)) {
+        for (const e of CB.wait.slice().sort((a, b) => b.init - a.init || b.tb - a.tb)) {
           const t = tokById(e.id);
           if (!t) continue;
           const a = cbAv({ id: t.id, nm: t.nm, k: t.k, col: t.col }, false);

@@ -9,7 +9,7 @@ import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { heal as healMath, noHealFrom, rollMods } from '../../rules/effects.js';
+import { noHealFrom, rollMods } from '../../rules/effects.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
@@ -113,13 +113,9 @@ export function setCond(t, c, on, by, dur0 = 0) {
   if (fe && !TABLE.CONDMAP[c]) TABLE.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
   const dur = dur0 || (on && fe && fe.dur) || 0;
   if (!t || !TABLE.CONDMAP[c]) return;
-  t.cond = t.cond || [];
-  const has = t.cond.includes(c);
-  if (on && !has) t.cond.push(c);
-  if (!on && has) t.cond = t.cond.filter((x) => x !== c);
-  if (on && (dur || c === 'raging')) {
-    t.cdu = { ...(t.cdu || {}), [c]: (PL.clock ? PL.clock.s : 0) + (dur || 60) };
-  } else if (!on && t.cdu) delete t.cdu[c];
+  const until = dur || c === 'raging' ? (PL.clock ? PL.clock.s : 0) + (dur || 60) : undefined;
+  const { had: has } = TABLE.game.dispatch(on ? { type: 'addCondition', tokenId: t.id, cond: c, until } : { type: 'removeCondition', tokenId: t.id, cond: c });
+  if (has === undefined) return; // the token is gone
   if (on !== has) {
     const name = TABLE.CONDMAP[c][1];
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !TABLE.tokPlayers(t));
@@ -128,8 +124,8 @@ export function setCond(t, c, on, by, dur0 = 0) {
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
-  if (on && LOSES.includes(c) && t.cond.includes('concentrating')) setCond(t, 'concentrating', 0, null);
-  TABLE.tokChanged();
+  if (on && LOSES.includes(c) && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
+  TABLE.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
 }
 // ---- concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
 // Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
@@ -187,26 +183,11 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
     if (s) amount += discipleOfLife(s.lvl);
   }
-  let gained = amount;
-  if (t.k === 'p' && t.ch) {
-    const r = healMath({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, amount, kind);
-    if (kind === 'max') t.hpMax = r.hpMax;
-    setCharHp(t, r.hp, r.thp);
-    gained = r.gained;
-    sendSheet(t);
-  } else {
-    const r = healMath({ hp: t.hp, hpMax: t.hpMax || t.hp + amount, thp: t.thp || 0 }, amount, kind);
-    if (kind === 'temp') t.thp = r.thp;
-    else {
-      if (kind === 'max') t.hpMax = r.hpMax;
-      TABLE.tokSetHp(t, r.hp);
-    }
-    gained = r.gained;
-  }
+  const { gained = 0, rule } = TABLE.game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
+  if (rule === 'character') sendSheet(t);
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
   log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide));
   healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // everyone sees "+8" (green plusses, the heal sound) once the dice land
-  TABLE.tokChanged();
 }
 export function logUse(t, what, tgt, ic = '') {
   const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
@@ -386,9 +367,6 @@ function onRoll(roll) {
   // Relentless Rage — a success means 1 hit point instead of 0
   if (t && r.up1 && saved && (t.hp || 0) <= 0) {
     setCharHp(t, 1, t.thp || 0);
-    t.cond = (t.cond || []).filter((c) => c !== 'unconscious');
-    t.sh = { ...(t.sh || {}), ds: [0, 0] };
-    TABLE.tokChanged();
     sendSheet(t);
     log(t, [[t.nm || 'Someone', 1], [' keeps going: Relentless Rage (1 HP)']]);
   }
@@ -608,7 +586,6 @@ function tick() {
   const { V } = TABLE;
   if (!V.loaded) return;
   const now = PL.clock ? PL.clock.s : 0;
-  let changed = false;
   // Mage Armor ends when armour is put on
   for (const t of V.tokens) {
     if (!(t.cond || []).includes('marmor')) continue;
@@ -629,10 +606,8 @@ function tick() {
     for (const c of Object.keys(t.cdu || {})) {
       if (!cur.includes(c)) delete t.cdu[c];
       else if (now >= t.cdu[c]) {
-        delete t.cdu[c];
-        t.cond = t.cond.filter((x) => x !== c);
+        TABLE.game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
         log(t, [[t.nm || 'Someone', 1], [` is no longer ${TABLE.CONDMAP[c] ? TABLE.CONDMAP[c][1].toLowerCase() : c}`], [' (time ran out)']], !TABLE.tokPlayers(t));
-        changed = true;
       }
     }
     // concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
@@ -640,7 +615,6 @@ function tick() {
     if (t.ccId && !(t.cond || []).includes('concentrating')) endConc(t);
     seen.set(t.id, (t.cond || []).slice());
   }
-  if (changed) TABLE.tokChanged();
   // a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)
   let moved = false;
   for (const r of R.values()) for (const row of r.rows) if (row.st === 'wait' && row.total === null && !playerOf(TABLE.tokById(row.id))) {

@@ -4,7 +4,7 @@
 // own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
 import { TABLE } from '../table-api.js';
 import { PL, loadLive, whoOf, dock } from '../play/index.js';
-import { applyHp, cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
+import { cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
@@ -276,8 +276,7 @@ function drawSheet(body) {
       setCond: (k, on) => {
         if (!t) return;
         if (DM.setCond) return DM.setCond(t, k, on, null);
-        t.cond = on ? [...new Set([...(t.cond || []), k])] : (t.cond || []).filter((x) => x !== k);
-        TABLE.tokChanged();
+        TABLE.game.dispatch({ type: on ? 'addCondition' : 'removeCondition', tokenId: t.id, cond: k });
       },
       insp: () => ({ has: true, dm: true, armed: !!(t && t.insp), toggle: () => {
         if (!t) return;
@@ -345,10 +344,10 @@ function syncToken(t, fresh) {
   const c = CH.get(t.ch);
   if (!c) return;
   let was = t.hpMax;
-  t.spd = c.speed;
+  t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
   if (fresh && bindNow(t, c)) was = -1; // TM1.18.0 (A): it starts from its character's play state
-  t.hpMax = c.hp; // TM0.9.1: its move path turns red past this (minus what it has moved this turn)
-  if (was !== -1 && (!(t.hp >= 0) || fresh && !(was > 0) || t.hp > t.hpMax)) t.hp = c.hp;
+  const full = was !== -1 && (!(t.hp >= 0) || (fresh && !(was > 0)) || t.hp > c.hp);
+  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: c.hp, ...(full ? { hp: c.hp } : {}) } });
   if (!t.pc && c.pc) t.pc = c.pc;
   if (!t.pd && c.pd) t.pd = c.pd;
   if (!t.lk && c.lk) t.lk = c.lk; // TM1.25.0
@@ -357,18 +356,7 @@ function syncToken(t, fresh) {
   sendSheet(t);
 }
 /** HP for a party character: 0 HP makes them unconscious (death saves), not dead. */
-export function setCharHp(t, hp, thp) {
-  const before = t.hp;
-  t.hp = Math.max(0, Math.min(t.hpMax || hp, Math.round(hp)));
-  if (thp !== undefined) t.thp = Math.max(0, Math.round(thp));
-  t.cond = (t.cond || []).filter((c) => c !== 'dead');
-  if (t.hp <= 0 && !t.cond.includes('unconscious')) t.cond.push('unconscious');
-  t.dn = t.hp <= 0 ? 1 : 0; // TM1.19.0: knocked down, for every screen (players get no HP)
-  if (t.hp > 0 && before <= 0) {
-    t.cond = t.cond.filter((c) => c !== 'unconscious');
-    t.sh = { ...sheetState(t.sh), ds: [0, 0] };
-  }
-}
+export const setCharHp = (t, hp, thp) => TABLE.game.dispatch({ type: 'setHp', tokenId: t.id, hp, thp, rule: 'character' });
 /** TM1.17.0 (K1): the DM's D&D rules changed (Settings → Rules): the bars redraw and the players get them with their sheet. */
 export function setHouse(h) {
   if (!h || typeof h !== 'object') return;
@@ -582,7 +570,7 @@ function onRest(kind) {
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k))]); // TM1.10.1 (S16): features' short-rest uses
     t.sh = r.sh;
-    t.cond = (t.cond || []).filter((k) => k === 'dead'); // TM1.18.0 (C2): both rests clear every condition
+    TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead') } }); // both rests clear every condition
     setCharHp(t, r.hp, r.thp);
     sendSheet(t);
   }
@@ -682,48 +670,29 @@ function massive(t, past) {
     if (!b) return;
     el.remove();
     if (b.dataset.m !== '1') return;
-    t.cond = [...(t.cond || []).filter((c) => c !== 'unconscious'), 'dead'];
-    TABLE.tokChanged();
+    TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: [...(t.cond || []).filter((c) => c !== 'unconscious'), 'dead'] } });
     sendSheet(t);
     log(t, [[t.nm || 'Someone', 1], [' died (massive damage)']]);
   };
   dock(el);
 }
-/** Damage to a token: a party character keeps temporary HP and death saves; a monster goes through the table's own HP
- *  (blood, dead at 0). Monsters' numbers stay out of the players' log. */
+/** Damage to a token (src/game/creature.js has the rules), with what the log and the map say of it. Monsters' numbers stay
+ *  out of the players' log. */
 export function damage(t, dmg, roll) {
   for (const fn of hooks.damage) fn(t, dmg);
   damageNow(t, dmg, roll);
 }
 function damageNow(t, dmg, roll) {
-  if (t.mon === 'dummy' && !(t.hpMax > 0)) {
-    // TM1.15.0: the training dummy never falls; its Damage taken effect adds the damage up (removing it starts again)
-    if (!(t.cond || []).includes('dmgtaken')) (t.cond = [...(t.cond || []), 'dmgtaken']), (t.dmgT = 0);
-    t.dmgT = (t.dmgT || 0) + dmg;
-    t.dmgL = dmg;
-    TABLE.tokChanged();
-    log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${t.dmgT} in all)`]], !TABLE.tokPlayers(t) || !!t.hide);
-  } else if (t.k === 'p' && t.ch) {
-    const before = t.hp;
-    const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
-    // TM1.0.6 (N1): what's left after reaching 0 (temporary HP soak first); at max HP or more, the DM is asked
-    const past = Math.max(0, dmg - (t.thp || 0) - Math.max(0, before || 0));
-    const crit = !!(roll && /critical/i.test(roll.label || ''));
-    if (before <= 0 && dmg > (t.thp || 0) && !(t.cond || []).includes('dead')) {
-      // damage while at 0: a failed death save (two on a critical)
-      const s = sheetState(t.sh);
-      s.ds = [s.ds[0], Math.min(3, s.ds[1] + (crit ? 2 : 1))];
-      t.sh = s;
-      log(t, [[t.nm, 1], [` is hit while down: ${crit ? 'two failed death saves' : 'a failed death save'}${s.ds[1] >= 3 ? ' (three failures)' : ''}`]]);
-    }
-    setCharHp(t, r.hp, r.thp);
-    if (r.hp <= 0 && t.hpMax > 0 && past >= t.hpMax) massive(t, past);
-    if (TABLE.goreHit) TABLE.goreHit(t, before - t.hp, before); // TM1.0: a blood flag on the character's feet
-    TABLE.tokChanged();
+  const r = TABLE.game.dispatch({ type: 'applyDamage', tokenId: t.id, amount: dmg, critical: !!(roll && /critical/i.test(roll.label || '')), death: TABLE.deathOf(t) });
+  if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !TABLE.tokPlayers(t) || !!t.hide);
+  else if (r.rule === 'character') {
+    if (r.failed) log(t, [[t.nm, 1], [` is hit while down: ${r.failed > 1 ? 'two failed death saves' : 'a failed death save'}${r.failures >= 3 ? ' (three failures)' : ''}`]]);
+    if (r.massive) massive(t, r.past);
+    if (TABLE.goreHit) TABLE.goreHit(t, r.was - t.hp, r.was); // a blood flag on the character's feet
     sendSheet(t);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]]);
   } else {
-    TABLE.tokSetHp(t, t.hp - dmg);
+    TABLE.hpShow(t, r);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]], true);
     if (TABLE.tokPlayers(t) && !t.hide) log(t, [[t.nm, 1], [roll && roll.who && roll.who.id !== 'dm' ? ` was hit by ${roll.who.nm}` : ' was hit']]);
   }

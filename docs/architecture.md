@@ -7,7 +7,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 **Contents:** [Pages](#pages) · [Layers](#layers-and-moved-code) · [Map document](#map-document) · [Stamps and ground](#stamps-and-ground) ·
 [Drawing](#drawing-a-level) · [Table screen](#the-table-screen-tiles-and-frames) · [Preparing](#preparing-the-map-before-play) ·
 [Editor](#map-editor) · [Session](#table-session-doors-rooms-levels) · [Fog and sight](#fog-sight-and-light) ·
-[Tokens](#tokens-and-movement) · [Combat](#combat-and-turns) · [TV](#tv) · [Remote play](#remote-play) ·
+[Tokens](#tokens-and-movement) · [Game state](#game-state-hp-conditions-turns) · [Combat](#combat-and-turns) · [TV](#tv) · [Remote play](#remote-play) ·
 [Dice, clock, log](#dice-clock-and-log) · [Characters](#characters-and-sheets) · [Slots](#slots-blocks-and-the-rules-data) ·
 [Action bar](#action-bar) · [Hits and saves](#hits-damage-saves-and-conditions) · [Monsters and NPCs](#monsters-and-npcs) ·
 [Effects on screen](#effects-on-screen) · [Scenery plug-ins](#scenery-plug-ins) · [Library](#library-and-saving) ·
@@ -113,12 +113,26 @@ One short section per feature: who owns it, the main functions, the messages it 
   `apps/table/prints.js` (footprints), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
 - **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths), `tests/e2e/tm1150.test.mjs` (badges).
-- **Watch for:** a token is a plain object on `V.tokens`; HP and conditions are still written from several files. Call `tokChanged()` after a change so
-  the screens hear of it.
+- **Watch for:** a token is a plain object on `V.tokens`. HP and conditions change only through the [game coordinator](#game-state-hp-conditions-turns), which tells
+  the screens itself; after any other change (position, size, look) call `tokChanged()`.
+
+## Game state (HP, conditions, turns)
+
+- **Owner:** `game/`, pure: `creature.js` (HP, temporary HP, conditions), `turns.js` (the initiative queue), `transition.js` (state + command in, next
+  state + result out). `apps/table/game-coordinator.js` runs them on the DM table only: it puts the changes on the live tokens and `CB` once, then
+  tells saving, the network and the screen.
+- **To change something:** `TABLE.game.dispatch({ type, tokenId, … })` in a plug-in, `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
+  `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
+  `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
+- **Messages:** every request from a player carries an id (`cid`, `remote/player.js rpSend`); the host drops one it has seen (`game.first`).
+- **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`.
+- **Watch for:** `npm run health` fails on a direct write to a token's `hp`, `hpMax`, `thp` or `cond`, or to `CB`. A new token's values go in its object
+  literal. A party token with a sheet follows the character rule (unconscious at 0), anything else the creature rule (dead at 0). The `game` files load with
+  the DM table: importing `rules/character.js` there costs 11 KB (use `rules/sheet-state.js`).
 
 ## Combat and turns
 
-- **Owner:** `apps/table/v63/combat.js` (`CB`: the initiative queue), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
+- **Owner:** `game/turns.js` (the rules), `apps/table/v63/combat.js` (`CB`: the live queue to read, its bar and the DM's initiative box), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
   `rules/finisher.js` (`finalBlow`).
 - **Messages:** down `live` carries the queue; up `init`, `endturn`.
 - **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`.
@@ -261,7 +275,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Build, tests and checks
 
 - `tools/build.mjs` builds `dist/` with esbuild (the same source always gives the same files). `TM_META=<file>` writes what is in each chunk; `TM_NOMINIFY=1` keeps names readable.
-- `npm run lint` (layers, purity, style), `npm run types` (`tsconfig.json`: the JSDoc types in `rules/combat/`), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
+- `npm run lint` (layers, purity, style), `npm run types` (`tsconfig.json`: the JSDoc types in `rules/combat/`, `game/` and the game coordinator), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
   wrong is in `tools/health-baseline.json` and only shrinks), `npm run check:public` (nothing private in this repo).
 - `npm run test:quick` runs lint, health, the type check, unit tests and the build (under a minute); `npm test` adds the browser tests (`tools/e2e.mjs`, one file at a time).
 - `npm run dev` (`tools/dev.mjs`): watches `src/`, the page files and the public maps, and reloads every open page after a change; a build mistake shows along the top of the page. Its files

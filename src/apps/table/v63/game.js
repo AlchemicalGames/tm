@@ -4,6 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './combat.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { game } from '../game-link.js';
 import { CLICK, PICS, WINDOWS, blocksSight } from './basics.js';
 import { CB, TME_VER } from './combat.js';
 import { tokSetHp } from './monsters-2.js';
@@ -504,19 +505,15 @@ export function pbFor(t, from, to) {
    splatter bursts out, stays on the ground under it, and its token turns grey and see-through. ---------- */
 export const tokBl = (t) => !!t.bl || (t.hpMax > 0 && t.hp > 0 && t.hp * 2 <= t.hpMax);
 export const tokDead = (t) => (t.cond || []).includes('dead');
+// how it would die and what it leaves, for every screen (death.js)
+export function deathOf(t) {
+  const dk = deathKind(t);
+  return dk === 'magic' ? { dk, dkc: deathColour(t) } : { dk };
+}
+export const setMonHp = (t, hp) => game.dispatch({ type: 'setHp', tokenId: t.id, hp, rule: 'creature', death: deathOf(t) });
+/** Its HP as a monster's, without the blood (tokSetHp in monsters-2.js has it). */
 export function tokSetHp0(t, hp) {
-  if (!(t.hpMax > 0)) return;
-  const was = t.hp;
-  t.hp = Math.max(0, Math.min(t.hpMax, Math.round(hp)));
-  t.cond = t.cond || [];
-  if (t.hp <= 0 && !tokDead(t)) {
-    t.cond.push('dead');
-    t.dk = deathKind(t); // TM1.19.0: how it dies and what it leaves, for every screen (death.js)
-    if (t.dk === 'magic') t.dkc = deathColour(t);
-  }
-  else if (t.hp > 0 && tokDead(t) && !(was > 0)) t.cond = t.cond.filter((c) => c !== 'dead');
-  tokChanged();
-  if (t.hp <= 0 && !(was <= 0)) toast(t.nm + ' is dead.');
+  if (setMonHp(t, hp).died) toast(t.nm + ' is dead.');
 }
 export function hpMenu(M, t, cx, cy) {
   M.append(mkEl('div', 'lbl', 'Hit points \u00b7 only you see these'));
@@ -537,18 +534,7 @@ export function hpMenu(M, t, cx, cy) {
   cur.disabled = !(t.hpMax > 0);
   mx.onchange = () => {
     const v = Math.round(+mx.value);
-    if (!(v > 0)) {
-      delete t.hp;
-      delete t.hpMax;
-      t.cond = (t.cond || []).filter((c) => c !== 'dead');
-      tokChanged();
-      showTokMenu(t, cx, cy);
-      return;
-    }
-    const full = !(t.hpMax > 0) || t.hp >= t.hpMax;
-    t.hpMax = v;
-    t.hp = full ? v : Math.min(t.hp, v);
-    tokSetHp(t, t.hp);
+    game.dispatch({ type: 'setMaxHp', tokenId: t.id, hpMax: v, death: deathOf(t) });
     showTokMenu(t, cx, cy);
   };
   cur.onchange = () => {

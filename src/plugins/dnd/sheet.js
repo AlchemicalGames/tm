@@ -3,7 +3,8 @@
 // asked for through `set` (a player's page sends them to the DM; the DM applies them straight away). Rules help, never
 // enforce: everything is a button the player can press or not, and every number can be changed.
 import { byName } from '../../rules/lookup.js';
-import { ABILITIES, ABILITY_NAMES, SKILLS, applyHp, classKeyOf, deathSave, mod, rollRequest, sheetState, signed, slotsLeft } from '../../rules/character.js';
+import { ABILITIES, ABILITY_NAMES, SKILLS, classKeyOf, deathSave, mod, rollRequest, sheetState, signed, slotsLeft } from '../../rules/character.js';
+import { applyHp } from '../../rules/hit-points.js';
 import { fxRoll, SKILL_AB } from '../../rules/blocks/fx.js';
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';

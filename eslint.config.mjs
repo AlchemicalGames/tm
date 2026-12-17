@@ -89,10 +89,10 @@ const oneScheduler = {
 // Stamp and ground art is drawing code: long on purpose.
 const longArt = { files: ['src/stamps/art/**/*.js', 'src/terrain/art/**/*.js'], rules: { 'max-lines': 'off' } };
 
-// Rules are pure: no page, no browser storage (imports from plugins and apps are barred by the layers above). After
+// Rules and the game's state changes are pure: no page, no browser storage (imports from plugins and apps are barred by the layers above). After
 // oneScheduler, whose global it repeats, since a later block replaces the rule.
 const pureRules = {
-  files: ['src/rules/**/*.js'],
+  files: ['src/rules/**/*.js', 'src/game/**/*.js'],
   rules: {
     'no-restricted-globals': ['error', 'document', 'window', 'localStorage', 'sessionStorage', 'requestAnimationFrame'],
     'no-restricted-properties': ['error', ...['document', 'window', 'localStorage', 'sessionStorage'].map((property) => ({ object: 'globalThis', property })), { property: 'requestAnimationFrame' }],

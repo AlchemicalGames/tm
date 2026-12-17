@@ -3,6 +3,7 @@
 // Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import { prefs } from '../prefs.js';
+import { game } from '../game-link.js';
 import { rsAct, rsCamp, rsLvState, rsRosterAll, rsSyncUI } from './host-2.js';
 const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // TM1.20.0: joins the DM let in
 import { currentMap } from '../session.js';
@@ -290,6 +291,7 @@ export function rsData(ctx, d) {
     rsWelcome(p);
     return;
   }
+  if (d.cid && !game.first(p.pid + ':' + d.cid)) return; // delivered twice
   // TM0.8: rolls go to the play plug-in (it also notes doors and spells for the game clock and the log)
   if (ask('remoteUp', p, d)) return;
   if (d.t === 'move' || d.t === 'drag') {

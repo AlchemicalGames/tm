@@ -64,13 +64,16 @@ export async function startTable(role) {
   const [table, session, files, scene] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
   ]);
+  // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
+  const { linkGame } = await import('./game-link.js');
+  const game = role !== 'dm' ? null : linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));
   // remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
   const remote = role === 'dm' ? await import('./remote/host-index.js') : role === 'player' ? await import('./remote/player-index.js') : null;
   // the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the names the table lends them (src/plugins/table-api.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
   await plugins.definePlugins(role); // a player's scenery plug-ins load later (plugins/index.js)
-  plugins.startPlugins({ ...table, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide,
+  plugins.startPlugins({ ...table, game, uiScale, prefs: prefs.prefs, RP: link.RP, RS: link.RS, RPS: link.RPS, rpSend: link.rpSend, rsOn: link.rsOn, rsWls: link.rsWls, frameBeat: frame.frameBeat, rsTo: remote && remote.rsTo, rpMode: remote && remote.rpMode, rpCentre: remote && remote.rpCentre, rpGlide: remote && remote.rpGlide,
     speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))), // Tools → Speed test on a player's page
     github: lab ? lab.readOnly(files.github) : files.github, campaign: prefs.campaignId }, role, plugins.START_ORDER); // the campaign being played
   const { vs, V, $ } = table;
@@ -165,7 +168,7 @@ export async function startTable(role) {
   table.wake();
   document.body.dataset.table = 'ready';
   $('mapName').title = `Tabletop Map Viewer ${APP_VERSION}`;
-  const modules = { table, session, files, frame, page, scene, remote, link, camera, farm, parts, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
+  const modules = { table, game, session, files, frame, page, scene, remote, link, camera, farm, parts, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
 }

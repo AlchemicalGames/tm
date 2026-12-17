@@ -32,7 +32,6 @@ import {
 import { currentMap, lvFogNow, lvPartner } from '../session.js';
 import {
   $,
-  CB,
   CHESTS,
   CLICK,
   DMGC,
@@ -438,7 +437,7 @@ export function rsAct(p, d) {
     return;
   }
   if (d.t === 'endturn') {
-    if (CB.started && CB.ord[CB.pos] && CB.ord[CB.pos].id === t.id) cbNext();
+    cbNext(t.id);
     return;
   }
 }

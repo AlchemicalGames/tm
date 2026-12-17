@@ -7,9 +7,10 @@ import { vs } from './vars.js';
 import { PICS } from './basics.js';
 import { picSet } from './combat.js';
 import { gameLoad0 } from './game-2.js';
-import { gameSnap0, tokBl, tokSetHp0 } from './game.js';
+import { gameSnap0, setMonHp, tokBl } from './game.js';
 import { GORE, GORE_WET, goreKind, goreSplat, mpSend } from './monsters.js';
 import { V } from './rooms.js';
+import { toast } from './session.js';
 import { dmStill, wantFrame } from './speed.js';
 import { cellVisible, dmOn, tokChanged, tplCells } from './tokens.js';
 import { tvSend } from './tv.js';
@@ -290,15 +291,15 @@ export function goreFootC(kind, sz, s, v, col = '') {
 /* ----- v63 hooks into the v62 functions ----- */
 // damage of 5+ (10+ = big) leaves blood on the monster's square
 export function tokSetHp(t, hp) {
-  {
-    const was = t.hp,
-      raw = t.hpMax > 0 && isFinite(was) ? was - Math.round(hp) : 0;
-    tokSetHp0(t, hp);
-    if (vs.ROLE === 'dm' && raw > 0 && vs.clockS !== undefined) goreHit(t, raw, was); // TM1.0: the blood flag
-    if (vs.ROLE === 'dm' && raw >= 5 && t.k !== 'p') {
-      goreSplat(t, raw >= 10);
-      tokChanged();
-    }
+  hpShow(t, setMonHp(t, hp));
+}
+/** What the map shows of a monster's HP change (the coordinator's result): blood, and word of its death. */
+export function hpShow(t, { lost, was, died }) {
+  if (died) toast(t.nm + ' is dead.');
+  if (lost > 0 && vs.clockS !== undefined) goreHit(t, lost, was); // the blood flag
+  if (lost >= 5 && t.k !== 'p') {
+    goreSplat(t, lost >= 10);
+    tokChanged();
   }
 }
 // game saves carry the monster pictures too; loading one keeps this browser's own monster pictures

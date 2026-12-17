@@ -4,6 +4,7 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './game-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { game } from '../game-link.js';
 import { prefs } from '../prefs.js';
 import { $, PICS, view } from './basics.js';
 import { cbRender, picImg, picSet } from './combat.js';
@@ -304,8 +305,7 @@ export function monMenu(M, t, cx, cy) {
       n = vs.SRD.m[k];
     t.mon = k;
     if (!(t.hpMax > 0) || (old && t.hpMax === old.hp)) {
-      t.hpMax = t.hp = n.hp;
-      t.cond = (t.cond || []).filter((c) => c !== 'dead');
+      game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: n.hp, hpMax: n.hp, cond: (t.cond || []).filter((c) => c !== 'dead') } });
     }
     t.sz = SZN[n.z] || 1;
     const [x, y] = snapTok(t.x, t.y, t.sz);
@@ -383,23 +383,18 @@ export function monPlaceItem(d, base) {
 }
 // old maps: monsters placed with the editor's token stamp get their HP from the SRD when the name matches
 export function monFill(L) {
-  const go = () => {
-    let ch = false;
-    for (const t of L)
-      if (t.k !== 'p' && !(t.hpMax > 0)) {
-        const m = monOf(t);
-        if (m) {
-          t.hp = t.hpMax = m.hp;
-          ch = true;
-        }
-      }
-    return ch;
+  const hpOf = (t) => {
+    const m = t.k !== 'p' && !(t.hpMax > 0) && monOf(t);
+    return m ? { hpMax: m.hp, hp: m.hp } : null;
   };
-  if (vs.SRD) go();
-  else
-    srdLoad().then(() => {
-      if (go() && V.tokens === L && vs.ROLE === 'dm') tokChanged();
-    });
+  if (vs.SRD) return L.map((t) => ({ ...t, ...hpOf(t) }));
+  srdLoad().then(() => {
+    if (V.tokens !== L || !game) return;
+    for (const t of L) {
+      const stats = hpOf(t);
+      if (stats) game.dispatch({ type: 'setStats', tokenId: t.id, stats });
+    }
+  });
   return L;
 }
 /* ----- the stat card ----- */

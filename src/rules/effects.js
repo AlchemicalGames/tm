@@ -97,16 +97,6 @@ export function pushStep(from, to, squares = 1) {
   return { dx: Math.round(ax / L) * squares, dy: Math.round(ay / L) * squares };
 }
 
-/**
- * Healing: { hp, thp, gained } — never above max HP (the real amount gained is returned), temporary HP don't stack (the
- * higher stays). `kind`: 'heal' | 'temp' | 'max' (Aid: max and current both go up).
- */
-export function heal({ hp, hpMax, thp = 0, maxPlus = 0 }, n, kind = 'heal') {
-  if (kind === 'temp') return { hp, hpMax, thp: Math.max(thp, n), gained: Math.max(0, n - thp), maxPlus };
-  if (kind === 'max') return { hp: hp + n, hpMax: hpMax + n, thp, gained: n, maxPlus: maxPlus + n };
-  const to = Math.min(hpMax, hp + Math.max(0, n));
-  return { hp: to, hpMax, thp, gained: to - hp, maxPlus };
-}
 /** Creatures that ignore Cure Wounds, Healing Word and their Mass versions. */
 export const noHealFrom = (spell, type) => /cure wounds|healing word/i.test(spell || '') && /undead|construct/i.test(type || '') ? 'Undead and constructs aren’t healed by this spell.' : '';
 

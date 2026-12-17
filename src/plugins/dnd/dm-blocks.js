@@ -230,8 +230,7 @@ function transform(t, key, b, sp) {
   Object.assign(t.tf, { sp, end: b.dur ? now() + b.dur : 0, into: key });
   t.mon = key;
   t.sz = SZN[M.z] || 1;
-  t.hpMax = M.hp;
-  t.hp = M.hp;
+  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp } });
   // a character keeps their sheet; the beast's attacks join their bar (the DM's next sheet carries their rows)
   if (t.k === 'p' && t.sh) {
     const pre = slug(M.n) + '/';
@@ -252,12 +251,13 @@ function revert(t, why) {
   t.mon = F.mon || undefined;
   if (!t.mon) delete t.mon;
   t.sz = F.sz || 1;
-  t.hpMax = F.hpMax;
+  const own = Math.max(0, (F.hp || 0) - over);
+  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: F.hpMax } });
   if (t.k === 'p') {
-    setCharHp(t, Math.max(0, (F.hp || 0) - over));
+    setCharHp(t, own);
     t.sh = { ...(t.sh || {}), ax: F.ax || [] };
-  } else t.hp = Math.max(0, (F.hp || 0) - over);
-  t.cond = (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious');
+  }
+  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious') } });
   say(t, ` changes back to their own form${why ? ' (' + why + ')' : ''}`);
   TABLE.tokChanged();
 }

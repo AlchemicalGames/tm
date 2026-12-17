@@ -4,7 +4,7 @@
 import '../helpers/classes.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanCharacter, cleanLive, liveOfToken, liveToToken, sameLive, levelUp, sheetState, LIVE_CONDS } from '../../src/rules/character.js';
+import { cleanCharacter, cleanLive, liveForToken, liveOfToken, sameLive, levelUp, sheetState, LIVE_CONDS } from '../../src/rules/character.js';
 import { characterSlots } from '../../src/rules/actions.js';
 import { markCanMove, markDice } from '../../src/rules/effects.js';
 import { characterFileText } from '../../src/plugins/dnd/import.js';
@@ -32,14 +32,13 @@ test('TM1.18.0 (A): a token’s state into its character and back (slots, coins,
   c.live = { ...L, at: 5 };
   assert.ok(sameLive(L, c.live), 'the time doesn’t count');
   const fresh = { id: 't2', hp: 44, hpMax: 44, cond: ['blessed'], sh: { a: 1 } };
-  assert.ok(liveToToken(fresh, c, fresh.sh));
+  Object.assign(fresh, liveForToken(fresh, c, fresh.sh));
   assert.deepEqual([fresh.hp, fresh.thp, fresh.hpMax], [17, 3, 44]);
   assert.deepEqual(fresh.cond, ['blessed', 'poisoned', 'exhaustion'], 'a spell marker on the token stays');
   const sh = sheetState(fresh.sh);
   assert.deepEqual([sh.sl[1], sh.hd, sh.rs.ki, sh.coins.gp, sh.gx[0], sh.eq, sh.iu['item.potion-of-healing'], sh.ax[0], sh.ds[0], sh.a], [3, 2, 1, 7, 'Lantern', [0, 2], 1, 'spell.shield', 1, 1]);
-  assert.equal(liveToToken({}, cleanCharacter(base)), false, 'no live block: nothing changes');
-  const capped = { hp: 1 };
-  liveToToken(capped, { ...c, hp: 10, live: { ...c.live, hp: 30 } });
+  assert.equal(liveForToken({}, cleanCharacter(base)), null, 'no live block: nothing changes');
+  const capped = liveForToken({ hp: 1 }, { ...c, hp: 10, live: { ...c.live, hp: 30 } });
   assert.equal(capped.hp, 10, 'never over the max');
 });
 

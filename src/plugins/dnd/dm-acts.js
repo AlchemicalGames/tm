@@ -131,7 +131,7 @@ export function castFor(me, d) {
   if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
     for (const x of targets) {
       const up = !/spare/i.test(sp);
-      x.cond = (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious'));
+      TABLE.game.dispatch({ type: 'setStats', tokenId: x.id, stats: { cond: (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious')) } });
       x.sh = { ...(x.sh || {}), ds: up ? [0, 0] : [3, 0] };
       if (up) {
         if (x.k === 'p') api.healTok(x, Math.max(1, 1 - (x.hp || 0)), me, { spell: sp });

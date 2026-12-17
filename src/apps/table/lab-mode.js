@@ -7,6 +7,7 @@
 import { PARTY, labSheet } from './lab-party.js';
 import { START } from '../../engine/anim/samples.js';
 import { CELL } from '../../stamps/art/index.js';
+import { game } from './game-link.js';
 
 const MAP = { cols: 14, rows: 9, bg: 'grass', terrain: {}, objects: [], grid: { show: true }, weather: 0, windMax: 0, season: 'summer', mood: { type: 'none', strength: 0 } };
 const MONSTER = { G: 'gnoll', O: 'orc', K: 'kobold' };
@@ -83,7 +84,8 @@ function api(bar, play, dm) {
         const extra = bookFeatures().filter((s) => (sub && s.cls === k && s.sub === sub && (s.lvl || 0) <= lv) || want.has(s.name) || (sub === 'battle master' && lv >= 3 && s.group === 'Maneuver'));
         c = labSheet(k, lv, { slots: allClassSlots().filter((s) => s.cls === k && !(sub && s.sub)), subName: sub ? sub.replace(/(^|\s)\S/g, (x) => x.toUpperCase()) : SUB[k], extra });
       }
-      Object.assign(t, { nm: c.nm, hp: c.hp, hpMax: c.hp, thp: 0, cond: [] });
+      t.nm = c.nm;
+      game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: c.hp, hpMax: c.hp, thp: 0, cond: [] } });
       dm.fromPlayer({ tok: 'F' }, { t: 'char', c: { ...c } });
       bar.labReset();
       bar.actAs('F');
@@ -113,7 +115,7 @@ function api(bar, play, dm) {
         if (a) c.atk = [{ n: e.name, hit: 6 + bonus - (m === 1 ? 2 : 0), dmg: `${a.dice || '1d6'}+${m + bonus} ${a.type || 'slashing'}`, notes: a.props || '' }, ...c.atk];
       }
       const t = T.V.tokens.find((x) => x.id === 'F');
-      Object.assign(t, { hp: c.hp, hpMax: c.hp, thp: 0, cond: [] });
+      game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: c.hp, hpMax: c.hp, thp: 0, cond: [] } });
       delete t.sh;
       dm.fromPlayer({ tok: 'F' }, { t: 'char', c });
       bar.labReset();
@@ -134,9 +136,7 @@ function api(bar, play, dm) {
     /** Refill everything: HP, uses, spell slots, the turn's actions; conditions and effects off. */
     reset() {
       for (const t of T.V.tokens) {
-        t.hp = t.hpMax;
-        t.thp = 0;
-        t.cond = [];
+        game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: t.hpMax, thp: 0, cond: [] } });
         delete t.dmgT; // TM1.15.0: a dummy's count starts again
         delete t.dmgL;
       }

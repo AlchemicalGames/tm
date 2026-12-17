@@ -6,7 +6,7 @@
 // placed) starts from that character's `live`. TM1.22.0: Save session writes the campaign's session.json (its one map in
 // progress); Carry on (home page) loads it.
 import { TABLE } from '../table-api.js';
-import { liveOfToken, liveToToken, sameLive } from '../../rules/character.js';
+import { liveForToken, liveOfToken, sameLive } from '../../rules/character.js';
 import { cstore, paths, update } from './camp.js';
 
 let api = null; // dm.js: { CH, dirty, pushRepo, saveLocal, syncToken }
@@ -35,10 +35,16 @@ function single(tokens) {
   for (const t of tokens) if (t.ch && (t.k === 'p' || t.npc)) n.set(t.ch, (n.get(t.ch) || 0) + 1);
   return (t) => t.ch && (t.k === 'p' || t.npc) && n.get(t.ch) === 1;
 }
+// a token takes its character's saved play state, if it has any
+function takeLive(t, c, keep) {
+  const stats = liveForToken(t, c, keep);
+  if (stats) TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats });
+  return !!stats;
+}
 /** A token linked just now (syncToken, fresh): it starts from its character's play state. Returns true if it had one. */
 export function bindNow(t, c) {
   bound.add(t.id + ':' + t.ch);
-  return liveToToken(t, c);
+  return takeLive(t, c);
 }
 /**
  * Each table tick: party tokens with no character take a saved one with the same name; tokens new to their character
@@ -60,7 +66,6 @@ export function liveTick() {
   }
   for (const t of V.tokens) if (t.npc && t.ch && CH.has(t.ch)) t.foe = CH.get(t.ch).enemy ? 1 : 0; // TM1.22.0 (D): an NPC marked Enemy
   const one = single(V.tokens);
-  let moved = false;
   for (const t of V.tokens) {
     if (!one(t)) continue;
     const c = CH.get(t.ch);
@@ -68,14 +73,10 @@ export function liveTick() {
     const key = t.id + ':' + t.ch;
     if (!bound.has(key)) {
       bound.add(key);
-      if (liveToToken(t, c, t.sh)) {
-        moved = true;
-        continue;
-      }
+      if (takeLive(t, c, t.sh)) continue;
     }
     noteLive(t, c);
   }
-  if (moved) TABLE.tokChanged();
 }
 function noteLive(t, c) {
   const L = liveOfToken(t);

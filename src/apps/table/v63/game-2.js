@@ -4,9 +4,10 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './game.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
+import { game } from '../game-link.js';
 import { RS, rsRosterAll } from '../net-link.js';
 import { $, PICS } from './basics.js';
-import { CB, cbChanged, picSet } from './combat.js';
+import { CB, cbRestore, picSet } from './combat.js';
 import { GAME_VER, gameSlug } from './game.js';
 import { gameLoad, gameSnap } from './monsters-2.js';
 import { V } from './rooms.js';
@@ -58,7 +59,7 @@ export function gameLoad0(text, fname) {
     };
     saveParty();
   }
-  Object.assign(CB, { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map() });
+  if (CB.on) game.dispatch({ type: 'endCombat' });
   if (!openMap(G.map.raw, G.map.name || 'Map', G.sess)) return false;
   vs.libId = G.map.libId || null;
   V.gameName = String(G.name || '').slice(0, 80) || null;
@@ -70,22 +71,8 @@ export function gameLoad0(text, fname) {
   }
   V.scars = Array.isArray(G.scars) ? G.scars.filter((S) => S && Array.isArray(S.cells) && isFinite(S.lv)) : [];
   SCARC.clear();
-  const ids = new Set(V.tokens.map((t) => t.id));
-  if (G.cb && G.cb.on) {
-    const ok = (e) => e && ids.has(e.id) && isFinite(e.init);
-    Object.assign(CB, {
-      on: true,
-      started: !!G.cb.started,
-      round: Math.max(1, +G.cb.round || 1),
-      ord: (G.cb.ord || []).filter(ok),
-      pos: Math.max(0, +G.cb.pos || 0),
-      wait: (G.cb.wait || []).filter(ok),
-      need: new Map((G.cb.need || []).filter((id) => ids.has(id)).map((id) => [id, 1])),
-    });
-    if (CB.pos >= CB.ord.length) CB.pos = 0;
-  }
+  cbRestore(G.cb);
   for (const t of V.tokens) if (t.pic && PICS.has(t.id)) tvSend({ t: 'pic', id: t.id, d: PICS.get(t.id) });
-  cbChanged();
   tokChanged();
   if (RS && RS.on) rsRosterAll();
   if (!$('tokPanel').hidden) renderTokPanel();

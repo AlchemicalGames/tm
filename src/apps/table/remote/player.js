@@ -84,11 +84,14 @@ export function rpTvSend(m) {
     rpSend({ t: 'need' });
   }
 }
+// each request has an id (cid), so the DM's table carries out one delivered twice only once; the streamed ones don't need it
+const PAGE = Math.random().toString(36).slice(2, 10);
+let sent = 0;
 export function rpSend(m) {
   const c = RPS.conn;
   if (c && c.open)
     try {
-      c.send(m);
+      c.send(/^(hb|need|drag|ruler|ping)$/.test(m.t) ? m : { ...m, cid: PAGE + (sent++).toString(36) });
     } catch (e) {}
 }
 export async function rpBoot() {

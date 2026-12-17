@@ -11,5 +11,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/rules/combat/**/*.js"]
+  "include": ["src/rules/combat/**/*.js", "src/game/**/*.js", "src/apps/table/game-coordinator.js"]
 }

@@ -640,9 +640,9 @@ export function placeAt(p) {
         lv: mapScene.cur,
         x: 0,
         y: 0,
+        ...(d.pid ? { pid: d.pid } : {}),
+        ...(d.hp > 0 ? { hpMax: d.hp, hp: d.hp } : {}),
       };
-      if (d.pid) t.pid = d.pid;
-      if (d.hp > 0) t.hp = t.hpMax = d.hp;
       if (d.mon) t.mon = d.mon;
       if (d.ch) Object.assign(t, { ch: d.ch, npc: 1 }); // TM1.17.0 (D): an NPC from Add NPC, with its own sheet
       V.tokens.push(t);
