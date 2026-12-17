@@ -35,7 +35,6 @@ export async function loadRules() {
       const row = rowOf(s);
       if (row && !map.has(row.n.toLowerCase())) map.set(row.n.toLowerCase(), row);
     }
-    const { rowOf } = books ? await import('../../rules/blocks/row.js') : {};
     if (books) for (const s of books.slots || []) {
       const row = rowOf(s);
       if (row && !map.has(row.n.toLowerCase())) map.set(row.n.toLowerCase(), row);
