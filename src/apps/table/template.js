@@ -43,7 +43,7 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <button class="mi" id="partyBtn" role="menuitem" data-icon="token" title="The party: place them, add members, load a party file"><span>Load Party</span></button>
   <button class="mi" id="customBtn" role="menuitem" data-icon="book"><span>Custom abilities</span></button>
   </div></div>
-  <!-- TM1.25.1: the Tools menu is gone from the bar (the Tools sidebar and Rules have it all); its items stay for their keys -->
+  ${'' /* the Tools menu is gone from the bar (the Tools sidebar and Rules have it all); its items stay for their keys */}
   <div class="sep" style="display:none"></div>
   <div class="mapM"><button class="ib wide gmb" style="display:none" id="toolMenuBtn" data-icon="ruler" title="Tools: rules, ruler, spell areas, ping" aria-label="Tools" aria-haspopup="menu" aria-expanded="false"></button>
   <div id="toolMenu" class="bmenu" role="menu" aria-label="Tools" hidden>

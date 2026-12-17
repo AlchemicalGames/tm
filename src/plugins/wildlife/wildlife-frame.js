@@ -1,29 +1,15 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife: fish, insects and tints, drawing a frame, what other screens are sent, and the Wildlife controls.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, TAU, mulberry } from '../../stamps/art/index.js';
 import { animDelay } from '../animated/index.js';
-import {
-  $,
-  TV,
-  V,
-  cellVisible,
-  dmStill,
-  draw,
-  frameBeat,
-  rsOn,
-  toast,
-  tvSend,
-  view,
-  viewRect,
-  vs,
-} from '../table-api.js';
+import { board, camera, net, ui } from '../table-api.js';
 import { pv } from './vars.js';
-import { wlMasks, wlReset } from './wildlife-2.js';
-import { wlSim } from './wildlife-3.js';
+import { wlMasks, wlReset } from './populations.js';
+import { wlSim } from './movement.js';
 import {
   WL_INK,
   wlBirdArt,
@@ -41,8 +27,8 @@ import {
   wlRat,
   wlSnake,
   wlSquirrel,
-} from './wildlife-4.js';
-import { wlLayer } from './wildlife-6.js';
+} from './animal-art.js';
+import { wlLayer } from './shelter.js';
 import { WL, WLC, WL_BIRDS, WL_KI, WL_KINDS, wlActiveTest, wlAng, wlSave, wlSig } from './wildlife.js';
 
 export function wlFish(g, c, t) {
@@ -235,7 +221,7 @@ export function wlShadow(g, c) {
           : CELL * 0.05;
   const x = c.x + off * 0.7,
     y = c.y + off;
-  if (!cellVisible(x, y)) return;
+  if (!board.cellVisible(x, y)) return;
   g.globalAlpha = Math.max(0.05, 0.24 - c.z * 0.04);
   g.fillStyle = '#10141c';
   g.beginPath();
@@ -299,7 +285,7 @@ export const WL_TA = {
   winter: 0.08,
 };
 export const WL_BIG = new Set(['deer', 'fox', 'dog', 'swan', 'bigfish', 'snake', 'cat']);
-// TM0.4.1 (speed): with mood lighting v63 drew every creature on a full-screen scratch layer, laid the mood's tint over
+// with mood lighting v63 drew every creature on a full-screen scratch layer, laid the mood's tint over
 // it (source-atop) and copied the layer onto the screen, every frame: most of the frame time on big maps such as
 // Redcliff. tintCtx(g, tint) gives the same picture without the layer: a stand-in for the canvas context `g` that mixes
 // the tint into every colour the creature art sets (fills, strokes, gradient stops, shadows) before it is drawn.
@@ -358,7 +344,7 @@ export function tintCtx(ctx, tint) {
   return proxy;
 }
 export function wlDraw(vg, s, dpr, shx, shy, list, now) {
-  const v = viewRect(),
+  const v = camera.viewRect(),
     pad = CELL * 2,
     inV = (c) => c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad;
   const mood = (mapScene.mood && mapScene.mood.type) || 'none',
@@ -375,7 +361,7 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
       (c.L === 'h' ||
         c.L === 'c' ||
         (c.st === 'roof' && fogOK(c)) ||
-        (cellVisible(c.x, c.y) && !isSolidCell(Math.floor(c.x / CELL), Math.floor(c.y / CELL)))),
+        (board.cellVisible(c.x, c.y) && !isSolidCell(Math.floor(c.x / CELL), Math.floor(c.y / CELL)))),
     px = s * CELL;
   const by = { w: [], s: [], g: [], a: [], f: [], h: [], c: [], r: [], p: [] };
   let n = 0;
@@ -399,10 +385,10 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
   // one layer for every creature: drawn straight onto the screen, or (with mood lighting) on a scratch canvas that takes the mood's tint
   const body = by.w.length + by.r.length + grd.length + air.length + by.p.length;
   if (body) {
-    // TM0.4.1 (speed): creatures are drawn straight onto the screen with the tint mixed into their colours (see tintCtx)
+    // creatures are drawn straight onto the screen with the tint mixed into their colours (see tintCtx)
     const g = tint ? tintCtx(vg, tint) : vg;
     pv.WLTINT = tint;
-    g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+    g.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
     wlLayer(g, 'wlw', by.w, ['cover', 'canopy'], false, s, dpr, shx, shy, now, by.r);
     wlLayer(g, 'wlg', grd, ['canopy'], true, s, dpr, shx, shy, now, null);
     for (const c of by.p.sort((a, b) => a.y - b.y)) wlArt(g, c, now);
@@ -411,16 +397,16 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (by.f.length) {
-    vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+    vg.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
     vg.globalCompositeOperation = 'lighter';
-    sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
+    sceneVars.additive = 1; // a glow (see drawFrame)
     for (const c of by.f) wlFirefly(vg, c, now);
     vg.globalCompositeOperation = 'source-over';
     vg.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (by.c.length) {
     const spr = wlCloudSpr();
-    vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+    vg.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
     for (const c of by.c) {
       const sp = spr[c.vr % 3];
       vg.save();
@@ -435,25 +421,25 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
 }
 /* ---------- the frame hook ---------- */
 export function wlFrame(vg, s, dpr, shx, shy, now) {
-  if (vs.ROLE === 'tv') {
+  if (net.role === 'tv') {
     const sg = wlSig();
     if (WL.sig !== sg) {
       WL.sig = sg;
       WL.masks = null;
       WL.rx.clear();
-      if (V.loaded)
+      if (board.V.loaded)
         setTimeout(() => {
           if (WL.sig === sg) wlMasks({ C: mapScene.cols, R: mapScene.rows }, sg);
         }, 60);
     }
     const L = wlTvList(now);
     if (L.length) {
-      wlTick(wlDraw(vg, s, dpr, shx, shy, L, now) ? frameBeat() : 120); // TM0.6: 33 ms, or 17 with Smoother motion
+      wlTick(wlDraw(vg, s, dpr, shx, shy, L, now) ? camera.frameBeat() : 120); // 33 ms, or 17 with Smoother motion
     }
     return;
   }
-  if (dmStill()) return; // v56: the DM window runs the animals on a timer for the TV (wlStepOnly) and doesn't draw them
-  if (!WL.on || !sceneVars.ANIM_ON || !V.loaded) {
+  if (camera.dmStill()) return; // v56: the DM window runs the animals on a timer for the TV (wlStepOnly) and doesn't draw them
+  if (!WL.on || !sceneVars.ANIM_ON || !board.V.loaded) {
     if (WL.list.length || WL.sig) {
       WL.list = [];
       WL.groups = [];
@@ -465,16 +451,16 @@ export function wlFrame(vg, s, dpr, shx, shy, now) {
   if (WL.sig !== wlSig()) wlReset();
   if (!WL.H) return;
   wlSim(now);
-  const n = wlDraw(vg, s, dpr, shx, shy, WL.list.filter(wlActiveTest()), now); // TM0.4.1: only the animals that move
+  const n = wlDraw(vg, s, dpr, shx, shy, WL.list.filter(wlActiveTest()), now); // only the animals that move
   wlSendTv(now);
-  wlTick(n || TV.linked ? frameBeat() : 150);
+  wlTick(n || net.TV.linked ? camera.frameBeat() : 150);
 }
 export function wlTick(ms) {
   if (!WL.TO)
     WL.TO = setTimeout(
       () => {
         WL.TO = 0;
-        draw();
+        camera.draw();
       },
       Math.max(ms || 33, animDelay()),
     );
@@ -504,21 +490,21 @@ export function wlPack(c) {
   ];
 }
 export function wlSendTv(now, force) {
-  if (vs.ROLE !== 'dm' || !(TV.linked || rsOn())) return;
+  if (net.role !== 'dm' || !(net.TV.linked || net.rsOn())) return;
   if (!force && now - WL.tvAt < 90) return;
   WL.tvAt = now;
-  const v = viewRect(),
+  const v = camera.viewRect(),
     pad = CELL * 4;
-  const active = wlActiveTest(); // TM0.4.1: the TV gets only the animals that move
+  const active = wlActiveTest(); // the TV gets only the animals that move
   const L = WL.list.filter(
     (c) =>
       active(c) &&
-      (rsOn() ||
+      (net.rsOn() ||
         c.L === 'c' ||
         c.L === 'h' ||
         (c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad)),
   );
-  tvSend({ t: 'wl', lv: mapScene.cur, c: L.map(wlPack) });
+  net.tvSend({ t: 'wl', lv: mapScene.cur, c: L.map(wlPack) });
 }
 export function wlRecv(m) {
   const now = performance.now(),
@@ -564,7 +550,7 @@ export function wlRecv(m) {
   }
   for (const id of [...WL.rx.keys()]) if (!seen.has(id)) WL.rx.delete(id);
   WL.rxAt = now;
-  draw();
+  camera.draw();
 }
 export function wlTvList(now) {
   if (!WL.rx.size) return [];
@@ -596,8 +582,8 @@ export function wlTvList(now) {
 }
 /* ---------- controls ---------- */
 export function wlSyncUI() {
-  const c = $('wlChk'),
-    a = $('wlAmt');
+  const c = ui.$('wlChk'),
+    a = ui.$('wlAmt');
   if (c) c.checked = WL.on;
   if (a) a.value = String(WL.amt);
 }
@@ -611,8 +597,8 @@ export function wlToggle() {
     WL.groups = [];
     wlSendTv(performance.now(), true);
   }
-  draw();
-  toast(
+  camera.draw();
+  ui.toast(
     WL.on
       ? sceneVars.ANIM_ON
         ? 'Wildlife on.'
@@ -646,18 +632,18 @@ export function load() {
   pv.WL_CLOUD = null;
   try {
     wlSyncUI();
-    if ($('wlChk'))
-      $('wlChk').onchange = (e) => {
+    if (ui.$('wlChk'))
+      ui.$('wlChk').onchange = (e) => {
         if (e.target.checked !== WL.on) wlToggle();
       };
-    if ($('wlAmt'))
-      $('wlAmt').onchange = (e) => {
+    if (ui.$('wlAmt'))
+      ui.$('wlAmt').onchange = (e) => {
         WL.amt = +e.target.value || 1;
         wlSave();
         WL.sig = '';
-        draw();
+        camera.draw();
       };
-    view.addEventListener('pointerleave', () => {
+    camera.view.addEventListener('pointerleave', () => {
       WL.mouse = null;
     });
   } catch (e) {}

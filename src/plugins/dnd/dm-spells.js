@@ -1,10 +1,11 @@
-// TM1.0.5 (item 17): real mechanics for common spells, on the DM table (it decides every result; rules help, never
+// @ts-check
+// real mechanics for common spells, on the DM table (it decides every result; rules help, never
 // enforce). Hold Person / Hold Monster repeat their save at the end of each of the target's turns; Spiritual Weapon puts a
 // weapon on the map (its bonus-action attack is on the caster's bar, action-bar.js); Spirit Guardians and Moonbeam ask
 // for a save from a creature that enters them or starts its turn in them; Spike Growth hurts for every 5 ft moved
 // through it; Heat Metal marks the creature holding the hot metal (disadvantage on its attacks; "again" on the caster's
 // bar); Toll the Dead tells the caster's screen to roll d12s against a creature missing HP. Loaded with dm-play.js.
-import { TABLE } from '../table-api.js';
+import { game, board, net } from '../table-api.js';
 import { PL, loadLive, whoOf } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
@@ -24,7 +25,7 @@ let api = null;
 export function spellsStart(a) {
   api = a;
 }
-// TM1.9.0: summons, movable effects, forms, illusions, compulsions and lasting zones (dm-blocks.js, loaded at the first
+// summons, movable effects, forms, illusions, compulsions and lasting zones (dm-blocks.js, loaded at the first
 // spell or when a saved game has some)
 let bk = null;
 const BK = () => import('./dm-blocks.js').then((m) => (bk || (m.start(api), (bk = m)), m));
@@ -38,7 +39,7 @@ export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
 export const used = (t, what) => /wild shape/i.test(what) && BK().then((m) => m.onCast(t, 'Wild Shape', {}, [t], 0));
 const now = () => (PL.clock ? PL.clock.s : 0);
 const key = (sp) => String(sp || '').toLowerCase().trim();
-const cellsOf = (T) => new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
+const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
 /** The dice of an aura at the slot it was cast with. */
 export function auraDice(A, slot) {
   const d = A.dice.slice();
@@ -63,7 +64,7 @@ export function squaresInside(a, b, cells) {
  */
 export function onCast(me, sp, d, I, targets, dc, slot) {
   const k = key(sp);
-  const T = d.tpl ? TABLE.V.tpls.find((q) => q.id === d.tpl) : null;
+  const T = d.tpl ? board.V.tpls.find((q) => q.id === d.tpl) : null;
   if (T) Object.assign(T, { own: me.id, sl: slot || 0, dc: dc || 13 }); // who keeps it going, how strong
   // an aura round the caster (Spirit Guardians) is centred on them: their token carries it
   if (k === 'spirit guardians' && !T) {
@@ -80,7 +81,7 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
   if (k === 'toll the dead' && targets[0]) {
     const hurt = targets[0].hpMax > 0 && targets[0].hp < targets[0].hpMax;
     const p = playerOf(me);
-    if (p && !d.byDm) TABLE.rsTo(p, { t: 'prompt', kind: 'toll', id: String(d.sid || '').slice(0, 64), nm: '', d: hurt ? 12 : 8 });
+    if (p && !d.byDm) net.rsTo(p, { t: 'prompt', kind: 'toll', id: String(d.sid || '').slice(0, 64), nm: '', d: hurt ? 12 : 8 });
     if (d.byDm && I.dmg) {
       const s = scaledDamage(I, slot, (me && me.lvl) || 1);
       return { spec: { ...s, dice: s.dice.map(() => (hurt ? 12 : 8)) } };
@@ -91,15 +92,15 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
 }
 function summon(me, near, slot) {
   const at = near || me;
-  const t = { id: TABLE.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x: at.x + CELL, y: at.y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
-  for (const o of TABLE.V.tokens) if (o.sw === me.id) o.swEnd = 0; // a new one replaces the old one
-  TABLE.V.tokens.push(t);
-  api.log(me, [[me.nm || 'Someone', 1], [' summons a spiritual weapon (bonus action: attack with it; it can move 20 ft)']], me.k !== 'p' && !TABLE.tokPlayers(me));
-  TABLE.tokChanged();
+  const t = { id: game.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x: at.x + CELL, y: at.y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
+  for (const o of board.V.tokens) if (o.sw === me.id) o.swEnd = 0; // a new one replaces the old one
+  board.V.tokens.push(t);
+  api.log(me, [[me.nm || 'Someone', 1], [' summons a spiritual weapon (bonus action: attack with it; it can move 20 ft)']], me.k !== 'p' && !game.tokPlayers(me));
+  game.tokChanged();
 }
 const playerOf = (t) => {
-  if (!t || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // TM1.0.6: silent for 16 s = no screen
+  if (!t || !net.RS || !net.RS.on) return null;
+  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 
@@ -111,7 +112,7 @@ export function onTurn(t, prev) {
   if (bk) bk.onTurn(t, prev);
 }
 /**
- * A failed save's repeat (TM1.10.1, S3): the save again; a success ends the condition, a failure may hurt (Phantasmal
+ * A failed save's repeat (S3): the save again; a success ends the condition, a failure may hurt (Phantasmal
  * Killer). Gone once the condition is (the DM took it off, or it ended).
  */
 export function repeatSave(t, why) {
@@ -125,12 +126,12 @@ export function onMoved(t, was) {
   if (!t || !was) return;
   auraSaves(t, 'enter', was);
   if (bk) bk.onMoved(t, was);
-  for (const T of TABLE.V.tpls || []) {
+  for (const T of board.V.tpls || []) {
     if (key(T.nm) !== 'spike growth' || T.lv !== t.lv) continue;
     const n = squaresInside(was, t, cellsOf(T));
     if (!n) continue;
     loadLive().then((live) => {
-      const caster = TABLE.tokById(T.own);
+      const caster = game.tokById(T.own);
       const r = live.dm.dmRoll({ dice: Array(n).fill(SPIKES.dice).flat().slice(0, 40), bonus: [], label: `Spike Growth: ${t.nm || 'someone'}, ${n * 5} ft`.slice(0, 80), who: caster ? caster.id : undefined, secret: true });
       if (r && r.total > 0) api.damage(t, r.total, { who: whoOf(caster ? caster.id : 'dm'), label: 'Spike Growth' });
     });
@@ -138,15 +139,15 @@ export function onMoved(t, was) {
 }
 function auraSaves(t, why, was) {
   if ((t.cond || []).includes('dead')) return;
-  const stamp = (TABLE.CB && TABLE.CB.round) + ':' + (TABLE.CB && TABLE.CB.ord && TABLE.CB.ord[TABLE.CB.pos] ? TABLE.CB.ord[TABLE.CB.pos].id : '');
-  for (const T of TABLE.V.tpls || []) {
+  const stamp = (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
+  for (const T of board.V.tpls || []) {
     const A = AURAS[key(T.nm)];
     if (!A || T.lv !== t.lv) continue;
-    const caster = TABLE.tokById(T.tok || T.own);
+    const caster = game.tokById(T.tok || T.own);
     if (caster && caster.id === t.id) continue;
     if (A.foes && caster && (caster.k === 'p') === (t.k === 'p')) continue;
     const cells = cellsOf(T);
-    const inside = (o) => squaresOf(o, CELL).some((k) => cells.has(k)); // TM1.0.6 (N6): any of its squares
+    const inside = (o) => squaresOf(o, CELL).some((k) => cells.has(k)); // any of its squares
     if (!inside(t)) continue;
     if (why === 'enter' && was && inside({ ...t, x: was.x, y: was.y })) continue; // it was already inside
     t.aur = t.aur || {};
@@ -160,10 +161,10 @@ function auraSaves(t, why, was) {
 /** Once a second: Spiritual Weapons whose minute is over go away. */
 export function tick() {
   if (bk) bk.tick();
-  else if (TABLE.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || TABLE.V.tpls.some((T) => T.zn || T.dif || T.pe)) BK(); // a saved game's
-  const L = TABLE.V.tokens;
+  else if (board.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || board.V.tpls.some((T) => T.zn || T.dif || T.pe)) BK(); // a saved game's
+  const L = board.V.tokens;
   const gone = L.filter((o) => o.sw && (o.swEnd || 0) <= now());
   if (!gone.length) return;
-  TABLE.V.tokens = L.filter((o) => !gone.includes(o));
-  TABLE.tokChanged();
+  board.V.tokens = L.filter((o) => !gone.includes(o));
+  game.tokChanged();
 }

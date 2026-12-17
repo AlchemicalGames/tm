@@ -1,27 +1,11 @@
+// @ts-check
 // Animated stamps: flames, steam, water, mist, portals, windmills and the rest, each from its own small picture.
 //
-// Moved from the frozen v63 viewer (src/apps/table/v63/; into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load, when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { drawMood, drawObj, fogMask, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { ANIM_STILL, CELL, MOODS, STAMPS, WIND, hash2 } from '../../stamps/art/index.js';
-import {
-  TABLE,
-  TB,
-  V,
-  VC,
-  bldAt,
-  dmStill,
-  frameBeat,
-  inRect,
-  regionAt,
-  roofOn,
-  useTiles,
-  vScratch,
-  view,
-  vs,
-  wantFrame,
-} from '../table-api.js';
+import { board, camera } from '../table-api.js';
 import { pv } from './vars.js';
 import { cutKey, tilesUnder } from './cut-key.js';
 
@@ -29,19 +13,19 @@ export function animShown(o) {
   const x = Math.floor(o.x / CELL),
     y = Math.floor(o.y / CELL);
   if (mapScene.fogOn && !sceneVars.fogRev.has(x + ',' + y)) return false;
-  if (STAMPS[o.type].roofy && vs.RG) {
-    const bi = bldAt(o);
-    if (bi >= 0 && !roofOn(bi)) return false;
+  if (STAMPS[o.type].roofy && board.rooms) {
+    const bi = board.bldAt(o);
+    if (bi >= 0 && !board.roofOn(bi)) return false;
   }
   if (STAMPS[o.type].top) return true;
-  if (V.dark && vs.RG) {
-    const r = regionAt(o.x, o.y);
-    if (r >= 0 && V.vis && !V.vis[r] && !(V.dim && V.dim[r])) return false;
+  if (board.V.dark && board.rooms) {
+    const r = board.regionAt(o.x, o.y);
+    if (r >= 0 && board.V.vis && !board.V.vis[r] && !(board.V.dim && board.V.dim[r])) return false;
   }
   return true;
 }
 export function animDelay() {
-  return Math.round(Math.max(frameBeat(), Math.min(160, vs.VFT * 1.15))); // 33 ms, or 17 with Smoother motion
+  return Math.round(Math.max(camera.frameBeat(), Math.min(160, camera.drawTime * 1.15))); // 33 ms, or 17 with Smoother motion
 }
 export function animObjs() {
   const k = mapScene.objects;
@@ -214,10 +198,10 @@ export function animDraw(G, o, s, ox, oy, now, still, mask) {
 }
 // the tiles on the page under an animated stamp (overview first, then old-zoom tiles, then tiles, as laid on screen)
 function pageTiles() {
-  const out = [VC.ov];
-  if (useTiles()) {
-    if (VC.prev) out.push(...VC.prev.values());
-    out.push(...VC.tiles.values());
+  const out = [board.VC.ov];
+  if (camera.useTiles()) {
+    if (board.VC.prev) out.push(...board.VC.prev.values());
+    out.push(...board.VC.tiles.values());
   }
   return out;
 }
@@ -237,7 +221,7 @@ function cutUnder(g, o, s, ri, R) {
       dw = t.w * s,
       dh = t.h * s;
     mg.clearRect(dx, dy, dw, dh);
-    if (t.objs) mg.drawImage(t.objs, TB, TB, t.cw - 2 * TB, t.ch - 2 * TB, dx, dy, dw, dh);
+    if (t.objs) mg.drawImage(t.objs, board.TB, board.TB, t.cw - 2 * board.TB, t.ch - 2 * board.TB, dx, dy, dw, dh);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'destination-out';
@@ -261,13 +245,13 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   const und = UND,
     ovr = OVR;
   und.length = ovr.length = 0;
-  for (const o of animObjs()) if (o !== V.peekM && inRect(o, v) && animShown(o)) (STAMPS[o.type].under ? und : ovr).push(o);
+  for (const o of animObjs()) if (o !== board.V.peekM && board.inRect(o, v) && animShown(o)) (STAMPS[o.type].under ? und : ovr).push(o);
   if (!und.length && !ovr.length) return;
   AB.dl = performance.now() + 10;
   AB.late = false;
-  const still = !sceneVars.ANIM_ON || dmStill(),
-    ox = vs.panX * dpr + shx,
-    oy = vs.panY * dpr + shy;
+  const still = !sceneVars.ANIM_ON || camera.dmStill(),
+    ox = camera.panX * dpr + shx,
+    oy = camera.panY * dpr + shy;
   if (!litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still)) {
     for (const o of und) animDraw(vg, o, s, ox, oy, now, still, true);
     for (const o of ovr) animDraw(vg, o, s, ox, oy, now, still, null);
@@ -277,12 +261,12 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   // the stamps only change 8–12 times a second, so they don't ask for faster redraws than that
   if (AB.late) {
     sceneVars.layerAgain = 1; // the table draws its slow layer again next frame
-    wantFrame(16);
+    camera.wantFrame(16);
   }
-  else if (!still) wantFrame(Math.max(80, animDelay()));
+  else if (!still) camera.wantFrame(Math.max(80, animDelay()));
 }
 
-/* TM1.0.5 (item 9): animated stamps (flapping tents, flags, windmills, water, steam…) sit on the slow layer, over the
+/* animated stamps (flapping tents, flags, windmills, water, steam…) sit on the slow layer, over the
    still picture's mood light, darkness and fog of war, so at night a tent flapping in the wind was drawn in daylight and a
    stamp reaching past its cell poked out of the fog. With a mood, dark rooms or fog on, they are drawn into a scratch
    picture first: the mood light goes on everything but light sources (flames, glows), then the darkness and the fog of the
@@ -291,7 +275,7 @@ const BK = 128; // scratch sizes on 128-pixel steps, so the picture isn't made a
 function litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still) {
   const M = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'],
     mood = !!M && M !== MOODS.none && mapScene.mood.strength > 0,
-    dark = V.dark && !!vs.RG,
+    dark = board.V.dark && !!board.rooms,
     fog = !!mapScene.fogOn;
   if (!mood && !dark && !fog) return false;
   // the screen box the stamps cover
@@ -310,15 +294,15 @@ function litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still) {
   }
   x0 = Math.max(0, Math.floor(x0));
   y0 = Math.max(0, Math.floor(y0));
-  x1 = Math.min(view.width, Math.ceil(x1));
-  y1 = Math.min(view.height, Math.ceil(y1));
+  x1 = Math.min(camera.view.width, Math.ceil(x1));
+  y1 = Math.min(camera.view.height, Math.ceil(y1));
   if (x1 <= x0 || y1 <= y0) return true;
   const w = Math.ceil((x1 - x0) / BK) * BK,
     h = Math.ceil((y1 - y0) / BK) * BK,
     bx = ox - x0,
     by = oy - y0;
   const prep = (name) => {
-    const c = vScratch(name, w, h),
+    const c = camera.vScratch(name, w, h),
       g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
@@ -356,11 +340,11 @@ function litPass(vg, und, ovr, s, dpr, shx, shy, v, ox, oy, now, still) {
   S.setTransform(1, 0, 0, 1, 0, 0);
   S.globalCompositeOperation = 'source-atop';
   if (dark) {
-    const put = (t) => t && TABLE.tilePut(S, t, 2, s, dpr, v, shx - x0, shy - y0, 0);
-    if (useTiles()) {
-      if (VC.prev) for (const t of VC.prev.values()) put(t);
-      for (const t of VC.tiles.values()) put(t);
-    } else put(VC.ov);
+    const put = (t) => t && board.tilePut(S, t, 2, s, dpr, v, shx - x0, shy - y0, 0);
+    if (camera.useTiles()) {
+      if (board.VC.prev) for (const t of board.VC.prev.values()) put(t);
+      for (const t of board.VC.tiles.values()) put(t);
+    } else put(board.VC.ov);
   }
   if (fog) {
     S.setTransform(s, 0, 0, s, bx, by);

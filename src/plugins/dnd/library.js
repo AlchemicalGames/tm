@@ -1,6 +1,7 @@
-// The rules library (TM0.9, DM table): search the SRD 5.1 rules, conditions, spells, monsters and items in one box.
+// @ts-check
+// The rules library (DM table): search the SRD 5.1 rules, conditions, spells, monsters and items in one box.
 // Its data is fetched the first time the panel opens (spells and the rest are two downloads; monsters are the table's own).
-import { TABLE } from '../table-api.js';
+import { ui as tableUi, library } from '../table-api.js';
 import { CONDITIONS } from '../../rules/srd/conditions.js';
 import { loadLibrary, loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
@@ -9,18 +10,19 @@ import { TURN_GUIDE, TABLE_NOTES } from '../../rules/srd/turn-guide.js';
 import { esc } from '../../ui/html.js';
 
 const CATS = [['all', 'All'], ['rules', 'Rules'], ['cond', 'Conditions'], ['spell', 'Spells'], ['mon', 'Monsters'], ['item', 'Items']];
-// TM1.21.0 (I): an icon on each chip and on each row, by kind
+// an icon on each chip and on each row, by kind
 const CAT_ICON = { all: 'search', rules: 'book', cond: 'heart', spell: 'wand', mon: 'skull', item: 'bag' };
-// TM1.21.0 (B): the home page's Rules page has no table: its monsters, their stat blocks and the DM's book rows come with it
+// the home page's Rules page has no table: its monsters, their stat blocks and the DM's book rows come with it
 let SRC = null;
 const ORD = ['cantrip', '1st-level', '2nd-level', '3rd-level', '4th-level', '5th-level', '6th-level', '7th-level', '8th-level', '9th-level'];
 let index = null;
 
 /** Everything searchable: [{ cat, n, sub, open() -> html }]. */
-// TM1.18.0 (E): a player's library has no monsters (their list isn't even loaded there)
+// a player's library has no monsters (their list isn't even loaded there)
 async function buildIndex(noMon) {
-  const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), noMon || SRC ? null : TABLE.srdLoad()]);
-  const out = [{ cat: 'rules', ...TURN_GUIDE }]; // TM1.24.0 (B): for players new to D&D
+  const [lib, spells] = await Promise.all([loadLibrary(), loadSpells(), noMon || SRC ? null : library.srdLoad()]);
+  /** @type {any[]} */
+  const out = [{ cat: 'rules', ...TURN_GUIDE }]; // for players new to D&D
   for (const r of lib.rules) {
     out.push({ cat: 'rules', n: r.n, sub: 'Rules', md: r.md });
     for (const p of r.parts) out.push({ cat: 'rules', n: p.n, sub: r.n, md: p.md });
@@ -28,7 +30,7 @@ async function buildIndex(noMon) {
   for (const k in CONDITIONS) out.push({ cat: 'cond', n: CONDITIONS[k][0], sub: 'Condition', md: CONDITIONS[k][1] });
   for (const s of spells)
     out.push({ cat: 'spell', n: s.n, sub: s.lvl ? `${ORD[s.lvl]} ${s.school.toLowerCase()}` : `${s.school} cantrip`, spell: s });
-  const SRD = SRC ? { m: SRC.mons || {} } : TABLE.vs.SRD;
+  const SRD = SRC ? { m: SRC.mons || {} } : library.srd;
   if (SRD && !noMon) for (const k in SRD.m) out.push({ cat: 'mon', n: SRD.m[k].n, sub: `CR ${SRD.m[k].cr} ${SRD.m[k].t}`, mon: k });
   for (const i of lib.items) out.push({ cat: 'item', n: i.n, sub: i.cat, md: i.text });
   for (const m of lib.magic) out.push({ cat: 'item', n: m.n, sub: `Magic item${m.rarity ? ', ' + m.rarity.toLowerCase() : ''}`, md: m.text });
@@ -71,7 +73,7 @@ export function mdHtml(md) {
 export function libraryView(box, { player = false, src = null, reader = null, grouped = false, events = box } = {}) {
   if (src && src !== SRC) (SRC = src), (index = null);
   const ui = { q: '', cat: 'all', doc: null };
-  // TM1.25.2 (C): a player's chips are Rules · Conditions · Spells · Items on one row: none lit shows everything, and the
+  // a player's chips are Rules · Conditions · Spells · Items on one row: none lit shows everything, and the
   // lit one again goes back to everything (no All, no Monsters)
   const off = (k) => player && (k === 'mon' || k === 'all');
   box.innerHTML = `<input class="dnSearch" type="search" placeholder="Search rules, spells, ${player ? '' : 'monsters, '}items…" aria-label="Search the rules">
@@ -152,12 +154,12 @@ export function libraryView(box, { player = false, src = null, reader = null, gr
   else draw();
   setTimeout(() => input.focus(), 30);
   return {
-    /** TM1.24.0 (B): show the entry with this name (case ignored); false if there is none. */
+    /** show the entry with this name (case ignored); false if there is none. */
     open(name) {
       want = String(name).toLowerCase();
       return index ? openNow() : true;
     },
-    /** TM1.24.0 (B): pick a kind chip, as a click does. */
+    /** pick a kind chip, as a click does. */
     cat(k) {
       const c = cats.querySelector(`[data-cat="${k}"]`);
       if (c) c.click();
@@ -181,16 +183,16 @@ ${mdHtml(s.text)}${s.higher ? `<p><b><i>At higher levels.</i></b> ${markRules(es
   }
   if (e.mon) {
     if (SRC) return `<div class="dnMon">${SRC.monHtml(SRC.mons[e.mon])}</div>`;
-    const m = TABLE.vs.SRD.m[e.mon];
-    return `<div class="dnMon">${TABLE.monCardHtml(m, { nm: m.n, cond: [] }, false)}</div>`;
+    const m = library.srd.m[e.mon];
+    return `<div class="dnMon">${tableUi.monCardHtml(m, { nm: m.n, cond: [] }, false)}</div>`;
   }
   if (e.row) return rowHtml(e);
-  const own = TABLE_NOTES[e.key]; // TM1.24.0 (B): the table's own rules
+  const own = TABLE_NOTES[e.key]; // the table's own rules
   const note = own ? `<div class="dnOwn">${mdHtml(own)}</div>` : '';
   return `<h3>${esc(e.n)}</h3><div class="meta">${esc(e.sub)}</div>${mdHtml(e.md.replace(/^#{1,6}\s.*\n?/, ''))}${note}<p class="meta">${e.n === TURN_GUIDE.n ? 'Written for this app' : 'SRD 5.1 · CC BY 4.0'}</p>`;
 }
 
-// TM1.21.0 (B): one of the DM's book rows (the Rules page, when the library is connected): what the slot file says
+// one of the DM's book rows (the Rules page, when the library is connected): what the slot file says
 function rowHtml(e) {
   const r = e.row;
   const line = (k, v) => (v ? `<b>${k}:</b> ${esc(v)}<br>` : '');

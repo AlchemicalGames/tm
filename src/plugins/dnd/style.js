@@ -1,4 +1,5 @@
-// The dnd plug-in's look (TM0.9): the character sheet (DM table and players' pages), the rules library, rule tooltips,
+// @ts-check
+// The dnd plug-in's look: the character sheet (DM table and players' pages), the rules library, rule tooltips,
 // roll buttons on monster cards, the DM's "apply damage" bar and the opportunity attack prompt. The table's colours
 // (the play plug-in's mockups): panel #1c1f26, line #323845, gold #c99a4b, light gold #f3dcab, muted #9d998c.
 export const DND_CSS = `

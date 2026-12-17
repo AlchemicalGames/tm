@@ -1,31 +1,16 @@
+// @ts-check
 // Background ambience: wind, cave air, water, sea, fire, lava, birdsong and night creatures, by level.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
-import {
-  AMB_KINDS,
-  RP,
-  V,
-  ambRefresh,
-  levelSound,
-  noiseBuf,
-  saveOpts,
-  sfxCtx,
-  sfxKitTo,
-  sndBus,
-  sndGain,
-  sndSync,
-  verbIR,
-  vs,
-} from '../table-api.js';
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
+import { board, net, library, sound } from '../table-api.js';
 import { pv } from './vars.js';
 
 /* ambience */
 export const AMB = { gen: 0, bus: null, verb: null, srcs: [], sub: null };
 export function ambStop() {
   AMB.gen++;
-  const A = vs.SFX_CTX,
+  const A = sound.context,
     b = AMB.bus,
     s = AMB.srcs;
   AMB.bus = null;
@@ -54,8 +39,8 @@ export function ambLevel() {
 }
 export function ambienceRefresh() {
   ambStop();
-  if (!vs.SND.amb.on || !vs.SFX_ON || (vs.ROLE === 'tv' && !RP) || !V.loaded) return;
-  const A = sfxCtx();
+  if (!sound.levels.amb.on || !sound.on || (net.role === 'tv' && !net.RP) || !board.V.loaded) return;
+  const A = sound.sfxCtx();
   if (!A) return;
   if (A.state !== 'running') {
     if (!pv.ambWait) {
@@ -76,36 +61,36 @@ export function ambienceRefresh() {
     return;
   }
   const gen = AMB.gen,
-    P = levelSound(),
+    P = sound.levelSound(),
     r = Math.random,
     bus = A.createGain();
   bus.gain.value = 0;
-  bus.connect(sndBus('amb'));
+  bus.connect(sound.sndBus('amb'));
   bus.gain.linearRampToValueAtTime(ambLevel(), A.currentTime + 2.5);
   AMB.bus = bus;
   const cv = A.createConvolver(),
     wg = A.createGain();
-  cv.buffer = verbIR(A);
+  cv.buffer = sound.verbIR(A);
   wg.gain.value = P.under ? 0.9 : 0.25;
   cv.connect(wg);
   wg.connect(bus);
   AMB.verb = cv;
   // per layer kind: a dry gain to the bus and a wet gain to the echo, both following that kind's slider
   AMB.sub = {};
-  for (const [k] of AMB_KINDS) {
+  for (const [k] of sound.AMB_KINDS) {
     const d = A.createGain(),
       w = A.createGain();
-    d.gain.value = w.gain.value = sndGain(k);
+    d.gain.value = w.gain.value = sound.sndGain(k);
     d.connect(bus);
     w.connect(cv);
     AMB.sub[k] = [d, w];
   }
-  const on = (k) => vs.SND[k].on;
+  const on = (k) => sound.levels[k].on;
   // a looping noise bed through a filter, its level (and filter) drifting slowly
   const bed = (cat, brown, type, f, q, lvl, drift, fd) => {
     if (!on(cat)) return;
     const s = A.createBufferSource();
-    s.buffer = noiseBuf(A, brown);
+    s.buffer = sound.noiseBuf(A, brown);
     s.loop = true;
     const fl = A.createBiquadFilter();
     fl.type = type;
@@ -165,7 +150,7 @@ export function ambienceRefresh() {
     }
     end.connect(sb[0]);
     if (wet) end.connect(sb[1]);
-    const k = sfxKitTo(K);
+    const k = sound.sfxKitTo(K);
     if (sp) K.out.gain.value = 1 - (sp.dist || 0) * 0.7;
     return k;
   };
@@ -265,11 +250,11 @@ export function ambienceRefresh() {
               ]
             : []),
         ];
-    const tot = pool.reduce((a, b) => a + b[1], 0),
+    const tot = pool.reduce((a, b) => a + +b[1], 0),
       pick = () => {
         let x = r() * tot;
         for (const [n, w] of pool) {
-          if ((x -= w) < 0) return n;
+          if ((x -= +w) < 0) return n;
         }
         return pool[0][0];
       };
@@ -481,10 +466,10 @@ export const BIRD = {
   },
 };
 export function setAmb(on) {
-  vs.SND.amb.on = on;
-  sndSync();
-  saveOpts();
-  ambRefresh();
+  sound.levels.amb.on = on;
+  sound.sndSync();
+  library.saveOpts();
+  sound.ambRefresh();
 }
 
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */

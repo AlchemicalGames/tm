@@ -1,10 +1,12 @@
+// @ts-check
 // TM1.0.2, more of what a click does (bar-flow.js was getting long): placing a spell's or a monster's area (players with
 // the remote spell tool — self-origin cubes start at the caster now — and the DM with his own placement, both with a
 // range ring and an out-of-range warning: item 19 steps 1 and 4), several targets (Magic Missile's darts, Scorching
 // Ray's rays, Bless, Bane, Aid, Mass Healing Word: step 3), which slot to cast with (step 6), contested checks (grapple,
-// shove, escape: item 18), Lay on Hands and potions (item 22). TM1.13.0: Preserve Life, Metamagic, getting spell slots
+// shove, escape: item 18), Lay on Hands and potions (item 22). Preserve Life, Metamagic, getting spell slots
 // back (Arcane Recovery, Natural Recovery, Eldritch Master) and Flexible Casting.
-import { TABLE } from '../table-api.js';
+import { PL } from '../play/index.js';
+import { game, board, camera, net, ui, library } from '../table-api.js';
 import { resourcesOf } from '../../rules/actions.js';
 import { slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -22,7 +24,7 @@ const sid = () => 'c' + Math.random().toString(36).slice(2, 9);
 
 /** Which slot? (more than one level free and the spell does more cast higher) */
 export function chooseSlot(A, t, levels, then) {
-  if (TABLE.lab) return then(levels[0]); // TM1.11.0: the Lab casts with the lowest free slot, without asking
+  if (PL.lab) return then(levels[0]); // the Lab casts with the lowest free slot, without asking
   const I = t.info || {};
   const what = (L) => {
     const d = I.dmg ? scaledDamage(I, L, A.c ? A.c.lvl : 1) : null;
@@ -38,7 +40,7 @@ export function chooseSlot(A, t, levels, then) {
 export function placeArea(A, t, tab, slot) {
   const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
   const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
-  const preset = presetOf(t.n, B.presets); // TM1.10.1: Black Tentacles keeps its art
+  const preset = presetOf(t.n, B.presets); // Black Tentacles keeps its art
   const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
   const done = (tplId) => afterArea(A, t, tab, slot, tplId);
   if (B.role === 'dm') {
@@ -46,17 +48,17 @@ export function placeArea(A, t, tab, slot) {
       pick: (p) => {
         const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang }) : null;
         if (T) done(T.id);
-        nextQueued(); // TM1.0.6 (N14): Multiattack's attacks after Frightful Presence
+        nextQueued(); // Multiattack's attacks after Frightful Presence
       }, cancel: () => {
         BAR.redraw();
         nextQueued();
       } });
     return;
   }
-  TABLE.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
-  const mine = new Set(TABLE.V.tpls.filter((T) => T.own === TABLE.RPS.tok).map((T) => T.id));
-  TABLE.rpMode('spell');
-  // TM1.0.6 (B9, N15): on a phone the spell panel folds to a small bar while aiming, so the map is free to tap (a tap
+  net.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
+  const mine = new Set(board.V.tpls.filter((T) => T.own === net.RPS.tok).map((T) => T.id));
+  ui.rpMode('spell');
+  // on a phone the spell panel folds to a small bar while aiming, so the map is free to tap (a tap
   // on the bar opens it again)
   document.body.classList.add('dnAreaAim');
   const P0 = document.getElementById('rpSpellP');
@@ -73,7 +75,7 @@ export function placeArea(A, t, tab, slot) {
     const P = B.pendingArea;
     if (!P || P.sid !== id) return clearInterval(watch);
     guide(A.t, shape, rng);
-    const T = TABLE.V.tpls.find((q) => q.own === TABLE.RPS.tok && !P.mine.has(q.id));
+    const T = board.V.tpls.find((q) => q.own === net.RPS.tok && !P.mine.has(q.id));
     if (T) {
       clearInterval(watch);
       guide(null);
@@ -83,7 +85,7 @@ export function placeArea(A, t, tab, slot) {
       return;
     }
     // cancelled (back to moving without a new spell area), or given up after a while
-    if ((TABLE.RPS.mode !== 'spell' && Date.now() - P.at > 4000) || Date.now() - P.at > 120000) {
+    if ((net.RPS.mode !== 'spell' && Date.now() - P.at > 4000) || Date.now() - P.at > 120000) {
       clearInterval(watch);
       guide(null);
       B.pendingArea = null;
@@ -103,17 +105,17 @@ function guide(from, shape, rng) {
     gsvg.innerHTML = '';
     return;
   }
-  const { vs, view } = TABLE;
+  const { view } = camera;
   const b = view.getBoundingClientRect();
-  const fx = b.left + vs.panX + from.x * vs.zoom;
-  const fy = b.top + vs.panY + from.y * vs.zoom;
-  const R = (Math.min(rng, 600) / 5) * CELL * vs.zoom + ((from.sz || 1) * CELL * vs.zoom) / 2;
-  const aim = TABLE.RPS && TABLE.RPS.aim;
+  const fx = b.left + camera.panX + from.x * camera.zoom;
+  const fy = b.top + camera.panY + from.y * camera.zoom;
+  const R = (Math.min(rng, 600) / 5) * CELL * camera.zoom + ((from.sz || 1) * CELL * camera.zoom) / 2;
+  const aim = net.RPS && net.RPS.aim;
   const far = aim ? Math.max(Math.abs(aim.x - from.x), Math.abs(aim.y - from.y)) / CELL * 5 - ((from.sz || 1) * 5) / 2 > rng : false;
   let html = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="#5aa9ff0d" stroke="${far ? '#ff6a50' : '#5aa9ff'}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   if (aim && far) {
-    const ax = b.left + vs.panX + aim.x * vs.zoom;
-    const ay = b.top + vs.panY + aim.y * vs.zoom;
+    const ax = b.left + camera.panX + aim.x * camera.zoom;
+    const ay = b.top + camera.panY + aim.y * camera.zoom;
     html += `<text x="${ax + 14}" y="${ay - 14}" fill="#ff6a50" stroke="#000" stroke-width="3" paint-order="stroke" font-family="IBM Plex Sans,system-ui,sans-serif" font-size="13" font-weight="600">Out of range (${rng} ft)</text>`;
   }
   if (gsvg.innerHTML !== html) gsvg.innerHTML = html;
@@ -188,16 +190,16 @@ export async function contest(A, t, tab, tgt) {
   const kind = t.contest;
   let other = tgt;
   if (kind === 'escape') {
-    const held = (A.t.cond || []).includes('restrained'); // TM1.10.1 (S4): a web holds with no grappler
-    other = A.t.gb ? TABLE.tokById(A.t.gb) : held ? A.t : null;
-    if (!held && !(A.t.cond || []).includes('grappled')) TABLE.toast('You aren’t grappled (the DM can still settle it).', true);
+    const held = (A.t.cond || []).includes('restrained'); // a web holds with no grappler
+    other = A.t.gb ? game.tokById(A.t.gb) : held ? A.t : null;
+    if (!held && !(A.t.cond || []).includes('grappled')) ui.toast('You aren’t grappled (the DM can still settle it).', true);
   }
   if (!other) {
-    TABLE.toast(kind === 'escape' ? 'Nobody is grappling you on the map: tell the DM.' : 'Pick a creature first.', true);
+    ui.toast(kind === 'escape' ? 'Nobody is grappling you on the map: tell the DM.' : 'Pick a creature first.', true);
     return;
   }
   const warn = kind !== 'escape' ? sizeWarning(A.kind === 'mon' && A.m ? sizeName(A.m.z) : 'medium', sizeOfTok(other)) : '';
-  if (warn) TABLE.toast(warn, true);
+  if (warn) ui.toast(warn, true);
   spend(A, t, tab);
   const id = sid();
   const sk = A.kind === 'pc' ? (A.c && A.c.sk) || {} : { athletics: t.bon || 0, acrobatics: t.acr || 0 };
@@ -211,13 +213,13 @@ export async function contest(A, t, tab, tgt) {
 }
 const sizeName = (z) => ({ T: 'tiny', S: 'small', M: 'medium', L: 'large', H: 'huge', G: 'gargantuan' })[z] || 'medium';
 function sizeOfTok(t) {
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const m = t.mon && library.srd && library.srd.m[t.mon];
   if (m) return sizeName(m.z);
   return (t.sz || 1) >= 4 ? 'gargantuan' : (t.sz || 1) >= 3 ? 'huge' : (t.sz || 1) >= 2 ? 'large' : 'medium';
 }
 
 // ---- Lay on Hands (item 22): how many points from the pool; 5 cure a disease or poison
-// TM1.13.0: Preserve Life the same way, from this use's own budget (shared out over several clicks this turn, each
+// Preserve Life the same way, from this use's own budget (shared out over several clicks this turn, each
 // creature up to half its HP maximum; the Channel Divinity is spent once)
 export function layOnHands(A, t, tab, tgt) {
   const who = tgt || A.t;
@@ -235,7 +237,7 @@ export function layOnHands(A, t, tab, tgt) {
       pres.left -= n;
       heal(A, who, n, { spell: t.n });
       log(A, t, who, true);
-      if (pres.left > 0) TABLE.toast(`${t.n}: ${pres.left} HP left to share this turn (click it again for another creature).`, true);
+      if (pres.left > 0) ui.toast(`${t.n}: ${pres.left} HP left to share this turn (click it again for another creature).`, true);
       return;
     }
     spend(A, { ...t, cost: null }, tab);
@@ -251,6 +253,7 @@ export function layOnHands(A, t, tab, tgt) {
   if (el) el.querySelector('input').focus();
 }
 // ---- Use an object: a healing potion (item 22), or anything else (told to the DM)
+/** @type {[string, number, number][]} name, d4s, bonus */
 const POTIONS = [['Healing', 2, 2], ['Greater', 4, 4], ['Superior', 8, 8], ['Supreme', 10, 20]];
 export function potion(A, t, tab) {
   showNext(A, 'Use an object:', [...POTIONS.map(([n, k, b]) => [`Potion: ${n} (${k}d4+${b})`, n === 'Healing', async () => {
@@ -263,7 +266,7 @@ export function potion(A, t, tab) {
     log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
   }]]);
 }
-// ---- TM1.13.0: Metamagic — a sorcerer's options for this spell, each spending sorcery points; false when none fits
+// ---- Metamagic — a sorcerer's options for this spell, each spending sorcery points; false when none fits
 const POINTS = [0, 2, 3, 5, 6, 7]; // Flexible Casting: a slot of this level costs
 export function metamagic(A, t, tab, slot) {
   const sp = resourcesOf(A.c).find((r) => r.id === 'sp');
@@ -283,7 +286,7 @@ export function metamagic(A, t, tab, slot) {
   }])]);
   return true;
 }
-// ---- TM1.13.0: spent spell slots back (Arcane Recovery, Natural Recovery: levels adding up to the budget, none 6th or
+// ---- spent spell slots back (Arcane Recovery, Natural Recovery: levels adding up to the budget, none 6th or
 // higher; Eldritch Master: every Pact Magic slot)
 export function recover(A, t, tab) {
   if (t.recover.pact) {
@@ -296,7 +299,7 @@ export function recover(A, t, tab) {
   const used = Object.fromEntries(slotsLeft(A.c, A.st.sh).filter((x) => !x.pact).map((x) => [x.lvl, x.used]));
   const step = () => {
     const can = Object.keys(used).map(Number).filter((L) => used[L] > 0 && L <= Math.min(5, left));
-    if (!can.length) return paid ? log(A, t, null, true) : TABLE.toast(`${t.n}: no spent slot of ${Math.min(5, left)}th level or lower.`, true);
+    if (!can.length) return paid ? log(A, t, null, true) : ui.toast(`${t.n}: no spent slot of ${Math.min(5, left)}th level or lower.`, true);
     showNext(A, `${esc(t.n)}: ${left} level${left > 1 ? 's' : ''} to get back`, [...can.map((L) => [`${ORD[L]} (${used[L]} spent)`, false, () => {
       if (!paid) spend(A, t, tab);
       paid = true;
@@ -308,7 +311,7 @@ export function recover(A, t, tab) {
   };
   step();
 }
-/** TM1.13.0: Flexible Casting — a slot into sorcery points (its level), or points into a slot (it gives a spent one back). */
+/** Flexible Casting — a slot into sorcery points (its level), or points into a slot (it gives a spent one back). */
 export function flexible(A, t, tab) {
   const sp = resourcesOf(A.c).find((r) => r.id === 'sp');
   const spent = A.st.sh.rs.sp || 0;

@@ -1,3 +1,4 @@
+// @ts-check
 // The dice tray (locked design: tm1/mockups/dice-tray-mockup.html): bottom-left, the clock and wind chips just above it.
 // Click a die to add it to the roll (gold count), again for more, right-click to take one off, then Roll. After a roll
 // the dice stay on the numbers they rolled; dice not in it are dimmed; several of one die show the highest and "×8".
@@ -14,7 +15,7 @@ let pattern = 'plain';
 let handlers = null;
 
 /**
- * The dice bar in the bottom-left corner (TM1.0, locked design tm1/mockups/hud-1.0-mockup.html): the seven dice in two
+ * The dice bar in the bottom-left corner (locked design tm1/mockups/hud-1.0-mockup.html): the seven dice in two
  * rows with Inspiration (the DM: Secret/Shown and Group roll) in the eighth cell, a narrow Last roll box beside them, and
  * a Roll pill that floats above the bar once a die is picked. The game log moved to the Log button (hud.js).
  */
@@ -71,8 +72,8 @@ export function buildStack(h) {
     syncSide();
   };
   stack.querySelector('#plGroupB').onclick = () => handlers.group();
-  // TM1.25.1 (Hugh): Adv. / Dis. for the next d20 (it was Next d20 in Tools); the lit one again turns it off.
-  // TM1.25.2 (E17): side by side above Last Roll, on the DM's dice bar too (the DM's Next d20 left Tools)
+  // Adv. / Dis. for the next d20 (it was Next d20 in Tools); the lit one again turns it off.
+  // side by side above Last Roll, on the DM's dice bar too (the DM's Next d20 left Tools)
   stack.querySelector('#plAdv').onclick = (e) => {
     const b = e.target.closest('[data-adv]');
     if (!b) return;
@@ -111,7 +112,7 @@ export function drawTray() {
   const list = [];
   for (const n of SIDES) for (let i = 0; i < (pick[n] || 0); i++) list.push(n);
   btn.title = total ? diceText(list) : 'Pick dice first';
-  // TM1.0: the Roll pill shows above the dice bar only while dice are picked
+  // the Roll pill shows above the dice bar only while dice are picked
   els.stack.querySelector('#plRollPop').hidden = !total;
   els.stack.querySelector('#plRollTxt').textContent = total ? 'Roll ' + diceText(list) : '';
   syncSide();
@@ -122,7 +123,7 @@ export function syncSide() {
   if (!els) return;
   const dm = PL.role === 'dm';
   const sec = els.stack.querySelector('#plSecret');
-  sec.hidden = true; // TM1.0.1: every DM roll is private first, then Show / Modify and show / Hide (reveal.js)
+  sec.hidden = true; // every DM roll is private first, then Show / Modify and show / Hide (reveal.js)
   sec.textContent = PL.secret ? 'Secret' : 'Shown';
   sec.classList.toggle('on', !PL.secret);
   sec.setAttribute('aria-pressed', String(!PL.secret));
@@ -142,7 +143,7 @@ export function slotRect(n) {
   const d = els && els.dice.querySelector(`[data-n="${n}"]`);
   if (!d) return null;
   const r = d.getBoundingClientRect();
-  const k = r.width / 48; // TM1.0: the slot is 48 px wide (times the interface size), the die 34
+  const k = r.width / 48; // the slot is 48 px wide (times the interface size), the die 34
   return { x: r.left + 7 * k, y: r.top + 2 * k, s: 34 * k };
 }
 

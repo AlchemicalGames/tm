@@ -1,4 +1,5 @@
-// TM1.25.3 (Hugh): "Your dice" in Settings, on a player's screen and the DM's: the colour, the pattern (a small d6 in
+// @ts-check
+// "Your dice" in Settings, on a player's screen and the DM's: the colour, the pattern (a small d6 in
 // each) and a picture of their own, with a d20 and a d6 to show how they look. The same choices as a player's join card.
 import { dieSVG } from './dice-art.js';
 import { DICE_PATTERNS, PLAYER_COLOURS } from '../../rules/players.js';

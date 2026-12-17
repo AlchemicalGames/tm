@@ -1,12 +1,13 @@
+// @ts-check
 // The game clock chip and its hover card (locked design: tm1/mockups/clock-mockup.html). Bottom-left, above the dice
 // tray, beside the wind chip; remote play only. The DM's card adds the time controls.
-import { TABLE } from '../table-api.js';
+import { game, board, net } from '../table-api.js';
 import { PL } from './state.js';
 import { PERIODS, PERIOD_START, dayText, hourOf, nextPeriodText, periodAt, skyAt, spanText } from '../../rules/clock.js';
 import { esc } from '../../ui/html.js';
 
 let uid = 0;
-/** The sky dial. TM1.0.5 (the DM): a full round dial, the sky's colour inside a round gold rim, the sun (6 am–6 pm) or the
+/** The sky dial. a full round dial, the sky's colour inside a round gold rim, the sun (6 am–6 pm) or the
  *  moon and stars travelling an arc across it, a faint horizon and the dial before the period word. */
 export function dial(sec, size = 40) {
   const id = 'plSky' + uid++;
@@ -39,14 +40,15 @@ export function dial(sec, size = 40) {
 
 const status = (ck) => (ck && ck.c ? 'Round ' + ck.r : 'Exploring');
 
-/** The chip's inside. TM1.0 (locked layout): just the sky dial and the period word; the exact time, the day and the
+/** The chip's inside. just the sky dial and the period word; the exact time, the day and the
  *  round are in the card (and the round in the initiative bar). The wind sits after it in the same bar (hud.js). */
 export function chipHTML(ck) {
   const p = periodAt(ck.s);
-  return `${dial(ck.s, 30)}<span class="p">${p.k}</span>`; // TM1.0.5: the round dial first
+  return `${dial(ck.s, 30)}<span class="p">${p.k}</span>`; // the round dial first
 }
 
 function strip(sec) {
+  /** @type {[number, number, string][]} */
   const seg = [[0, 5, 'Night'], [5, 7, 'Dawn'], [7, 11, 'Morning'], [11, 14, 'Midday'], [14, 18, 'Afternoon'], [18, 21, 'Dusk'], [21, 24, 'Night']];
   const col = (k) => PERIODS.find((p) => p.k === k).c;
   return `<div class="stripWrap"><div class="strip">${seg.map(([a, b, k]) => `<i title="${k}" style="width:${((b - a) / 24) * 100}%;background:${col(k)}"></i>`).join('')}</div>
@@ -59,10 +61,10 @@ function fx(ic, col, name, src, left, frac) {
 
 /** Effects this screen may list: its own (inspiration so far) and the spell areas it can see on the map. */
 function effects() {
-  const { V, tokById, tplVisible } = TABLE;
+  const { V, tplVisible } = board, { tokById } = game;
   const dm = PL.role === 'dm';
   const mine = [];
-  const tokens = dm ? V.tokens.filter((t) => t.insp) : [TABLE.tokById(TABLE.RPS && TABLE.RPS.tok)].filter((t) => t && t.insp);
+  const tokens = dm ? V.tokens.filter((t) => t.insp) : [game.tokById(net.RPS && net.RPS.tok)].filter((t) => t && t.insp);
   for (const t of tokens) mine.push(fx('⚑', '#a0d0ff', 'Inspiration', dm ? t.nm : 'unused', '—', 1));
   const seen = (PL.ck && PL.ck.fx) || {};
   const map = [];

@@ -1,15 +1,16 @@
-// TM1.25.3 (Hugh): while you hold your token (or the creature the DM plays) in a fight, the Action bar's movement bar
+// @ts-check
+// while you hold your token (or the creature the DM plays) in a fight, the Action bar's movement bar
 // shows what letting go would cost: what would be left stays the full colour, the part the move uses turns a lighter
 // shade, and the number reads what would be left. Further than what's left: the whole bar light and the number red
 // (rules help, never enforce). Dropping it back where it started puts the bar back. Called by drag-warn.js's tick.
-import { TABLE } from '../table-api.js';
+import { board, net } from '../table-api.js';
 import { B } from './bar-state.js';
 
 export function movePreview() {
   const el = B.el && B.el.querySelector('#dnStat .mv');
   if (!el) return;
   const M = B.mv;
-  const D = (TABLE.RPS && TABLE.RPS.drag) || TABLE.vs.DRAG;
+  const D = (net.RPS && net.RPS.drag) || board.drag;
   const ft = D && M && M.on && D.id === M.id && D.path ? +((/^(\d+) ft/.exec(D.path.txt || '') || [])[1] || 0) : 0;
   const bar = el.querySelector('.tr i:not(.g2)');
   const g2 = el.querySelector('.tr .g2');

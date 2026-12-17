@@ -1,8 +1,9 @@
-// TM1.15.0: the row of effect icons above the action bar (tm1.15.0-plan.md, A4): the shown creature's effects (a
+// @ts-check
+// the row of effect icons above the action bar (tm1.15.0-plan.md, A4): the shown creature's effects (a
 // player's own token; the DM's: whoever they act as), right-aligned over the bar so the DM's "acting as" label keeps its
 // place. Up to 8 show; a "+3" chip opens the rest. Hovering a chip opens the same popup as a badge on the map
 // (fx-pop.js, loaded the first time). Never HP or a DC: the popup only says what effect-info.js says.
-import { TABLE } from '../table-api.js';
+import { game, ui } from '../table-api.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 import { esc } from '../../ui/html.js';
 
@@ -30,7 +31,7 @@ function make() {
     const b = e.target.closest('.fx[data-c]');
     if (!b || !tok) return;
     const r = b.getBoundingClientRect();
-    const ctx = TABLE.vs.fxCtx ? TABLE.vs.fxCtx() : { condMap: TABLE.CONDMAP };
+    const ctx = ui.effectContext ? ui.effectContext() : { condMap: game.CONDMAP };
     pop().then((m) => m.showFx(tok, b.dataset.c, ctx, r.left, r.top - 4));
   });
   el.addEventListener('pointerout', (e) => {
@@ -46,7 +47,7 @@ export const shownEffects = (t, condMap) => ((t && t.cond) || []).filter((c) => 
 
 /** Draw the row for token t (null: hide it). */
 export function fxRow(t, show = true) {
-  const map = TABLE.CONDMAP || {};
+  const map = game.CONDMAP || {};
   const cs = show && t ? shownEffects(t, map) : [];
   if (!cs.length) {
     if (el && !el.hidden && popP) popP.then((m) => m.hideFx()); // its effect went while hovered

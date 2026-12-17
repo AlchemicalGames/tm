@@ -24,9 +24,9 @@ button.on{border-color:var(--accent);background:var(--goldBg);color:var(--gold2)
 #bar{position:fixed;top:var(--hudTop,12px);right:12px;height:44px;box-sizing:border-box;display:flex;gap:6px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:17;transition:opacity .35s}
 #bar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
 body.idle #bar,body.idle #lvPill{opacity:0;pointer-events:none}
-/* TM1.0.5: the map's name is the Map menu's header row, not a pill top-left */
+${'' /* the map's name is the Map menu's header row, not a pill top-left */}
 #mapName{padding:6px 10px 8px;margin-bottom:4px;border-bottom:1px solid var(--line);font-family:var(--font-display);font-size:14px;color:var(--gold2);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mapName[hidden]{display:none}
-/* loading wheel: spun by the compositor (transform-only CSS animation), so it keeps turning even while a big render step runs */
+${'' /* loading wheel: spun by the compositor (transform-only CSS animation), so it keeps turning even while a big render step runs */}
 #windChip{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;gap:6px;padding:5px 11px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--gold2);font-size:12px;z-index:5;cursor:pointer;zoom:var(--ui,1)}#windChip[hidden]{display:none}#windChip span{color:var(--muted)}#windChip i{font-style:normal;display:inline-block;transition:transform .8s,opacity .8s;font-size:14px}#windChip em{font-style:normal;color:var(--muted)}#windChip u{text-decoration:none;color:#cfe0f0}#windChip u:empty{display:none}#wxBtns button{min-width:30px}#wxBtns button.on{outline:1px solid var(--accent);color:var(--gold2)}#windBtns button{min-width:30px}#windBtns button.on{outline:1px solid var(--accent);color:var(--gold2)}
 #busy{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--text);font-size:12px;z-index:6;pointer-events:none}
 #busy.first{left:50%;top:50%;bottom:auto;margin:-17px 0 0 -62px}
@@ -84,7 +84,7 @@ svg.ic{display:block;flex:none}
 #lvLbl{padding:0 6px;white-space:nowrap}
 #view{transition:opacity .2s}
 
-/* v32: table play */
+${'' /* table play */}
 .vpanel{position:fixed;top:62px;right:12px;width:340px;max-height:calc(100vh - 80px);overflow:auto;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:6;zoom:var(--ui,1)}
 .vpanel h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:16px 0 8px}
 .vpanel h2:first-child{margin-top:0}
@@ -127,7 +127,7 @@ body.tv #tvCard{cursor:default}`;
 const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="ready"]) .vpanel,body:not([data-table="ready"]) #startCard,body:not([data-table="ready"]) #tvCard,body:not([data-table="ready"]) #lvPill{visibility:hidden}
 .warning-bar{position:fixed;left:0;right:0;top:0;z-index:60;padding:8px 14px;background:#5a1f1f;border-bottom:2px solid #d9534f;color:#fff}
 .warning-bar p{margin:2px 0}
-/* TM1.0.4: the reviewed toolbar, Map menu, Settings tabs, Players' screen and Creatures panels */
+${'' /* the reviewed toolbar, Map menu, Settings tabs, Players' screen and Creatures panels */}
 #bar{gap:2px;padding:4px}
 #bar .sep{height:24px;margin:0 5px}
 #bar .ib.wide{width:50px;gap:2px}#bar .mapM>.ib::after{content:"";width:6px;height:6px;margin:-4px 2px 0 1px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.75}
@@ -145,7 +145,7 @@ const ADDED_CSS = `body:not([data-table="ready"]) #bar,body:not([data-table="rea
 .sTabs button:hover{color:var(--text)}.sTabs button.on{color:var(--gold2);border-bottom-color:var(--accent);background:#2b261833}
 #gridPanel{width:360px}#gridPanel h2{display:flex;align-items:center}#gridPanel .sl select{width:100%;min-width:0}#gridPanel h2 kbd{margin-left:8px}
 #sndPanel .sTabs{margin:-12px -14px 10px}
-/* TM1.0.5 (item 14): the Creatures panel's switch, search list, size chips, icon toggles and HP bars */
+${'' /* the Creatures panel's switch, search list, size chips, icon toggles and HP bars */}
 .ctSw{display:flex;gap:2px;padding:3px;margin:0 0 10px;background:var(--field);border:1px solid var(--line);border-radius:9px}.ctSw button{flex:1;border:0;background:transparent;padding:6px 8px;font-size:13px;border-radius:7px;color:var(--muted)}.ctSw button.on{background:var(--goldBg);color:var(--gold2)}
 .ctRes{display:flex;flex-direction:column;gap:2px;margin:-2px 0 6px}.ctRes:empty{display:none}.ctHit{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:5px 8px!important;font-size:12.5px;background:var(--field);border:1px solid var(--line);border-radius:6px}.ctHit:hover{border-color:var(--accent)}.ctHit span{color:var(--muted);white-space:nowrap}
 .ctSz{display:inline-flex;gap:2px}.ctSz .chip{width:24px;height:26px;padding:0;font:600 12px var(--font-body);border-radius:5px}.ctSz .chip.on,.ctOpts .ic.on{border-color:var(--accent);background:var(--goldBg);color:var(--gold2)}

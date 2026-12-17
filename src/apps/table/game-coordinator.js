@@ -2,7 +2,7 @@
 // The one place the DM table's hit points, conditions and turns change. The DM's page decides; a player only asks. Each
 // command runs through the pure rules (src/game/transition.js), goes onto the live tokens or the queue once, and then
 // saving, the network and the screen hear of it from here. Loaded on the DM table only (start.js); the moved code
-// reaches it through game-link.js, plug-ins through TABLE.game.
+// reaches it through game-link.js, plug-ins through `game` (plugins/table-api.js).
 import { isTurnCommand, putFields, transition } from '../../game/transition.js';
 import { rollDie } from '../../core/random.js';
 

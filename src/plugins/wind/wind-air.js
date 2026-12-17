@@ -1,26 +1,12 @@
-// Wind: swaying trees, blowing leaves and snow, wind lines, waves on big water.
+// @ts-check
+// What the wind blows about: leaves, snow and wind lines, waves on big water; and the Wind controls.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, TAU, WIND } from '../../stamps/art/index.js';
 import { animDelay } from '../animated/index.js';
-import {
-  $,
-  V,
-  VC,
-  cellVisible,
-  dmOn,
-  dmStill,
-  draw,
-  showGridPanel,
-  terrKey,
-  toast,
-  viewRect,
-  vs,
-  wantFrame,
-} from '../table-api.js';
+import { board, camera, net, ui } from '../table-api.js';
 import { wxAt, wxMask } from '../weather/index.js';
 import { WL, WL_WATER } from '../wildlife/index.js';
 import { pv } from './vars.js';
@@ -47,14 +33,14 @@ import {
 } from './wind.js';
 
 export function windAir(vg, s, dpr, shx, shy, now) {
-  if (dmStill()) {
+  if (camera.dmStill()) {
     WP.length = WS.length = 0;
     return;
   }
   const dt = Math.min(0.1, Math.max(0, (now - (pv.WPT || now)) / 1000));
   pv.WPT = now;
   const ws = WIND.s,
-    v = viewRect(),
+    v = camera.viewRect(),
     m = CELL * 2,
     ux = Math.cos(WIND.a),
     uy = Math.sin(WIND.a),
@@ -121,7 +107,7 @@ export function windAir(vg, s, dpr, shx, shy, now) {
     dim = tint ? 0.65 : 1;
   wxMask();
   const windSeen = (x, y) => wxAt(x, y) > 0;
-  vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+  vg.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
   // v55: leaves batched by colour (one fill + one outline per colour), snowflakes in two paths
   {
     const by = new Map(),
@@ -206,7 +192,7 @@ export function windBigWater() {
   const C = mapScene.cols,
     R = mapScene.rows,
     set = new Set(),
-    wv = (x, y) => (x < 0 || y < 0 || x >= C || y >= R ? 1 : WL_WATER[terrKey(x, y)] || 0);
+    wv = (x, y) => (x < 0 || y < 0 || x >= C || y >= R ? 1 : WL_WATER[board.terrKey(x, y)] || 0);
   for (let y = 0; y < R; y++)
     for (let x = 0; x < C; x++) {
       if (wv(x, y) < 2) continue;
@@ -232,7 +218,7 @@ export function windCovered(x, y) {
   return !!((M.cover && M.cover.bit[j]) || (M.canopy && M.canopy.bit[j]));
 }
 export function windWater(vg, s, dpr, shx, shy, now) {
-  if (dmStill()) {
+  if (camera.dmStill()) {
     WR.length = 0;
     return;
   }
@@ -243,7 +229,7 @@ export function windWater(vg, s, dpr, shx, shy, now) {
     WR.length = 0;
     return;
   }
-  const v = viewRect(),
+  const v = camera.viewRect(),
     C = mapScene.cols,
     ux = Math.cos(WIND.a),
     uy = Math.sin(WIND.a),
@@ -277,14 +263,14 @@ export function windWater(vg, s, dpr, shx, shy, now) {
     if (r.age >= r.life || (WR.length > want && Math.random() < dt)) WR.splice(i, 1);
   }
   if (!WR.length) return;
-  vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+  vg.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
   vg.lineCap = 'round';
   const nx = -uy,
     ny = ux,
     t = now / 1000;
   // short wave crests across the wind (bowed downwind), a darker trough behind each, foam on the crests in a gale
   for (const r of WR) {
-    if (!cellVisible(r.x, r.y) || windCovered(r.x, r.y)) continue;
+    if (!board.cellVisible(r.x, r.y) || windCovered(r.x, r.y)) continue;
     const a = Math.sin((Math.PI * r.age) / r.life),
       L = r.len / 2,
       bw = CELL * 0.06 + Math.sin(t * 2.2 + r.x * 0.05) * CELL * 0.02;
@@ -318,18 +304,18 @@ export function windWater(vg, s, dpr, shx, shy, now) {
 }
 // keep animating while anything moves
 export function windKeepGoing(wAnim) {
-  if (!sceneVars.ANIM_ON || dmStill()) return;
-  if (wAnim || WP.length || WS.length || WR.length || (VC.sway && WIND.s > 0.001 && WD.swN))
-    wantFrame(WP.length || WS.length || WR.length ? animDelay() : Math.max(66, animDelay()));
+  if (!sceneVars.ANIM_ON || camera.dmStill()) return;
+  if (wAnim || WP.length || WS.length || WR.length || (board.VC.sway && WIND.s > 0.001 && WD.swN))
+    camera.wantFrame(WP.length || WS.length || WR.length ? animDelay() : Math.max(66, animDelay()));
 }
 /* ---------- controls ---------- */
 export const W_DIRS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 export const windFrom = (a) => W_DIRS[((Math.round((a + Math.PI) / (Math.PI / 4)) % 8) + 8) % 8];
 export function syncWindUI(tickOnly) {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   const e = windEff(),
-    c = $('windChip'),
-    n = $('windNow');
+    c = ui.$('windChip'),
+    n = ui.$('windNow');
   const txt = !WD.on
     ? 'Wind off'
     : windUnder()
@@ -343,9 +329,9 @@ export function syncWindUI(tickOnly) {
           ? ' · forced'
           : ' · locked'
         : ` · changes in ${Math.max(0, Math.ceil((WD.next - Date.now()) / 1000))}s`;
-  if (n) n.textContent = V.loaded ? txt + tail : '';
+  if (n) n.textContent = board.V.loaded ? txt + tail : '';
   if (c) {
-    c.hidden = !(V.loaded && dmOn());
+    c.hidden = !(board.V.loaded && net.dmOn());
     if (!c.hidden) {
       c.querySelector('b').textContent = !WD.on ? 'off' : windUnder() ? '—' : String(e);
       c.querySelector('i').style.transform = `rotate(${WD.ta}rad)`;
@@ -355,17 +341,17 @@ export function syncWindUI(tickOnly) {
     }
   }
   if (tickOnly) return;
-  const ck = $('windChk');
+  const ck = ui.$('windChk');
   if (ck) ck.checked = WD.on;
-  const ms = $('windMaxSel');
+  const ms = ui.$('windMaxSel');
   if (ms) {
     const mm = Number.isInteger(mapScene.windMax) ? mapScene.windMax : 5;
     ms.options[0].textContent = `As the map says (${mm})`;
     ms.value = WD.max == null ? 'm' : String(WD.max);
   }
-  const tsel = $('windTreesSel');
+  const tsel = ui.$('windTreesSel');
   if (tsel) tsel.value = String(swayN());
-  const bs = $('windBtns');
+  const bs = ui.$('windBtns');
   if (bs)
     for (const b of bs.querySelectorAll('button')) {
       const w = b.dataset.w;
@@ -378,35 +364,35 @@ export function syncWindUI(tickOnly) {
 export function load() {
   pv.WWC = { k: null };
   try {
-    if ($('windChk'))
-      $('windChk').onchange = (e) => {
+    if (ui.$('windChk'))
+      ui.$('windChk').onchange = (e) => {
         if (e.target.checked !== WD.on) windToggle();
       };
-    if ($('windMaxSel'))
-      $('windMaxSel').onchange = (e) => {
+    if (ui.$('windMaxSel'))
+      ui.$('windMaxSel').onchange = (e) => {
         const v = e.target.value;
         WD.max = v === 'm' ? null : +v;
         if (!WD.frc && WD.lvl > windMapMax()) WD.lvl = windPick();
         windChanged();
-        toast(
+        ui.toast(
           windMapMax() === 0
             ? 'No wind on this map.'
             : `This map's wind never goes above ${windMapMax()} (${WNAME[windMapMax()]}) here.`,
         );
       };
-    if ($('windTreesSel'))
-      $('windTreesSel').onchange = (e) => {
+    if (ui.$('windTreesSel'))
+      ui.$('windTreesSel').onchange = (e) => {
         WD.trees = +e.target.value || 30;
         windSaveOpt();
-        draw(); // TM1.0.3: a new N makes new sway sets (swayVer): the table rebuilds its tiles
-        toast(
+        camera.draw(); // a new N makes new sway sets (swayVer): the table rebuilds its tiles
+        ui.toast(
           WD.trees >= 9999
             ? 'Every tree on screen sways (can be slow zoomed out on big maps).'
             : `Up to ${WD.trees} trees on screen sway at once; the rest stand still.`,
         );
       };
-    if ($('windBtns'))
-      $('windBtns').onclick = (e) => {
+    if (ui.$('windBtns'))
+      ui.$('windBtns').onclick = (e) => {
         const b = e.target.closest('button');
         if (!b) return;
         const w = b.dataset.w;
@@ -414,6 +400,6 @@ export function load() {
         else if (w === 'k') windLock(!WD.lock);
         else windForce(+w);
       };
-    if ($('windChip')) $('windChip').onclick = () => showGridPanel(true);
+    if (ui.$('windChip')) ui.$('windChip').onclick = () => ui.showGridPanel(true);
   } catch (e) {}
 }

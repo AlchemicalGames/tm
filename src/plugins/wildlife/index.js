@@ -1,21 +1,25 @@
+// @ts-check
 // The wildlife plug-in: v63's animals, birds and fish, worked out from the map, scared by the mouse and by tokens,
-// sheltering in gales. Its code is v63's own (wildlife.js to wildlife-6.js); this file wires it to the table.
+// sheltering in gales. Its code is v63's own (the files beside it); this file wires it to the table.
 import * as part1 from './wildlife.js';
-import * as part4 from './wildlife-4.js';
-import * as part5 from './wildlife-5.js';
-import * as part6 from './wildlife-6.js';
-import { V } from '../table-api.js';
+import * as part4 from './animal-art.js';
+import * as part5 from './wildlife-frame.js';
+import * as part6 from './shelter.js';
+import { board } from '../table-api.js';
 import { WL, wlPick } from './wildlife.js';
-import { wlSnd } from './wildlife-4.js';
-import { wlFrame, wlRecv, wlToggle } from './wildlife-5.js';
-import { wlStepOnly } from './wildlife-6.js';
+import { wlSnd } from './animal-art.js';
+import { wlFrame, wlRecv, wlToggle } from './wildlife-frame.js';
+import { wlStepOnly } from './shelter.js';
 
 export * from './wildlife.js';
-export * from './wildlife-2.js';
-export * from './wildlife-3.js';
-export * from './wildlife-4.js';
-export * from './wildlife-5.js';
-export * from './wildlife-6.js';
+export * from './populations.js';
+export * from './movement.js';
+// @ts-expect-error every part has its own load(), so none is passed on
+export * from './animal-art.js';
+// @ts-expect-error every part has its own load(), so none is passed on
+export * from './wildlife-frame.js';
+// @ts-expect-error every part has its own load(), so none is passed on
+export * from './shelter.js';
 
 export const plugin = {
   name: 'wildlife',
@@ -31,8 +35,8 @@ export const plugin = {
     pointer: (p) => {
       WL.mouse = { x: p.x, y: p.y, t: performance.now() };
     },
-    tvMessage: (m) => m.t === 'wl' && (V.loaded && wlRecv(m), true),
-    remoteMessage: (m) => m.t === 'wls' && (V.loaded && wlSnd(m.k, { x: +m.x, y: +m.y }, m.n), true),
+    tvMessage: (m) => m.t === 'wl' && (board.V.loaded && wlRecv(m), true),
+    remoteMessage: (m) => m.t === 'wls' && (board.V.loaded && wlSnd(m.k, { x: +m.x, y: +m.y }, m.n), true),
     key: (e, k) => (k === 'w' || k === 'W') && (wlToggle(), true),
     soundTest(kind) {
       if (kind !== 'wildlife') return false;

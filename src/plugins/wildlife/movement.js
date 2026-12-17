@@ -1,15 +1,15 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife: how each kind moves, and the step the DM's screen takes each frame.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { CELL, TAU, WIND } from '../../stamps/art/index.js';
-import { V, bldSeen, roofUp, vs } from '../table-api.js';
+import { board } from '../table-api.js';
 import { wxWild } from '../weather/index.js';
 import { windEff } from '../wind/index.js';
-import { wlFleeFrom, wlFlyover, wlSources, wlSteer, wlTarget, wlThreat } from './wildlife-2.js';
-import { wlRevealed, wlSnd } from './wildlife-4.js';
-import { WL_GALE_GONE, wlWindC } from './wildlife-6.js';
+import { wlFleeFrom, wlFlyover, wlSources, wlSteer, wlTarget, wlThreat } from './populations.js';
+import { wlRevealed, wlSnd } from './animal-art.js';
+import { WL_GALE_GONE, wlWindC } from './shelter.js';
 import {
   WL,
   WLC,
@@ -114,7 +114,7 @@ export function wlFlockStep(G, dt, H, S) {
         s = { x: G.m[0].x - Math.cos(WIND.a) * CELL * 2, y: G.m[0].y - Math.sin(WIND.a) * CELL * 2, m: 1 };
       }
     } // v53: strong wind keeps them scattering
-    if (!s && G.roof && !(roofUp(G.roof.bi) && bldSeen(G.roof.bi))) s = { x: G.x, y: G.y, m: 1 }; // the party went in: the roof's gone, off they go
+    if (!s && G.roof && !(board.roofUp(G.roof.bi) && board.bldSeen(G.roof.bi))) s = { x: G.x, y: G.y, m: 1 }; // the party went in: the roof's gone, off they go
     if (s) {
       G.st = 'go';
       wlSnd(sp.snd || 'flutter', G.m[0], G.m.length);
@@ -656,12 +656,12 @@ export function wlSim(now) {
   H.wind = WIND.a;
   const WE = Math.max(windEff(), wxWild());
   // bats bursting out of a room the party has just opened
-  if (V.vis !== WL.visRef) {
+  if (board.V.vis !== WL.visRef) {
     const old = WL.visRef;
-    WL.visRef = V.vis;
-    if (old && V.vis && vs.RG) wlRevealed(old, H);
+    WL.visRef = board.V.vis;
+    if (old && board.V.vis && board.rooms) wlRevealed(old, H);
   }
-  const active = wlActiveTest(); // TM0.4.1
+  const active = wlActiveTest();
   for (const G of WL.groups) {
     if (G.gone) continue;
     if ((G.k === 'flock' || G.k === 'school') && G.m.length && !active(G.m[0])) continue;

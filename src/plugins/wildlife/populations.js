@@ -1,13 +1,13 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife: who lives here and how many, and what scares them and how they steer away.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { drawObj, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { ANIM_STILL, CELL, STAMPS, TAU, WIND } from '../../stamps/art/index.js';
-import { SND_TREE, V, cellVisible, draw, tokById, tokPlayers, vs } from '../table-api.js';
+import { game, board, camera, sound } from '../table-api.js';
 import { windEff } from '../wind/index.js';
-import { wlSnd } from './wildlife-4.js';
+import { wlSnd } from './animal-art.js';
 import {
   WL,
   WLC,
@@ -520,7 +520,7 @@ export function wlEdgePt(H, list) {
   if (!e.length) return null;
   for (let k = 0; k < 8; k++) {
     const p = wlCellPt(H, wlPick(e));
-    if (wlNear(p.x, p.y) > CELL * 4 && (!cellVisible(p.x, p.y) || k > 4)) return p;
+    if (wlNear(p.x, p.y) > CELL * 4 && (!board.cellVisible(p.x, p.y) || k > 4)) return p;
   }
   return null;
 }
@@ -534,7 +534,7 @@ export function wlReset() {
   WL.cloudInit = false;
   WL.visRef = null;
   WL.sig = wlSig();
-  if (!V.loaded) return;
+  if (!board.V.loaded) return;
   const H = (WL.H = wlBuild());
   WL.specs = wlSpecs(H);
   const now = performance.now();
@@ -556,7 +556,7 @@ export function wlReset() {
 }
 // what hides animals: tree crowns and bushes (land animals walk under them), boats, jetties, lily pads… (fish swim under them)
 export function wlMasks(H, sig) {
-  vs.maskN = (vs.maskN || 0) + 1; // TM1.20.0 (F): counted by the Speed test (a player's page should rebuild no more than the DM's)
+  camera.countMask(); // counted by the Speed test (a player's page should rebuild no more than the DM's)
   const ppc = Math.max(6, Math.min(20, Math.floor(2048 / Math.max(H.C, H.R)))),
     W = H.C * ppc,
     Hh = H.R * ppc,
@@ -596,29 +596,29 @@ export function wlMasks(H, sig) {
       k,
       W,
       Hh,
-      canopy: mk((o) => (SND_TREE[o.type] || 0) >= 0.2 && o.type !== 'fern' && o.type !== 'sapling'),
+      canopy: mk((o) => (sound.SND_TREE[o.type] || 0) >= 0.2 && o.type !== 'fern' && o.type !== 'sapling'),
       cover: mk((o) => WL_HIDE.has(o.type)),
       sig,
     };
   } catch (e) {
     WL.masks = null;
   }
-  draw();
+  camera.draw();
 }
 /* ---------- scaring ---------- */
 export function wlSources(now) {
   const S = [];
   if (WL.mouse && now - WL.mouse.t < 6000) S.push({ x: WL.mouse.x, y: WL.mouse.y, m: 1 });
-  for (const t of V.tokens) {
+  for (const t of board.V.tokens) {
     if (t.lv !== mapScene.cur) continue;
     let x = t.x,
       y = t.y;
-    if (vs.DRAG && vs.DRAG.id === t.id) {
-      x = vs.DRAG.to[0];
-      y = vs.DRAG.to[1];
+    if (board.drag && board.drag.id === t.id) {
+      x = board.drag.to[0];
+      y = board.drag.to[1];
     }
-    if (!tokPlayers(t, x, y)) continue; // a hidden monster never gives itself away
-    // TM0.6: v63 lost the next line to the end of the comment above, so P was the art kit's P (a function): a token's
+    if (!game.tokPlayers(t, x, y)) continue; // a hidden monster never gives itself away
+    // v63 lost the next line to the end of the comment above, so P was the art kit's P (a function): a token's
     // last position was never kept and a moving token never scared animals more than a standing one
     const P = WL.tokPos.get(t.id);
     if (!P || Math.hypot(P.x - x, P.y - y) > 2) {
@@ -627,9 +627,9 @@ export function wlSources(now) {
     const mv = P && now - P.t < 1500;
     S.push({ x, y, m: (mv ? 1.6 : 0.8) * Math.max(1, (t.sz || 1) * 0.8) });
   }
-  if (vs.DRAG) {
-    const t = tokById(vs.DRAG.id);
-    if (t && tokPlayers(t, vs.DRAG.to[0], vs.DRAG.to[1])) S.push({ x: vs.DRAG.to[0], y: vs.DRAG.to[1], m: 1.6 });
+  if (board.drag) {
+    const t = game.tokById(board.drag.id);
+    if (t && game.tokPlayers(t, board.drag.to[0], board.drag.to[1])) S.push({ x: board.drag.to[0], y: board.drag.to[1], m: 1.6 });
   }
   return S;
 }
@@ -664,7 +664,7 @@ export function wlSteer(c, tx, ty, spd, dt, turn) {
   }
   return false;
 }
-// TM0.7.1: can a walking creature step from x0,y0 to x,y? Not up or down a cliff (raised ground of another height); flyers,
+// can a walking creature step from x0,y0 to x,y? Not up or down a cliff (raised ground of another height); flyers,
 // swimmers and anything off the map aren't limited (v63 let animals walk straight over cliffs)
 export function wlClimb(c, x0, y0, x, y) {
   if (c.hab === 'water' || c.hab === 'any') return true;
@@ -673,7 +673,7 @@ export function wlClimb(c, x0, y0, x, y) {
     b = wlIdx(H, x, y);
   return a < 0 || b < 0 || a === b || !H.el || H.el[a] === H.el[b];
 }
-// TM0.7.1: a walking creature picks somewhere on its own height of ground (it can't climb a cliff to get there)
+// a walking creature picks somewhere on its own height of ground (it can't climb a cliff to get there)
 export function wlSameGround(c, x, y) {
   if (c.hab === 'water' || c.hab === 'any') return true;
   const H = WL.H,

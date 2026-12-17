@@ -1,3 +1,4 @@
+// @ts-check
 // ongoing effects show on the creatures that have them, on the DM's screen and the remote players'
 // (the in-person TV draws no tokens, so it has none): red strokes flicking off a raging creature, magic motes drifting
 // off one holding concentration, frost on the paralysed, a crackle on the stunned, chains round the grappled or
@@ -7,7 +8,7 @@
 // afterimage for Dodge, an eye-slash for hidden. At most three on a creature, small, from its conditions and markers
 // (never set by hand here). Lasting areas on the map breathe gently so they read as active. The DM's "Animations off"
 // (Tools) freezes them. Its own light canvas and a small loop of its own while something shows.
-import { TABLE } from '../table-api.js';
+import { game, board, camera } from '../table-api.js';
 import { PL } from './state.js';
 import { looksOf } from '../../rules/effects.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -26,7 +27,7 @@ export function stickArrow(id, ang) {
   if (!timer) loop();
 }
 function turnNow() {
-  const { CB } = TABLE;
+  const { CB } = game;
   if (!CB) return '';
   if (PL.role === 'dm') return CB.on && CB.started && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
   return CB.rx && CB.rx.st && CB.rx.q && CB.rx.q[0] ? CB.rx.q[0].id : '';
@@ -51,7 +52,7 @@ export function aurasStart() {
 /** Called once a second by the live part: start or stop the loop. */
 export function aurasTick(on) {
   if (!cv) return;
-  const any = on && TABLE.V.loaded && (stuck.size > 0 || TABLE.V.tokens.some((t) => t.lv === mapScene.cur && looksOf(t).length) || (TABLE.V.tpls || []).some((T) => T.lv === mapScene.cur && T.fx));
+  const any = on && board.V.loaded && (stuck.size > 0 || board.V.tokens.some((t) => t.lv === mapScene.cur && looksOf(t).length) || (board.V.tpls || []).some((T) => T.lv === mapScene.cur && T.fx));
   if (any && !timer) loop();
   if (!any && !timer) g.clearRect(0, 0, innerWidth, innerHeight);
 }
@@ -62,11 +63,11 @@ function loop() {
   else g.clearRect(0, 0, innerWidth, innerHeight);
 }
 function frame(s) {
-  const { V, vs, view } = TABLE;
+  const { V } = board, { view } = camera;
   g.clearRect(0, 0, innerWidth, innerHeight);
   if (!V.loaded || !document.body.classList.contains('hudOn')) return false;
   const b = view.getBoundingClientRect();
-  const z = vs.zoom;
+  const z = camera.zoom;
   let n = 0;
   const cur = turnNow();
   if (cur !== turnWas) {
@@ -84,8 +85,8 @@ function frame(s) {
     const L = looksOf(t);
     const arrows = stuck.get(t.id);
     if (!L.length && !arrows) continue;
-    const x = b.left + vs.panX + t.x * z;
-    const y = b.top + vs.panY + t.y * z;
+    const x = b.left + camera.panX + t.x * z;
+    const y = b.top + camera.panY + t.y * z;
     if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80) continue;
     const r = Math.max(10, ((t.sz || 1) * 50 * z) / 2);
     n++;
@@ -124,8 +125,8 @@ function drawArrows(x, y, S, list) {
 export const stuckArrows = () => Object.fromEntries([...stuck].map(([id, L]) => [id, L.length]));
 // a lasting area (Hunger of Hadar, Spirit Guardians, Web…) fills and fades slowly
 function breathe(T, b, z, s) {
-  const x = b.left + TABLE.vs.panX + T.x * z;
-  const y = b.top + TABLE.vs.panY + T.y * z;
+  const x = b.left + camera.panX + T.x * z;
+  const y = b.top + camera.panY + T.y * z;
   const L = (T.ft || 20) * 10 * z;
   g.save();
   g.globalAlpha = 0.06 + 0.05 * Math.sin(s * 1.6);

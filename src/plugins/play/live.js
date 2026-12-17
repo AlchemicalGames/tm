@@ -1,6 +1,7 @@
-// The play plug-in's live part (TM0.8): everything that runs once remote play starts (Remote screens ticked on the DM
+// @ts-check
+// The play plug-in's live part: everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
-import { TABLE } from '../table-api.js';
+import { game, board, camera, clock } from '../table-api.js';
 import { PL, DM_WHO, active, colourOf, myId, myToken, patternOf, stage, diePat } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock } from './clock-ui.js';
@@ -28,11 +29,11 @@ export function liveStart() {
   st.textContent = PLAY_CSS;
   document.head.append(st);
   const parts = buildStack({
-    roll: (req) => (PL.role === 'dm' ? PL.dm.dmRoll(takeNextAdv(req)) : playerRoll(req)), // TM1.25.3: Adv. / Dis. on the DM's dice too
+    roll: (req) => (PL.role === 'dm' ? PL.dm.dmRoll(takeNextAdv(req)) : playerRoll(req)), // Adv. / Dis. on the DM's dice too
     log: () => stage().then((s) => s.toggleLog()),
     group: () => stage().then((s) => s.groupDialog()),
   });
-  buildHud(); // TM1.0: the screen layout (hud.js); the clock goes in its top-left bar
+  buildHud(); // the screen layout (hud.js); the clock goes in its top-left bar
   buildClock(document.getElementById('hudClockIn'), (a) => PL.dm && PL.dm.dmClock(a));
   ui = parts;
   setInterval(tick, 1000);
@@ -57,11 +58,11 @@ function tick() {
   turnRing(on);
   if (!on) return;
   if (PL.role === 'dm') {
-    // TM1.25.3: the DM's own dice (Settings → Look), loaded once
+    // the DM's own dice (Settings → Look), loaded once
     if (!PL.dmDice) PL.dmDice = import('./dm-dice.js').then((m) => m.dmDiceLoad());
     setTrayColour(DM_WHO.col, diePat(DM_WHO));
   } else setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
-  if (PL.role === 'player' && myToken()) setTheme(((myToken() || {}).lk || {}).th || 'gold'); // TM1.25.0: their theme colour
+  if (PL.role === 'player' && myToken()) setTheme(((myToken() || {}).lk || {}).th || 'gold'); // their theme colour
   syncSide();
   showClock();
   if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);
@@ -69,11 +70,11 @@ function tick() {
   layout();
 }
 
-// TM1.0.2 (item 15): ongoing effects on the creatures — their own download, fetched when the first one shows
+// ongoing effects on the creatures — their own download, fetched when the first one shows
 let aurasM = null;
 function auras(on) {
   if (aurasM) return aurasM.then((m) => m.aurasTick(on));
-  if (on && TABLE.V.loaded && (TABLE.V.tokens.some((t) => looksOf(t).length) || (TABLE.V.tpls || []).some((T) => T.fx)))
+  if (on && board.V.loaded && (board.V.tokens.some((t) => looksOf(t).length) || (board.V.tpls || []).some((T) => T.fx)))
     aurasM = import('./auras.js').then((m) => {
       m.aurasStart();
       m.aurasTick(on);
@@ -81,40 +82,40 @@ function auras(on) {
     });
 }
 
-// TM1.0: footprints fade with the game clock (v63/monsters-2.js reads vs.clockS; unset in person, where prints behave
+// footprints fade with the game clock (the table reads what clock.set last got; unset in person, where prints behave
 // as in v63); every 6 s of game time the prints that are over go and the map redraws
 let printTurn = -1;
 function clockForPrints(on) {
   const s = PL.role === 'dm' ? PL.clock && PL.clock.s : PL.ck && PL.ck.s;
-  TABLE.vs.clockS = on && Number.isFinite(s) ? s : undefined;
+  clock.set(on && Number.isFinite(s) ? s : undefined);
   if (!on || !Number.isFinite(s)) return;
   const k = Math.floor(s / 6);
   if (k === printTurn) return;
   printTurn = k;
-  if (PL.role === 'dm' && TABLE.goreFade && TABLE.goreFade()) TABLE.tokChanged();
-  TABLE.draw();
+  if (PL.role === 'dm' && board.goreFade && board.goreFade()) game.tokChanged();
+  camera.draw();
 }
 
-// TM1.0.1: the gold ring the current combatant has in the initiative bar goes round their token on the map too (DM's
+// the gold ring the current combatant has in the initiative bar goes round their token on the map too (DM's
 // screen and players'; never the in-person TV, which doesn't run this plug-in). Hidden monsters: the players' map
 // doesn't have them, so only the DM sees their ring.
 let ringWas = '';
 function turnRing(on) {
-  const { CB, vs } = TABLE;
+  const { CB } = game;
   let id = '';
   if (on && CB) {
     if (PL.role === 'dm') id = CB.on && CB.started && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
     else id = CB.rx && CB.rx.st && CB.rx.q && CB.rx.q[0] ? CB.rx.q[0].id : '';
   }
-  vs.turnRing = id || undefined;
+  game.ringTurn(id || undefined);
   if (id !== ringWas) {
     ringWas = id;
-    TABLE.draw();
+    camera.draw();
   }
 }
 
 /**
- * TM1.0: the bars have fixed places (hud.js and the styles); on a phone the dice bar folds into the bottom row's Dice
+ * the bars have fixed places (hud.js and the styles); on a phone the dice bar folds into the bottom row's Dice
  * button. Nothing to measure any more; kept for the old callers.
  */
 export function layout() {}

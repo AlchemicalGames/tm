@@ -1,17 +1,17 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife in the wind: who leaves or takes shelter in a gale (other screens just draw what they are sent), and the layer under roofs.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, STAMPS, WIND } from '../../stamps/art/index.js';
-import { OPENABLE, V, bldSeen, roofUp, secretHid, stampRoofUp, stampSeen, vs } from '../table-api.js';
+import { board, camera } from '../table-api.js';
 import { wxWild } from '../weather/index.js';
 import { WD, windEff } from '../wind/index.js';
 import { pv } from './vars.js';
-import { wlFleeFrom, wlReset, wlSteer } from './wildlife-2.js';
-import { wlSim } from './wildlife-3.js';
-import { WL_BIG, tintCtx, wlArt, wlRippleArt, wlSendTv } from './wildlife-5.js';
+import { wlFleeFrom, wlReset, wlSteer } from './populations.js';
+import { wlSim } from './movement.js';
+import { WL_BIG, tintCtx, wlArt, wlRippleArt, wlSendTv } from './wildlife-frame.js';
 import { WL, wlAng, wlIdx, wlOk, wlRr, wlSig } from './wildlife.js';
 
 /* ---------- wildlife in the wind (DM window: the TV just draws what it's sent) ---------- */
@@ -70,7 +70,7 @@ export function wlDoorstep(c) {
   let best = null,
     bd = CELL * 16;
   mapScene.objects.forEach((o, i) => {
-    if (!OPENABLE.has(o.type) || secretHid(i)) return;
+    if (!board.OPENABLE.has(o.type) || board.secretHid(i)) return;
     const a = ((o.rot + 90) * Math.PI) / 180;
     for (const sd of [-1, 1]) {
       const x = o.x + Math.cos(a) * CELL * 0.55 * sd,
@@ -191,25 +191,25 @@ export function wlWindC(c, WE, H, dt) {
 }
 // the DM window still runs the wind, weather and wildlife for the TV, without drawing them
 export function wlStepOnly(now) {
-  if (!WL.on || !sceneVars.ANIM_ON || !V.loaded) return;
+  if (!WL.on || !sceneVars.ANIM_ON || !board.V.loaded) return;
   if (WL.sig !== wlSig()) wlReset();
   if (!WL.H) return;
   wlSim(now);
   wlSendTv(now);
 }
 export function wlRoofMask(M) {
-  if (!vs.RG || !V.dark) return null;
+  if (!board.rooms || !board.V.dark) return null;
   const on = [];
-  vs.RG.buildings.forEach((b, bi) => {
-    if (roofUp(bi) && bldSeen(bi)) on.push(bi);
+  board.rooms.buildings.forEach((b, bi) => {
+    if (board.roofUp(bi) && board.bldSeen(bi)) on.push(bi);
   });
   const rs =
     mapScene.roofs !== false
-      ? mapScene.objects.filter((o) => STAMPS[o.type] && STAMPS[o.type].roof && stampRoofUp(o) && stampSeen(o))
+      ? mapScene.objects.filter((o) => STAMPS[o.type] && STAMPS[o.type].roof && board.stampRoofUp(o) && board.stampSeen(o))
       : [];
   if (!on.length && !rs.length) return null;
-  const key = M.sig + '|' + on.join(',') + '|' + rs.length + '|' + vs.RG.nR;
-  if (pv.WLR.key === key && pv.WLR.c && pv.WLR.rg === vs.RG) return pv.WLR.c;
+  const key = M.sig + '|' + on.join(',') + '|' + rs.length + '|' + board.rooms.nR;
+  if (pv.WLR.key === key && pv.WLR.c && pv.WLR.rg === board.rooms) return pv.WLR.c;
   const c = document.createElement('canvas');
   c.width = M.W;
   c.height = M.Hh;
@@ -218,7 +218,7 @@ export function wlRoofMask(M) {
     e = CELL * 0.18;
   g.fillStyle = '#000';
   for (const bi of on)
-    for (const q of vs.RG.buildings[bi].cells || []) {
+    for (const q of board.rooms.buildings[bi].cells || []) {
       const x = Array.isArray(q) ? q[0] : q.x,
         y = Array.isArray(q) ? q[1] : q.y;
       g.fillRect((x * CELL - e) * k, (y * CELL - e) * k, (CELL + 2 * e) * k, (CELL + 2 * e) * k);
@@ -237,14 +237,14 @@ export function wlRoofMask(M) {
     bit = new Uint8Array(c.width * c.height);
   for (let i = 3, j = 0; i < a.length; i += 4, j++) bit[j] = a[i] > 150 ? 1 : 0;
   c.bit = bit;
-  pv.WLR = { key, c, rg: vs.RG };
+  pv.WLR = { key, c, rg: board.rooms };
   return c;
 }
 // each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
-const WLCUT = new WeakMap(); // TM1.0.3: animal -> its kept cut-out picture
+const WLCUT = new WeakMap(); // animal -> its kept cut-out picture
 export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripples) {
   const M = WL.masks && WL.masks.sig === WL.sig ? WL.masks : null;
-  g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+  g.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
   if (ripples) for (const c of ripples) wlRippleArt(g, c);
   if (!list.length) return;
   if (!M) {
@@ -283,7 +283,7 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
     const px = Math.ceil(2 * r * s) + 2,
       ox = (c.x - r) * s,
       oy = (c.y - r) * s;
-    // TM1.0.3: each animal keeps its cut-out picture while it, its pose and the cover under it are the same (moved under a
+    // each animal keeps its cut-out picture while it, its pose and the cover under it are the same (moved under a
     // pixel, the same 100 ms step of its art, the same masks and zoom); v63 and TM0.4.1 made it again every frame
     const ck = [s, Math.floor(now / 100), M.sig, R ? pv.WLR.key : 0, pv.WLTINT || '', px].join('|');
     let P = WLCUT.get(c);
@@ -296,7 +296,7 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
       x.globalAlpha = 1;
       x.clearRect(0, 0, px, px);
       x.setTransform(s, 0, 0, s, -ox, -oy);
-      wlArt(pv.WLTINT ? tintCtx(x, pv.WLTINT) : x, c, now); // TM0.4.1: tinted like the creatures drawn on the screen
+      wlArt(pv.WLTINT ? tintCtx(x, pv.WLTINT) : x, c, now); // tinted like the creatures drawn on the screen
       x.globalCompositeOperation = 'destination-out';
       for (const m of masks)
         x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
@@ -304,8 +304,8 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
       WLCUT.set(c, (P = { c: C, k: ck, ox, oy }));
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(P.c, P.ox + vs.panX * dpr + shx, P.oy + vs.panY * dpr + shy);
-    g.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+    g.drawImage(P.c, P.ox + camera.panX * dpr + shx, P.oy + camera.panY * dpr + shy);
+    g.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
   }
 }
 

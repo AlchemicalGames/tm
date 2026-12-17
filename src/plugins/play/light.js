@@ -1,7 +1,8 @@
-// Time of day drives the light (TM0.8, remote play only): the map's lighting follows the light periods (night darkens
+// @ts-check
+// Time of day drives the light (remote play only): the map's lighting follows the light periods (night darkens
 // outdoor maps; light sources then matter). Underground and indoor levels keep their own light. The map's own mood is
 // kept (mapScene.mood.base) and comes back when remote play stops; it is never written into the map file.
-import { TABLE } from '../table-api.js';
+import { camera } from '../table-api.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { MOODS, SOLID } from '../../stamps/art/index.js';
 import { EXTRA_MOODS, lightAt, lightStep } from '../../rules/clock.js';
@@ -33,10 +34,10 @@ export function applyLight(sec) {
   if (same) return false;
   mapScene.mood = want;
   try {
-    TABLE.refreshFrames(false);
+    camera.refreshFrames(false);
   } catch (e) {
     // the level is still opening: its tiles are made with the new light
   }
-  TABLE.draw();
+  camera.draw();
   return true;
 }

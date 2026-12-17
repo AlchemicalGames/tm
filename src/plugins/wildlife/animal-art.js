@@ -1,26 +1,26 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife: the birds' and animals' drawings, and their sounds (DM's computer only).
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { CELL, TAU } from '../../stamps/art/index.js';
-import { RP, V, cellVisible, rsWls, sfxKit, vs } from '../table-api.js';
+import { board, net, sound } from '../table-api.js';
 import { pv } from './vars.js';
-import { wlTarget } from './wildlife-2.js';
-import { wlBats } from './wildlife-3.js';
+import { wlTarget } from './populations.js';
+import { wlBats } from './movement.js';
 import { WL, WL_CAVE, wlCellPt, wlNew, wlPick, wlR } from './wildlife.js';
 
 export function wlRevealed(old, H) {
   const fresh = [];
-  for (let r = 0; r < V.vis.length; r++) if (V.vis[r] && !old[r]) fresh.push(r);
+  for (let r = 0; r < board.V.vis.length; r++) if (board.V.vis[r] && !old[r]) fresh.push(r);
   if (!fresh.length) return;
   for (const r of fresh) {
     let n = 0,
       sx = 0,
       sy = 0,
       cave = 0;
-    for (let i = 0; i < vs.RG.reg.length && i < H.N; i++)
-      if (vs.RG.reg[i] === r) {
+    for (let i = 0; i < board.rooms.reg.length && i < H.N; i++)
+      if (board.rooms.reg[i] === r) {
         n++;
         sx += i % H.C;
         sy += (i / H.C) | 0;
@@ -30,7 +30,7 @@ export function wlRevealed(old, H) {
     const p = { x: (sx / n + 0.5) * CELL, y: (sy / n + 0.5) * CELL };
     if (cave >= 6 && wlR() < 0.4) wlBats(H, p);
     else if (wlR() < 0.35 * WL.amt && (H.under || H.store.length)) {
-      const near = H.L.wallF.filter((i) => vs.RG.reg[i] === r);
+      const near = H.L.wallF.filter((i) => board.rooms.reg[i] === r);
       if (near.length) {
         const q = wlCellPt(H, wlPick(near));
         const c = wlNew('rat', q.x, q.y, { vr: (wlR() * 2) | 0 });
@@ -47,13 +47,13 @@ export function wlRevealed(old, H) {
 }
 /* ---------- sounds (DM computer only, Wildlife slider) ---------- */
 export function wlSnd(kind, c, n) {
-  rsWls(kind, c, n); // TM0.5: v63 wrapped wlSnd to pass animal calls on to remote screens (the remote code's own limits apply)
-  if (!kind || (vs.ROLE === 'tv' && !RP)) return;
+  net.rsWls(kind, c, n); // v63 wrapped wlSnd to pass animal calls on to remote screens (the remote code's own limits apply)
+  if (!kind || (net.role === 'tv' && !net.RP)) return;
   const now = performance.now();
   if (now - (WL.sndAt[kind] || 0) < 900) return;
   WL.sndAt[kind] = now;
-  if (c && !cellVisible(c.x, c.y)) return;
-  const K = sfxKit(0.5, 0.15, 'wildlife');
+  if (c && !board.cellVisible(c.x, c.y)) return;
+  const K = sound.sfxKit(0.5, 0.15, 'wildlife');
   if (!K) return;
   const r = Math.random;
   if (kind === 'flutter') {

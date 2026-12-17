@@ -1,6 +1,7 @@
+// @ts-check
 // The flat 2D dice (locked design, tm1/mockups/dice-tray-mockup.html): d4 triangle, d6 square, d8 diamond, d10 and
 // d100 kites, d12 pentagon, d20 hexagon with an inner triangle; the number in Cinzel.
-// TM0.8.2: a dark number on light colours (white on dark ones), with an outline so it reads on any pattern; and dice
+// a dark number on light colours (white on dark ones), with an outline so it reads on any pattern; and dice
 // patterns a player can pick besides their colour (src/rules/players.js DICE_PATTERNS).
 import { inkOn } from '../../rules/players.js';
 
@@ -21,7 +22,7 @@ let uid = 0;
 
 /** What each pattern lays over the die's colour (in the die's 0–100 box, clipped to its shape). */
 function overlay(pat, id) {
-  // TM1.0.1: the player's own picture (a small data URL) fills the die
+  // the player's own picture (a small data URL) fills the die
   if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(pat)) return `<image href="${pat}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`;
   switch (pat) {
     case 'gem':
@@ -60,7 +61,7 @@ function overlay(pat, id) {
 /** One die as SVG: `n` sides, showing `val` (or nothing), `size` px, in colour `col`, with pattern `pat`. */
 export function dieSVG(n, val, size, col, pat = 'plain') {
   const c = SAFE.test(col) ? col : '#c99a4b';
-  const v = val == null ? '' : val === '?' ? '?' : String(val).replace(/[^0-9-]/g, ''); // TM1.19.0: ? for a secret death save
+  const v = val == null ? '' : val === '?' ? '?' : String(val).replace(/[^0-9-]/g, ''); // ? for a secret death save
   const fs = v.length > 2 ? 26 : v.length > 1 ? 34 : 38;
   const id = 'pd' + uid++;
   const over = overlay(pat, id);

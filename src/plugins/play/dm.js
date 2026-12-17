@@ -1,6 +1,7 @@
-// The DM table's side of remote play (TM0.8): the one authority. It keeps the game clock, rolls every die (the result
+// @ts-check
+// The DM table's side of remote play: the one authority. It keeps the game clock, rolls every die (the result
 // is decided here first, then every screen animates onto it), runs group rolls and writes the game log.
-import { TABLE } from '../table-api.js';
+import { game, board, net, library } from '../table-api.js';
 import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
@@ -31,16 +32,16 @@ export function dmReset() {
 
 /** The clock as the screens get it (in the state). */
 function publicClock() {
-  const { CB } = TABLE;
+  const { CB } = game;
   const fx = {};
-  for (const T of TABLE.V.tpls || []) if (PL.tplSeen && PL.tplSeen[T.id] != null) fx[T.id] = PL.tplSeen[T.id];
-  PL.ck = { s: PL.clock.s, c: CB.on && CB.started ? 1 : 0, r: CB.round, fx, ...(PL.fxOff ? { fo: 1 } : {}) }; // TM1.0.2: fo = the DM turned animations off
+  for (const T of board.V.tpls || []) if (PL.tplSeen && PL.tplSeen[T.id] != null) fx[T.id] = PL.tplSeen[T.id];
+  PL.ck = { s: PL.clock.s, c: CB.on && CB.started ? 1 : 0, r: CB.round, fx, ...(PL.fxOff ? { fo: 1 } : {}) }; // fo = the DM turned animations off
   return PL.ck;
 }
 
 /** Called each time the table's state goes out (tvPack): keeps the clock and the log in step with the table. */
 export function dmPack() {
-  if (!PL.clock || !TABLE.V.loaded) return {};
+  if (!PL.clock || !board.V.loaded) return {};
   try {
     track();
   } catch (e) {
@@ -52,20 +53,20 @@ export function dmPack() {
 /** Add to the log; players get it unless it is secret. */
 export function addLog(e) {
   addEntry(PL.log, e);
-  if (TABLE.lab) TABLE.lab.step(e); // TM1.11.0: the Lab lists every step
+  if (PL.lab) PL.lab.step(e); // the Lab lists every step
   if (!e.secret && active()) toPlayers({ t: 'log', add: [e] });
   if (PL.stage) PL.stage.logChanged();
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
-const roundNow = () => (TABLE.CB.on && TABLE.CB.started ? TABLE.CB.round : 0);
+const roundNow = () => (game.CB.on && game.CB.started ? game.CB.round : 0);
 /** Seen by the players? (party tokens always; others when the party can see them) */
-const playersSee = (t) => t.k === 'p' || (!t.hide && TABLE.tokPlayers(t));
+const playersSee = (t) => t.k === 'p' || (!t.hide && game.tokPlayers(t));
 function entry(o) {
   return makeEntry({ id: nextId('e'), tm: now(), round: roundNow(), ...o });
 }
 
 function track() {
-  const { V, CB, tokById } = TABLE;
+  const { V } = board, { CB, tokById } = game;
   const on = active();
   const clock = PL.clock;
   // combat: each round is 6 s; the round in hand when combat ends counts too
@@ -142,8 +143,8 @@ function logMove(t, ft) {
 }
 function logConditions(t, before, after) {
   const secret = !playersSee(t);
-  // TM1.15.0: the effect's own name (Damage taken, Shield of Faith), not its key
-  const nice = (c) => (TABLE.CONDMAP && TABLE.CONDMAP[c] ? TABLE.CONDMAP[c][1] : String(c).replace(/^./, (x) => x.toUpperCase()));
+  // the effect's own name (Damage taken, Shield of Faith), not its key
+  const nice = (c) => (game.CONDMAP && game.CONDMAP[c] ? game.CONDMAP[c][1] : String(c).replace(/^./, (x) => x.toUpperCase()));
   for (const c of after)
     if (!before.includes(c))
       addLog(entry({ kind: 'condition', who: whoOf(t.id), text: c === 'dead' ? [[t.nm, 1], [' died']] : [[t.nm, 1], [' is now '], [nice(c), 1]], secret }));
@@ -159,42 +160,42 @@ export function dmRemoteUp(p, d) {
     playerRoll(p, d);
     return true;
   }
-  // TM1.0.1: a picture for this player's dice: kept here, sent once to every screen, the token's pattern says 'pic'
+  // a picture for this player's dice: kept here, sent once to every screen, the token's pattern says 'pic'
   if (d.t === 'dicepic') {
-    const t = TABLE.tokById(p.tok);
+    const t = game.tokById(p.tok);
     if (!t) return true;
     setDicePic(t.id, d.d || null);
     t.pd = d.d ? 'pic' : t.pd === 'pic' ? '' : t.pd;
-    TABLE.tokChanged();
+    game.tokChanged();
     toPlayers({ t: 'dicepic', id: t.id, d: PL.pics.get(t.id) || null });
     pushState();
     return true;
   }
-  // TM1.25.0: their token look and theme colour, kept on the token (and with their character, dnd/dm.js)
+  // their token look and theme colour, kept on the token (and with their character, dnd/dm.js)
   if (d.t === 'look') {
-    const t = TABLE.tokById(p.tok);
+    const t = game.tokById(p.tok);
     if (!t) return true;
     const lk = { ...(t.lk || {}) };
     for (const k of ['th', 'ini', 'cic']) if (typeof d[k] === 'string') d[k] ? (lk[k] = d[k]) : delete lk[k];
     t.lk = Object.keys(lk).length ? lk : undefined;
-    // TM1.25.3: their dice colour (not one another player has) and pattern, from Settings
-    if (isPlayerColour(d.dc) && ![...TABLE.RS.pl.values()].some((q) => q !== p && q.on && q.tok && (TABLE.tokById(q.tok) || {}).pc === d.dc)) t.pc = p.pc = d.dc;
+    // their dice colour (not one another player has) and pattern, from Settings
+    if (isPlayerColour(d.dc) && ![...net.RS.pl.values()].some((q) => q !== p && q.on && q.tok && (game.tokById(q.tok) || {}).pc === d.dc)) t.pc = p.pc = d.dc;
     if (isDicePattern(d.dp) || (d.dp === 'pic' && PL.pics.has(t.id))) t.pd = p.pd = d.dp;
-    TABLE.tokChanged();
+    game.tokChanged();
     pushState();
     return true;
   }
   // a player's own action out of combat: one action = 6 s (a door, a chest, stairs, a spell)
   if ((d.t === 'use' || d.t === 'spell') && PL.clock && active()) {
     if (d.t === 'use') seen.uses.set(d.i, p.tok);
-    if (!(TABLE.CB.on && TABLE.CB.started)) creatureActed(PL.clock, p.tok, { actions: 1 });
+    if (!(game.CB.on && game.CB.started)) creatureActed(PL.clock, p.tok, { actions: 1 });
   }
   return false;
 }
 
 function playerRoll(p, d) {
-  const t = TABLE.tokById(p.tok);
-  if (!t || !TABLE.V.loaded) return;
+  const t = game.tokById(p.tok);
+  if (!t || !board.V.loaded) return;
   const req = cleanRequest(d);
   if (!req.dice.length) return;
   let g = '';
@@ -208,14 +209,14 @@ function playerRoll(p, d) {
     req.adv = 1;
     req.label = (req.label + ' · Inspiration').slice(0, 80);
     t.insp = 0;
-    TABLE.tokChanged();
+    game.tokChanged();
   }
   const rid = typeof d.rid === 'string' && /^[a-z0-9]{4,24}$/.test(d.rid) ? d.rid : nextId('r');
   if (/death sav/i.test(req.label) && !PL.showDs) return deathSaveSecret({ ...rollDice(req), id: rid, who: whoOf(t.id), g: '' }, t);
   publish({ ...rollDice(req), id: rid, who: whoOf(t.id), g }, false);
 }
 /**
- * TM1.19.0: a player's death save, with Settings → Rules "Show death saves" off: everyone (the roller too) sees that it
+ * a player's death save, with Settings → Rules "Show death saves" off: everyone (the roller too) sees that it
  * was rolled, with ? on the die; only the DM sees the number, and the DM table works out the marks (dnd plug-in).
  */
 function deathSaveSecret(roll, t) {
@@ -228,22 +229,22 @@ function deathSaveSecret(roll, t) {
   dispatchEvent(new CustomEvent('tm1:deathsave', { detail: { id: t.id, d20: roll.res[roll.dice.indexOf(20)] || roll.natural } }));
   pushState();
 }
-/** TM0.9: other plug-ins add log entries through this (an entry made with the log's own fields). */
+/** other plug-ins add log entries through this (an entry made with the log's own fields). */
 export const logEntry = entry;
 
 /**
- * The DM's own roll (the dice bar, a monster card, the DM's Action bar, saves he rolls). TM1.0.1: private first — it plays
+ * The DM's own roll (the dice bar, a monster card, the DM's Action bar, saves he rolls). private first — it plays
  * on the DM's screen only and its dice stay up with a pop-up: Show players / Modify and show / Hide (reveal.js). Nothing
  * reaches players until he picks. `secret: true` keeps a roll hidden without asking (a rider's damage rolled up front);
  * `batch` shares one pop-up between rolls made together (monster saves).
  */
 export function dmRoll(request) {
-  if (request && request.next) request = takeNextAdv(request); // TM1.25.3: the DM playing a creature takes the dice bar's Adv. / Dis.
+  if (request && request.next) request = takeNextAdv(request); // the DM playing a creature takes the dice bar's Adv. / Dis.
   const req = cleanRequest(request);
   if (!req.dice.length) return null;
-  // TM0.9: a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
+  // a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
   const r0 = rollDice(req);
-  const r1 = request.under && r0.total >= request.under ? forceTotal(r0, request.under - 1) : r0; // TM1.11.0: the Lab's saves fail
+  const r1 = request.under && r0.total >= request.under ? forceTotal(r0, request.under - 1) : r0; // the Lab's saves fail
   const roll = { ...r1, id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
   if (request.secret === true || !active()) publish(roll, true);
   else publish(roll, true, { batch: typeof request.batch === 'string' ? request.batch : '' });
@@ -260,7 +261,7 @@ function publish(roll, secret, ask = null) {
     if (groupResult(G, roll.who.id, 20, i >= 0 ? roll.res[i] : roll.natural, roll.total)) G.r[roll.who.id].rid = roll.id;
   }
   stage().then((s) => s.play(roll));
-  for (const fn of PL.rollHooks) fn(roll, secret); // TM0.9: e.g. the DM's "apply damage" bar (dnd plug-in)
+  for (const fn of PL.rollHooks) fn(roll, secret); // e.g. the DM's "apply damage" bar (dnd plug-in)
   const label = roll.label;
   const e = entry({
     kind: /attack/i.test(label) ? 'attack' : 'roll',
@@ -320,17 +321,17 @@ export function dmClock(a) {
     const sec = +a.slice(5);
     passTime(c, sec);
     addLog(entry({ kind: 'other', who: DM_WHO, text: [['The party took a '], [sec >= 28800 ? 'long rest' : 'short rest', 1]], sub: spanText(sec) }));
-    for (const fn of PL.restHooks) fn(sec >= 28800 ? 'long' : 'short'); // TM0.9: characters get HP, slots and hit dice back
+    for (const fn of PL.restHooks) fn(sec >= 28800 ? 'long' : 'short'); // characters get HP, slots and hit dice back
   } else return;
   pushState();
-  TABLE.saveSession();
+  library.saveSession();
   applyLight(c.s);
 }
 
 /** A player joined or came back: the log so far (hook remoteWelcome). */
 export function dmWelcome(send) {
   send({ t: 'log', all: forPlayers(PL.log).slice(-LOG_SEND) });
-  for (const [id, d] of PL.pics) send({ t: 'dicepic', id, d }); // TM1.0.1: the players' dice pictures
+  for (const [id, d] of PL.pics) send({ t: 'dicepic', id, d }); // the players' dice pictures
 }
 
 /** The token menu (DM): give or take back inspiration for a party token. */
@@ -344,7 +345,7 @@ export function dmTokMenu(t, menu) {
   b.title = 'Inspiration: the player can spend it for advantage on a d20 roll';
   b.onclick = () => {
     t.insp = t.insp ? 0 : 1;
-    TABLE.tokChanged();
+    game.tokChanged();
     b.textContent = t.insp ? 'Take back inspiration' : 'Give inspiration';
     b.classList.toggle('on', !!t.insp);
     addLog(entry({ kind: 'other', who: whoOf(t.id), text: t.insp ? [[t.nm, 1], [' gained '], ['inspiration', 1]] : [[t.nm, 1], [' lost inspiration']] }));

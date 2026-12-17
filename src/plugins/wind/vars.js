@@ -1,3 +1,4 @@
-// The wind plug-in's own working state (v63's top-level variables, which TM0.4 kept on the table's `vs`).
+// @ts-check
+// The wind plug-in's own working state (v63's top-level variables).
 export const pv = {};
-// fields: SWL, WPT, WSH, WUC, WWC
+// fields: SWC (the live crowns: swayPrep), SWL, WPT, WSH, WUC, WWC

@@ -1,3 +1,4 @@
+// @ts-check
 // TM1.0.1 (A9), the DM table only: every DM roll plays on the DM's screen first, in private. Its dice stay up, and this
 // pop-up beside them asks what the players see:
 //   Show players       every player sees a replay of the same roll;
@@ -7,7 +8,7 @@
 // A roll with a target also gets the dnd plug-in's buttons (Hit / Critical / Missed, Apply / Half / Missed / Double, via
 // PL.revealHooks), so one click decides both. Nothing reaches players until the DM picks; a roll left alone stays private.
 // Monster saves rolled together share one pop-up (a batch).
-import { TABLE } from '../table-api.js';
+import { net } from '../table-api.js';
 import { PL, release, toPlayers } from './state.js';
 import { forceTotal } from '../../rules/dice.js';
 import { dock } from './dock.js';
@@ -53,7 +54,7 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
     host.id = 'plReveal';
     document.body.append(host);
   }
-  dock(host); // TM1.0.5 (item 22): the DM's decisions in one place, the newest on top
+  dock(host); // the DM's decisions in one place, the newest on top
   box.el = document.createElement('div');
   box.el.className = 'plConfirm';
   box.el.addEventListener('click', (e) => click(box, e));
@@ -79,9 +80,9 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
       if (h || ++tries > 10 || open.get(key) !== box) clearInterval(again);
     }, 500);
   }
-  if (TABLE.lab) labDecide(box);
+  if (PL.lab) labDecide(box);
 }
-// TM1.11.0: the Lab's table decides by itself (every attack hits, damage is applied), once the dnd buttons are in
+// the Lab's table decides by itself (every attack hits, damage is applied), once the dnd buttons are in
 function labDecide(box, tries = 0) {
   setTimeout(() => {
     if (open.get(box.key) !== box) return;
@@ -148,14 +149,14 @@ function decide(box, mode, v) {
     if (mode === 'only' && box.hook && box.hook.only) send(r, shown, box.hook.only.id);
     logIt(r, box.entries[i], mode, shown);
   }
-  if (mode === 'only' && !(TABLE.RS && TABLE.RS.pl)) mode = 'show';
+  if (mode === 'only' && !(net.RS && net.RS.pl)) mode = 'show';
   if (box.hook && v && box.hook.choose) box.hook.choose(v, mode, mode === 'mod' ? box.total : box.rolls[0].total, box.el);
   close(box, mode === 'hide' ? 'hide' : v || 'show');
 }
 function send(r, shown, onlyTo) {
   const r2 = strip(shown);
   if (!onlyTo) toPlayers({ t: 'reveal', r: r2 });
-  else if (TABLE.RS && TABLE.rsTo) for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === onlyTo) TABLE.rsTo(p, { t: 'reveal', r: r2 });
+  else if (net.RS && net.rsTo) for (const p of net.RS.pl.values()) if (p.on && p.tok === onlyTo) net.rsTo(p, { t: 'reveal', r: r2 });
 }
 // what players may see of a roll (no DM-only fields)
 const strip = (r) => ({ id: r.id, who: r.who, dice: r.dice, res: r.res, label: r.label, bonus: r.bonus, keep: r.keep, drop: r.drop, ...(Array.isArray(r.ds) ? { ds: r.ds } : {}), natural: r.natural, total: r.total, g: r.g || '',
@@ -173,8 +174,8 @@ function logIt(r, entry, mode, shown) {
       kind: /attack/i.test(r.label) ? 'attack' : 'roll', who: r.who, text: [[r.who.nm, 1], [' rolled '], [r.label]],
       roll: { dice: shown.dice, res: shown.res, drop: shown.drop, ...(Array.isArray(shown.ds) ? { ds: shown.ds } : {}), bonus: shown.bonus }, res: shown.total,
     });
-    if (mode === 'only' && onlyTo(r)) for (const p of TABLE.RS.pl.values()) {
-      if (p.on && p.tok === onlyTo(r)) TABLE.rsTo(p, { t: 'log', add: [e] });
+    if (mode === 'only' && onlyTo(r)) for (const p of net.RS.pl.values()) {
+      if (p.on && p.tok === onlyTo(r)) net.rsTo(p, { t: 'log', add: [e] });
     } else toPlayers({ t: 'log', add: [e] });
   }
 }
@@ -189,7 +190,7 @@ function close(box, why) {
   else for (const r of box.rolls) release(r.id, '');
 }
 
-/** TM1.0.6: draw the open pop-ups again (a reaction changed the target: Shield's +5 AC). */
+/** draw the open pop-ups again (a reaction changed the target: Shield's +5 AC). */
 export function revealRefresh() {
   for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus')) draw(box);
 }

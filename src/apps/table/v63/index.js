@@ -534,3 +534,4 @@ export {
   tokSetHp,
 } from './monsters-2.js';
 export { vs } from './vars.js';
+export { fxCtx } from './effect-hover.js';

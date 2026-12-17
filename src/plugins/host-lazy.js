@@ -1,4 +1,5 @@
-// TM1.19.0: plug-ins that a remote player's page loads only once they are needed (wind, weather, wildlife, ambience).
+// @ts-check
+// plug-ins that a remote player's page loads only once they are needed (wind, weather, wildlife, ambience).
 // The page first runs a small stand-in for each: it remembers the map opening and the DM's snapshot, and when a hook says
 // the scenery is in use (wind blowing, weather set, an animal on the map, a sound) it loads the real plug-in, swaps it
 // in at the same place in the hook order and replays what it missed. The DM table and the TV load them all up front.

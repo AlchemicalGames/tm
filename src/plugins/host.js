@@ -1,3 +1,4 @@
+// @ts-check
 // The plug-in host. Features that sit on top of the DM table (wind, weather, wildlife, animated stamps, ambience) are
 // plug-ins: the table calls them only through the hooks below, never by name, and they never patch each other's
 // functions. A plug-in is { name, roles, loads, start(), hooks: { name(...) }, layers: { name(...) } }:
@@ -12,15 +13,22 @@
 //   key(event, key) -> true    a key this plug-in owns;   pointer(point)  the mouse moved over the map
 //   frameStart(now), frameEnd()     around each drawn frame;   swayOn() -> true  tree crowns are drawn live
 //   crownsLive(g, s, dpr, shx, shy, moving)   the live tree crowns;   swaySet(k) -> Set, swayVer() -> n   which trees sway
-//                          at tile zoom k (left out of the tiles; TM1.0.3) and the sets' version
+//                          at tile zoom k (left out of the tiles) and the sets' version;   crownLayer() -> { ver, live }  the crowns drawn live now
 //   stillChanged(), stillStep(now)  the DM screen stops/starts animating (TV linked) and keeps the effects going for it
 //   soundRefresh(), soundStop(), soundApply(set), soundTest(kind) -> true    sound
+// What a plug-in offers the table (provide; the table reads `offered`, and does without one that isn't there):
+//   sessionSave()  Save session;   mapGate(name, go)  asks before another map opens;   actAs(tokenId), npcSheet(token)
+//   fxClock() -> { now, combat }  the game clock, for an effect's "3 rounds left"
 // Layers, drawn in the frame back to front: crowns, animated, sky, water, creatures, air.
 import { bindTable } from './table-api.js';
 
 const registered = [];
 const running = [];
 const failed = new Set();
+
+/** What the plug-ins offer the table, by name (the list is at the top). */
+export const offered = {};
+export const provide = (offers) => void Object.assign(offered, offers);
 
 /** Add a plug-in (src/plugins/index.js adds the built-in ones in hook order). */
 export function definePlugin(plugin) {
@@ -42,10 +50,10 @@ export function startPlugins(table, role, order = []) {
   running.push(...mine);
 }
 
-/** TM1.19.0: each plug-in's index module once it has loaded (a player's scenery loads later; see host-lazy.js). */
+/** each plug-in's index module once it has loaded (a player's scenery loads later; see host-lazy.js). */
 export const pluginModules = {};
 
-/** TM1.19.0: put a lazily loaded plug-in in its stand-in's place (same hook order); returns the plug-in as running. */
+/** put a lazily loaded plug-in in its stand-in's place (same hook order); returns the plug-in as running. */
 export function swapPlugin(name, plugin) {
   const full = { hooks: {}, layers: {}, roles: ['dm', 'tv', 'player'], ...plugin };
   for (const list of [registered, running]) {

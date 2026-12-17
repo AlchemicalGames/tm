@@ -1,10 +1,11 @@
+// @ts-check
 // The roll stage (TM0.8; its own download, fetched on the first roll): the roll animation in lanes, the group roll
 // board, the game log and the DM's group roll dialog. Locked design: tm1/mockups/dice-tray-mockup.html.
 //
 // Every roll's result is decided by the DM table first; the animation lands on it, so every screen shows the same
 // number. Each roll gets its own row (lane), up to 3 at once; a 4th waits ("Bram is next to roll…"). Rolls never
 // overlap or cancel each other. Secret DM rolls play only on the DM's screen.
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui } from '../table-api.js';
 import { PL, active, colourOf, myId, myToken, patternOf, uiK, diePat, hold, release, fx } from './state.js';
 import { STAGE_CSS } from './stage-style.js';
 import { dieSVG } from './dice-art.js';
@@ -73,12 +74,12 @@ function freeLane(i) {
 
 /** Where another creature's dice come from: their token if it is on screen, else the top of the screen. */
 function tokenRect(id) {
-  const { V, vs, view, tokById } = TABLE;
+  const { V } = board, { view } = camera, { tokById } = game;
   const t = id && id !== 'dm' ? tokById(id) : null;
   if (t && V.loaded && t.lv === mapScene.cur) {
     const b = view.getBoundingClientRect();
-    const x = b.left + vs.panX + t.x * vs.zoom;
-    const y = b.top + vs.panY + t.y * vs.zoom;
+    const x = b.left + camera.panX + t.x * camera.zoom;
+    const y = b.top + camera.panY + t.y * camera.zoom;
     if (x > 0 && y > 0 && x < innerWidth && y < innerHeight) return { x: x - 20, y: y - 20, s: 40 };
   }
   return { x: innerWidth / 2 - 20, y: -50, s: 40 };
@@ -95,7 +96,7 @@ export function play(roll) {
 /** Plays this screen's own roll: the dice tumble at once and land when `result` (a promise) brings the DM's answer. */
 export function playMine(rid, req, result, g) {
   const dice = req.dice.slice();
-  if (req.adv && req.aa && !dice.includes(20)) dice.push(...dice.slice()); // TM1.25.3: the whole set twice
+  if (req.adv && req.aa && !dice.includes(20)) dice.push(...dice.slice()); // the whole set twice
   else if (req.adv) dice.splice(dice.indexOf(20) + 1, 0, 20);
   const who = { id: myId(), nm: (myToken() || {}).nm || 'You', col: colourOf(myToken()), pat: patternOf(myToken()) };
   return animate({ id: rid, who, dice, label: req.label, bonus: req.bonus, g, pend: req.pend, fx: req.fx, to: req.to }, result);
@@ -104,7 +105,7 @@ export function playMine(rid, req, result, g) {
 async function animate(start, result) {
   const mine = start.who.id === myId();
   const col = /^#[0-9a-f]{6}$/i.test(start.who.col) ? start.who.col : '#c99a4b';
-  const pat = diePat(start.who); // TM1.0.1: a pattern, or the player's own picture
+  const pat = diePat(start.who); // a pattern, or the player's own picture
   const group = start.g && PL.group && PL.group.id === start.g;
   PL.landing.add(start.id);
   const lane = await getLane(start.who.nm);
@@ -112,7 +113,7 @@ async function animate(start, result) {
   const W = innerWidth;
   const K = uiK();
   stageEl.style.setProperty('--k', K);
-  // TM0.8.2: bigger dice, and bigger again on big screens (the table's interface size)
+  // bigger dice, and bigger again on big screens (the table's interface size)
   const sizeOf = (k) => (k > 10 ? 56 : k > 6 ? 76 : k > 3 ? 100 : 120) * K * Math.min(1, W / (760 * K));
   let size = sizeOf(dice.length);
   let gap = Math.round(size * 0.22);
@@ -127,7 +128,7 @@ async function animate(start, result) {
   cap.innerHTML = `<span class="who" style="background:${shade(col)}"><i style="background:${col}"></i>${esc(start.who.nm)}</span>${esc(start.label)}${start.sh === 0 ? '<span class="sec">secret</span>' : ''}`;
   stageEl.append(cap);
   stageEl.style.setProperty('--me', col);
-  // TM1.0.1: an attack or spell with a target plays its animation on the map as the dice fly
+  // an attack or spell with a target plays its animation on the map as the dice fly
   if (start.fx && start.to && active()) fx().then((f) => f.attack({ from: start.who.id, to: start.to, fx: start.fx, rid: start.id }));
   const make = (n, i, k) => {
     const el = document.createElement('div');
@@ -188,7 +189,7 @@ async function animate(start, result) {
   const res = roll.res;
   for (let i = 0; i < els.length; i++) {
     els[i].classList.remove('tumble');
-    els[i].innerHTML = dieSVG(dice[i], roll.mask ? '?' : res[i], size, col, pat); // TM1.19.0: a secret death save shows ?
+    els[i].innerHTML = dieSVG(dice[i], roll.mask ? '?' : res[i], size, col, pat); // a secret death save shows ?
     blip(420 + i * 30, 0.08, 'square', 0.04);
     await wait(quick() ? 0 : dice.length > 6 ? 60 : 140);
   }
@@ -239,10 +240,10 @@ async function animate(start, result) {
     if (showSum) tot.textContent = '= ' + total;
     else main.innerHTML = dieSVG(dice[mainI], total, size, col, pat);
   }
-  // TM1.0.2 (item 16): the dice have settled and every modifier is added: numbers waiting for this roll can show now
+  // the dice have settled and every modifier is added: numbers waiting for this roll can show now
   rollEnded(start.id, roll.id);
-  // TM1.0.1: a roll that waits for the DM (your attack or damage; the DM's own private roll) stays up until he answers.
-  // TM1.0.2 (item 5): a player's own waiting roll has no line of its own here — the Action bar's chip says it once
+  // a roll that waits for the DM (your attack or damage; the DM's own private roll) stays up until he answers.
+  // a player's own waiting roll has no line of its own here — the Action bar's chip says it once
   const waitFor = (mine && start.pend && PL.role !== 'dm') || (roll.hold && PL.role === 'dm') ? roll.id : '';
   if (waitFor) {
     const silent = !roll.hold;
@@ -261,10 +262,10 @@ async function animate(start, result) {
       await wait(quick() ? 300 : 1500);
     } else if (said) await wait(quick() ? 200 : 900);
     line.remove();
-  } else await wait(quick() ? 300 : 3000); // TM0.8.2: the result stays up 2 s longer
+  } else await wait(quick() ? 300 : 3000); // the result stays up 2 s longer
   // put the dice away: a group roll's die goes into the roller's row on the board; otherwise back to the tray / token
-  cap.style.opacity = 0;
-  tot.style.opacity = 0;
+  cap.style.opacity = '0';
+  tot.style.opacity = '0';
   const slot = group && boardEl ? boardEl.querySelector(`[data-slot="${CSS.escape(roll.who.id)}"]`) : null;
   els.forEach((el, i) => {
     const n = dice[i];
@@ -290,7 +291,7 @@ async function animate(start, result) {
   if (group) boardChanged();
 }
 
-/** TM1.0.2 (item 16): a roll's dice and modifiers are done on this screen (damage and healing numbers wait for it). */
+/** a roll's dice and modifiers are done on this screen (damage and healing numbers wait for it). */
 function rollEnded(...ids) {
   for (const id of ids) if (id) {
     PL.ended.add(id);
@@ -391,7 +392,7 @@ const F = { kind: 'all', who: 'all' };
 function logPlace() {
   if (!logEl) return;
   if (document.body.classList.contains('hudOn')) {
-    // TM1.0: the log is the right-hand panel (hud.js styles place it)
+    // the log is the right-hand panel (hud.js styles place it)
     logEl.style.bottom = '';
     logEl.style.maxHeight = '';
     return;
@@ -406,7 +407,7 @@ export function toggleLog(force) {
   const open = force !== undefined ? force : !logEl;
   const btn = document.querySelector('#hudBtns [data-p="log"]');
   if (!open) {
-    if (logEl) (logEl.closest('.sideW') || logEl).remove(); // TM1.25.2: with its right-hand shell
+    if (logEl) (logEl.closest('.sideW') || logEl).remove(); // with its right-hand shell
     logEl = null;
     if (btn) btn.classList.remove('on');
     return;
@@ -424,7 +425,7 @@ export function toggleLog(force) {
       if (b.dataset.w) F.who = b.dataset.w;
       logChanged();
     });
-    // TM1.25.2 (A): the one right-hand shell (its header and ×; opening it closes any other right-hand menu)
+    // the one right-hand shell (its header and ×; opening it closes any other right-hand menu)
     sideWrap(logEl, { title: 'Game log', icon: 'scroll', btns: () => [document.querySelector('#hudBtns [data-p="log"]')], close: () => toggleLog(false) });
   }
   if (btn) btn.classList.add('on');
@@ -434,7 +435,7 @@ function whoFilters() {
   const dm = PL.role === 'dm';
   const out = [['all', 'Everyone', null]];
   if (!dm) out.push(['me', 'Me', colourOf(myToken())]);
-  for (const t of TABLE.V.tokens) if (t.k === 'p') out.push([t.id, t.nm || 'Player', colourOf(t)]);
+  for (const t of board.V.tokens) if (t.k === 'p') out.push([t.id, t.nm || 'Player', colourOf(t)]);
   out.push(['enemy', 'Enemies', '#cc3333'], ['dm', 'DM', '#c99a4b']);
   return out;
 }
@@ -458,7 +459,7 @@ export function logChanged() {
 <div><div class="tx">${text}</div><div class="sub">${rollSub(e) || '&nbsp;'}</div></div>${e.res != null ? `<span class="res">${esc(e.res)}</span>` : `<span class="tm">${esc(clockText(e.tm || 0))}</span>`}</div>`;
   }).join('')).join('');
   const day = PL.ck ? ' · Day ' + dayOf(PL.ck.s) : '';
-  logEl.innerHTML = `<div class="hd"><span class="m">${esc(TABLE.V.name || '')}${day}</span></div>
+  logEl.innerHTML = `<div class="hd"><span class="m">${esc(board.V.name || '')}${day}</span></div>
 <div class="filters"><div class="frow"><span class="fl">Show</span>${KINDS.map(([k, l]) => `<button class="fchip${F.kind === k ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
 <div class="frow"><span class="fl">Who</span>${whoFilters().map(([k, l, c]) => `<button class="fchip${F.who === k ? ' on' : ''}" data-w="${esc(k)}">${c ? `<i style="background:${c}"></i>` : ''}${esc(l)}</button>`).join('')}</div></div>
 <div class="entries">${html || '<div class="empty">Nothing matches these filters.</div>'}</div>`;
@@ -476,12 +477,12 @@ export function groupDialog() {
     return;
   }
   if (PL.group && !PL.group.locked) {
-    TABLE.toast('A group roll is already up: lock it in first.');
+    ui.toast('A group roll is already up: lock it in first.');
     return;
   }
-  const RS = TABLE.RS;
+  const RS = net.RS;
   const connected = new Set(RS ? [...RS.pl.values()].filter((p) => p.on).map((p) => p.tok) : []);
-  const party = TABLE.V.tokens.filter((t) => t.k === 'p');
+  const party = board.V.tokens.filter((t) => t.k === 'p');
   dlgEl = document.createElement('div');
   dlgEl.id = 'plGroupDlg';
   dlgEl.className = 'plPanel';
@@ -507,7 +508,7 @@ export function groupDialog() {
     if (b.dataset.d === 'ask') {
       const label = kind.value || dlgEl.querySelector('#plGOwn').value.trim() || 'Group roll';
       const ids = [...dlgEl.querySelectorAll('.who input:checked')].map((i) => i.value);
-      if (!ids.length) return TABLE.toast('Pick who is in the group roll.');
+      if (!ids.length) return ui.toast('Pick who is in the group roll.');
       PL.dm.dmAskGroup(label, ids);
     }
     dlgEl.remove();

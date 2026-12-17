@@ -1,3 +1,4 @@
+// @ts-check
 // The play plug-in : turns, the game clock, shared 2D dice, group rolls and the game log — remote play only.
 // The DM table and each remote player's page run it; the in-person TV never does (it shows just the map). Locked
 // designs: tm1/mockups/clock-mockup.html and tm1/mockups/dice-tray-mockup.html.
@@ -5,7 +6,8 @@
 // This file is always loaded and stays small: it keeps the game clock and log in the session and game saves. Everything
 // else (live.js: the DM's authority, the tray, the clock chip, turn banners) is fetched once remote play starts, and the
 // roll stage (stage.js) and the effects (fx.js) a couple of seconds after a map opens (warm-up.js), not at start-up.
-import { TABLE } from '../table-api.js';
+import { provide } from '../host.js';
+import { game, net, ui } from '../table-api.js';
 import { PL, active, fx, stage } from './state.js';
 import { warmUp } from './warm-up.js';
 import { clockFrom } from '../../rules/clock.js';
@@ -62,13 +64,13 @@ export const plugin = {
   roles: ['dm', 'player'],
   loads: 'its live part when remote play starts (Remote screens ticked, or a player joined); the roll stage and effects soon after a map opens',
   start() {
-    PL.role = TABLE.RP ? 'player' : 'dm';
-    if (PL.role === 'dm') PL.fxOff = (TABLE.prefs && TABLE.prefs.getItem('fxOff')) === '1'; // the DM's animations switch
+    PL.role = net.RP ? 'player' : 'dm';
+    if (PL.role === 'dm') PL.fxOff = (ui.prefs && ui.prefs.getItem('fxOff')) === '1'; // the DM's animations switch
     // the effect popups' "3 rounds left" (the table's effect-hover.js asks)
-    TABLE.vs.fxClock = () =>
+    provide({ fxClock: () =>
       PL.role === 'dm'
-        ? { now: PL.clock ? PL.clock.s : 0, combat: !!(TABLE.CB && TABLE.CB.on && TABLE.CB.started) }
-        : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) };
+        ? { now: PL.clock ? PL.clock.s : 0, combat: !!(game.CB && game.CB.on && game.CB.started) }
+        : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) } });
   },
   hooks: {
     // a death, a rise, a character going down or getting up, seen on this screen (apps/table/v63/death.js)

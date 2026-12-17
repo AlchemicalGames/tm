@@ -1,19 +1,21 @@
-// TM1.0: picking a target for an attack or a spell (players and the DM; locked design tm1/mockups/hud-1.0-mockup.html).
+// @ts-check
+// picking a target for an attack or a spell (players and the DM; locked design tm1/mockups/hud-1.0-mockup.html).
 // A slot that needs a target arms instead of rolling: a dashed ring for the range, a crosshair that follows the mouse. Hovering a creature draws a line to it and
 // says its name, the distance, the to-hit and any advantage or disadvantage; red when it's out of range or the wrong kind
 // of target. Left-click does it, rolling the way the rules say (▲ Adv / ▼ Dis by the cursor, with the reason).
-// TM1.17.0 (H): no banner. Right-click a target: a small pop-up over it with Advantage / Disadvantage (that roll is forced
+// no banner. Right-click a target: a small pop-up over it with Advantage / Disadvantage (that roll is forced
 // and the log says so) and the slot's choices (two hands, a throw, a power attack); right-click on empty ground, Esc or
 // clicking the same slot again backs out with nothing spent. Only a help: an out-of-range
 // target can still be picked after a second click (rules help, never enforce).
-import { TABLE } from '../table-api.js';
+import { PL } from '../play/index.js';
+import { game, camera, ui } from '../table-api.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { feetBetween } from '../../rules/actions.js';
 import { B } from './bar-state.js';
 import { esc } from '../../ui/html.js';
 
-/** TM1.25.1 (Hugh): what is being aimed sits still, centred above the Action bar (it followed the cursor). */
+/** what is being aimed sits still, centred above the Action bar (it followed the cursor). */
 function lblDock() {
   const bar = document.getElementById('dnBar');
   const r = bar && !bar.hidden ? bar.getBoundingClientRect() : { left: 0, width: innerWidth, top: innerHeight - 20 };
@@ -26,7 +28,7 @@ const RED = '#ff6a50';
 let A = null; // { from, slot, colour, want, label(t, ft), pick(t), cancel(), warned }
 let svg = null;
 let lbl = null;
-let ban = null; // TM1.17.0: the right-click pop-up (the banner is gone)
+let ban = null; // the right-click pop-up (the banner is gone)
 let wired = false;
 
 export const aiming = () => !!A;
@@ -34,7 +36,7 @@ export const aiming = () => !!A;
 function wire() {
   if (wired) return;
   wired = true;
-  const view = TABLE.view;
+  const view = camera.view;
   svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.id = 'dnAimSvg';
   document.body.append(svg);
@@ -49,7 +51,7 @@ function wire() {
   ban.addEventListener('click', (e) => {
     if (e.target.closest('.x')) return void (ban.hidden = true);
     if (e.target.closest('.done') && A && A.picks && A.picks.length) return finish(A.picks[0]);
-    // TM1.12.0: a choice before the attack (toggle blocks: two hands, throw); one with its own dice turns the others off
+    // a choice before the attack (toggle blocks: two hands, throw); one with its own dice turns the others off
     const tg = e.target.closest('[data-tg]');
     if (tg && A && A.toggles) {
       const g = A.toggles[+tg.dataset.tg];
@@ -81,21 +83,21 @@ function wire() {
     e.stopImmediatePropagation();
     e.preventDefault();
     if (e.button !== 0 && e.button !== 2) return;
-    const p = TABLE.toWorldPt(e);
+    const p = camera.toWorldPt(e);
     ban.hidden = true;
     if (e.button === 2) {
       const t = !A.area && A.aslot.aim !== 'area' && candidateAt(p);
-      return t ? popAt(t, e) : cancelAim(); // TM1.17.0 (H): on a creature, the pop-up; on the ground, back out
+      return t ? popAt(t, e) : cancelAim(); // on a creature, the pop-up; on the ground, back out
     }
     if (A.area) return areaClick(p);
     const t = candidateAt(p);
     if (A.aslot.aim === 'area') return;
-    // TM1.0.2: a spot (a summons, an object): anywhere in range
+    // a spot (a summons, an object): anywhere in range
     if (A.aslot.aim === 'point' && !t) {
       const ft = Math.max(Math.abs(p.x - A.from.x), Math.abs(p.y - A.from.y)) / CELL * 5;
-      if (ft > (A.aslot.rng || 5) + 2.5 && A.warned !== 'pt' && !TABLE.lab) { // TM1.11.0: the Lab never asks twice
+      if (ft > (A.aslot.rng || 5) + 2.5 && A.warned !== 'pt' && !PL.lab) { // the Lab never asks twice
         A.warned = 'pt';
-        TABLE.toast(`Out of range (${Math.round(ft)} / ${A.aslot.rng || 5} ft) — click again to do it anyway.`, true);
+        ui.toast(`Out of range (${Math.round(ft)} / ${A.aslot.rng || 5} ft) — click again to do it anyway.`, true);
         return;
       }
       const pick = A.pick;
@@ -111,7 +113,7 @@ function wire() {
   }, true);
   view.addEventListener('pointermove', (e) => {
     if (!A) return;
-    hover(TABLE.toWorldPt(e));
+    hover(camera.toWorldPt(e));
   });
   view.addEventListener('contextmenu', (e) => {
     if (A || e.timeStamp - endedAt < 400) {
@@ -128,7 +130,7 @@ function wire() {
 }
 let popT = null;
 let popXY = [0, 0];
-// TM1.17.0 (H): the right-click pop-up over a target
+// the right-click pop-up over a target
 function popAt(t, e) {
   popT = t;
   const many = (A.count || 1) > 1;
@@ -146,15 +148,15 @@ function popAt(t, e) {
 function pickAt(t, p = null) {
   {
     const v = verdict(t);
-    if (!v.ok && A.warned !== t.id && !TABLE.lab) {
+    if (!v.ok && A.warned !== t.id && !PL.lab) {
       A.warned = t.id;
-      TABLE.toast(`${v.why} — click again to do it anyway.`, true);
+      ui.toast(`${v.why} — click again to do it anyway.`, true);
       return;
     }
     const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on), tog: togOf(A.toggles) };
-    // TM1.0.2 (item 19 step 3): several targets — the same one again for darts, rays and beams
+    // several targets — the same one again for darts, rays and beams
     if ((A.count || 1) > 1) {
-      if (!A.again && A.picks.some((q) => q.t.id === t.id)) return TABLE.toast(`${t.nm || 'That creature'} is already picked.`, true);
+      if (!A.again && A.picks.some((q) => q.t.id === t.id)) return ui.toast(`${t.nm || 'That creature'} is already picked.`, true);
       A.picks.push(res);
       A.warned = '';
       if (A.picks.length < A.count) {
@@ -177,7 +179,7 @@ function finish(res) {
 
 /** Tokens a target can be: on this level and seen on this screen. */
 function candidateAt(p) {
-  const t = TABLE.tokAt(p);
+  const t = game.tokAt(p);
   return t && t.lv === mapScene.cur ? t : null;
 }
 
@@ -185,7 +187,7 @@ function candidateAt(p) {
  * Start picking. opts: { from (token), slot, colour, want: 'foe' | 'ally', isFoe(t), label(t, ft) → html, pick({ t, ft }),
  * cancel(), title } — `label` adds the attack's numbers to the hover note.
  */
-/** TM1.12.0: the toggles that are on, as one: { label, hit, bonus, dice, thrown } or null. */
+/** the toggles that are on, as one: { label, hit, bonus, dice, thrown } or null. */
 function togOf(L) {
   const on = (L || []).filter((g) => g.on);
   if (!on.length) return null;
@@ -212,7 +214,7 @@ function verdict(t) {
   const self = t.id === from.id;
   const ft = self ? 0 : feetBetween(from, t, CELL);
   const foe = A.isFoe(t);
-  // TM1.0.6 (B3): when the DM acts, any creature can be attacked (an NPC ally of the party, monsters fighting monsters)
+  // when the DM acts, any creature can be attacked (an NPC ally of the party, monsters fighting monsters)
   const want = aslot.aim === 'foe' ? !self && (foe || B.role === 'dm') : aslot.aim === 'any' || aslot.aim === 'point' ? true : self || !foe;
   const far = aslot.lng ? ft > aslot.lng : ft > (aslot.rng || 5);
   const m = A.mods ? A.mods(t, ft) : { adv: 0, why: [] };
@@ -224,8 +226,8 @@ function verdict(t) {
 
 // world → screen (the map view's own transform)
 function scr(x, y) {
-  const r = TABLE.view.getBoundingClientRect();
-  return [r.left + x * TABLE.vs.zoom + TABLE.vs.panX, r.top + y * TABLE.vs.zoom + TABLE.vs.panY];
+  const r = camera.view.getBoundingClientRect();
+  return [r.left + x * camera.zoom + camera.panX, r.top + y * camera.zoom + camera.panY];
 }
 function hover(p) {
   if (!A) return;
@@ -234,10 +236,10 @@ function hover(p) {
   const from = A.from;
   const col = A.colour;
   const [fx, fy] = scr(from.x, from.y);
-  const rr = Math.min(A.aslot.lng || A.aslot.rng || 5, 400) / 5 * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+  const rr = Math.min(A.aslot.lng || A.aslot.rng || 5, 400) / 5 * CELL * camera.zoom + ((from.sz || 1) * CELL * camera.zoom) / 2;
   let out = `<circle cx="${fx}" cy="${fy}" r="${rr}" fill="${col}10" stroke="${col}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   if (A.aslot.lng) {
-    const r2 = (A.aslot.rng / 5) * CELL * TABLE.vs.zoom + ((from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+    const r2 = (A.aslot.rng / 5) * CELL * camera.zoom + ((from.sz || 1) * CELL * camera.zoom) / 2;
     out += `<circle cx="${fx}" cy="${fy}" r="${r2}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="2 6" opacity=".8"/>`;
   }
   lbl.hidden = true;
@@ -246,7 +248,7 @@ function hover(p) {
     const v = verdict(t);
     const c = v.ok ? col : RED;
     const [tx, ty] = scr(t.x, t.y);
-    const R = Math.max(18, ((t.sz || 1) * CELL * TABLE.vs.zoom) / 2 + 6);
+    const R = Math.max(18, ((t.sz || 1) * CELL * camera.zoom) / 2 + 6);
     out += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="2.5" ${A.aslot.k === 'atk' ? '' : 'stroke-dasharray="5 4"'}/>` +
       `<g transform="translate(${tx} ${ty})" fill="none" stroke="${c}" stroke-width="2.5"><circle r="${R}"/><path d="M0 ${-R - 8}v12M0 ${R - 4}v12M${-R - 8} 0h12M${R - 4} 0h12"/></g>`;
     lbl.hidden = false;
@@ -260,7 +262,7 @@ function hover(p) {
     }
   } else if (p) {
     const [x, y] = scr(p.x, p.y);
-    // TM1.17.0 (H): what is being aimed, by the cursor (the banner is gone)
+    // what is being aimed, by the cursor (the banner is gone)
     lbl.hidden = false;
     lblDock();
     lbl.innerHTML = `<b style="color:${col}">${esc(A.aslot.n)}</b>${count()}<small> · right-click a target for ▲/▼</small>`;
@@ -286,7 +288,7 @@ export function cancelAim() {
   if (c) c();
 }
 
-// ---- TM1.0.2 (item 19 steps 1 and 4): the DM places an area himself (a monster's breath, an NPC's or a character's
+// ---- the DM places an area himself (a monster's breath, an NPC's or a character's
 // spell): its shape follows the mouse — from the caster for cones, lines and self-origin cubes, round it for an
 // emanation — with a ring for the spell's range and a warning when it's out of range. Left-click places it.
 /** opts: { from (token), shape: { sh, ft, w, self }, rng, title, colour, pick({ x, y, ang }), cancel() } */
@@ -316,7 +318,7 @@ function areaHover(p) {
   const S = A.shape;
   const q = areaAt(p);
   const [ox, oy] = scr(q.x, q.y);
-  const k = (CELL / 5) * TABLE.vs.zoom;
+  const k = (CELL / 5) * camera.zoom;
   const L = S.ft * k;
   const far = areaOut(q);
   const col = far ? RED : A.colour;
@@ -325,7 +327,7 @@ function areaHover(p) {
   const P = (u, v) => `${ox + u * c - v * s},${oy + u * s + v * c}`;
   let shape = '';
   if (S.sh === 'sphere' || S.sh === 'cylinder') shape = `<circle cx="${ox}" cy="${oy}" r="${L}"/>`;
-  else if (S.sh === 'emanation') shape = `<circle cx="${ox}" cy="${oy}" r="${L + ((A.from.sz || 1) * CELL * TABLE.vs.zoom) / 2}"/>`;
+  else if (S.sh === 'emanation') shape = `<circle cx="${ox}" cy="${oy}" r="${L + ((A.from.sz || 1) * CELL * camera.zoom) / 2}"/>`;
   else if (S.sh === 'square') shape = `<rect x="${ox - L / 2}" y="${oy - L / 2}" width="${L}" height="${L}"/>`;
   else if (S.sh === 'cone') shape = `<polygon points="${P(0, 0)} ${P(L, -L / 2)} ${P(L, L / 2)}"/>`;
   else if (S.sh === 'cube') shape = `<polygon points="${P(0, -L / 2)} ${P(L, -L / 2)} ${P(L, L / 2)} ${P(0, L / 2)}"/>`;
@@ -336,7 +338,7 @@ function areaHover(p) {
   let out = `<g fill="${col}22" stroke="${col}" stroke-width="2" stroke-dasharray="7 5">${shape}</g>`;
   if (A.rng && !fromCaster(S)) {
     const [fx, fy] = scr(A.from.x, A.from.y);
-    const R = (Math.min(A.rng, 600) / 5) * CELL * TABLE.vs.zoom + ((A.from.sz || 1) * CELL * TABLE.vs.zoom) / 2;
+    const R = (Math.min(A.rng, 600) / 5) * CELL * camera.zoom + ((A.from.sz || 1) * CELL * camera.zoom) / 2;
     out = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="none" stroke="${A.colour}" stroke-width="1.5" stroke-dasharray="6 5" opacity=".8"/>` + out;
   }
   lbl.hidden = !p;
@@ -346,9 +348,9 @@ function areaHover(p) {
 }
 function areaClick(p) {
   const q = areaAt(p);
-  if (areaOut(q) && A.warned !== 'area' && !TABLE.lab) {
+  if (areaOut(q) && A.warned !== 'area' && !PL.lab) {
     A.warned = 'area';
-    TABLE.toast(`Out of range — click again to place it anyway.`, true);
+    ui.toast(`Out of range — click again to place it anyway.`, true);
     return;
   }
   const pick = A.pick;

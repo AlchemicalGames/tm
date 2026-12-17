@@ -9,7 +9,8 @@ import { V } from './rooms.js';
 import { showGridPanel, toast, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { renderTokPanel } from './tv-2.js';
-import { TABLE } from '../../../plugins/table-api.js';
+import { offered } from '../../../plugins/host.js';
+import { net } from '../../../plugins/table-api.js';
 import { savedText } from '../../../library/backup.js';
 import { pageHref } from '../../boot.js';
 
@@ -42,8 +43,8 @@ cbBtn.onclick = () => {
 };
 addEventListener('tm1:combat', syncCombatBtn);
 syncCombatBtn();
-// TM1.18.0 (D): Save session (the dnd plug-in sets vs.sessionSave); a game file download when it isn't there
-export const saveGameNow = () => (vs.sessionSave ? vs.sessionSave() : gameSave(V.gameName || ''));
+// Save session (the dnd plug-in offers sessionSave); a game file download when it isn't there
+export const saveGameNow = () => (offered.sessionSave ? offered.sessionSave() : gameSave(V.gameName || ''));
 $('saveGameBtn').onclick = saveGameNow;
 // TM1.20.0 (C, D): "Saved 2 min ago" / "Not saved" (TM1.23.0 (C): in the Map menu, under the campaign, with a gold dot on the Map button); Home asks first when the session has changes
 const unsavedNow = () => V.loaded && (vs.changedAt || 0) > (vs.savedAt || 0) + 1000;
@@ -60,8 +61,8 @@ function showSaved() {
 }
 if (vs.ROLE === 'dm') setInterval(showSaved, 2000);
 function goHome() {
-  const RS = TABLE.RS;
-  if (RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on) TABLE.rsTo(p, { t: 'msg', m: 'The DM has paused the game' });
+  const RS = net.RS;
+  if (RS && RS.on && net.rsTo) for (const p of RS.pl.values()) if (p.on) net.rsTo(p, { t: 'msg', m: 'The DM has paused the game' });
   setTimeout(() => (location.href = pageHref('index')), 150);
 }
 const homeBtn = $('homeBtn');

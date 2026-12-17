@@ -1,8 +1,9 @@
-// TM1.0.7: plays animation recipes (src/engine/anim) on this screen: the DM's and each remote player's, never the
+// @ts-check
+// plays animation recipes (src/engine/anim) on this screen: the DM's and each remote player's, never the
 // in-person TV. Its own download, fetched by fx.js the first time something plays. Draws on a light canvas of its own
 // over the map; tokens an animation moves (lunge, recoil, knock-back) are offset on the map itself (V.tokFx), and a
 // screen shake moves the map view. Runs its own small timer only while something plays, at the table's frame rate.
-import { TABLE } from '../table-api.js';
+import { board, camera, sound } from '../table-api.js';
 import { CELL } from '../../model/constants.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { G, TOK, OPT, R, run, step, paint, busy, shake, clearAll } from '../../engine/anim/engine.js';
@@ -23,8 +24,8 @@ export function animStart() {
   g = cv.getContext('2d');
   addEventListener('resize', size);
   size();
-  G.audio = () => TABLE.sfxCtx(); // null when this screen's sound is off
-  G.ghost = (t, rs) => {
+  G.audio = () => sound.sfxCtx(); // null when this screen's sound is off
+  /** @type {any} */ (G).ghost = (t, rs) => {
     // an afterimage (sidestep, dash): a faint disc where the token was
     const c = g;
     c.save();
@@ -42,17 +43,17 @@ function size() {
 // the tokens on this level, in squares (the engine's TOK)
 function fill() {
   for (const k in TOK) delete TOK[k];
-  for (const t of TABLE.V.tokens || []) {
+  for (const t of board.V.tokens || []) {
     if (t.lv !== mapScene.cur) continue;
     TOK[t.id] = { id: t.id, name: t.nm || '', colour: t.col || '#888888', pc: t.k === 'p' ? 1 : 0, x: t.x / CELL, y: t.y / CELL, scale: t.sz || 1, rs: blankRS() };
   }
 }
 function frame() {
-  const { vs, view, V } = TABLE;
+  const { view } = camera, { V } = board;
   const b = view.getBoundingClientRect();
-  G.S = CELL * vs.zoom;
-  G.ox = b.left + vs.panX;
-  G.oy = b.top + vs.panY;
+  G.S = CELL * camera.zoom;
+  G.ox = b.left + camera.panX;
+  G.oy = b.top + camera.panY;
   G.W = innerWidth;
   G.H = innerHeight;
   G.ctx = g;
@@ -75,31 +76,31 @@ function frame() {
   if (any || offs) {
     V.tokFx = any ? moves : null;
     offs = any;
-    TABLE.draw();
+    camera.draw();
   }
   const [sx, sy] = shake();
   view.style.translate = sx || sy ? `${sx.toFixed(1)}px ${sy.toFixed(1)}px` : '';
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cv.width, cv.height);
   paint(null, dpr);
-  if (busy()) setTimeout(frame, TABLE.frameBeat());
+  if (busy()) setTimeout(frame, camera.frameBeat());
   else stop();
 }
 function stop() {
   on = false;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cv.width, cv.height);
-  TABLE.view.style.translate = '';
+  camera.view.style.translate = '';
   if (offs) {
-    TABLE.V.tokFx = null;
+    board.V.tokFx = null;
     offs = false;
-    TABLE.draw();
+    camera.draw();
   }
 }
 
 /**
  * Play a recipe by name with its params ({ atk, tgt, type, dmg, end, ... }; tokens by id, points in squares) and a seed
- * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops screen shakes (TM1.22.0: it keeps slow motion).
+ * (the same seed on every screen gives the same animation). `quick` (reduced motion) drops screen shakes (it keeps slow motion).
  */
 export function animPlay(recipe, params, seed, { quick = false, fallback = '' } = {}) {
   // a slot's own recipe that can't show this ending (it has no $end) gives way to the plain one for its kind
@@ -126,7 +127,7 @@ export const animBusy = () => busy();
 /** For tests: the last recipes played here. */
 export const animPlayed = () => played.slice();
 
-// TM1.0.8: play a save spell on each target once its saves (and damage) are in; kept here so a player's first download
+// play a save spell on each target once its saves (and damage) are in; kept here so a player's first download
 // doesn't carry it (fx.js keeps only the waiting)
 export function animSaves(S, { at, land, played: shown, seedOf, quick, myId, TYPED }) {
   const m = S.m;

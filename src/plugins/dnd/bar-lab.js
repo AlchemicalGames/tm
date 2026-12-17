@@ -1,8 +1,10 @@
-// TM1.11.0: the Lab's table (apps/table/lab-mode.js). Use any slot as the creature the DM acts as (it goes on that
+// @ts-check
+// the Lab's table (apps/table/lab-mode.js). Use any slot as the creature the DM acts as (it goes on that
 // creature's bar first, the way the + catalogue adds it), refill everything, and try a slot from the Lab's editor.
-// TABLE.lab is set here: the bar, the reveal box, the verdict box and the save panel read it and decide by themselves.
+// PL.lab is set here: the bar, the reveal box, the verdict box and the save panel read it and decide by themselves.
 // Only the Lab's table loads this file.
-import { TABLE } from '../table-api.js';
+import { PL } from '../play/index.js';
+import { board } from '../table-api.js';
 import { B, BAR, DM } from './bar-state.js';
 import { use, hideNext } from './bar-flow.js';
 import { barMore, actAs } from './action-bar.js';
@@ -13,7 +15,7 @@ export { actAs };
 
 /** Lab mode on: every step of play (each game log entry) goes to `step`. */
 export function labMode(step) {
-  TABLE.lab = { step };
+  PL.lab = { step };
 }
 
 const all = (A) => Object.entries(A.aslots || {}).filter(([, v]) => Array.isArray(v)).flatMap(([tab, v]) => v.map((t) => [tab, t]));
@@ -49,7 +51,7 @@ export function labReset() {
   B.queued = null;
   B.smite = null;
   B.mon.clear();
-  for (const t of TABLE.V.tokens) {
+  for (const t of board.V.tokens) {
     if (t.k !== 'p' || !t.ch) continue;
     const sh = sheetState(null);
     sh.ax = (t.sh && t.sh.ax) || [];

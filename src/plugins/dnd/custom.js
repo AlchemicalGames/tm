@@ -1,8 +1,9 @@
-// TM1.9.0: custom abilities on the DM table (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part C). The DM makes them
+// @ts-check
+// custom abilities on the DM table (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part C). The DM makes them
 // in the Lab's Custom mode (saved in this browser and to a custom.slots.json file); Game → Custom abilities loads them
 // into this game, which keeps them in its saves. Players then find them in the + catalogue, and the DM can add them to
 // any creature's bar. Loaded when the menu item is used or a game with custom abilities opens.
-import { TABLE } from '../table-api.js';
+import { ui, library } from '../table-api.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { esc } from '../../ui/html.js';
@@ -44,7 +45,7 @@ export function useCustom(file, dn = DN) {
     for (const s of (old && old.slots) || []) if (now === DN.custom) set.delete(s.id);
     if (now && now === DN.custom) set.add(now);
   }).catch(() => {});
-  if (TABLE.saveSession) TABLE.saveSession();
+  if (library.saveSession) library.saveSession();
 }
 
 const CSS = `#dnCustom{padding:0}#dnCustom h4{margin:0 0 4px}#dnCustom .sub{color:var(--muted);line-height:1.45;font-size:12.5px;margin-bottom:8px}#dnCustom .row{display:flex;gap:6px;flex-wrap:wrap}#dnCustom ul{margin:4px 0 8px 16px;padding:0;max-height:50vh;overflow:auto;font-size:12.5px}`;
@@ -57,7 +58,7 @@ export function customPanel(dn = DN) {
     const st = document.createElement('style');
     st.textContent = CSS;
     document.head.append(st);
-    // TM1.25.1: a right sidebar like Add NPC (it was a card in the dock)
+    // a right sidebar like Add NPC (it was a card in the dock)
     side = sidePanel({ id: 'dnCustomP', title: 'Custom abilities', icon: 'book' });
     box = document.createElement('div');
     box.id = 'dnCustom';
@@ -90,9 +91,9 @@ function onClick(e) {
     f.accept = '.json,application/json';
     f.onchange = () => f.files[0] && f.files[0].text().then((t) => {
       const file = customFile(t);
-      if (!file) return TABLE.toast('That isn’t a custom abilities file.', true);
+      if (!file) return ui.toast('That isn’t a custom abilities file.', true);
       useCustom(file);
-      TABLE.toast(`${file.slots.length} custom abilit${file.slots.length === 1 ? 'y' : 'ies'} loaded into this game.`);
+      ui.toast(`${file.slots.length} custom abilit${file.slots.length === 1 ? 'y' : 'ies'} loaded into this game.`);
       draw();
     });
     f.click();

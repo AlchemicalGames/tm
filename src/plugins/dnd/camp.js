@@ -1,16 +1,17 @@
-// TM1.22.0 (A, C): the campaign on the DM table (DM only, loaded with the DM part). The campaign this computer plays is
+// @ts-check
+// the campaign on the DM table (DM only, loaded with the DM part). The campaign this computer plays is
 // chosen on the home page (Host as DM) and kept in the setting tm1:campaign; its name and icon in tm1:campaign-nm for the
 // top bar. Here: where its things are saved (rules/campaign.js), the map in progress (opening another map asks first and
 // clears the old one's progress; Finish map), and the journal's line for this session (who joined).
-import { TABLE } from '../table-api.js';
+import { board, ui, library } from '../table-api.js';
 import { dock } from '../play/index.js';
 import { campPaths, loadCampaign, saveCampaign, startMap, finishMap, journalTouch, leaveQuestion, clearSession, partyNames } from '../../rules/campaign.js';
 
 /** The campaign's id ('' when the table was opened without one: then nothing goes to the save place). */
-export const cid = () => (TABLE.campaign ? TABLE.campaign() : '');
+export const cid = () => (library.campaign ? library.campaign() : '');
 /** The save place, when there is a campaign and a place to save. */
 export function cstore() {
-  const gh = TABLE.github;
+  const gh = library.github;
   return cid() && gh && gh.connected() && gh.saveDoc ? gh : null;
 }
 /** The campaign's files (null without one). */
@@ -44,18 +45,20 @@ export function update(fn) {
 const mapName = (n) => String(n || 'Map').replace(/\.json$/i, '');
 
 /** A map opened on the table: it is the campaign's map in progress (another one is left, its progress cleared). */
+/** Saves the party's characters now (dm-live.js fills it in when it starts). */
+export const PARTY = { save: null };
 export async function mapOpened() {
-  const { V, vs } = TABLE;
+  const { V } = board;
   if (!V.loaded || !cstore()) return;
   const name = mapName(V.name);
   const c = await campaign();
   if (!c) return;
   if (c.map && c.map.name !== name) await clearSession(cstore(), cid());
-  await update((x) => journalTouch(startMap(x, { name, id: vs.libId || null }), { map: name }));
+  await update((x) => journalTouch(startMap(x, { name, id: library.mapId || null }), { map: name }));
 }
 /** A player joined: their name goes on this session's journal line. */
 export function joined(name) {
-  const { V } = TABLE;
+  const { V } = board;
   if (!V.loaded || !name) return;
   update((x) => journalTouch(x, { map: mapName(V.name), who: [String(name)] }));
 }
@@ -81,9 +84,9 @@ function ask(text, yes, no = 'Cancel') {
   });
 }
 
-/** Before another map opens (vs.mapGate): leaving a map in progress asks first. `go` opens it. */
+/** Before another map opens (mapGate): leaving a map in progress asks first. `go` opens it. */
 export async function gate(name, go) {
-  const { V } = TABLE;
+  const { V } = board;
   const c = await campaign();
   const now = mapName(name);
   if (V.loaded && c && c.map && c.map.name !== now && !(await ask(leaveQuestion(c), 'Leave and open ' + now))) return;
@@ -92,21 +95,21 @@ export async function gate(name, go) {
 
 /** Game → Finish map: the map goes to the campaign's maps played, its progress is cleared, the table opens empty. */
 export async function finish() {
-  const { V } = TABLE;
-  if (!V.loaded) return TABLE.toast('Open a map first.');
+  const { V } = board;
+  if (!V.loaded) return ui.toast('Open a map first.');
   const name = mapName(V.name);
   if (!(await ask(`Finish ${name}? Its progress (fog, doors, monsters) will be cleared. Your party keeps everything.`, 'Finish map'))) return;
-  if (TABLE.vs.flushParty) await TABLE.vs.flushParty(); // the party's characters are saved first
+  if (PARTY.save) await PARTY.save(); // the party's characters are saved first
   if (cstore()) {
     await update((x) => finishMap(x.map ? x : startMap(x, { name })));
     await clearSession(cstore(), cid());
   }
-  TABLE.prefs.setItem('viewer-session', 'null');
+  ui.prefs.setItem('viewer-session', 'null');
   try {
     sessionStorage.setItem('tm1:fresh', 'table');
   } catch {
     // the page opens on its last map
   }
-  TABLE.toast(name + ' finished.');
+  ui.toast(name + ' finished.');
   setTimeout(() => location.reload(), 600);
 }

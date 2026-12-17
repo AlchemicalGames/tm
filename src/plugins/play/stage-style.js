@@ -1,3 +1,4 @@
+// @ts-check
 // The roll stage's look (locked design: tm1/mockups/dice-tray-mockup.html): rolling dice, lanes, the group roll board,
 // the game log and the DM's group roll dialog.
 export const STAGE_CSS = `

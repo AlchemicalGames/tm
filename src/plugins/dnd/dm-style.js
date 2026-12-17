@@ -1,4 +1,5 @@
-// TM1.10.1: the DM table's own look (monster cards, the apply-damage bar, the rules library, acting as a creature), out of the players' download
+// @ts-check
+// the DM table's own look (monster cards, the apply-damage bar, the rules library, acting as a creature), out of the players' download
 export const DM_CSS = `
 #monCard .dnRb{pointer-events:auto;display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:6px;border:1px solid #8a6a3a;background:#fff6e2;color:#7a1a10;font:600 11.5px var(--font-body),system-ui,sans-serif;cursor:pointer}
 #monCard .dnRb:hover{background:#7a1a10;color:#fff3e0}

@@ -1,8 +1,10 @@
+// @ts-check
 // the DM table's side of play: the Action bar for monsters on their turn, what players do from theirs (spells,
 // markers, healing), saving throws (the players' pop-ups, the monsters' rolls, pass/fail and damage for the DM only),
 // concentration checks, conditions with durations on the game clock, Dodge until the next turn, and a small pulse and
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
-import { TABLE } from '../table-api.js';
+import { RULES } from './dm-rules.js';
+import { game, board, net, ui } from '../table-api.js';
 import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
 import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
@@ -42,7 +44,7 @@ export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
-  startBar('dm', { rules: () => TABLE.rulesMap || null });
+  startBar('dm', { rules: () => RULES.rows });
   setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
@@ -62,10 +64,10 @@ export function dmPlayStart() {
   hudPanel('sheet', {
     open: () => openSheet(),
     close: () => {
-      const p = TABLE.$('rulesPanel');
-      if (p && !p.hidden) TABLE.$('rulesBtn').click();
+      const p = ui.$('rulesPanel');
+      if (p && !p.hidden) ui.$('rulesBtn').click();
       const c = document.querySelector('.monCard.pin, #monCard.pin');
-      if (c) (TABLE.monCardHide ? TABLE.monCardHide(true) : c.remove()); // the sheet sidebar puts it back
+      if (c) (ui.monCardHide ? ui.monCardHide(true) : c.remove()); // the sheet sidebar puts it back
     },
     isOpen: () => false,
   });
@@ -96,13 +98,13 @@ export function tokMenu(t, menu) {
 }
 function openSheet() {
   // the creature the DM acts as, else the one whose token menu he opened last
-  const t = (B.actAs && TABLE.tokById(B.actAs)) || (lastTok && TABLE.tokById(lastTok));
+  const t = (B.actAs && game.tokById(B.actAs)) || (lastTok && game.tokById(lastTok));
   if (!t) {
-    TABLE.toast('Open a creature’s token menu first: Sheet shows its character sheet or stat card.', true);
+    ui.toast('Open a creature’s token menu first: Sheet shows its character sheet or stat card.', true);
     return;
   }
   if (t.k === 'p') return tokenSheet(t);
-  if (TABLE.monCardShow) TABLE.monCardShow(t, innerWidth - 400, 120, true);
+  if (ui.monCardShow) ui.monCardShow(t, innerWidth - 400, 120, true);
 }
 
 // ---- conditions
@@ -110,29 +112,29 @@ function openSheet() {
  *  removed). Logs it, and the token pulses on every screen that sees it. */
 export function setCond(t, c, on, by, dur0 = 0) {
   const fe = fxOf(c); // a slot's lasting effect: its marker (Flying, Resistance (fire)…) and how long it lasts
-  if (fe && !TABLE.CONDMAP[c]) TABLE.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
+  if (fe && !game.CONDMAP[c]) game.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
   const dur = dur0 || (on && fe && fe.dur) || 0;
-  if (!t || !TABLE.CONDMAP[c]) return;
+  if (!t || !game.CONDMAP[c]) return;
   const until = dur || c === 'raging' ? (PL.clock ? PL.clock.s : 0) + (dur || 60) : undefined;
-  const { had: has } = TABLE.game.dispatch(on ? { type: 'addCondition', tokenId: t.id, cond: c, until } : { type: 'removeCondition', tokenId: t.id, cond: c });
+  const { had: has } = game.dispatch(on ? { type: 'addCondition', tokenId: t.id, cond: c, until } : { type: 'removeCondition', tokenId: t.id, cond: c });
   if (has === undefined) return; // the token is gone
   if (on !== has) {
-    const name = TABLE.CONDMAP[c][1];
-    log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !TABLE.tokPlayers(t));
+    const name = game.CONDMAP[c][1];
+    log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !game.tokPlayers(t));
   }
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
   if (on && LOSES.includes(c) && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
-  TABLE.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
+  game.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
 }
 // ---- concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
 // Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
 // concentration spell ends the first.
 const LOSES = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
 let ccN = 0;
-const hiddenFrom = (t) => t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide);
+const hiddenFrom = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
 export function concStart(me, sp) {
   if (me.ccId) {
     const old = me.ccSp;
@@ -154,7 +156,7 @@ function endConc(t, quiet = false) {
   const sp = t.ccSp;
   delete t.ccId;
   delete t.ccSp;
-  for (const x of TABLE.V.tokens) {
+  for (const x of board.V.tokens) {
     for (const [c, cid] of Object.entries(x.cc || {})) {
       if (cid !== id) continue;
       delete x.cc[c];
@@ -163,10 +165,10 @@ function endConc(t, quiet = false) {
       setCond(x, c, 0, null);
     }
   }
-  const T = TABLE.V.tpls;
+  const T = board.V.tpls;
   for (let i = T.length - 1; i >= 0; i--) if (T[i].cc === id) T.splice(i, 1);
   if (!quiet) log(t, [[t.nm || 'Someone', 1], [` loses concentration: ${sp || 'the spell'} ends`]], hiddenFrom(t));
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 /**
  * Healing (item 22): never above max HP (the real amount gained is what shows), temporary HP don't stack (the higher
@@ -177,20 +179,20 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
   if (!t || !(amount > 0)) return;
   const m = monOf(t);
   const warn = noHealFrom(spell, m && m.t);
-  if (warn) TABLE.toast(`${t.nm || 'It'}: ${warn}`, true);
+  if (warn) ui.toast(`${t.nm || 'It'}: ${warn}`, true);
   const bc = by && charOf(by);
   if (kind === 'heal' && spell && characterHas(bc, 'disciple-of-life')) {
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
     if (s) amount += discipleOfLife(s.lvl);
   }
-  const { gained = 0, rule } = TABLE.game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
+  const { gained = 0, rule } = game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
   if (rule === 'character') sendSheet(t);
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
-  log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide));
+  log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
   healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // everyone sees "+8" (green plusses, the heal sound) once the dice land
 }
 export function logUse(t, what, tgt, ic = '') {
-  const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
+  const hidden = t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide); // the party is always seen by the party
   log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
   // an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
   const rec = String(ic).startsWith('@') ? ic.slice(1) : /shield|uncanny/i.test(what) ? '' : ANN[ic];
@@ -203,18 +205,18 @@ const ANN = { dash: 'dash', dis: 'disengage', dodge: 'dodgeup', hide: 'hide', he
 /** an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
   const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
-  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'ann', ...m });
+  if (net.RS && net.RS.on) net.tvSend({ t: 'ann', ...m });
   fx().then((f) => f.announce(m));
 }
 
 // ---- what a player did from their bar (hook remoteUp, 'act')
 export function fromPlayer(p, d) {
-  const me = p.tok && TABLE.tokById(p.tok);
+  const me = p.tok && game.tokById(p.tok);
   if (!me) return;
-  const tgt = d.to ? TABLE.tokById(d.to) : null;
+  const tgt = d.to ? game.tokById(d.to) : null;
   if (d.k === 'cond') {
-    const t = TABLE.tokById(d.id);
-    if (!t || !TABLE.CONDMAP[d.c]) return;
+    const t = game.tokById(d.id);
+    if (!t || !game.CONDMAP[d.c]) return;
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
@@ -222,7 +224,7 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.k === 'heal') {
-    const t = TABLE.tokById(d.id);
+    const t = game.tokById(d.id);
     const n = Math.max(0, Math.min(999, Math.round(d.n || 0)));
     if (d.tpl) return healArea(me, d.tpl, n, 6, d.sid || '', d.sp || '');
     if (t) healTok(t, n, me, { kind: d.c === 'temp' ? 'temp' : d.c === 'max' ? 'max' : 'heal', rid: d.sid || '', spell: d.sp || '' });
@@ -262,9 +264,9 @@ export function fromPlayer(p, d) {
 }
 // ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {
-  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why });
-  for (const m of openContests(t)) TABLE.rsTo(p, m);
-  for (const m of openPrompts(t)) TABLE.rsTo(p, m);
+  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why });
+  for (const m of openContests(t)) net.rsTo(p, m);
+  for (const m of openPrompts(t)) net.rsTo(p, m);
 }
 // ---- saving throws
 /**
@@ -277,11 +279,11 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
     spell, at0, up1, cc, tpl, onFail, dparts: parts, also, endAlso, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
-    const t = TABLE.tokById(tid);
+    const t = game.tokById(tid);
     if (!t) continue;
     const p = playerOf(t);
     r.rows.push({ id: t.id, st: p ? 'wait' : 'dm', total: null, nat: null });
-    if (p) TABLE.rsTo(p, { t: 'save', sid: id, a, why: r.why });
+    if (p) net.rsTo(p, { t: 'save', sid: id, a, why: r.why });
   }
   if (!r.rows.length) return null;
   R.set(id, r);
@@ -301,7 +303,7 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
     });
   }
   // the Lab's table rolls the saves (every one fails) and the damage, and lays it on, by itself
-  if (TABLE.lab) {
+  if (PL.lab) {
     r.auto = true;
     setTimeout(() => rollFor(r), 300);
     setTimeout(() => r.dmgTotal === null && rollDamage(r), 1500); // unless the bar's Roll damage (rolled by itself) got there first
@@ -315,8 +317,8 @@ const diceText = (d) => {
   return Object.keys(n).map((k) => `${n[k]}d${k}`).join(' + ') + (d.bonus ? ` + ${d.bonus}` : '') + (d.type ? ' ' + d.type : '');
 };
 const playerOf = (t) => {
-  if (!t || t.k !== 'p' || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
+  if (!t || t.k !== 'p' || !net.RS || !net.RS.on) return null;
+  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 function onRoll(roll) {
@@ -332,7 +334,7 @@ function onRoll(roll) {
   }
   const row = r.rows.find((x) => x.id === roll.who.id) || (roll.who.id === 'dm' ? r.rows.find((x) => x.st === 'dm' && x.total === null) : null);
   if (!row) return true;
-  row.total = TABLE.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // in the Lab every save fails
+  row.total = PL.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // in the Lab every save fails
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
   const result = saveOutcome({ total: row.total }, r.dc);
@@ -340,12 +342,12 @@ function onRoll(roll) {
   const saved = result === 'saved';
   if (result) saveRolled(r.sid, row.id, saved); // its animation can play; any save's
   // a failed save: the condition lands (or concentration ends) — the DM can undo it from the token menu
-  const t = TABLE.tokById(row.id);
+  const t = game.tokById(row.id);
   if (t && failed && r.cond) {
     if (r.cond.startsWith('-')) setCond(t, r.cond.slice(1), 0, null);
     else {
       for (const c of [r.cond, ...(r.also || [])]) {
-        setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 0);
+        setCond(t, c, 1, game.tokById(r.from), r.dur || 0);
         concTag(t, c, r.cc); // ends with the caster's concentration
       }
     }
@@ -358,10 +360,10 @@ function onRoll(roll) {
   if (t && saved && r.endOn) {
     for (const c of [r.endOn, ...(r.endAlso || [])]) setCond(t, c, 0, null);
     delete t.rsv;
-    log(t, [[t.nm || 'Someone', 1], [` shakes it off: no longer ${TABLE.CONDMAP[r.endOn] ? TABLE.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !TABLE.tokPlayers(t));
+    log(t, [[t.nm || 'Someone', 1], [` shakes it off: no longer ${game.CONDMAP[r.endOn] ? game.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !game.tokPlayers(t));
   }
   // Thunderwave's push on a failed save, away from the caster (it stops at walls)
-  const by = r.push && TABLE.tokById(r.push.from);
+  const by = r.push && game.tokById(r.push.from);
   if (t && by && failed && t.id !== by.id) push(by, t, r.push.sq);
   if (r.pend && allIn(r.rows)) applyDamage(r); // the held damage lands with the last save
   // Relentless Rage — a success means 1 hit point instead of 0
@@ -382,7 +384,7 @@ async function rollFor(r) {
   const live = await loadLive();
   for (const row of r.rows) {
     if (row.st !== 'dm' || row.total !== null) continue;
-    const t = TABLE.tokById(row.id);
+    const t = game.tokById(row.id);
     if (!t) continue;
     const v = saveBonus(t, r.a);
     // Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
@@ -391,7 +393,7 @@ async function rollFor(r) {
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
     const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell)], mo.dis);
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(TABLE.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
   }
 }
 // the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
@@ -421,12 +423,12 @@ function applyDamage(r) {
   }
   r.pend = false;
   for (const row of r.rows) {
-    const t = TABLE.tokById(row.id);
+    const t = game.tokById(row.id);
     if (!t || row.st === 'skip') continue;
     const D = saveDamage(r, factsOf(t), passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
     row.got = D.n;
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why });
-    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 3600); // a list (poisoned and paralyzed)
+    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, game.tokById(r.from), r.dur || 3600); // a list (poisoned and paralyzed)
   }
   r.applied = true;
   draw();
@@ -446,7 +448,7 @@ const rerollWhy = (t) => {
 };
 function rerollRow(r, id) {
   const row = r.rows.find((x) => x.id === id);
-  const t = TABLE.tokById(id);
+  const t = game.tokById(id);
   if (!row || !t || row.again) return;
   const why = rerollWhy(t);
   const x = rerollOf(t);
@@ -462,7 +464,7 @@ function rerollRow(r, id) {
   row.total = null;
   row.nat = null;
   row.st = p ? 'wait' : 'dm';
-  if (p) TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why}: roll again)`.slice(0, 70) });
+  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why}: roll again)`.slice(0, 70) });
   log(t, [[t.nm || 'Someone', 1], [` uses ${why} to roll the save again`]], true);
   draw();
 }
@@ -478,7 +480,7 @@ function relentless(t) {
 // Legendary Resistance — the DM turns a failed save into a success (the condition comes off again)
 function useLegendary(r, id) {
   const row = r.rows.find((x) => x.id === id);
-  const t = TABLE.tokById(id);
+  const t = game.tokById(id);
   if (!row || !t || row.lr || !spendLegendary(t)) return;
   row.lr = true;
   if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) setCond(t, c, 0, null);
@@ -490,16 +492,16 @@ function closeRound(sid) {
   const r = R.get(sid);
   if (!r) return;
   for (const row of r.rows) {
-    const p = row.st === 'wait' && playerOf(TABLE.tokById(row.id));
-    if (p) TABLE.rsTo(p, { t: 'saveEnd', sid });
+    const p = row.st === 'wait' && playerOf(game.tokById(row.id));
+    if (p) net.rsTo(p, { t: 'saveEnd', sid });
   }
   R.delete(sid);
   // an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
-  const T = TABLE.V.tpls;
+  const T = board.V.tpls;
   const i = r.tpl ? T.findIndex((q) => q.id === r.tpl) : -1;
   if (i >= 0 && ![...R.values()].some((o) => o.tpl === r.tpl)) {
     T.splice(i, 1);
-    TABLE.tokChanged();
+    game.tokChanged();
   }
   draw();
 }
@@ -529,7 +531,7 @@ function draw() {
   panel.hidden = !list.length;
   panel.innerHTML = list.map((r) => {
     const rows = r.rows.map((row) => {
-      const t = TABLE.tokById(row.id);
+      const t = game.tokById(row.id);
       const pass = saveOutcome(row, r.dc) && passedOf(r, row); // null: not rolled, or no DC
       // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
       const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? saveDamage(r, factsOf(t), pass === true) : null;
@@ -562,18 +564,18 @@ function onDamage(t, dmg) {
   startSave({ targets: [t.id], a: 'con', dc: concentrationDC(dmg, concDC()), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
 }
 // the concentration save's lowest DC, from its slot (actions.slots.json)
-const concDC = () => ((ACTION_SLOTS.find((s) => s.id === 'action.concentration') || {}).always || []).reduce((n, b) => (b.b === 'save' && b.dc) || n, 10);
+const concDC = () => ((/** @type {any} */ (ACTION_SLOTS).find((s) => s.id === 'action.concentration') || {}).always || []).reduce((n, b) => (b.b === 'save' && b.dc) || n, 10);
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
   if (!t) return;
   // and any lasting effect that ends at the start of its next turn (blocks/fx.js)
   for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   // Disengage and Feinting last until the end of the turn they were used in (and the effects that say so)
-  for (const o of TABLE.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'dashing', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
+  for (const o of board.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'dashing', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
   if (t.forced) delete t.forced;
   offerDeath(t); // a downed character's turn starts with a death save
   // the one whose turn just ended repeats a Hold save; auras ask the new one for theirs
-  const prev = lastTurn && lastTurn !== t.id ? TABLE.tokById(lastTurn) : null;
+  const prev = lastTurn && lastTurn !== t.id ? game.tokById(lastTurn) : null;
   lastTurn = t.id;
   spellsTurn(t, prev);
   ridersTurn(t, prev); // damage each turn from a monster's hit
@@ -583,7 +585,7 @@ let lastTurn = '';
 
 // once a second: durations run out on the game clock; new conditions pulse with a sound
 function tick() {
-  const { V } = TABLE;
+  const { V } = board;
   if (!V.loaded) return;
   const now = PL.clock ? PL.clock.s : 0;
   // Mage Armor ends when armour is put on
@@ -592,7 +594,7 @@ function tick() {
     const c = charOf(t);
     if (c && acNow(c, sheetState(t.sh)).armour) {
       setCond(t, 'marmor', 0, null);
-      log(t, [[t.nm || 'Someone', 1], [' put armour on: Mage Armor ends']], !TABLE.tokPlayers(t));
+      log(t, [[t.nm || 'Someone', 1], [' put armour on: Mage Armor ends']], !game.tokPlayers(t));
     }
   }
   for (const t of V.tokens) {
@@ -601,13 +603,13 @@ function tick() {
     const added = cur.filter((c) => !was.includes(c) && c !== 'dead' && c !== 'bloodied');
     if (added.length && seen.has(t.id)) {
       if (nextDur) for (const c of added) if (!(t.cdu && t.cdu[c])) t.cdu = { ...(t.cdu || {}), [c]: now + nextDur };
-      pulse(t, TABLE.CONDMAP[added[0]] ? TABLE.CONDMAP[added[0]][3] : '#f3dcab');
+      pulse(t, game.CONDMAP[added[0]] ? game.CONDMAP[added[0]][3] : '#f3dcab');
     }
     for (const c of Object.keys(t.cdu || {})) {
       if (!cur.includes(c)) delete t.cdu[c];
       else if (now >= t.cdu[c]) {
-        TABLE.game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
-        log(t, [[t.nm || 'Someone', 1], [` is no longer ${TABLE.CONDMAP[c] ? TABLE.CONDMAP[c][1].toLowerCase() : c}`], [' (time ran out)']], !TABLE.tokPlayers(t));
+        game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
+        log(t, [[t.nm || 'Someone', 1], [` is no longer ${game.CONDMAP[c] ? game.CONDMAP[c][1].toLowerCase() : c}`], [' (time ran out)']], !game.tokPlayers(t));
       }
     }
     // concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
@@ -617,7 +619,7 @@ function tick() {
   }
   // a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)
   let moved = false;
-  for (const r of R.values()) for (const row of r.rows) if (row.st === 'wait' && row.total === null && !playerOf(TABLE.tokById(row.id))) {
+  for (const r of R.values()) for (const row of r.rows) if (row.st === 'wait' && row.total === null && !playerOf(game.tokById(row.id))) {
     row.st = 'dm';
     moved = true;
   }

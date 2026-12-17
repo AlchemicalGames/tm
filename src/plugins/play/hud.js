@@ -1,3 +1,4 @@
+// @ts-check
 // The screen layout in remote play (LOCKED design: tm1/mockups/hud-1.0-mockup.html). One bar style everywhere:
 //   top-left     the clock bar: period word, sky dial, a divider, "Wind 3" and an arrow pointing where it blows
 //   top-centre   the initiative bar (the table's #cbBar, restyled), or "Exploring" out of combat
@@ -5,7 +6,7 @@
 //   bottom-mid   the Action bar (dnd plug-in)
 //   bottom-right four equal buttons, Sheet · Rules / Tools · Log, each opening the one right-hand panel
 // Also the interface size step-down so the bottom row always fits (--ui), and the phone layout on narrow screens.
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui, sound } from '../table-api.js';
 import { prepareOn, setPrepare } from '../../core/prepare.js';
 import { PL, active, uiK } from './state.js';
 import { pluginModules } from '../host.js'; // A player's wind plug-in loads later (none yet: no wind)
@@ -74,7 +75,7 @@ export function buildHud() {
   (dmBar || document.body).append(btns);
   setPanel('tools', toolsPanel('tools'));
   // The DM's Settings button opens the table's Settings (which gets the table switches that were in Tools)
-  if (PL.role === 'dm') setPanel('set', domPanel('gridPanel', () => (dmSettingsRows(), TABLE.$('gridSetBtn').click())));
+  if (PL.role === 'dm') setPanel('set', domPanel('gridPanel', () => (dmSettingsRows(), ui.$('gridSetBtn').click())));
   else setPanel('set', toolsPanel('set'));
   setPanel('log', {
     open: () => stage().then((s) => s.toggleLog(true)),
@@ -82,7 +83,7 @@ export function buildHud() {
     isOpen: () => !!document.getElementById('plLog'),
   });
   if (PL.role === 'dm') {
-    setPanel('rules', domPanel('rulesPanel', () => TABLE.$('rulesBtn') && TABLE.$('rulesBtn').click()));
+    setPanel('rules', domPanel('rulesPanel', () => ui.$('rulesBtn') && ui.$('rulesBtn').click()));
   }
   addEventListener('keydown', (e) => {
     if (!document.body.classList.contains('hudOn') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -92,10 +93,10 @@ export function buildHud() {
     // The keys the players' Tools panel shows now work (R measure, P ping, F find me, + and − zoom)
     else if (PL.role === 'player' && /^[rpf+=_-]$/i.test(e.key)) {
       const k = e.key.toLowerCase();
-      if (k === 'r') TABLE.rpMode(TABLE.RPS.mode === 'ruler' ? 'move' : 'ruler');
-      else if (k === 'p') TABLE.rpMode(TABLE.RPS.mode === 'ping' ? 'move' : 'ping');
-      else if (k === 'f') TABLE.rpCentre(false);
-      else TABLE.setZoom(k === '+' || k === '=' ? TABLE.vs.zoom * 1.25 : TABLE.vs.zoom / 1.25);
+      if (k === 'r') ui.rpMode(net.RPS.mode === 'ruler' ? 'move' : 'ruler');
+      else if (k === 'p') ui.rpMode(net.RPS.mode === 'ping' ? 'move' : 'ping');
+      else if (k === 'f') camera.rpCentre(false);
+      else camera.setZoom(k === '+' || k === '=' ? camera.zoom * 1.25 : camera.zoom / 1.25);
     }
     else if (e.key === 'l' || e.key === 'L') {
       if (PL.role === 'dm') return; // L is the DM table's TV lock
@@ -104,7 +105,7 @@ export function buildHud() {
   });
   addEventListener('keyup', () => setTimeout(toolSync, 0)); // M, P, A and Esc light or unlight the Tools rows
   addEventListener('resize', fit);
-  addEventListener('tm1:hudclose', closeAll); // The DM table opened a side window of its own (bar-104.js)
+  addEventListener('tm1:hudclose', () => closeAll()); // The DM table opened a side window of its own (bar-104.js)
 }
 
 /** A panel that is an element of the table's own (the DM's Rules panel): open by its button, close by hiding it. */
@@ -112,11 +113,11 @@ function domPanel(id, open) {
   return {
     open,
     close: () => {
-      const el = TABLE.$(id);
+      const el = ui.$(id);
       if (el) el.hidden = true; // hidden, not toggled: its button acts a moment later
     },
     isOpen: () => {
-      const el = TABLE.$(id);
+      const el = ui.$(id);
       return !!(el && !el.hidden);
     },
   };
@@ -127,7 +128,7 @@ export function openPanel(name) {
   const p = H.panels[name];
   const wasOpen = p && p.isOpen();
   closeAll();
-  if (PL.role === 'dm' && TABLE.closePanels) TABLE.closePanels(); // the DM table's own right-hand panels
+  if (PL.role === 'dm' && ui.closePanels) ui.closePanels(); // the DM table's own right-hand panels
   if (!p || wasOpen) return syncBtns();
   H.open = name;
   Promise.resolve(p.open()).then(syncBtns);
@@ -164,15 +165,15 @@ export function setExtra(x) {
   const p = H.panels.set;
   if (p && p.isOpen()) p.open();
 }
-const RP = () => TABLE.RPS || {};
+const RP = () => net.RPS || {};
 const toolOn = (k) => (PL.role === 'dm'
-  ? { measure: 'ruler', ping: 'ping', area: 'tpl' }[k] === (TABLE.vs && TABLE.vs.vTool)
+  ? { measure: 'ruler', ping: 'ping', area: 'tpl' }[k] === (ui.tool)
   : { measure: 'ruler', ping: 'ping' }[k] === RP().mode);
 /** Measure and Ping stop when the Tools sidebar closes (spell areas stop with their own panel). */
 function toolsStop() {
   if (PL.role === 'dm') {
-    if (TABLE.vs && ['ruler', 'ping'].includes(TABLE.vs.vTool) && TABLE.setTool) TABLE.setTool(null);
-  } else if (['ruler', 'ping'].includes(RP().mode) && TABLE.rpMode) TABLE.rpMode('move');
+    if (['ruler', 'ping'].includes(ui.tool) && ui.setTool) ui.setTool(null);
+  } else if (['ruler', 'ping'].includes(RP().mode) && ui.rpMode) ui.rpMode('move');
 }
 function toolSync() {
   const el = document.getElementById('hudTools');
@@ -182,29 +183,30 @@ function animItem() {
   return ['anim', PL.fxOff ? 'Animations: off (turn on)' : 'Animations: on (turn off)', '', () => {
     PL.fxOff = !PL.fxOff;
     try {
-      TABLE.prefs.setItem('fxOff', PL.fxOff ? '1' : '0');
+      ui.prefs.setItem('fxOff', PL.fxOff ? '1' : '0');
     } catch {
       // kept for this session only
     }
-    TABLE.tvPush();
-    TABLE.toast(PL.fxOff ? 'Animations are off on every screen.' : 'Animations are on.', true);
+    net.tvPush();
+    ui.toast(PL.fxOff ? 'Animations are off on every screen.' : 'Animations are on.', true);
   }];
 }
 // Ground statuses and footprints stay until the DM clears them
 const clearItem = () => ['clear', 'Clear blood, ash and prints', '', () => {
-  if (TABLE.goreReset) TABLE.goreReset();
-  TABLE.tokChanged();
-  TABLE.draw();
-  TABLE.toast('The ground is clean again.', true);
+  if (board.goreReset) board.goreReset();
+  game.tokChanged();
+  camera.draw();
+  ui.toast('The ground is clean again.', true);
 }];
-const winReset = () => import('../../ui/float-win.js').then((m) => (m.resetWindows(), TABLE.toast('Every window is back in its place.', true)));
+const winReset = () => import('../../ui/float-win.js').then((m) => (m.resetWindows(), ui.toast('Every window is back in its place.', true)));
 /** The DM's Settings (Look tab) gets the table's own switches that were in Tools. */
 function dmSettingsRows() {
   const sec = document.querySelector('#gridPanel section[data-gs="look"]');
   if (!sec || document.getElementById('dmTable')) return;
   const box = document.createElement('div');
   box.id = 'dmTable';
-  const items = [['full', 'Full screen (F)', '', () => TABLE.$('fsBtn').click()], ['win', 'Put all windows back', '', winReset], clearItem(), animItem()];
+  /** @type {any[][]} */
+  const items = [['full', 'Full screen (F)', '', () => ui.$('fsBtn').click()], ['win', 'Put all windows back', '', winReset], clearItem(), animItem()];
   const draw = () => (box.innerHTML = '<h2 style="margin-top:12px">Table</h2><div class="row" style="display:flex;flex-wrap:wrap;gap:6px">' + items.map(([k, n], i) => `<button type="button" data-ti="${i}">${k === 'anim' ? (PL.fxOff ? 'Animations: off' : 'Animations: on') : n}</button>`).join('') + '</div>');
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ti]');
@@ -221,15 +223,15 @@ function toolsPanel(kind) {
   let el = null;
   const dm = () => PL.role === 'dm';
   const set = kind === 'set';
-  const items = () => (dm()
-    ? [['measure', 'Measure', 'M', () => TABLE.$('rulerBtn').click()], ['area', 'Spell areas', 'A', () => TABLE.$('tplBtn').click()],
-      ['ping', 'Ping', 'P', () => TABLE.$('pingBtn').click()], ['tokens', 'Creatures', 'K', () => TABLE.$('tokBtn').click()]]
+  const items = /** @returns {any[][]} */ () => (dm()
+    ? [['measure', 'Measure', 'M', () => ui.$('rulerBtn').click()], ['area', 'Spell areas', 'A', () => ui.$('tplBtn').click()],
+      ['ping', 'Ping', 'P', () => ui.$('pingBtn').click()], ['tokens', 'Creatures', 'K', () => ui.$('tokBtn').click()]]
     : set
-      ? [['sound', 'Sound', '', () => { TABLE.showSndPanel(TABLE.$('sndPanel').hidden); TABLE.sfxCtx(); }],
-        ['zin', 'Zoom in', '+', () => TABLE.setZoom(TABLE.vs.zoom * 1.25)], ['zout', 'Zoom out', '−', () => TABLE.setZoom(TABLE.vs.zoom / 1.25)],
-        ['full', 'Full screen', '', () => TABLE.toggleFull()]]
-      : [['measure', 'Measure', 'R', () => TABLE.rpMode(RP().mode === 'ruler' ? 'move' : 'ruler')], ['ping', 'Ping', 'P', () => TABLE.rpMode(RP().mode === 'ping' ? 'move' : 'ping')],
-        ['find', 'Find me', 'F', () => TABLE.rpCentre(false)], ['dmview', 'Go to DM’s view', '', () => RP().dm && TABLE.rpGlide(RP().dm.r)]]);
+      ? [['sound', 'Sound', '', () => { ui.showSndPanel(ui.$('sndPanel').hidden); sound.sfxCtx(); }],
+        ['zin', 'Zoom in', '+', () => camera.setZoom(camera.zoom * 1.25)], ['zout', 'Zoom out', '−', () => camera.setZoom(camera.zoom / 1.25)],
+        ['full', 'Full screen', '', () => ui.toggleFull()]]
+      : [['measure', 'Measure', 'R', () => ui.rpMode(RP().mode === 'ruler' ? 'move' : 'ruler')], ['ping', 'Ping', 'P', () => ui.rpMode(RP().mode === 'ping' ? 'move' : 'ping')],
+        ['find', 'Find me', 'F', () => camera.rpCentre(false)], ['dmview', 'Go to DM’s view', '', () => RP().dm && camera.rpGlide(RP().dm.r)]]);
   const tl = (k, n, key, attr) => `<button type="button" class="tl" ${attr}${k ? ` data-k="${k}"` : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">${TOOL_ICON[k] || TOOL_ICON.win}</svg>${n}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
   const api = {
     open() {
@@ -241,8 +243,8 @@ function toolsPanel(kind) {
         el.setAttribute('aria-label', set ? 'Settings' : 'Tools');
         // The interface size, live while dragging; saved on this screen only (tm1:ui)
         el.addEventListener('input', (e) => {
-          if (!e.target.matches('#hudUi') || !TABLE.uiScale) return;
-          TABLE.uiScale.set(+e.target.value / 100);
+          if (!e.target.matches('#hudUi') || !ui.uiScale) return;
+          ui.uiScale.set(+e.target.value / 100);
           uiSync(el);
         });
         el.addEventListener('click', (e) => {
@@ -252,18 +254,18 @@ function toolsPanel(kind) {
           // this browser as tm1:fps60, which also sets the frame limit)
           const rq = e.target.closest('[data-rq]');
           if (rq) {
-            const sel = TABLE.$('rqSel');
+            const sel = ui.$('rqSel');
             if (sel) {
               sel.value = rq.dataset.rq;
               sel.dispatchEvent(new Event('change'));
             }
             return fpsSync(el);
           }
-          if (e.target.closest('#hudSpeed') && TABLE.speedRun) {
+          if (e.target.closest('#hudSpeed') && ui.speedRun) {
             const b = e.target.closest('#hudSpeed');
             b.disabled = true;
             el.querySelector('#hudSpeedOut').innerHTML = '';
-            TABLE.speedRun((f) => (el.querySelector('#hudSpeedP').textContent = Math.round(f * 100) + '%'))
+            ui.speedRun((f) => (el.querySelector('#hudSpeedP').textContent = Math.round(f * 100) + '%'))
               .then((r) => {
                 el.querySelector('#hudSpeedOut').innerHTML = r.html;
                 el.querySelector('#hudSpeedP').textContent = '';
@@ -280,15 +282,15 @@ function toolsPanel(kind) {
           }
           const fp = e.target.closest('[data-fps]');
           if (fp) {
-            const chk = TABLE.$('fps60Chk');
+            const chk = ui.$('fps60Chk');
             if (chk) {
               chk.checked = fp.dataset.fps === '60';
               chk.dispatchEvent(new Event('change'));
             }
             return fpsSync(el);
           }
-          if (e.target.closest('#hudUiAuto') && TABLE.uiScale) {
-            TABLE.uiScale.set('auto');
+          if (e.target.closest('#hudUiAuto') && ui.uiScale) {
+            ui.uiScale.set('auto');
             return uiSync(el);
           }
           const b = e.target.closest('[data-i]');
@@ -307,7 +309,7 @@ function toolsPanel(kind) {
         sideWrap(el, { title: set ? 'Settings' : 'Tools', icon: set ? ICON.set : ICON.tools, btns: bt, close: () => (api.close(), syncBtns()) });
       }
       el.innerHTML =
-        (set && TABLE.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
+        (set && ui.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         (!set ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>' +
           '<div class="nxRow" title="When a map or level opens, draw all of it first (a loading bar shows the steps). Smoother play; opening takes longer. Counts from the next map or level.">Prepare<button type="button" data-prep="1">On</button><button type="button" data-prep="0">Off</button></div>' +
           // The same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
@@ -331,15 +333,15 @@ function toolsPanel(kind) {
 }
 
 function fpsSync(el) {
-  const chk = TABLE.$('fps60Chk'),
+  const chk = ui.$('fps60Chk'),
     v = chk && !chk.checked ? '30' : '60';
   for (const b of el.querySelectorAll('[data-fps]')) b.classList.toggle('on', b.dataset.fps === v);
   for (const b of el.querySelectorAll('[data-prep]')) b.classList.toggle('on', (b.dataset.prep === '1') === prepareOn());
-  const rq = TABLE.$('rqSel');
+  const rq = ui.$('rqSel');
   for (const b of el.querySelectorAll('[data-rq]')) b.classList.toggle('on', !!rq && b.dataset.rq === rq.value);
 }
 function uiSync(el) {
-  const S = TABLE.uiScale;
+  const S = ui.uiScale;
   const r = el && el.querySelector('#hudUi');
   if (!S || !r) return;
   const auto = S.pref === 'auto';

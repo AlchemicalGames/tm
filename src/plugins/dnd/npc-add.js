@@ -1,15 +1,17 @@
-// TM1.17.0 (D): Game → Add NPC, the quick NPC maker. Name, race (the 9 SRD races), class (the 12 SRD classes and a
+// @ts-check
+// Game → Add NPC, the quick NPC maker. Name, race (the 9 SRD races), class (the 12 SRD classes and a
 // commoner), level 1–20, ally or foe and how many; it builds a sheet like the Lab's party (rules/npc-make.js: weapons,
 // class features, spells and slots for casters, a potion and a torch). The tokens are NPCs (an ally) or monsters (a foe)
 // with that sheet: the DM plays them from the Action bar (Act as), and their HP never reaches the players. Edit opens the
 // sheet editor on it; Save NPC keeps it for later games (npcs/npcs.json wherever things are saved, and this browser).
 // Loaded the first time the menu item is used.
-// TM1.21.0 (F): a right sidebar like Creatures: the maker with Place and Remove NPCs on this level, then two tabs, On the
+// a right sidebar like Creatures: the maker with Place and Remove NPCs on this level, then two tabs, On the
 // board (each NPC with HP, ally or foe, Act as, Edit sheet, Remove) and Saved NPCs (Use, Place, Delete).
-// TM1.22.0 (D): NPCs belong to the campaign (campaigns/<id>/npcs.json); a saved NPC keeps its own character, so its HP,
+// NPCs belong to the campaign (campaigns/<id>/npcs.json); a saved NPC keeps its own character, so its HP,
 // items and whether it's dead come back on every map; Enemy marks an ally NPC as one of the enemies (Finisher
 // Animations); Copy from other campaign makes a fresh copy (as after a long rest) of an NPC from any other campaign.
-import { TABLE } from '../table-api.js';
+import { offered } from '../host.js';
+import { game, board, ui } from '../table-api.js';
 import { npcSheet, NPC_RACES, NPC_CLASSES } from '../../rules/npc-make.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { sidePanel } from '../../ui/side-panel.js';
@@ -58,7 +60,7 @@ export function openNpc(dm) {
   draw();
   loadSaved();
 }
-const onBoard = () => TABLE.V.tokens.filter((t) => t.npc && t.lv === mapScene.cur);
+const onBoard = () => board.V.tokens.filter((t) => t.npc && t.lv === mapScene.cur);
 const close = () => side && side.close();
 
 function build() {
@@ -107,7 +109,7 @@ function drawTab() {
   if (tab === 'board') drawBoard();
   else drawSaved();
 }
-// TM1.21.0 (F): the NPCs on this level
+// the NPCs on this level
 function drawBoard() {
   const box = el.querySelector('#npcTab');
   if (!box) return;
@@ -129,7 +131,7 @@ function drawSaved() {
   box.innerHTML = copyBtn + (saved.length ? saved.map((s, i) => `<div class="sv"><span>${esc(s.nm)} <small>${esc(raceName(s.race))} ${esc(clsName(s.cls))} ${s.level} · ${s.side === 'ally' ? 'ally' : 'foe'}</small></span><button type="button" class="b i" data-load="${i}" title="Use: put it in the form" aria-label="Use">${iconSvg('edit', 14)}</button><button type="button" class="b i" data-put="${i}" title="Place: click the map where they go" aria-label="Place">${iconSvg('pin', 14)}</button><button type="button" class="b i" data-del="${i}" title="Delete: forget this NPC" aria-label="Delete">${iconSvg('trash', 14)}</button></div>`).join('')
     : '<p class="sum">None yet. Save NPC keeps the one above.</p>');
 }
-// TM1.22.0 (D): every NPC in every other campaign, grouped by campaign, with a search box
+// every NPC in every other campaign, grouped by campaign, with a search box
 function drawOthers(box) {
   if (others === 'loading') return void (box.innerHTML = '<p class="sum">Loading…</p>');
   const q = (el.querySelector('#npcFind') || {}).value || '';
@@ -191,14 +193,14 @@ function onClick(e) {
   if (tb) return void ((tab = tb.dataset.tab), drawTab());
   const tk = e.target.closest('[data-t]');
   if (tk) {
-    const t = TABLE.tokById(tk.closest('[data-tok]').dataset.tok);
+    const t = game.tokById(tk.closest('[data-tok]').dataset.tok);
     if (!t) return drawTab();
-    if (tk.dataset.t === 'act') return void (TABLE.vs.actAs && TABLE.vs.actAs(t.id));
+    if (tk.dataset.t === 'act') return void offered.actAs?.(t.id);
     if (tk.dataset.t === 'edit') return DMm.editChar(t.ch);
     if (tk.dataset.t === 'enemy') return setEnemy(t, !t.foe);
     if (tk.dataset.t === 'rm') {
-      TABLE.V.tokens = TABLE.V.tokens.filter((q) => q !== t);
-      TABLE.tokChanged();
+      board.V.tokens = board.V.tokens.filter((q) => q !== t);
+      game.tokChanged();
       return drawTab();
     }
   }
@@ -222,11 +224,11 @@ function onClick(e) {
     if (!a.dataset.sure) {
       a.dataset.sure = '1';
       a.title = `Click again to remove ${n} NPC${n === 1 ? '' : 's'}`;
-      return TABLE.toast(a.title);
+      return ui.toast(a.title);
     }
     delete a.dataset.sure;
-    TABLE.V.tokens = TABLE.V.tokens.filter((t) => !(t.npc && t.lv === mapScene.cur));
-    TABLE.tokChanged();
+    board.V.tokens = board.V.tokens.filter((t) => !(t.npc && t.lv === mapScene.cur));
+    game.tokChanged();
     return drawTab();
   }
   const ld = e.target.closest('[data-load]');
@@ -250,11 +252,11 @@ function onClick(e) {
 }
 
 function place(id, side, n, c) {
-  if (!TABLE.V.loaded) return TABLE.toast('Open a map first.');
+  if (!board.V.loaded) return ui.toast('Open a map first.');
   const nm = (c && c.nm) || 'NPC';
   const list = Array.from({ length: n }, (_, i) => ({ k: side === 'ally' ? 'n' : 'm', nm: n > 1 ? `${nm} ${i + 1}` : nm, sz: 1, col: side === 'ally' ? '#3d6fb0' : null, hp: (c && c.hp) || 1, ch: id }));
   close();
-  TABLE.startPlace(list, n > 1 ? `the ${n} NPCs` : nm);
+  game.startPlace(list, n > 1 ? `the ${n} NPCs` : nm);
 }
 
 // ---- saved NPCs: this browser, and npcs/npcs.json wherever things are saved
@@ -289,7 +291,7 @@ function writeSaved() {
     /* private window: the library copy still counts */
   }
   const gh = cstore();
-  if (gh) gh.saveDoc(paths().npcs, npcsText(saved), 'NPCs').catch((e) => TABLE.toast('The NPCs couldn’t be saved to the library: ' + (e.message || e.code || 'error')));
+  if (gh) gh.saveDoc(paths().npcs, npcsText(saved), 'NPCs').catch((e) => ui.toast('The NPCs couldn’t be saved to the library: ' + (e.message || e.code || 'error')));
 }
 function saveNpc() {
   const c = sheetNow();
@@ -299,10 +301,10 @@ function saveNpc() {
   saved.unshift({ nm, race: F.race, cls: F.cls, level: F.level, side: F.side, ch: draftId(), enemy: c.enemy ? 1 : 0, c });
   writeSaved();
   drawSaved();
-  TABLE.toast(`${nm} is saved for later games.`);
+  ui.toast(`${nm} is saved for later games.`);
 }
 
-// TM1.22.0 (D): a saved NPC's own character (its HP, items, dead or alive), made again from the saved sheet if it's gone
+// a saved NPC's own character (its HP, items, dead or alive), made again from the saved sheet if it's gone
 function charFor(s) {
   if (s.ch && DMm.charOf({ k: 'p', ch: s.ch })) return s.ch;
   s.ch = DMm.npcChar({ ...s.c, enemy: s.enemy ? 1 : 0 });
@@ -317,8 +319,8 @@ function setEnemy(t, on) {
   t.foe = on ? 1 : 0;
   const s = (saved || []).find((x) => x.ch === c.id);
   if (s) (s.enemy = on ? 1 : 0), writeSaved();
-  TABLE.tokChanged();
-  TABLE.toast(`${t.nm || 'The NPC'} is ${on ? 'an enemy' : 'no longer an enemy'}.`);
+  game.tokChanged();
+  ui.toast(`${t.nm || 'The NPC'} is ${on ? 'an enemy' : 'no longer an enemy'}.`);
   drawTab();
 }
 /** Copy from other campaign: a fresh copy, as after a long rest, saved in this campaign. */
@@ -331,5 +333,5 @@ function copyIn(o) {
   writeSaved();
   others = null;
   drawSaved();
-  TABLE.toast(`${o.nm} was copied into this campaign.`);
+  ui.toast(`${o.nm} was copied into this campaign.`);
 }

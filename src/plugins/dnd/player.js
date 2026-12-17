@@ -1,7 +1,8 @@
-// The dnd plug-in on a remote player's page (TM0.9): their own character sheet (the Sheet button on their toolbar),
+// @ts-check
+// The dnd plug-in on a remote player's page: their own character sheet (the Sheet button on their toolbar),
 // sending the character they brought on the join card, and the opportunity attack prompt. The DM table keeps the
 // sheet's state; this page shows it, rolls with the play plug-in's dice and asks the DM for changes.
-import { TABLE } from '../table-api.js';
+import { game, camera, net, ui } from '../table-api.js';
 import { opportunity } from './action-bar.js';
 import { loadLive, dock, PL } from '../play/index.js';
 import { blankCharacter, sheetState } from '../../rules/character.js';
@@ -18,7 +19,7 @@ let btn = null;
 let pane = null;
 let sheetUi = null;
 let latest = null;
-const pend = { at: 0, timer: 0 }; // TM1.0.1: { hp, thp } sent to the DM table and not yet seen in its answer
+const pend = { at: 0, timer: 0 }; // { hp, thp } sent to the DM table and not yet seen in its answer
 let editing = false;
 let shell = null;
 /** The header's pencil shows while the sheet has its menu (not while editing or before a character arrives). */
@@ -34,7 +35,7 @@ export function playerStart(DN) {
   pane.setAttribute('role', 'dialog');
   pane.setAttribute('aria-label', 'Character sheet');
   document.body.append(pane);
-  // TM1.25.2 (A): the Sheet is a right-hand menu like the others: the same shell, background and ×; its edit pencil sits
+  // the Sheet is a right-hand menu like the others: the same shell, background and ×; its edit pencil sits
   // left of the × and opens the sheet's own menu (Edit sheet, New PDF, Save as file)
   shell = sideWrap(pane, { title: 'Character sheet', icon: 'user', btns: () => [btn, document.querySelector('#hudBtns [data-p="sheet"]')], close: () => toggle(false) });
   const pen = document.createElement('button');
@@ -52,12 +53,12 @@ export function playerStart(DN) {
 export function message(m) {
   if (m.t === 'sheet') {
     ME.c = m.c;
-    // TM1.20.0 (E): the Armoury entries for their own items join their slots (and their armour's numbers the AC)
+    // the Armoury entries for their own items join their slots (and their armour's numbers the AC)
     const arKey = Array.isArray(m.ar) ? JSON.stringify(m.ar) : '';
-    if (arKey && arKey !== ME.arKey) import('../../rules/srd/load.js').then((L) => L.setArmoury(m.ar)).then(() => TABLE.draw && TABLE.draw()).catch(() => {});
+    if (arKey && arKey !== ME.arKey) import('../../rules/srd/load.js').then((L) => L.setArmoury(m.ar)).then(() => camera.draw && camera.draw()).catch(() => {});
     ME.arKey = arKey;
     ME.st = { hp: 0, hpMax: 0, thp: 0, ...(m.st || {}), sh: sheetState(m.st && m.st.sh) };
-    // TM1.0.1: HP changed here and not yet answered by the DM table is kept over an older sheet still on its way, so
+    // HP changed here and not yet answered by the DM table is kept over an older sheet still on its way, so
     // the next change starts from it (damage straight after Temp HP once used the old temporary HP)
     let kept = false;
     for (const k of ['hp', 'thp']) {
@@ -75,7 +76,7 @@ export function message(m) {
     }
     ME.got = true;
     if (btn) btn.classList.toggle('hot', !!ME.c && ME.st.hp <= 0);
-    // TM1.0.1: an open sheet is updated in place, not rebuilt, so an amount typed in the HP box (or an open section,
+    // an open sheet is updated in place, not rebuilt, so an amount typed in the HP box (or an open section,
     // or advantage picked for the next roll) is not lost when the DM table's answer arrives
     if (!pane.hidden && !editing) {
       if (sheetUi && ME.c) sheetUi.update(ME.c, ME.st);
@@ -92,7 +93,7 @@ export function toggle(show) {
   if (btn) btn.classList.toggle('on', on);
   if (on) draw();
 }
-const mine = () => TABLE.tokById(TABLE.RPS.tok);
+const mine = () => game.tokById(net.RPS.tok);
 
 function draw() {
   editing = false;
@@ -106,11 +107,11 @@ function draw() {
     const t = mine();
     sheetUi = mountSheet(pane.querySelector('#dnMine'), {
       c: ME.c, st: ME.st, who: 'player', colour: t && t.pc,
-      // TM1.0.5 (item 15): conditions and inspiration on the sheet's header
-      tok: mine, condMap: () => TABLE.CONDMAP, now: () => (PL.ck ? PL.ck.s : 0),
+      // conditions and inspiration on the sheet's header
+      tok: mine, condMap: () => game.CONDMAP, now: () => (PL.ck ? PL.ck.s : 0),
       setCond: (k, on) => {
         const me = mine();
-        if (me) TABLE.rpSend({ t: 'act', k: 'cond', id: me.id, c: k, on: on ? 1 : 0 });
+        if (me) net.rpSend({ t: 'act', k: 'cond', id: me.id, c: k, on: on ? 1 : 0 });
       },
       insp: () => {
         const me = mine();
@@ -124,7 +125,7 @@ function draw() {
         if (patch.thp !== undefined) ME.st.thp = pend.thp = patch.thp;
         if (patch.hp !== undefined || patch.thp !== undefined) pend.at = Date.now();
         sheetUi.update(ME.c, ME.st);
-        TABLE.rpSend({ t: 'chset', ...(patch.hp !== undefined ? { hp: patch.hp } : {}), ...(patch.thp !== undefined ? { thp: patch.thp } : {}), ...(patch.sh ? { sh: ME.st.sh } : {}) });
+        net.rpSend({ t: 'chset', ...(patch.hp !== undefined ? { hp: patch.hp } : {}), ...(patch.thp !== undefined ? { thp: patch.thp } : {}), ...(patch.sh ? { sh: ME.st.sh } : {}) });
       },
       edit: () => edit(ME.c),
       upload: () => pick(),
@@ -136,7 +137,7 @@ function draw() {
           a.click();
         });
       },
-      note: (txt) => txt && TABLE.toast(txt, true),
+      note: (txt) => txt && ui.toast(txt, true),
     });
   }
   penSync();
@@ -153,7 +154,7 @@ function edit(c) {
   penSync();
   mountEditor(pane.querySelector('#dnEdit'), c, {
     save: (nc) => {
-      TABLE.rpSend({ t: 'char', c: nc, ed: 1 }); // TM1.18.0: an edit, not a level-up (the play state stays)
+      net.rpSend({ t: 'char', c: nc, ed: 1 }); // an edit, not a level-up (the play state stays)
       ME.c = nc;
       draw();
     },
@@ -170,13 +171,13 @@ function pick() {
     try {
       const { readCharacterFile, askOverwrite } = await import('./import.js');
       const c = await readCharacterFile(file);
-      if (ME.c && ME.c.nm.toLowerCase() === c.nm.toLowerCase() && !(await askOverwrite(pane, c.nm))) return; // TM1.18.0 (C1)
-      TABLE.rpSend({ t: 'char', c });
+      if (ME.c && ME.c.nm.toLowerCase() === c.nm.toLowerCase() && !(await askOverwrite(pane, c.nm))) return;
+      net.rpSend({ t: 'char', c });
       ME.c = c;
-      TABLE.toast(`${c.nm}: sheet sent to the DM.`, true);
+      ui.toast(`${c.nm}: sheet sent to the DM.`, true);
       draw();
     } catch (e) {
-      TABLE.toast(e.message || 'That file couldn’t be read.', true);
+      ui.toast(e.message || 'That file couldn’t be read.', true);
     }
   };
   f.click();
@@ -192,17 +193,17 @@ function oaPrompt(m) {
     oaEl.id = 'dnOa';
     document.body.append(oaEl);
   }
-  dock(oaEl); // TM1.0.5 (item 22)
+  dock(oaEl);
   oaEl.innerHTML = `<h3>${esc(m.nm)} is leaving your reach</h3><div>Make an <span class="dnRule" data-rule="opportunity attack">opportunity attack</span>? It uses your reaction.</div>
 <div class="row">${melee ? `<button class="primary" data-oa="1">Attack with ${esc(melee.n)}</button>` : ''}<button data-oa="0">Let it go</button></div>`;
-  oaEl.hidden = false; // TM1.0.6 (B4): no time limit; the dock nudges until answered
+  oaEl.hidden = false; // no time limit; the dock nudges until answered
   oaEl.onclick = (e) => {
     const b = e.target.closest('[data-oa]');
     if (!b) return;
     oaEl.hidden = true;
     if (b.dataset.oa !== '1') return;
-    // TM1.0.1: through the Action bar, so the DM decides the hit (A3) and Roll damage follows his verdict
-    if (!opportunity(m)) TABLE.toast('No melee attack on your sheet to make it with.', true);
+    // through the Action bar, so the DM decides the hit (A3) and Roll damage follows his verdict
+    if (!opportunity(m)) ui.toast('No melee attack on your sheet to make it with.', true);
     if (sheetUi && !pane.hidden) setTimeout(() => sheetUi.update(ME.c, ME.st), 300);
   };
 }

@@ -1,4 +1,5 @@
-// TM1.0.3: which trees sway at a tile zoom k (pure: no imports, so the unit tests can run it).
+// @ts-check
+// which trees sway at a tile zoom k (pure: no imports, so the unit tests can run it).
 // A tree is eligible when its sway at a fixed reference wind would be at least 0.8 device pixels at k (so a change of wind
 // never changes the pick); each eligible tree sways when its stable random rank (0..1) is under
 // p_k = slack × N / (eligible trees expected on one screen at k). N 9999 or more: all of them.

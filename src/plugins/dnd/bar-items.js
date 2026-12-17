@@ -1,8 +1,10 @@
-// TM1.12.0: items and choices on the bar (tm1.12.0-plan.md): Use an object lists what the character carries (item
+// @ts-check
+// items and choices on the bar (tm1.12.0-plan.md): Use an object lists what the character carries (item
 // slots from items.slots.json, with how many are left; the DM's and the Lab's bars can pick any item), drinking or
 // throwing one carries out its blocks (healing, temporary HP, a lasting effect, a condition, a slot it grants, an
 // attack) and counts it down; Ready picks the action its reaction will do; ammunition is counted (never blocking).
-import { TABLE } from '../table-api.js';
+import { PL } from '../play/index.js';
+import { ui } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
 import { DAMAGE_TYPES_SHORT } from '../../rules/blocks/fx.js';
 import { B } from './bar-state.js';
@@ -11,7 +13,7 @@ import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './ba
 import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
-// TM1.18.0 (H4): using an item no longer counts it down (the player sets counts by hand on the Items tab)
+// using an item no longer counts it down (the player sets counts by hand on the Items tab)
 
 /** Use an object: which item? (the old healing-potion list while the slot files load) */
 export function useObject(A, t, tab, fallback) {
@@ -20,7 +22,7 @@ export function useObject(A, t, tab, fallback) {
   const sh = (A.st && A.st.sh) || {};
   const qn = sh.qn || {};
   const mine = A.kind === 'pc' && A.c ? set.carried(itemsOf(A.c, sh), sh.iu).map((x) => (x.s && qn[x.s.id] !== undefined ? { ...x, q: qn[x.s.id] } : x)) : [];
-  const any = B.role === 'dm' || !!TABLE.lab;
+  const any = B.role === 'dm' || !!PL.lab;
   const all = () => [...set.values()].filter((s) => s.for === 'item' && !s.bar).map((s) => ({ s, n: s.name, q: 0 }));
   const btn = (x) => [`${esc(x.n)}${x.q ? ` <small>×${x.q}</small>` : ''}`, false, () => runItem(A, t, tab, x)];
   const other = ['Something else', false, () => {
@@ -39,14 +41,15 @@ export function useItem(A, t, tab) {
   if (s) runItem(A, t, tab, { s, n: s.name });
 }
 /** Drink, throw or use an item: its blocks, then one fewer left. */
+/** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number }} item */
 export async function runItem(A, t, tab, { s, n, key, q }) {
   const set = B.aslots;
   const L = [...list(s.hit), ...list(s.always)];
-  // TM1.20.0 (E): an Armoury item with charges spends one (none left: it says so). Hugh (2026-12-12): a consumable (a
+  // an Armoury item with charges spends one (none left: it says so). Hugh (2026-12-12): a consumable (a
   // potion, a flask…) counts down when used; any other item never does
   if (s.charges && A.kind === 'pc') {
     const used = (A.st.sh.rs && A.st.sh.rs[s.id]) || 0;
-    if (used >= s.charges.n) return void TABLE.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
+    if (used >= s.charges.n) return void ui.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
     patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: used + 1 }));
   }
   const consumable = s.type ? s.type === 'consumable' : L.some((b) => b && b.b === 'resource' && b.item); // Armoury type, or an SRD potion's own tag
@@ -89,7 +92,7 @@ export function readyPick(A, t, tab) {
 }
 
 /**
- * One arrow, bolt, needle or bullet shot, or a thrown weapon gone (TM1.19.0, A5). With Settings → Rules "Ammo depletion"
+ * One arrow, bolt, needle or bullet shot, or a thrown weapon gone (A5). With Settings → Rules "Ammo depletion"
  * off (the default) ammunition never runs out (the Items tab shows ∞). On, each shot takes one from the Items tab's count
  * (an arrow from the Arrows, a thrown dagger from the Daggers) and remembers it for Recover ammo; at none left the
  * weapon can't be used (returns false before the roll; the DM or the player can set the count back by hand).
@@ -99,7 +102,7 @@ export function ammo(A, t, thrown = false, dry = false) {
   const row = ammoRow(A, t, thrown);
   if (!row) return true; // nothing on the sheet to count
   if (row.q <= 0) {
-    TABLE.toast(`${A.t.nm || 'You'}: no ${row.n} left. (After the fight, Recover ammo on the Items tab.)`, true);
+    ui.toast(`${A.t.nm || 'You'}: no ${row.n} left. (After the fight, Recover ammo on the Items tab.)`, true);
     return false;
   }
   if (dry) return true;
@@ -122,9 +125,10 @@ export function ammoRow(A, t, thrown) {
   const m = AMMO_OF.find(([k]) => k.test(w));
   return m ? rows.find((r) => !r.coin && m[1].test(String(r.raw || r.n).toLowerCase())) || null : null;
 }
-/** TM1.19.0 (A5): after a fight, half of what was spent comes back (rounded down), as in the rules. */
+/** after a fight, half of what was spent comes back (rounded down), as in the rules. */
 export function recoverAmmo(A) {
   const as = (A.st && A.st.sh && A.st.sh.as) || {};
+  /** @type {[string, number][]} */
   const back = Object.entries(as).map(([k, n]) => [k, Math.floor(n / 2)]);
   const total = back.reduce((s, [, n]) => s + n, 0);
   patch(A, (sh) => {
@@ -133,6 +137,6 @@ export function recoverAmmo(A) {
     sh.qn = qn;
     delete sh.as;
   });
-  TABLE.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
+  ui.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
   logUse(A, total ? `recovered ${total} spent ammunition and thrown weapons` : 'searched for spent ammunition');
 }

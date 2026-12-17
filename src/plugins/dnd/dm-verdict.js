@@ -1,3 +1,4 @@
+// @ts-check
 // the DM table's side: the DM decides hits, not the player. A player's attack (or spell attack, or
 // opportunity attack) with a target opens "Did it hit?" here — a compact card of the target (AC, HP, conditions,
 // resistances, saves), the target pulsing on the map with a line from the attacker (an arrow at the screen edge when it's
@@ -9,7 +10,7 @@
 // What the DM picks goes to the players: `verdict` (the roller's result plays out; everyone sees the hit land or the
 // miss fly past), and when damage lands `hit` (the hit player sees it, everyone else a floating number; monsters' HP
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui } from '../table-api.js';
 import { PL, fx, loadReveal, dock } from '../play/index.js';
 import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -63,7 +64,7 @@ function cardHTML(t) {
   const ac = acOf(t);
   const c = charOf(t);
   const d = factsOf(t).defences;
-  const conds = (t.cond || []).filter((x) => TABLE.CONDMAP[x] && x !== 'dead').map((x) => TABLE.CONDMAP[x][1]);
+  const conds = (t.cond || []).filter((x) => game.CONDMAP[x] && x !== 'dead').map((x) => game.CONDMAP[x][1]);
   const m = monOf(t);
   const saves = m ? m.sv || '' : c ? Object.entries(c.sv || {}).map(([k, v]) => `${k.toUpperCase()} ${v >= 0 ? '+' : ''}${v}`).join(' ') : '';
   const line = (k, v, cls = '') => (v ? `<div class="ln ${cls}"><b>${k}</b> ${esc(v)}</div>` : '');
@@ -78,7 +79,7 @@ const typeOf = (roll) => damageTypeIn((roll.bonus || []).map((b) => b.k).join(' 
 /** The suggested verdict for an attack roll against a target: 'crit' | 'hit' | 'miss' (and why). */
 export function suggestHit(roll, t) {
   // how close: measured on the map; with no attacker there, by the kind of attack (a touch spell is close)
-  const from = roll.who && TABLE.tokById(roll.who.id);
+  const from = roll.who && game.tokById(roll.who.id);
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
   return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t), close, facts: t ? factsOf(t) : null });
 }
@@ -87,19 +88,19 @@ export const suggestDmg = (roll, t) => suggestDamage(typeOf(roll), t ? factsOf(t
 const isAttack = (roll) => !/damage/i.test(roll.label) && /attack|riposte|sentinel/i.test(roll.label) && roll.dice.includes(20);
 const isDamage = (roll) => /damage/i.test(roll.label) && roll.total > 0;
 const candidates = (from) => {
-  const here = TABLE.V.tokens.filter((t) => t.lv === mapScene.cur && (t.hpMax > 0 || t.k === 'p') && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
+  const here = board.V.tokens.filter((t) => t.lv === mapScene.cur && (t.hpMax > 0 || t.k === 'p') && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
   if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
   return here;
 };
 function pickTarget(roll) {
-  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
-  if (roll.to && TABLE.tokById(roll.to)) return TABLE.tokById(roll.to);
+  const from = roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
+  if (roll.to && game.tokById(roll.to)) return game.tokById(roll.to);
   const here = candidates(from);
   return here.find((t) => t.id === lastTarget) || here.find((t) => from && (t.k === 'p') !== (from.k === 'p')) || here[0] || null;
 }
 const selectHTML = (roll, tgt) => {
   if (roll.to) return '';
-  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  const from = roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
   return `<label class="sel">Target <select class="tgtSel">${candidates(from).map((t) => `<option value="${esc(t.id)}"${t === tgt ? ' selected' : ''}>${esc(t.nm || 'Token')}</option>`).join('')}</select></label>`;
 };
 
@@ -128,7 +129,7 @@ function open(roll, kind) {
   });
   box.el.addEventListener('change', (e) => {
     if (e.target.matches('.tgtSel')) {
-      box.tgt = TABLE.tokById(e.target.value);
+      box.tgt = game.tokById(e.target.value);
       draw(box);
     }
   });
@@ -136,7 +137,7 @@ function open(roll, kind) {
   host.append(box.el);
   draw(box);
   follow(); // the target's ring shows with the pop-up, not up to 50 ms later
-  if (TABLE.lab) setTimeout(() => boxes.includes(box) && choose(box, kind === 'atk' ? 'hit' : 'apply'), 300); // the Lab
+  if (PL.lab) setTimeout(() => boxes.includes(box) && choose(box, kind === 'atk' ? 'hit' : 'apply'), 300); // the Lab
 }
 function draw(box) {
   const { roll, kind, tgt } = box;
@@ -189,15 +190,15 @@ function blocks(t) {
 // ---- the verdict: to every screen (the roller's result plays out; the hit lands or the miss flies past)
 function sendVerdict(roll, v, t) {
   const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}), ...(v === 'miss' && blocks(t) ? { blk: 1 } : {}) };
-  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'verdict', ...m });
+  if (net.RS && net.RS.on) net.tvSend({ t: 'verdict', ...m });
   dispatchEvent(new CustomEvent('tm1:verdict', { detail: m })); // the DM's own Action bar (a monster's attack)
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));
 }
 function verdict(roll, v, t) {
   sendVerdict(roll, v, t);
-  const from = roll.who && TABLE.tokById(roll.who.id);
+  const from = roll.who && game.tokById(roll.who.id);
   const words = { hit: 'hit', crit: 'a critical hit', miss: 'a miss' }[v];
-  log(from || { nm: roll.who.nm }, [[roll.who.nm, 1], [`: ${roll.label.replace(/\s*\(.*$/, '')} — `], [`the DM called it ${words}`, 1]], !!(from && from.k !== 'p' && !TABLE.tokPlayers(from)));
+  log(from || { nm: roll.who.nm }, [[roll.who.nm, 1], [`: ${roll.label.replace(/\s*\(.*$/, '')} — `], [`the DM called it ${words}`, 1]], !!(from && from.k !== 'p' && !game.tokPlayers(from)));
   // an opportunity attack that hits stops the creature when a feature says so (Sentinel's slot)
   if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && CLS.read && CLS.read.oaStops(charOf(from))) api.setCond(t, 'stopped', 1, from, 6);
   // a monster's melee attack on a player missed: their reactions for that moment (Riposte, Tipsy Sway…)
@@ -210,8 +211,8 @@ function verdict(roll, v, t) {
   }
 }
 const playerOf = (t) => {
-  if (!t || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
+  if (!t || !net.RS || !net.RS.on) return null;
+  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 // ---- reactions offered while the DM decides — rid -> { shield, uncanny, deflect: 'wait' | 'yes' | 'no', red, until, tid }
@@ -257,7 +258,7 @@ const pending = (x) => !!x && Date.now() < x.until && ['shield', 'uncanny', 'def
 function reacted(roll, s, atk) {
   const x = RX.get(roll.id);
   if (!x) return s;
-  const t = TABLE.tokById(x.tid);
+  const t = game.tokById(x.tid);
   const who = (t && t.nm) || 'They';
   if (pending(x)) return { ...s, wait: `Waiting for ${who}: ${x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
   if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t) }); // Shield's +5 is on now (acMods)
@@ -307,7 +308,7 @@ function offer(t, kind, other, extra = {}, known = false) {
   const want = { uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
   // Uncanny Dodge and Deflect Missiles from the class slots' trigger blocks (a rogue 5+, a monk 3+, a Hunter 15+)
   if (!known && !(want && names.some((n) => n.startsWith(want))) && !((kind === 'uncanny' || kind === 'deflect') && CLS.read && CLS.read.reacts(c, kind))) return;
-  const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(TABLE.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
+  const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(game.tokPlayers(other) || !p ? other.nm || 'A creature' : 'A creature').slice(0, 64) : '',
     d: 0, ...extra };
   if (p) sent(t, msg);
   else dmPrompt(t, msg); // no screen (dropped out, in person, nobody plays it): the DM's pop-up
@@ -328,7 +329,7 @@ export function offerDeath(t) {
 const SENT = new Map(); // token id -> [{ msg, at, ds }]
 function sent(t, msg, ds = -1) {
   const p = playerOf(t);
-  if (p) TABLE.rsTo(p, msg);
+  if (p) net.rsTo(p, msg);
   const L = (SENT.get(t.id) || []).filter((o) => Date.now() - o.at < 600000);
   L.push({ msg, at: Date.now(), ds });
   SENT.set(t.id, L.slice(-6));
@@ -365,15 +366,15 @@ export function commander(me, ally) {
   const c = charOf(me);
   const p = playerOf(ally);
   if (!p) {
-    TABLE.toast(`${ally.nm || 'That creature'} isn’t a player: Commander’s Strike is yours to run.`, true);
+    ui.toast(`${ally.nm || 'That creature'} isn’t a player: Commander’s Strike is yours to run.`, true);
     return;
   }
-  TABLE.rsTo(p, { t: 'prompt', kind: 'commander', id: me.id, nm: String(me.nm || 'An ally').slice(0, 64), d: c ? supDie(c, Math.max(0, (sheetState(me.sh).rs.sup || 1) - 1)) : 8 });
+  net.rsTo(p, { t: 'prompt', kind: 'commander', id: me.id, nm: String(me.nm || 'An ally').slice(0, 64), d: c ? supDie(c, Math.max(0, (sheetState(me.sh).rs.sup || 1) - 1)) : 8 });
 }
 // a monster attacks someone: a player next to it (not the target) with an 'ally attacked' reaction (Sentinel, Protection)
 function sentinels(from, to) {
   if (!from || from.k === 'p') return;
-  for (const t of TABLE.V.tokens) {
+  for (const t of board.V.tokens) {
     if (t.k !== 'p' || t.id === (to && to.id) || t.lv !== from.lv || !(t.hp > 0)) continue;
     const ft = Math.max(Math.abs(t.x - from.x), Math.abs(t.y - from.y)) / CELL;
     if (ft <= ((t.sz || 1) + (from.sz || 1)) / 2 + 0.05) offerSlots(t, 'ally attacked', from);
@@ -385,12 +386,13 @@ function sentinels(from, to) {
 function landed(t, n, roll) {
   const mon = t.k !== 'p';
   const by = roll && roll.who ? roll.who.nm : '';
+  /** @type {any} */
   const m = { t: 'hit', to: t.id, n: Math.min(9999, n), ...(mon ? { mon: 1 } : {}), type: roll ? typeOf(roll) : '', ...(roll && roll.half ? { half: 1 } : {}), by: String(by || 'Something').slice(0, 64), ...(roll && roll.id ? { rid: String(roll.id).slice(0, 40) } : {}) };
-  if (roll && n > 0 && finalBlow(t, TABLE.V.tokens, TABLE.CB, B.house.fin)) m.fin = 1; // it kills the last enemy
-  if (n > 0 && B.house.endq && finalBlow(t, TABLE.V.tokens, TABLE.CB, 1)) askEndCombat(t, !!m.fin); // end combat?
-  if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
+  if (roll && n > 0 && finalBlow(t, board.V.tokens, game.CB, B.house.fin)) m.fin = 1; // it kills the last enemy
+  if (n > 0 && B.house.endq && finalBlow(t, board.V.tokens, game.CB, 1)) askEndCombat(t, !!m.fin); // end combat?
+  if (net.RS && net.RS.on && (t.k === 'p' || (game.tokPlayers(t) && !t.hide))) net.tvSend({ t: 'hit', ...m });
   fx().then((f) => f.message(m));
-  const from = roll && roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  const from = roll && roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
   if (!mon && n > 0 && from && from.k !== 'p') {
     const ranged = /r|t/.test(String(roll.fx || 'm')[0]);
     if (!/r|t|s/.test(String(roll.fx || 'm')[0])) offerSlots(t, 'damaged', from, { n }); // Parry and the like
@@ -402,11 +404,11 @@ export function healed(t, n, by, { rid = '', temp = false, fx: own = '' } = {}) 
   // the healing slot's own animation goes first, held, and plays with the number when this lands
   if (own && by && by.id) {
     const o = { t: 'fx', kind: 'own', from: by.id, fx: '@' + own, tgts: [t.id], hold: 1 };
-    if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend(o);
+    if (net.RS && net.RS.on && (t.k === 'p' || (game.tokPlayers(t) && !t.hide))) net.tvSend(o);
     fx().then((f) => f.message(o));
   }
   const m = { t: 'hit', to: t.id, n: -Math.min(9999, n), heal: 1, ...(temp ? { temp: 1 } : {}), ...(t.k !== 'p' ? { mon: 1 } : {}), by: String((by && by.nm) || 'Someone').slice(0, 64), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
-  if (TABLE.RS && TABLE.RS.on && (t.k === 'p' || (TABLE.tokPlayers(t) && !t.hide))) TABLE.tvSend({ t: 'hit', ...m });
+  if (net.RS && net.RS.on && (t.k === 'p' || (game.tokPlayers(t) && !t.hide))) net.tvSend({ t: 'hit', ...m });
   fx().then((f) => f.message(m));
 }
 
@@ -417,7 +419,7 @@ function revealHook(roll) {
   const dmg = isDamage(roll);
   if (!atk && !dmg) return null;
   const tgt = pickTarget(roll);
-  const from = roll.who && roll.who.id !== 'dm' ? TABLE.tokById(roll.who.id) : null;
+  const from = roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
   if (atk && roll.to) sentinels(from, tgt);
   // Shield is offered before the verdict, Uncanny Dodge and Deflect Missiles before the damage lands;
   // the suggestion waits for the answer (or 20 s) and then counts it
@@ -442,7 +444,7 @@ function revealHook(roll) {
     only: toPlayer ? { id: tgt.id, nm: tgt.nm || 'them' } : null,
     choose(v, mode, total, el) {
       const sel = el && el.querySelector('.tgtSel');
-      const t = sel ? TABLE.tokById(sel.value) : tgt;
+      const t = sel ? game.tokById(sel.value) : tgt;
       if (t) lastTarget = t.id;
       if (atk) return verdict({ ...roll, total }, v, t);
       if (t && v !== 'none') damage(t, chosenDamage(reducedBy(roll.id, total), v), { ...roll, half: v === 'half' });
@@ -464,20 +466,20 @@ function follow() {
     document.body.append(svg);
     svg.addEventListener('click', (e) => {
       const a = e.target.closest('[data-pan]');
-      if (a) panTo(TABLE.tokById(a.dataset.pan));
+      if (a) panTo(game.tokById(a.dataset.pan));
     });
   }
-  const t = (box || reveal) && tgtId ? TABLE.tokById(tgtId) : null;
+  const t = (box || reveal) && tgtId ? game.tokById(tgtId) : null;
   if (!t || t.lv !== mapScene.cur) {
     if (svg.innerHTML) svg.innerHTML = '';
     return;
   }
-  const { vs, view } = TABLE;
+  const { view } = camera;
   const b = view.getBoundingClientRect();
-  const P = (o) => [b.left + vs.panX + o.x * vs.zoom, b.top + vs.panY + o.y * vs.zoom];
+  const P = (o) => [b.left + camera.panX + o.x * camera.zoom, b.top + camera.panY + o.y * camera.zoom];
   const [x, y] = P(t);
-  const r = Math.max(14, ((t.sz || 1) * CELL * vs.zoom) / 2) * 1.3;
-  const f = fromId && TABLE.tokById(fromId);
+  const r = Math.max(14, ((t.sz || 1) * CELL * camera.zoom) / 2) * 1.3;
+  const f = fromId && game.tokById(fromId);
   const on = x > b.left && x < b.right && y > b.top && y < b.bottom;
   let html = '';
   if (f && f.lv === t.lv) {
@@ -497,12 +499,7 @@ function follow() {
   if (svg.innerHTML !== html) svg.innerHTML = html;
 }
 function panTo(t) {
-  if (!t) return;
-  const { vs, view } = TABLE;
-  const b = view.getBoundingClientRect();
-  vs.panX = b.width / 2 - t.x * vs.zoom;
-  vs.panY = b.height / 2 - t.y * vs.zoom;
-  TABLE.draw();
+  if (t) camera.centreOn(t);
 }
 
 const CSS = `

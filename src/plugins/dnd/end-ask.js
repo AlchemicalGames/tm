@@ -1,7 +1,8 @@
-// TM1.25.3 (Hugh): when damage drops the last enemy still standing in the fight, the DM is asked whether combat ends.
+// @ts-check
+// when damage drops the last enemy still standing in the fight, the DM is asked whether combat ends.
 // End combat: it ends once the finisher has played (the slow motion isn't cut short); Keep fighting: nothing changes
 // (more are coming, or one is hiding). Settings → Rules "Ask to end combat on the last kill" (on) turns the question off.
-import { TABLE } from '../table-api.js';
+import { game } from '../table-api.js';
 import { dock } from '../play/index.js';
 
 const FIN_MS = 3200; // about how long the finisher's slow motion runs
@@ -9,7 +10,7 @@ let open = null;
 
 /** Ask (once at a time). `fin`: the finisher is playing, so ending waits for it. */
 export function askEndCombat(t, fin) {
-  if (open || !TABLE.CB || !TABLE.CB.on || !TABLE.cbEndCombat) return;
+  if (open || !game.CB || !game.CB.on || !game.cbEndCombat) return;
   const box = document.createElement('div');
   box.className = 'round';
   box.id = 'dnEndAsk';
@@ -23,7 +24,7 @@ export function askEndCombat(t, fin) {
   box.querySelector('[data-n]').onclick = end;
   box.querySelector('[data-y]').onclick = () => {
     end();
-    setTimeout(() => TABLE.CB.on && TABLE.cbEndCombat(), fin ? FIN_MS : 0);
+    setTimeout(() => game.CB.on && game.cbEndCombat(), fin ? FIN_MS : 0);
   };
   open = box;
   dock(box);

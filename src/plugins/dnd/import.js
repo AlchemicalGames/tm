@@ -1,4 +1,5 @@
-// Reading a character file (TM0.9): a D&D Beyond PDF (its form boxes, read in this browser) or a character saved from
+// @ts-check
+// Reading a character file: a D&D Beyond PDF (its form boxes, read in this browser) or a character saved from
 // this app as JSON. Fetched only when a file is chosen.
 import { readPdfFields } from '../../library/pdf-fields.js';
 import { cleanCharacter, fromDdbFields } from '../../rules/character.js';
@@ -29,7 +30,7 @@ export function characterFileText(c) {
 }
 
 /**
- * TM1.18.0 (C1): a PDF for a character that's already saved (a level-up): ask in `box` first. Resolves true for
+ * a PDF for a character that's already saved (a level-up): ask in `box` first. Resolves true for
  * "Overwrite existing character but keep all items and added features", false for Cancel.
  */
 export function askOverwrite(box, nm) {

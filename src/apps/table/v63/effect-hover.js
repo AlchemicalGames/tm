@@ -1,6 +1,6 @@
 // TM1.15.0: hovering an effect badge over any token opens its popup (tm1.15.0-plan.md, A5), on the DM table, a
 // player's page and the Lab; on touch, press and hold the badge. Small and always loaded; the popup and its words
-// (plugins/dnd/fx-pop.js) load the first time one is shown. The play plug-in lends the clock as vs.fxClock().
+// (plugins/dnd/fx-pop.js) load the first time one is shown. The play plug-in offers the clock (fxClock).
 // Also keeps the words the DM table sends with the state (S.fxw) for effects this screen has no slot for.
 import { vs } from './vars.js';
 import { view } from './basics.js';
@@ -9,6 +9,7 @@ import { toWorldPt } from './session.js';
 import { badgeHit } from './tok-badges.js';
 import { CONDMAP, dmOn, tokPlayers, tokR } from './tokens.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { offered } from '../../../plugins/host.js';
 
 export const FXW = {}; // marker → [name, words, ends], from the DM table
 /** The state's effect words (tv.js tvApply): a book effect on someone else's token still gets a badge and words. */
@@ -23,11 +24,9 @@ export function takeFxw(w) {
 
 /** What popups need besides the token: the clock, combat, the tokens (concentration), the sent words. */
 export const fxCtx = () => {
-  const k = (vs.fxClock && vs.fxClock()) || {};
+  const k = offered.fxClock?.() || {};
   return { condMap: CONDMAP, now: k.now || 0, combat: !!k.combat, tokens: V.tokens, sent: FXW };
 };
-
-vs.fxCtx = fxCtx; // the action bar's effect row (plug-ins see vs) asks for it too
 
 /** The effect badge under a pointer event: { t, c } or null. */
 export function badgeUnder(e) {

@@ -1,7 +1,8 @@
+// @ts-check
 // TM1.0, a remote player's side of play: the Action bar for their character, the Sheet and Rules buttons' right-hand
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui } from '../table-api.js';
 import { hudPanel, dock, hudSettings, loadDiceLook } from '../play/index.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
 import { setTheme, themeSwatches } from '../../ui/play-look.js';
@@ -19,11 +20,11 @@ let rules = null;
 const seen = new Map();
 
 export function playerPlayStart(DN, loadPlayer) {
-  settingsRows(); // TM1.25.1: Your dice and Theme colour in Settings (they were on the Sheet)
+  settingsRows(); // Your dice and Theme colour in Settings (they were on the Sheet)
   DNs = DN;
   addStyle();
   const sheet = () => DN.sheet || null;
-  // TM1.0.2 (item 23): the rules rows for this character's spells and features come with their sheet (from the DM's
+  // the rules rows for this character's spells and features come with their sheet (from the DM's
   // private rules data: never part of the app)
   let rx = null;
   let rxKey = null;
@@ -32,14 +33,14 @@ export function playerPlayStart(DN, loadPlayer) {
     if (list !== rxKey) {
       rxKey = list;
       rx = list ? new Map(list.filter((r) => r && typeof r.n === 'string').map((r) => [r.n.toLowerCase(), r])) : null;
-      // TM1.14.0: their book features (feats, maneuvers, subclass features) act through the class reader
+      // their book features (feats, maneuvers, subclass features) act through the class reader
       const feats = (list || []).map((r) => r && r.slot).filter((s) => s && s.for === 'feature' && /^book\./.test(String(s.id)));
       const p = feats.length ? setBookFeatures({ slots: feats }) : null;
       if (p) p.then(() => BAR.redraw && BAR.redraw()).catch(() => {});
     }
     return rx;
   };
-  startBar('player', { sheetOf: sheet, toDm: (m) => TABLE.rpSend(m), rules: rulesOf });
+  startBar('player', { sheetOf: sheet, toDm: (m) => net.rpSend(m), rules: rulesOf });
   hudPanel('sheet', {
     open: () => loadPlayer().then((m) => m.toggle(true)),
     close: () => loadPlayer().then((m) => m.toggle(false)),
@@ -59,7 +60,7 @@ export function playerPlayStart(DN, loadPlayer) {
         rules.innerHTML = '<div class="dnRulesBody"></div>';
         rules.hidden = true;
         document.body.append(rules);
-        // TM1.25.2 (A): the one right-hand shell (header, ×; opening it closes any other right-hand menu)
+        // the one right-hand shell (header, ×; opening it closes any other right-hand menu)
         sideWrap(rules, { title: 'Game rules', icon: 'book', btns: () => [document.querySelector('#hudBtns [data-p="rules"]')] });
         import('./library.js').then((m) => m.libraryView(rules.querySelector('.dnRulesBody'), { player: true }));
       }
@@ -75,25 +76,25 @@ export function playerPlayStart(DN, loadPlayer) {
 export function message(m) {
   if (m.t === 'save') savePrompt(m, () => DNs.sheet);
   if (m.t === 'saveEnd') saveEnd(m);
-  if (m.t === 'prompt') prompt(m); // TM1.0.1: Riposte, Sentinel, Parry, Commander's Strike; TM1.0.2: Shield, Uncanny Dodge, Deflect Missiles, a shove's choice
-  if (m.t === 'contest') contestPrompt(m); // TM1.0.2: grapple, shove, escape
+  if (m.t === 'prompt') prompt(m); // Riposte, Sentinel, Parry, Commander's Strike; Shield, Uncanny Dodge, Deflect Missiles, a shove's choice
+  if (m.t === 'contest') contestPrompt(m); // grapple, shove, escape
 }
 
 /** The table's state arrived: a condition that just landed on a token we can see pulses. */
 let picSent = '';
 export function stateSeen() {
-  // TM1.0.1: the dice picture picked on the join card goes to the DM table once
-  const R = TABLE.RPS;
+  // the dice picture picked on the join card goes to the DM table once
+  const R = net.RPS;
   if (R && R.dpic && R.tok && picSent !== R.tok + R.dpic.length) {
     picSent = R.tok + R.dpic.length;
-    TABLE.rpSend({ t: 'dicepic', d: R.dpic });
+    net.rpSend({ t: 'dicepic', d: R.dpic });
   }
-  for (const t of TABLE.V.tokens) {
+  for (const t of board.V.tokens) {
     const cur = t.cond || [];
     const was = seen.get(t.id);
     if (was) {
       const added = cur.find((c) => !was.includes(c) && c !== 'dead' && c !== 'bloodied');
-      if (added && TABLE.CONDMAP[added]) pulse(t, TABLE.CONDMAP[added][3]);
+      if (added && game.CONDMAP[added]) pulse(t, game.CONDMAP[added][3]);
     }
     seen.set(t.id, cur.slice());
   }
@@ -102,11 +103,11 @@ export function stateSeen() {
 // a character whose speed is 0 (grappled, restrained…) or who is prone asks before it moves
 let allowUntil = 0;
 function lockMoves() {
-  const view = TABLE.view;
+  const view = camera.view;
   view.addEventListener('pointerdown', (e) => {
-    const RPS = TABLE.RPS;
+    const RPS = net.RPS;
     if (!RPS || RPS.mode !== 'move' || e.button !== 0 || Date.now() < allowUntil) return;
-    const t = TABLE.tokAt(TABLE.toWorldPt(e));
+    const t = game.tokAt(camera.toWorldPt(e));
     if (!t || t.id !== RPS.tok) return;
     const cond = t.cond || [];
     const stuck = cond.find((c) => SPEED_ZERO.includes(c));
@@ -123,12 +124,12 @@ function ask(t, stuck, prone) {
     el = document.createElement('div');
     el.id = 'dnLock';
     el.className = 'dnSaveP';
-    dock(el); // TM1.0.5 (item 22)
+    dock(el);
   }
   dock(el);
   const sh = DNs.sheet && DNs.sheet.c;
   const spd = (sh && sh.speed) || t.spd || 30;
-  const name = stuck ? TABLE.CONDMAP[stuck][1] : 'Prone';
+  const name = stuck ? game.CONDMAP[stuck][1] : 'Prone';
   el.innerHTML = stuck
     ? `<h3>${name} — speed 0</h3><p>Your speed is 0 while you’re ${name.toLowerCase()}. Move anyway?</p><div class="row"><button type="button" class="primary" data-l="move">Move anyway</button><button type="button" data-l="no">Stay</button></div>`
     : `<h3>You’re prone</h3><p>Standing up costs half your speed (${Math.floor(spd / 2)} ft). Or crawl: every foot costs 2.</p><div class="row"><button type="button" class="primary" data-l="up">Get up</button><button type="button" data-l="move">Crawl / move anyway</button><button type="button" data-l="no">Cancel</button></div>`;
@@ -140,29 +141,29 @@ function ask(t, stuck, prone) {
     el.hidden = true;
     if (b.dataset.l === 'move') {
       allowUntil = Date.now() + 15000;
-      TABLE.toast('Drag your token now.', true);
+      ui.toast('Drag your token now.', true);
     }
     if (b.dataset.l === 'up') {
-      TABLE.rpSend({ t: 'act', k: 'cond', id: t.id, c: 'prone', on: 0 });
+      net.rpSend({ t: 'act', k: 'cond', id: t.id, c: 'prone', on: 0 });
       if (DNs.sheet && DNs.sheet.st) {
         const s = sheetState(DNs.sheet.st.sh);
         s.ft = (s.ft || 0) + Math.floor(spd / 2);
         DNs.sheet.st.sh = s;
-        TABLE.rpSend({ t: 'chset', sh: s });
+        net.rpSend({ t: 'chset', sh: s });
       }
       allowUntil = Date.now() + 15000;
     }
   };
 }
 
-/** TM1.25.1: Your dice and Theme colour at the end of the player's Settings sidebar (they were on the Sheet's Gear tab). */
+/** Your dice and Theme colour at the end of the player's Settings sidebar (they were on the Sheet's Gear tab). */
 let rowsOn = false;
 export function settingsRows() {
   if (rowsOn) return;
   rowsOn = true;
-  const R = () => TABLE.RPS || {};
+  const R = () => net.RPS || {};
   const again = () => document.dispatchEvent(new Event('tm1:setredraw'));
-  const me = () => TABLE.tokById(R().tok) || {};
+  const me = () => game.tokById(R().tok) || {};
   let DL = null;
   loadDiceLook().then((m) => {
     DL = m;
@@ -172,33 +173,33 @@ export function settingsRows() {
     again();
   });
   hudSettings({
-    // TM1.25.3 (Hugh): the dice colour and pattern as on the join card (a change here is the join card's pick too)
+    // the dice colour and pattern as on the join card (a change here is the join card's pick too)
     html: () => (DL ? DL.diceHtml({ col: R().col || me().pc, pat: R().pat || me().pd || 'plain', pic: R().dpic || '', taken: R().taken || [] }) : '') +
-      `<h4 class="sHead">Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${themeSwatches(R().th || ((TABLE.tokById(R().tok) || {}).lk || {}).th)}</div>`,
+      `<h4 class="sHead">Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${themeSwatches(R().th || ((game.tokById(R().tok) || {}).lk || {}).th)}</div>`,
     click(e) {
       const th = e.target.closest('[data-th]');
       if (th) {
         const k = th.dataset.th;
-        TABLE.RPS.th = k;
-        if (TABLE.RPS.look) TABLE.RPS.look.th = k;
+        net.RPS.th = k;
+        if (net.RPS.look) net.RPS.look.th = k;
         setTheme(k);
-        TABLE.rpSend({ t: 'look', th: k });
+        net.rpSend({ t: 'look', th: k });
         for (const o of th.parentElement.children) o.classList.toggle('on', o === th), o.setAttribute('aria-checked', String(o === th));
         return true;
       }
       const d = DL && DL.diceClick(e);
       if (!d) return false;
       if (d.col || d.pat) {
-        if (d.col) TABLE.RPS.col = d.col;
-        else TABLE.RPS.pat = d.pat;
-        TABLE.rpSend(d.col ? { t: 'look', dc: d.col } : { t: 'look', dp: d.pat });
+        if (d.col) net.RPS.col = d.col;
+        else net.RPS.pat = d.pat;
+        net.rpSend(d.col ? { t: 'look', dc: d.col } : { t: 'look', dp: d.pat });
         again();
         return true;
       }
       if (d.pic === 'rm') {
-        TABLE.RPS.dpic = null;
-        if (TABLE.RPS.pat === 'pic') TABLE.RPS.pat = 'plain';
-        TABLE.rpSend({ t: 'dicepic', d: null });
+        net.RPS.dpic = null;
+        if (net.RPS.pat === 'pic') net.RPS.pat = 'plain';
+        net.rpSend({ t: 'dicepic', d: null });
         again();
         return true;
       }
@@ -207,10 +208,10 @@ export function settingsRows() {
       f.accept = 'image/*';
       f.onchange = async () => {
         const pic = await shrinkDicePic(f.files[0]);
-        if (!pic) return TABLE.toast('That picture couldn’t be read.', true);
-        TABLE.RPS.dpic = pic;
-        TABLE.RPS.pat = 'pic';
-        TABLE.rpSend({ t: 'dicepic', d: pic });
+        if (!pic) return ui.toast('That picture couldn’t be read.', true);
+        net.RPS.dpic = pic;
+        net.RPS.pat = 'pic';
+        net.rpSend({ t: 'dicepic', d: pic });
         again();
       };
       f.click();

@@ -1,6 +1,7 @@
-// TM1.0.6: a monster's Multiattack (moved out of bar-flow.js so a joined player never downloads it). Only the DM table
+// @ts-check
+// a monster's Multiattack (moved out of bar-flow.js so a joined player never downloads it). Only the DM table
 // plays monsters: dm-play.js hands it to the Action bar through setDmApi.
-import { TABLE } from '../table-api.js';
+import { ui, library } from '../table-api.js';
 import { loadLive } from '../play/index.js';
 import { B, BAR, DM } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
@@ -9,7 +10,7 @@ import { esc } from '../../ui/html.js';
 
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
 export function multiattack(A, t) {
-  // TM1.0.6 (N14): "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
+  // "can use its Frightful Presence" — offered first; the attacks follow once its area is placed
   const pre = t.pre && A.aslots.a.find((y) => y.n === t.pre);
   if (pre) return showNext(A, `${esc(t.n)}: ${esc(pre.n)} first?`, [[`${pre.n}, then attack`, true, () => {
     B.queue = [() => choose(A, t)];
@@ -17,7 +18,7 @@ export function multiattack(A, t) {
   }], ['Just the attacks', false, () => choose(A, t)]]);
   choose(A, t);
 }
-// TM1.10.1 (S19): "two longsword attacks or two longbow attacks": the DM picks one set
+// "two longsword attacks or two longbow attacks": the DM picks one set
 const say = (c) => c.map((x) => (x.times > 1 ? `${x.n} ×${x.times}` : x.n)).join(', ');
 function choose(A, t) {
   if (!t.opts || t.opts.length < 2) return attacks(A, t);
@@ -27,7 +28,7 @@ async function attacks(A, t) {
   const chain = [];
   for (const c of t.chain) {
     let times = c.times;
-    // TM1.0.6 (C12): the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
+    // the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
     if (c.die) {
       const r = await roll(A, { dice: Array(c.dn || 1).fill(c.die), bonus: [], label: `${t.n}: how many ${c.n} attacks` });
       times = r ? Math.max(1, r.total) : 1;
@@ -43,13 +44,13 @@ async function attacks(A, t) {
   if (!aslots.length) return log(A, t, null, true);
   const total = aslots.length;
   B.queue = aslots.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
-  // TM1.10.1 (S19): "…and, if it can, uses its Blinding Spittle": offered once the attacks are done
+  // "…and, if it can, uses its Blinding Spittle": offered once the attacks are done
   const post = t.post && A.aslots.a.find((y) => y.n === t.post);
   if (post) B.queue.push(() => showNext(A, `${esc(t.n)}: ${esc(post.n)} too?`, [[esc(post.n), true, () => use(A, { ...post, free: 1 }, 'a')], ['Done', false, () => {}]]));
   logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
   use(A, { ...aslots[0], chainAtk: total }, 'a');
 }
-/** TM1.0.6 (C8): a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
+/** a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
 export function altButtons(A, t, btns, crit, hit) {
   for (const alt of t.alts) {
     const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
@@ -60,7 +61,7 @@ export function altButtons(A, t, btns, crit, hit) {
   }
 }
 
-/** TM1.10.1 (S19): a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent). True when it asked. */
+/** a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent). True when it asked. */
 export function msSlot(A, t, tab) {
   const ms = t.cost && /^ms(\d)$/.exec(Object.keys(t.cost)[0] || '');
   if (!ms) return false;
@@ -71,21 +72,21 @@ export function msSlot(A, t, tab) {
   return true;
 }
 
-// TM1.10.1: moved from bar-flow.js (the DM table only), reached through DM.saveFor
+// moved from bar-flow.js (the DM table only), reached through DM.saveFor
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
   const sid = DM.startSave({
     targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
     dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
-    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null, // TM1.10.1 (S4)
+    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null,
   });
   const dmg = rider && rider.dmg && rider.dmg[0];
-  if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) }); // TM1.10.1 (S6)
+  if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) });
 }
 
-// TM1.10.1: moved from bar-flow.js; a monster's turn starts (the DM table): Recharge 5–6 rolled for anything spent (item 19 step 4)
+// moved from bar-flow.js; a monster's turn starts (the DM table): Recharge 5–6 rolled for anything spent (item 19 step 4)
 export async function turnStarted(t, ms) {
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const m = t.mon && library.srd && library.srd.m[t.mon];
   if (!m || !DM.logUse) return;
   for (const [n] of m.ac2 || []) {
     const lo = +((/recharge (\d)/i.exec(n) || [0, 0])[1]);
@@ -95,7 +96,7 @@ export async function turnStarted(t, ms) {
     const r = live.dm.dmRoll({ dice: [6], bonus: [], label: `${n.replace(/\s*\(.*\)$/, '')}: recharge (${lo}–6)`, who: t.id, secret: true });
     if (r && r.total >= lo) {
       ms.rs[id] = 0;
-      TABLE.toast(`${t.nm || 'Monster'}: ${n.replace(/\s*\(.*\)$/, '')} recharged (${r.total}).`, true);
+      ui.toast(`${t.nm || 'Monster'}: ${n.replace(/\s*\(.*\)$/, '')} recharged (${r.total}).`, true);
     }
   }
   BAR.redraw();

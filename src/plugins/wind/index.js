@@ -1,14 +1,17 @@
+// @ts-check
 // The wind plug-in: v63's dynamic wind (six levels re-rolled every minute, gusts, direction), swaying tree crowns,
-// leaves, wind lines and waves on big water. Its code is v63's own (wind.js, wind-2.js); this file wires it to the table.
+// leaves, wind lines and waves on big water. Its code is v63's own (wind.js, wind-air.js); this file wires it to the table.
+import { pv } from './vars.js';
 import * as part1 from './wind.js';
-import * as part2 from './wind-2.js';
-import { swayLive, swayPass, swaySetK, swayVer } from './wind-3.js';
+import * as part2 from './wind-air.js';
+import { swayLive, swayPass, swaySetK, swayVer } from './tree-crowns.js';
 import { WD, WP, WR, WS, swayOn, windForce, windLock, windOnOpen, windPack, windRecv, windStep, windToggle } from './wind.js';
-import { windAir, windKeepGoing, windWater } from './wind-2.js';
+import { windAir, windKeepGoing, windWater } from './wind-air.js';
 
 export * from './wind.js';
-export * from './wind-2.js';
-export * from './wind-3.js';
+// @ts-expect-error every part has its own load(), so none is passed on
+export * from './wind-air.js';
+export * from './tree-crowns.js';
 
 let moving = false; // what windStep said this frame (v63's wAnim)
 export const plugin = {
@@ -40,8 +43,9 @@ export const plugin = {
     frameEnd: () => windKeepGoing(moving),
     swayOn: () => swayOn(),
     crownsLive: (...a) => swayLive(...a),
-    swaySet: (k) => swaySetK(k), // TM1.0.3: the trees left out of the tiles at tile zoom k (drawn live)
+    swaySet: (k) => swaySetK(k), // the trees left out of the tiles at tile zoom k (drawn live)
     swayVer: () => swayVer(),
+    crownLayer: () => pv.SWC,
     stillChanged: () => {
       WP.length = WS.length = WR.length = 0;
     },

@@ -1,6 +1,7 @@
+// @ts-check
 // The built-in plug-ins. The order here is the order their hooks and layers run in (wind before weather in the air,
 // as v63 drew them); START_ORDER is the order they start in (v63's load order).
-// TM1.19.0: the scenery plug-ins (wind, weather, wildlife) are no longer in the first download. The DM table
+// the scenery plug-ins (wind, weather, wildlife) are no longer in the first download. The DM table
 // and the TV load them before they start (as before); a remote player's page starts with stand-ins and loads each one
 // once the map shows it is needed (host-lazy.js), so a player's first download is smaller.
 import { definePlugin, pluginModules } from './host.js';
@@ -39,9 +40,9 @@ export async function definePlugins(role) {
   const loaded = late ? {} : Object.fromEntries(await Promise.all(Object.entries(SCENERY).map(async ([k, load]) => [k, await load()])));
   Object.assign(MODULES, loaded);
   const scenery = (k) => (late ? lazyPlugin(k, ROLES[k], SCENERY[k], WANTS[k]) : loaded[k].plugin);
-  // TM0.8: play (turns, the game clock, dice, group rolls and the game log; remote play only)
-  // TM0.9: dnd (the rules library, monster card rolls, player characters and their sheets)
+  // play (turns, the game clock, dice, group rolls and the game log; remote play only)
+  // dnd (the rules library, monster card rolls, player characters and their sheets)
   for (const p of [scenery('wind'), scenery('weather'), scenery('wildlife'), animated, ambience, play, dnd]) definePlugin(p);
 }
 export const START_ORDER = ['ambience', 'animated', 'wildlife', 'wind', 'weather', 'play', 'dnd'];
-export { startPlugins, runningPlugins } from './host.js';
+export { offered, startPlugins, runningPlugins } from './host.js';

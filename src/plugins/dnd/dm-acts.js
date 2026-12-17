@@ -1,3 +1,4 @@
+// @ts-check
 // The DM table's side of the new mechanics (loaded with dm-play.js): a spell cast by anyone — a player, the DM
 // acting as a character or an NPC, a monster from its Spellcasting — carried out from its targeting details (saves for
 // one creature, several or everyone in an area, markers with how long they last, conditions with no save, Sleep's and
@@ -5,7 +6,7 @@
 // pushes; Turn Undead; monsters' opportunity attacks when a player walks away (item 4); and which creature the DM acts
 // as (item 17: a ring only the DM sees, the name above his bar).
 import { byName } from '../../rules/lookup.js';
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui, library, sound } from '../table-api.js';
 import { loadLive, fx, dock } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
@@ -32,8 +33,8 @@ const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] 
 /** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
 const playerOf = (t) => {
-  if (!t || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
+  if (!t || !net.RS || !net.RS.on) return null;
+  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 
@@ -66,17 +67,17 @@ function slotFor(me, sp, given) {
   if (c) {
     const s = c.spells.find((x) => x.n.replace(/^zzz_\s*/i, '').trim().toLowerCase() === name);
     const S = byName(srd, name);
-    if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: TABLE.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
+    if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: library.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
   }
   const m = monOf(me);
-  if (m) return Object.values(monsterSlots(m, srd, TABLE.SPELLS || [], B.aslots || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
+  if (m) return Object.values(monsterSlots(m, srd, library.SPELLS || [], B.aslots || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
   return null;
 }
 const inTpl = (tplId) => {
-  const T = TABLE.V.tpls.find((q) => q.id === tplId);
+  const T = board.V.tpls.find((q) => q.id === tplId);
   if (!T) return [];
-  const cells = new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
-  return TABLE.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // any of its squares
+  const cells = new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
+  return board.V.tokens.filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // any of its squares
 };
 /**
  * A spell was cast: d = { sp, to, tgts: [ids], tpl, sid, slot, a, dc, c, man } (a player's message, or the DM's own).
@@ -87,7 +88,7 @@ const PUSHES = { thunderwave: 2 };
 // a monster's caster level for cantrips (its challenge rating, at least 1)
 const monLevel = (m) => {
   const M = monOf(m);
-  const cr = M ? +String(M.cr || '1').split('/').reduce((a, b) => a / b) : 1;
+  const cr = M ? String(M.cr || '1').split('/').map(Number).reduce((a, b) => a / b) : 1;
   return Math.max(1, Math.round(cr) || 1);
 };
 /** dm-spells.js, set by dm-play.js */
@@ -95,21 +96,21 @@ export const SP = {};
 export function castFor(me, d) {
   const t = slotFor(me, d.sp, d.aslot);
   const I = (t && t.info) || {};
-  const tgt = d.to ? TABLE.tokById(d.to) : null;
-  const tgts = (d.tgts || []).map((id) => TABLE.tokById(id)).filter(Boolean);
+  const tgt = d.to ? game.tokById(d.to) : null;
+  const tgts = (d.tgts || []).map((id) => game.tokById(id)).filter(Boolean);
   const c = charOf(me);
   const sp = String(d.sp || '');
-  log(me, [[me.nm || 'Someone', 1], [' cast '], [sp], ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!TABLE.tokPlayers(me) || !!me.hide));
+  log(me, [[me.nm || 'Someone', 1], [' cast '], [sp], ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
   // a concentration spell gets an id its effects carry; a second one ends the first
   const cc = (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
   const tag = (x, c) => cc && api.concTag && api.concTag(x, c, cc);
   if (cc && d.tpl) {
-    const T0 = TABLE.V.tpls.find((q) => q.id === d.tpl);
+    const T0 = board.V.tpls.find((q) => q.id === d.tpl);
     if (T0) T0.cc = cc;
   }
   // a class ability with a save from a player's bar (Stunning Strike, a maneuver): the ability, DC and condition came with it
   if (!t && d.a && ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(d.a) && tgt) {
-    api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: TABLE.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
+    api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: game.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
     return;
   }
   if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
@@ -117,10 +118,10 @@ export function castFor(me, d) {
   let targets = tgt ? [tgt] : tgts;
   if (d.tpl) {
     targets = inTpl(d.tpl).filter((x) => !(I.area && I.area.sh === 'emanation' && x.id === me.id));
-    const T = TABLE.V.tpls.find((q) => q.id === d.tpl);
-    if (T && /fire/i.test(I.dmg ? I.dmg.type : '') && TABLE.goreAsh) {
-      TABLE.goreAsh(T);
-      TABLE.tokChanged();
+    const T = board.V.tpls.find((q) => q.id === d.tpl);
+    if (T && /fire/i.test(I.dmg ? I.dmg.type : '') && board.goreAsh) {
+      board.goreAsh(T);
+      game.tokChanged();
     }
     if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
   }
@@ -131,15 +132,15 @@ export function castFor(me, d) {
   if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
     for (const x of targets) {
       const up = !/spare/i.test(sp);
-      TABLE.game.dispatch({ type: 'setStats', tokenId: x.id, stats: { cond: (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious')) } });
+      game.dispatch({ type: 'setStats', tokenId: x.id, stats: { cond: (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious')) } });
       x.sh = { ...(x.sh || {}), ds: up ? [0, 0] : [3, 0] };
       if (up) {
         if (x.k === 'p') api.healTok(x, Math.max(1, 1 - (x.hp || 0)), me, { spell: sp });
-        else TABLE.tokSetHp(x, Math.max(1, x.hp || 0));
+        else game.tokSetHp(x, Math.max(1, x.hp || 0));
       }
-      log(x, [[x.nm || 'Someone', 1], [up ? ' is back with 1 HP' : ' is stable']], x.k !== 'p' && !TABLE.tokPlayers(x));
+      log(x, [[x.nm || 'Someone', 1], [up ? ' is back with 1 HP' : ' is stable']], x.k !== 'p' && !game.tokPlayers(x));
     }
-    TABLE.tokChanged();
+    game.tokChanged();
     return;
   }
   // markers (Bless, Shield of Faith, Haste, Hunter's Mark…): on, for as long as the spell lasts; a mark knows whose it is
@@ -172,7 +173,7 @@ export function castFor(me, d) {
   // its own where it lands
   if (!I.save && !I.atk && !d.tpl && !I.heal && !I.temp && t.anim && t.anim.use) ownFx(me, targets.length ? targets : [me], t.anim);
 }
-async function noSave(me, t, I, targets, slot, tag = () => {}) {
+async function noSave(me, t, I, targets, slot, tag = /** @type {(x: any, c: string) => void} */ (() => {})) {
   const n = t.n.toLowerCase();
   if (n === 'sleep' || n === 'color spray') {
     const live = await loadLive();
@@ -192,7 +193,7 @@ async function noSave(me, t, I, targets, slot, tag = () => {}) {
     if (n === 'power word kill' && (x.hp || 0) > 100) continue;
     if (I.cond === 'dead') {
       if (x.k === 'p') api.setCond(x, 'unconscious', 1, me);
-      else TABLE.tokSetHp(x, 0);
+      else game.tokSetHp(x, 0);
       continue;
     }
     api.setCond(x, I.cond, 1, me, DUR(I.dur) || 0);
@@ -202,17 +203,17 @@ async function noSave(me, t, I, targets, slot, tag = () => {}) {
 
 // ---- areas the DM places (a monster's breath, an NPC's spell): the same template a player's spell makes
 export function placeTpl(caster, S) {
-  const N = { id: TABLE.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: TABLE.DMGC && TABLE.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
-  if (S.fx && TABLE.FX && TABLE.FX[S.fx]) N.fx = S.fx;
+  const N = { id: game.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: board.DMGC && board.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
+  if (S.fx && board.FX && board.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
   else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = caster.sz || 1; // from the edge of its space
-  if (caster.lv === mapScene.cur && TABLE.fxSound) {
-    TABLE.fxSound(N);
-    TABLE.fxFire(N);
+  if (caster.lv === mapScene.cur && sound.fxSound) {
+    sound.fxSound(N);
+    board.fxFire(N);
   }
-  TABLE.V.tpls.push(N);
-  if (TABLE.addScar) TABLE.addScar(N);
-  TABLE.tokChanged();
+  board.V.tpls.push(N);
+  if (board.addScar) board.addScar(N);
+  game.tokChanged();
   return N;
 }
 /**
@@ -226,8 +227,8 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
   const m = { kind: 'area', x: T.x + Math.cos(T.ang || 0) * h, y: T.y + Math.sin(T.ang || 0) * h, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
     ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(sv && rid ? { ok: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
-  const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
-  if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+  const seen = targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide));
+  if (net.RS && net.RS.on) net.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /**
  * a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
@@ -236,15 +237,15 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
 export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
   const m = { kind: 'save1', from: by.id, rid: String(rid).slice(0, 40), ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(dmg ? { dmg: String(dmg).slice(0, 20) } : {}), ...(hold ? { hold: 1 } : {}), ...(half ? { half: 1 } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
-  const seen = targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide));
-  if (TABLE.RS && TABLE.RS.on && seen.length) TABLE.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+  const seen = targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide));
+  if (net.RS && net.RS.on && seen.length) net.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /** a slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
 export function ownFx(by, targets, anim) {
   if (!anim || !anim.use) return;
   const m = { t: 'fx', kind: 'own', from: by.id, fx: '@' + String(anim.use).slice(0, 30), tgts: targets.slice(0, 20).map((x) => x.id) };
   fx().then((f) => f.message(m));
-  if (TABLE.RS && TABLE.RS.on && (by.k === 'p' || (TABLE.tokPlayers(by) && !by.hide))) TABLE.tvSend({ ...m, tgts: targets.filter((x) => x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide)).slice(0, 20).map((x) => x.id) });
+  if (net.RS && net.RS.on && (by.k === 'p' || (game.tokPlayers(by) && !by.hide))) net.tvSend({ ...m, tgts: targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide)).slice(0, 20).map((x) => x.id) });
 }
 /** the recipe a creature's spell or ability plays (healing that lands plays its slot's own). */
 export const animOf = (me, sp) => {
@@ -255,13 +256,13 @@ export const animOf = (me, sp) => {
 export function saveRolled(sid, to, saved) {
   const m = { t: 'fx', kind: 'saved', rid: String(sid).slice(0, 40), to, ...(saved ? { ok: 1 } : {}) };
   fx().then((f) => f.message(m));
-  const x = TABLE.tokById(to);
-  if (TABLE.RS && TABLE.RS.on && x && (x.k === 'p' || (TABLE.tokPlayers(x) && !x.hide))) TABLE.tvSend(m); // only creatures the players can see
+  const x = game.tokById(to);
+  if (net.RS && net.RS.on && x && (x.k === 'p' || (game.tokPlayers(x) && !x.hide))) net.tvSend(m); // only creatures the players can see
 }
 /** A monster's area action (breath weapon, Frightful Presence): everyone inside saves; its damage is rolled secretly. */
 export function areaAction(mon, aslot, tplId, sid) {
   const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
-  const T = TABLE.V.tpls.find((q) => q.id === tplId);
+  const T = board.V.tpls.find((q) => q.id === tplId);
   if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId, sv: !!(aslot.rider && aslot.rider.a) });
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
@@ -274,9 +275,9 @@ export function healArea(caster, tplId, n, max, rid, spell) {
   for (const x of inTpl(tplId).filter(side).slice(0, max)) api.healTok(x, n, caster, { rid, spell });
 }
 
-// ---- shoves and pushes: the token slides straight away, square by square, and stops at a wall
+// ---- shoves and pushes: the token slides straight away, square by square, and stops at the map's edge
+// (it was meant to stop at solid rock too, but never has: isSolidCell in engine/scene/index.js would do it)
 export function push(from, tgt, squares, toward = false) {
-  const solid = TABLE.isSolidCell || (() => false);
   const st = pushStep(from, tgt, toward ? -1 : 1); // or a pull, which stops next to the puller
   let x = tgt.x;
   let y = tgt.y;
@@ -284,26 +285,26 @@ export function push(from, tgt, squares, toward = false) {
     if (toward && gapFt({ ...tgt, x, y }, from, CELL) <= 5) break;
     const nx = x + st.dx * CELL;
     const ny = y + st.dy * CELL;
-    if (solid(Math.floor(nx / CELL), Math.floor(ny / CELL)) || nx < 0 || ny < 0 || nx > mapScene.cols * CELL || ny > mapScene.rows * CELL) break;
+    if (nx < 0 || ny < 0 || nx > mapScene.cols * CELL || ny > mapScene.rows * CELL) break;
     x = nx;
     y = ny;
   }
-  if (x === tgt.x && y === tgt.y) return TABLE.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
+  if (x === tgt.x && y === tgt.y) return ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
   tgt.x = x;
   tgt.y = y;
   tgt.forced = 1; // moved by someone else: no opportunity attacks for it
-  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${Math.round(Math.hypot(x - tgt.x, y - tgt.y) / CELL) * 5 || squares * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !TABLE.tokPlayers(tgt));
-  TABLE.tokChanged();
-  TABLE.draw();
+  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${Math.round(Math.hypot(x - tgt.x, y - tgt.y) / CELL) * 5 || squares * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !game.tokPlayers(tgt));
+  game.tokChanged();
+  camera.draw();
 }
 /** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. Turn the Unholy (a
  *  paladin of Devotion) turns fiends too. */
 export function turnUndead(cleric, dc, name = '') {
   const n = /unholy/i.test(name) ? 'Turn the Unholy' : 'Turn Undead';
   const kinds = n === 'Turn the Unholy' ? /undead|fiend/i : /undead/i;
-  const near = TABLE.V.tokens.filter((x) => x.lv === cleric.lv && x.k !== 'p' && kinds.test((monOf(x) || {}).t || '') && gapFt(cleric, x, CELL) <= 30 && !(x.cond || []).includes('dead'));
+  const near = board.V.tokens.filter((x) => x.lv === cleric.lv && x.k !== 'p' && kinds.test((monOf(x) || {}).t || '') && gapFt(cleric, x, CELL) <= 30 && !(x.cond || []).includes('dead'));
   api.logUse(cleric, n, null, 'sun');
-  if (!near.length) return TABLE.toast(`${n}: no ${n === 'Turn Undead' ? 'undead' : 'fiends or undead'} within 30 ft.`, true);
+  if (!near.length) return ui.toast(`${n}: no ${n === 'Turn Undead' ? 'undead' : 'fiends or undead'} within 30 ft.`, true);
   api.startSave({ targets: near.map((x) => x.id), a: 'wis', dc, why: `${cleric.nm || 'Someone'}: ${n}`, cond: 'turned', dur: 60, from: cleric.id });
 }
 
@@ -315,7 +316,7 @@ export function openContests(t) {
 }
 /** The attacker's check is coming (sid): ask the defender for theirs — a player's pop-up, or the DM rolls a monster's better one. */
 export async function contest(from, msg) {
-  const to = TABLE.tokById(msg.to);
+  const to = game.tokById(msg.to);
   if (!from || !to) return;
   const kind = msg.c;
   const r = { kind, a: from.id, d: to.id, at: null, dt: null, sid: msg.sid, made: Date.now() };
@@ -337,7 +338,7 @@ export async function contest(from, msg) {
   if (p) {
     r.sent = 1;
     r.msg = { sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] };
-    TABLE.rsTo(p, { t: 'contest', ...r.msg });
+    net.rsTo(p, { t: 'contest', ...r.msg });
   } else if (to.k === 'p') r.dmWait = 1; // a party member with no screen: the DM presses Roll for them
   else await resist(r);
   draw();
@@ -348,7 +349,7 @@ function skOf(to, k) {
 }
 /** The defender's check rolled from the DM table (a monster's at once; a party member with no screen when he presses Roll). */
 async function resist(r) {
-  const to = TABLE.tokById(r.d);
+  const to = game.tokById(r.d);
   if (!to || r.dt !== null) return;
   r.dmWait = 0;
   const kind = r.kind;
@@ -370,8 +371,8 @@ function onRoll(roll) {
   return true;
 }
 function settle(r) {
-  const a = TABLE.tokById(r.a);
-  const d = TABLE.tokById(r.d);
+  const a = game.tokById(r.a);
+  const d = game.tokById(r.d);
   C.delete(r.sid);
   draw();
   if (!a || !d) return;
@@ -392,7 +393,7 @@ function settle(r) {
   }
   if (r.kind === 'shove') {
     const p = playerOf(a);
-    if (p) TABLE.rsTo(p, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) });
+    if (p) net.rsTo(p, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) });
     else shoveChoice(a, d);
   }
 }
@@ -428,8 +429,8 @@ function draw() {
   const b = panel();
   for (const el of b.querySelectorAll('.round.ct')) el.remove();
   for (const r of C.values()) {
-    const a = TABLE.tokById(r.a);
-    const d = TABLE.tokById(r.d);
+    const a = game.tokById(r.a);
+    const d = game.tokById(r.d);
     const el = document.createElement('div');
     el.className = 'round ct';
     el.innerHTML = `<h4>${esc(a && a.nm)}: ${esc(r.kind)} ${r.kind === 'escape' ? '' : 'vs ' + esc(d && d.nm)}</h4><div class="sr"><span class="nm">${esc(a && a.nm)}</span><span class="v">${r.at ?? 'rolling…'}</span></div><div class="sr"><span class="nm">${esc(d && d.nm)}</span><span class="v">${r.dt ?? (r.dmWait ? 'yours to roll' : 'rolling…')}</span></div><div class="sub">A tie goes to ${esc(d && d.nm)}.</div>${r.dmWait ? '<div class="row"><button class="primary" data-ct="1">Roll for them</button></div>' : ''}`;
@@ -446,7 +447,7 @@ function drag(t, was) {
   const dy = t.y - was.y;
   if (!dx && !dy) return;
   let any = false;
-  for (const g of TABLE.V.tokens) {
+  for (const g of board.V.tokens) {
     if (g.gb !== t.id || g.lv !== t.lv || !(g.cond || []).includes('grappled')) continue;
     g.x += dx;
     g.y += dy;
@@ -454,7 +455,7 @@ function drag(t, was) {
     any = true;
     dragAsk(t, g, dx, dy);
   }
-  if (any) TABLE.tokChanged();
+  if (any) game.tokChanged();
 }
 // the grappler moved: drag the creature along (the rope stays; half speed unless it is two or more sizes
 // smaller), or let go (the grapple and the rope end, and it stays where it was). Asked of whoever moves the grappler.
@@ -464,7 +465,7 @@ function dragAsk(t, g, dx, dy) {
   ASKED.set(g.id, { x: (prev ? prev.x : g.x - dx), y: (prev ? prev.y : g.y - dy), by: t.id });
   if (prev) return; // still waiting for the answer to the first move
   const p = playerOf(t);
-  if (p) return void TABLE.rsTo(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
+  if (p) return void net.rsTo(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
   const el = document.createElement('div');
   el.className = 'round';
   el.innerHTML = `<h4>${esc(t.nm)} is holding ${esc(g.nm)}</h4><p class="hint">${halfSpeed(t, g) ? 'Dragging it halves the speed.' : 'It is two or more sizes smaller: full speed.'}</p><div class="row"><button class="primary" data-g="drag" title="Drag it along (the rope stays)">Drag ${esc(g.nm)}</button><button data-g="go" title="Let go: the grapple ends">Let go</button></div>`;
@@ -480,25 +481,25 @@ function dragAsk(t, g, dx, dy) {
 export function dragAnswer(by, gid, letGo) {
   const was = ASKED.get(gid);
   ASKED.delete(gid);
-  const g = TABLE.tokById(gid);
+  const g = game.tokById(gid);
   if (!letGo || !g || g.gb !== by.id) return;
   if (was) Object.assign(g, { x: was.x, y: was.y });
   delete g.gb;
   api.setCond(g, 'grappled', 0, by);
   if (g.gres) api.setCond(g, 'restrained', 0, null);
   api.logUse(by, 'lets go of ' + (g.nm || 'it'), g, '');
-  TABLE.tokChanged();
+  game.tokChanged();
 }
-const halfSpeed = (t, g) => dragHalves(t, g, TABLE.vs.SRD);
+const halfSpeed = (t, g) => dragHalves(t, g, library.srd);
 // ---- item 4: a player walks away from a monster — the DM gets "Troll 1 can make an opportunity attack" (Attack / Skip)
 function moved(t, was) {
-  const { CB } = TABLE;
+  const { CB } = game;
   if (!(CB.on && CB.started) || !t || t.k !== 'p' || (t.cond || []).includes('disengaged') || t.forced) return;
   // moved by the DM outside its own turn counts as forced (no opportunity attacks)
   const cur = CB.ord && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
   if (cur !== t.id) return;
   const from = { ...t, x: was.x, y: was.y };
-  for (const m of TABLE.V.tokens) {
+  for (const m of board.V.tokens) {
     if (m.k === 'p' || m.lv !== t.lv || (m.cond || []).includes('dead') || m.hide) continue;
     const reach = reachOfMonster(monOf(m));
     const ms = B.mon.get(m.id);
@@ -534,12 +535,12 @@ function offerOA(m, t) {
 let down = null;
 let ring = null;
 function selectWire() {
-  const view = TABLE.view;
+  const view = camera.view;
   view.addEventListener('pointerdown', (e) => {
     // a click while an action waits for a target (one, several, an area, a push direction…) only picks
     // the target: the aim ends on this same click, so whether it was aiming is read here, before the aim takes it
     const busy = document.body.classList.contains('dnAiming') || aiming();
-    down = e.button === 0 && !busy && document.body.classList.contains('hudOn') ? { x: e.clientX, y: e.clientY, at: performance.now(), t: TABLE.tokAt(TABLE.toWorldPt(e)) } : null;
+    down = e.button === 0 && !busy && document.body.classList.contains('hudOn') ? { x: e.clientX, y: e.clientY, at: performance.now(), t: game.tokAt(camera.toWorldPt(e)) } : null;
   }, true);
   view.addEventListener('pointerup', (e) => {
     const D = down;
@@ -558,32 +559,32 @@ function selectWire() {
 }
 function tick() {
   // the ring round the creature the DM acts as (his screen only)
-  const t = B.actAs && TABLE.tokById(B.actAs);
+  const t = B.actAs && game.tokById(B.actAs);
   if (ring) {
     if (!t || t.lv !== mapScene.cur || !document.body.classList.contains('hudOn')) {
       if (ring.innerHTML) ring.innerHTML = '';
     } else {
-      const { vs, view } = TABLE;
+      const { view } = camera;
       const b = view.getBoundingClientRect();
-      const x = b.left + vs.panX + t.x * vs.zoom;
-      const y = b.top + vs.panY + t.y * vs.zoom;
-      const r = Math.max(14, ((t.sz || 1) * CELL * vs.zoom) / 2) + 7;
+      const x = b.left + camera.panX + t.x * camera.zoom;
+      const y = b.top + camera.panY + t.y * camera.zoom;
+      const r = Math.max(14, ((t.sz || 1) * CELL * camera.zoom) / 2) + 7;
       const html = `<circle cx="${x}" cy="${y}" r="${r}" class="s"/><path d="M${x - 8} ${y - r - 4}l3-7 5 5 5-5 3 7z" class="c"/>`;
       if (ring.innerHTML !== html) ring.innerHTML = html;
     }
   }
   // grapples end when the grappler can't hold on (incapacitated, gone) or they're moved apart
-  for (const g of TABLE.V.tokens) {
+  for (const g of board.V.tokens) {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;
-    const h = TABLE.tokById(g.gb);
+    const h = game.tokById(g.gb);
     const out = (x) => (x.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c));
-    if (!h || out(h) || out(g) /* TM1.19.0: either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
+    if (!h || out(h) || out(g) /* either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
       delete g.gb;
       api.setCond(g, 'grappled', 0, null);
     }
   }
   // a player who drops out while their contest waits: the DM rolls it for them
-  for (const r of C.values()) if (r.sent && r.dt === null && !r.dmWait && !playerOf(TABLE.tokById(r.d))) {
+  for (const r of C.values()) if (r.sent && r.dt === null && !r.dmWait && !playerOf(game.tokById(r.d))) {
     r.dmWait = 1;
     draw();
   }

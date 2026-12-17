@@ -87,7 +87,10 @@ export function finishMap(c, now = Date.now()) {
 export const leavesMap = (c, name) => !!(c && c.map && name && c.map.name !== name);
 export const leaveQuestion = (c) => `Leave ${c.map.name}? Its progress (fog, doors, monsters) will be cleared. Your party keeps everything.`;
 
-/** The journal: one line per session (a day on a map), written by itself; `who` joins add to it. */
+/**
+ * The journal: one line per session (a day on a map), written by itself; `who` joins add to it.
+ * @param {any} c @param {{ map?: string, who?: string[], fin?: boolean }} [what]
+ */
 export function journalTouch(c, { map, who = [], fin = false } = {}, now = Date.now()) {
   const journal = [...c.journal];
   const last = journal[journal.length - 1];

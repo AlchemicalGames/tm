@@ -1,24 +1,11 @@
-// Wildlife: birds, animals and fish worked out from the map, scared by the mouse and by tokens.
+// @ts-check
+// Wildlife: reading the level for where animals can live, and making them.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../stamps/art/index.js';
-import {
-  SND_TREE,
-  TV,
-  V,
-  bldSeen,
-  cellVisible,
-  levelSound,
-  prefs,
-  regionAt,
-  roofUp,
-  terrKey,
-  viewRect,
-  vs,
-} from '../table-api.js';
+import { board, camera, net, ui, sound } from '../table-api.js';
 
 /* ---------- v49: wildlife & ambience ----------
    The viewer works out which animals would live on the level from its ground, water, trees and stamps, and lets them
@@ -50,9 +37,9 @@ export const WL = {
   rxAt: 0,
 };
 export function wlSave() {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   try {
-    prefs.setItem('wl', JSON.stringify({ on: WL.on, amt: WL.amt }));
+    ui.prefs.setItem('wl', JSON.stringify({ on: WL.on, amt: WL.amt }));
   } catch (e) {}
 }
 export const WL_WATER = { deepwater: 3, abyss: 3, water: 2, sunken: 2, shallows: 1, pool: 1 };
@@ -260,10 +247,10 @@ export const wlAng = (a, b) => {
 };
 /* ---------- reading the level: where could each animal live? ---------- */
 export function wlSig() {
-  const m = mapScene.mood || {};
+  const m = /** @type {any} */ (mapScene.mood || {});
   return [
-    V.raw ? V.raw.length : 0,
-    V.name,
+    board.V.raw ? board.V.raw.length : 0,
+    board.V.name,
     mapScene.cur,
     m.type,
     mapScene.season,
@@ -279,7 +266,7 @@ export function wlBuild() {
     H = { C, R, N, at: performance.now() };
   let P = {};
   try {
-    P = levelSound();
+    P = sound.levelSound();
   } catch (e) {}
   const mood = (mapScene.mood && mapScene.mood.type) || 'none';
   H.mood = mood;
@@ -301,7 +288,7 @@ export function wlBuild() {
   for (let y = 0; y < R; y++)
     for (let x = 0; x < C; x++) {
       const i = y * C + x,
-        t = terrKey(x, y);
+        t = board.terrKey(x, y);
       H.t[i] = t;
       if (WL_WATER[t]) {
         H.w[i] = WL_WATER[t];
@@ -310,9 +297,9 @@ export function wlBuild() {
       if (WL_NOGO.has(t) || t === 'ice') continue;
       H.floor[i] = 1;
       let out = true;
-      if (vs.RG) {
-        const r = regionAt((x + 0.5) * CELL, (y + 0.5) * CELL);
-        out = r < 0 || vs.RG.outside.has(r);
+      if (board.rooms) {
+        const r = board.regionAt((x + 0.5) * CELL, (y + 0.5) * CELL);
+        out = r < 0 || board.rooms.outside.has(r);
       }
       if (out) H.land[i] = 1;
     }
@@ -405,7 +392,7 @@ export function wlBuild() {
   }
   // trees, bushes, flowers and the other things animals care about
   H.block = new Uint8Array(N);
-  // TM0.7.1: the height of raised (or lowered) ground on each square: a cliff between two heights is a wall to walking animals
+  // the height of raised (or lowered) ground on each square: a cliff between two heights is a wall to walking animals
   H.el = new Int8Array(N);
   for (const k in mapScene.elev || {}) {
     const [x, y] = k.split(',').map(Number);
@@ -437,7 +424,7 @@ export function wlBuild() {
   for (const o of mapScene.objects) {
     const d = STAMPS[o.type];
     if (!d) continue;
-    const tw = SND_TREE[o.type] || 0,
+    const tw = sound.SND_TREE[o.type] || 0,
       sc = o.scale || 1,
       ix = Math.floor(o.x / CELL),
       iy = Math.floor(o.y / CELL);
@@ -544,7 +531,7 @@ export function wlBuild() {
     return false;
   };
   for (let i = 0; i < N; i++) {
-    if (H.face[i]) continue; // TM0.7.1: nothing starts out on a cliff face
+    if (H.face[i]) continue; // nothing starts out on a cliff face
     const t = H.t[i];
     if (H.floor[i]) {
       const wallish = H.wallN[i] || nb(i, (k) => !H.floor[k] && !H.w[k]);
@@ -590,8 +577,8 @@ export function wlBuild() {
   H.water = H.comps.reduce((n, c) => n + c.n, 0);
   // roofs (viewer buildings whose roof is still on) are perches; a map with buildings and few trees is a town: pigeons, not finches
   H.roofs = [];
-  if (vs.RG && vs.RG.buildings)
-    vs.RG.buildings.forEach((b, bi) => {
+  if (board.rooms && board.rooms.buildings)
+    board.rooms.buildings.forEach((b, bi) => {
       const rs = (b.rects || []).map((r) => (Array.isArray(r) ? r : [r.x, r.y, r.w, r.h]));
       let n = 0;
       for (const r of rs) n += r[2] * r[3];
@@ -635,25 +622,25 @@ export function wlOk(c, x, y) {
 export function wlSpot(list, H, tries = 10) {
   if (!list || !list.length) return null;
   let best = null;
-  const v = viewRect();
+  const v = camera.viewRect();
   for (let k = 0; k < tries; k++) {
     const p = wlCellPt(H, wlPick(list));
     if (wlNear(p.x, p.y) < CELL * 3) continue;
     best = p;
     const off = p.x < v.x || p.y < v.y || p.x > v.x + v.w || p.y > v.y + v.h;
-    if (off || !cellVisible(p.x, p.y) || WL.list.length === 0) return p;
+    if (off || !board.cellVisible(p.x, p.y) || WL.list.length === 0) return p;
   }
   return best;
 }
 export function wlNear(x, y) {
   let d = 1e9;
   if (WL.mouse) d = Math.hypot(WL.mouse.x - x, WL.mouse.y - y);
-  for (const t of V.tokens) if (t.lv === mapScene.cur) d = Math.min(d, Math.hypot(t.x - x, t.y - y));
+  for (const t of board.V.tokens) if (t.lv === mapScene.cur) d = Math.min(d, Math.hypot(t.x - x, t.y - y));
   return d;
 }
 // a spot on a roof that is still on (null if none)
 export function wlRoofPt(H, away) {
-  const ok = H.roofs.filter((r) => roofUp(r.bi) && bldSeen(r.bi));
+  const ok = H.roofs.filter((r) => board.roofUp(r.bi) && board.bldSeen(r.bi));
   if (!ok.length) return null;
   for (let k = 0; k < 8; k++) {
     const R0 = wlPick(ok),
@@ -757,7 +744,7 @@ export function wlFlock(sp, x, y, z, n, o) {
   }
   return G;
 }
-/* ---------- TM0.4.1 (speed): only the animals that can be seen move and are drawn ----------
+/* ---------- only the animals that can be seen move and are drawn ----------
    Overhead birds (passing, circling, a flock in flight), clouds and big fish always move. The rest only when they are on screen
    (with two squares to spare) and big enough there: the larger animals (deer, foxes, dogs, cats, rabbits, chickens, ducks, swans,
    snakes, the bigger birds) from WL_PX_LARGE screen pixels per grid square, everything else (small birds, fish, frogs, crabs,
@@ -776,10 +763,10 @@ export function wlTier(c) {
   return WL_LARGE.has(c.k) ? 1 : 2;
 }
 export function wlActiveTest() {
-  const v = viewRect(),
+  const v = camera.viewRect(),
     pad = CELL * 2,
-    tvPx = TV.linked && TV.view && TV.view.w && TV.size && TV.size.w ? (CELL * TV.size.w) / TV.view.w : 0,
-    px = Math.max(vs.zoom * CELL, tvPx),
+    tvPx = net.TV.linked && net.TV.view && net.TV.view.w && net.TV.size && net.TV.size.w ? (CELL * net.TV.size.w) / net.TV.view.w : 0,
+    px = Math.max(camera.zoom * CELL, tvPx),
     tier = px >= WL_PX_ALL ? 2 : px >= WL_PX_LARGE ? 1 : 0;
   const on = (x, y) => x > v.x - pad && y > v.y - pad && x < v.x + v.w + pad && y < v.y + v.h + pad;
   return (c) => {
@@ -791,7 +778,7 @@ export function wlActiveTest() {
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */
 export function load() {
   try {
-    const o = JSON.parse(prefs.getItem('wl') || '{}');
+    const o = JSON.parse(ui.prefs.getItem('wl') || '{}');
     if (typeof o.on === 'boolean') WL.on = o.on;
     if (+o.amt > 0 && +o.amt <= 3) WL.amt = +o.amt;
   } catch (e) {}

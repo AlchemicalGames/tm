@@ -1,4 +1,5 @@
-// TM1.0.2: what a click on an Action bar slot does (moved out of action-bar.js, TM1.0.1's flow kept): an attack waits for
+// @ts-check
+// what a click on an Action bar slot does (moved out of action-bar.js, TM1.0.1's flow kept): an attack waits for
 // the DM's verdict, then Roll damage (with maneuvers, Sneak Attack, Divine Smite or an armed smite spell on a hit); a
 // spell places its area (players with the remote spell tool, the DM with his own — item 19 step 4), picks one or several
 // targets (item 19 step 3), asks which slot when more than one level is free (step 6), rolls its darts or its damage
@@ -6,8 +7,8 @@
 // condition that needs no save (Invisibility, Sleep…); anything the game has no mechanic for still spends what it costs
 // and is announced and logged (item 14). The same flow runs for a player, for the DM acting as anyone (item 17) and for
 // a monster on its turn, so they can't drift.
-import { TABLE } from '../table-api.js';
-import { loadLive, nudges } from '../play/index.js';
+import { game, board, ui, library } from '../table-api.js';
+import { PL, loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, KINDS } from '../../rules/actions.js';
 import { parseDamage, slotsLeft, mod, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
@@ -18,7 +19,7 @@ import { characterHas, monsterHas } from '../../rules/combat/features.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, nm, fxOf, ORD } from './bar-state.js';
-// TM1.17.0: the rarer flows (contests, potions, slot levels, areas, Metamagic…) load on first use: a player's first download stays in budget
+// the rarer flows (contests, potions, slot levels, areas, Metamagic…) load on first use: a player's first download stays in budget
 const more = (f) => void import('./bar-more.js').then(f);
 import { useObject, useItem, readyPick, ammo } from './bar-items.js';
 import { esc } from '../../ui/html.js';
@@ -40,28 +41,28 @@ export function withMods(A, req, kind, ab = '', target = null, aslot = null) {
   }
   const adv = req.adv === 1 || req.adv === -1 ? req.adv : m.adv.length && !m.dis.length ? 1 : m.dis.length && !m.adv.length ? -1 : 0;
   const tags = m.dice.map((d) => d.k).concat(m.adv.length ? [] : []);
-  for (const d of m.dice) if (d.use) cond(A, A.t, d.use, 0); // TM1.0.5: Guidance / Resistance are used up by this roll
-  for (const u of m.used || []) cond(A, A.t, u, 0); // TM1.12.0: a lasting effect that ends when used (Help)
+  for (const d of m.dice) if (d.use) cond(A, A.t, d.use, 0); // Guidance / Resistance are used up by this roll
+  for (const u of m.used || []) cond(A, A.t, u, 0); // a lasting effect that ends when used (Help)
   return { ...req, dice, ...(neg.length ? { neg } : {}), bonus: [...(req.bonus || []), ...m.bonus].slice(0, 6), adv, label: tags.length ? `${req.label} + ${tags.join(', ')}`.slice(0, 80) : req.label, ...(m.rr ? { rr: m.rr } : {}), ...(m.mn ? { mn: m.mn } : {}) };
 }
 export const isFoe = (A) => (t) => (A.kind === 'pc' ? t.k !== 'p' : t.k === 'p');
 // a ranged attacker with an enemy next to it has disadvantage
 export function withNear(t) {
-  const near = TABLE.V.tokens.some((o) => o !== t && o.lv === t.lv && (o.k === 'p') !== (t.k === 'p') && !(o.cond || []).includes('dead') && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= CELL * 1.05 * ((o.sz || 1) + (t.sz || 1)) / 2 + 2 && (TABLE.tokPlayers ? TABLE.tokPlayers(o) || B.role === 'dm' : true));
+  const near = board.V.tokens.some((o) => o !== t && o.lv === t.lv && (o.k === 'p') !== (t.k === 'p') && !(o.cond || []).includes('dead') && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= CELL * 1.05 * ((o.sz || 1) + (t.sz || 1)) / 2 + 2 && (game.tokPlayers ? game.tokPlayers(o) || B.role === 'dm' : true));
   return { ...t, near };
 }
-/** TM1.14.0: the superiority die just spent (the bigger ones go first). */
+/** the superiority die just spent (the bigger ones go first). */
 const spentSup = (A) => supDie(A.c, Math.max(0, ((A.st.sh.rs || {}).sup || 1) - 1)) || 8;
 // a spell attack with a range is a ranged attack (an enemy next to you gives disadvantage); a touch is melee
 const atkSlot = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (t.rng || 5) > 5 } : t);
-// TM1.0.6: Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
+// Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
 function packTactics(A, target) {
-  const m = A.kind === 'mon' && A.t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[A.t.mon];
+  const m = A.kind === 'mon' && A.t.mon && library.srd && library.srd.m[A.t.mon];
   if (!target || !monsterHas(m, 'pack-tactics')) return false;
   const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
-  return TABLE.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
+  return board.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
 }
-// TM1.0.6: Reliable Talent (rogue 11+) on a skill the character is proficient in
+// Reliable Talent (rogue 11+) on a skill the character is proficient in
 function reliable(A, k) {
   if (A.kind !== 'pc' || !characterHas(A.c, 'reliable-talent')) return false;
   const sk = SKILLS.find((x) => x[0] === k);
@@ -73,8 +74,8 @@ function reliable(A, k) {
 export function use(A, t, tab, slot = 0) {
   hideNext();
   // a choice first: Step of the Wind (Dash or Disengage), Search (Perception or Investigation)
-  // TM1.0.5 (item 17): Cunning Action — one slot, three choices
-  // TM1.12.0: choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
+  // Cunning Action — one slot, three choices
+  // choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
   if (t.pick === 'action tab') return readyPick(A, t, tab);
   if (t.pick === 'items') return useObject(A, t, tab, (...a) => more((m) => m.potion(...a)));
   if (t.itemId) return useItem(A, t, tab);
@@ -83,38 +84,38 @@ export function use(A, t, tab, slot = 0) {
     B.readied = null;
     return use(A, { ...x, readied: 1 }, 'r');
   }
-  // TM1.13.0: a class slot's choices (Cunning Action, Step of the Wind, Fast Hands…): an action's rules, or a marker
+  // a class slot's choices (Cunning Action, Step of the Wind, Fast Hands…): an action's rules, or a marker
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o], i) => [n, i === 0, () => (o.pick ? use(A, { ...t, ...o, choose: null, cost: null }, tab) : act(A, { ...t, ...o, choose: null }, tab, null))]));
-  // TM1.13.0: Metamagic first (a sorcerer with options and points left), then the spell as changed
+  // Metamagic first (a sorcerer with options and points left), then the spell as changed
   if (t.k === 'spell' && A.kind === 'pc' && !t.meta && CLS.read && CLS.read.metas(A.c).length) return more((m) => m.metamagic(A, t, tab, slot) || use(A, { ...t, meta: 'none' }, tab, slot));
   if (t.recover) return more((m) => m.recover(A, t, tab));
   if (t.flex) return more((m) => m.flexible(A, t, tab));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
-  if (t.multi && t.id === 'multi' && t.chain && t.chain.length && DM.multiattack) return DM.multiattack(A, t); // TM1.0.6: bar-mon.js (DM table only)
+  if (t.multi && t.id === 'multi' && t.chain && t.chain.length && DM.multiattack) return DM.multiattack(A, t); // bar-mon.js (DM table only)
   // item 19 step 6: more than one slot level free and the spell does more when cast higher → which slot?
   if (t.cost && t.cost.slot && t.info && t.info.up && !slot && A.kind === 'pc') {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
     if (levels.length > 1) return more((m) => m.chooseSlot(A, t, levels, (L) => use(A, t, tab, L)));
   }
-  if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // TM1.10.1 (S19): which of its slots (bar-mon.js)
+  if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // which of its slots (bar-mon.js)
   const at = slot || (t.cost && t.cost.slot) || 0;
   if (t.aim === 'area') return more((m) => m.placeArea(A, t, tab, at));
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
   if (t.when === 'hit' || t.when === 'atk') {
     B.queued = t;
-    TABLE.toast(`${t.n}: it’s offered ${t.when === 'hit' ? 'after the DM says Hit' : 'while the DM decides your attack'}.`, true);
+    ui.toast(`${t.n}: it’s offered ${t.when === 'hit' ? 'after the DM says Hit' : 'while the DM decides your attack'}.`, true);
     return;
   }
   if (t.aim) {
     B.armed = t;
     BAR.redraw();
-    const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // TM1.10.1 (S10): Cause Fear's extra creatures
+    const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // Cause Fear's extra creatures
     startAim({
-      from: (t.swFrom && TABLE.tokById(t.swFrom)) || A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
-      // TM1.0.6 (N4, C5): spell attacks get the same advantage, disadvantage and automatic criticals as weapons
+      from: (t.swFrom && game.tokById(t.swFrom)) || A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
-      // TM1.12.0: the weapon's choices (two hands, throw), remembered per weapon
+      // the weapon's choices (two hands, throw), remembered per weapon
       toggles: t.tog && t.tog.length ? t.tog.map((g) => ({ ...g, on: !!(B.tog && B.tog[t.n + ':' + g.label]) })) : null,
       togSet: (L) => { B.tog = B.tog || {}; for (const g of L) B.tog[t.n + ':' + g.label] = !!g.on; },
       pick: (p, all) => {
@@ -150,10 +151,10 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const b = A.kind === 'pc' ? (A.c && A.c.sk ? A.c.sk[t.chk] || 0 : 0) : t.bon || 0;
     spend(A, t, tab);
     const req = withMods(A, { dice: [20], bonus: b ? [{ v: b, k: cap(t.chk) }] : [], label: what, ...to }, 'check', t.chk === 'athletics' ? 'str' : '');
-    if (t.self === 'hidden') req.label = `${what}: Stealth (the DM decides)`; // TM1.10.1 (S20)
-    if (reliable(A, t.chk)) req.label = `${req.label} (Reliable Talent: a d20 under 10 counts as 10)`.slice(0, 80); // TM1.0.6
+    if (t.self === 'hidden') req.label = `${what}: Stealth (the DM decides)`;
+    if (reliable(A, t.chk)) req.label = `${req.label} (Reliable Talent: a d20 under 10 counts as 10)`.slice(0, 80);
     roll(A, req);
-    if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // TM1.10.1 (S20): Help on a check is used up
+    if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // Help on a check is used up
     if (t.self) cond(A, A.t, t.self, 1);
     log(A, t, tgt);
     return;
@@ -161,19 +162,19 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   // an attack: d20 + to hit, with advantage or disadvantage from the conditions and range; then the DM decides
   const atkV = t.spellAtk ? (A.c && A.c.sc && A.c.sc.atk) || t.atkBonus || 0 : t.hit;
   if (((t.hit !== undefined && t.hit !== null) || t.spellAtk) && tgt) {
-    // TM1.19.0 (A5): with Ammo depletion on, no arrows (or no daggers left to throw): the weapon can't be used
+    // with Ammo depletion on, no arrows (or no daggers left to throw): the weapon can't be used
     const thrown = !t.ammo && !!((pick && pick.tog && pick.tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5));
     if (A.kind === 'pc' && !extra.free && (t.ammo || thrown) && !ammo(A, t, thrown, true)) return;
     if (!extra.free) spend(A, t, tab, extra.slot);
-    // TM1.12.0: a rider armed before the roll (+ to hit), a toggle picked while aiming (versatile, −5 / +10…)
+    // a rider armed before the roll (+ to hit), a toggle picked while aiming (versatile, −5 / +10…)
     const tog = (pick && pick.tog) || null;
     const bonus = [{ v: atkV, k: t.spellAtk ? 'Spell attack' : 'to hit' }, ...(B.smite && B.smite.hit && t.k === 'atk' ? [{ v: B.smite.hit, k: String(B.smite.n).slice(0, 30) }] : []), ...(tog && tog.hit ? [{ v: tog.hit, k: tog.label || 'Choice' }] : [])];
     const label = (extra.label || `${t.n} ${t.spellAtk ? 'spell attack' : 'attack'} vs ${nm(tgt)}`).slice(0, 80);
     const fx = (tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5) ? 't' : fxOf(t);
-    if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // TM1.12.0: an arrow, a bolt… (TM1.19.0: Ammo depletion)
+    if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // an arrow, a bolt… (Ammo depletion)
     let req = { dice: [20], bonus, adv: (pick && pick.adv) || 0, label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
     req = withMods(A, req, 'atk', '', tgt, t);
-    for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; TM1.10.1 (S20): attacking reveals you
+    for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; attacking reveals you
     // Feinting Attack: advantage on this attack, and its die goes on the damage
     if ((A.t.cond || []).includes('feinting')) {
       cond(A, A.t, 'feinting', 0);
@@ -181,7 +182,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     }
     if (tgt && (tgt.cond || []).includes('distracted')) cond(A, tgt, 'distracted', 0); // Distracting Strike's advantage is used up
     const r = await roll(A, req);
-    if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot }); // TM1.0.5: a Spiritual Weapon's later attacks cast nothing
+    if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot }); // a Spiritual Weapon's later attacks cast nothing
     if (r) waitVerdict(A, t, tgt, r, { ...extra, ...(tog ? { tog: { ...tog, dice: tog.dice ? parseDamage(tog.dice).dice : null } } : {}) });
     // Flurry of Blows: the second unarmed strike follows once this one is settled
     if (t.flurry === 2 && !extra.second) B.queue.unshift(() => act(A, { ...t, flurry: 1 }, tab, pick, { ...extra, free: 1, second: 1, label: `${t.n} (2nd strike) vs ${nm(tgt)}` }));
@@ -194,20 +195,20 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   if (t.potion && !t.pick) return more((m) => m.potion(A, t, tab));
   spend(A, t, tab);
   if (t.heal || t.temp) {
-    // TM1.13.0: a flat amount (Wholeness of Body) or temporary HP (Dark One's Blessing) rolls nothing
+    // a flat amount (Wholeness of Body) or temporary HP (Dark One's Blessing) rolls nothing
     const [sides, bonus, count] = t.heal || [0, t.temp];
     const r = sides ? await roll(A, { dice: Array(count || 1).fill(sides), bonus: bonus ? [{ v: bonus, k: 'Level' }] : [], label: `${t.n}: healing` }) : null;
     if (r || !sides) heal(A, tgt || A.t, r ? r.total : bonus, { rid: r && r.id, temp: !!t.temp, spell: sides ? '' : t.n });
     log(A, t, tgt, true);
     return;
   }
-  // TM1.14.0: an ally attacks with their reaction (Commander's Strike: the DM table relays it)
+  // an ally attacks with their reaction (Commander's Strike: the DM table relays it)
   if (t.allyAtk && tgt) {
     if (B.role === 'player') B.toDm({ t: 'act', k: 'cmd', to: tgt.id, txt: t.n });
     else if (DM.commander) DM.commander(A.t, tgt);
     return;
   }
-  // TM1.14.0: a superiority die (spent just now) for temporary HP (Rally), on its own (Ambush…), or a reduction (Parry,
+  // a superiority die (spent just now) for temporary HP (Rally), on its own (Ambush…), or a reduction (Parry,
   // Deflect Missiles pressed on the bar: the damage just taken comes back off)
   if (t.supTemp !== undefined || t.reduce || t.supRoll) {
     const d = t.reduce && !t.reduce.sup ? t.reduce.dice : [spentSup(A)];
@@ -220,25 +221,25 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   }
   if (t.hit === undefined || t.hit === null) {
     if (t.dash) patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
-    if (t.dash) cond(A, A.t, 'dashing', 1); // TM1.19.0: the trail on every move this turn (apps/table/v63/death.js moveSeen)
-    if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // TM1.0.2: no opportunity attacks this turn (items 4, 21)
-    if (t.self) cond(A, A.t, t.self, 1); // TM1.13.0: Patient Defense puts Dodge's marker on from its slot
+    if (t.dash) cond(A, A.t, 'dashing', 1); // the trail on every move this turn (apps/table/v63/death.js moveSeen)
+    if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
+    if (t.self) cond(A, A.t, t.self, 1); // Patient Defense puts Dodge's marker on from its slot
     for (const x of t.selfs || []) cond(A, A.t, x, 1); // Empty Body: invisible too
     for (const x of t.cure || []) cond(A, A.t, x, 0); // Stillness of Mind
     if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n }); // Cutting Words, Divine Intervention…
     if (t.give && tgt) give(A, tgt, t);
     if (t.mark && tgt) cond(A, tgt, t.mark, 1);
     if (t.turn) turnUndead(A, t);
-    // TM1.13.0: a class slot's save (Intimidating Presence): its DC from its ability, hidden from players
+    // a class slot's save (Intimidating Presence): its DC from its ability, hidden from players
     else if (t.save && tgt && B.role === 'dm' && t.dcAb && A.c) saveFrom(A, t.n, tgt, t.save, 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb]) || 10) / 2) - 5, t.cond || '');
     else if (t.save && tgt && B.role === 'dm') startSaveFor(A, t, tgt, t.save, null);
-    // TM1.10.1 (S5): a monster action whose save or damage needs no roll to hit (Enslave, the Charms, Psychic Drain)
+    // a monster action whose save or damage needs no roll to hit (Enslave, the Charms, Psychic Drain)
     else if (t.rider && tgt && B.role === 'dm' && !(t.parts && t.parts.length)) startSaveFor(A, t, tgt, t.rider.a, t.rider);
     // its damage rolls straight away (the DM's verdict as usual); its rider's save comes with the damage
     if (t.parts && t.parts.length && tgt && B.role === 'dm' && !t.save) damage(A, t, tgt, { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts }, false);
     // a save from a feature (Stunning Strike, Telekinetic): the sheet's DC (or 8 + proficiency + Wisdom for ki) goes
     // to the DM table, hidden from players
-    if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb || 'wis']) || 10) / 2) - 5, c: t.cond || '' }); // TM1.10.1 (S16): dcAb
+    if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb || 'wis']) || 10) / 2) - 5, c: t.cond || '' }); // dcAb
     // a die the feature rolls on its own (Deflect Missiles' 1d10…)
     if (!t.save && t.fromSheet && t.dice === undefined && /\b\d*d(4|6|8|10|12)\b/i.test(t.pdf || '') && !t.supDie && /reduce|regain|roll|add/i.test(t.pdf || '')) {
       const m = /\b(\d*)d(4|6|8|10|12)\s*(?:\+\s*(\d+))?/i.exec(t.pdf);
@@ -257,10 +258,10 @@ async function spell(A, t, tab, tgt, slot) {
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
   const at = slot || t.lv || 0;
   if (I.smite) {
-    // a smite: armed now, its dice (upcast, TM1.10.1) go on the next weapon hit
+    // a smite: armed now, its dice (upcast) go on the next weapon hit
     B.smite = { ...scaledSmite(I, at), n: t.n, save: I.save };
     cast(A, t, null, { slot: at });
-    TABLE.toast(`${t.n} is ready: it goes on your next weapon hit.`, true);
+    ui.toast(`${t.n} is ready: it goes on your next weapon hit.`, true);
     return;
   }
   if (I.onHit) {
@@ -275,7 +276,7 @@ async function spell(A, t, tab, tgt, slot) {
   }
   if (I.temp) {
     const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? mod(A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) : 0;
-    // TM1.0.6 (C11): read from the spell's "At Higher Levels" (False Life: +5 per slot level); Armor of Agathys by name
+    // read from the spell's "At Higher Levels" (False Life: +5 per slot level); Armor of Agathys by name
     const up = I.up && I.up.per === 'temp' ? Math.max(0, at - (I.up.from || t.lv || 1)) * I.up.add : /armor of agathys/i.test(t.n) ? Math.max(0, at - (t.lv || 1)) * 5 : 0;
     const r = I.temp.dice.length ? await roll(A, { dice: I.temp.dice, bonus: [{ v: I.temp.bonus + up, k: 'Temp HP' }], label: `${t.n}: temporary HP` }) : null;
     heal(A, tgt || A.t, r ? r.total : I.temp.bonus + m + up, { temp: 1, rid: r && r.id });
@@ -291,7 +292,7 @@ async function spell(A, t, tab, tgt, slot) {
   // a one-target save spell with damage: Roll damage, tied to the save (half on a success where the spell says so)
   if (I.save && I.dmg && tgt) {
     const d = scaledDamage(I, at, lvl);
-    // TM1.0.5 (item 17): Toll the Dead rolls d12s against a creature missing any HP (the DM table says which)
+    // Toll the Dead rolls d12s against a creature missing any HP (the DM table says which)
     const toll = () => (/^toll the dead$/i.test(t.n) ? (B.role === 'dm' ? (tgt.hpMax > 0 && tgt.hp < tgt.hpMax ? 12 : 8) : B.toll && B.toll.sid === sid ? B.toll.d : 8) : 0);
     showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => roll(A, { dice: toll() ? d.dice.map(() => toll()) : d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid })], ['Done', false, () => {}]]);
   }
@@ -311,17 +312,17 @@ function waitVerdict(A, t, tgt, r, extra) {
   B.pend.set(r.id, { A, t, tgt, r, extra, kind: 'atk' });
   const btns = [];
   // Precision Attack: add the superiority die to the roll while the DM decides
-  // TM1.14.0: a rider added to the roll itself (its slot's `before the roll` rider)
+  // a rider added to the roll itself (its slot's `before the roll` rider)
   if (A.kind === 'pc') for (const y of A.aslots.a.filter((x) => x.ride && x.ride.some((R) => R.pre))) {
     if (canPay(y, BAR.payInfo(A)).ok && y.ride.some((R) => R.pre && rideFits(R, t))) btns.push([`${y.n} (+d${supDie(A.c, A.st.sh.rs.sup || 0) || 8})`, false, () => addDie(A, y, r)]);
   }
-  // Lucky: another d20, the better one counts (TM1.14.0: from the feature's reroll block and its pool)
+  // Lucky: another d20, the better one counts (from the feature's reroll block and its pool)
   const luck = A.kind === 'pc' && A.c && CLS.read && CLS.read.luck(A.c)[0];
   const pool = luck && resourcesOf(A.c).find((x) => x.id === luck.res);
   if (pool && (A.st.sh.rs[luck.res] || 0) < pool.max) btns.push([`Use ${pool.n.replace(/s$/, '')}`.slice(0, 30), false, () => lucky(A, t, r, luck.res)]);
   // Bardic Inspiration on this character: add the die (item 13)
   if ((A.t.cond || []).includes('inspired')) btns.push([`Add inspiration (d${A.t.bi || 6})`, false, () => inspire(A, r)]);
-  // TM1.0.2 (item 5): the roll stage no longer shows its own "waiting on the DM" line for this roll, so this chip is the only one
+  // the roll stage no longer shows its own "waiting on the DM" line for this roll, so this chip is the only one
   showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${r.total}</b> to hit — waiting on the DM`, btns, 'wait');
 }
 async function addDie(A, prec, r) {
@@ -356,22 +357,22 @@ export function onVerdict(m) {
   const crit = m.v === 'crit';
   const d = t.parts && t.parts.length ? { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts } : spellDice(A, t);
   if (!d.dice.length && !d.bonus && !t.rider) {
-    if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // TM1.10.1 (S4): a web: restrained, nothing to roll
+    if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // a web: restrained, nothing to roll
     hideNext();
     nextQueued();
     return;
   }
   const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders() })]];
-  // TM1.0.6 (C8): a monster's other damage, a choice (bar-mon.js, DM table only)
+  // a monster's other damage, a choice (bar-mon.js, DM table only)
   if (A.kind === 'mon' && t.alts && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders() }));
-  // riders offered on a hit: Sneak Attack, Divine Smite (item 13); TM1.14.0: maneuvers (a superiority die each)
+  // riders offered on a hit: Sneak Attack, Divine Smite (item 13); maneuvers (a superiority die each)
   const ons = [];
   if (A.kind === 'pc') {
-    // TM1.13.0: the class slots' riders (Sneak Attack, Divine Smite, Stunning Strike, Divine Strike…), each where it fits
+    // the class slots' riders (Sneak Attack, Divine Smite, Stunning Strike, Divine Strike…), each where it fits
     for (const y of A.aslots.a.filter((x) => x.ride && x.when === 'hit')) for (const R of y.ride) {
       if (R.pre || !rideFits(R, t) || (R.once && (B.once || {})[y.id] === B.turnKey) || !canPay(y, BAR.payInfo(A)).ok) continue;
       const go = (more) => () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), ride: { ...R, id: y.id, cost: y.cost, ...more } });
-      // TM1.0.6 (C7): Sneak Attack says whether it applies; (N13) a smite at every slot level left
+      // Sneak Attack says whether it applies; (N13) a smite at every slot level left
       if (R.perSlot) for (const L of [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.used < s.n && !s.pact).map((s) => s.lvl))].sort((a, b) => a - b)) ons.push([`Smite (${ORD[L]})`, go({ slot: L }), y]);
       else ons.push([R.need ? `Sneak Attack +${R.dice.length}d6${sneakWhy(A, tgt, P.r)}` : `${y.n}${R.label ? ': ' + R.label : R.sup ? ` +d${supDie(A.c, A.st.sh.rs.sup || 0) || 8}` : R.dice.length ? ` +${R.dice.length}d${R.dice[0]}` : ''}`, go(), y]);
     }
@@ -379,7 +380,7 @@ export function onVerdict(m) {
   showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${crit ? 'Critical hit!' : 'Hit!'}</b>${B.smite ? ` <i>+ ${esc(B.smite.n)}</i>` : ''}`, btns, '', ons.length ? ons : null, B.queued && ons.some((o) => o[2] === B.queued) ? ons.find((o) => o[2] === B.queued)[0] : null);
   B.queued = null;
 }
-// TM1.13.0: whether a rider fits this attack ('weapon', 'melee weapon', 'finesse,ranged', 'flurry', 'eldritch blast'…)
+// whether a rider fits this attack ('weapon', 'melee weapon', 'finesse,ranged', 'flurry', 'eldritch blast'…)
 function rideFits(R, t) {
   const w = String(R.what || '');
   const weapon = t.k === 'atk';
@@ -398,7 +399,7 @@ function sneakWhy(A, tgt, r) {
   if (dis) return ' (disadvantage: it doesn’t apply)';
   if (adv) return ' (applies: advantage)';
   const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
-  const ally = tgt && TABLE.V.tokens.find((o) => o !== A.t && o !== tgt && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, tgt, CELL) <= 5);
+  const ally = tgt && board.V.tokens.find((o) => o !== A.t && o !== tgt && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, tgt, CELL) <= 5);
   return ally ? ` (applies: ${ally.nm || 'an ally'} is next to it)` : ' (no advantage or ally next to it: DM’s call)';
 }
 // an armed smite spell goes on this hit (once)
@@ -408,7 +409,7 @@ function riders() {
   B.smite = null;
   return { smiteSpell: s };
 }
-// TM1.0.5 (item 17): Spiritual Weapon adds the spellcasting modifier; Agonizing Blast adds Charisma to each Eldritch
+// Spiritual Weapon adds the spellcasting modifier; Agonizing Blast adds Charisma to each Eldritch
 // Blast beam (when the sheet has the invocation)
 export function spellRider(A, t) {
   const c = A && A.c;
@@ -421,7 +422,7 @@ export function spellRider(A, t) {
 // a spell attack's damage at this character's level (cantrips) or the slot it was cast with
 function spellDice(A, t) {
   if (t.info && t.info.dmg) {
-    const d = scaledDamage(t.info, t.castAt || t.lv, A.c ? A.c.lvl || 1 : t.clvl || 1); // TM1.10.1 (S19): a monster's spellcaster level
+    const d = scaledDamage(t.info, t.castAt || t.lv, A.c ? A.c.lvl || 1 : t.clvl || 1); // a monster's spellcaster level
     return { dice: d.dice, bonus: d.bonus + spellRider(A, t), type: d.type };
   }
   const d = parseDamage(t.dmg || t.dmgText || '');
@@ -432,34 +433,34 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   let dice = d.dice.slice();
   const more = [];
   if (extra.die) more.push(extra.die); // Commander's Strike, a reaction attack's own rider: the superiority die on a hit
-  // TM1.13.0: a class rider picked on this hit: its dice (a smite's by the slot spent), its cost, once a turn
+  // a class rider picked on this hit: its dice (a smite's by the slot spent), its cost, once a turn
   const R = extra.ride || null;
   if (R) {
     if (R.once) B.once = { ...(B.once || {}), [R.id]: B.turnKey };
     if (R.slot) {
-      const undead = tgt && new RegExp(String(R.vs || 'undead').replace(/,/g, '|'), 'i').test(((tgt.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[tgt.mon]) || {}).t || '');
+      const undead = tgt && new RegExp(String(R.vs || 'undead').replace(/,/g, '|'), 'i').test(((tgt.mon && library.srd && library.srd.m[tgt.mon]) || {}).t || '');
       for (let i = 0; i < smiteDice(R.slot, undead); i++) more.push(8);
       spend(A, { cost: { slot: R.slot }, free: 1 }, 'a', R.slot);
     } else {
       more.push(...R.dice);
       if (R.cost) spend(A, { cost: R.cost, free: 1 }, 'a');
-      // TM1.14.0: a superiority die (spent just now): on this hit, or on a second creature next to it (Sweeping Attack)
+      // a superiority die (spent just now): on this hit, or on a second creature next to it (Sweeping Attack)
       if (R.sup && R.sweep && tgt) sweep(A, t, tgt, spentSup(A));
       else if (R.sup) more.push(spentSup(A));
     }
   }
-  // TM1.0.6 (N13): Improved Divine Smite — every melee weapon hit deals an extra 1d8 radiant (TM1.13.0: its class slot)
+  // Improved Divine Smite — every melee weapon hit deals an extra 1d8 radiant (its class slot)
   if (A.kind === 'pc' && A.c && CLS.read) for (const x of CLS.read.autoRides(A.c)) if (rideFits(x, t)) more.push(...x.dice);
   // Hunter's Mark, Hex (on the target, from this attacker) and riders while they last (Spirit Shroud, Divine Favor…)
   for (const m of markDice(A.t, tgt)) more.push(m.n);
   if ((A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice) more.push(...A.t.ew.dice);
-  const fd = fxDamage(A.t, t, A.kind === 'pc' ? A.c : null); // TM1.12.0: lasting effects' damage bonuses and rerolls (blocks/fx.js)
+  const fd = fxDamage(A.t, t, A.kind === 'pc' ? A.c : null); // lasting effects' damage bonuses and rerolls (blocks/fx.js)
   more.push(...fd.dice.map((x) => x.n));
-  if (extra.tog && extra.tog.dice) dice = extra.tog.dice.slice(); // TM1.12.0: a toggle's damage dice (versatile, two hands)
+  if (extra.tog && extra.tog.dice) dice = extra.tog.dice.slice(); // a toggle's damage dice (versatile, two hands)
   dice = dice.concat(more);
-  if (crit) dice = dice.concat(extra.tog && extra.tog.dice ? extra.tog.dice : d.dice, more, ...Array(t.critX || 0).fill(d.dice)); // TM1.10.1: the balor's three times
+  if (crit) dice = dice.concat(extra.tog && extra.tog.dice ? extra.tog.dice : d.dice, more, ...Array(t.critX || 0).fill(d.dice)); // the balor's three times
   const bonus = t.offhand ? (t.offAb === undefined ? Math.min(0, d.bonus) : d.bonus - t.offAb) : d.bonus;
-  // TM1.13.0: rage's bonus comes from its lasting effect (fd.bonus); a rider's own (Foe Slayer: Wisdom)
+  // rage's bonus comes from its lasting effect (fd.bonus); a rider's own (Foe Slayer: Wisdom)
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(R && R.bonus ? [{ v: R.bonus, k: R.n.slice(0, 20) }] : []), ...fd.bonus, ...(extra.tog && extra.tog.bonus ? [{ v: extra.tog.bonus, k: extra.tog.label || 'Choice' }] : [])].slice(0, 6);
   if (dice.length) {
     const types = d.parts && d.parts.length > 1 ? ' (' + d.parts.map((p) => p.type).join(' + ') + ')' : '';
@@ -469,27 +470,27 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
     }
   } else {
-    if (d.bonus > 0 && tgt && DM.flatHit) DM.flatHit(A, t, tgt, d.bonus); // TM1.10.1 (S13): "1 piercing damage"
+    if (d.bonus > 0 && tgt && DM.flatHit) DM.flatHit(A, t, tgt, d.bonus); // "1 piercing damage"
     nextQueued();
   }
   // a maneuver's save (Trip: Strength or prone), against the maneuver DC, which stays hidden from players
-  // TM1.10.1 (S10): a smite spell's dice are their own roll, so the DM judges their type apart from the weapon's
+  // a smite spell's dice are their own roll, so the DM judges their type apart from the weapon's
   const sm = extra.smiteSpell;
   if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
-  if (sm && sm.push && tgt) push(A, tgt, Math.max(1, Math.round(sm.push / 5))); // TM1.12.0: a rider's push
-  const wr = t.hitx; // TM1.12.0: the attack's own rider block (t.rider is a monster's save rider)
+  if (sm && sm.push && tgt) push(A, tgt, Math.max(1, Math.round(sm.push / 5))); // a rider's push
+  const wr = t.hitx; // the attack's own rider block (t.rider is a monster's save rider)
   if (wr && wr.dice.length) await roll(A, { dice: crit ? wr.dice.concat(wr.dice) : wr.dice, bonus: [], label: `${t.n}: ${crit ? 'critical ' : ''}extra damage (${wr.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
   if (wr && wr.push && tgt) push(A, tgt, Math.max(1, Math.round(wr.push / 5)));
   if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
   // a monster's attack with a save in it (the wolf's bite: Strength save or prone)
   if (t.rider && B.role === 'dm') startSaveFor(A, t, tgt, t.rider.a, t.rider);
-  // TM1.13.0: a class rider's save (Stunning Strike, Open Hand Technique), push or note
+  // a class rider's save (Stunning Strike, Open Hand Technique), push or note
   if (R && tgt && R.save) saveFrom(A, `${R.n}${R.label ? ' (' + R.label + ')' : ''}`, tgt, R.save, R.dc || 0, R.cond || '');
   else if (R && tgt && R.push) push(A, tgt, Math.max(1, Math.round(R.push / 5)));
-  // TM1.14.0: a marker the rider leaves on the target (Goading Attack, Distracting Strike)
+  // a marker the rider leaves on the target (Goading Attack, Distracting Strike)
   if (R && tgt && R.mark) cond(A, tgt, R.mark, 1, R.mark === 'goaded' ? { gd: A.t.id } : null);
   if (R && R.note) logUse(A, `${R.n}: ${R.note}`.slice(0, 80));
-  if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // TM1.10.1 (S4): grappled, restrained, damage each turn…
+  if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // grappled, restrained, damage each turn…
 }
 // Sweeping Attack: a second creature within 5 ft of the first takes the die (if the attack would hit it: the DM decides)
 function sweep(A, t, first, die) {
@@ -511,7 +512,7 @@ export function cast(A, t, tgt, o = {}) {
     B.toDm({ t: 'act', k: 'cast', sp: t.n, ...tg, ...(o.slot ? { slot: o.slot } : {}), ...(o.sid ? { sid: o.sid } : {}), ...(o.tpl ? { tpl: o.tpl } : {}) });
     return;
   }
-  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', aslot: t, byDm: 1 }); // TM1.0.5: the DM's own bar
+  if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', aslot: t, byDm: 1 }); // the DM's own bar
   else if (t.conc) cond(A, A.t, 'concentrating', 1);
 }
 export function cond(A, tok, c, on, more = null) {
@@ -519,7 +520,7 @@ export function cond(A, tok, c, on, more = null) {
   else if (DM.setCond) {
     if (more && more.ew) tok.ew = more.ew;
     if (more && more.gd) tok.gd = more.gd;
-    DM.setCond(tok, c, on, A.t, (more && more.dur) || 0); // TM1.12.0: a lasting effect's own duration
+    DM.setCond(tok, c, on, A.t, (more && more.dur) || 0); // a lasting effect's own duration
   }
 }
 /** Healing, temporary HP or Aid's extra max HP for a creature: { temp, max, rid (the roll it waits for: item 16), spell }. */
@@ -540,7 +541,7 @@ function push(A, tgt, squares) {
 }
 function turnUndead(A, t) {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'turn', sp: t.n, dc: A.c && A.c.sc ? A.c.sc.dc : 0 });
-  else if (DM.turnUndead) DM.turnUndead(A.t, A.c && A.c.sc ? A.c.sc.dc : 0, t.n); // TM1.13.0: Turn the Unholy turns fiends too
+  else if (DM.turnUndead) DM.turnUndead(A.t, A.c && A.c.sc ? A.c.sc.dc : 0, t.n); // Turn the Unholy turns fiends too
 }
 export const logUse = (A, what) => (B.role === 'player' ? B.toDm({ t: 'act', k: 'use', txt: what.slice(0, 80), tab: 'a' }) : DM.logUse && DM.logUse(A.t, what, null, ''));
 // the log, and (A6) an announcement on every screen for actions without a roll: "Riza — Dash"; item 14: Ready says to
@@ -548,12 +549,12 @@ export const logUse = (A, what) => (B.role === 'player' ? B.toDm({ t: 'act', k: 
 export function log(A, t, tgt, noRoll = false) {
   const ann = noRoll || (!t.chk && (t.hit === undefined || t.hit === null) && !t.heal);
   const txt = String(t.ann && typeof t.ann === 'string' ? t.ann : t.n).slice(0, 80);
-  // TM1.10.1 (S6): a slot with its own animation plays it ('@recipe'); spells, saves and healing play theirs elsewhere
+  // a slot with its own animation plays it ('@recipe'); spells, saves and healing play theirs elsewhere
   const ic = String((t.anim && t.anim.use && !t.heal && !t.save && !t.rider && t.k !== 'spell' ? '@' + t.anim.use : ann && t.i) || '').slice(0, 16);
   if (B.role === 'player') B.toDm({ t: 'act', k: 'use', txt, tab: B.tab, ...(tgt ? { to: tgt.id } : {}), ...(ic ? { c: ic } : {}) });
   else if (DM.logUse) DM.logUse(A.t, txt, tgt, ic);
 }
-// TM1.10.1: a monster's save (bar-mon.js startSaveFor, the DM table only)
+// a monster's save (bar-mon.js startSaveFor, the DM table only)
 export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);
 export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);
 export const patch = (A, fn) => BAR.patch(A, fn);
@@ -576,9 +577,9 @@ export function showNext(A, html, buttons, cls = '', mans = null, pre = null) {
   });
   document.body.append(el);
   B.next = el;
-  nudges(); // TM1.17.0 (I): it pulses every 5 s while it waits
-  // TM1.11.0: the Lab's table rolls the damage or healing by itself (with the maneuver picked beforehand, if any)
-  const i = TABLE.lab ? buttons.findIndex(([n, main]) => main && /^Roll (critical )?(damage|healing)/.test(n)) : -1;
+  nudges(); // it pulses every 5 s while it waits
+  // the Lab's table rolls the damage or healing by itself (with the maneuver picked beforehand, if any)
+  const i = PL.lab ? buttons.findIndex(([n, main]) => main && /^Roll (critical )?(damage|healing)/.test(n)) : -1;
   if (i >= 0) setTimeout(() => B.next === el && (el.querySelector('[data-m].primary') || el.querySelector(`[data-i="${i}"]`)).click(), 400);
   return el;
 }

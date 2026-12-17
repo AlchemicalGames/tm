@@ -1,16 +1,17 @@
-// TM1.0.5 (item 22): every pop-up that asks the DM (or a player) to decide sits in one dock.
-// TM1.0.6 (section 1): the dock is a column on the left, the width of the dice panel, just above it; the newest at the
+// @ts-check
+// every pop-up that asks the DM (or a player) to decide sits in one dock.
+// the dock is a column on the left, the width of the dice panel, just above it; the newest at the
 // bottom, scrolling before it reaches the clock, so it never covers the Action bar, "Acting as" or the next-step line.
 // A pop-up that arrives pulses once (silently); while it still waits for this screen's answer it pulses again every 10 s
 // with a soft chime (the Pings sound), except while the pointer is over the dock (or a finger touched it in the last
 // 10 s). A pop-up waits while it shows a main button (.primary / .sug) or is marked data-await="1"; data-await="0" never.
 // Phones keep the dock at the top of the screen (the DM, 2026-12-05).
-import { TABLE } from '../table-api.js';
+import { sound } from '../table-api.js';
 
 let D = null;
 let hover = false;
 let touchAt = 0;
-const NUDGE = 5000; // TM1.17.0 (I): every 5 s (was 10), and the pill above the bar too
+const NUDGE = 5000; // every 5 s (was 10), and the pill above the bar too
 const CSS = `#plDock{position:fixed;left:12px;bottom:200px;width:320px;zoom:var(--ui,1);z-index:33;display:flex;flex-direction:column;gap:8px;
 max-height:60vh;overflow-y:auto;overflow-x:hidden;pointer-events:none;scrollbar-width:thin}
 #plDock>*{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;zoom:1!important;margin:0!important;pointer-events:auto;width:auto!important;max-width:100%!important;box-sizing:border-box;flex:none}
@@ -40,7 +41,7 @@ function pulse(el) {
 }
 function chime() {
   try {
-    const K = TABLE.sfxKit && TABLE.sfxKit(0.28, 0, 'pings'); // the Pings sound channel; null when it's off
+    const K = sound.sfxKit && sound.sfxKit(0.28, 0, 'pings'); // the Pings sound channel; null when it's off
     if (!K) return;
     K.tone(0, 0.45, 988, 0.08);
     K.tone(0.16, 0.6, 1319, 0.07);
@@ -84,7 +85,7 @@ function loop() {
     }
   }
 }
-/** TM1.17.0 (I): start the nudges (and the dock) before the first docked pop-up: the Roll pill above the bar needs them. */
+/** start the nudges (and the dock) before the first docked pop-up: the Roll pill above the bar needs them. */
 export function nudges() {
   if (D) return;
   const st = document.createElement('style');

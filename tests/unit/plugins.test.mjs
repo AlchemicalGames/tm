@@ -1,20 +1,18 @@
 // The plug-in host (TM0.6): hooks run in the order the plug-ins were added, only on the pages a plug-in is for,
-// a broken plug-in doesn't stop the others, and the table must lend every name the plug-ins use.
+// a broken plug-in doesn't stop the others, and the table must lend every capability.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // each test gets a fresh copy of the host (it keeps its plug-ins in the module)
 let copy = 0;
 const freshHost = async () => import(`../../src/plugins/host.js?copy=${++copy}`);
-const { LENT: API } = await import('../../src/plugins/table-api.js');
-const lend = () => Object.fromEntries(API.map((n) => [n, () => n]));
+const lend = () => Object.fromEntries(['game', 'board', 'camera', 'net', 'ui', 'library', 'clock', 'sound'].map((n) => [n, {}]));
 
-test('the table must lend every name the plug-ins use', async () => {
+test('the table must lend every capability', async () => {
   const host = await freshHost();
-  assert.ok(API.length > 30 && API.includes('draw') && API.includes('V'));
   const short = lend();
-  delete short.draw;
-  assert.throws(() => host.startPlugins(short, 'dm'), /did not lend the plug-ins: draw/);
+  delete short.camera;
+  assert.throws(() => host.startPlugins(short, 'dm'), /did not lend the plug-ins: camera/);
 });
 
 test('hooks and layers run in the order the plug-ins were added; start runs in the start order', async () => {

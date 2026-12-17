@@ -60,7 +60,7 @@ test('pans and pan stops stay within budget, and nothing is redrawn for the tree
     T.table.drawNow();
     const SLY0 = W.SLY.t;
     const pan = await window.__phase('pan');
-    const held = { slyRedraws: W.SLY.t !== SLY0, held: W.SLY.held, stillCanvas: 'c' in T.table.vs.SWC, shifted: T.table.SCR.shifted || 0, margins: T.table.SCR.mv };
+    const held = { slyRedraws: W.SLY.t !== SLY0, held: W.SLY.held, stillCanvas: 'c' in W.windVars.SWC, shifted: T.table.SCR.shifted || 0, margins: T.table.SCR.mv };
     const stop = await window.__phase('stop');
     return { pan, stop, ...held, sway: W.WD.swN };
   });
@@ -109,7 +109,7 @@ test('trees hold their pose while this screen\'s camera moves and ease back into
   const { context, page, problems } = await forest();
   const r = await page.evaluate(async () => {
     const T = window.tmTableNow, W = T.fx.wind, vs = T.table.vs, CELL = T.art.CELL;
-    const live = vs.SWC.live.filter((X) => !vs.SWC.rest.has(X));
+    const live = W.windVars.SWC.live.filter((X) => !W.windVars.SWC.rest.has(X));
     // a slow drag for 400 ms: the wind clock goes on, the crowns keep the pose they had
     const x0 = vs.panX, t0 = performance.now();
     while (performance.now() - t0 < 400) {

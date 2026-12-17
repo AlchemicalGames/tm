@@ -1,8 +1,9 @@
-// The join card's "D&D Beyond character" choice (TM0.9; TM0.9.1: the first step of the card; TM1.0: upload only — the
+// @ts-check
+// The join card's "D&D Beyond character" choice (TM0.9; the first step of the card; upload only — the
 // PDF's link was dropped because D&D Beyond doesn't let other sites read it). The PDF is read here, in the player's browser
 // (import.js, fetched when needed); nothing is uploaded anywhere. The character goes to the DM once the player has
 // joined. The card's styles live here, not in the lazy part (TM0.8.1's lesson).
-import { TABLE } from '../table-api.js';
+import { net } from '../table-api.js';
 
 const CSS = `#rpWhoDdb{margin:0 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#16181e}
 #rpWhoDdb ol{margin:4px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}#rpWhoDdb ol b{color:var(--gold2)}
@@ -28,7 +29,7 @@ export function joinCard(DN) {
     const res = box.querySelector('#dnRes');
     const file = box.querySelector('#dnFile');
     const ready = (on) => {
-      if (TABLE.RPS) TABLE.RPS.ddbReady = on;
+      if (net.RPS) net.RPS.ddbReady = on;
       for (const id of ['rpNameBox', 'rpLook']) document.getElementById(id).hidden = !on;
     };
     const show = (c, err) => {
@@ -68,8 +69,8 @@ export function joinCard(DN) {
         const { readCharacterFile, askOverwrite } = await import('./import.js');
         const c = await readCharacterFile(f);
         res.textContent = '';
-        // TM1.18.0 (C1): the DM already has a character with this name: a level-up keeps its items
-        if ((TABLE.RPS && TABLE.RPS.roster || []).some((q) => String(q.nm).toLowerCase() === c.nm.toLowerCase()) && !(await askOverwrite(res, c.nm))) return show(null);
+        // the DM already has a character with this name: a level-up keeps its items
+        if ((net.RPS && net.RPS.roster || []).some((q) => String(q.nm).toLowerCase() === c.nm.toLowerCase()) && !(await askOverwrite(res, c.nm))) return show(null);
         got(c);
       } catch (e) {
         DN.pending = null;

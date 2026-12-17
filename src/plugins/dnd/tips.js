@@ -1,4 +1,5 @@
-// Rule tooltips (TM0.9): hovering a rules word ("Prone", "Restrained", "Difficult terrain", "Opportunity attack") shows
+// @ts-check
+// Rule tooltips: hovering a rules word ("Prone", "Restrained", "Difficult terrain", "Opportunity attack") shows
 // the rule. markRules() marks the words in text made for the page; one listener shows the tip for any marked word.
 // The conditions come with this file; the other rules come from the library data, fetched on the first hover of one.
 import { CONDITIONS } from '../../rules/srd/conditions.js';

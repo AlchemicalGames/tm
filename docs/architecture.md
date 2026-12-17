@@ -33,14 +33,30 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Layers and moved code
 
-- `tools/layers.mjs` says which folder may import from which; lint enforces it. Plug-ins reach the table only through
-  `plugins/table-api.js` (`TABLE`), filled by the table at start, and each other only through `index.js`.
+- `tools/layers.mjs` says which folder may import from which; lint enforces it. Plug-ins reach each other only through `index.js`,
+  and the table only through the capabilities in `plugins/table-api.js`:
+
+  | Capability | What it is |
+  |---|---|
+  | `game` | creatures, HP, conditions, turns (changed by `game.dispatch`) |
+  | `board` | the open map: rooms, roofs, what can be seen, marks, spell areas |
+  | `camera` | this screen's view, and asking for a frame |
+  | `net` | the other screens |
+  | `ui` | panels, pop-ups, tools, settings |
+  | `library` | monsters, spells, saving, the DM's library |
+  | `clock`, `sound` | the game clock; sound |
+
+  The contract (what each reads and may change) is at the top of that file; `apps/table/plugin-capabilities.js` builds them from `vs`, read-only
+  where the contract says so. To lend something new, add it to both; `npm run types` compares them.
+- The other way round, a plug-in offers the table something with `provide({ name: fn })` and the table calls `offered.name?.()`
+  (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
+- `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
 - **Moved code** (`v63/` folders, `apps/table/remote/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
   Its files run in the order their `index.js` lists and share state on `vs` (`apps/table/v63/vars.js`) and `V` (`rooms.js` beside it).
   Importing one directly changes the load order.
 - **Shared helpers, one of each:** `esc` (`ui/html.js`), `mod` and `signed` (`core/ability.js`, passed on by `rules/character.js`),
   `rollDie` and `seededRandom` (`core/random.js`), rolls (`rules/dice.js`), hit dice (`rules/hit-dice.js`), name look-ups (`rules/lookup.js`).
-- **Tests:** `tests/unit/lint-layers.test.mjs`, `tests/unit/tm1270.test.mjs`, `npm run health`.
+- **Tests:** `tests/unit/lint-layers.test.mjs`, `tests/unit/tm1270.test.mjs`, `tests/unit/tm1300.test.mjs`, `tests/e2e/tm1300.test.mjs`, `npm run health`.
 
 ## Map document
 
@@ -121,7 +137,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `game/`, pure: `creature.js` (HP, temporary HP, conditions), `turns.js` (the initiative queue), `transition.js` (state + command in, next
   state + result out). `apps/table/game-coordinator.js` runs them on the DM table only: it puts the changes on the live tokens and `CB` once, then
   tells saving, the network and the screen.
-- **To change something:** `TABLE.game.dispatch({ type, tokenId, … })` in a plug-in, `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
+- **To change something:** `game.dispatch({ type, tokenId, … })` in a plug-in (`plugins/table-api.js`), `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
   `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
   `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
 - **Messages:** every request from a player carries an id (`cid`, `remote/player.js rpSend`); the host drops one it has seen (`game.first`).
@@ -230,7 +246,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Messages:** `wind`, `wx`, `wxf`, `wl`, `wls`.
 - **Tests:** `tests/e2e/effects.test.mjs` (golden, frame by frame), `tests/unit/plugins.test.mjs`, `tests/e2e/tm071.test.mjs`.
 - **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). Wind never stops while the camera moves. Which trees sway is fixed per tree and zoom
-  (`plugins/wind/sway-pick.js`), so the tiles can leave them out.
+  (`plugins/wind/sway-pick.js`, drawn by `tree-crowns.js`), so the tiles can leave them out.
 
 ## Library and saving
 

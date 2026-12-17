@@ -1,7 +1,8 @@
+// @ts-check
 // The background ambience plug-in: wind, cave air, water, sea, fire, lava, birdsong and night creatures, by level
 // (v63's code: ambience.js). The TV never plays sound, so it runs on the DM table and a remote player's page.
 import * as part1 from './ambience.js';
-import { sndGain, toast, vs } from '../table-api.js';
+import { ui, sound } from '../table-api.js';
 import { AMB, ambStop, ambienceRefresh, setAmb } from './ambience.js';
 
 export * from './ambience.js';
@@ -17,16 +18,16 @@ export const plugin = {
     soundRefresh: () => ambienceRefresh(),
     soundStop: () => ambStop(),
     soundApply: (set) => {
-      if (AMB.sub) for (const k in AMB.sub) for (const g of AMB.sub[k]) set(g, sndGain(k));
+      if (AMB.sub) for (const k in AMB.sub) for (const g of AMB.sub[k]) set(g, sound.sndGain(k));
     },
     key(e, k) {
       if (k !== 'b' && k !== 'B') return false;
-      if (!vs.SFX_ON) {
-        toast('Sounds are off. Press S to turn them on.');
+      if (!sound.on) {
+        ui.toast('Sounds are off. Press S to turn them on.');
         return true;
       }
-      setAmb(!vs.SND.amb.on);
-      toast(vs.SND.amb.on ? 'Background ambience on.' : 'Background ambience off.');
+      setAmb(!sound.levels.amb.on);
+      ui.toast(sound.levels.amb.on ? 'Background ambience on.' : 'Background ambience off.');
       return true;
     },
   },

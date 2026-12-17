@@ -1,12 +1,13 @@
+// @ts-check
 // A token on the DM's table as the combat rules see it (rules/combat/): its sheet, stat block, conditions, lasting effects
 // and spent uses put together. The DM table only (loaded with remote play).
-import { TABLE } from '../table-api.js';
+import { library } from '../table-api.js';
 import { creatureFacts } from '../../rules/combat/facts.js';
 import { charOf } from './dm.js';
 import { B } from './bar-state.js';
 
 /** A token's stat block (the SRD's or a book's), or null. */
-export const monOf = (t) => (t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon]) || null;
+export const monOf = (t) => (t && t.mon && library.srd && library.srd.m[t.mon]) || null;
 /** What the combat outcomes need to know about a token, as it is now. */
 export function factsOf(t) {
   const state = t && B.mon.get(t.id);

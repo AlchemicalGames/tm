@@ -1,8 +1,9 @@
-// TM1.0.1 (A4, A6, A7): attack and spell animations, damage and healing landing, and announcements of actions without a
+// @ts-check
+// attack and spell animations, damage and healing landing, and announcements of actions without a
 // roll — on the remote players' screens and the DM's (never on the in-person TV, which doesn't run this plug-in). Drawn
 // on a light canvas of its own over the map (not the map renderer), with sounds made in the browser (Web Audio, no
 // files), following each screen's Sound setting. Its own download, fetched on the first one.
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, sound } from '../table-api.js';
 import { PL, myId, uiK } from './state.js';
 import { blip } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -10,7 +11,7 @@ import { CELL } from '../../model/constants.js';
 import { FX_CSS } from './fx-css.js';
 import { esc } from '../../ui/html.js';
 
-// TM1.0.7: attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
+// attacks, misses, hits and healing play as one animation recipe (src/engine/anim, its own download) once
 // everything is settled: a miss at the DM's verdict, a hit when its damage lands (with the number), so nothing waits
 // half-played. The roll itself only gets a light cue on the attacker.
 let animP = null;
@@ -25,30 +26,30 @@ const RECIPE = { m: 'melee', r: 'shot', t: 'thrown', s: 'spellshot' };
 /** Play the attack's whole animation with its ending; false when it can't (the tokens aren't on this level). */
 async function playAttack(s, end, rid, dmg = '') {
   if (animOff()) return true;
-  const fin = /^final/.test(end); // TM1.22.0 (E): the finisher; the DM's table sends it to the in-person TV too
-  if (fin && PL.role === 'dm' && !(TABLE.tokById(s.to) || {}).hide) TABLE.tvSend({ t: 'fx', kind: 'fin', from: s.from, to: s.to, fx: String(s.fx || 'm').slice(0, 40), rid: String(rid || '').slice(0, 40), dmg, end, tvOnly: 1 });
+  const fin = /^final/.test(end); // the finisher; the DM's table sends it to the in-person TV too
+  if (fin && PL.role === 'dm' && !(game.tokById(s.to) || {}).hide) net.tvSend({ t: 'fx', kind: 'fin', from: s.from, to: s.to, fx: String(s.fx || 'm').slice(0, 40), rid: String(rid || '').slice(0, 40), dmg, end, tvOnly: 1 });
   const [base, own] = String(s.fx || 'm').split('@');
   const [k, type] = base.split(':');
   const miss = end === 'dodged' && k !== 'm' ? 1.6 : 0;
-  const params = { atk: s.from, tgt: s.to, end, type: type || (k === 's' ? 'force' : 'physical'), dmg, half: dmg, miss, fx: s.fx || '', ...(fin ? dies(s.to) : {}) }; // TM1.10.1 (S6): a monster's acid bite is green
+  const params = { atk: s.from, tgt: s.to, end, type: type || (k === 's' ? 'force' : 'physical'), dmg, half: dmg, miss, fx: s.fx || '', ...(fin ? dies(s.to) : {}) }; // a monster's acid bite is green
   if (!at(s.from) || !at(s.to)) return false;
   const a = await anim();
   const ok = a.animPlay(own || RECIPE[k] || 'melee', params, seedOf(rid), { quick: quick(), fallback: RECIPE[k] || 'melee' });
   if (ok && k === 'r' && ['hit', 'crit', 'resisted', 'final', 'finalcrit'].includes(end)) stick(s.from, s.to);
   return ok;
 }
-// TM1.22.0 (E): how the finisher's target dies (TM1.19.0's kinds, set on the token by the DM table when it died)
+// how the finisher's target dies (TM1.19.0's kinds, set on the token by the DM table when it died)
 const dies = (id) => {
-  const T = TABLE.tokById(id) || {};
+  const T = game.tokById(id) || {};
   return { dk: ['flesh', 'undead', 'construct', 'magic', 'ooze'].includes(T.dk) ? T.dk : 'flesh', col: /^#[0-9a-f]{6}$/i.test(T.dkc || '') ? T.dkc : '#c8a0ff' };
 };
-/** TM1.22.0 (E): the in-person TV plays the finisher the DM's table sent it (the TV plays no other attacks). */
+/** the in-person TV plays the finisher the DM's table sent it (the TV plays no other attacks). */
 export const finTv = (m) => ['final', 'finalcrit'].includes(m.end) && playAttack({ from: m.from, to: m.to, fx: m.fx || 'm' }, m.end, m.rid, String(m.dmg || ''));
 const fins = new Map(); // target id -> when its finisher played (its death plays inside it)
-// TM1.0.7: an arrow that hits stays in the creature until the end of its turn (auras.js draws it), from when it lands
+// an arrow that hits stays in the creature until the end of its turn (auras.js draws it), from when it lands
 function stick(from, to) {
-  const A = TABLE.tokById(from);
-  const T = TABLE.tokById(to);
+  const A = game.tokById(from);
+  const T = game.tokById(to);
   if (!A || !T) return;
   const ms = 120 + (Math.hypot(T.x - A.x, T.y - A.y) / CELL / 13) * 1000; // the "shot" recipe's arrow: 13 squares a second
   setTimeout(() => import('./auras.js').then((m) => (m.aurasStart(), m.stickArrow(to, Math.atan2(T.y - A.y, T.x - A.x)))), ms);
@@ -62,7 +63,7 @@ let running = false;
 const COL = { fire: '#ff7a2e', cold: '#6fc8ff', lightning: '#ffe14d', thunder: '#b48cff', acid: '#9be05a', poison: '#5fbf6a', necrotic: '#9a72b8',
   radiant: '#ffe9a8', force: '#d08cff', psychic: '#ff8fd0', other: '#c9b8ff' };
 const quick = () => matchMedia('(prefers-reduced-motion: reduce)').matches || animOff();
-/** TM1.0.2 (item 15): the DM's "Animations off" (Tools; for slow machines) — every screen follows it. */
+/** the DM's "Animations off" (Tools; for slow machines) — every screen follows it. */
 export const animOff = () => !!(PL.role === 'dm' ? PL.fxOff : PL.ck && PL.ck.fo);
 
 export function fxStart() {
@@ -85,11 +86,11 @@ function size() {
 
 // where a token is on this screen (null when it isn't on this level or off screen)
 function at(id) {
-  const { V, vs, view, tokById } = TABLE;
+  const { V } = board, { view } = camera, { tokById } = game;
   const t = id ? tokById(id) : null;
   if (!t || !V.loaded || t.lv !== mapScene.cur) return null;
   const b = view.getBoundingClientRect();
-  return { x: b.left + vs.panX + t.x * vs.zoom, y: b.top + vs.panY + t.y * vs.zoom, r: Math.max(10, ((t.sz || 1) * 50 * vs.zoom) / 2), t };
+  return { x: b.left + camera.panX + t.x * camera.zoom, y: b.top + camera.panY + t.y * camera.zoom, r: Math.max(10, ((t.sz || 1) * 50 * camera.zoom) / 2), t };
 }
 function add(it) {
   if (quick() && it.kind !== 'float' && it.kind !== 'flash') return;
@@ -235,17 +236,17 @@ const DRAW = {
   // the area of a spell pulses
   pulse(it, k) {
     // a spell area: x, y, r in map units
-    const { vs, view } = TABLE;
+    const { view } = camera;
     const v = view.getBoundingClientRect();
-    const x = v.left + vs.panX + it.x * vs.zoom;
-    const y = v.top + vs.panY + it.y * vs.zoom;
+    const x = v.left + camera.panX + it.x * camera.zoom;
+    const y = v.top + camera.panY + it.y * camera.zoom;
     if (!Number.isFinite(x)) return;
     g.save();
     g.globalAlpha = (1 - k) * 0.6;
     g.strokeStyle = it.col;
     g.lineWidth = 3;
     g.beginPath();
-    g.arc(x, y, (it.r || 200) * vs.zoom * (0.6 + k * 0.5), 0, 7);
+    g.arc(x, y, (it.r || 200) * camera.zoom * (0.6 + k * 0.5), 0, 7);
     g.stroke();
     g.restore();
   },
@@ -276,7 +277,7 @@ const DRAW = {
     g.fill();
     g.restore();
   },
-  // TM1.0.2 (item 22): green plusses rising off a healed creature
+  // green plusses rising off a healed creature
   plus(it, k) {
     const b = at(it.to);
     if (!b) return;
@@ -295,14 +296,14 @@ const DRAW = {
     }
     g.restore();
   },
-  // TM1.0.2 (item 20): an area spell fills its shape where it lands, in its damage type's look
+  // an area spell fills its shape where it lands, in its damage type's look
   shape(it, k) {
-    const { vs, view } = TABLE;
+    const { view } = camera;
     const v = view.getBoundingClientRect();
-    const x = v.left + vs.panX + it.x * vs.zoom;
-    const y = v.top + vs.panY + it.y * vs.zoom;
+    const x = v.left + camera.panX + it.x * camera.zoom;
+    const y = v.top + camera.panY + it.y * camera.zoom;
     if (!Number.isFinite(x)) return;
-    const L = (it.ft || 20) * (50 / 5) * vs.zoom;
+    const L = (it.ft || 20) * (50 / 5) * camera.zoom;
     g.save();
     g.translate(x, y);
     g.rotate(it.ang || 0);
@@ -316,7 +317,7 @@ const DRAW = {
       g.lineTo(L, -L / 2);
       g.lineTo(L, L / 2);
     } else if (it.sh === 'line' || it.sh === 'cube') {
-      const w = it.sh === 'cube' ? L / 2 : ((it.w || 5) * (50 / 5) * vs.zoom) / 2;
+      const w = it.sh === 'cube' ? L / 2 : ((it.w || 5) * (50 / 5) * camera.zoom) / 2;
       g.rect(0, -w, L, w * 2);
     } else if (it.sh === 'square') g.rect(-L / 2, -L / 2, L, L);
     else g.arc(0, 0, L * (0.5 + 0.5 * Math.min(1, k * 3)), 0, 7);
@@ -338,7 +339,7 @@ const DRAW = {
     }
     g.restore();
   },
-  // TM1.0.2 (item 20): an action's own icon pops above the creature for about 1.5 s (Dash, Hide, Ready…)
+  // an action's own icon pops above the creature for about 1.5 s (Dash, Hide, Ready…)
   icon(it, k) {
     const b = at(it.to);
     if (!b) return;
@@ -380,17 +381,17 @@ const DRAW = {
   },
   // a summons or a spot spell: a puff where it appears
   puff(it, k) {
-    const { vs, view } = TABLE;
+    const { view } = camera;
     const v = view.getBoundingClientRect();
-    const x = v.left + vs.panX + it.x * vs.zoom;
-    const y = v.top + vs.panY + it.y * vs.zoom;
+    const x = v.left + camera.panX + it.x * camera.zoom;
+    const y = v.top + camera.panY + it.y * camera.zoom;
     g.save();
     g.fillStyle = it.col;
     for (let j = 0; j < 9; j++) {
       const a = (j / 9) * 6.283;
       g.globalAlpha = (1 - k) * 0.6;
       g.beginPath();
-      g.arc(x + Math.cos(a) * 30 * k * vs.zoom * 2, y + Math.sin(a) * 30 * k * vs.zoom * 2, (8 - k * 5) * Math.max(0.6, vs.zoom), 0, 7);
+      g.arc(x + Math.cos(a) * 30 * k * camera.zoom * 2, y + Math.sin(a) * 30 * k * camera.zoom * 2, (8 - k * 5) * Math.max(0.6, camera.zoom), 0, 7);
       g.fill();
     }
     g.restore();
@@ -408,7 +409,7 @@ const STROKED = new Set(['hide', 'ready', 'dis', 'search', 'use', 'help', 'grap'
 // ---- sounds (made here; quiet; off when the screen's sound is off)
 function noise(d, f, gain = 0.08, sweep = 0) {
   try {
-    const ctx = TABLE.sfxCtx();
+    const ctx = sound.sfxCtx();
     if (!ctx || ctx.state === 'closed') return;
     const n = Math.floor(ctx.sampleRate * d);
     const buf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -447,7 +448,7 @@ export const SOUND = {
     blip(90, 0.22, 'square', 0.1);
     noise(0.1, 300, 0.12);
   },
-  // TM1.0.5 (item 20): a miss sounds unlike a hit: a light whoosh and a glancing tink (no thud)
+  // a miss sounds unlike a hit: a light whoosh and a glancing tink (no thud)
   miss: () => {
     noise(0.3, 1700, 0.05, 500);
     setTimeout(() => blip(1250, 0.09, 'triangle', 0.035), 140);
@@ -493,7 +494,7 @@ export function attack({ from, to, fx, rid }) {
 export function verdict(m) {
   const s = shots.get(m.rid) || (m.from && m.to ? { from: m.from, to: m.to, fx: m.fx || 'm' } : null);
   if (!s || !['hit', 'crit', 'miss'].includes(m.v)) return;
-  const dead = (held.get(s.to) || {}).death; // TM1.22.0: a death waiting for the hit before
+  const dead = (held.get(s.to) || {}).death; // a death waiting for the hit before
   if (m.v === 'miss') {
     held.delete(s.to);
     if (dead) deathAnim(dead[0], s.to, dead[1]);
@@ -515,7 +516,7 @@ function oldVerdict(s, m) {
   if (m.v === 'miss') {
     if (k === 'r' || k === 't') add({ kind: 'shot', from: s.from, to: s.to, dur: 600, past: 1, spin: k === 't' });
     else if (k === 's') add({ kind: 'mote', from: s.from, to: s.to, col, dur: 600, past: 1 });
-    add({ kind: 'impact', to: s.to, col: MISS, dur: 500, t0: performance.now() + (k === 'm' ? 150 : 300) }); // TM1.0.5: a blue ping, never red
+    add({ kind: 'impact', to: s.to, col: MISS, dur: 500, t0: performance.now() + (k === 'm' ? 150 : 300) }); // a blue ping, never red
     SOUND.miss();
     return;
   }
@@ -547,7 +548,7 @@ export function message(m) {
 }
 
 // damage or healing landed: the hit player gets the words, a red (green) flash at the screen edge and their HP bar
-// dropping (their sheet follows); everyone sees the number over the creature (TM1.0.2: monsters too — the damage
+// dropping (their sheet follows); everyone sees the number over the creature (monsters too — the damage
 // applied, never their HP), once that roll's dice and modifiers have finished on this screen (item 16)
 function landed(m) {
   const show = () => land(m);
@@ -562,7 +563,7 @@ function landed(m) {
   addEventListener('tm1:rollEnd', go);
   setTimeout(go, 6000); // this screen never finishes that roll (it missed it): show it anyway
 }
-const MISS = '#5aa8ff'; // TM1.0.5 (item 20): the colour of a miss
+const MISS = '#5aa8ff'; // the colour of a miss
 async function land(m) {
   const heal = m.n < 0 || m.heal;
   const n = Math.abs(m.n || 0);
@@ -575,7 +576,7 @@ async function land(m) {
   let shown = false;
   if (h) {
     held.delete(m.to);
-    const fin = !!(n && m.fin); // TM1.22.0 (E): the DM's table worked out this hit kills the last enemy
+    const fin = !!(n && m.fin); // the DM's table worked out this hit kills the last enemy
     const end = !n ? 'blocked' : fin ? (h.v === 'crit' ? 'finalcrit' : 'final') : m.half ? 'resisted' : h.v === 'crit' ? 'crit' : 'hit';
     if (fin) fins.set(m.to, performance.now());
     shown = await playAttack(h, end, h.rid, n ? '−' + n : '');
@@ -587,10 +588,10 @@ async function land(m) {
     heals.delete(m.to);
     const rec = pend && performance.now() - pend.at < 60000 ? pend.rec : '';
     const P = { atk: pend && at(pend.from) ? pend.from : m.to, tgt: m.to, tgts: [m.to], heal: '+' + n + (m.temp ? ' temp' : ''), type: 'healing' };
-    shown = (rec && a.animPlay(rec, { ...P, ...near(P.tgt) }, seedOf(m.rid || m.to), { quick: quick() })) || a.animPlay('heal', P, seedOf(m.rid || m.to), { quick: quick() }); // TM1.10.1 (S6)
+    shown = (rec && a.animPlay(rec, { ...P, ...near(P.tgt) }, seedOf(m.rid || m.to), { quick: quick() })) || a.animPlay('heal', P, seedOf(m.rid || m.to), { quick: quick() });
   }
   if (shown) return played(m, heal, n, mine);
-  // TM1.0.5 (item 20): no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
+  // no damage landed (a miss, or Missed on the damage): a blue flash and the miss sound, no number
   if (!heal && !n) {
     add({ kind: 'flash', to: m.to, col: MISS, dur: 500 });
     SOUND.miss();
@@ -618,7 +619,7 @@ function played(m, heal, n, mine) {
   banner(heal ? `${esc(m.by || 'Someone')} ${m.temp ? 'gives you temporary HP' : 'heals you'}: <b>${n}</b>` : `${esc(m.by || 'Something')} hits you: <b>${m.half ? 'half: ' : ''}${n}</b>${m.type ? ' ' + esc(m.type) : ''}`, heal ? 'heal' : 'hurt');
 }
 
-// TM1.0.7: an area (a spell's or a breath weapon's) waits for its damage like a hit does — after the saves — then plays
+// an area (a spell's or a breath weapon's) waits for its damage like a hit does — after the saves — then plays
 // once with each creature's number (or Saved for none); an area with no damage to wait for plays straight away
 const areas = []; // { m, got: Map(token id -> its hit message), t }
 const TYPED = ['fire', 'cold', 'lightning', 'radiant', 'necrotic', 'acid', 'poison', 'psychic', 'thunder', 'force'];
@@ -656,7 +657,7 @@ async function playArea(A) {
   const per = {};
   for (const id of tgts) {
     const n = A.got.has(id) ? Math.abs(A.got.get(id).n || 0) : -1;
-    const ok = A.res.get(id); // TM1.10.1 (S17): its save, when the area asked for one
+    const ok = A.res.get(id); // its save, when the area asked for one
     const dmg = n > 0 ? '−' + n : '';
     per[id] = { end: ok === true || n === 0 ? 'save' : n > 0 ? 'hit' : ok === false ? 'fail' : 'hit', dmg, half: dmg };
   }
@@ -672,7 +673,7 @@ async function playArea(A) {
   }
 }
 
-// TM1.0.8: a save spell aimed at creatures (Hold Person, Sacred Flame) waits for each save, and for its damage if it has
+// a save spell aimed at creatures (Hold Person, Sacred Flame) waits for each save, and for its damage if it has
 // any, then plays once on each target: its own animation for a failed save, "Saved" for a success, with the numbers
 const saves = []; // { m, res: Map(token id -> saved?), got: Map(token id -> its hit message), t }
 function saveSpell(m) {
@@ -682,7 +683,7 @@ function saveSpell(m) {
   if (saves.length > 6) playSaves(saves[0]);
   S.t = setTimeout(() => playSaves(S), 45000); // the saves never came in: play it as it is
 }
-// TM1.10.1 (S17): an area with saves plays once every save is in (and the damage that can come has landed)
+// an area with saves plays once every save is in (and the damage that can come has landed)
 function areaReady(A) {
   clearTimeout(A.t);
   const tgts = A.m.tgts || [];
@@ -690,7 +691,7 @@ function areaReady(A) {
   const dmgDone = !A.m.hold || tgts.every((id) => A.got.has(id));
   A.t = setTimeout(() => playArea(A), all && dmgDone ? 100 : all ? 2500 : 45000);
 }
-/** TM1.10.1 (S6): a slot's own animation with no roll (a buff, a summons, a contest won), straight away. */
+/** a slot's own animation with no roll (a buff, a summons, a contest won), straight away. */
 const heals = new Map(); // target id -> a healing slot's own recipe waiting for the healing to land { rec, from, at }
 async function own(m) {
   const rec = String(m.fx || '').split('@')[1];
@@ -702,10 +703,10 @@ async function own(m) {
 }
 // points near a token (in squares) for recipes that place something: pt (a step beyond it), pt2, pts (one per target)
 function near(id, ids = [id]) {
-  const t = TABLE.tokById(id);
+  const t = game.tokById(id);
   const x = t ? t.x / CELL : 0;
   const y = t ? t.y / CELL : 0;
-  const pts = ids.map((i) => TABLE.tokById(i)).filter(Boolean).map((q) => [q.x / CELL + 0.8, q.y / CELL]);
+  const pts = ids.map((i) => game.tokById(i)).filter(Boolean).map((q) => [q.x / CELL + 0.8, q.y / CELL]);
   return { pt: [x + 1, y], pt2: [x + 2, y], pt3: [x + 2, y + 1], pts: pts.length ? pts : [[x + 1, y]], from: [x, y], r: 2, w: 1, shape: 'sphere' };
 }
 function saveIn(m) {
@@ -768,18 +769,18 @@ function banner(html, cls, icon = '') {
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>';
 /** "Riza — Dash": where a roll would show, with a soft chime. */
 export function announce(m) {
-  const who = m.nm || (TABLE.tokById(m.who) || {}).nm || 'Someone';
+  const who = m.nm || (game.tokById(m.who) || {}).nm || 'Someone';
   banner(`<b>${esc(who)}</b> — ${esc(m.act)}`, 'ann', m.svg || ICON);
   SOUND.chime();
-  if (!m.who || (m.ic === '@' && !animOff())) return; // TM1.10.1 (S6): '@' — its own animation comes as an fx message
+  if (!m.who || (m.ic === '@' && !animOff())) return; // '@' — its own animation comes as an fx message
   add({ kind: 'flash', to: m.who, col: '#f3dcab', dur: 600 });
-  add({ kind: 'icon', to: m.who, ic: m.ic && m.ic !== '@' ? m.ic : 'star', col: '#e6c84a', dur: 1500 }); // TM1.0.2 (item 20)
+  add({ kind: 'icon', to: m.who, ic: m.ic && m.ic !== '@' ? m.ic : 'star', col: '#e6c84a', dur: 1500 });
 }
-/** For tests (TM1.0.7): the animation recipes played on this screen, and whether one is playing. */
-/** TM1.19.0: a death (by the creature's kind), a rise from the dead, a character going down or getting back up. */
+/** For tests: the animation recipes played on this screen, and whether one is playing. */
+/** a death (by the creature's kind), a rise from the dead, a character going down or getting back up. */
 export async function deathAnim(recipe, id, col, from) {
   if (/^death\.(flesh|undead|construct|magic|ooze)$/.test(recipe)) {
-    const h = held.get(id); // TM1.22.0 (E): a hit waits for its damage: the death waits with it (a finisher plays it inside)
+    const h = held.get(id); // a hit waits for its damage: the death waits with it (a finisher plays it inside)
     if (h) return void (h.death = [recipe, col]);
     if (performance.now() - (fins.get(id) || -1e9) < 8000) return;
   }

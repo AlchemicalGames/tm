@@ -1,6 +1,7 @@
-// TM1.25.3 (Hugh): the DM's own dice (Settings → Look, under Theme colour): colour, pattern and a picture, kept on this
+// @ts-check
+// the DM's own dice (Settings → Look, under Theme colour): colour, pattern and a picture, kept on this
 // screen (tm1:dmDice). Every DM roll carries them (DM_WHO), so players see the DM's dice as the DM picked them.
-import { TABLE } from '../table-api.js';
+import { ui } from '../table-api.js';
 import { DM_WHO, PL, active, diePat, setDicePic, toPlayers } from './state.js';
 import { diceHtml, diceClick, DICE_LOOK_CSS } from './dice-look.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
@@ -20,7 +21,7 @@ function apply(o) {
 function save() {
   const pic = PL.pics.get('dm');
   try {
-    TABLE.prefs.setItem('dmDice', JSON.stringify({ c: DM_WHO.col, p: DM_WHO.pat || 'plain', ...(pic ? { pic } : {}) }));
+    ui.prefs.setItem('dmDice', JSON.stringify({ c: DM_WHO.col, p: DM_WHO.pat || 'plain', ...(pic ? { pic } : {}) }));
   } catch {
     // too big for this browser's storage: kept for this session
   }
@@ -33,7 +34,7 @@ export function dmDiceLoad() {
   if (loaded) return;
   loaded = true;
   try {
-    apply(JSON.parse(TABLE.prefs.getItem('dmDice') || '{}') || {});
+    apply(JSON.parse(ui.prefs.getItem('dmDice') || '{}') || {});
   } catch {
     // nothing saved
   }
@@ -70,7 +71,7 @@ export function dmDiceRows() {
     f.accept = 'image/*';
     f.onchange = async () => {
       const pic = await shrinkDicePic(f.files[0]);
-      if (!pic) return TABLE.toast('That picture couldn’t be read.', true);
+      if (!pic) return ui.toast('That picture couldn’t be read.', true);
       setDicePic('dm', pic);
       apply({ c: DM_WHO.col, p: 'pic' });
       save();

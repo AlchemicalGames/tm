@@ -1,4 +1,5 @@
-// A remote player's side of remote play (TM0.8): the clock, the group board and the log come from the DM table; a roll
+// @ts-check
+// A remote player's side of remote play: the clock, the group board and the log come from the DM table; a roll
 // goes to the DM, who decides the result; the dice start tumbling here at once and land on it when it comes back.
 import { PL, stage, toDm, release, fx, setDicePic } from './state.js';
 import { applyLight } from './light.js';
@@ -29,7 +30,7 @@ export function playerMessage(m) {
     } else stage().then((s) => s.play(r));
     return true;
   }
-  // TM1.0.1: a DM's roll shown (or changed and shown) after he rolled it in private; a verdict on a roll that waited
+  // a DM's roll shown (or changed and shown) after he rolled it in private; a verdict on a roll that waited
   if (m.t === 'reveal') {
     const r = m.r;
     if (r && Array.isArray(r.dice) && Array.isArray(r.res) && r.dice.length === r.res.length) stage().then((s) => s.play(r));
@@ -41,7 +42,7 @@ export function playerMessage(m) {
     if (m.from || m.to) fx().then((f) => f.verdict(m));
     return true;
   }
-  // TM1.0.1: damage or healing that landed, an action without a roll, an animation, a dice picture
+  // damage or healing that landed, an action without a roll, an animation, a dice picture
   if (m.t === 'hit' || m.t === 'ann' || m.t === 'fx') {
     fx().then((f) => f.message(m));
     return true;
@@ -62,7 +63,7 @@ export function playerMessage(m) {
 let n = 0;
 /** This player rolls: the request goes to the DM; the dice start tumbling now. `g`: a group roll's id. */
 export function playerRoll(request, g = '') {
-  // TM1.25.3: the dice bar's Adv. / Dis. count for the next roll made anywhere (the Action bar, the Sheet, the dice), any dice
+  // the dice bar's Adv. / Dis. count for the next roll made anywhere (the Action bar, the Sheet, the dice), any dice
   const req = cleanRequest(takeNextAdv(request));
   if (!req.dice.length) return Promise.resolve(null);
   const rid = 'p' + Math.random().toString(36).slice(2, 8) + (n++).toString(36);
@@ -80,5 +81,5 @@ export function playerRoll(request, g = '') {
   toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(req.aa ? { aa: 1 } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
     ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
-  return result; // TM0.9: the roll as the DM decided it (or null), e.g. for a death saving throw
+  return result; // the roll as the DM decided it (or null), e.g. for a death saving throw
 }

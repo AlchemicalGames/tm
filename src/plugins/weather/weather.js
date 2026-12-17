@@ -1,31 +1,15 @@
-// Weather: rain, snow, storms, hail and fog, rolled by season; wet ground and puddles.
+// @ts-check
+// Weather: what it is doing (rolled by season, or set), where it shows, and the sky layer: wet ground, snow, gloom, fog, lightning.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, STAMPS, TAU, WIND } from '../../stamps/art/index.js';
-import {
-  V,
-  cellVisible,
-  dmStill,
-  panning,
-  draw,
-  prefs,
-  roofOn,
-  saveSession,
-  terrKey,
-  toast,
-  tvSend,
-  vScratch,
-  view,
-  viewRect,
-  vs,
-} from '../table-api.js';
+import { board, camera, net, ui, library } from '../table-api.js';
 import { WL_WATER } from '../wildlife/index.js';
 import { WD, moodTint, windCell, windEdgePt, windEff, windMapMax, windUnder } from '../wind/index.js';
 import { pv } from './vars.js';
-import { syncWxUI, thunderSfx, wxSound } from './weather-2.js';
+import { syncWxUI, thunderSfx, wxSound } from './weather-air.js';
 
 /* ======================================================================
    v54 — Weather. Every 5 minutes the DM window re-rolls the weather: 75% clear · 15% rain (snow in winter) ·
@@ -49,6 +33,7 @@ export const WX_NAME = {
   fog: 'Fog',
   blizzard: 'Blizzard',
 };
+/** @type {Record<string, [string, number][]>} */
 export const WX_ODDS = {
   warm: [
     ['clear', 75],
@@ -87,9 +72,9 @@ export const WX = {
   lastPush: 0,
 };
 export function wxSaveOpt() {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   try {
-    prefs.setItem('wx', JSON.stringify({ on: WX.on, str: WX.str }));
+    ui.prefs.setItem('wx', JSON.stringify({ on: WX.on, str: WX.str }));
   } catch (e) {}
 }
 export const wxK = () => (WX.str === 'normal' ? 1.55 : 1);
@@ -97,8 +82,8 @@ export let wxUnder; // set in load()
 export const wxMapOff = () => mapScene.weather === 0;
 // what the weather is heading for (DM: the rolled/forced type, unless switched off; TV: what the DM sent)
 export function wxTarget() {
-  if (vs.ROLE === 'tv') return WX.rtg;
-  if (!WX.on || !sceneVars.ANIM_ON || !V.loaded) return 'clear';
+  if (net.role === 'tv') return WX.rtg;
+  if (!WX.on || !sceneVars.ANIM_ON || !board.V.loaded) return 'clear';
   if (wxMapOff() && !WX.frc) return 'clear';
   return WX.tg;
 }
@@ -149,9 +134,9 @@ export function wxPack() {
   return { tg: wxTarget(), frc: WX.frc, c: Object.assign({}, WX.c), wet: WX.wet, snow: WX.snow, str: WX.str };
 }
 export function wxPush() {
-  if (vs.ROLE === 'dm') {
+  if (net.role === 'dm') {
     WX.lastPush = Date.now();
-    tvSend({ t: 'wx', w: wxPack() });
+    net.tvSend({ t: 'wx', w: wxPack() });
   }
 }
 export function wxRecv(w) {
@@ -162,7 +147,7 @@ export function wxRecv(w) {
   WX.wet = Math.max(0, Math.min(1, +w.wet || 0));
   WX.snow = Math.max(0, Math.min(1, +w.snow || 0));
   if (w.str) WX.str = w.str === 'normal' ? 'normal' : 'subtle';
-  draw();
+  camera.draw();
 }
 export function wxSess() {
   return {
@@ -178,8 +163,8 @@ export function wxSess() {
 export function wxChanged() {
   wxPush();
   syncWxUI();
-  saveSession();
-  draw();
+  library.saveSession();
+  camera.draw();
 }
 export function wxSet(t, forced) {
   if (t !== WX.tg) WX.since = Date.now();
@@ -189,7 +174,7 @@ export function wxSet(t, forced) {
   wxChanged();
 }
 export function wxOnOpen(s) {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   const w = s && s.wx;
   for (const k in WX.c) WX.c[k] = 0;
   WX.wet = WX.snow = 0;
@@ -224,7 +209,7 @@ export function wxOnOpen(s) {
 export const wxWetT = () => Math.min(1, WX.c.rain * 0.75 + WX.c.storm + WX.c.hail * 0.55);
 export const wxSnowT = () => Math.min(1, WX.c.snow * 0.7 + WX.c.blizzard * 0.9);
 export function wxTick() {
-  if (vs.ROLE === 'tv' || !V.loaded) return;
+  if (net.role === 'tv' || !board.V.loaded) return;
   const now = Date.now();
   if (!WX.next) WX.next = now + WX_ROLL;
   if (!WX.lock && now >= WX.next) {
@@ -234,7 +219,7 @@ export function wxTick() {
   if (WX.c.storm > 0.6 && wxTarget() === 'storm' && now >= WX.nfl && !wxUnder()) {
     WX.nfl = now + 35000 + Math.random() * 75000;
     wxFlash();
-    tvSend({ t: 'wxf' });
+    net.tvSend({ t: 'wxf' });
     const d = 1200 + Math.random() * 2800;
     setTimeout(() => thunderSfx(d < 2000), d);
   }
@@ -243,22 +228,22 @@ export function wxTick() {
   syncWxUI(true);
 }
 export function wxForce(t) {
-  if (!V.loaded) return;
+  if (!board.V.loaded) return;
   WX.lock = true;
   wxSet(t, true);
-  toast(
+  ui.toast(
     `Weather forced to ${WX_NAME[t].toLowerCase()}${wxUnder() ? ' (it only shows outdoors, not on this underground level)' : ''}. It stays until you press Random.`,
   );
 }
 export function wxLock(on) {
-  if (!V.loaded) return;
+  if (!board.V.loaded) return;
   WX.lock = on;
   if (!on) {
     WX.frc = false;
     WX.next = Date.now() + WX_ROLL;
   }
   wxChanged();
-  toast(
+  ui.toast(
     on
       ? `Weather locked: ${WX_NAME[wxTarget()].toLowerCase()} until you press Random.`
       : 'Weather unlocked: it changes by itself every 5 minutes again.',
@@ -268,7 +253,7 @@ export function wxToggle() {
   WX.on = !WX.on;
   wxSaveOpt();
   wxChanged();
-  toast(
+  ui.toast(
     WX.on
       ? sceneVars.ANIM_ON
         ? 'Weather on.'
@@ -296,7 +281,7 @@ export function wxStep(now) {
   const st = wxSnowT(),
     melt = wxRainy() > 0.3 ? 150 : mapScene.season === 'winter' ? 900 : 400;
   WX.snow = st > WX.snow ? Math.min(st, WX.snow + dt / 150) : Math.max(st, WX.snow - dt / melt);
-  if (vs.ROLE !== 'tv') {
+  if (net.role !== 'tv') {
     const w = wxWild();
     if (w === 5 && WX.pw !== 5 && windEff() < 5) WD.gid++;
     WX.pw = w;
@@ -307,7 +292,7 @@ export function wxStep(now) {
 export const WXM = { sig: '', t: 0, a: null, C: 0, R: 0, all: null, land: null, nw: null };
 export function wxSig() {
   let r = '';
-  if (vs.RG && vs.RG.buildings) for (let i = 0; i < vs.RG.buildings.length; i++) r += roofOn(i) ? 1 : 0;
+  if (board.rooms && board.rooms.buildings) for (let i = 0; i < board.rooms.buildings.length; i++) r += board.roofOn(i) ? 1 : 0;
   return (
     mapScene.cur +
     '|' +
@@ -321,14 +306,14 @@ export function wxSig() {
     '|' +
     (mapScene.fogOn ? sceneVars.fogRev.size : '-') +
     '|' +
-    (V.dark ? 1 : 0) +
+    (board.V.dark ? 1 : 0) +
     '|' +
-    (V.vis ? V.vis.map((x) => (x ? 1 : 0)).join('') : '')
+    (board.V.vis ? board.V.vis.map((x) => (x ? 1 : 0)).join('') : '')
   );
 }
 export function wxMask() {
   const now = performance.now();
-  // TM1.20.0 (F): rebuilt only when what it shows changed (it was also rebuilt every 1.5 s, making new canvases for the
+  // rebuilt only when what it shows changed (it was also rebuilt every 1.5 s, making new canvases for the
   // browser to clean up mid-pan on every screen in a storm)
   if (WXM.a && WXM.C === mapScene.cols && WXM.R === mapScene.rows) {
     if (now - WXM.t < 250) return WXM;
@@ -338,7 +323,7 @@ export function wxMask() {
     WXM.sig = sg;
   } else WXM.sig = wxSig();
   WXM.t = now;
-  vs.maskN = (vs.maskN || 0) + 1; // TM1.20.0 (F): counted by the Speed test
+  camera.countMask(); // counted by the Speed test
   const C = mapScene.cols,
     R = mapScene.rows,
     a = new Uint8Array(C * R);
@@ -358,16 +343,16 @@ export function wxMask() {
     for (let x = 0; x < C; x++) {
       const wx = (x + 0.5) * CELL,
         wy = (y + 0.5) * CELL,
-        tk0 = terrKey(x, y);
+        tk0 = board.terrKey(x, y);
       if (!((WL_WATER[tk0] || 0) > 0 || /lava|magma/.test(tk0))) iw.data[(y * C + x) * 4 + 3] = 255;
       let ok;
       if (mapScene.fogOn && !sceneVars.fogRev.has(x + ',' + y)) ok = false;
       else {
         const c = windCell(wx, wy);
-        ok = c === 1 ? false : c >= 2 ? roofOn(c - 2) : cellVisible(wx, wy) && !isSolidCell(x, y);
+        ok = c === 1 ? false : c >= 2 ? board.roofOn(c - 2) : board.cellVisible(wx, wy) && !isSolidCell(x, y);
       }
       if (!ok) continue;
-      const tk = terrKey(x, y),
+      const tk = board.terrKey(x, y),
         wet = (WL_WATER[tk] || 0) > 0 || /lava|magma/.test(tk),
         j = y * C + x;
       a[j] = wet ? 2 : 1;
@@ -450,7 +435,7 @@ export function wxTex() {
 export const WXF = [];
 export function wxFlash() {
   WX.fl = performance.now();
-  draw();
+  camera.draw();
 }
 export function wxFlashA(now) {
   if (WX.fl < 0) return 0;
@@ -506,23 +491,23 @@ export function wxFogStep(v, now) {
 // v55/v56: the sky (puddles, snow, wet darkening, gloom, white-out, fog) is drawn into one cached 1/3-resolution picture,
 // redrawn only when the view, the mask or the amounts change noticeably, fog banks 5 times a second, lightning while it flashes
 export const WXK = { k: '', mg: 0, was: false, restT: -1e9 };
-// TM1.0.3: slide the sky while panning, and for 120 ms after (the stop frame then costs nothing extra; it is cut exactly next)
+// slide the sky while panning, and for 120 ms after (the stop frame then costs nothing extra; it is cut exactly next)
 function wxPanHold(now, w0, h0) {
-  const pan = panning();
+  const pan = camera.panning();
   if (pan) WXK.was = true;
   else if (WXK.was) {
     WXK.was = false;
     WXK.restT = now;
-    setTimeout(draw, 140);
+    setTimeout(camera.draw, 140);
   }
   return pan || (WXK.mg > 0 && WXK.mg === Math.ceil(Math.max(w0, h0) * 0.25) && now - WXK.restT < 120);
 }
 export function wxSky(vg, s, dpr, shx, shy, now) {
-  if (!V.loaded || !sceneVars.ANIM_ON || wxUnder()) return;
+  if (!board.V.loaded || !sceneVars.ANIM_ON || wxUnder()) return;
   const C = WX.c,
     K = wxK(),
     fa = wxFlashA(now),
-    v = viewRect();
+    v = camera.viewRect();
   wxFogStep(v, now);
   const land = WX.wet > 0.004 || WX.snow > 0.004,
     gloom = C.rain * 0.045 + C.storm * 0.12 + C.hail * 0.07 + C.snow * 0.02,
@@ -533,18 +518,18 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
     T = wxTex(),
     night = !!moodTint(),
     dim = night ? 0.6 : 1,
-    w0 = Math.ceil(view.width / 3),
-    h0 = Math.ceil(view.height / 3),
-    // TM1.0.3: during a pan the sky is built with a quarter-screen margin and slid, as the ground is; cut again when the
+    w0 = Math.ceil(camera.view.width / 3),
+    h0 = Math.ceil(camera.view.height / 3),
+    // during a pan the sky is built with a quarter-screen margin and slid, as the ground is; cut again when the
     // pan stops or the slide runs past the margin (v56 cut it again for every view while panning)
     pan = wxPanHold(now, w0, h0),
     mg = pan ? Math.ceil(Math.max(w0, h0) * 0.25) : 0,
     w = w0 + 2 * mg,
     h = h0 + 2 * mg,
-    L = vScratch('wx', w, h),
+    L = camera.vScratch('wx', w, h),
     g = L.getContext('2d');
-  const ox1 = (vs.panX * dpr + shx) / 3,
-    oy1 = (vs.panY * dpr + shy) / 3,
+  const ox1 = (camera.panX * dpr + shx) / 3,
+    oy1 = (camera.panY * dpr + shy) / 3,
     slide = pan && WXK.mg === mg && Math.abs(ox1 - WXK.ox) <= mg && Math.abs(oy1 - WXK.oy) <= mg,
     ox = (slide ? WXK.ox : ox1) + mg,
     oy = (slide ? WXK.oy : oy1) + mg,
@@ -579,14 +564,14 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
     vw = { x: v.x - (mg * 3) / s, y: v.y - (mg * 3) / s, w: v.w + (mg * 6) / s, h: v.h + (mg * 6) / s };
   // v56: fog banks and lightning go into the same cached picture (fog redrawn 5 times a second, lightning every frame while it
   // flashes), so each frame is one upscale. The DM screen with a TV linked keeps it still.
-  const quiet = dmStill(),
+  const quiet = camera.dmStill(),
     moving = !quiet && (fog > 0.003 || fa);
   const sk =
     vk +
     '|' +
     [q(WX.wet * K), q(WX.snow * K), q(dk * K), q(white * K), q(fog * K)].join('|') +
     (moving ? '|' + (fa ? 'f' + fa.toFixed(3) : Math.floor(now / 200)) : '');
-  const S = vScratch('wxs', w, h);
+  const S = camera.vScratch('wxs', w, h);
   if (sk !== WXK.k) {
     WXK.k = sk;
     WXK.ox = ox - mg;
@@ -663,7 +648,7 @@ export function wxSky(vg, s, dpr, shx, shy, now) {
   vg.imageSmoothingEnabled = true;
   const iq = vg.imageSmoothingQuality;
   vg.imageSmoothingQuality = 'low';
-  // TM1.0.5 (item 8): the slid sky moves WITH the map. It was built for the camera at WXK.ox (in 1/3 pixels); the camera is
+  // the slid sky moves WITH the map. It was built for the camera at WXK.ox (in 1/3 pixels); the camera is
   // now at ox1, so the picture goes (ox1 - WXK.ox) across. TM1.0.3 had the sign the wrong way round: while panning the
   // sky (gloom, wet darkening, fog haze) slid against the map, so it seemed fixed to the screen and left lighter patches.
   vg.drawImage(S, (ox1 - WXK.ox - mg) * 3, (oy1 - WXK.oy - mg) * 3, w * 3, h * 3);
@@ -687,7 +672,7 @@ export function wxFires() {
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */
 export function load() {
   try {
-    const o = JSON.parse(prefs.getItem('wx') || '{}');
+    const o = JSON.parse(ui.prefs.getItem('wx') || '{}');
     if (typeof o.on === 'boolean') WX.on = o.on;
     if (o.str === 'normal' || o.str === 'subtle') WX.str = o.str;
   } catch (e) {}

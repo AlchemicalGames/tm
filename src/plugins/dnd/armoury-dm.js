@@ -1,9 +1,10 @@
-// TM1.20.0 (E, armoury-plan.md F): the Armoury at the DM table. Every entry (the SRD's from its own download, the
+// @ts-check
+// the Armoury at the DM table. Every entry (the SRD's from its own download, the
 // books' and the DM's own from the library: armoury/books.armoury.json and armoury/armoury.json) joins the slot set, so
 // an item a creature carries uses it. Each player's sheet message carries only the entries for the items on their own
 // character (`ar`). Items that work all the time (a Ring of Protection's +1, resistance from armour) go on the token
 // as markers in `t.wear` (rules/blocks/fx.js counts them like lasting effects); no attunement.
-import { TABLE } from '../table-api.js';
+import { board, library } from '../table-api.js';
 import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
 import { itemsOf } from '../../rules/gear.js';
@@ -20,7 +21,7 @@ async function readEntries(gh, path) {
   }
 }
 /** Load the Armoury: the SRD's, then the books', then the DM's own (a later id wins). Resolves to every entry. */
-export function loadArmoury(gh = TABLE.github) {
+export function loadArmoury(gh = library.github) {
   ARM.loaded = (async () => {
     const lists = [await loadSrdArmoury().catch(() => [])];
     if (gh && gh.connected && gh.connected() && gh.loadDoc) lists.push(await readEntries(gh, 'armoury/books.armoury.json'), await readEntries(gh, 'armoury/armoury.json'));
@@ -28,7 +29,6 @@ export function loadArmoury(gh = TABLE.github) {
     for (const l of lists) for (const e of l) if (e && e.id && e.name) by.set(e.id, e);
     ARM.byId = by;
     ARM.all = [...by.values()];
-    TABLE.armoury = ARM.all;
     // longest match first, so "Flame Tongue Longsword" is the Flame Tongue, not the longsword
     ARM.match = ARM.all.map((e) => ({ e, w: words(e.match || e.name) })).filter((x) => x.w.length).sort((a, b) => b.w.length - a.w.length);
     await setArmoury(ARM.all);
@@ -36,12 +36,11 @@ export function loadArmoury(gh = TABLE.github) {
   })();
   return ARM.loaded;
 }
-/** TM1.20.0 (E): more entries (the Armoury's Try it in the Lab): they join the rest until the page closes. */
+/** more entries (the Armoury's Try it in the Lab): they join the rest until the page closes. */
 export async function addEntries(list) {
   await (ARM.loaded || loadArmoury());
   for (const e of list || []) if (e && e.id && e.name) ARM.byId.set(e.id, e);
   ARM.all = [...ARM.byId.values()];
-  TABLE.armoury = ARM.all;
   ARM.match = ARM.all.map((e) => ({ e, w: words(e.match || e.name) })).filter((x) => x.w.length).sort((a, b) => b.w.length - a.w.length);
   await setArmoury(ARM.all);
 }
@@ -82,9 +81,9 @@ export function wearOf(c, t) {
 export function startWear() {
   if (ARM.wearT) return;
   ARM.wearT = setInterval(() => {
-    if (!ARM.match || !TABLE.V || !TABLE.V.loaded) return;
+    if (!ARM.match || !board.V || !board.V.loaded) return;
     let changed = false;
-    for (const t of TABLE.V.tokens) {
+    for (const t of board.V.tokens) {
       const c = t.k === 'p' && DM.charOf ? DM.charOf(t) : null;
       const w = wearOf(c, t);
       const was = Array.isArray(t.wear) ? t.wear : [];
@@ -93,6 +92,6 @@ export function startWear() {
       else delete t.wear;
       changed = true;
     }
-    if (changed && TABLE.saveSession) TABLE.saveSession();
+    if (changed && library.saveSession) library.saveSession();
   }, 2000);
 }

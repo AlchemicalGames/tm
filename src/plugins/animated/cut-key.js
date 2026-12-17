@@ -1,4 +1,5 @@
-// TM1.0.3: the map tiles under an animated stamp (pure: no imports, so the unit tests can run it). An animated water
+// @ts-check
+// the map tiles under an animated stamp (pure: no imports, so the unit tests can run it). An animated water
 // stamp's picture has the stamps over the water cut out of it from these tiles' stamp layers; it is kept while they are
 // the same (their key, zoom and version), so a pan never makes it again.
 

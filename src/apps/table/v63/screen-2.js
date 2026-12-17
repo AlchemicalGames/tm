@@ -181,7 +181,7 @@ export function drawFrame(fp) {
   // times a second, v18/v56) on their own canvas, drawn only when the camera or the picture under them changed or their
   // time came (66 ms with trees swaying, else 80); v63 drew them, and the whole still picture, every frame
   const moving = panning() || camMoving(),
-    lk = [s, vs.panX, vs.panY, shx, shy, TSIG, SW ? vs.SWC.ver : -1, fa ? 1 : 0, moving ? 1 : 0].join('|');
+    lk = [s, vs.panX, vs.panY, shx, shy, TSIG, SW ? ask('crownLayer').ver : -1, fa ? 1 : 0, moving ? 1 : 0].join('|');
   if (single || lk !== LAY.k || now >= LAY.next) {
     LAY.k = lk;
     sceneVars.layerAgain = 0;
@@ -193,7 +193,7 @@ export function drawFrame(fp) {
     if (fp) fpMark('crowns');
     drawLayer('animated', SL, s, dpr, shx, shy, v, now, TSIG);
     if (fp) fpMark('animated');
-    LAY.next = sceneVars.layerAgain ? now : now + (SW && vs.SWC.live && vs.SWC.live.length ? 66 : 80);
+    LAY.next = sceneVars.layerAgain ? now : now + (SW && ask('crownLayer').live.length ? 66 : 80);
   }
   // glows added onto what's under them ('lighter': sparks, fireflies, spell effects) need the picture under them on this
   // canvas: in a frame after one that drew a glow, the still picture and the slow layer are copied onto it as v63 did

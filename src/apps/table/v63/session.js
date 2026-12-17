@@ -2,7 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import { emit, gather } from '../../../plugins/host.js';
+import { emit, gather, offered } from '../../../plugins/host.js';
 import './sound-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { lkDn, lkUp } from '../../shared/links.js';
@@ -583,8 +583,8 @@ $('fileIn').onchange = (e) => {
   e.target.value = '';
 };
 $('startSample').onclick = () => gated('Sample map', () => openMap(JSON.stringify(buildSample()), 'Sample map'));
-// TM1.22.0 (A): opening another map than the campaign's map in progress asks first (the dnd plug-in sets vs.mapGate)
-const gated = (name, go) => (vs.mapGate ? vs.mapGate(name, go) : go());
+// opening another map than the campaign's map in progress asks first (the dnd plug-in offers mapGate)
+const gated = (name, go) => (offered.mapGate ? offered.mapGate(name, go) : go());
 $('startGame').onclick = () => gameFilePick();
 $('fitBtn').onclick = () => fit();
 $('gridBtn').onclick = () => {

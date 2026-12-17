@@ -294,8 +294,8 @@ test('a repeated delivery can’t apply damage twice', () => {
 });
 
 test('health: a direct write to HP, conditions or the queue fails, outside the coordinator', () => {
-  const one = (path, source) => problemsIn(new Map([[path, source]])).join('\n');
-  for (const bad of ['t.hp = 3;', 't.hp -= 3;', "t.cond.push('prone');", 'delete t.hpMax;', 'Object.assign(t, { nm: 1, thp: 0 });', 'TABLE.CB.pos++;', 'CB.ord.splice(0, 1);', 'Object.assign(CB, { on: true });']) {
+  const one = (path, source) => problemsIn(new Map([[path, '// @ts-check\n' + source]])).join('\n');
+  for (const bad of ['t.hp = 3;', 't.hp -= 3;', "t.cond.push('prone');", 'delete t.hpMax;', 'Object.assign(t, { nm: 1, thp: 0 });', 'game.CB.pos++;', 'CB.ord.splice(0, 1);', 'Object.assign(game.CB, { on: true });']) {
     assert.match(one('src/plugins/dnd/x.js', bad), /send a command/, bad);
   }
   for (const fine of ['if (t.hp === 3) go();', 'const { hp } = t;', "t.cond.includes('prone');", 'const t = { hp: 3, cond: [] };', 't.hpx = 3;', 'CB.rx = null;']) assert.equal(one('src/plugins/dnd/x.js', fine), '', fine);

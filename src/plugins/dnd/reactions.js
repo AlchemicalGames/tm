@@ -1,11 +1,12 @@
-// TM1.0.1: the Action bar's reactions offered at their moment (the DM table sends `prompt`: Riposte, Sentinel, Parry,
+// @ts-check
+// the Action bar's reactions offered at their moment (the DM table sends `prompt`: Riposte, Sentinel, Parry,
 // Commander's Strike; an enemy leaving your reach sends `oa`) and a player's saving-throw pop-up. Attacks go through the
 // bar (bar-flow.js), so the DM decides the hit and Roll damage follows his verdict.
-// TM1.0.2: saves add Bless / Bane dice and take advantage from Dodge, Haste or Rage (item 13); a contest asks which
+// saves add Bless / Bane dice and take advantage from Dodge, Haste or Rage (item 13); a contest asks which
 // skill to use (item 18); Shield, Uncanny Dodge and Deflect Missiles are offered when they apply, and a shove's winner
 // picks prone or a 5-ft push.
 import { loadLive, dock } from '../play/index.js';
-import { TABLE } from '../table-api.js';
+import { game, net, ui } from '../table-api.js';
 import { attackMods, KINDS, actionSlot } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
 import { d20Of } from '../../rules/dice.js';
@@ -15,8 +16,8 @@ import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch } from '
 import { oaShow } from './drag-warn.js';
 import { esc } from '../../ui/html.js';
 
-// TM1.0.6 (A3): the DM table answering for a party member with no screen carries the message out itself
-const toDm = (m, who = null) => (B.role === 'dm' ? DM.fromPlayer && DM.fromPlayer({ tok: (who || (BAR.actor() || {}).t || {}).id }, m) : TABLE.rpSend(m));
+// the DM table answering for a party member with no screen carries the message out itself
+const toDm = (m, who = null) => (B.role === 'dm' ? DM.fromPlayer && DM.fromPlayer({ tok: (who || (BAR.actor() || {}).t || {}).id }, m) : net.rpSend(m));
 
 // ---- a player's save prompt (the DM table asked: a spell or a monster's attack hit them)
 const prompts = new Map();
@@ -49,7 +50,7 @@ export function savePrompt(m, sheet) {
     const live = await loadLive();
     live.playerRoll(req);
   });
-  dock(el); // TM1.0.5 (item 22)
+  dock(el);
   prompts.set(m.sid, el);
   const k = [...prompts.values()].indexOf(el);
   el.style.top = `calc((var(--hudTop,12px) + 120px + ${k * 120}px) * var(--ui,1))`;
@@ -59,14 +60,14 @@ export function saveEnd(m) {
   if (el) el.remove();
   prompts.delete(m.sid);
 }
-/** TM1.0.2 (item 18): your side of a contest — Athletics or Acrobatics (the better one is picked first). */
+/** your side of a contest — Athletics or Acrobatics (the better one is picked first). */
 export function contestPrompt(m) {
   const me = BAR.actor ? BAR.actor() : null;
   if (!me || !me.c) return;
   const sk = me.c.sk || {};
   const opts = (m.opts || ['athletics', 'acrobatics']).filter((x) => x === 'athletics' || x === 'acrobatics');
   const best = opts.slice().sort((a, b) => (sk[b] || 0) - (sk[a] || 0))[0];
-  if ([...document.querySelectorAll('.dnSaveP')].some((x) => x.dataset.sid === String(m.sid))) return; // TM1.0.6: sent again on a reconnect
+  if ([...document.querySelectorAll('.dnSaveP')].some((x) => x.dataset.sid === String(m.sid))) return; // sent again on a reconnect
   const el = document.createElement('div');
   el.className = 'dnSaveP';
   el.dataset.sid = String(m.sid);
@@ -81,7 +82,7 @@ export function contestPrompt(m) {
     const live = await loadLive();
     live.playerRoll(req);
   });
-  dock(el); // TM1.0.6 (B4): it stays until answered (the dock nudges)
+  dock(el); // it stays until answered (the dock nudges)
 }
 
 // ---- reactions offered at their moment (the DM table sends `prompt`; an opportunity attack sends `oa`)
@@ -90,7 +91,7 @@ const melee = (A) => A.aslots.a.find((x) => x.atk && !x.ranged && x.hit !== null
 export function reactAttack(targetId, { label = '', die = 0, cost = null, manName = '', nm: name = '' } = {}) {
   const A = BAR.actor();
   // the creature may be out of this player's sight (a dark room): the DM table still knows it by its id
-  const tgt = TABLE.tokById(targetId) || (targetId ? { id: targetId, nm: name || 'A creature' } : null);
+  const tgt = game.tokById(targetId) || (targetId ? { id: targetId, nm: name || 'A creature' } : null);
   if (!A || !tgt) return false;
   const w = A.kind === 'mon' ? A.aslots.r.find((x) => x.id === 'opportunity' && x.hit !== null) || melee(A) : melee(A);
   if (!w) return false;
@@ -99,7 +100,7 @@ export function reactAttack(targetId, { label = '', die = 0, cost = null, manNam
   return true;
 }
 const T = (m, who, die) => ({
-  // TM1.14.0: a reaction slot offered at its moment (its trigger block): an attack, a damage reduction or anything else
+  // a reaction slot offered at its moment (its trigger block): an attack, a damage reduction or anything else
   strike: [`${who}${MOMENT[m.on] || ''}`, `${esc(m.sn || 'Reaction')}? Attack ${who} with your reaction${m.d ? ` (+d${m.d} damage, 1 superiority die)` : ''}.`, 'Attack'],
   reduce: [`${who} hit you`, `${esc(m.sn || 'Reaction')}? Reduce the damage by ${m.d ? 'd' + m.d : 'the roll'} (your reaction).`, esc(m.sn || 'Use it')],
   slot: [`${who}${MOMENT[m.on] || ''}`, `Use ${esc(m.sn || 'your reaction')}?`, 'Use it'],
@@ -108,30 +109,30 @@ const T = (m, who, die) => ({
   uncanny: [`${who} hit you`, `Uncanny Dodge? Halve the damage (${m.n}) with your reaction.`, 'Halve it'],
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
-  drag: [`You’re holding ${who}`, `You moved: drag it along${m.n ? ' (it is small enough: full speed)' : ' (half speed)'}, or let go?`, `Drag ${who}`], // TM1.19.0 (A2)
-  death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'], // TM1.0.6 (N1)
+  drag: [`You’re holding ${who}`, `You moved: drag it along${m.n ? ' (it is small enough: full speed)' : ' (half speed)'}, or let go?`, `Drag ${who}`],
+  death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'],
 }[m.kind]);
 const MOMENT = { missed: ' missed you', hit: ' hit you', attacked: ' is attacking you', 'ally attacked': ' attacked someone else', damaged: ' hurt you', 'enters reach': ' came into your reach' };
-/** TM1.0.6 (N1): a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
+/** a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
 export async function deathRoll(A) {
   if (!A || A.kind !== 'pc') return;
-  const r = await roll(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }); // TM1.12.0: its slot
+  const r = await roll(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }); // its slot
   if (!r) return;
-  if (r.mask) return void TABLE.toast('Death save rolled. The DM sees how it went.'); // TM1.19.0: secret; the DM table marks it
+  if (r.mask) return void ui.toast('Death save rolled. The DM sees how it went.'); // secret; the DM table marks it
   const out = deathSave(A.st.sh.ds, d20Of(r));
   patch(A, (sh) => {
     sh.ds = out.ds;
   });
   if (out.outcome === 'up') heal(A, A.t, 1, { spell: 'a natural 20' });
   const words = { up: 'A natural 20: back up with 1 HP!', stable: 'Three successes: stable.', dead: 'Three failures. The DM decides what happens now.' }[out.outcome];
-  if (words) TABLE.toast(`${A.t.nm || 'They'}: ${words}`, true);
+  if (words) ui.toast(`${A.t.nm || 'They'}: ${words}`, true);
 }
 export function prompt(m) {
-  if (m.kind === 'toll') return void (B.toll = { sid: m.id, d: m.d === 12 ? 12 : 8 }); // TM1.0.5: Toll the Dead's die
+  if (m.kind === 'toll') return void (B.toll = { sid: m.id, d: m.d === 12 ? 12 : 8 }); // Toll the Dead's die
   const A = BAR.actor();
-  const toDmAs = (x) => toDm(x, A && A.t); // TM1.0.6 (A3): on the DM table (a party member with no screen) it's carried out here
+  const toDmAs = (x) => toDm(x, A && A.t); // on the DM table (a party member with no screen) it's carried out here
   if (!A || !A.c) return;
-  // TM1.0.6 (B4): one box per reaction, so Parry and Uncanny Dodge for the same hit can both show; none times out
+  // one box per reaction, so Parry and Uncanny Dodge for the same hit can both show; none times out
   const key = (m.kind || '') + ':' + (m.id || '') + ':' + (m.rid || '');
   let el = [...document.querySelectorAll('.dnPrompt')].find((x) => x.dataset.k === key);
   if (!el) {
@@ -152,19 +153,19 @@ export function prompt(m) {
     el.remove();
     if (m.kind === 'drag') return toDmAs({ t: 'act', k: 'letgo', to: m.id, n: b.dataset.p === '2' ? 1 : 0 });
     if (m.kind === 'shove') return toDmAs({ t: 'act', k: 'push', to: m.id, n: b.dataset.p === '2' ? 1 : 0, c: b.dataset.p === '2' ? 'push' : 'prone' });
-    // TM1.0.6 (A3): the DM answering for a party member with no screen acts as them from here
+    // the DM answering for a party member with no screen acts as them from here
     if (B.role === 'dm' && A.t.id !== B.actAs && BAR.actAs) BAR.actAs(A.t.id);
-    // TM1.0.6 (A6, C4): an offer made while the DM decides tells him the answer (his suggestion waits for it)
+    // an offer made while the DM decides tells him the answer (his suggestion waits for it)
     const answer = (on, n = 0) => m.rid && toDmAs({ t: 'act', k: 'react', c: m.kind, rid: m.rid, ...(on ? { on: 1 } : {}), ...(n ? { n } : {}) });
     if (b.dataset.p !== '1') return void answer(false);
     // the reaction is gone: other offers for the same moment go away
     for (const o of document.querySelectorAll('.dnPrompt')) if (m.rid && o.dataset.k.endsWith(':' + m.rid)) o.remove();
     if (m.kind === 'death') return void deathRoll(A);
-    // TM1.14.0: the slot itself (by id): Parry rolls its reduction and gives the damage back; anything else is used as
+    // the slot itself (by id): Parry rolls its reduction and gives the damage back; anything else is used as
     // from the bar (its cost, its note to the DM)
     if (m.kind === 'reduce' || m.kind === 'slot') {
       const t = A.aslots.r.find((x) => x.id === m.sid);
-      if (t) act(A, t, 'r', m.kind === 'slot' && m.id && TABLE.tokById(m.id) ? { t: TABLE.tokById(m.id) } : null);
+      if (t) act(A, t, 'r', m.kind === 'slot' && m.id && game.tokById(m.id) ? { t: game.tokById(m.id) } : null);
       return;
     }
     if (m.kind === 'shield') {
@@ -177,7 +178,7 @@ export function prompt(m) {
     }
     if (m.kind === 'uncanny') {
       spend(A, {}, 'r');
-      // TM1.0.6 (C4, N5): before the damage lands, the DM's pop-up halves it (no "regained" heal; temporary HP as normal)
+      // before the damage lands, the DM's pop-up halves it (no "regained" heal; temporary HP as normal)
       if (!m.rid) heal(A, A.t, Math.ceil((m.n || 0) / 2), { spell: 'Uncanny Dodge' });
       toDmAs({ t: 'act', k: 'use', txt: 'Uncanny Dodge (half damage)', tab: 'r', c: 'dodge' });
       answer(true);
@@ -189,7 +190,7 @@ export function prompt(m) {
       spend(A, {}, 'r');
       roll(A, { dice: red.dice, bonus: red.bonus ? [{ v: red.bonus, k: 'Dex + level' }] : [], label: 'Deflect Missiles' }).then((r) => {
         if (!r) return;
-        if (m.rid) answer(true, Math.min(999, r.total)); // TM1.0.6 (C4): taken off before the damage lands
+        if (m.rid) answer(true, Math.min(999, r.total)); // taken off before the damage lands
         else heal(A, A.t, Math.min(m.n || r.total, r.total), { spell: 'Deflect Missiles', rid: r.id });
       });
       return;
@@ -211,7 +212,7 @@ export function prompt(m) {
 /** An enemy is leaving this player's reach: an opportunity attack (the DM decides the hit, as for any attack). */
 export function opportunity(m) {
   const me = BAR.actor();
-  if (me && me.t) oaShow(me.t.id, true); // TM1.0.5 (item 21): this player's reach while they aim the attack
+  if (me && me.t) oaShow(me.t.id, true); // this player's reach while they aim the attack
   return reactAttack(m.id, { label: 'opportunity attack', nm: m.nm });
 }
 void B;

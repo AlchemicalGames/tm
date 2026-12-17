@@ -1,27 +1,12 @@
-// Weather: rain, snow, storms, hail and fog, rolled by season; wet ground and puddles.
+// @ts-check
+// What falls: rain, snow, hail and steam; the weather's sounds; and the Weather controls.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { sceneVars } from '../../engine/scene/index.js';
 import { CELL, TAU, WIND } from '../../stamps/art/index.js';
 import { animDelay } from '../animated/index.js';
-import {
-  $,
-  RP,
-  V,
-  dmStill,
-  draw,
-  noiseBuf,
-  sfxCtx,
-  sfxKit,
-  sndBus,
-  sndGain,
-  toast,
-  viewRect,
-  vs,
-  wantFrame,
-} from '../table-api.js';
+import { board, camera, net, ui, sound } from '../table-api.js';
 import { moodTint, windArea } from '../wind/index.js';
 import { pv } from './vars.js';
 import {
@@ -48,19 +33,19 @@ import {
 } from './weather.js';
 
 export function wxAir(vg, s, dpr, shx, shy, now) {
-  if (dmStill()) {
+  if (camera.dmStill()) {
     WXP.length = WXI.length = WXS.length = WXH.length = WXSt.length = 0;
     return;
   }
   const dt = Math.min(0.1, Math.max(0, (now - (pv.WXPT || now)) / 1000));
   pv.WXPT = now;
-  if (!V.loaded || !sceneVars.ANIM_ON || wxUnder()) {
+  if (!board.V.loaded || !sceneVars.ANIM_ON || wxUnder()) {
     WXP.length = WXI.length = WXS.length = WXH.length = WXSt.length = 0;
     return;
   }
   const C = WX.c,
     K = wxK(),
-    v = viewRect(),
+    v = camera.viewRect(),
     A = windArea(),
     ux = Math.cos(WIND.a),
     uy = Math.sin(WIND.a),
@@ -71,7 +56,7 @@ export function wxAir(vg, s, dpr, shx, shy, now) {
     wantS = Math.round((55 * C.snow + 150 * C.blizzard) * A * K);
   if (wantR || wantH || wantS || WXP.length || WXI.length || WXS.length || WXH.length || WXSt.length) wxMask();
   else return;
-  // TM1.0.5 (the DM): rain and hail fall straight down the screen whatever the wind; the wind still moves the clouds,
+  // rain and hail fall straight down the screen whatever the wind; the wind still moves the clouds,
   // snow, leaves, smoke and trees
   const fx = 0,
     fy = 1;
@@ -109,10 +94,10 @@ export function wxAir(vg, s, dpr, shx, shy, now) {
     ph: Math.random() * TAU,
     sp: 0.6 + Math.random() * 0.8,
   }));
-  for (const [arr, want] of [
+  for (const [arr, want] of /** @type {[any[], number][]} */ ([
     [WXP, wantR],
     [WXI, wantH],
-  ])
+  ]))
     for (let i = arr.length - 1; i >= 0; i--) {
       const p = arr[i];
       p.age += dt;
@@ -194,7 +179,7 @@ export function wxAir(vg, s, dpr, shx, shy, now) {
   if (!WXP.length && !WXI.length && !WXS.length && !WXH.length && !WXSt.length) return;
   const dim = moodTint() ? 0.65 : 1,
     lw = Math.max(0.9, 1.1 * dpr) / s;
-  vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
+  vg.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
   vg.globalAlpha = 1;
   vg.lineCap = 'round';
   // v55: everything batched into a handful of paths (one per colour/alpha band) instead of one draw call per drop
@@ -326,7 +311,7 @@ export function wxAir(vg, s, dpr, shx, shy, now) {
   vg.globalAlpha = 1;
 }
 export function wxKeepGoing(moving) {
-  if (!sceneVars.ANIM_ON || dmStill()) return;
+  if (!sceneVars.ANIM_ON || camera.dmStill()) return;
   if (
     moving ||
     WXP.length ||
@@ -337,16 +322,16 @@ export function wxKeepGoing(moving) {
     WX.fl >= 0 ||
     (WX.c.fog > 0.003 && !wxUnder())
   )
-    wantFrame(
+    camera.wantFrame(
       WXP.length || WXI.length || WXS.length || WXH.length || WXSt.length || WX.fl >= 0
         ? animDelay()
         : Math.max(moving ? 66 : 200, animDelay()),
     );
 }
 export function wxSound() {
-  if (vs.ROLE === 'tv' && !RP) return;
+  if (net.role === 'tv' && !net.RP) return;
   const r = wxRainy() + WX.c.storm * 0.6,
-    want = vs.SFX_ON && sndGain('weather') > 0 && V.loaded && !wxUnder() && r > 0.02;
+    want = sound.on && sound.sndGain('weather') > 0 && board.V.loaded && !wxUnder() && r > 0.02;
   if (!want) {
     if (pv.WXA) {
       const X = pv.WXA;
@@ -363,11 +348,11 @@ export function wxSound() {
     }
     return;
   }
-  const A = sfxCtx();
+  const A = sound.sfxCtx();
   if (!A || A.state !== 'running') return;
   if (!pv.WXA || pv.WXA.A !== A) {
     const src = A.createBufferSource();
-    src.buffer = noiseBuf(A, false);
+    src.buffer = sound.noiseBuf(A, false);
     src.loop = true;
     const hp = A.createBiquadFilter();
     hp.type = 'highpass';
@@ -380,14 +365,14 @@ export function wxSound() {
     src.connect(hp);
     hp.connect(lp);
     lp.connect(g);
-    g.connect(sndBus('weather'));
+    g.connect(sound.sndBus('weather'));
     src.start();
     pv.WXA = { src, g, A };
   }
   pv.WXA.g.gain.setTargetAtTime(Math.min(0.14, 0.05 * r), A.currentTime, 1.5);
 }
 export function thunderSfx(near) {
-  const K = sfxKit(0.8, 0.45, 'weather');
+  const K = sound.sfxKit(0.8, 0.45, 'weather');
   if (!K) return;
   if (near) {
     K.noise(0, 0.3, 1800, 0.6, 'bandpass', 0.22, { att: 0.002 });
@@ -398,10 +383,10 @@ export function thunderSfx(near) {
 }
 /* ---------- controls ---------- */
 export function syncWxUI(tickOnly) {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   const t = wxTarget(),
-    n = $('wxNow'),
-    c = $('windChip');
+    n = ui.$('wxNow'),
+    c = ui.$('windChip');
   const txt = !WX.on
     ? 'Weather off'
     : !sceneVars.ANIM_ON
@@ -422,17 +407,17 @@ export function syncWxUI(tickOnly) {
             const l = Math.max(0, Math.ceil((WX.next - Date.now()) / 1000));
             return ` · changes in ${Math.floor(l / 60)}m ${String(l % 60).padStart(2, '0')}s`;
           })();
-  if (n) n.textContent = V.loaded ? txt + tail : '';
+  if (n) n.textContent = board.V.loaded ? txt + tail : '';
   if (c && !c.hidden) {
     const u = c.querySelector('u');
     if (u) u.textContent = WX.on && !wxUnder() && t !== 'clear' ? '· ' + WX_NAME[t].toLowerCase() : '';
   }
   if (tickOnly) return;
-  const ck = $('wxChk');
+  const ck = ui.$('wxChk');
   if (ck) ck.checked = WX.on;
-  const ss = $('wxStrSel');
+  const ss = ui.$('wxStrSel');
   if (ss) ss.value = WX.str;
-  const bs = $('wxBtns');
+  const bs = ui.$('wxBtns');
   if (bs)
     for (const b of bs.querySelectorAll('button')) {
       const w = b.dataset.x;
@@ -446,20 +431,20 @@ export function load() {
   /* ---------- sound: rain hiss loop and thunder, on the Weather row of the Sound panel (off by default) ---------- */
   pv.WXA = null;
   try {
-    if ($('wxChk'))
-      $('wxChk').onchange = (e) => {
+    if (ui.$('wxChk'))
+      ui.$('wxChk').onchange = (e) => {
         if (e.target.checked !== WX.on) wxToggle();
       };
-    if ($('wxStrSel'))
-      $('wxStrSel').onchange = (e) => {
+    if (ui.$('wxStrSel'))
+      ui.$('wxStrSel').onchange = (e) => {
         WX.str = e.target.value === 'normal' ? 'normal' : 'subtle';
         wxSaveOpt();
         wxPush();
-        draw();
-        toast(WX.str === 'normal' ? 'Weather: normal (easier to see).' : 'Weather: subtle.');
+        camera.draw();
+        ui.toast(WX.str === 'normal' ? 'Weather: normal (easier to see).' : 'Weather: subtle.');
       };
-    if ($('wxBtns'))
-      $('wxBtns').onclick = (e) => {
+    if (ui.$('wxBtns'))
+      ui.$('wxBtns').onclick = (e) => {
         const b = e.target.closest('button');
         if (!b) return;
         const w = b.dataset.x;

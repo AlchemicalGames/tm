@@ -1,3 +1,4 @@
+// @ts-check
 // The play plug-in's look: copied from the locked mockups (tm1/mockups/clock-mockup.html, dice-tray-mockup.html), which
 // use the table's own values (panel, line, gold, Cinzel / IBM Plex). The roll stage's part is in stage-style.js (loaded
 // with the stage, on the first roll).

@@ -1,4 +1,5 @@
-// TM1.15.0: the effect popup (tm1.15.0-plan.md, A5). Hovering an effect's icon (over any token on the map, or in the
+// @ts-check
+// the effect popup (tm1.15.0-plan.md, A5). Hovering an effect's icon (over any token on the map, or in the
 // row above the action bar) shows what it does and how long it has left. Loaded the first time it's needed. It shows
 // what effect-info.js says and nothing else, so never a DC or HP. Grows with the interface size (--ui).
 import { effectInfo } from '../../rules/effect-info.js';

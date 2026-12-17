@@ -42,30 +42,30 @@ html.pl #plLast .v{font:800 30px/1 var(--font-body);color:var(--gold2)}html.pl #
 .onlyYou{display:block;margin:2px 0 4px;color:var(--onlyYou);font-size:11.5px;font-weight:600}
 .thRow{display:flex;gap:6px;margin:6px 0}.thRow>button{all:unset;box-sizing:border-box;flex:none;width:22px;height:22px;border-radius:5px;border:2px solid #14110c;box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .thRow>button.on{box-shadow:0 0 0 2px #14110c,0 0 0 4px var(--gold2)}
-/* TM1.25.1: dock cards that had no background of their own are solid */
+${'' /* dock cards that had no background of their own are solid */}
 html.pl #plDock .round,html.pl #plDock .joinAsk,html.pl #plDock .dnSaveP{background:#11141a!important;border-radius:12px}
 html.pl #plDock .joinAsk{padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:2px solid #e0b25c;box-shadow:0 0 0 3px var(--accent)33,0 10px 28px rgba(0,0,0,.6)}html.pl #plDock .joinAskT{flex-basis:100%}
-/* TM1.25.1: a Tools row is lit while its tool is on; Settings rows */
+${'' /* a Tools row is lit while its tool is on; Settings rows */}
 .hudPanel .tl.on{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--hov);color:var(--gold2)}
 #hudSet .setRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 4px 8px}#hudSet .sHead,#hudSet .thRow{margin-left:4px}
-/* TM1.25.1 (Hugh): on the Action bar an outline means equipped or in use; hover is the tint only */
+${'' /* on the Action bar an outline means equipped or in use; hover is the tint only */}
 html.pl #dnSlots .aslot:hover,html.pl #dnSlots .aslot:focus-visible{border-color:var(--line);background:var(--hov)}
 html.pl #dnSlots .aslot.eq,html.pl #dnSlots .aslot.aiming,html.pl #dnSlots .aslot.eq:hover,html.pl #dnSlots .aslot.aiming:hover{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 html.pl #dnSlots .aslot.aiming{background:var(--hov)}
-/* the common actions and common items rows: the same small boxes, icons only */
+${'' /* the common actions and common items rows: the same small boxes, icons only */}
 html.pl #dnSlots .std .aslot span{display:none}
 html.pl #dnSlots .itCommon{height:31px;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47}
 html.pl #dnSlots .itCommon .cm{width:28px;height:25px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 html.pl #dnSlots .itCommon .cm:hover,html.pl #dnSlots .std .aslot:hover{background:var(--hov)}
 html.pl #dnSlots:has(.std) .moreRows{bottom:13px}
-/* TM1.25.1: movement (the runner and its bar) in the theme colour */
+${'' /* movement (the runner and its bar) in the theme colour */}
 html.pl #dnBar{--mov:var(--accent)}
-/* TM1.25.3 (Hugh): the Items tab, the common rows (not the coin pouch) and the dash under Last Roll in the theme colour */
+${'' /* the Items tab, the common rows (not the coin pouch) and the dash under Last Roll in the theme colour */}
 html.pl #dnBar{--itmT:var(--accent)}html.pl #dnSlots .std .aslot{color:var(--accent)}html.pl #dnSlots .itCommon .cm:not([data-cm=coin]){color:var(--accent)}
 html.pl #plLast .v.none{color:var(--accent)}
-/* TM1.25.3 (Hugh): the Sheet, Rules, Tools, Settings and Log icons always in the theme colour (open: box and tint as before) */
+${'' /* the Sheet, Rules, Tools, Settings and Log icons always in the theme colour (open: box and tint as before) */}
 html.pl #hudBtns .hudBig,html.pl #hudBtns .hudBig.on{color:var(--accent)}html.pl #hudBtns .hudBig.on{border-color:var(--accent)}
-/* TM1.25.1: the Sheet's Gear tab equip boxes: a square that fills with the theme colour and a tick */
+${'' /* the Sheet's Gear tab equip boxes: a square that fills with the theme colour and a tick */}
 html.pl .dnSheet .gi input[type=checkbox]{appearance:none;-webkit-appearance:none;width:17px;height:17px;margin:0;flex:none;box-sizing:border-box;border-radius:4px;border:1.5px solid #5b636f;background:transparent;cursor:pointer;padding:0}
 html.pl .dnSheet .gi input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231a1306' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 html.pl .dnSheet .gi input[type=checkbox]:hover{border-color:var(--accent)}

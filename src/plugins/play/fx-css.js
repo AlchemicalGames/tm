@@ -1,3 +1,4 @@
+// @ts-check
 // The look of fx.js's banners and the hurt / heal screen edge (moved out of fx.js in TM1.22.0 to keep it under 800 lines).
 export const FX_CSS = `
 #plFx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8}

@@ -1,3 +1,4 @@
+// @ts-check
 // First-use stutter: the first spell, dice roll or condition marker used to fetch and set up its code mid-play, and the
 // first look at a new kind of ground made its texture mid-pan. A couple of seconds after a map opens (outside the page's
 // start-up), this screen fetches and makes them in idle moments. The DM's own parts load only on the DM table.

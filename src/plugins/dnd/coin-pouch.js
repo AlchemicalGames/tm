@@ -1,10 +1,11 @@
-// TM1.17.0 (K3): the Coin Pouch, the first slot on the Items tab. It shows a character's coins and what they come to in
+// @ts-check
+// the Coin Pouch, the first slot on the Items tab. It shows a character's coins and what they come to in
 // gold, changes one coin into another (1 pp = 10 gp = 20 ep = 100 sp = 1000 cp, whole coins only), gives coins to
 // another player (who gets a pop-up and a log line) and, behind the pencil, lets them be set by hand. Coins live in the
 // sheet state (`sh.coins`, first read from the PDF). A player's gift goes to the DM table as `coins` (UP), which moves
 // the coins and tells the other player (`coins` DOWN). The DM can give from anyone and set anyone's purse.
 // Loaded on the first click of the pouch.
-import { TABLE } from '../table-api.js';
+import { game, board, net, ui } from '../table-api.js';
 import { PL, whoOf, dock } from '../play/index.js';
 import { coinsOf, coinTotalGp, exchange, giveCoins } from '../../rules/gear.js';
 import '../../rules/actions.js'; // (keeps gear.js in the same chunk as the rules the bar loads: one file for players, not two)
@@ -46,7 +47,7 @@ let editing = false;
 const sayCoins = (coin, n) => `${n} ${NAME[coin]}`;
 const purse = (A) => coinsOf(A.c, A.st && A.st.sh);
 // the other characters in the party, who can be given coins
-const others = (A) => (TABLE.V.tokens || []).filter((t) => t.k === 'p' && t.id !== A.t.id && t.nm);
+const others = (A) => (board.V.tokens || []).filter((t) => t.k === 'p' && t.id !== A.t.id && t.nm);
 
 function build() {
   const st = document.createElement('style');
@@ -118,19 +119,19 @@ function onClick(e) {
     const from = el.querySelector('.xf').value;
     const to = el.querySelector('.xt').value;
     const next = exchange(purse(A), from, to, n);
-    if (!next) return TABLE.toast(from === to ? 'Pick two different coins.' : purse(A)[from] < n ? `Not enough ${NAME[from]}.` : 'That doesn’t come out in whole coins.');
+    if (!next) return ui.toast(from === to ? 'Pick two different coins.' : purse(A)[from] < n ? `Not enough ${NAME[from]}.` : 'That doesn’t come out in whole coins.');
     setCoins(A, next);
-    TABLE.toast(`Changed ${sayCoins(from, n)} into ${NAME[to]}.`);
+    ui.toast(`Changed ${sayCoins(from, n)} into ${NAME[to]}.`);
     return draw();
   }
   if (e.target.closest('.ggo')) {
     const n = Math.floor(+el.querySelector('.gn').value || 0);
     const coin = el.querySelector('.gc').value;
     const to = el.querySelector('.gt').value;
-    if (!giveCoins(purse(A), {}, coin, n)) return TABLE.toast(n > 0 ? `Not enough ${NAME[coin]}.` : 'How many?');
-    if (B.role === 'dm') give(A.t, TABLE.tokById(to), coin, n);
+    if (!giveCoins(purse(A), {}, coin, n)) return ui.toast(n > 0 ? `Not enough ${NAME[coin]}.` : 'How many?');
+    if (B.role === 'dm') give(A.t, game.tokById(to), coin, n);
     else B.toDm({ t: 'coins', to, coin, n });
-    TABLE.toast(`You gave ${sayCoins(coin, n)}.`);
+    ui.toast(`You gave ${sayCoins(coin, n)}.`);
     setTimeout(draw, 300);
   }
 }
@@ -147,18 +148,18 @@ function give(from, to, coin, n) {
   DM.applySheet(from, { ...sheetState(from.sh), coins: r.from });
   DM.applySheet(to, { ...sheetState(to.sh), coins: r.to });
   logLine(from, [[from.nm || 'Someone', 1], [' gave '], [to.nm || 'someone', 1], [` ${sayCoins(coin, n)}`]]);
-  const { RS, rsTo } = TABLE;
+  const { RS, rsTo } = net;
   if (RS && RS.on && rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === to.id) rsTo(p, { t: 'coins', from: String(from.nm || 'Someone').slice(0, 64), coin, n });
   if (who && (who.t.id === from.id || who.t.id === to.id)) setTimeout(draw, 50);
   return true;
 }
 /** The DM table: a player gave coins (`coins` UP). */
 export function giftFrom(p, d) {
-  const from = p && p.tok && TABLE.tokById(p.tok);
-  if (!give(from, TABLE.tokById(d.to), d.coin, d.n)) TABLE.toast(`${(from && from.nm) || 'A player'} couldn’t give those coins.`);
+  const from = p && p.tok && game.tokById(p.tok);
+  if (!give(from, game.tokById(d.to), d.coin, d.n)) ui.toast(`${(from && from.nm) || 'A player'} couldn’t give those coins.`);
 }
 /** A player's page: someone gave them coins (`coins` DOWN). */
-/** TM1.20.0 (E): the DM gave this player an item (Give item): a card in the dock. */
+/** the DM gave this player an item (Give item): a card in the dock. */
 export function gotItem(m) {
   gotCoins({ ...m, item: 1 });
 }

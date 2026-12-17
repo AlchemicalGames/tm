@@ -1,4 +1,5 @@
-// The Action bar, bottom-centre. TM1.0.1: LOCKED as tm1/mockups/actionbar-1.0.1-mockup.html — four tabs down the left
+// @ts-check
+// The Action bar, bottom-centre. LOCKED as tm1/mockups/actionbar-1.0.1-mockup.html — four tabs down the left
 // (Action green circle, Bonus orange triangle, Reaction purple diamond, Traits grey star with a dot when something new
 // was found on the sheet); used tabs grey out until the next turn or right-click → Refund (Traits never). On top: HP
 // (temporary HP in blue), movement left, and AC from the gear that's equipped (red when lower than with everything on).
@@ -6,14 +7,14 @@
 // ones found on the sheet for the first time (until hovered). Traits are dashed chips to hover. On the right the
 // Resources column, one row each and scrolling: spell slots (blue), class counters (gold), limited uses (red).
 //
-// TM1.0.2: the bar's height is the same as the dice bar's and the buttons' (item 1); a full orb spends one when clicked,
+// the bar's height is the same as the dice bar's and the buttons' (item 1); a full orb spends one when clicked,
 // an empty one gives one back (item 3); a slot that costs something shows that resource's orb in its corner, dimmed when
 // it's all spent (item 9); the hover card shows every ability's targeting details (item 10) and says when the game has no
 // mechanic for it yet (item 14). On the DM table the bar follows the creature the DM picks — a monster, an NPC or a
 // player's character — with the same slots, orbs and flow as its owner (item 17); a monster's 4th tab is its Legendary
 // actions. What a click does is bar-flow.js; contests, several targets, heals and smites are bar-more.js.
-import { TABLE } from '../table-api.js';
-import { loadLive, hudPanel } from '../play/index.js';
+import { game, board, net, ui, library } from '../table-api.js';
+import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, unequippedWeapons } from '../../rules/gear.js';
@@ -35,10 +36,10 @@ import { itemsHTML, itemTip, clickItem, stepItem, commonHTML, clickCommon } from
 import { esc } from '../../ui/html.js';
 
 export { setDmApi } from './bar-state.js';
-// TM1.9.0: the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
+// the + catalogue, slots added from it and the extra icons (bar-add.js), loaded at the first click or key
 let more = null;
 export const barMore = () => (more ||= import('./bar-add.js').then((m) => (m.start(BAR, B), m)));
-const px = (t) => !!t && TABLE.V.tpls.some((q) => q.own === t.id && q.pm > 0); // TM1.9.0: a movable effect of theirs
+const px = (t) => !!t && board.V.tpls.some((q) => q.own === t.id && q.pm > 0); // a movable effect of theirs
 const added = (T, t, ax, c) => ((ax && ax.length) || px(t) ? (barMore(), B.add ? B.add(T, t, ax || [], c) : T) : T);
 const monSpeed = (t, m) => (t.spd > 0 ? t.spd : +((/(\d+)\s*ft/.exec((m && m.sp) || '') || [0, 30])[1]));
 const SHAPE = {
@@ -48,7 +49,7 @@ const SHAPE = {
   i: '<path d="M3 5.5h10l1 9H2z M5.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="var(--itmT,var(--itm))" stroke-width="1.6"/>',
   l: '<path d="M8 1.2l2 4.4 4.7.5-3.5 3.2 1 4.7L8 11.6 3.8 14l1-4.7L1.3 6.1 6 5.6z" fill="var(--tra)"/>',
 };
-// TM1.17.0: Traits went back to the sheet; the 4th tab is Items, and a monster with legendary actions gets a 5th
+// Traits went back to the sheet; the 4th tab is Items, and a monster with legendary actions gets a 5th
 const TAB_LABEL = { a: 'Action', b: 'Bonus', r: 'Reaction', i: 'Items', l: 'Legend.' };
 const TAB_TITLE = { i: 'Items: what you carry. A green circle is an action, an orange triangle a bonus action', l: 'Legendary actions: at the end of another creature’s turn' };
 const OWN_TABS = new Set(['i', 'l']); // tabs that aren't an action of this turn (no refund, kept between turns)
@@ -62,8 +63,8 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   B.role = role;
   B.sheetOf = sheetOf;
   B.toDm = toDm;
-  B.rulesOf = rules; // TM1.0.2 (item 23): the private rules rows (name → row), or null
-  B.presets = TABLE.SPELLS || [];
+  B.rulesOf = rules; // the private rules rows (name → row), or null
+  B.presets = library.SPELLS || [];
   Object.assign(BAR, { actor, actAs, draw, patch, spend, payInfo, resRows, redraw: () => { lastSig = ''; draw(); }, combat });
   const st = document.createElement('style');
   st.textContent = BAR_CSS + AIM_CSS;
@@ -87,11 +88,11 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   const menu = document.getElementById('dnRefund');
   el.addEventListener('click', onClick);
   el.addEventListener('contextmenu', onRight);
-  addEventListener('click', (e) => { // TM1.17.0: opening the Sheet (where the traits are now) puts the new-trait dot out
+  addEventListener('click', (e) => { // opening the Sheet (where the traits are now) puts the new-trait dot out
     const A = e.target.closest && e.target.closest('#hudBtns [data-p="sheet"]') && actor();
     if (A) (markSeen(A, (A.aslots.t || []).map((t) => t.n)), (lastSig = ''), draw());
   }, true);
-  el.addEventListener('wheel', (e) => { // TM1.17.0: a row at a time
+  el.addEventListener('wheel', (e) => { // a row at a time
     if (!e.target.closest('#dnSlots .own') || Math.abs(e.deltaY) < 1) return;
     e.preventDefault();
     scrollRows(Math.sign(e.deltaY));
@@ -120,14 +121,14 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
     if (!e.target.closest('#dnRefund')) menu.hidden = true;
   });
   addEventListener('tm1:verdict', (e) => onVerdict(e.detail));
-  dragWarnStart(); // TM1.0.2 (item 21)
+  dragWarnStart();
   setInterval(tick, 400);
   tick();
 }
 
 // ---- combat: the DM table's own order, or on a player's page what the table published (CB.rx)
 function combat() {
-  const { CB } = TABLE;
+  const { CB } = game;
   if (!CB) return { on: false, cur: '', round: 0 };
   if (B.role === 'player') {
     const P = CB.rx;
@@ -136,7 +137,7 @@ function combat() {
   return CB.on && CB.started && CB.ord[CB.pos] ? { on: true, cur: CB.ord[CB.pos].id, round: CB.round } : { on: false, cur: '', round: 0 };
 }
 
-/** TM1.0.2 (item 17): the DM acts as this creature (its id), or as nobody ('') — the bar follows the turn again. */
+/** the DM acts as this creature (its id), or as nobody ('') — the bar follows the turn again. */
 export function actAs(id) {
   B.actAs = id || '';
   hideNext();
@@ -151,18 +152,18 @@ const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null,
 /** A player's character as the bar shows it: theirs on their page, or (item 17) on the DM table through its token. */
 function pcActor(t, c, stIn, F) {
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
-  const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // TM1.0.5: Mage Armor
+  const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // Mage Armor
   const am = acMods(t);
   const ac = ac0 ? { ...ac0, ac: ac0.ac + am.v, how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
-  const dragging = TABLE.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, TABLE.vs.SRD)); // TM1.19.0: not when two sizes smaller
+  const dragging = board.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, library.srd)); // not when two sizes smaller
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
-  if (inGuardians(t)) spd = Math.floor(spd / 2); // TM1.0.5: an enemy's Spirit Guardians halve the speed
+  if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
   return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const m = t.mon && library.srd && library.srd.m[t.mon];
   if (!B.mon.has(t.id)) B.mon.set(t.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: t.x, py: t.y, rs: {} });
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
@@ -170,17 +171,17 @@ function monActor(t, F) {
   return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
-/* TM1.0.5 (item 17): spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
+/* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
    attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
    save for holding on). Both are copies of the spell's own aslot, at the slot it was cast with, costing no slot. */
 function summoned(t, aslots) {
   const all = [].concat(...Object.values(aslots).filter(Array.isArray));
   const find = (re) => all.find((x) => x.k === 'spell' && re.test(String(x.n)));
   const add = [];
-  const sw = TABLE.V.tokens.find((x) => x.sw === t.id);
+  const sw = board.V.tokens.find((x) => x.sw === t.id);
   const swT = sw && find(/^spiritual weapon$/i);
-  if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 25, swFrom: sw.id }); // TM1.10.1 (S19): from the weapon: 20 ft move, then 5 ft
-  const hot = t.hmT && TABLE.tokById(t.hmT);
+  if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 25, swFrom: sw.id }); // from the weapon: 20 ft move, then 5 ft
+  const hot = t.hmT && game.tokById(t.hmT);
   const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
   if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
   if (!add.length) return aslots;
@@ -188,35 +189,35 @@ function summoned(t, aslots) {
 }
 /** Is this creature inside an enemy's Spirit Guardians? */
 function inGuardians(t) {
-  for (const T of TABLE.V.tpls || []) {
+  for (const T of board.V.tpls || []) {
     if (!/^spirit guardians$/i.test(T.nm || '') || T.lv !== t.lv || T.tok === t.id) continue;
-    const caster = TABLE.tokById(T.tok || T.own);
+    const caster = game.tokById(T.tok || T.own);
     if (caster && (caster.k === 'p') === (t.k === 'p')) continue;
-    const sq = new Set(squaresOf(t, CELL)); // TM1.10.1 (S19): a Large creature is in it when any of its squares is
-    if (TABLE.tplCells(T).some(([x, y]) => sq.has(x + ',' + y))) return true;
+    const sq = new Set(squaresOf(t, CELL)); // a Large creature is in it when any of its squares is
+    if (board.tplCells(T).some(([x, y]) => sq.has(x + ',' + y))) return true;
   }
   return false;
 }
 /** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), slots, mine (their turn), ac } or null. */
 function actor() {
-  const { V } = TABLE;
+  const { V } = board;
   if (!V.loaded) return null;
   const F = combat();
   if (B.role === 'player') {
-    const t = TABLE.tokById(TABLE.RPS && TABLE.RPS.tok);
+    const t = game.tokById(net.RPS && net.RPS.tok);
     if (!t) return null;
     const sh = B.sheetOf();
     return pcActor(t, sh && sh.c, sh && sh.st, F);
   }
   // the DM: the creature he picked; else the one whose turn it is (a player's character he plays for them included)
-  let t = B.actAs && TABLE.tokById(B.actAs);
+  let t = B.actAs && game.tokById(B.actAs);
   if (B.actAs && !t) B.actAs = '';
   if (!t && F.on) {
-    const cur = TABLE.tokById(F.cur);
+    const cur = game.tokById(F.cur);
     if (cur && (cur.k !== 'p' || B.playing.has(cur.id))) t = cur;
   }
   if (!t) return null;
-  if (t.k === 'p' || t.npc) { // TM1.17.0: an NPC from Add NPC plays like a character
+  if (t.k === 'p' || t.npc) { // an NPC from Add NPC plays like a character
     const c = DM.charOf ? DM.charOf(t) : null;
     if (!c) return null;
     return pcActor(t, c, { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: t.sh }, F);
@@ -224,14 +225,14 @@ function actor() {
   return monActor(t, F);
 }
 const used = (A, k) => !!(A && A.fighting && !OWN_TABS.has(k) && A.st.sh[k]);
-// TM1.0.6 (N8, C10): a creature that can't act (the bar dims and says why; a click still works)
+// a creature that can't act (the bar dims and says why; a click still works)
 const OUT = ['paralyzed', 'stunned', 'unconscious', 'incapacitated', 'petrified'];
 function outOf(A) {
   const c = A && (A.t.cond || []).find((x) => OUT.includes(x));
   return c ? `${A.t.nm || 'They'} ${c === 'unconscious' ? 'is unconscious' : 'is ' + c}: no actions or reactions` : '';
 }
 function askWhy(A, t) {
-  if (outOf(A)) return outOf(A); // TM1.10.1 (S19): no legendary actions (or items) either
+  if (outOf(A)) return outOf(A); // no legendary actions (or items) either
   if (t.atk && B.tab === 'a' && A.fighting && used(A, 'a') && !t.chainAtk) {
     const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
     return `Your Attack action’s ${per > 1 ? per + ' attacks are' : 'attack is'} used`;
@@ -239,11 +240,11 @@ function askWhy(A, t) {
   return '';
 }
 const legendary = (A) => A && A.kind === 'mon' && A.aslots.l && A.aslots.l.length;
-const tabList = (A, k) => (k === 'i' ? [] : withMove(A, (A.aslots[k] || []).filter((t) => (B.house.shove || t.id !== 'shove-b') && !(t.itemId && ((A.st && A.st.sh && A.st.sh.qn) || {})[t.itemId] === 0)))); // K1: the DM's Shove rule; TM1.18.0: an item at 0 is gone
-// TM1.18.0 (G): Move Hunter's Mark / Hex (no slot) beside the spell once the marked creature is down
+const tabList = (A, k) => (k === 'i' ? [] : withMove(A, (A.aslots[k] || []).filter((t) => (B.house.shove || t.id !== 'shove-b') && !(t.itemId && ((A.st && A.st.sh && A.st.sh.qn) || {})[t.itemId] === 0)))); // K1: the DM's Shove rule; an item at 0 is gone
+// Move Hunter's Mark / Hex (no slot) beside the spell once the marked creature is down
 // (draw() asks too: the marked creature can fall without anything of the caster's own changing)
 const MOVES = [['marked', "Hunter's Mark"], ['hexed', 'Hex']];
-const withMove = (A, L) => L.flatMap((t) => { const b = t.k === 'spell' && (/^hunter's mark$/i.test(t.n) ? 'marked' : /^hex$/i.test(t.n) ? 'hexed' : ''); return b && markCanMove(A.t, TABLE.V.tokens, b, t.n) ? [t, { ...t, id: 'mv-' + b, lbl: 'Move ' + t.n, cost: null, info: { ...(t.info || {}), up: null } }] : [t]; });
+const withMove = (A, L) => L.flatMap((t) => { const b = t.k === 'spell' && (/^hunter's mark$/i.test(t.n) ? 'marked' : /^hex$/i.test(t.n) ? 'hexed' : ''); return b && markCanMove(A.t, board.V.tokens, b, t.n) ? [t, { ...t, id: 'mv-' + b, lbl: 'Move ' + t.n, cost: null, info: { ...(t.info || {}), up: null } }] : [t]; });
 
 // ---- NEW tags: what this player has hovered, per character, on this device
 function seenSet(A) {
@@ -277,13 +278,13 @@ const isNew = (A, t) => A.kind === 'pc' && !A.byDm && t.fromSheet && !seenSet(A)
 
 // ---- once in a while: turns, monsters' movement, redraws
 let spellsAsked = false;
-// TM1.12.0: the markers of the slots' lasting effects (Flying, Enlarged…) get a name on the token
+// the markers of the slots' lasting effects (Flying, Enlarged…) get a name on the token
 const addConds = () => {
-  for (const [m, e] of FX) if (!TABLE.CONDMAP[m]) TABLE.CONDMAP[m] = [m, e.n, e.n.slice(0, 2), '#9fe0c0'];
+  for (const [m, e] of FX) if (!game.CONDMAP[m]) game.CONDMAP[m] = [m, e.n, e.n.slice(0, 2), '#9fe0c0'];
 };
 let gearAsked = false;
 function wantSpells(A) {
-  // TM1.12.0: a character with no spells still gets its weapons' properties and its items (the small weapon and item files)
+  // a character with no spells still gets its weapons' properties and its items (the small weapon and item files)
   if (!gearAsked && !spellsAsked && A && A.kind === 'pc' && A.c && !(A.c.spells && A.c.spells.length) && !B.aslots) {
     gearAsked = true;
     loadGear().then((set) => {
@@ -292,7 +293,7 @@ function wantSpells(A) {
   }
   if (spellsAsked || !A || (A.kind === 'pc' && !(A.c && A.c.spells && A.c.spells.length))) return;
   spellsAsked = true;
-  // TM1.0.7: the spells and their slots arrive together, so a spell never shows without its slot (an edited slot
+  // the spells and their slots arrive together, so a spell never shows without its slot (an edited slot
   // changes the bar; the DM table also gets the monsters' slots)
   Promise.all([loadSpells(), loadSlots(B.role === 'dm').catch(() => null)]).then(([s, aslots]) => {
     B.srd = s;
@@ -302,11 +303,11 @@ function wantSpells(A) {
     draw();
   }).catch(() => {});
 }
-// TM1.13.0: the class files of every character this screen shows (a player: their own; the DM: each party member's)
+// the class files of every character this screen shows (a player: their own; the DM: each party member's)
 function wantClasses(A) {
   const go = (c) => { const p = c && needClasses(c); if (p) p.then(() => { lastSig = ''; draw(); }); };
   if (A && A.kind === 'pc') go(A.c);
-  if (B.role === 'dm' && DM.charOf) for (const t of TABLE.V.tokens) if (t.k === 'p') go(DM.charOf(t));
+  if (B.role === 'dm' && DM.charOf) for (const t of board.V.tokens) if (t.k === 'p') go(DM.charOf(t));
 }
 function tick() {
   const on = document.body.classList.contains('hudOn');
@@ -316,12 +317,12 @@ function tick() {
   const show = on && (B.role === 'player' ? !!A : true);
   B.el.hidden = !show;
   actAsLabel(show ? A : null);
-  fxRow(show && A ? A.t : null); // TM1.15.0: the effect icons above the bar
+  fxRow(show && A ? A.t : null); // the effect icons above the bar
   const F = combat();
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey) {
     B.turnKey = turnKey;
-    const cur = F.on ? TABLE.tokById(F.cur) : null;
+    const cur = F.on ? game.tokById(F.cur) : null;
     if (B.role === 'dm' && cur && cur.k !== 'p') {
       const was = B.mon.get(cur.id);
       B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: cur.x, py: cur.y, rs: was ? { ...was.rs, lg: 0 } : {} }); // its uses stay; legendary actions come back
@@ -332,13 +333,13 @@ function tick() {
     if (aiming()) cancelAim();
   }
   // the bar opens on Action when your turn starts and shows Reaction during other turns (locked: never otherwise);
-  // TM1.10.1: chosen once the bar shows, so a turn that started before a player's sheet arrived still opens on Action
+  // chosen once the bar shows, so a turn that started before a player's sheet arrived still opens on Action
   if (show && B.tabKey !== turnKey) {
     B.tabKey = turnKey;
     const mine = A && A.t && A.t.id === F.cur;
     if (!OWN_TABS.has(B.tab) || mine) B.tab = !F.on || mine ? 'a' : 'r';
   }
-  // TM1.10.1 (S19): turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
+  // turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
   if (!show) {
     if (aiming()) cancelAim();
     return;
@@ -370,11 +371,11 @@ function actAsLabel(A) {
 let lastSig = '';
 function draw(A = actor()) {
   if (!B.el) return;
-  if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), (TABLE.vs.showDs = B.house.ds === 1); // TM1.17.0: the DM's D&D rules (TM1.19.0: death saves shown?)
-  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && MOVES.map(([b, n]) => markCanMove(A.t, TABLE.V.tokens, b, n))]);
+  if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), ui.showDeathSaves(B.house.ds === 1); // the DM's D&D rules (death saves shown?)
+  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
   if (sig === lastSig) return;
   lastSig = sig;
-  // TM1.17.0: new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)
+  // new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)
   const traitsNew = A && A.kind === 'pc' && !A.byDm && (A.aslots.t || []).some((t) => t.fromSheet && !seenSet(A).has(t.n));
   const sheetB = document.querySelector('#hudBtns [data-p="sheet"]');
   if (sheetB) sheetB.classList.toggle('newDot', !!traitsNew);
@@ -393,38 +394,38 @@ function draw(A = actor()) {
     stat.innerHTML = '';
     box.className = 'aslots';
     const F = combat();
-    const cur = F.on ? TABLE.tokById(F.cur) : null;
+    const cur = F.on ? game.tokById(F.cur) : null;
     box.innerHTML = `<p class="wait">${cur ? esc(cur.nm || 'Someone') + '’s turn. ' : ''}Click a creature to act as it; a monster’s actions show here on its turn.</p>`;
     resources(null);
     return;
   }
   stat.innerHTML = statHTML(A);
   resources(A);
-  // TM1.0.6 (N1): a downed character's bar is their death saves, not their slots
+  // a downed character's bar is their death saves, not their slots
   if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 'i') {
     const [s, f] = A.st.sh.ds || [0, 0];
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
-    const hid = B.role === 'player' && B.house.ds !== 1; // TM1.19.0: only the DM sees the marks (Settings → Rules)
+    const hid = B.role === 'player' && B.house.ds !== 1; // only the DM sees the marks (Settings → Rules)
     box.className = 'aslots down';
     box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 && !hid ? 'stable' : 'death save'}</b>${hid ? '' : ` <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>`}${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
     return;
   }
   const list = tabList(A, B.tab);
-  const lg = B.tab === 'l'; // TM1.10.1 (S19): legendary actions: not on its own turn, not while it can't act
+  const lg = B.tab === 'l'; // legendary actions: not on its own turn, not while it can't act
   const off = A.fighting && (lg ? A.mine : !A.mine && B.tab !== 'r');
   const out = outOf(A);
-  if (B.tab === 'i') { // TM1.17.0: the Items tab (bar-itab.js)
+  if (B.tab === 'i') { // the Items tab (bar-itab.js)
     box.className = 'aslots split' + (off || out ? ' dim' : '');
-    box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}</div>${commonHTML(A)}`; // TM1.19.0: the common items row
+    box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}</div>${commonHTML(A)}`; // the common items row
     return void rowsFit(box);
   }
   box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
-  box.title = out; // TM1.0.6 (N8, C10): why (a click still works: rules help, never enforce)
+  box.title = out; // why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
   const sup = A.kind === 'pc' && A.c ? supDie(A.c, A.st.sh.rs.sup || 0) : 0;
   const rows = resRows(A);
-  // TM1.0.4: the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are slots
+  // the actions everyone has (Dash, Dodge, Help…) are small icons on the bar's bottom row; the rest are slots
   const aslot = (t, i) => {
       const pay = canPay(t, payInfo(A));
       const icon = ICONS[t.ic] || ICONS[t.i] || ICONS.spell;
@@ -435,7 +436,7 @@ function draw(A = actor()) {
   };
   const own = [];
   const std = [];
-  // TM1.25.2 (D10): a weapon's attack shows only while the weapon is equipped (attacks with no item always show)
+  // a weapon's attack shows only while the weapon is equipped (attacks with no item always show)
   list.forEach((t, i) => !unequipped.has(t.n) && (STD.has(t.id) ? std : own).push(aslot(t, i)));
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
@@ -444,8 +445,8 @@ function draw(A = actor()) {
     (std.length ? `<div class="std">${std.join('')}</div>` : '');
   rowsFit(box);
 }
-// TM1.17.0: two rows of slots show; more rows get a "▾ 1 more row" pill; the wheel or the pill moves a row at a time.
-// TM1.25.2 (D11): the bar keeps which row is on top itself (not read back from a smooth scroll still moving), a row is
+// two rows of slots show; more rows get a "▾ 1 more row" pill; the wheel or the pill moves a row at a time.
+// the bar keeps which row is on top itself (not read back from a smooth scroll still moving), a row is
 // measured from the slots, and the pill is redrawn at once. The "1/2" on the tab is gone (the pill says it).
 function rowsFit(box, smooth = false) {
   const own = box.querySelector('.own');
@@ -474,10 +475,10 @@ function scrollRows(d) {
   B.rowAt.n = d === 0 ? 0 : Math.max(0, B.rowAt.n + d);
   rowsFit(box, true);
 }
-// TM1.21.0 (E): each tab's + opens its own add menu
+// each tab's + opens its own add menu
 const PLUS_SAY = { a: 'Add actions', b: 'Add bonus actions', r: 'Add reactions', i: 'Add items', l: 'Add legendary actions' };
 const plusHtml = () => `<button type="button" class="plus" title="${PLUS_SAY[B.tab] || 'Add'}" aria-label="${PLUS_SAY[B.tab] || 'Add'}">+</button>`;
-// TM1.0.4: the actions everyone has, drawn small on the bottom row
+// the actions everyone has, drawn small on the bottom row
 const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
 // item 9: the orb of what a slot costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
 // otherwise; dimmed when that resource is all spent. Cantrips and free attacks have none.
@@ -489,27 +490,27 @@ function costOrb(t, rows, pay) {
   if (!r) return '';
   return `<i class="corb ${r.cls || 'slot'}${r.left ? '' : ' e'}" title="${esc(r.n)}">${r.cls === '' && /^ms/.test(k) ? k.slice(2) : ''}</i>`;
 }
-const HEART = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z'; // TM1.25.2 (D13)
+const HEART = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z';
 function statHTML(A) {
   const { hp, hpMax, thp } = A.st;
   const tot = Math.max(1, (hpMax || 1) + (thp || 0));
   const spd = A.spd * (1 + (A.st.sh.dsh || 0));
   const left = A.fighting ? Math.max(0, spd - (A.st.sh.ft || 0)) : A.spd;
-  B.mv = { id: A.t.id, spd, left, on: A.fighting }; // TM1.25.3: the drag's preview (bar-move.js)
+  B.mv = { id: A.t.id, spd, left, on: A.fighting }; // the drag's preview (bar-move.js)
   const who = B.role === 'dm' && A.kind === 'mon' ? `<span class="who">${esc(A.t.nm || 'Monster')}<small>${A.m ? `CR ${esc(A.m.cr)}` : ''}</small></span>` : '';
   const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><svg class="hpI" viewBox="0 0 24 24"><path d="${HEART}"/></svg><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
   const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i><i class="g2"></i></span><b>${left} ft</b></span>`;
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
-  // TM1.0.6 (N8): prone — standing up costs half the creature's speed
+  // prone — standing up costs half the creature's speed
   const up = (A.t.cond || []).includes('prone') ? `<button type="button" class="stand" title="Stand up: costs half your speed (${Math.floor(A.spd / 2)} ft)">Stand up (${Math.floor(A.spd / 2)} ft)</button>` : '';
   return who + hpPart + mv + up + ac;
 }
 
 // ---- the Resources column: slots (blue), class counters (gold), limited uses (red); a monster's slots, recharges,
-// TM1.25.0: an orb's colour says what it is: spells blue (slots, pact slots, once-a-day spells), Ki white, dice spent in
+// an orb's colour says what it is: spells blue (slots, pact slots, once-a-day spells), Ki white, dice spent in
 // combat red (Superiority…), everything else yellow (Second Wind, Action Surge, Rage, legendary actions…)
 const orbOf = (r) => (r.slot || r.sp || r.free ? '' : r.id === 'ki' ? 'ki' : r.id === 'sup' || (r.dice && r.dice.length) ? 'rd' : 'g');
-// X/Day uses and legendary actions (TM1.0.2)
+// X/Day uses and legendary actions
 function resRows(A) {
   if (!A) return [];
   const rows = [];
@@ -532,7 +533,7 @@ function resRows(A) {
     rows.push({ key: r.id, n: r.n, d: die ? 'd' + die : '', max: r.max, left: Math.max(0, r.max - u), cls: orbOf(r),
       why: `${r.n}${r.id === 'sup' && r.dice.length ? ` (${diceSummary(r.dice)})` : ''}: back on a ${r.per} rest${r.free ? ' (a free cast from a feat)' : ''}` });
   }
-  // TM1.17.0: Inspiration, a gold star (the DM clicks an empty one to give it; a player only sees it while they have it)
+  // Inspiration, a gold star (the DM clicks an empty one to give it; a player only sees it while they have it)
   if (B.role === 'dm' || A.t.insp) rows.push({ key: 'insp', n: 'Inspiration', max: 1, left: A.t.insp ? 1 : 0, cls: 'st', star: 1,
     why: B.role === 'dm' ? 'Inspiration: click the star to give it or take it back' : 'Inspiration: click the star to spend it on your next d20 (advantage)' });
   return rows;
@@ -540,16 +541,16 @@ function resRows(A) {
 function resources(A) {
   const list = B.el.querySelector('#dnResL');
   const rows = resRows(A);
-  // TM1.25.3 (Hugh): no 'N left' total by Resources; the pips show it
+  // no 'N left' total by Resources; the pips show it
   if (!rows.length) {
     list.innerHTML = `<div class="none">${A && A.kind === 'mon' ? 'No slots or limited uses.' : 'No slots or counters.'}</div>`;
     return;
   }
   list.innerHTML = rows.map((r) => {
-    const many = false; // TM1.17.0: orbs keep their size and wrap after 5
+    const many = false; // orbs keep their size and wrap after 5
     const armed = r.star && B.role === 'player' && document.getElementById('plInsp')?.classList.contains('on');
     const orbs = r.star ? `<i class="orb star${r.left ? '' : ' e'}${armed ? ' armed' : ''}" data-r="insp">${STAR}</i>`
-      : r.max >= 99 ? `<em title="Unlimited">∞</em><i class="orb ${r.cls}" data-r="${r.key}"></i>` // TM1.0.6 (C13): unlimited
+      : r.max >= 99 ? `<em title="Unlimited">∞</em><i class="orb ${r.cls}" data-r="${r.key}"></i>` // unlimited
       : r.max > 10 ?`<em>${r.left}/${r.max}</em><i class="orb ${r.cls}${r.left ? '' : ' e'}" data-r="${r.key}"></i>`
       : Array.from({ length: r.max }, (_, i) => `<i class="orb ${r.cls}${i < r.left ? '' : ' e'}" data-r="${r.key}"></i>`).join('');
     return `<div class="rr${many ? ' many' : ''}" data-r="${r.key}"><small title="${esc(r.n)}">${esc(r.n)}${r.d ? ` <b>${r.d}</b>` : ''}</small><span class="o">${orbs}</span></div>`;
@@ -627,7 +628,7 @@ function onClick(e) {
   const mr = e.target.closest('.moreRows');
   if (mr) return void scrollRows(mr.classList.contains('up') ? 0 : 1);
   const it = e.target.closest('.aslot[data-it]');
-  const qa = it && e.target.closest('[data-q]'); // TM1.18.0 (H4): ▲ ▼
+  const qa = it && e.target.closest('[data-q]'); // ▲ ▼
   if (qa) return void stepItem(actor(), +it.dataset.it, +qa.dataset.q);
   if (it) return void clickItem(actor(), +it.dataset.it);
   const cm = e.target.closest('.cm[data-cm]');
@@ -636,7 +637,7 @@ function onClick(e) {
   const orb = e.target.closest('.orb');
   if (orb) return spendOrb(orb.dataset.r, orb.classList.contains('e') ? -1 : 1); // item 3: full spends, empty gives back
   if (e.target.closest('.chip')) return;
-  if (e.target.closest('.dsRoll')) return void deathRoll(actor()); // TM1.0.6 (N1)
+  if (e.target.closest('.dsRoll')) return void deathRoll(actor());
   if (e.target.closest('.stand')) {
     const A = actor();
     if (!A) return;
@@ -651,21 +652,21 @@ function onClick(e) {
   const A = actor();
   const t = A && tabList(A, B.tab)[+el.dataset.i];
   if (!t) return;
-  if (t.run) return void t.run(A, t); // TM1.9.0: Move (a movable effect), bar-add.js
-  const aimed = aimSlot(); // TM1.17.0 (H): the slot being aimed, clicked again: back out
+  if (t.run) return void t.run(A, t); // Move (a movable effect), bar-add.js
+  const aimed = aimSlot(); // the slot being aimed, clicked again: back out
   if (aimed && aimed.n === t.n && (aimed.id || '') === (t.id || '')) return void cancelAim();
   document.getElementById('dnTip').hidden = true;
-  // TM1.0.6 (N12, N8): asks first when the Attack action's attacks are used, or the creature can't act
+  // asks first when the Attack action's attacks are used, or the creature can't act
   const why = askWhy(A, t);
-  if (why && !TABLE.lab && B.warned !== 'w:' + t.id && B.warned !== t.id) {
+  if (why && !PL.lab && B.warned !== 'w:' + t.id && B.warned !== t.id) {
     B.warned = 'w:' + t.id;
-    TABLE.toast(`${why}. Click again to do it anyway.`, true);
+    ui.toast(`${why}. Click again to do it anyway.`, true);
     return;
   }
   const pay = canPay(t, payInfo(A));
-  if (!pay.ok && !TABLE.lab && B.warned !== t.id && !(t.alt && altLeft(A, t))) {
+  if (!pay.ok && !PL.lab && B.warned !== t.id && !(t.alt && altLeft(A, t))) {
     B.warned = t.id;
-    TABLE.toast(`${pay.why}. Click again to do it anyway.`, true);
+    ui.toast(`${pay.why}. Click again to do it anyway.`, true);
     return;
   }
   B.warned = '';
@@ -690,7 +691,7 @@ function onRight(e) {
   menu.style.left = (e.clientX + 6) / zk + 'px';
   menu.style.top = (e.clientY - 44 * zk) / zk + 'px';
 }
-// an orb: spend one (1) or give one back (−1) — the player's own, the one the DM acts for, or a monster's (TM1.0.2)
+// an orb: spend one (1) or give one back (−1) — the player's own, the one the DM acts for, or a monster's
 function spendOrb(key, d) {
   const A = actor();
   if (!A) return;
@@ -710,8 +711,8 @@ const STAR = '<svg viewBox="0 0 16 16"><path d="M8 1.5l2 4.3 4.6.5-3.4 3.1.9 4.6
 function inspOrb(A) {
   if (B.role === 'dm') {
     A.t.insp = A.t.insp ? 0 : 1;
-    TABLE.tokChanged();
-    TABLE.toast(`${A.t.nm || 'They'} ${A.t.insp ? 'gained' : 'lost'} inspiration.`);
+    game.tokChanged();
+    ui.toast(`${A.t.nm || 'They'} ${A.t.insp ? 'gained' : 'lost'} inspiration.`);
   } else document.getElementById('plInsp')?.click(); // armed for the next d20 (the dice bar's Inspire does the same)
   lastSig = '';
   draw();
@@ -779,7 +780,7 @@ function refund(k) {
     sh[k] = 0;
     if (k === 'a') sh.x = 0;
   });
-  TABLE.toast(`${TAB_NAMES[k]} refunded.`, true);
+  ui.toast(`${TAB_NAMES[k]} refunded.`, true);
 }
 
 // the reactions offered at their moment and the save pop-ups live in reactions.js (they use the bar's own parts)

@@ -2,6 +2,7 @@
 // (CR · AC · HP); size letters T S M L H G as chips; Hidden and Roll HP as icon toggles; the count on the button ("Place 3
 // goblins"); and the creatures on this level with their HP bars. Loaded the first time the panel opens (tv-2.js), so the
 // table's first download doesn't grow. What it places and how is v63's (numbered names, monPlaceItem, startPlace).
+import { offered } from '../../../plugins/host.js';
 import { vs } from './vars.js';
 import { $, PICS } from './basics.js';
 import { cbPanelRow } from './combat.js';
@@ -394,8 +395,8 @@ function boardRow(t) {
     tokChanged();
     render();
   }, t.hide).dataset.k = 'hide';
-  btn('bolt', 'Act as ' + (t.nm || 'it') + ' (its Action bar)', () => vs.actAs && vs.actAs(t.id)).dataset.k = 'act';
-  if (m || t.ch) btn('book', (t.nm || 'Its') + ' sheet', () => (m ? monCardShow(t, innerWidth - 400, 120, true) : vs.npcSheet && vs.npcSheet(t))).dataset.k = 'sheet';
+  btn('bolt', 'Act as ' + (t.nm || 'it') + ' (its Action bar)', () => offered.actAs?.(t.id)).dataset.k = 'act';
+  if (m || t.ch) btn('book', (t.nm || 'Its') + ' sheet', () => (m ? monCardShow(t, innerWidth - 400, 120, true) : offered.npcSheet?.(t))).dataset.k = 'sheet';
   btn('x', 'Remove ' + (t.nm || 'it') + ' from the map', () => {
     V.tokens = V.tokens.filter((q) => q !== t);
     tokChanged();

@@ -141,7 +141,7 @@ test('TM1.21.0 (F): Add NPC is a sidebar with On the board and Saved NPCs', asyn
 test('TM1.21.0 (E): each tab’s + opens its own menu; a weapon item brings its attack and takes it away', async () => {
   const { dm } = await R.host();
   await run(dm, GOBLIN);
-  await run(dm, 'await T.fx.dnd.startDmPlay(); await t.vs.actAs("g1")');
+  await run(dm, 'await T.fx.dnd.startDmPlay(); await T.offered.actAs("g1")');
   assert.ok(await until(() => dm.isVisible('#dnBar')), 'the goblin’s bar');
   await dm.click('#dnBar .tab[data-k="a"]');
   await dm.click('#dnSlots .plus');

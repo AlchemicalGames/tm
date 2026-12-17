@@ -1,3 +1,4 @@
+// @ts-check
 // TM1.9.0 (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part D): the table acts on the blocks that used to be DM
 // notes. Summon (the DM picks the creature; it appears by the caster, on their side, acting after them), proxy (a
 // movable effect its owner moves from their bar), transform (Polymorph, Wild Shape: the token becomes the beast and
@@ -5,7 +6,7 @@
 // command, privately; a reminder on the creature's turns) and terrain / lasting zones (difficult ground, saves on
 // entering, starting or ending a turn inside). Rules help, never enforce: every card has Skip, and the DM can undo
 // anything from the token menu. DM table only; loaded at the first spell cast (dm-spells.js blocks()).
-import { TABLE } from '../table-api.js';
+import { game, board, net, ui, library } from '../table-api.js';
 import { PL, loadLive, dock, whoOf } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { loadSlots } from '../../rules/srd/load.js';
@@ -23,16 +24,16 @@ export function start(a) {
   api = a;
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
-const hidden = (t) => t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide);
+const hidden = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
 const say = (t, text, secret = hidden(t)) => log(t, [[t.nm || 'Someone', 1], [text]], secret);
 const SZN = { T: 1, S: 1, M: 1, L: 2, H: 3, G: 4 };
-const crNum = (cr) => String(cr || '0').split('/').reduce((a, b) => a / b);
+const crNum = (cr) => String(cr || '0').split('/').map(Number).reduce((a, b) => a / b);
 const NEW = ['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone'];
 const mine = (list) => (list || []).filter((b) => b && NEW.includes(b.b));
-const playerOf = (t) => (t && TABLE.RS && TABLE.RS.on ? [...TABLE.RS.pl.values()].find((p) => p.on && p.tok === t.id) : null);
+const playerOf = (t) => (t && net.RS && net.RS.on ? [...net.RS.pl.values()].find((p) => p.on && p.tok === t.id) : null);
 const tell = (t, m) => {
   const p = playerOf(t);
-  if (p && TABLE.rsTo) TABLE.rsTo(p, { t: 'msg', m: String(m).slice(0, 300) });
+  if (p && net.rsTo) net.rsTo(p, { t: 'msg', m: String(m).slice(0, 300) });
 };
 
 /** A slot by its name (spells first), from the whole set: the SRD, the DM's books, the game's custom abilities. */
@@ -54,7 +55,7 @@ const WILD = { b: 'transform', into: 'a beast you have seen', type: 'beast', cr:
 export async function onCast(me, sp, d, targets, dc) {
   const s = await slotNamed(sp);
   const list = s ? mine(s.always) : /wild shape/i.test(sp) ? [WILD] : [];
-  const T = d && d.tpl ? TABLE.V.tpls.find((q) => q.id === d.tpl) : null;
+  const T = d && d.tpl ? board.V.tpls.find((q) => q.id === d.tpl) : null;
   for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {} });
 }
 /** A creature failed the save of a spell with fail-blocks (Polymorph, Command…). */
@@ -87,7 +88,7 @@ const CSS = '.dnBk{padding:10px 12px}.dnBk h4{margin:0 0 4px}.dnBk .sub{color:#b
 const lvlOf = (t) => {
   const c = charOf(t);
   if (c) return c.lvl || 1;
-  const M = t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const M = t && t.mon && library.srd && library.srd.m[t.mon];
   return M ? Math.max(1, Math.round(crNum(M.cr))) : 1;
 };
 const druidCr = (t) => {
@@ -95,17 +96,17 @@ const druidCr = (t) => {
   return L >= 8 ? 1 : L >= 4 ? 0.5 : 0.25;
 };
 function choices(b, by, of = by) {
-  const SRD = TABLE.vs.SRD;
+  const SRD = library.srd;
   if (!SRD) return [];
-  if (b.list) return b.list.split(/\s*,\s*/).map((n) => TABLE.vs.SRDN.get(n.toLowerCase())).filter(Boolean);
+  if (b.list) return b.list.split(/\s*,\s*/).map((n) => library.srdByName.get(n.toLowerCase())).filter(Boolean);
   const max = b.cr === 'level' ? lvlOf(of) : b.cr === 'druid' ? druidCr(by) : b.cr !== undefined && b.cr !== '' ? +crNum(b.cr) : 30;
   return Object.keys(SRD.m).filter((k) => (!b.type || SRD.m[k].t === b.type) && crNum(SRD.m[k].cr) <= max).sort((x, y) => SRD.m[x].n.localeCompare(SRD.m[y].n));
 }
-const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${esc(TABLE.vs.SRD.m[k].n)} (CR ${esc(TABLE.vs.SRD.m[k].cr)})</option>`).join('');
+const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${esc(library.srd.m[k].n)} (CR ${esc(library.srd.m[k].cr)})</option>`).join('');
 
 /** Free squares round a token, nearest first. */
 function spotsBy(t, n) {
-  const taken = new Set(TABLE.V.tokens.filter((o) => o.lv === t.lv).flatMap((o) => squaresOf(o, CELL)));
+  const taken = new Set(board.V.tokens.filter((o) => o.lv === t.lv).flatMap((o) => squaresOf(o, CELL)));
   const out = [];
   for (let r = 1; r < 6 && out.length < n; r++)
     for (let dy = -r; dy <= r && out.length < n; dy++)
@@ -124,7 +125,7 @@ function spotsBy(t, n) {
 
 const DO = {
   summon({ b, me, sp }) {
-    TABLE.srdLoad().then(() => {
+    library.srdLoad().then(() => {
       const keys = choices(b, me);
       if (!keys.length) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
       card(`<h4>${esc(me.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Summons ${esc(b.what || 'a creature')}. It appears beside them, on their side, and acts after them.</div>
@@ -139,16 +140,16 @@ const DO = {
   },
   proxy({ b, me, sp, T }) {
     if (/^spiritual weapon$/i.test(sp)) return; // its own token (dm-spells.js), as before
-    const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, x: me.x + CELL, y: me.y, ...(TABLE.FX && TABLE.FX[b.what] ? { fx: b.what } : {}) });
+    const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, x: me.x + CELL, y: me.y, ...(board.FX && board.FX[b.what] ? { fx: b.what } : {}) });
     Object.assign(N, { own: me.id, pm: b.move || 0, pe: b.dur ? now() + b.dur : 0 });
-    if (TABLE.FX && TABLE.FX[b.what] && !N.fx) N.fx = b.what;
-    TABLE.tokChanged();
+    if (board.FX && board.FX[b.what] && !N.fx) N.fx = b.what;
+    game.tokChanged();
     if (b.move) say(me, `: ${sp} can be moved up to ${b.move} ft (from their bar)`);
   },
   transform({ b, me, sp, targets }) {
     const who = b.self ? [me] : targets.filter(Boolean);
     if (!who.length) return;
-    TABLE.srdLoad().then(() => {
+    library.srdLoad().then(() => {
       for (const t of who) {
         const keys = choices(b, me, t);
         card(`<h4>${esc(t.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Turns into ${esc(b.into || 'another form')}. At 0 HP it changes back.</div>
@@ -166,13 +167,13 @@ const DO = {
     }
     const N = T || api.placeTpl(me, { sh: 'cube', ft: Math.min(b.size || 5, 20), nm: sp, x: Number.isFinite(d.x) ? d.x : me.x + CELL, y: Number.isFinite(d.y) ? d.y : me.y });
     N.ill = b.check || 'investigation'; // never sent to players (net/player-view.js)
-    TABLE.tokChanged();
+    game.tokChanged();
     illusionCard(N, me, b);
   },
   compel({ b, me, sp, targets }) {
     for (const t of targets.filter(Boolean)) {
       t.cmp = { by: me.id, sp, what: b.what || '', end: b.dur ? now() + b.dur : 0, ctl: !!b.control, cmd: '' };
-      TABLE.tokChanged();
+      game.tokChanged();
       card(`<h4>${esc(t.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">${esc(t.nm || 'It')} ${esc(b.what || 'is compelled')}.${b.control ? ' You run its turns as the caster says.' : ''}</div>
 <div class="row"><input class="c" type="text" maxlength="160" placeholder="The command (only you${playerOf(me) ? ' and ' + esc(me.nm) : ''} see it)"></div>
 <div class="row"><button class="primary" data-k="go" title="Keep it; a reminder comes on its turns">Keep</button><button data-k="x" title="Close (the reminder stays)">Close</button></div>`, (k, el) => {
@@ -190,14 +191,14 @@ const DO = {
   terrain({ b, me, sp, T }) {
     if (T && b.difficult) T.dif = difOf(b);
     say(me, `: ${sp} — ${b.what || 'the ground changes'}${b.difficult ? ` (difficult terrain: each foot costs ${difOf(b)})` : ''}`);
-    TABLE.tokChanged();
+    game.tokChanged();
   },
   zone({ b, me, sp, T, dc, d }) {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
-    if (b.difficult) T.dif = difOf(b); // TM1.10.1 (S15): the zone's own ground and sight
+    if (b.difficult) T.dif = difOf(b); // the zone's own ground and sight
     if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (tokens-3.js fxHides)
-    TABLE.tokChanged();
+    game.tokChanged();
   },
 };
 
@@ -206,42 +207,42 @@ const difOf = (b) => (b.cost > 2 ? Math.min(8, b.cost) : 2);
 
 // ---- summons
 function summon(me, key, n, b, sp) {
-  const M = TABLE.vs.SRD.m[key];
+  const M = library.srd.m[key];
   const sz = SZN[M.z] || 1;
   const side = me.k === 'm' ? 'm' : 'n';
   const end = b.dur ? now() + b.dur : 0;
-  const CB = TABLE.CB;
+  const CB = game.CB;
   const at = CB && CB.started ? CB.ord.find((o) => o.id === me.id) : null;
   spotsBy(me, n).forEach(([x, y], i) => {
-    const t = { id: TABLE.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end };
-    TABLE.V.tokens.push(t);
-    if (at && TABLE.cbInsert) TABLE.cbInsert({ id: t.id, init: at.init, tb: at.tb - 0.001 * (i + 1) }); // straight after the caster
+    const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end };
+    board.V.tokens.push(t);
+    if (at && game.cbInsert) game.cbInsert({ id: t.id, init: at.init, tb: at.tb - 0.001 * (i + 1) }); // straight after the caster
   });
-  if (at && TABLE.cbChanged) TABLE.cbChanged();
+  if (at && game.cbChanged) game.cbChanged();
   say(me, ` summons ${n > 1 ? n + ' × ' : ''}${M.n} (${sp})`);
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 
 // ---- transform: the token takes the creature's statistics; its own come back at 0 HP or when it ends
 function transform(t, key, b, sp) {
-  const M = TABLE.vs.SRD.m[key];
+  const M = library.srd.m[key];
   if (!M) return;
   if (!t.tf) t.tf = { mon: t.mon || null, hp: t.hp, hpMax: t.hpMax, sz: t.sz, ax: t.sh && t.sh.ax ? t.sh.ax.slice() : null };
   Object.assign(t.tf, { sp, end: b.dur ? now() + b.dur : 0, into: key });
   t.mon = key;
   t.sz = SZN[M.z] || 1;
-  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp } });
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp } });
   // a character keeps their sheet; the beast's attacks join their bar (the DM's next sheet carries their rows)
   if (t.k === 'p' && t.sh) {
     const pre = slug(M.n) + '/';
     loadSlots(true).then((set) => {
       const ids = [...set.keys()].filter((id) => id.startsWith(pre) && set.get(id).roll && set.get(id).roll.attack).slice(0, 6);
       t.sh = { ...t.sh, ax: [...new Set([...(t.tf.ax || []), ...ids])].slice(0, 30) };
-      TABLE.tokChanged();
+      game.tokChanged();
     });
   }
   say(t, ` turns into ${/^[aeiou]/i.test(M.n) ? 'an' : 'a'} ${M.n} (${sp})`);
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 function revert(t, why) {
   const F = t.tf;
@@ -252,29 +253,29 @@ function revert(t, why) {
   if (!t.mon) delete t.mon;
   t.sz = F.sz || 1;
   const own = Math.max(0, (F.hp || 0) - over);
-  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: F.hpMax } });
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: F.hpMax } });
   if (t.k === 'p') {
     setCharHp(t, own);
     t.sh = { ...(t.sh || {}), ax: F.ax || [] };
   }
-  TABLE.game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious') } });
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious') } });
   say(t, ` changes back to their own form${why ? ' (' + why + ')' : ''}`);
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 
 // ---- illusions: the DM's card says which areas are illusions; a player who sees through one is told privately
 function illusionCard(T, me, b) {
-  const players = TABLE.RS && TABLE.RS.on ? [...TABLE.RS.pl.values()].filter((p) => p.on && p.tok && p.tok !== me.id) : [];
+  const players = net.RS && net.RS.on ? [...net.RS.pl.values()].filter((p) => p.on && p.tok && p.tok !== me.id) : [];
   card(`<h4>Illusion: ${esc(T.nm)}</h4><div class="sub">Everyone sees it as real. A ${esc(b.check || 'investigation')} check (an action) can see through it: tell that player.</div>
-<div class="row">${players.map((p) => `<button data-k="p:${esc(p.tok)}" title="Tell them privately it’s an illusion">Tell ${esc((TABLE.tokById(p.tok) || {}).nm || p.name || 'player')}</button>`).join('')}<button data-k="end" title="Take it off the map">End it</button><button data-k="x" title="Close this card">Close</button></div>`, (k, el, btn) => {
+<div class="row">${players.map((p) => `<button data-k="p:${esc(p.tok)}" title="Tell them privately it’s an illusion">Tell ${esc((game.tokById(p.tok) || {}).nm || p.name || 'player')}</button>`).join('')}<button data-k="end" title="Take it off the map">End it</button><button data-k="x" title="Close this card">Close</button></div>`, (k, el, btn) => {
     if (k === 'end') {
-      TABLE.V.tpls = TABLE.V.tpls.filter((q) => q !== T);
-      if (TABLE.removeScar) TABLE.removeScar(T.id);
-      TABLE.tokChanged();
+      board.V.tpls = board.V.tpls.filter((q) => q !== T);
+      if (board.removeScar) board.removeScar(T.id);
+      game.tokChanged();
       return;
     }
     if (k.startsWith('p:')) {
-      const t = TABLE.tokById(k.slice(2));
+      const t = game.tokById(k.slice(2));
       if (t) {
         tell(t, `${T.nm} is an illusion: you see through it.`);
         say(t, ` sees through ${T.nm}`, true);
@@ -286,9 +287,9 @@ function illusionCard(T, me, b) {
 }
 
 // ---- turns, moves and time
-const cellsOf = (T) => new Set(TABLE.tplCells(T).map(([x, y]) => x + ',' + y));
+const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
 const inside = (t, cells) => squaresOf(t, CELL).some((k) => cells.has(k));
-const stamp = () => (TABLE.CB && TABLE.CB.round) + ':' + (TABLE.CB && TABLE.CB.ord && TABLE.CB.ord[TABLE.CB.pos] ? TABLE.CB.ord[TABLE.CB.pos].id : '');
+const stamp = () => (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
 /** Run a zone's list (enter / start / end) on a creature. */
 async function zoneRun(T, t, when) {
   const s = await slotNamed(T.zn);
@@ -299,14 +300,14 @@ async function zoneRun(T, t, when) {
   const k = T.id + when;
   if (t.zst[k] === stamp()) return; // once a turn
   t.zst[k] = stamp();
-  const by = TABLE.tokById(T.own);
+  const by = game.tokById(T.own);
   const why = `${(by && by.nm) || 'Someone'}: ${T.zn}`.slice(0, 70);
-  const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // TM1.10.1 (S10): cast higher, every turn's damage is too
+  const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // cast higher, every turn's damage is too
   for (const b of list) {
     if (b.b === 'save') {
       const dm = (b.fail || []).find((x) => x.b === 'damage');
       const cd = (b.fail || []).find((x) => x.b === 'condition');
-      api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: true, // TM1.10.1 (S9): until removed unless it says
+      api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: true, // until removed unless it says
         ...(dm ? { spellDmg: true, spec: { dice: (diceList(dm.dice) || []).concat(up), bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
       const note = (b.fail || []).find((x) => x.b === 'note');
       if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
@@ -319,33 +320,33 @@ async function zoneRun(T, t, when) {
 }
 /** A creature's turn starts (prev: whose turn just ended). */
 export function onTurn(t, prev) {
-  for (const T of TABLE.V.tpls || []) {
+  for (const T of board.V.tpls || []) {
     if (!T.zn) continue;
     if (prev && prev.lv === T.lv && inside(prev, cellsOf(T))) zoneRun(T, prev, 'end');
     if (t && t.lv === T.lv && inside(t, cellsOf(T))) zoneRun(T, t, 'start');
   }
   if (t && t.cmp) {
     const C = t.cmp;
-    const by = TABLE.tokById(C.by);
+    const by = game.tokById(C.by);
     const text = `${t.nm || 'It'} ${C.what}${C.cmd ? ': “' + C.cmd + '”' : ''} (${C.sp}${by ? ', ' + by.nm : ''})`;
-    TABLE.toast(text);
+    ui.toast(text);
     if (t.k === 'p') tell(t, `${C.sp}: you ${C.cmd ? 'must ' + C.cmd : C.what.replace(/^is /, 'are ').replace(/^(obeys|follows|attacks|must)/, (m) => ({ obeys: 'obey', follows: 'follow', attacks: 'attack', must: 'must' })[m])}`);
   }
 }
 /** A token moved (was: where from): difficult ground it crossed, zones it entered. */
 export function onMoved(t, was) {
   if (!t || !was) return;
-  for (const T of TABLE.V.tpls || []) {
+  for (const T of board.V.tpls || []) {
     if (T.lv !== t.lv || (!T.dif && !T.zn)) continue;
     const cells = cellsOf(T);
     if (T.zn && inside(t, cells) && !inside({ ...t, x: was.x, y: was.y }, cells)) zoneRun(T, t, 'enter');
     if (!T.dif) continue;
     const n = crossed(was, t, cells);
     if (!n) continue;
-    const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // TM1.10.1 (S15): Plant Growth and Wall of Thorns cost 4 ft per foot
+    const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // Plant Growth and Wall of Thorns cost 4 ft per foot
     if (t.sh) {
       t.sh = { ...t.sh, ft: (t.sh.ft || 0) + ft };
-      TABLE.tokChanged();
+      game.tokChanged();
     }
     say(t, ` crossed ${n * 5} ft of difficult ground (${T.nm}): +${ft} ft of movement`, true);
   }
@@ -362,30 +363,30 @@ function crossed(a, b, cells) {
 }
 /** A player moved their proxy (act 'pxmv'), or the DM did from the bar. */
 export function pxmv(me, d) {
-  const T = TABLE.V.tpls.find((q) => q.id === d.id);
+  const T = board.V.tpls.find((q) => q.id === d.id);
   if (!T || T.own !== me.id || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
   const ft = Math.round((Math.max(Math.abs(d.x - T.x), Math.abs(d.y - T.y)) / CELL) * 5);
   T.x = d.x;
   T.y = d.y;
   say(me, ` moves ${T.nm} ${ft} ft${T.pm && ft > T.pm + 2 ? ` (it can move ${T.pm})` : ''}`);
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 /** Once a second: summons, movable effects, forms and compulsions that ran out; forms at 0 HP change back. */
 export function tick() {
   const t0 = now();
   let ch = false;
-  const gone = TABLE.V.tokens.filter((o) => o.sumEnd && o.sumEnd <= t0);
+  const gone = board.V.tokens.filter((o) => o.sumEnd && o.sumEnd <= t0);
   if (gone.length) {
-    TABLE.V.tokens = TABLE.V.tokens.filter((o) => !gone.includes(o));
+    board.V.tokens = board.V.tokens.filter((o) => !gone.includes(o));
     ch = true;
   }
-  const out = TABLE.V.tpls.filter((T) => T.pe && T.pe <= t0);
+  const out = board.V.tpls.filter((T) => T.pe && T.pe <= t0);
   if (out.length) {
-    TABLE.V.tpls = TABLE.V.tpls.filter((T) => !out.includes(T));
-    for (const T of out) if (TABLE.removeScar) TABLE.removeScar(T.id);
+    board.V.tpls = board.V.tpls.filter((T) => !out.includes(T));
+    for (const T of out) if (board.removeScar) board.removeScar(T.id);
     ch = true;
   }
-  for (const t of TABLE.V.tokens) {
+  for (const t of board.V.tokens) {
     if (t.tf && (t.hp || 0) <= 0) revert(t, '0 hit points');
     else if (t.tf && t.tf.end && t.tf.end <= t0) revert(t, 'the spell ended');
     if (t.cmp && t.cmp.end && t.cmp.end <= t0) {
@@ -393,7 +394,7 @@ export function tick() {
       ch = true;
     }
   }
-  if (ch) TABLE.tokChanged();
+  if (ch) game.tokChanged();
 }
 /** Is anything here still this module's to watch (a saved game opened with forms, summons or zones)? */
-export const busy = () => TABLE.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || TABLE.V.tpls.some((T) => T.zn || T.dif || T.pe);
+export const busy = () => board.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || board.V.tpls.some((T) => T.zn || T.dif || T.pe);

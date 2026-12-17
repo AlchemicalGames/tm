@@ -1,3 +1,4 @@
+// @ts-check
 // the + catalogue (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part B). A + at the end of each tab of
 // the Action bar opens a list of every slot the game knows: the SRD's spells and actions, the DM's book slots (when his
 // library connection has the key) and the custom abilities he loaded into this game. A player adds any of them to
@@ -6,7 +7,7 @@
 // sheet state (`sh.ax`) for characters and on the token (`t.ax`) for monsters, so a saved game keeps them.
 // Loaded at the first click or key (action-bar.js barMore), with the extra icons; never part of a first download.
 import { byName } from '../../rules/lookup.js';
-import { TABLE } from '../table-api.js';
+import { game, board, camera, net, ui as tableUi, library } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
 import { priceText } from '../../rules/armoury.js';
@@ -65,7 +66,7 @@ export function start(bar, b) {
   let seen = '';
   setInterval(() => {
     const M = B.rulesOf ? B.rulesOf() : null;
-    const key = (M ? M.size + ':' + [...M.keys()].join('|') : '') + '/' + (B.aslots ? B.aslots.size : 0) + '/' + TABLE.V.tpls.filter((q) => q.pm > 0).map((q) => q.id + q.own).join(',');
+    const key = (M ? M.size + ':' + [...M.keys()].join('|') : '') + '/' + (B.aslots ? B.aslots.size : 0) + '/' + board.V.tpls.filter((q) => q.pm > 0).map((q) => q.id + q.own).join(',');
     if (key !== seen) {
       seen = key;
       BAR.redraw();
@@ -111,14 +112,14 @@ export function addTo(T, tok, ax, c = null) {
     out[tab] = [...(out[tab] || []), t];
   }
   // a movable effect of theirs on the map (Flaming Sphere, Mage Hand…): Move it, on the bonus action tab
-  for (const T of tok ? TABLE.V.tpls.filter((q) => q.own === tok.id && q.pm > 0) : []) {
+  for (const T of tok ? board.V.tpls.filter((q) => q.own === tok.id && q.pm > 0) : []) {
     out.b = [...(out.b || []), { id: 'px:' + T.id, i: 'teleport', k: 'abil', n: `Move ${T.nm || 'it'}`, m: `Move ${T.nm || 'it'} up to ${T.pm} ft: click where it goes.`, r: [['Moves', T.pm + ' ft']], ann: 1, run: () => moveIt(T) }];
   }
   return out;
 }
 // click a spot on the map: the effect goes there (a player's page asks the DM table, which moves it)
 function moveIt(T) {
-  TABLE.toast(`Click where ${T.nm || 'it'} goes (up to ${T.pm} ft). Esc cancels.`);
+  tableUi.toast(`Click where ${T.nm || 'it'} goes (up to ${T.pm} ft). Esc cancels.`);
   const off = () => {
     removeEventListener('pointerdown', go, true);
     removeEventListener('keydown', esc1, true);
@@ -129,11 +130,11 @@ function moveIt(T) {
     e.preventDefault();
     e.stopPropagation();
     off();
-    const p = TABLE.toWorldPt(e);
+    const p = camera.toWorldPt(e);
     if (B.role === 'dm') {
       T.x = p.x;
       T.y = p.y;
-      TABLE.tokChanged();
+      game.tokChanged();
     } else B.toDm({ t: 'act', k: 'pxmv', id: T.id, x: Math.round(p.x), y: Math.round(p.y) });
   };
   addEventListener('pointerdown', go, true);
@@ -145,11 +146,11 @@ function build(s, mon, c) {
   const base = { add: s.id, ic: s.icon, fromCat: 1 };
   // a monster's action: built the way that monster's own bar builds it
   if (s.for === 'monster') {
-    const SRD = TABLE.vs && TABLE.vs.SRD;
+    const SRD = library.srd;
     const key = SRD && Object.keys(SRD.m).find((k) => slug(SRD.m[k].n) === s.id.split('/')[0]);
     if (!key) return beastAttack(s, base); // a player's page (no monster data): Wild Shape's, Polymorph's attacks
     const m = SRD.m[key];
-    const T = monsterSlots(m, B.srd, TABLE.SPELLS || [], B.aslots);
+    const T = monsterSlots(m, B.srd, library.SPELLS || [], B.aslots);
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
@@ -210,15 +211,15 @@ export async function catFor(p) {
   const set = await loadSlots(true);
   const list = [];
   for (const s of set.values()) if (s && (s.src !== 'SRD' || s.arm) && s.for !== 'monster' && s.for !== 'action' && list.length < 1500) list.push(entry(s));
-  if (TABLE.rsTo) TABLE.rsTo(p, { t: 'cat', list });
+  if (net.rsTo) net.rsTo(p, { t: 'cat', list });
 }
 
 /** Open a tab's add menu (a, b, r, i, l; f: Feats and traits from the sheet). */
 export function open(tab) {
   ready().then(() => {
-    if (B.role === 'player' && !remote && TABLE.rpSend) TABLE.rpSend({ t: 'cat' });
+    if (B.role === 'player' && !remote && net.rpSend) net.rpSend({ t: 'cat' });
     show(MENUS[tab] ? tab : 'a');
-  }).catch(() => TABLE.toast('The menu couldn’t load.', true));
+  }).catch(() => tableUi.toast('The menu couldn’t load.', true));
 }
 
 function show(tab) {
@@ -251,7 +252,7 @@ const mine = (tab) => {
 // the monster type of a legendary action's monster (the Legendary menu's filter)
 let typeBySlug = null;
 const typeOf = (e) => {
-  const SRD = TABLE.vs && TABLE.vs.SRD;
+  const SRD = library.srd;
   if (!SRD) return '';
   if (!typeBySlug) {
     typeBySlug = new Map();
@@ -346,11 +347,11 @@ export function setAdded(A, id, on) {
   const next = (ax) => (on ? [...new Set([...(ax || []), id])] : (ax || []).filter((x) => x !== id));
   if (A.kind === 'mon') {
     A.t.ax = next(A.t.ax);
-    if (TABLE.tokChanged) TABLE.tokChanged();
+    if (game.tokChanged) game.tokChanged();
     BAR.redraw();
   } else BAR.patch(A, (sh) => (sh.ax = next(sh.ax)));
   const s = slotOf(id);
-  TABLE.toast(`${s ? s.name : 'Slot'} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'the'} bar.`);
+  tableUi.toast(`${s ? s.name : 'Slot'} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'the'} bar.`);
 }
 
 // an item slot's id from a name added to the Items tab
@@ -379,13 +380,13 @@ export function setItem(A, name, on) {
   if (A.kind === 'mon') {
     arms(A.t);
     A.t.gx = next(A.t.gx);
-    if (TABLE.tokChanged) TABLE.tokChanged();
+    if (game.tokChanged) game.tokChanged();
     BAR.redraw();
   } else BAR.patch(A, (sh) => (arms(sh), (sh.gx = next(sh.gx))));
   // the DM's + on someone's Items tab gives it them: their player gets the card
-  const RS = TABLE.RS;
-  if (on && B.role === 'dm' && RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });
-  TABLE.toast(`${name} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'their'} items.`);
+  const RS = net.RS;
+  if (on && B.role === 'dm' && RS && RS.on && net.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) net.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });
+  tableUi.toast(`${name} ${on ? 'added to' : 'taken off'} ${A.t.nm || 'their'} items.`);
 }
 // right-click on a slot that was added: Remove
 function onRight(e) {

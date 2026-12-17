@@ -1,4 +1,5 @@
-// The Action bar's look. TM1.0.1: LOCKED as tm1/mockups/actionbar-1.0.1-mockup.html — four tabs (Traits with its grey
+// @ts-check
+// The Action bar's look. LOCKED as tm1/mockups/actionbar-1.0.1-mockup.html — four tabs (Traits with its grey
 // star and "new" dot), HP · movement · AC on top, slots with gold die badges and NEW tags, Traits as dashed chips, and the
 // scrolling Resources column on the right; 740 × 108 px at interface size 1 (the bar zooms by --ui). The bar uses the
 // screen layout's bar style (.hudBar, play plug-in).

@@ -1,4 +1,5 @@
-// TM1.9.0: more slot icons, in the same hand-drawn 24 × 24 style as icons.js (currentColor: the slot colours them by
+// @ts-check
+// more slot icons, in the same hand-drawn 24 × 24 style as icons.js (currentColor: the slot colours them by
 // kind). They load at the first click or key (action-bar.js), so neither first download grows; until then a slot
 // shows the plain icon its kind or spell has always had.
 import { ICONS } from './icons.js';

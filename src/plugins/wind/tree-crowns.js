@@ -1,21 +1,23 @@
-// Wind, part 3 (TM1.0.3, smooth camera): which trees sway (the sway sets, fixed per tree and per tile zoom; every other tree is
+// @ts-check
+// Wind, part 3 (smooth camera): which trees sway (the sway sets, fixed per tree and per tile zoom; every other tree is
 // in the ground tiles), the live layer of crowns (held while this screen's camera moves, then eased back into the wind),
 // the crowns' mood pictures (from the table's world-area mood cache, made ahead in idle time) and the cut-outs that keep a
 // live crown under the crowns above it.
+import { pv } from './vars.js';
 import { drawObj, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, MOODS, WIND, windT } from '../../stamps/art/index.js';
-import { V, VC, cellVisible, dmStill, useTiles, vScratch, view, viewRect, vs } from '../table-api.js';
+import { board, camera } from '../table-api.js';
 import { pickSway } from './sway-pick.js';
 import { SWAY_XF, WD, WLV, swayList, swayMoodOnto, swayN, swayPose, swayRank, swayRest } from './wind.js';
 
-/* ---------- TM1.0.3: the sway set ----------
+/* ---------- the sway set ----------
    For a tile zoom k (device pixels per world unit, the tiles' own VC.k), the trees big enough on screen to see them move at
    a fixed reference wind (so a change of wind never changes the set), then each one's stable random rank against a fraction
    p_k = SWAY_SLACK × N / (eligible trees expected on one screen at k). Kept until the map, level, N or screen size changes;
    the table rebuilds its tiles (in the background) when the version (swayVer) moves on. */
 export const SWAY_WREF = WLV[3];
 export const SWS = { key: '', ver: 0, byK: new Map(), list: null };
-const swsScreen = () => Math.round(Math.log2(Math.max(1, (view.width || 1920) * (view.height || 1080))) * 4);
+const swsScreen = () => Math.round(Math.log2(Math.max(1, (camera.view.width || 1920) * (camera.view.height || 1080))) * 4);
 export function swaySetsFresh() {
   const list = swayList(),
     key = [mapScene.cur, swayN(), swsScreen(), mapScene.cols, mapScene.rows].join('|');
@@ -40,8 +42,8 @@ export function swaySetK(k) {
     N: swayN(),
     cell: CELL,
     wref: SWAY_WREF,
-    screenW: view.width || 1920,
-    screenH: view.height || 1080,
+    screenW: camera.view.width || 1920,
+    screenH: camera.view.height || 1080,
     mapW: mapScene.cols * CELL,
     mapH: mapScene.rows * CELL,
   });
@@ -55,14 +57,14 @@ export function swaySetK(k) {
 // the tile zooms on screen now: the tiles' (or the overview's), then old-zoom tiles still showing after a zoom
 export function swayKs() {
   const ks = [];
-  if (!VC.ov) return ks;
-  ks.push(useTiles() ? VC.k : VC.ov.k);
-  if (VC.prev) for (const t of VC.prev.values()) if (!ks.includes(t.k)) ks.push(t.k);
+  if (!board.VC.ov) return ks;
+  ks.push(camera.useTiles() ? board.VC.k : board.VC.ov.k);
+  if (board.VC.prev) for (const t of board.VC.prev.values()) if (!ks.includes(t.k)) ks.push(t.k);
   return ks;
 }
-// TM0.7.1: a still crown that sits above a swaying one (later in the map's order and overlapping it, or overlapping one that
+// a still crown that sits above a swaying one (later in the map's order and overlapping it, or overlapping one that
 // does) is drawn with the swaying crowns, at rest, so a tree never jumps from under its neighbour to on top of it.
-// (TM1.0.3: kept for reference and its test; the live layer now cuts such crowns out instead, swayCover.)
+// (kept for reference and its test; the live layer now cuts such crowns out instead, swayCover.)
 export function swayOver(cand, live) {
   const over = new Set();
   if (!live.size) return over;
@@ -82,7 +84,7 @@ export function swayOver(cand, live) {
   return over;
 }
 const swayTouch = (A, B) => Math.hypot(B.o.x - A.o.x, B.o.y - A.o.y) < (A.sz + B.sz) * CELL * 0.58;
-// TM1.0.3: the live layer's drawing order: the live crowns in the map's order, with each crown in the tiles that overlaps a live
+// the live layer's drawing order: the live crowns in the map's order, with each crown in the tiles that overlaps a live
 // crown before it (so sits above it in the tiles) in its place, to be cut out of the layer: everything erased is what lies
 // under it in the map's order, so the live crown goes under it as it would in the tiles, without lifting it (and the crowns
 // overlapping it, and so on through a forest) onto the live layer as swayOver did
@@ -99,19 +101,19 @@ export function swaySeq(cand, live) {
 }
 // the pose of a crown on the live layer: swaying, or at rest (set trees past N on screen)
 export function swayPoseOf(T, t, ws, ux, uy) {
-  if (vs.SWC.rest && vs.SWC.rest.has(T)) swayRest();
+  if (pv.SWC.rest && pv.SWC.rest.has(T)) swayRest();
   else swayPose(T, t, ws, ux, uy);
 }
-/* TM1.0.3: the crowns on the live layer, for the view now: the set trees the players can see (cellVisible; the rest are in
+/* the crowns on the live layer, for the view now: the set trees the players can see (cellVisible; the rest are in
    the tiles' frame layer at rest, under the darkness), the first N of them by rank swaying and the others at rest, in a drawing
    order with the crowns above them in the tiles to cut out (swaySeq). Worked out again only when the view moves a cell or what's visible
    changes. */
 export function swayPrep(s, dpr, shx, shy, ks = swayKs()) {
   const list = swayList(),
     N = swayN(),
-    v = viewRect(),
+    v = camera.viewRect(),
     q = (n) => Math.floor(n / CELL),
-    anim = WIND.s > 0.001 && !dmStill(),
+    anim = WIND.s > 0.001 && !camera.dmStill(),
     key = [
       ks.join(','),
       q(v.x),
@@ -119,13 +121,13 @@ export function swayPrep(s, dpr, shx, shy, ks = swayKs()) {
       q(v.x + v.w),
       q(v.y + v.h),
       mapScene.fogOn ? sceneVars.fogRev.size : -1,
-      V.dark ? 1 : 0,
-      V.roofs,
+      board.V.dark ? 1 : 0,
+      board.V.roofs,
       N,
       anim ? 1 : 0,
       SWS.ver,
     ].join('|');
-  if (key === vs.SWC.k && vs.SWC.list === list && vs.SWC.vis === V.vis) return vs.SWC;
+  if (key === pv.SWC.k && pv.SWC.list === list && pv.SWC.vis === board.V.vis) return pv.SWC;
   const sets = ks.map(swaySetK),
     main = sets[0],
     x0 = (q(v.x) - 1) * CELL,
@@ -136,28 +138,28 @@ export function swayPrep(s, dpr, shx, shy, ks = swayKs()) {
   for (const T of list) {
     const o = T.o;
     if (o.x + T.r < x0 || o.x - T.r > x1 || o.y + T.r < y0 || o.y - T.r > y1) continue;
-    if (!cellVisible(o.x, o.y)) continue;
+    if (!board.cellVisible(o.x, o.y)) continue;
     cand.push(T);
   }
   const live = new Set(cand.filter((T) => sets.some((S) => S.has(T.o)))),
     swing = anim && main ? cand.filter((T) => main.has(T.o)).sort((a, b) => swayRank(a) - swayRank(b)).slice(0, N) : [],
     sw = new Set(swing),
     rest = new Set([...live].filter((T) => !sw.has(T)));
-  vs.SWC = {
+  pv.SWC = {
     k: key,
     live: cand.filter((T) => live.has(T)), // in the map's order
     seq: swaySeq(cand, live), // ...with the crowns above them to cut out
     rest,
     sway: sw.size,
     list,
-    vis: V.vis,
-    ver: (vs.SWC.ver || 0) + 1,
+    vis: board.V.vis,
+    ver: (pv.SWC.ver || 0) + 1,
   };
-  return vs.SWC;
+  return pv.SWC;
 }
 /* The live crowns are drawn into their own layer 15 times a second (they sway slowly) and that layer is laid on every frame;
    with mood lighting each crown is a picture made once (crown + mood, at rest) and moved with its sway.
-   TM1.0.3: while this screen's camera moves (a pan or a zoom) the crowns hold the pose they had: the last layer
+   while this screen's camera moves (a pan or a zoom) the crowns hold the pose they had: the last layer
    is slid and scaled with the camera and crowns that come on screen are drawn at rest. The wind itself carries on (leaves,
    weather, wildlife, smoke and flags all follow it). When the camera rests each crown eases from its held pose back into the
    wind over SWAY_BLEND ms. Only this screen's own camera counts: the DM's pans don't hold the TV's trees. */
@@ -174,12 +176,12 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
   }
   const M = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'],
     mood = M && M !== MOODS.none,
-    W = view.width,
-    H = view.height,
-    ox = vs.panX * dpr + shx,
-    oy = vs.panY * dpr + shy,
+    W = camera.view.width,
+    H = camera.view.height,
+    ox = camera.panX * dpr + shx,
+    oy = camera.panY * dpr + shy,
     now = performance.now();
-  // TM1.0.5 (item 7): a held picture made under another light (the clock moved the time of day) is not slid: it would show
+  // a held picture made under another light (the clock moved the time of day) is not slid: it would show
   // the crowns in the old light until the camera rests
   const mk = (mapScene.mood && mapScene.mood.type) + '|' + (mapScene.mood && mapScene.mood.strength) + '|' + mapScene.cur;
   if (SLY.mk !== mk) SLY.drawn = null;
@@ -226,8 +228,8 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
   const bw = x1 - x0,
     bh = y1 - y0,
     key = SC.ver + '|' + [x0, y0, bw, bh, ox, oy, s].join('|');
-  const C = vScratch('swL', bw, bh);
-  // TM1.0.5 (item 10): with no wind (and no ease back running) every crown is at rest, so the picture is only made again
+  const C = camera.vScratch('swL', bw, bh);
+  // with no wind (and no ease back running) every crown is at rest, so the picture is only made again
   // when the view or the set changes: re-making it every 66 ms let a crown flip between its exact sprite and a stand-in at
   // another size (sprites made over several frames), so still trees seemed to grow and shrink
   const calm = WIND.s <= 0.001 && bl >= 1;
@@ -272,7 +274,7 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
           }
         }
       } else {
-        // TM0.7 (speed): pictures are made at most CROWN_MS a frame; a crown whose picture at this zoom isn't made yet uses its
+        // pictures are made at most CROWN_MS a frame; a crown whose picture at this zoom isn't made yet uses its
         // nearest one, scaled, or for a frame or two no mood light
         const budget = performance.now() + CROWN_MS,
           sb = crownScale(s);
@@ -294,7 +296,7 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
         }
         if (short) {
           SLY.k = '';
-          sceneVars.layerAgain = 1; // TM0.7.2: the table draws its slow layer again next frame
+          sceneVars.layerAgain = 1; // the table draws its slow layer again next frame
         }
       }
     } finally {
@@ -340,7 +342,7 @@ function crownOnto(g, T, s, ox, oy, P) {
     drawObj(g, T.o, 1, s * CELL);
   }
 }
-// TM1.0.3: a crown in the tiles, at rest, erased from the live layer (swaySeq), from its outline picture
+// a crown in the tiles, at rest, erased from the live layer (swaySeq), from its outline picture
 function cutOut(g, T, s, ox, oy) {
   const P = swayCutPic(T, s),
     f = s / P.s;
@@ -377,8 +379,8 @@ export function swayCutPic(T, s0) {
   if (E.pics.size > 2) E.pics.delete(E.pics.keys().next().value);
   return P;
 }
-// TM0.4.1: one swaying tree's crown with the mood lighting on it, at rest, kept until the zoom or the mood changes
-// TM0.7: made at the zoom rounded to a quarter octave (crownScale) and drawn scaled; two zooms kept per tree. Past `budget`
+// one swaying tree's crown with the mood lighting on it, at rest, kept until the zoom or the mood changes
+// made at the zoom rounded to a quarter octave (crownScale) and drawn scaled; two zooms kept per tree. Past `budget`
 // (a time) no new picture is made: the nearest kept one is returned (or null).
 export const SWCP = new Map();
 export const PICLRU = new Map();
@@ -390,7 +392,7 @@ export function swayCrownPic(T, s0, budget) {
     s = crownScale(s0);
   let E = SWCP.get(T.o);
   if (!E || E.base !== base) SWCP.set(T.o, (E = { base, pics: new Map() }));
-  // TM1.0.3: at most PIC_TREES trees keep pictures (two zooms each); the one used longest ago is dropped first
+  // at most PIC_TREES trees keep pictures (two zooms each); the one used longest ago is dropped first
   PICLRU.delete(T.o);
   PICLRU.set(T.o, 1);
   if (PICLRU.size > PIC_TREES) {
@@ -422,7 +424,7 @@ export function swayCrownPic(T, s0, budget) {
       R - T.o.y * s,
       s,
       (g) => drawObj(g, T.o, 1, s * CELL),
-      false, // TM1.0.3: the mood layers from the table's world-area cache (speed.js moodLayers), not a full mood pass each
+      false, // the mood layers from the table's world-area cache (speed.js moodLayers), not a full mood pass each
     );
   } finally {
     [SWAY_XF.dx, SWAY_XF.dy, SWAY_XF.r] = was;
@@ -431,7 +433,7 @@ export function swayCrownPic(T, s0, budget) {
   if (E.pics.size > 2) E.pics.delete(E.pics.keys().next().value);
   return P;
 }
-/* TM1.0.3: the crowns' mood pictures for every set tree within one screen of the view are made ahead, in idle time (at most
+/* the crowns' mood pictures for every set tree within one screen of the view are made ahead, in idle time (at most
    PRE_MS a go), so crowns coming on screen during a camera move (drawn at rest from them) and after a zoom never wait. */
 export const PRE = { on: false, k: '' };
 export const PRE_MS = 6;
@@ -439,17 +441,17 @@ const idle = (f) =>
   typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50);
 export function swayPremake(s) {
   const M = MOODS[(mapScene.mood && mapScene.mood.type) || 'none'];
-  if (PRE.on || !M || M === MOODS.none || !VC.ov) return;
+  if (PRE.on || !M || M === MOODS.none || !board.VC.ov) return;
   const sb = crownScale(s),
-    dpr = s / vs.zoom,
-    v = viewRect(),
+    dpr = s / camera.zoom,
+    v = camera.viewRect(),
     ks = swayKs(),
     key = [sb, ks.join(','), Math.round(v.x / CELL), Math.round(v.y / CELL), SWS.ver, mapScene.mood.type].join('|');
   if (PRE.k === key) return;
   PRE.on = true;
   idle(() => {
     PRE.on = false;
-    if (crownScale(vs.zoom * dpr) !== sb) return; // zoomed since: the next drawing asks again
+    if (crownScale(camera.zoom * dpr) !== sb) return; // zoomed since: the next drawing asks again
     const t0 = performance.now(),
       sets = ks.map(swaySetK),
       x0 = v.x - v.w,

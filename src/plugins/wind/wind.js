@@ -1,30 +1,15 @@
-// Wind: swaying trees, blowing leaves and snow, wind lines, waves on big water.
+// @ts-check
+// Wind: its strength and direction, gusts, shelter, and which trees sway.
 //
-// Moved from the frozen v63 viewer (TM0.4: src/apps/table/v63/; TM0.6: into this plug-in by a script, see
-// tm1/port/tm0.6-port-tool.txt). The code is v63's own; what the table lends it comes through ../table-api.js, and the
-// code v63 ran as the page loaded runs in load(), when the plug-in starts (src/plugins/host.js).
+// The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
+// load(), when the plug-in starts (src/plugins/host.js).
 import { drawMood, isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, STAMPS, TAU, WIND, hash2, windGust } from '../../stamps/art/index.js';
-import {
-  SND_TREE,
-  V,
-  cellVisible,
-  dmStill,
-  draw,
-  prefs,
-  roofOn,
-  saveSession,
-  terrKey,
-  toast,
-  tvSend,
-  vScratch,
-  viewRect,
-  vs,
-} from '../table-api.js';
+import { board, camera, net, ui, library, sound } from '../table-api.js';
 import { wxWindAdj } from '../weather/index.js';
 import { WL_TA, WL_TINT, wlAng } from '../wildlife/index.js';
 import { pv } from './vars.js';
-import { syncWindUI } from './wind-2.js';
+import { syncWindUI } from './wind-air.js';
 
 /* ======================================================================
    v53 — Dynamic wind. Every minute the DM window re-rolls the wind: 0 calm 25% · 1 very light 20% · 2 light 20% ·
@@ -54,9 +39,9 @@ export const WD = {
   last: 0,
 };
 export function windSaveOpt() {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   try {
-    prefs.setItem('wind', JSON.stringify({ on: WD.on, trees: WD.trees == null ? 30 : WD.trees }));
+    ui.prefs.setItem('wind', JSON.stringify({ on: WD.on, trees: WD.trees == null ? 30 : WD.trees }));
   } catch (e) {}
 }
 export const SWAY_XF = { dx: 0, dy: 0, r: 0 };
@@ -66,26 +51,26 @@ export const W_ROCK = new Set(['solid', 'void', 'cave', 'damp', 'scree', 'fungus
 export function windUnder() {
   const m = (mapScene.mood && mapScene.mood.type) || 'none';
   if (mapScene.cur < 0 || W_UNDER_MOOD.has(m)) return true;
-  const k = mapScene.cur + '|' + (V.raw ? V.raw.length : 0) + '|' + mapScene.objects.length;
+  const k = mapScene.cur + '|' + (board.V.raw ? board.V.raw.length : 0) + '|' + mapScene.objects.length;
   if (pv.WUC.k === k) return pv.WUC.v;
   let rock = 0,
     trees = 0;
   const N = mapScene.cols * mapScene.rows || 1;
-  for (let y = 0; y < mapScene.rows; y++) for (let x = 0; x < mapScene.cols; x++) if (W_ROCK.has(terrKey(x, y))) rock++;
+  for (let y = 0; y < mapScene.rows; y++) for (let x = 0; x < mapScene.cols; x++) if (W_ROCK.has(board.terrKey(x, y))) rock++;
   for (const o of mapScene.objects) if (SWAYK.has(o.type)) trees++;
   pv.WUC = { k, v: rock / N > 0.55 && trees < 4 };
   return pv.WUC.v;
 }
 export const windMapMax = () => (WD.max != null ? WD.max : Number.isInteger(mapScene.windMax) ? mapScene.windMax : 5);
 export function windEff() {
-  if (vs.ROLE === 'tv') return WD.e;
-  if (!WD.on || !sceneVars.ANIM_ON || !V.loaded || windUnder()) return 0;
+  if (net.role === 'tv') return WD.e;
+  if (!WD.on || !sceneVars.ANIM_ON || !board.V.loaded || windUnder()) return 0;
   return WD.frc ? WD.lvl : wxWindAdj(Math.min(WD.lvl, windMapMax()));
 }
 export function swayOn() {
-  if (vs.ROLE === 'tv') return WD.swR && sceneVars.ANIM_ON;
+  if (net.role === 'tv') return WD.swR && sceneVars.ANIM_ON;
   return (
-    WD.on && sceneVars.ANIM_ON && V.loaded && !dmStill() && !windUnder() && (windMapMax() > 0 || (WD.frc && WD.lvl > 0))
+    WD.on && sceneVars.ANIM_ON && board.V.loaded && !camera.dmStill() && !windUnder() && (windMapMax() > 0 || (WD.frc && WD.lvl > 0))
   );
 }
 export function windPick() {
@@ -109,24 +94,24 @@ export function windPack() {
   return { e: windEff(), a: WD.ta, sw: swayOn() };
 }
 export function windPush() {
-  if (vs.ROLE === 'dm') tvSend({ t: 'wind', w: windPack() });
+  if (net.role === 'dm') net.tvSend({ t: 'wind', w: windPack() });
 }
 export function windRecv(w) {
   if (!w) return;
   WD.e = Math.max(0, Math.min(5, w.e | 0));
   WD.ta = +w.a || 0;
   WD.swR = !!w.sw;
-  draw();
+  camera.draw();
 }
 export function windChanged() {
   WD.prevE = windEff();
   windPush();
   syncWindUI();
-  saveSession();
-  draw();
+  library.saveSession();
+  camera.draw();
 }
 export function windTick() {
-  if (vs.ROLE === 'tv' || !V.loaded) return;
+  if (net.role === 'tv' || !board.V.loaded) return;
   const now = Date.now();
   if (!WD.next) WD.next = now + 60000;
   if (!WD.lock && now >= WD.next) {
@@ -136,7 +121,7 @@ export function windTick() {
   syncWindUI(true);
 }
 export function windOnOpen(s) {
-  if (vs.ROLE === 'tv') return;
+  if (net.role === 'tv') return;
   const w = s && s.wind;
   if (w && typeof w === 'object') {
     WD.lvl = Math.max(0, Math.min(5, w.lvl | 0));
@@ -158,15 +143,15 @@ export function windOnOpen(s) {
   setTimeout(syncWindUI, 0);
 }
 export function windForce(n) {
-  if (!V.loaded) return;
+  if (!board.V.loaded) return;
   WD.lock = true;
   windSet(n, true);
-  toast(
+  ui.toast(
     `Wind forced to ${n} (${WNAME[n]}${windUnder() ? ', but there is no wind on this underground level' : ''}). Press K to let it change by itself again.`,
   );
 }
 export function windLock(on) {
-  if (!V.loaded) return;
+  if (!board.V.loaded) return;
   WD.lock = on;
   if (!on) {
     WD.frc = false;
@@ -174,7 +159,7 @@ export function windLock(on) {
     if (WD.lvl > windMapMax()) WD.lvl = windPick();
   }
   windChanged();
-  toast(
+  ui.toast(
     on
       ? `Wind locked at ${windEff()} (${WNAME[windEff()]}). Press K to unlock.`
       : 'Wind unlocked: it changes by itself every minute again.',
@@ -184,7 +169,7 @@ export function windToggle() {
   WD.on = !WD.on;
   windSaveOpt();
   windChanged();
-  toast(
+  ui.toast(
     WD.on
       ? sceneVars.ANIM_ON
         ? 'Wind on.'
@@ -196,7 +181,7 @@ export function windStep(now) {
   const dt = Math.min(0.25, Math.max(0, (now - (WD.last || now)) / 1000));
   WD.last = now;
   const e = windEff();
-  if (vs.ROLE !== 'tv' && e !== WD.prevE) {
+  if (net.role !== 'tv' && e !== WD.prevE) {
     if (e === 5 && WD.prevE !== 5) WD.gid++;
     const first = WD.prevE < 0;
     WD.prevE = e;
@@ -211,17 +196,17 @@ export function windStep(now) {
   return Math.abs(ts - WIND.s) > 0.002 || Math.abs(wlAng(WIND.a, WD.ta)) > 0.01;
 }
 export function windShelter() {
-  if (pv.WSH && pv.WSH.src === vs.RG && pv.WSH.cur === mapScene.cur && pv.WSH.n === mapScene.objects.length)
+  if (pv.WSH && pv.WSH.src === board.rooms && pv.WSH.cur === mapScene.cur && pv.WSH.n === mapScene.objects.length)
     return pv.WSH;
   const C = mapScene.cols,
     R = mapScene.rows,
     a = new Int16Array(C * R);
-  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (W_ROCK.has(terrKey(x, y))) a[y * C + x] = 1;
-  if (vs.RG && vs.RG.buildings)
-    vs.RG.buildings.forEach((b, bi) => {
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (W_ROCK.has(board.terrKey(x, y))) a[y * C + x] = 1;
+  if (board.rooms && board.rooms.buildings)
+    board.rooms.buildings.forEach((b, bi) => {
       for (const [x, y] of b.cells) if (x >= 0 && y >= 0 && x < C && y < R) a[y * C + x] = 2 + bi;
     });
-  return (pv.WSH = { a, C, R, src: vs.RG, cur: mapScene.cur, n: mapScene.objects.length });
+  return (pv.WSH = { a, C, R, src: board.rooms, cur: mapScene.cur, n: mapScene.objects.length });
 }
 export function windCell(x, y) {
   const S = windShelter(),
@@ -234,8 +219,8 @@ export function windSeen(x, y) {
   if (mapScene.fogOn && !sceneVars.fogRev.has(Math.floor(x / CELL) + ',' + Math.floor(y / CELL))) return false;
   const c = windCell(x, y);
   if (c === 1) return false;
-  if (c >= 2) return roofOn(c - 2);
-  return cellVisible(x, y) && !isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL));
+  if (c >= 2) return board.roofOn(c - 2);
+  return board.cellVisible(x, y) && !isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL));
 }
 export function swayList() {
   const k = mapScene.objects;
@@ -250,7 +235,7 @@ export function swayList() {
   pv.SWL = { k, n: k.length, c: mapScene.cur, list };
   return list;
 }
-/* TM1.0.3 (smooth camera): which trees sway is fixed per tree and per tile zoom (the sway set, swaySetK). Every other tree is
+/* which trees sway is fixed per tree and per tile zoom (the sway set, swaySetK). Every other tree is
    drawn into the ground tiles like any stamp, so moving the camera never redraws crowns (v55/v56 drew the still crowns into a
    screen-sized picture, mood light and all, every time a pan crossed a quarter screen and again when it stopped). Still
    trees no longer lean with the wind (as with the wind off); only the swaying ones move. Trees whose sway would be under a
@@ -275,7 +260,7 @@ export function swayPose(T, t, ws, ux, uy) {
     SWAY_XF.r = 0.045 * gs * Math.sin(t * fr * 1.1 + T.ph * 1.7);
   } else SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
 }
-// a crown at rest: straight up (TM1.0.3: still trees no longer lean, so a crown at rest matches the tiles)
+// a crown at rest: straight up (still trees no longer lean, so a crown at rest matches the tiles)
 export function swayRest() {
   SWAY_XF.dx = SWAY_XF.dy = SWAY_XF.r = 0;
 }
@@ -291,7 +276,7 @@ export function moodTint() {
 }
 // with mood lighting the crowns get exactly the tiles' mood: drawn on a scratch canvas, the mood laid over it, cut back to the crowns
 export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint, noCache) {
-  const A = vScratch(nm, W, H),
+  const A = camera.vScratch(nm, W, H),
     g = A.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'source-over';
@@ -300,14 +285,14 @@ export function swayMoodOnto(nm, dst, dx, dy, W, H, ox, oy, s, paint, noCache) {
   g.setTransform(s, 0, 0, s, ox, oy);
   paint(g);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const B = vScratch(nm + 'm', W, H),
+  const B = camera.vScratch(nm + 'm', W, H),
     bg = B.getContext('2d');
   bg.setTransform(1, 0, 0, 1, 0, 0);
   bg.globalCompositeOperation = 'source-over';
   bg.globalAlpha = 1;
   bg.clearRect(0, 0, W, H);
   bg.drawImage(A, 0, 0);
-  sceneVars.MOOD_CACHE = noCache ? 0 : 1; // TM0.4.1: noCache for one tree's picture (keeps the screen's mood layers cached)
+  sceneVars.MOOD_CACHE = noCache ? 0 : 1; // noCache for one tree's picture (keeps the screen's mood layers cached)
   try {
     drawMood(bg, s, ox, oy);
   } finally {
@@ -332,7 +317,7 @@ export const W_LEAF = {
   winter: null,
 };
 export function windArea() {
-  const v = viewRect();
+  const v = camera.viewRect();
   return Math.max(0.35, Math.min(2.5, (v.w * v.h) / (CELL * CELL * 700)));
 }
 export function windEdgePt(v, ux, uy, m) {
@@ -349,7 +334,7 @@ export function windEdgePt(v, ux, uy, m) {
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */
 export function load() {
   try {
-    const o = JSON.parse(prefs.getItem('wind') || '{}');
+    const o = JSON.parse(ui.prefs.getItem('wind') || '{}');
     if (typeof o.on === 'boolean') WD.on = o.on;
     if (Number.isInteger(o.trees) && o.trees > 0) WD.trees = o.trees;
   } catch (e) {}
@@ -357,7 +342,7 @@ export function load() {
   WIND.a = WD.ta;
   sceneVars.SWAY_ON = false;
   sceneVars.SWAY_LIVE = false;
-  SWAYK = new Set(Object.keys(SND_TREE).filter((k) => SND_TREE[k] >= 0.3 && STAMPS[k]));
+  SWAYK = new Set(Object.keys(sound.SND_TREE).filter((k) => sound.SND_TREE[k] >= 0.3 && STAMPS[k]));
   sceneVars.SWAYK = SWAYK;
   sceneVars.SWAY_XF = SWAY_XF;
   pv.WUC = { k: '', v: false };
@@ -368,6 +353,6 @@ export function load() {
   /* ---------- swaying trees ---------- */
   pv.SWL = { k: null };
   // v55: sway runs at 40% of the v53 speed (much slower)
-  vs.SWC = { k: '', live: [], rest: null, list: null, vis: null, ver: 0 };
+  pv.SWC = { k: '', live: [], rest: null, list: null, vis: null, ver: 0 };
   pv.WPT = 0;
 }

@@ -158,7 +158,7 @@ test('every SRD monster: saves, skills, armour and Pack Tactics read as before',
 });
 
 test('health: searching a sheet for a combat feature outside rules/combat/ fails', () => {
-  const check = (path, source) => problemsIn(new Map([[path, source]])).join('\n');
+  const check = (path, source) => problemsIn(new Map([[path, '// @ts-check\n' + source]])).join('\n');
   const search = 'export const has = (c) => /\\bevasion\\b/i.test(c.feats);\n';
   assert.match(check('src/plugins/dnd/example.js', search), /looks for "evasion" in text; use characterHas/);
   assert.equal(check('src/rules/combat/example.js', search), '');

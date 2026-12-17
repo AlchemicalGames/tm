@@ -1,12 +1,14 @@
+// @ts-check
 // The weather plug-in: v63's weather (rain, snow, thunderstorm, hail, fog, blizzard, rolled every 5 minutes by season),
-// wet ground, puddles and snow dusting, thunder. Its code is v63's own (weather.js, weather-2.js); this file wires it.
+// wet ground, puddles and snow dusting, thunder. Its code is v63's own (weather.js, weather-air.js); this file wires it.
 import * as part1 from './weather.js';
-import * as part2 from './weather-2.js';
+import * as part2 from './weather-air.js';
 import { WXH, WXI, WXP, WXS, WXSt, wxFlash, wxOnOpen, wxPack, wxRecv, wxSess, wxSky, wxStep, wxToggle } from './weather.js';
-import { thunderSfx, wxAir, wxKeepGoing } from './weather-2.js';
+import { thunderSfx, wxAir, wxKeepGoing } from './weather-air.js';
 
 export * from './weather.js';
-export * from './weather-2.js';
+// @ts-expect-error every part has its own load(), so none is passed on
+export * from './weather-air.js';
 
 let moving = false; // what wxStep said this frame (v63's wxMov)
 export const plugin = {

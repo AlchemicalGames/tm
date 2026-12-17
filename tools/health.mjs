@@ -37,8 +37,8 @@ const STATE_WRITES = [
   /(?<![\w$.])((?:[\w$]+\.)*[\w$]+)\.(hp|hpMax|thp|cond)\s*(?:=(?![=>])|[-+*/]=|\+\+|--|\.(?:push|splice|pop|shift|unshift|sort|reverse)\()/g,
   /\bdelete\s+((?:[\w$]+\.)*[\w$]+)\.(hp|hpMax|thp|cond)\b/g,
   /\bObject\.assign\(\s*([\w$.]+)\s*,\s*\{[^}]*?\b(hp|hpMax|thp|cond)\s*:/g,
-  /(?<![\w$])((?:TABLE\.|T\.|table\.)?CB)\.(on|started|round|ord|pos|wait|need)\s*(?:=(?![=>])|[-+]=|\+\+|--|\.(?:push|splice|pop|shift|unshift|sort|reverse|set|delete|clear)\()/g,
-  /\bObject\.assign\(\s*((?:TABLE\.)?CB)\s*,\s*\{\s*(\w+)/g,
+  /(?<![\w$])((?:game\.|T\.|table\.)?CB)\.(on|started|round|ord|pos|wait|need)\s*(?:=(?![=>])|[-+]=|\+\+|--|\.(?:push|splice|pop|shift|unshift|sort|reverse|set|delete|clear)\()/g,
+  /\bObject\.assign\(\s*((?:game\.)?CB)\s*,\s*\{\s*(\w+)/g,
 ];
 const NOT_TOKENS = {
   'src/apps/table/v63/creatures.js': ['S'], // the Add Creatures form
@@ -46,7 +46,7 @@ const NOT_TOKENS = {
   'src/apps/table/v63/tokens.js': ['OPTS'], // drawing options
   'src/plugins/dnd/dm.js': ['patch'], // a player's change to their sheet, on its way to the command
   'src/plugins/dnd/player.js': ['ME.st', 'pend'], // the player's own copy, shown until the DM's table answers
-  'src/plugins/wind/wind-3.js': ['T'], // a tree's sway
+  'src/plugins/wind/tree-crowns.js': ['T'], // a tree's sway
   'src/rules/actions.js': ['t'], // an action bar tile
   'src/rules/class-read.js': ['o'], // an action bar tile
 };
@@ -117,7 +117,12 @@ export function problemsIn(files, baseline = { numbered: [], cycles: [] }) {
       if (!homes.includes(path) && find.test(code)) problems.push(`${path}: ${what} of its own; use ${use}`);
     }
     if (!STATE_HOME.test(path)) for (const find of STATE_WRITES) for (const [, owner, field] of code.matchAll(find)) {
-      if (!(NOT_TOKENS[path] || []).includes(owner)) problems.push(`${path}: writes ${owner}.${field} itself; send a command (TABLE.game.dispatch, or game from apps/table/game-link.js)`);
+      if (!(NOT_TOKENS[path] || []).includes(owner)) problems.push(`${path}: writes ${owner}.${field} itself; send a command (game.dispatch from plugins/table-api.js in a plug-in, game from apps/table/game-link.js)`);
+    }
+    if (path.startsWith('src/plugins/') && path.endsWith('.js')) {
+      const reach = /\bTABLE\b|(?<![\w$])vs\.[A-Za-z]|\{[^{}]*\bvs\b[^{}]*\}\s*=(?!=)/.exec(code);
+      if (reach) problems.push(`${path}: reaches into the table (${reach[0].slice(0, 40)}); use a capability from src/plugins/table-api.js`);
+      if (!/^\/\/ @ts-check$/m.test(source)) problems.push(`${path}: start it with // @ts-check (tsconfig.plugins.json)`);
     }
     const feature = !path.startsWith('src/rules/combat/') && FEATURE_TEXT.exec(code);
     if (feature) problems.push(`${path}: looks for "${feature[1]}" in text; use characterHas or monsterHas from src/rules/combat/features.js`);

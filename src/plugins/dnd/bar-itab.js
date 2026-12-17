@@ -1,9 +1,10 @@
+// @ts-check
 // TM1.17.0 (tm1.17.0-plan.md, Parts B and K): the Items tab. Everything a creature carries, as slots: the PDF's gear and
 // the items added at the table (`sh.gx` for characters, `t.gx` on a monster's or NPC's token), with the Coin Pouch first
 // for characters. A green circle means it's used with an action, an orange triangle a bonus action (potions follow the
 // DM's D&D rules: bonus action by default, or action, or free; Fast Hands makes every item a bonus action). An item the
 // game has no slot for, or one that only tells the DM, has the m. Clicking one uses it, as Use an object does.
-import { TABLE } from '../table-api.js';
+import { ui } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf, startSet } from '../../rules/gear.js';
@@ -19,7 +20,7 @@ function blocks() {
   return BK;
 }
 const POTION = /\b(potion|philter|elixir)\b/i;
-const isAmmo = (r) => !r.coin && /\b(arrows?|bolts?|needles?|bullets?)\b/i.test(String(r.raw || r.n)); // TM1.19.0 (A5)
+const isAmmo = (r) => !r.coin && /\b(arrows?|bolts?|needles?|bullets?)\b/i.test(String(r.raw || r.n));
 
 /** What this creature carries: [{ key, n, raw, s (its item slot or null), q (left), kind, coin }] */
 export function itemRows(A) {
@@ -27,6 +28,7 @@ export function itemRows(A) {
   const slots = B.aslots ? [...B.aslots.values()] : [];
   const sh = (A.st && A.st.sh) || {};
   const raw = A.kind === 'pc' ? (A.c ? itemsOf(A.c, sh) : []) : (A.t.gx || []).map((n) => ({ n, q: 1, kind: 'item', added: 1 }));
+  /** @type {any[]} */
   const out = A.kind === 'pc' && A.c ? [{ key: 'coin', n: 'Coin Pouch', coin: 1, q: 0, kind: 'coin' }] : [];
   const K = raw.length && slots.length ? blocks() : null;
   for (const g of raw) {
@@ -37,7 +39,7 @@ export function itemRows(A) {
     if (have) (have.q += q), (have.added = have.added || g.added);
     else out.push({ key, n: s ? s.name : g.n, raw: g.n, s, q, kind: g.kind, added: g.added });
   }
-  // TM1.18.0 (H4): counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); TM1.12.0's used-up counts (sh.iu) still
+  // counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); TM1.12.0's used-up counts (sh.iu) still
   // count for items nobody has set by hand. At 0 an item is gone.
   const qn = sh.qn || {};
   for (const r of out) if (!r.coin) r.q = qn[r.key] !== undefined ? qn[r.key] : r.s ? Math.max(0, r.q - ((sh.iu && sh.iu[r.s.id]) || 0)) : r.q;
@@ -67,22 +69,22 @@ export function itemsHTML(A) {
   const rows = itemRows(A);
   const pc = A.kind === 'pc' && !!A.c;
   return rows.map((r, i) => {
-    if (pc && (r.coin || COMMON_RE.test(String(r.raw || r.n).trim()))) return ''; // TM1.19.0: on the common row below
+    if (pc && (r.coin || COMMON_RE.test(String(r.raw || r.n).trim()))) return ''; // on the common row below
     const m = markOf(A, r);
     const badge = m === 'a' ? '<i class="ka" title="An action"></i>' : m === 'b' ? '<i class="kb" title="A bonus action"></i>' : m === 'f' ? '<i class="kf" title="Free to use"></i>' : '';
     const ik = iconOf(A, r);
-    if (!ICONS[ik]) moreIcons(); // TM1.25.1: the weapon icons (dagger…) are in the late icon set: load it, then draw again
+    if (!ICONS[ik]) moreIcons(); // the weapon icons (dagger…) are in the late icon set: load it, then draw again
     const icon = r.coin ? COIN : ICONS[ik] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do"></i>' : '';
-    if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`; // TM1.19.0 (A5)
-    const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : ''; // TM1.20.0 (E)
+    if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`;
+    const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : '';
     const q = r.coin ? '' : `${ch}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
-    const kc = r.coin ? '#ffd84a' : '#9d998c'; // TM1.18.0 (H3): items are grey; the coin pouch stays gold
+    const kc = r.coin ? '#ffd84a' : '#9d998c'; // items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${B.armed && r.s && B.armed.id === r.s.id ? ' aiming' : ''}${nm ? ' nomech' : ''}${equipped(A, r) ? ' eq' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
   }).join('') || (pc ? '' : '<p class="note">Nothing carried.</p>');
 }
 
-// TM1.19.0 (A3): the common items every character has, the same order for everyone, small, with no counts. They do
+// the common items every character has, the same order for everyone, small, with no counts. They do
 // nothing in the rules: clicking one tells the others ("Aria is using their bedroll"); the coin pouch opens.
 const svg = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const COMMON = [
@@ -106,13 +108,13 @@ export function clickCommon(A, k) {
   if (k === 'recover') return void recoverAmmo(A);
   const it = COMMON.find((c) => c[0] === k);
   if (!A || !it) return;
-  if (k === 'coin') return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => TABLE.toast('The coin pouch couldn’t open.', true));
+  if (k === 'coin') return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => ui.toast('The coin pouch couldn’t open.', true));
   log(A, { id: 'object', n: it[1], k: 'item', i: 'use', ann: `is using their ${it[1].toLowerCase()}` }, null, true);
-  TABLE.toast(`${A.t.nm || 'You'}: using the ${it[1].toLowerCase()}.`);
+  ui.toast(`${A.t.nm || 'You'}: using the ${it[1].toLowerCase()}.`);
 }
 
 /**
- * TM1.18.0 (H3): an item's own icon: a weapon's is the one its slot has on the Action tab; armour, shields, ammunition,
+ * an item's own icon: a weapon's is the one its slot has on the Action tab; armour, shields, ammunition,
  * light, tools and potions have theirs; the bag is the fallback.
  */
 function iconOf(A, r) {
@@ -130,12 +132,12 @@ function iconOf(A, r) {
   if (/\b(tools?|kit|supplies|thieves)\b/.test(n)) return 'tool';
   return (r.s && r.s.icon) || 'use';
 }
-/** TM1.18.0 (H4): the ▲ ▼ on an item: one more or one fewer (the player and the DM); at 0 it's gone. */
+/** the ▲ ▼ on an item: one more or one fewer (the player and the DM); at 0 it's gone. */
 export function stepItem(A, i, d) {
   const r = itemRows(A)[i];
   if (!r || r.coin || !A || A.kind !== 'pc') return;
   patch(A, (sh) => { sh.qn = { ...(sh.qn || {}), [r.key]: Math.max(0, r.q + d) }; });
-  if (r.q + d <= 0) TABLE.toast(`${r.n}: none left, so it’s off your items.`, true);
+  if (r.q + d <= 0) ui.toast(`${r.n}: none left, so it’s off your items.`, true);
 }
 
 /** The tip for an item slot. */
@@ -149,7 +151,7 @@ export function itemTip(A, i) {
     (m && !mech(r) ? '<div class="ft nm">No game mechanic yet: clicking it uses it and tells the DM.</div>' : '') + (r.raw && r.raw !== r.n ? `<div class="src">On your sheet as “${esc(r.raw)}”</div>` : '');
 }
 
-/** TM1.20.0 (E): put armour or a shield on, or take it off (one armour and one shield at a time); the AC follows. */
+/** put armour or a shield on, or take it off (one armour and one shield at a time); the AC follows. */
 export function wearToggle(A, r) {
   const items = itemsOf(A.c, A.st.sh);
   const g = items.find((x) => x.n === r.raw) || items.find((x) => x.kind === r.kind && x.n === r.n);
@@ -160,24 +162,24 @@ export function wearToggle(A, r) {
   if (on) eq.add(g.i);
   else eq.delete(g.i);
   patch(A, (sh) => (sh.eq = [...eq]));
-  TABLE.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
+  ui.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
 }
 /**
- * TM1.25.2 (D9): a click on a weapon (or other gear that's equipped, not used) puts it in hand or away, as the Gear tab's
+ * a click on a weapon (or other gear that's equipped, not used) puts it in hand or away, as the Gear tab's
  * tick does; no limit on hands (the Items tab shows how many are full). Its attack shows on the Action tab while it's in hand.
  */
 function holdToggle(A, r) {
   const items = itemsOf(A.c, A.st.sh);
   const g = items.find((x) => x.n === r.raw) || items.find((x) => x.n === r.n);
-  if (!g) return void TABLE.toast(`${r.n}: equip it on the sheet (Gear).`);
+  if (!g) return void ui.toast(`${r.n}: equip it on the sheet (Gear).`);
   const eq = new Set(Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items));
   const on = !eq.has(g.i);
   if (on) eq.add(g.i);
   else eq.delete(g.i);
   patch(A, (sh) => (sh.eq = [...eq]));
-  TABLE.toast(on ? `${r.n} in hand.` : `${r.n} put away.`, true);
+  ui.toast(on ? `${r.n} in hand.` : `${r.n} put away.`, true);
 }
-/** TM1.25.1: in hand or worn (the Gear tab's ticks): weapons, armour, shields, anything equipped; outlined on the bar. */
+/** in hand or worn (the Gear tab's ticks): weapons, armour, shields, anything equipped; outlined on the bar. */
 export function equipped(A, r) {
   if (!A || A.kind !== 'pc' || !A.c || r.coin) return false;
   const items = itemsOf(A.c, A.st.sh);
@@ -194,16 +196,16 @@ export function worn(A, r) {
 export function clickItem(A, i) {
   const r = itemRows(A)[i];
   if (!r) return;
-  if (r.coin) return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => TABLE.toast('The coin pouch couldn’t open.', true));
-  if ((r.kind === 'armour' || r.kind === 'shield') && A.kind === 'pc' && A.c) return wearToggle(A, r); // TM1.20.0 (E)
+  if (r.coin) return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => ui.toast('The coin pouch couldn’t open.', true));
+  if ((r.kind === 'armour' || r.kind === 'shield') && A.kind === 'pc' && A.c) return wearToggle(A, r);
   const m = markOf(A, r);
-  if (!m && A.kind === 'pc' && A.c) return holdToggle(A, r); // TM1.25.2 (D9): weapons and other gear go in hand or away
-  if (!m) return void TABLE.toast(`${r.n}: equip it on the sheet (Gear).`);
+  if (!m && A.kind === 'pc' && A.c) return holdToggle(A, r); // weapons and other gear go in hand or away
+  if (!m) return void ui.toast(`${r.n}: equip it on the sheet (Gear).`);
   const tab = m === 'b' ? 'b' : 'a';
   const t = { id: 'object', n: r.n, k: 'item', i: 'use', tab, free: m === 'f' ? 1 : 0 };
   if (r.s && !r.q && B.warned !== 'it:' + r.key) {
     B.warned = 'it:' + r.key;
-    return void TABLE.toast(`No ${r.n} left. Click again to use one anyway.`, true);
+    return void ui.toast(`No ${r.n} left. Click again to use one anyway.`, true);
   }
   B.warned = '';
   if (r.s) return void runItem(A, t, tab, { s: r.s, n: r.raw || r.n, key: r.key, q: r.q });

@@ -57,7 +57,7 @@ test('health: the code as it is passes', () => {
 test('health: each rule catches its offender', () => {
   const one = (path, source, baseline) => problemsIn(files({ [path]: source }), baseline).join('\n');
   assert.match(one('src/rules/x.js', 'export const w = window.innerWidth;'), /rules code is pure/);
-  assert.match(one('src/rules/x.js', `import { TABLE } from '../plugins/table-api.js';`), /imports from plugins/);
+  assert.match(one('src/rules/x.js', `import { game } from '../plugins/table-api.js';`), /imports from plugins/);
   assert.equal(one('src/rules/x.js', '// the window.\nexport const a = { window: 1 };'), '');
   assert.match(one('src/ui/x.js', `const e = (s) => s.replace('<', '&lt;');`), /HTML escape/);
   assert.match(one('src/ui/x.js', 'const m = Math.floor((s - 10) / 2);'), /ability modifier/);

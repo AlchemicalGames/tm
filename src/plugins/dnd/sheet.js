@@ -1,3 +1,4 @@
+// @ts-check
 // The character sheet , the same on the DM table and on a player's own page. Rolls go through the play plug-in's
 // dice (the DM table decides every result); changes to HP, slots, death saves and this turn's action economy are
 // asked for through `set` (a player's page sends them to the DM; the DM applies them straight away). Rules help, never
@@ -35,6 +36,7 @@ export function mountSheet(root, o) {
   const sh = () => sheetState(st.sh);
 
   async function roll(what, extra = {}) {
+    /** @type {any} */
     const req = { ...rollRequest(c, what), ...extra };
     // Guidance on an ability check, Resistance on a save: a d4 added, then the marker is used up
     const t = o.tok && o.tok();
@@ -187,7 +189,7 @@ ${w.hit === null ? '<span class="nohit" title="No attack roll on the sheet for t
       for (const s of ui.srd) if ((!cls || s.cls.includes(cls)) && !known.has(s.n.toLowerCase())) (byLvl[s.lvl] ||= []).push({ n: s.n, lvl: s.lvl, save: s.save ? s.save + ' save' : s.atk ? 'attack' : '', time: s.time, range: s.range, dur: s.dur, mine: false });
     }
     for (const x of S) byLvl[x.lvl] ||= [];
-    for (const L of Object.keys(byLvl).sort((a, b) => a - b)) {
+    for (const L of Object.keys(byLvl).sort((a, b) => +a - +b)) {
       h += `<div class="lvlH">${ORD[L]}${pips(L)}</div>`;
       for (const s of byLvl[L]) {
         const key = 'sp:' + s.n;

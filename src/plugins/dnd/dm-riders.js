@@ -1,4 +1,5 @@
-// TM1.10.1 (S4): what a monster's hit or failed save does besides its damage and first condition — the slot's other
+// @ts-check
+// what a monster's hit or failed save does besides its damage and first condition — the slot's other
 // blocks (blocks/read.js monsterRules `on`, a rider's `fx`). The DM table only (dm-play.js hands it to the bar):
 // - a condition, with an escape DC: grappled by the attacker (and restrained until the grapple ends), or a web's
 //   restraint; Escape is a check against that DC (dm-acts.js contest)
@@ -6,7 +7,7 @@
 // - a push or pull (the balor's whip)
 // - anything else (max HP, no healing, curses, swallowed…) is a note in the DM's log: rules help, the DM decides
 // Escape DCs stay on the DM table, off the tokens (so off the players' screens).
-import { TABLE } from '../table-api.js';
+import { game, board, ui, library } from '../table-api.js';
 import { loadLive, whoOf, dock } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList } from '../../rules/blocks/dice.js';
@@ -45,9 +46,9 @@ function apply(by, t, tgt, list) {
   if (notes.length) {
     const txt = `${t.n} on ${tgt.nm || 'it'}: ${notes.join('; ')}`;
     api.log(by, [[by.nm || 'Monster', 1], [' — ' + txt]], true);
-    TABLE.toast(`${txt} (yours to apply)`.slice(0, 200), true);
+    ui.toast(`${txt} (yours to apply)`.slice(0, 200), true);
   }
-  TABLE.tokChanged();
+  game.tokChanged();
 }
 
 /** Hit for flat damage ("1 piercing"): nothing to roll, it lands as the DM's verdict on the hit. */
@@ -66,7 +67,7 @@ export function released(t) {
 
 // ---- damage each turn: a card for the DM when its turn comes (prev: whose turn just ended)
 export function onTurn(t, prev) {
-  for (const tok of TABLE.V.tokens) {
+  for (const tok of board.V.tokens) {
     if (!tok.og || !tok.og.length) continue;
     tok.og = tok.og.filter((o) => !(o.c && !(tok.cond || []).includes(o.c)) && !(tok.cond || []).includes('dead'));
     if (!tok.og.length) delete tok.og;
@@ -77,7 +78,7 @@ export function onTurn(t, prev) {
   }
 }
 function card(tok, o) {
-  const by = TABLE.tokById(o.by);
+  const by = game.tokById(o.by);
   const say = `${o.dice}${o.bonus ? (o.dice ? ' + ' : '') + o.bonus : ''} ${o.type}`.trim();
   const el = document.createElement('div');
   el.className = 'round dnRd';
@@ -88,7 +89,7 @@ function card(tok, o) {
     el.remove();
     if (k.dataset.k === 'end') {
       tok.og = (tok.og || []).filter((x) => x !== o);
-      return void TABLE.tokChanged();
+      return void game.tokChanged();
     }
     if (k.dataset.k !== 'roll') return;
     const dice = diceList(o.dice) || [];
@@ -105,7 +106,7 @@ function card(tok, o) {
   document.head.append(st);
 }
 
-// ---- TM1.10.1 (S19): legendary actions come at the end of another creature's turn: a card for each legendary monster
+// ---- legendary actions come at the end of another creature's turn: a card for each legendary monster
 // in the fight that has some left (Act as it opens its Legendary tab; Skip). The cards go when the next turn ends.
 let lgCards = [];
 const OUT = ['paralyzed', 'stunned', 'unconscious', 'incapacitated', 'petrified', 'dead'];
@@ -113,10 +114,10 @@ export function legendaryOffer(prev, B, actAs) {
   for (const el of lgCards) el.remove();
   lgCards = [];
   if (!prev) return;
-  const ord = (TABLE.CB && TABLE.CB.ord) || [];
-  for (const t of TABLE.V.tokens) {
+  const ord = (game.CB && game.CB.ord) || [];
+  for (const t of board.V.tokens) {
     if (t.k === 'p' || t.id === prev.id || t.lv !== prev.lv || (t.cond || []).some((c) => OUT.includes(c)) || !ord.some((o) => o.id === t.id)) continue;
-    const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+    const m = t.mon && library.srd && library.srd.m[t.mon];
     if (!m || !m.lg || !m.lg.length) continue;
     const ms = B.mon.get(t.id);
     const left = 3 - ((ms && ms.rs && ms.rs.lg) || 0);

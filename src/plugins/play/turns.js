@@ -1,7 +1,8 @@
-// Turn clarity (TM0.8), on every remote player's screen: a banner under the initiative bar on each turn change ("Riza's
+// @ts-check
+// Turn clarity, on every remote player's screen: a banner under the initiative bar on each turn change ("Riza's
 // turn"), "Round 3" at the start of each round, a big "Your turn" with a sound for the player whose turn it is, the
 // player's own icon ringed in their colour, "Bram is next" under the bar, and End turn flashing after 5 minutes.
-import { TABLE } from '../table-api.js';
+import { game, net } from '../table-api.js';
 import { PL, colourOf, myToken, uiK } from './state.js';
 import { yourTurnSound } from './sound.js';
 
@@ -53,9 +54,9 @@ function yourTurn() {
 /** Called after the table draws the initiative bar (hook cbRendered): P is what the bar shows. */
 export function onCombatBar(P, bar) {
   if (PL.role === 'dm' && bar && P) {
-    // TM1.0: the DM sees monsters' health under their round tokens; players never do (their state has no HP for them)
+    // the DM sees monsters' health under their round tokens; players never do (their state has no HP for them)
     for (const el of bar.querySelectorAll('.cbI')) {
-      const t = TABLE.tokById(el.dataset.id);
+      const t = game.tokById(el.dataset.id);
       if (!t || t.k === 'p' || !(t.hpMax > 0)) continue;
       const hp = document.createElement('span');
       hp.className = 'cbHp';
@@ -63,13 +64,13 @@ export function onCombatBar(P, bar) {
       el.append(hp);
     }
   }
-  // TM1.25.0 (S7): a small red dot on bloodied monsters and NPCs (players see it too; never HP)
+  // a small red dot on bloodied monsters and NPCs (players see it too; never HP)
   if (bar) for (const el of bar.querySelectorAll('.cbI')) {
-    const t = TABLE.tokById(el.dataset.id);
+    const t = game.tokById(el.dataset.id);
     if (t && t.k !== 'p' && (t.bl || (t.hpMax > 0 && t.hp > 0 && t.hp * 2 <= t.hpMax)) && !el.querySelector('.cbBl')) el.insertAdjacentHTML('beforeend', '<i class="cbBl" title="Bloodied"></i>');
   }
   if (PL.role !== 'player' || !bar) return;
-  const me = TABLE.RPS && TABLE.RPS.tok;
+  const me = net.RPS && net.RPS.tok;
   const mine = myToken();
   bar.style.setProperty('--me', colourOf(mine));
   if (!P || !P.st) {
@@ -85,7 +86,7 @@ export function onCombatBar(P, bar) {
     deck.className = 'cbDeck';
     deck.textContent = next.id === me ? 'You’re next' : `${next.nm || 'Someone'} is next`;
     bar.append(deck);
-    // TM1.25.3 (Hugh): below the portraits' lowest edge (the current one hangs under the bar), at any interface size
+    // below the portraits' lowest edge (the current one hangs under the bar), at any interface size
     const row = bar.querySelector('.cbRow');
     const lo = Math.max(0, ...[...bar.querySelectorAll('.cbRow .cbI')].map((e) => e.getBoundingClientRect().bottom));
     if (row && lo) deck.style.marginTop = Math.max(0, (lo - row.getBoundingClientRect().bottom) / uiK() + 6) + 'px';
@@ -107,7 +108,7 @@ export function onCombatBar(P, bar) {
 export function lateCheck() {
   const btn = document.querySelector('#cbBar .cbBtn');
   if (!btn) return;
-  const me = TABLE.RPS && TABLE.RPS.tok;
+  const me = net.RPS && net.RPS.tok;
   btn.classList.toggle('late', !!(T.on && T.cur && T.cur === me && Date.now() - T.since >= LATE_MS));
 }
 /** For tests: when the current turn began on this screen (and moving it back to try the 5-minute flash). */

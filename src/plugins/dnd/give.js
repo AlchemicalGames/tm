@@ -1,8 +1,9 @@
-// TM1.20.0 (E, armoury-plan.md F2): the DM hands items out. Right-click a token → Give item…, or Give item on the DM's
+// @ts-check
+// the DM hands items out. Right-click a token → Give item…, or Give item on the DM's
 // Items tab: an Armoury picker with search, the Armoury's tabs and a number (3 × Potion of Healing). The item goes in
 // what the creature carries (a character's `sh.gx`, a monster's or NPC's `t.gx`) and its player gets a card in the dock:
 // "The DM has given you a Flame Tongue". Take away (the Items tab's right-click, DM only) sets an item's count to 0.
-import { TABLE } from '../table-api.js';
+import { game, net, ui } from '../table-api.js';
 import { DM, BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { TABS, tabOf, priceText } from '../../rules/armoury.js';
@@ -39,12 +40,12 @@ export function giveItem(t, name, q = 1) {
     DM.applySheet(t, sh);
   } else {
     t.gx = [...(t.gx || []), ...add];
-    if (TABLE.tokChanged) TABLE.tokChanged();
+    if (game.tokChanged) game.tokChanged();
   }
-  const RS = TABLE.RS;
-  if (RS && RS.on && TABLE.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === t.id) TABLE.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: n });
+  const RS = net.RS;
+  if (RS && RS.on && net.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === t.id) net.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: n });
   if (BAR.redraw) BAR.redraw();
-  TABLE.toast(`Gave ${n > 1 ? n + ' × ' : ''}${name} to ${t.nm || 'them'}.`);
+  ui.toast(`Gave ${n > 1 ? n + ' × ' : ''}${name} to ${t.nm || 'them'}.`);
 }
 
 /** Take an item away (a stolen ring): its count on the Items tab goes to 0. `key`: the Items tab row's key. */
@@ -57,10 +58,10 @@ export function takeAway(t, key, name) {
   } else {
     const i = (t.gx || []).findIndex((x) => String(x).toLowerCase() === String(name).toLowerCase());
     if (i >= 0) t.gx = t.gx.filter((x) => String(x).toLowerCase() !== String(name).toLowerCase());
-    if (TABLE.tokChanged) TABLE.tokChanged();
+    if (game.tokChanged) game.tokChanged();
   }
   if (BAR.redraw) BAR.redraw();
-  TABLE.toast(`Took ${name} away from ${t.nm || 'them'}.`);
+  ui.toast(`Took ${name} away from ${t.nm || 'them'}.`);
 }
 
 const S = { q: '', tab: '', n: 1 };
@@ -113,7 +114,7 @@ export function giveMenu(t, menu) {
   b.textContent = 'Give item…';
   b.title = 'Give this creature something from the Armoury';
   b.onclick = () => {
-    if (TABLE.hideTokMenu) TABLE.hideTokMenu();
+    if (ui.hideTokMenu) ui.hideTokMenu();
     openGive(t);
   };
   menu.insertBefore(b, menu.lastElementChild);

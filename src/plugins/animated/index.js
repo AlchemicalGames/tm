@@ -1,3 +1,4 @@
+// @ts-check
 // The animated stamps plug-in: flames, steam, water, mist, portals, windmills and the rest, each drawn from its own
 // small picture redrawn 4-12 times a second (v63's code: animated.js). The editor shows them through the scene engine.
 import * as part1 from './animated.js';
