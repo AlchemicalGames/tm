@@ -3,7 +3,7 @@
 // (remote-rig.mjs). Made-up sheets only (tests/helpers/ddb-pdf.mjs).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, myTurn } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
 import { makePdf, BATTLE_MASTER } from '../helpers/ddb-pdf.mjs';
@@ -33,8 +33,7 @@ test('S10: Branding Smite with a 3rd-level slot: 3d6 radiant on its own roll aft
   assert.ok(await until(() => page.isVisible('#dnBar')));
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 60, hpMax: 60 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
-  assert.ok(await until(() => page.evaluate((id) => !!document.querySelector('#cbBar .cbI.cur[data-id="' + id + '"]'), tok)), 'the turn, on their screen');
-  await sleep(900); // two bar ticks to take the turn in (tm102)
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   // the smite, armed with a 3rd-level slot (the picker says 3d6)
   await page.click('#dnBar .tab[data-k="b"]');
   await page.click('#dnSlots .aslot[aria-label="Branding Smite"]');

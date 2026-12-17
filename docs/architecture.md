@@ -258,4 +258,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 - `tools/build.mjs` builds `dist/` with esbuild (the same source always gives the same files). `TM_META=<file>` writes what is in each chunk; `TM_NOMINIFY=1` keeps names readable.
 - `npm run lint` (layers, purity, style), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
   wrong is in `tools/health-baseline.json` and only shrinks), `npm run check:public` (nothing private in this repo).
-- `npm test` runs lint, health, unit tests, the build and the browser tests. `.github/workflows/deploy.yml` does the same on every push to `main`, then deploys.
+- `npm run test:quick` runs lint, health, unit tests and the build (under a minute); `npm test` adds the browser tests (`tools/e2e.mjs`, one file at a time).
+- `npm run dev` (`tools/dev.mjs`): watches `src/`, the page files and the public maps, and reloads every open page after a change; a build mistake shows along the top of the page. Its files
+  are in a cache folder inside node_modules, not in `dist/`. Each open page holds a connection, and a browser allows six to one address: with more pages open than that, the next one won't load.
+- `.github/workflows/deploy.yml` runs on every push to `main`: the quick checks and one build, then the browser tests on that build as four jobs side by side, then the deploy. The four parts come from
+  `tests/e2e-timings.json` (seconds per file; a file not in it counts as average). When one part takes much longer than the others: `node tools/e2e.mjs --learn`.
+- **Tests:** `tests/unit/tm1271.test.mjs`. **Watch for:** a test waits for what it needs (`until`, `myTurn` in `tests/helpers/remote-rig.mjs`), not for a fixed time.

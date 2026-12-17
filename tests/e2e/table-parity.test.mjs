@@ -14,6 +14,11 @@ import { SESSIONS, playSession } from '../helpers/table-sessions.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const GOLDEN = JSON.parse(readFileSync(REPO + 'tests/golden/v63/table-sessions.json', 'utf8'));
 
+// This tip comes 1.6 s after the first door opens, whatever is going on by then, so which act it lands in depends on how
+// fast the computer is. It is left out of each act's messages and counted over the whole session instead.
+const TIP = 'Tip: right-click a room to reveal or hide it by hand (stairs, secret doors).';
+const tips = (acts) => acts.reduce((sum, act) => sum + act.page.toasts.filter((text) => text === TIP).length, 0);
+
 let server;
 let browser;
 
@@ -49,7 +54,7 @@ for (const session of SESSIONS) {
         const T_WORDS = { 'Traps, secrets and hidden tokens shown (players can see these). Press T to hide.': 'Traps, secrets and hidden tokens shown on this screen only. Press T to hide.',
           'DM-only things hidden.': 'DM-only things hidden on this screen.' };
         // TM1.0.5 (on purpose): the Creatures panel was redesigned (item 14): only whether it shows is compared
-        const words = (key, v) => (key === 'toasts' && Array.isArray(v) ? v.map((t) => T_WORDS[t] || t) : key === 'tokPanel' && v !== null ? 'shown' : v);
+        const words = (key, v) => (key === 'toasts' && Array.isArray(v) ? v.filter((t) => t !== TIP).map((t) => T_WORDS[t] || t) : key === 'tokPanel' && v !== null ? 'shown' : v);
         // TM1.19.0 (on purpose): a token that dies remembers how (dk, dkc) and a downed party member is marked (dn), for the players' pages
         const DEATH_KEYS = ['dk', 'dkc', 'dn'];
         const bare = (key, v) => (key === 'tokens' && Array.isArray(v) ? v.map((t) => (t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).filter(([k]) => !DEATH_KEYS.includes(k))) : t)) : v);
@@ -60,6 +65,9 @@ for (const session of SESSIONS) {
           `after "${now.act}" the ${part === 'state' ? 'viewer state' : 'page'} differs from v63`);
       }
     }
+    const late = tips(golden) - tips(played); // a fast computer can finish the session before the tip is due
+    if (late > 0) await page.waitForFunction(([tip, n]) => window.__toasts.filter((text) => text === tip).length >= n, [TIP, late], { timeout: 5000 });
+    assert.ok(late >= 0, 'the room tip shows no more often than in v63');
     assert.deepEqual(problems, []);
     await context.close();
   });

@@ -2,7 +2,7 @@
 // have no monsters. A DM table and a remote player in one browser (remote-rig.mjs). Made-up sheets only.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, myTurn } from '../helpers/remote-rig.mjs';
 import { RANGER } from '../helpers/tm1180-sheet.mjs';
 
 let R;
@@ -21,11 +21,11 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
 const confirmText = (dm) => dm.evaluate(() => document.querySelector('#dnConfirm .plConfirm')?.textContent || '');
 const lastDamage = (dm, re) => run(dm, `const e = T.fx.play.PL.log.filter((x) => x.kind === "roll" && new RegExp(arg).test(JSON.stringify(x.text))).pop(); return e ? e.roll.dice : null`, re);
 
-async function myTurn(dm, page, tok) {
+const actionBack = (page, tok) => run(page, 'const sh = t.tokById(arg).sh || {}; return !sh.a && !sh.x', tok);
+async function startTurn(dm, page, tok) {
   await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
-  assert.ok(await until(() => page.evaluate((id) => !!document.querySelector('#cbBar .cbI.cur[data-id="' + id + '"]'), tok)));
-  await sleep(900);
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
 }
 async function attack(dm, page, slot, target, crit = false) {
   await page.click('#dnBar .tab[data-k="a"]');
@@ -48,7 +48,7 @@ test('TM1.18.0 (G): Hunter’s Mark cast from a player’s screen adds 1d6 to th
   await run(page, 'L.rpSend({ t: "char", c: arg })', RANGER);
   assert.ok(await until(() => page.isVisible('#dnBar')));
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 90, hpMax: 90 }); t.tokChanged(); await t.srdLoad()`, tok);
-  await myTurn(dm, page, tok);
+  await startTurn(dm, page, tok);
   // the mark: bonus action, on the goblin
   await page.click('#dnBar .tab[data-k="b"]');
   await page.click('#dnSlots .aslot[aria-label="Hunter\'s Mark"]');
@@ -63,12 +63,12 @@ test('TM1.18.0 (G): Hunter’s Mark cast from a player’s screen adds 1d6 to th
   await attack(dm, page, 'Longbow', 'g1');
   assert.deepEqual(await lastDamage(dm, 'Longbow: damage'), [8, 6], 'the longbow’s d8 and the mark’s d6');
   await run(dm, 'const me = t.tokById(arg); me.sh = { ...me.sh, a: 0, x: 0 }; t.tokChanged()', tok);
-  await sleep(600);
+  assert.ok(await until(() => actionBack(page, tok)), 'the player’s page has the action back');
   await attack(dm, page, 'Scimitar', 'g1');
   assert.deepEqual(await lastDamage(dm, 'Scimitar: damage'), [6, 6], 'the scimitar’s d6 and the mark’s d6');
   // a critical: the mark's die doubles too
   await run(dm, 'const me = t.tokById(arg); me.sh = { ...me.sh, a: 0, x: 0 }; t.tokChanged()', tok);
-  await sleep(600);
+  assert.ok(await until(() => actionBack(page, tok)), 'the player’s page has the action back');
   await attack(dm, page, 'Scimitar', 'g1', true);
   assert.deepEqual(await lastDamage(dm, 'Scimitar: critical damage'), [6, 6, 6, 6], 'a critical doubles the weapon’s and the mark’s dice');
   // the goblin drops: Move Hunter's Mark (a bonus action, no slot) puts the mark on another

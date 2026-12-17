@@ -1,5 +1,5 @@
-# Every upload to main: install, lint, test, build, test the built site in a browser, then deploy
-# to GitHub Pages. If any step fails, nothing is deployed and the live site stays as it was.
+# Every upload to main: lint, test and build once; run the browser tests on that build, shared out over four computers;
+# then deploy it to GitHub Pages. If any step fails, nothing is deployed and the live site stays as it was.
 name: Build, test and deploy
 
 on:
@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -19,7 +17,41 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Check nothing private is in the repo
+        run: npm run check:public
+      - name: Lint, health check, unit tests and build
+        run: npm run test:quick
+      - name: Hand the site to the browser tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          include-hidden-files: true # .nojekyll: version.json lists it
+          retention-days: 3
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # one failure doesn't hide another; "Re-run failed jobs" repeats only that part
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -31,34 +63,28 @@ jobs:
       - name: Install
         run: npm ci
       - name: Install the test browser
-        run: npx playwright install --with-deps chromium
-      - name: Check nothing private is in the repo
-        run: npm run check:public
-      - name: Lint and layer rules
-        run: npm run lint
-      - name: Health check (tools/health.mjs)
-        run: npm run health
-      - name: Unit tests
-        run: npm run test:unit
-      - name: Build
-        run: npm run build
-      - name: Browser tests
-        run: npm run test:e2e
-      - name: Set up Pages
-        uses: actions/configure-pages@v5
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v4
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Get the built site
+        uses: actions/download-artifact@v8
         with:
+          name: dist
           path: dist
+      - name: Browser tests (tools/e2e.mjs)
+        run: npm run test:e2e -- --part=${{ matrix.part }}/4
 
   deploy:
-    needs: build
+    needs: browser
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Set up Pages
+        uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

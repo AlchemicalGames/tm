@@ -133,13 +133,15 @@ them. New features have their own tests.
 ```
 npm ci
 npx playwright install chromium   # once
-npm test                          # lint, health check, unit tests, build, browser tests
+npm run dev                       # the site on this computer; pages reload when the source changes
+npm run test:quick                # lint, health check, unit tests, build
+npm test                          # the same, then the browser tests (15-30 minutes)
 npm run serve                     # look at the built site on this computer
 ```
 
 `npm run build` writes the site to `dist/` with content-hashed file names. `npm run build:single`
 writes the whole app as one file to `dist-single/`. Every push to `main` runs the same checks in
-GitHub Actions and deploys to GitHub Pages only if they all pass.
+GitHub Actions (the browser tests as four jobs side by side) and deploys to GitHub Pages only if they all pass.
 
 ## Privacy
 

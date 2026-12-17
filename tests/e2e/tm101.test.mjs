@@ -4,7 +4,7 @@
 // in one browser (remote-rig.mjs). Made-up sheets only (tests/helpers/ddb-pdf.mjs).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, sleep, myTurn } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
 import { makePdf, BATTLE_MASTER, WIZARD_20 } from '../helpers/ddb-pdf.mjs';
@@ -30,9 +30,10 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
 }, tokId);
 const names = (page) => page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot, #dnSlots .chip')].map((t) => t.getAttribute('aria-label')));
 // a goblin next to the player, combat on, the player's turn
-async function fight(dm, tok, extra = '') {
+async function fight(dm, page, tok, extra = '') {
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
 }
 async function attack(page, aslot = 'Longsword') {
   await page.click('#dnBar .tab[data-k="a"]');
@@ -49,7 +50,7 @@ test('TM1.0.1 A1/A2: the DM decides the hit — "Did it hit?" with the target ca
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => page.isVisible('#dnBar')));
-  await fight(dm, tok);
+  await fight(dm, page, tok);
   // a natural 1: Missed is suggested; the DM overrules it (the weakened dragon) and says Hit
   await fixDice(dm, 0);
   await attack(page);
@@ -86,7 +87,7 @@ test('TM1.0.1 A1/A4: damage against resistance suggests Half; a natural 20 sugge
   const { page, tok } = await R.join('Brakk', link);
   const other = await R.join('Wren', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
-  await fight(dm, tok, 'V.tokens[V.tokens.length - 1].cond = ["raging"];');
+  await fight(dm, page, tok, 'V.tokens[V.tokens.length - 1].cond = ["raging"];');
   await fixDice(dm, 0.999);
   await attack(page);
   assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')));
@@ -139,7 +140,7 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   const { page, tok } = await R.join('Brakk', link);
   const other = await R.join('Wren', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
-  await fight(dm, tok);
+  await fight(dm, page, tok);
   assert.ok(await until(() => run(dm, 'return t.vs.turnRing === arg', tok)), 'the DM’s map rings Brakk');
   assert.ok(await until(() => run(page, 'return t.vs.turnRing === arg', tok)), 'so does Brakk’s');
   assert.ok(await until(() => run(other.page, 'return t.vs.turnRing === arg', tok)), 'and Wren’s');
@@ -168,7 +169,7 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits (TM1.17.0:
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
-  await fight(dm, tok);
+  await fight(dm, page, tok);
   // TM1.0.5 fix: wait for the bar and the sheet's own slots before measuring (the CI runner can be slower than the setup)
   assert.ok(await until(() => page.isVisible('#dnBar')), 'the Action bar shows');
   assert.ok(await until(async () => (await page.locator('#dnSlots .aslot[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s aslots arrive');

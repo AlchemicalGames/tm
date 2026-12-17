@@ -2,7 +2,7 @@
 // turns, saving throws, conditions and footprints — with a DM table and remote players in one browser (remote-rig.mjs).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, myTurn } from '../helpers/remote-rig.mjs';
 
 let R;
 before(async () => {
@@ -83,6 +83,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   await run(page, 'L.rpSend({ t: "char", c: arg })', MONK);
   await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: ["prone"], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'her turn');
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   assert.ok(await until(async () => (await tabs(page))[0] === 'on'), 'the bar opens on Action on her turn');
   // arm, then cancel with Esc: nothing spent
   await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
@@ -110,7 +111,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await until(async () => /Missed/.test((await page.textContent('#dnNext').catch(() => '')) || '')), 'the player hears the DM’s verdict');
   await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   await page.mouse.click(gx, gy);
-  assert.ok(await until(async () => (await tabs(page))[0] === 'on used'), 'after the second attack the Action greys: ' + JSON.stringify(await tabs(page)) + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)) + await page.textContent('#dnAimBan').catch(() => ''));
+  assert.ok(await until(async () => (await tabs(page))[0] === 'on used'), 'after the second attack the Action greys: ' + JSON.stringify(await tabs(page)) + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)));
   assert.ok(await until(() => run(dm, 'return t.tokById(arg).sh.a === 1', tok)), 'the DM table keeps it');
   // clicking the tab doesn't relight it; right-click → Refund does
   await page.click('#dnBar .tab[data-k="a"]');

@@ -241,6 +241,8 @@ function askWhy(A, t) {
 const legendary = (A) => A && A.kind === 'mon' && A.aslots.l && A.aslots.l.length;
 const tabList = (A, k) => (k === 'i' ? [] : withMove(A, (A.aslots[k] || []).filter((t) => (B.house.shove || t.id !== 'shove-b') && !(t.itemId && ((A.st && A.st.sh && A.st.sh.qn) || {})[t.itemId] === 0)))); // K1: the DM's Shove rule; TM1.18.0: an item at 0 is gone
 // TM1.18.0 (G): Move Hunter's Mark / Hex (no slot) beside the spell once the marked creature is down
+// (draw() asks too: the marked creature can fall without anything of the caster's own changing)
+const MOVES = [['marked', "Hunter's Mark"], ['hexed', 'Hex']];
 const withMove = (A, L) => L.flatMap((t) => { const b = t.k === 'spell' && (/^hunter's mark$/i.test(t.n) ? 'marked' : /^hex$/i.test(t.n) ? 'hexed' : ''); return b && markCanMove(A.t, TABLE.V.tokens, b, t.n) ? [t, { ...t, id: 'mv-' + b, lbl: 'Move ' + t.n, cost: null, info: { ...(t.info || {}), up: null } }] : [t]; });
 
 // ---- NEW tags: what this player has hovered, per character, on this device
@@ -369,7 +371,7 @@ let lastSig = '';
 function draw(A = actor()) {
   if (!B.el) return;
   if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), (TABLE.vs.showDs = B.house.ds === 1); // TM1.17.0: the DM's D&D rules (TM1.19.0: death saves shown?)
-  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing]]);
+  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && MOVES.map(([b, n]) => markCanMove(A.t, TABLE.V.tokens, b, n))]);
   if (sig === lastSig) return;
   lastSig = sig;
   // TM1.17.0: new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)

@@ -14,10 +14,11 @@ import { build } from 'esbuild';
 
 const REPO = resolve(fileURLToPath(import.meta.url), '../..');
 const TARGET = ['es2022'];
+const MAIN = process.argv[1] === fileURLToPath(import.meta.url); // tools/dev.mjs imports the parts below
 
 // page file -> its script entry. `budgetKB` is checked against the script each page loads up front; what a page downloads in
 // all to get going is measured in the browser against its budget by tests/e2e/budgets.test.mjs (TM0.7).
-const PAGES = {
+export const PAGES = {
   'index.html': { entry: 'start', source: 'src/apps/start/main.js' },
   'editor.html': { entry: 'editor', source: 'src/apps/editor/main.js', ownStyle: true },
   'table.html': { entry: 'table', source: 'src/apps/table/main.js', budgetKB: 600, ownStyle: true, tileWorker: true },
@@ -29,8 +30,8 @@ const PAGES = {
   'armoury.html': { entry: 'armoury', source: 'src/apps/armoury/main.js' }, // TM1.20.0: weapons, armour, items and magic items
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true, tileWorker: true },
 };
-const STYLE_SOURCE = 'src/ui/base.css';
-const TILE_WORKER = 'src/apps/table/tile-worker.js';
+export const STYLE_SOURCE = 'src/ui/base.css';
+export const TILE_WORKER = 'src/apps/table/tile-worker.js';
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const toPosix = (path) => path.split('\\').join('/');
@@ -64,27 +65,43 @@ function staticDownloads(metafile, entryOutput) {
   return [...seen];
 }
 
+/** What esbuild needs to turn the pages' scripts into files (the live build and `npm run dev` share it). */
+export const siteScripts = {
+  // TM0.7.2: the tile worker is its own entry (pages that use it find its file name in a meta tag)
+  entryPoints: { ...Object.fromEntries(Object.values(PAGES).map((page) => [page.entry, page.source])), 'tile-worker': TILE_WORKER },
+  bundle: true,
+  format: 'esm',
+  splitting: true,
+  target: TARGET,
+  chunkNames: 'shared-[hash]',
+  loader: { '.woff2': 'file', '.webp': 'file' }, // fonts (and the start page's picture, TM0.9) are separate files beside the scripts
+  assetNames: '[name]-[hash]',
+  legalComments: 'none',
+};
+
+/** A page with its source addresses swapped for the built files' (`script`, `style`, `worker`: addresses from the page). */
+export function builtPage(html, pageFile, page, { script, style, worker }) {
+  const scriptTag = `./${page.source}`;
+  // a page with its own stylesheet (the editor and the table, whose look is moved from v63) does not load the shared one
+  if (!html.includes(scriptTag) || (!page.ownStyle && !html.includes(`./${STYLE_SOURCE}`))) {
+    throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
+  }
+  const built = html.replace(scriptTag, script).replace(`./${STYLE_SOURCE}`, style);
+  return page.tileWorker ? built.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tm-tile-worker" content="${worker}">`) : built;
+}
+
 async function buildSite() {
   const dist = join(REPO, 'dist');
   await rm(dist, { recursive: true, force: true });
   await mkdir(join(dist, 'assets'), { recursive: true });
 
   const scripts = await build({
+    ...siteScripts,
     absWorkingDir: REPO,
-    // TM0.7.2: the tile worker is its own entry (pages that use it find its file name in a meta tag)
-    entryPoints: { ...Object.fromEntries(Object.values(PAGES).map((page) => [page.entry, page.source])), 'tile-worker': TILE_WORKER },
-    bundle: true,
-    format: 'esm',
-    splitting: true,
     minify: !process.env.TM_NOMINIFY, // TM_NOMINIFY=1 keeps names readable when tracing a page error
-    target: TARGET,
     outdir: 'dist/assets',
     entryNames: '[name]-[hash]',
-    chunkNames: 'shared-[hash]',
-    loader: { '.woff2': 'file', '.webp': 'file' }, // fonts (and the start page's picture, TM0.9) are separate files beside the scripts
-    assetNames: '[name]-[hash]',
     metafile: true,
-    legalComments: 'none',
     logLevel: 'warning',
   });
   const styles = await build({
@@ -108,17 +125,11 @@ async function buildSite() {
   let overBudget = false;
   for (const [pageFile, page] of Object.entries(PAGES)) {
     const entryOutput = outputFor(scripts.metafile, page.source);
-    let html = await readFile(join(REPO, pageFile), 'utf8');
-    const scriptTag = `./${page.source}`;
-    // a page with its own stylesheet (the editor and the table, whose look is moved from v63) does not load the shared one
-    if (!html.includes(scriptTag) || (!page.ownStyle && !html.includes(`./${STYLE_SOURCE}`))) {
-      throw new Error(`${pageFile} does not load ${scriptTag} and ./${STYLE_SOURCE}`);
-    }
-    html = html.replace(scriptTag, './' + toPosix(relative('dist', entryOutput))).replace(`./${STYLE_SOURCE}`, styleHref);
-    if (page.tileWorker) {
-      const worker = './' + toPosix(relative('dist', outputFor(scripts.metafile, TILE_WORKER)));
-      html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tm-tile-worker" content="${worker}">`);
-    }
+    const html = builtPage(await readFile(join(REPO, pageFile), 'utf8'), pageFile, page, {
+      script: './' + toPosix(relative('dist', entryOutput)),
+      style: styleHref,
+      worker: './' + toPosix(relative('dist', outputFor(scripts.metafile, TILE_WORKER))),
+    });
     await writeFile(join(dist, pageFile), html);
 
     let gzipBytes = gzipSync(html).length;
@@ -187,5 +198,4 @@ async function buildSingleFile() {
   console.log(`Built single-file ${version}: dist-single/index.html, ${(html.length / 1024).toFixed(1)} KB, sha256 ${sha256(html).slice(0, 16)}`);
 }
 
-if (process.argv.includes('--single')) await buildSingleFile();
-else await buildSite();
+if (MAIN) await (process.argv.includes('--single') ? buildSingleFile() : buildSite());

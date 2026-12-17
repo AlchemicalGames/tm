@@ -3,7 +3,7 @@
 // browser (remote-rig.mjs). Made-up sheets only (tests/helpers/ddb-pdf.mjs).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, sleep, myTurn } from '../helpers/remote-rig.mjs';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
 import { makePdf, WIZARD_20 } from '../helpers/ddb-pdf.mjs';
@@ -36,6 +36,7 @@ test('TM1.0.8: Hold Person waits for the save, then plays once with its ending',
   assert.ok(await until(() => page.isVisible('#dnBar')));
   await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Foe', mon: 'orc', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 120, y: me.y, hp: 40, hpMax: 40 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.click('#dnBar .tab[data-k="a"]');
   assert.ok(await until(() => page.isVisible('#dnSlots .aslot[aria-label="Hold Person"]')), 'Hold Person on the bar');
   await page.click('#dnSlots .aslot[aria-label="Hold Person"]');

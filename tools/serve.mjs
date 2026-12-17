@@ -21,13 +21,15 @@ const CONTENT_TYPES = {
 
 /**
  * Serve a folder. `basePath` mimics GitHub Pages, where the site lives under /<repo>/.
+ * `answer(request, response)` may take a request itself by returning true (tools/dev.mjs).
  * Resolves with { url, port, close() }.
  */
-export function serveFolder(folder, { port = 0, basePath = '/' } = {}) {
+export function serveFolder(folder, { port = 0, basePath = '/', answer = null } = {}) {
   const root = resolve(folder);
   const base = basePath.endsWith('/') ? basePath : basePath + '/';
 
   const server = createServer(async (request, response) => {
+    if (answer && answer(request, response)) return;
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
       if (!pathname.startsWith(base)) {

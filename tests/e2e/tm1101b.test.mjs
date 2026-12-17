@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
-import { startRig, run, until, sleep } from '../helpers/remote-rig.mjs';
+import { startRig, run, until, sleep, myTurn } from '../helpers/remote-rig.mjs';
 import { rulesOf } from '../../src/rules/blocks/read.js';
 import { readPdfFields } from '../../src/library/pdf-fields.js';
 import { fromDdbFields } from '../../src/rules/character.js';
@@ -61,7 +61,7 @@ test('S19: a turn that starts before the player’s HUD shows still opens the ba
   await page.evaluate(() => { const c = document.body.classList; window.__tg = c.toggle; c.toggle = (k, v) => (k === 'hudOn' ? false : window.__tg.call(c, k, v)); c.remove('hudOn'); });
   await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'his turn');
-  await sleep(900); // the bar ticks every 400 ms while hidden
+  assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.evaluate(() => { delete document.body.classList.toggle; });
   assert.ok(await until(() => page.evaluate(() => document.querySelector('#dnBar .tab[data-k="a"]')?.classList.contains('on'))), 'the bar opens on Action');
   await dm.close();
