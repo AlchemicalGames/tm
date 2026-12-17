@@ -1,4 +1,4 @@
-// TM1.0.8: the row of book rules data the bar has always read, made from a book slot (blocks/books.js), carrying the
+// The row of book rules data the bar has always read, made from a book slot, carrying the
 // slot itself as `row.slot`. Kept apart and tiny: the DM table and each player's screen use it. Pure functions.
 
 /** A slot's roll as the rows write it: "save:WIS", "atk:m", "atk" or "-". */

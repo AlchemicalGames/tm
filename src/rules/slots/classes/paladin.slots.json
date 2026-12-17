@@ -1,6 +1,6 @@
 {
  "file": "classes/paladin",
- "made": "tools/make-classes.mjs (TM1.13.0)",
+ "made": "from SRD 5.1 (CC BY 4.0), edited by hand or in the Lab",
  "cls": "paladin",
  "sub": "devotion",
  "subName": "Oath of Devotion",

@@ -10,7 +10,6 @@ import { createSettings } from '../../core/settings.js';
 import { bootPage } from '../boot.js';
 import { monBrowser, silhouette } from '../../ui/mon-list.js';
 import { iconSvg } from '../../ui/icons.js';
-import { addDummy } from '../../rules/dummy.js';
 import { lookPage, lookHead } from '../shared/look.js';
 import { LOOK_STAT_CSS, statBlockLook } from '../shared/look-stat.js';
 
@@ -45,13 +44,6 @@ html.look .shell-footer{padding:0 4vw calc(20*var(--u));color:var(--dim2);font-s
 .bstOne .hint{color:var(--dim2)}
 @media (max-width:1100px){.bstList{position:static;height:70vh}}`;
 
-async function srd() {
-  const { SRD_GZ } = await import('../table/srd-data.js');
-  const bytes = Uint8Array.from(atob(SRD_GZ), (c) => c.charCodeAt(0));
-  const D = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  addDummy(D);
-  return D;
-}
 /** The book monsters from this browser's map library, or null (not connected, or none yet). */
 async function bookMonsters() {
   try {
@@ -80,7 +72,9 @@ const one = el('div', { class: 'lkGlass lkReader lkScroll bstOne', attrs: { 'ari
 main.append(el('div', { class: 'lkWrap' }, [head, el('div', { class: 'lkSplit bstWrap' }, [listBox, one])]));
 
 // (no top-level await: the single-file backup build bundles pages as iife)
-srd().then((D) => {
+import('../../rules/srd/load-monsters.js').then(async ({ readMonsters, joinMonsters }) => {
+  const monsters = await readMonsters();
+  const D = monsters.data;
   const show = (k) => {
     const m = D.m[k];
     one.innerHTML = statBlockLook(m, silhouette(D.i && D.i[m.ic]));
@@ -94,8 +88,7 @@ srd().then((D) => {
   document.body.dataset.monsters = String(Object.keys(D.m).length);
   bookMonsters().then((M) => {
     if (!M) return;
-    let n = 0;
-    for (const [k, m] of Object.entries(M)) if (!D.m[k]) (D.m[k] = m), n++;
+    const n = joinMonsters(monsters, M);
     if (!n) return;
     lister.refresh(D.m);
     note.textContent = `The SRD 5.1 monsters (CC BY 4.0), the training dummy and ${n} monsters from your books (your library).`;

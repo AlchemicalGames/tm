@@ -69,8 +69,8 @@ test('a missing param or step id is reported, not guessed', () => {
 // ---- TM1.0.7: slots as data (src/rules/slots/*.json)
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { SPELLS_GZ } from '../../src/rules/srd/spells-data.js';
-import { SRD_GZ } from '../../src/apps/table/srd-data.js';
+import { loadSpells } from '../../src/rules/srd/load.js';
+import { SRD_GZ } from '../../src/rules/srd/monsters-data.js';
 import { spellSlot } from '../../src/rules/actions.js';
 import { monsterSlots } from '../../src/rules/monsters.js';
 import { slotSet, spellId } from '../../src/rules/slots.js';
@@ -80,8 +80,7 @@ import RECIPES from '../../src/engine/anim/recipes.js';
 const slotFile = (n) => JSON.parse(readFileSync(new URL(`../../src/rules/slots/${n}.slots.json`, import.meta.url), 'utf8'));
 const MAIN = slotFile('main');
 const MON = slotFile('monster');
-const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
-const SPELLS = JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) => Object.fromEntries(KEYS.map((k, i) => [k, r[i]])));
+const SPELLS = await loadSpells();
 const MONSTERS = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64'))).m;
 // TM1.9.0: the slot's own icon (`ic`) comes only from the file, like its animation
 const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' ? undefined : v)));

@@ -23,9 +23,9 @@ after(async () => R?.stop());
 
 test('the DM table: a name with markup shows as typed on the stat card; modifiers and rolled hit points are right', async () => {
   const { dm } = await R.host();
-  assert.ok(await until(() => run(dm, 't.srdLoad && t.srdLoad(); return !!t.vs.SRD')), 'the monsters are loaded');
+  assert.ok(await until(() => run(dm, 't.srdLoad && t.srdLoad(); return !!t.MONSTERS.data')), 'the monsters are loaded');
   const card = await run(dm, `
-    const m = t.vs.SRD.m[t.monFind('Goblin')];
+    const m = t.MONSTERS.data.m[t.monFind('Goblin')];
     const box = document.createElement('div');
     box.innerHTML = t.monCardHtml(m, { nm: arg, cond: [] }, true);
     return { text: box.textContent, bold: [...box.querySelectorAll('b')].some((b) => b.textContent === '"&"'), ab: [...box.querySelectorAll('.mcAb td')].map((td) => td.textContent) };`, NAME);

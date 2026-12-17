@@ -12,9 +12,9 @@ import { loadArmoury, startWear } from './armoury-dm.js';
 /** The DM's private rules once they are read: `rows` (name → row) and `features` (the book features file). */
 export const RULES = { rows: null, features: null };
 /**
- * The rules from the DM's own books — the maps repo's private rules/ folder (one JSON file per book:
- * mechanics and our own one-line descriptions, never the books' text) — read once into RULES.rows (name → row) for
- * the DM’s table only. It is never part of the app or its build: it only ever comes from his private repo.
+ * The rules from the DM's own books: the slot files in his library (slots/*.slots.json: mechanics and our own one-line
+ * descriptions, never the books' text), read once into RULES.rows (name → row) for the DM’s table only. They are never
+ * part of the app or its build.
  */
 export async function loadRules() {
   const gh = library.github;
@@ -22,8 +22,7 @@ export async function loadRules() {
   if (!gh || !gh.connected() || !gh.listDocs) return;
   try {
     const map = new Map();
-    // the book slots (slots/books.slots.json, made from rules/ by tools/make-book-slots.mjs) win; each gives
-    // the row the bar reads, carrying the slot. rules/*.json is read only when there are no book slots yet.
+    // the book spells and the DM's edits of SRD slots; each gives the row the bar reads, carrying the slot
     const books = await bookSlots(gh);
     setBookSlots(books);
     // the book features (feats, maneuvers, subclass features, race traits) in their own private file
@@ -40,15 +39,6 @@ export async function loadRules() {
     if (books) for (const s of books.slots || []) {
       const row = rowOf(s);
       if (row && !map.has(row.n.toLowerCase())) map.set(row.n.toLowerCase(), row);
-    }
-    if (!books) for (const f of await gh.listDocs('rules')) {
-      if (!/\.json$/.test(f.name)) continue;
-      try {
-        const data = JSON.parse(await gh.loadDoc(f.path));
-        for (const e of (data && Array.isArray(data.entries) ? data.entries : [])) if (e && typeof e.n === 'string' && !map.has(e.n.toLowerCase())) map.set(e.n.toLowerCase(), e);
-      } catch {
-        // one unreadable file: skip it
-      }
     }
     RULES.rows = map;
     for (const t of board.V.tokens) if (t.k === 'p' && t.ch) sendSheet(t);

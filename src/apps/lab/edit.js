@@ -14,7 +14,7 @@ import { slug } from '../../rules/slot-apply.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
 import { ICONS2, kindColour } from '../../plugins/dnd/icons-2.js';
 import { R } from '../../engine/anim/engine.js';
-import MAIN from '../../rules/slots/main.slots.json';
+import MAIN from '../../rules/slots/main.slots.json' with { type: 'json' };
 import MON from '../../rules/slots/monster.slots.json';
 import { slotForm } from './form.js';
 
@@ -83,7 +83,7 @@ export async function startEdit(lab, { custom = false } = {}) {
   const pub = new Map();
   for (const [file, F] of [['main', MAIN], ['monster', MON]]) for (const s of F.slots) pub.set(s.id, { file, s });
   let book = new Map(); // id -> slot as saved in the repo
-  let made = 'tools/make-book-slots.mjs and the Lab\'s slot editor';
+  let made = 'the Lab’s slot editor';
   let sha = null;
   const edits = new Map(); // id -> draft not saved yet
   const removed = new Set(); // ids to take out of the book file on save

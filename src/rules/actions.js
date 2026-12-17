@@ -137,7 +137,7 @@ const tabOfTime = (time) => {
  */
 export function spellSlot(s, srd, c, opts = {}) {
   const row0 = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
-  // TM1.0.8: a row made from a book slot carries the slot (blocks/books.js rowOf); for an SRD spell it is the DM's edit
+  // TM1.0.8: a row made from a book slot carries the slot (blocks/row.js rowOf); for an SRD spell it is the DM's edit
   const own = (row0 && row0.slot) || null;
   const row = own && srd ? null : row0;
   const info = spellInfo(s, srd, row, opts.presets || [], c);

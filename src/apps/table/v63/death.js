@@ -10,7 +10,7 @@
 // New code (not v63's). Plain drawing; the table's frame asks for the next frame only while something moves.
 import { vs } from './vars.js';
 import { bloodDraw } from './game.js';
-import { monOf } from './monsters.js';
+import { MONSTERS, monOf } from '../../../rules/monster-list.js';
 import { dmStill, wantFrame } from './speed.js';
 import { tokR } from './tokens.js';
 import { emit } from '../../../plugins/host.js';
@@ -29,7 +29,7 @@ export function deathKind(t) {
   if (t.dk) return t.dk; // set by the DM table when it died (players' pages never learn the monster)
   let type = '';
   try {
-    type = String((vs.SRD && monOf(t)) ? monOf(t).t || '' : t.ctype || '').toLowerCase();
+    type = String((MONSTERS.data && monOf(t)) ? monOf(t).t || '' : t.ctype || '').toLowerCase();
   } catch {
     type = '';
   }
@@ -42,7 +42,7 @@ export function deathColour(t) {
   const n = String(t.nm || '').toLowerCase();
   const type = (() => {
     try {
-      return String((vs.SRD && monOf(t)) ? monOf(t).t || '' : '').toLowerCase();
+      return String((MONSTERS.data && monOf(t)) ? monOf(t).t || '' : '').toLowerCase();
     } catch {
       return '';
     }

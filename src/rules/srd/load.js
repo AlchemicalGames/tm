@@ -2,31 +2,34 @@
 // the spells (the library and a character sheet's "Show all"), and the rules, equipment and magic items.
 // System Reference Document 5.1 by Wizards of the Coast LLC, CC BY 4.0.
 
-export async function unpack(base64) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text());
-}
-
-const SPELL_KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
-let spells = null;
-/** Every SRD spell as { n, lvl, school, time, range, comp, dur, conc, ritual, cls: ['wizard'…], text, higher, save, atk }. */
-export function loadSpells() {
-  spells ||= import('./spells-data.js').then(async ({ SPELLS_GZ }) =>
-    (await unpack(SPELLS_GZ)).map((row) => Object.fromEntries(SPELL_KEYS.map((k, i) => [k, row[i]]))));
-  return spells;
-}
-
+import { unpack } from './unpack.js';
 import ACTIONS from '../slots/actions.slots.json' with { type: 'json' };
 import { classesOf } from '../character.js';
 
-// TM1.0.7: the slot files (src/rules/slots), each its own download: the main slots (spells, standard actions) with the
+const mainSlots = () => import('../slots/main.slots.json', { with: { type: 'json' } }).then((m) => m.default);
+let spells = null;
+/**
+ * Every SRD spell as { n, lvl, school, time, range, comp, dur, conc, ritual, cls: ['wizard'…], text, higher, save, atk }:
+ * its slot says what it is, the packed file adds its words.
+ */
+export function loadSpells() {
+  spells ||= Promise.all([import('./spells-data.js').then(({ SPELLS_GZ }) => unpack(SPELLS_GZ)), mainSlots()]).then(([words, { slots: list }]) => {
+    const byId = new Map(list.map((s) => [s.id, s]));
+    return words.map(([id, text, higher, save, atk]) => {
+      const s = byId.get(id);
+      return { n: s.name, lvl: s.level, school: s.school, time: s.cast, range: s.range.say, comp: s.components, dur: s.dur, conc: s.conc ? 1 : 0, ritual: s.ritual ? 1 : 0, cls: s.classes, text, higher, save, atk };
+    });
+  });
+  return spells;
+}
+
+// the slot files (src/rules/slots), each its own download: the main slots (spells, standard actions) with the
 // spells, the monster slots on the DM table only
 let slots = null;
 /** The slot set (rules/slots.js slotSet), with the monsters' slots when `dm`. */
 export const loadSlots = (dm) =>
-  (slots ||= Promise.all([import('../slots.js'), import('../slots/main.slots.json'), dm ? import('../slots/monster.slots.json') : null, import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, main, mon, weapons, items]) => {
-    const set = T.slotSet(ACTIONS, main.default, mon && mon.default, weapons.default, items.default); // TM1.12.0: weapons and items // TM1.12.0: the actions everyone has (in the first download)
+  (slots ||= Promise.all([import('../slots.js'), mainSlots(), dm ? import('../slots/monster.slots.json') : null, import('../slots/weapons.slots.json'), import('../slots/items.slots.json')]).then(([T, main, mon, weapons, items]) => {
+    const set = T.slotSet(ACTIONS, main, mon && mon.default, weapons.default, items.default); // the actions are in the first download
     if (books) set.add(books);
     if (bookFeats) set.add(bookFeats);
     if (bookMons) set.add(bookMons);
@@ -34,7 +37,7 @@ export const loadSlots = (dm) =>
     if (armoury) addArmoury(set, armoury);
     return set;
   }));
-// TM1.12.0: a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
+// a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
 // weapons and items, the whole set once it loads
 let gear = null;
 export const loadGear = () =>
@@ -46,7 +49,7 @@ export const loadGear = () =>
     return set;
   }));
 
-// TM1.20.0 (E): the Armoury's entries (rules/armoury.js) as slots over the rest, and its armour and shields for the AC.
+// the Armoury's entries (rules/armoury.js) as slots over the rest, and its armour and shields for the AC.
 // The DM table gives every entry (the SRD's, the books' and the DM's own); a player's page only the entries for the
 // items on their own character (the sheet message's `ar`).
 let armoury = null;
@@ -67,7 +70,7 @@ export function setArmoury(entries) {
 }
 /** The SRD's Armoury (gear and magic items with prices): its own download, on the DM side only. */
 export const loadSrdArmoury = () => import('../slots/armoury.srd.json').then((m) => m.default.entries);
-// TM1.13.0: the class features (slots/classes/*.slots.json), one file per class, each loaded only when a character of
+// the class features (slots/classes/*.slots.json), one file per class, each loaded only when a character of
 // that class needs it (a player downloads only their own class's), with their reader (rules/class-read.js)
 const CLASS_FILES = {
   barbarian: () => import('../slots/classes/barbarian.slots.json'), bard: () => import('../slots/classes/bard.slots.json'),
@@ -97,7 +100,7 @@ export function needClasses(c) {
 /** Every class file (the Lab). */
 export const loadAllClasses = () => needClasses({ cls: Object.keys(CLASS_FILES).map((k) => k + ' 20').join(' / ') }) || Promise.resolve();
 
-// TM1.14.0: the DM's book features (his library's slots/books-features.slots.json on the DM table; on a player's page,
+// the DM's book features (his library's slots/books-features.slots.json on the DM table; on a player's page,
 // the rows of their own features the DM table sends with their sheet): they act through the class reader when a sheet
 // names them. Never part of the app.
 let bookFeats = null;
@@ -112,14 +115,14 @@ export function setBookFeatures(file) {
   if (slots) slots.then((set) => set.add(bookFeats)).catch(() => {});
   return import('../class-read.js').then((R) => R.useBooks(list));
 }
-// TM1.15.0: the DM's book monsters' actions (his library's slots/books-monsters.slots.json), on the DM table only
+// the DM's book monsters' actions (his library's slots/books-monsters.slots.json), on the DM table only
 let bookMons = null;
 export function setBookMonsterSlots(file) {
   if (!file || !Array.isArray(file.slots)) return;
   bookMons = file;
   if (slots) slots.then((set) => set.add(file)).catch(() => {});
 }
-// TM1.0.8: the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
+// the DM's book slots (his maps repo's slots/books.slots.json: new slots and his edits of SRD ones) go over
 // the public ones, now or as soon as the set loads
 let books = null;
 export function setBookSlots(file) {

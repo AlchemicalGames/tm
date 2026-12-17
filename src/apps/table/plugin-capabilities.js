@@ -60,8 +60,8 @@ export function capabilities({ table: T, link, game, remote, page }) {
       effectContext: T.fxCtx, showDeathSaves: (on) => void (vs.showDs = on), speedRun: page.speedRun,
     },
     library: {
-      get srd() { return vs.SRD; },
-      get srdByName() { return vs.SRDN; },
+      get srd() { return T.MONSTERS.data; },
+      get srdByName() { return T.MONSTERS.names; },
       get mapId() { return vs.libId; },
       srdLoad: T.srdLoad, addMonsters: T.addMonsters, SPELLS: T.SPELLS, github: page.github, campaign: page.campaign,
       saveSession: T.saveSession, saveOpts: T.saveOpts, gameSave: T.gameSave, gameLoad: T.gameLoad, gameSnap: T.gameSnap,

@@ -23,7 +23,7 @@ const TWICE = `const c = L.RPS.conn; const send = c.send.bind(c); window.sentIds
 test('a message delivered twice is carried out once: healing, damage from a roll, ending a turn', async () => {
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Aria', link);
-  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.vs.SRD)')), 'the DM’s part is loaded');
+  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.MONSTERS.data)')), 'the DM’s part is loaded');
   await run(dm, `const D = await T.fx.dnd.loadDm(); window.rolls = []; D.hooks.roll.push((r) => (window.rolls.push(r.label), false));
     const me = t.tokById(arg); T.game.dispatch({ type: 'setStats', tokenId: arg, stats: { hp: 5, hpMax: 30 } });
     V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 20, hpMax: 20 }); t.tokChanged();`, tok);
@@ -60,7 +60,7 @@ test('a message delivered twice is carried out once: healing, damage from a roll
 
 test('damage, healing and the token menu on the DM’s table: blood, death, rising, conditions and max HP', async () => {
   const { dm } = await R.host();
-  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.vs.SRD)')));
+  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.MONSTERS.data)')));
   await run(dm, `V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: 125, y: 125, hp: 20, hpMax: 20 }); t.tokChanged();
     const D = await T.fx.dnd.loadDm(); D.damage(t.tokById('g1'), 12);`);
   const g = () => run(dm, 'const x = t.tokById("g1"); return { hp: x.hp, hpMax: x.hpMax, cond: x.cond, dk: x.dk, gore: JSON.stringify(V.gore || []).length }');

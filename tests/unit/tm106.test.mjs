@@ -9,8 +9,9 @@ import { resourcesOf } from '../../src/rules/actions.js';
 import { saveRider } from '../../src/rules/mon-fx.js';
 import { squaresOf } from '../../src/rules/effects.js';
 import { upcastOf, scaledDamage, spellInfo } from '../../src/rules/targeting.js';
-import { loadSpells, unpack } from '../../src/rules/srd/load.js';
-import { SRD_GZ } from '../../src/apps/table/srd-data.js';
+import { loadSpells } from '../../src/rules/srd/load.js';
+import { unpack } from '../../src/rules/srd/unpack.js';
+import { SRD_GZ } from '../../src/rules/srd/monsters-data.js';
 import { validate } from '../../src/net/schema.js';
 
 const MON = (await unpack(SRD_GZ)).m;

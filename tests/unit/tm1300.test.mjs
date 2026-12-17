@@ -9,18 +9,19 @@ import { problemsIn } from '../../tools/health.mjs';
 
 const NAMES = ['board', 'camera', 'clock', 'game', 'library', 'net', 'sound', 'ui'];
 function lend() {
-  const vs = { panX: 10, panY: 20, zoom: 2, ROLE: 'dm', RG: { nR: 3 }, DRAG: null, vTool: 'ruler', SRD: null, SRDN: null, libId: 'm1', SFX_ON: true, SND: {}, SFX_CTX: null, VFT: 4 };
+  const vs = { panX: 10, panY: 20, zoom: 2, ROLE: 'dm', RG: { nR: 3 }, DRAG: null, vTool: 'ruler', libId: 'm1', SFX_ON: true, SND: {}, SFX_CTX: null, VFT: 4 };
   let drawn = 0;
-  const table = { vs, view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }, draw: () => drawn++ };
+  const table = { vs, MONSTERS: { data: null, names: null }, view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }, draw: () => drawn++ };
   const caps = capabilities({ table, link: { RS: { on: true } }, game: { dispatch: (c) => c.type }, remote: null, page: { prefs: {}, uiScale: {}, github: {}, campaign: () => 'c1', frameBeat: () => 17, speedRun: () => {} } });
-  return { vs, caps, drawn: () => drawn };
+  return { vs, caps, table, drawn: () => drawn };
 }
 
 test('eight capabilities; what they read follows the table', () => {
-  const { vs, caps } = lend();
+  const { vs, caps, table } = lend();
   assert.deepEqual(Object.keys(caps).sort(), NAMES);
   assert.deepEqual([caps.camera.panX, caps.camera.zoom, caps.ui.tool, caps.board.rooms.nR, caps.library.mapId, caps.net.role], [10, 2, 'ruler', 3, 'm1', 'dm']);
-  Object.assign(vs, { panX: 11, vTool: null, SRD: { m: {} }, DRAG: { id: 't1' }, SFX_ON: false });
+  Object.assign(vs, { panX: 11, vTool: null, DRAG: { id: 't1' }, SFX_ON: false });
+  table.MONSTERS.data = { m: {} };
   assert.deepEqual([caps.camera.panX, caps.ui.tool, caps.library.srd, caps.board.drag, caps.sound.on], [11, null, { m: {} }, { id: 't1' }, false]);
   assert.equal(caps.game.dispatch({ type: 'nextTurn' }), 'nextTurn');
 });

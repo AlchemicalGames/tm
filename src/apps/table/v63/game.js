@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { MONSTERS } from '../../../rules/monster-list.js';
 import './combat.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { game } from '../game-link.js';
@@ -478,7 +479,7 @@ export function pbFind(t, from, to) {
 }
 // the drag's path, worked out again only when the drop square changes
 export function pbFor(t, from, to) {
-  const k = t.id + '|' + from + '|' + to + '|' + V.diag + '|' + movementLeft(t, vs.SRD, CB);
+  const k = t.id + '|' + from + '|' + to + '|' + V.diag + '|' + movementLeft(t, MONSTERS.data, CB);
   if (pbFor.k === k) return pbFor.v;
   let v = null;
   try {
@@ -487,7 +488,7 @@ export function pbFor(t, from, to) {
       ? { pts: r.pts, txt: r.ft + ' ft' + (r.dt ? ' \u00b7 difficult terrain' : '') }
       : { pts: [from, to], txt: feetOf([from, to]) + ' ft \u00b7 no clear path' };
     // TM0.9.1: past the creature's movement this turn, the rest of the path is red (a hint, never a stop)
-    const cut = r && splitAt(r.each, r.cft, movementLeft(t, vs.SRD, CB));
+    const cut = r && splitAt(r.each, r.cft, movementLeft(t, MONSTERS.data, CB));
     if (cut) {
       v.pts = cut.within;
       v.over = cut.beyond;

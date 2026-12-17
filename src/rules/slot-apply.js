@@ -19,7 +19,7 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 
 /** Put a spell slot's rules onto spellInfo()'s result. `fixedArea`: a preset or book row decides the area. */
 export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
-  // a slot file holds only SPELL_RULES and SPELL_AREA (tools/make-slots.mjs), so every rule it has is applied
+  // a slot file holds only SPELL_RULES and SPELL_AREA, so every rule it has is applied
   let changed = false;
   for (const [k, v] of Object.entries((slot && slot.rules) || {}))
     if (!(fixedArea && SPELL_AREA.includes(k)) && !same(info[k], v)) {

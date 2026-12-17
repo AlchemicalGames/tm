@@ -13,8 +13,9 @@ import { heal } from '../../src/rules/hit-points.js';
 import { contestWinner, leavesReach, rollMods, markDice, sizeWarning, betterEscape, looksOf, smiteDice, pushStep } from '../../src/rules/effects.js';
 import { rollDice, cleanRequest } from '../../src/rules/dice.js';
 import { cleanCharacter } from '../../src/rules/character.js';
-import { loadSpells, unpack } from '../../src/rules/srd/load.js';
-import { SRD_GZ } from '../../src/apps/table/srd-data.js';
+import { loadSpells } from '../../src/rules/srd/load.js';
+import { unpack } from '../../src/rules/srd/unpack.js';
+import { SRD_GZ } from '../../src/rules/srd/monsters-data.js';
 import { smoothScale } from '../../src/ui/ui-scale.js';
 import { PRESETS, truthOf, OVERRIDE, NOSAVE_COND } from '../helpers/audit-truth.mjs';
 

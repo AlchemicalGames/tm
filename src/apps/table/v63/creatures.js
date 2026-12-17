@@ -7,7 +7,8 @@ import { vs } from './vars.js';
 import { $, PICS } from './basics.js';
 import { cbPanelRow } from './combat.js';
 import { gameRow } from './game-2.js';
-import { SZN, SZW, monFind, monOf, monPlaceItem, srdLoad } from './monsters.js';
+import { SZN, SZW, monPlaceItem, srdLoad } from './monsters.js';
+import { MONSTERS, monFind, monOf } from '../../../rules/monster-list.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { V } from './rooms.js';
 import { TOK_COLS, mkEl, tokChanged, tokId } from './tokens.js';
@@ -253,17 +254,17 @@ function monSection(P) {
   const label = () => {
     const n = Math.max(1, Math.min(20, +cnt.value || 1)),
       base = mn.value.trim() || 'Monster',
-      k = vs.SRD ? monFind(base) : null,
-      nm = k ? vs.SRD.m[k].n : base;
+      k = MONSTERS.data ? monFind(base) : null,
+      nm = k ? MONSTERS.data.m[k].n : base;
     pb.textContent = `Place ${n === 1 ? (k ? (/^[aeiou]/i.test(nm) ? 'an ' : 'a ') + nm.toLowerCase() : nm) : n + ' ' + (k ? plural(nm.toLowerCase()) : nm)}`;
   };
   // the monster search: names containing what's typed, those starting with it first
   const list = () => {
     res.textContent = '';
     const q = mn.value.trim().toLowerCase();
-    if (!vs.SRD || !q || monFind(q)) return;
-    const hits = Object.keys(vs.SRD.m)
-      .map((k) => [k, vs.SRD.m[k]])
+    if (!MONSTERS.data || !q || monFind(q)) return;
+    const hits = Object.keys(MONSTERS.data.m)
+      .map((k) => [k, MONSTERS.data.m[k]])
       .filter(([, m]) => m.n.toLowerCase().includes(q))
       .sort((a, b) => (b[1].n.toLowerCase().startsWith(q) - a[1].n.toLowerCase().startsWith(q)) || crOf(a[1]) - crOf(b[1]) || a[1].n.localeCompare(b[1].n))
       .slice(0, 8);
@@ -281,11 +282,11 @@ function monSection(P) {
   };
   let preview = () => {}; // set once the preview box is made (below)
   const sync = (fill) => {
-    const k = vs.SRD ? monFind(mn.value) : null,
-      m = k ? vs.SRD.m[k] : null;
+    const k = MONSTERS.data ? monFind(mn.value) : null,
+      m = k ? MONSTERS.data.m[k] : null;
     info.textContent = m
       ? `${m.n}: ${SZW[m.z]} ${m.t} · CR ${m.cr} · AC ${String(m.ac).split(' (')[0]} · ${hpWords(m)} HP (${m.hd})`
-      : vs.SRD ? 'Search the SRD monsters (Goblin, Owlbear, Young Red Dragon…), or give any name of your own.' : '';
+      : MONSTERS.data ? 'Search the SRD monsters (Goblin, Owlbear, Young Red Dragon…), or give any name of your own.' : '';
     roll.hidden = !m;
     if (S.ctab === 'best') preview(m);
     if (m && !fill && !hpI.value && !m.inf) hpI.value = m.hp; // a monster's name already in the box gets its HP too
@@ -304,7 +305,7 @@ function monSection(P) {
     S.n = Math.max(1, Math.min(20, +cnt.value || 1));
     label();
   });
-  if (!vs.SRD) srdLoad().then(() => sync(false));
+  if (!MONSTERS.data) srdLoad().then(() => sync(false));
   else sync(false);
   pb.onclick = () => {
     const base = mn.value.trim() || 'Monster',
@@ -344,14 +345,14 @@ function monSection(P) {
   };
   if (S.ctab === 'best') {
     P.append(bestiaryBox((k) => {
-      if (vs.SRD && vs.SRD.m[k]) {
-        mn.value = vs.SRD.m[k].n;
+      if (MONSTERS.data && MONSTERS.data.m[k]) {
+        mn.value = MONSTERS.data.m[k].n;
         S.last = mn.value;
         sync(true);
       }
     }), pv);
-    const k = vs.SRD ? monFind(mn.value) : null;
-    return preview(k ? vs.SRD.m[k] : null);
+    const k = MONSTERS.data ? monFind(mn.value) : null;
+    return preview(k ? MONSTERS.data.m[k] : null);
   }
   const L = mkEl('div', 'mems ctHere');
   if (!here.length) L.append(mkEl('p', 'hint', 'None on this level yet: pick one from the Bestiary, then Place.'));
@@ -410,13 +411,13 @@ let best = null;
 const bestState = { q: '', lo: '', hi: '', ty: '', z: '', bk: '', sort: 'name' };
 function bestiaryBox(onPick) {
   const box = mkEl('div', 'ctBest');
-  if (!vs.SRD) {
+  if (!MONSTERS.data) {
     box.append(mkEl('p', 'hint', 'Loading the monsters…'));
     srdLoad().then(() => render());
     return box;
   }
-  if (!best) best = { lister: monBrowser({ monsters: vs.SRD.m, icons: vs.SRD.i, state: bestState, onPick: (k) => best.pick(k) }), n: Object.keys(vs.SRD.m).length };
-  else if (best.n !== Object.keys(vs.SRD.m).length) best.lister.refresh(vs.SRD.m), (best.n = Object.keys(vs.SRD.m).length); // book monsters arrived
+  if (!best) best = { lister: monBrowser({ monsters: MONSTERS.data.m, icons: MONSTERS.data.i, state: bestState, onPick: (k) => best.pick(k) }), n: Object.keys(MONSTERS.data.m).length };
+  else if (best.n !== Object.keys(MONSTERS.data.m).length) best.lister.refresh(MONSTERS.data.m), (best.n = Object.keys(MONSTERS.data.m).length); // book monsters arrived
   best.pick = onPick;
   box.append(best.lister.el);
   return box;

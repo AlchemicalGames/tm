@@ -15,7 +15,8 @@ import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tok
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';
 import { badgeUnder } from './effect-hover.js';
-import { addDummy, hpWords } from '../../../rules/dummy.js';
+import { hpWords } from '../../../rules/dummy.js';
+import { MONSTERS, joinMonsters, loadMonsters, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
 import { esc } from '../../../ui/html.js';
@@ -24,86 +25,33 @@ import { rollHitDice } from '../../../rules/hit-dice.js';
 
 /* ---------- v63: built-in monster data. Monster statistics: System Reference Document 5.1 by Wizards of the Coast LLC,
    CC BY 4.0 (creativecommons.org/licenses/by/4.0). Monster silhouettes: game-icons.net (Lorc, Delapouite and contributors),
-   CC BY 3.0. Packed as gzip+base64 JSON {m: monsters by SRD index, i: icon paths (512 box)}; unpacked the first time it is needed. ---------- */
-// TM0.7: SRD_GZ is in ../srd-data.js, fetched by srdLoad() (its own download)
+   CC BY 3.0. The list itself is in rules/monster-list.js. ---------- */
 /* ---------- v63: built-in SRD monsters. Type a monster's name when adding monsters (or pick it in the token menu): size and
    HP fill in, the token shows a silhouette of the creature instead of initials, and the DM gets a stat card on hover
    (only while DM things are showing \u2014 two screens, or T \u2014 or with Shift held on a shared screen). The DM can give any
    monster a picture of their own: for every monster of that kind (kept in this browser) or for one token only.
    Players get the icon / picture key, never which monster's stats a token uses. ---------- */
-vs.SRD = null;
-vs.SRDN = null;
-vs.SRDP = null;
 export const SZN = { T: 0.5, S: 1, M: 1, L: 2, H: 3, G: 4 };
 export const SZW = { T: 'Tiny', S: 'Small', M: 'Medium', L: 'Large', H: 'Huge', G: 'Gargantuan' };
+let ready = null;
+/** The monster list, with the name suggestions made and the board drawn again (silhouettes) once it's there. */
 export function srdLoad() {
-  if (vs.SRD) return Promise.resolve(vs.SRD);
-  if (vs.SRDP) return vs.SRDP;
-  vs.SRDP = (async () => {
-    try {
-      const { SRD_GZ } = await import('../srd-data.js'); // TM0.7: its own download
-      const b = Uint8Array.from(atob(SRD_GZ), (c) => c.charCodeAt(0)),
-        st = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
-      const D = JSON.parse(await new Response(st).text()),
-        N = new Map();
-      addDummy(D); // TM1.15.0: the training dummy
-      for (const k in D.m) {
-        const n = D.m[k].n.toLowerCase();
-        N.set(n, k);
-        N.set(k.replace(/-/g, ' '), k);
-      }
-      for (const k in D.m) {
-        const n = D.m[k].n.toLowerCase();
-        for (const a of n.split(/\s*\/\s*|\s*\(|\)|,\s*/))
-          if (a && a.length > 2 && !N.has(a.trim())) N.set(a.trim(), k);
-      } // "Vampire, Vampire Form" \u2192 vampire, "Succubus/Incubus" \u2192 both
-      vs.SRD = D;
-      vs.SRDN = N;
-      srdList();
-      draw();
-      return D;
-    } catch (e) {
-      console.error('monster data', e);
-      return null;
-    }
-  })();
-  return vs.SRDP;
+  return (ready ||= loadMonsters().then((D) => {
+    if (D) srdList(), draw();
+    return D;
+  }));
 }
 export function srdList() {
-  if (!vs.SRD || $('srdList')) return;
+  if (!MONSTERS.data || $('srdList')) return;
   const L = document.createElement('datalist');
   L.id = 'srdList';
-  for (const k of Object.keys(vs.SRD.m).sort((a, b) => vs.SRD.m[a].n.localeCompare(vs.SRD.m[b].n))) {
+  for (const k of Object.keys(MONSTERS.data.m).sort((a, b) => MONSTERS.data.m[a].n.localeCompare(MONSTERS.data.m[b].n))) {
     const o = document.createElement('option');
-    o.value = vs.SRD.m[k].n;
+    o.value = MONSTERS.data.m[k].n;
     L.append(o);
   }
   document.body.append(L);
 }
-export const monBase = (n) =>
-  String(n || '')
-    .trim()
-    .replace(/\s+\d+$/, '')
-    .toLowerCase();
-export const monFind = (n) =>
-  vs.SRDN
-    ? vs.SRDN.get(
-        String(n || '')
-          .trim()
-          .toLowerCase(),
-      ) ||
-      vs.SRDN.get(monBase(n)) ||
-      null
-    : null;
-export function monKeyOf(t) {
-  if (!t || t.k === 'p' || t.mon === '-' || !vs.SRD) return null;
-  if (t.mon && vs.SRD.m[t.mon]) return t.mon;
-  return monFind(t.nm);
-}
-export const monOf = (t) => {
-  const k = monKeyOf(t);
-  return k ? vs.SRD.m[k] : null;
-};
 export const iconOf = (t) => (t.k === 'p' ? null : t.ic || (monOf(t) || {}).ic || null);
 export const mpSlug = (s) =>
   String(s || '')
@@ -123,12 +71,12 @@ export function monPicImg(t) {
 // the silhouette inside the token
 export const ICP = new Map();
 export function monIcon(g, t, R, dead) {
-  if (!vs.SRD && t.k !== 'p') srdLoad(); // TM0.7: the TV and players' pages fetch the monster data when a monster is first drawn
+  if (!MONSTERS.data && t.k !== 'p') srdLoad(); // the TV and players' pages fetch the monster data when a monster is first drawn
   const ic = iconOf(t);
-  if (!ic || !vs.SRD || !vs.SRD.i[ic]) return false;
+  if (!ic || !MONSTERS.data || !MONSTERS.data.i[ic]) return false;
   let P = ICP.get(ic);
   if (!P) {
-    P = new Path2D(vs.SRD.i[ic]);
+    P = new Path2D(MONSTERS.data.i[ic]);
     ICP.set(ic, P);
   }
   const w = R * 1.36,
@@ -260,7 +208,7 @@ export function monPicDrop(t, cx, cy) {
 }
 // token menu: which SRD monster this token uses, its stat card, its picture
 export function monMenu(M, t, cx, cy) {
-  if (!vs.SRD) {
+  if (!MONSTERS.data) {
     srdLoad().then(() => {
       if (vs.menuTok === t) showTokMenu(t, cx, cy);
     });
@@ -302,7 +250,7 @@ export function monMenu(M, t, cx, cy) {
       return;
     }
     const old = m,
-      n = vs.SRD.m[k];
+      n = MONSTERS.data.m[k];
     t.mon = k;
     if (!(t.hpMax > 0) || (old && t.hpMax === old.hp)) {
       game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: n.hp, hpMax: n.hp, cond: (t.cond || []).filter((c) => c !== 'dead') } });
@@ -369,14 +317,14 @@ export function monMenu(M, t, cx, cy) {
   M.append(pr);
 }
 // Tokens panel: typing a monster's name fills in its size and HP
-// TM1.0.5: the monster search and its info line are in creatures.js now (monPanelHook went with the old panel)
+// the monster search and its info line are in creatures.js now (monPanelHook went with the old panel)
 export function monPlaceItem(d, base) {
-  const k = vs.SRD ? monFind(base) : null;
+  const k = MONSTERS.data ? monFind(base) : null;
   if (!k) return d;
   d.mon = k;
-  if (!(d.hp > 0)) d.hp = vs.SRD.m[k].hp; // TM0.9.1: HP left blank: the monster's own (average) HP
+  if (!(d.hp > 0)) d.hp = MONSTERS.data.m[k].hp; // HP left blank: the monster's own (average) HP
   if (renderTokPanel.roll) {
-    const r = rollHitDice(vs.SRD.m[k].hd);
+    const r = rollHitDice(MONSTERS.data.m[k].hd);
     if (r) d.hp = r;
   }
   return d;
@@ -387,7 +335,7 @@ export function monFill(L) {
     const m = t.k !== 'p' && !(t.hpMax > 0) && monOf(t);
     return m ? { hpMax: m.hp, hp: m.hp } : null;
   };
-  if (vs.SRD) return L.map((t) => ({ ...t, ...hpOf(t) }));
+  if (MONSTERS.data) return L.map((t) => ({ ...t, ...hpOf(t) }));
   srdLoad().then(() => {
     if (V.tokens !== L || !game) return;
     for (const t of L) {
@@ -473,7 +421,7 @@ export function monCardHtml(m, t, pin) {
   );
 }
 export const MC = { id: null, pin: false, t: 0, last: null };
-// TM1.21.0 (H): a monster's sheet (a pinned card: Stat card, the bar's sheet button, a click on the hover card) opens in
+// a monster's sheet (a pinned card: Stat card, the bar's sheet button, a click on the hover card) opens in
 // the right sidebar, the way a player's sheet does; the hover card stays a quick look
 let sheetSide = null;
 function monSheetSide(C, t, m) {
@@ -513,7 +461,7 @@ export function monCardShow(t, cx, cy, pin) {
     if (x) x.onclick = () => monCardHide(true);
     C.scrollTop = 0;
   }
-  emit('monCard', C, m, t, !!pin); // TM0.9: roll buttons on a pinned card, rule tooltips (dnd plug-in)
+  emit('monCard', C, m, t, !!pin); // roll buttons on a pinned card, rule tooltips (dnd plug-in)
   if (pin) {
     if (C.parentNode === document.body) C.hidden = true; // until it's in the sidebar
     return void monSheetSide(C, t, m);
@@ -534,7 +482,7 @@ export function monCardHide(pinToo) {
   const C = $('monCard');
   if (!C || C.hidden) return;
   if (MC.pin && !pinToo) return;
-  if (MC.pin && sheetSide) return void sheetSide.close(); // TM1.21.0 (H): it puts the card back
+  if (MC.pin && sheetSide) return void sheetSide.close(); // it puts the card back
   C.hidden = true;
   MC.id = null;
   MC.pin = false;
@@ -547,7 +495,7 @@ export function monCardHover(e) {
     monCardHide(false);
     return;
   }
-  if (badgeUnder(e)) return void monCardHide(false); // TM1.15.0: an effect's own popup instead
+  if (badgeUnder(e)) return void monCardHide(false); // an effect's own popup instead
   const t = tokAt(toWorldPt(e)),
     ok = t && t.k !== 'p' && (dmOn() || e.shiftKey) && monOf(t);
   if (!ok) {
@@ -615,7 +563,7 @@ export function goreClean(G) {
   return {
     s: G && Array.isArray(G.s) ? G.s.filter(ok).slice(0, 6000) : [],
     f: G && Array.isArray(G.f) ? G.f.filter(ok).slice(0, 12000) : [],
-    g: G && Array.isArray(G.g) ? G.g.filter(ok).slice(0, 8000) : [], // TM1.0: ash and scorch (ground statuses)
+    g: G && Array.isArray(G.g) ? G.g.filter(ok).slice(0, 8000) : [], // ash and scorch (ground statuses)
   };
 }
 export function goreLoad(S) {
@@ -664,19 +612,10 @@ export function goreKind(t) {
   if (ty === 'ooze' || ty === 'elemental' || ty === 'plant' || ty === 'swarm') return -1;
   return 0;
 }
-// TM1.15.0: the DM's book monsters (his library's monsters/books.monsters.json, part D of tm1.15.0-plan.md) join the
-// list: the picker, the search, the stat card and the monster slots all find them by name like the SRD's.
+/** The DM's book monsters join the list: the picker, the search, the stat card and the monster slots find them like the SRD's. */
 export async function addMonsters(M) {
-  const D = await srdLoad();
-  if (!D || !M) return 0;
-  let n = 0;
-  for (const [k, m] of Object.entries(M)) {
-    if (!m || !m.n || D.m[k]) continue;
-    D.m[k] = m;
-    const nm = m.n.toLowerCase();
-    if (!vs.SRDN.has(nm)) vs.SRDN.set(nm, k);
-    n++;
-  }
+  await srdLoad();
+  const n = await joinMonsters(M);
   const L = $('srdList');
   if (n && L) L.remove(), srdList();
   return n;

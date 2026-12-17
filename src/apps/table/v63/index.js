@@ -491,17 +491,13 @@ export {
   iconOf,
   mcDesc,
   mcFeats,
-  monBase,
   monCardHide,
   monCardHover,
   monCardHtml,
   monCardShow,
   monFill,
-  monFind,
   monIcon,
-  monKeyOf,
   monMenu,
-  monOf,
   monPicDrop,
   monPicFile,
   monPicImg,
@@ -516,6 +512,7 @@ export {
   srdLoad,
   addMonsters,
 } from './monsters.js';
+export { MONSTERS, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
 export {
   drawGore,
   gameLoad,

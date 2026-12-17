@@ -8,7 +8,6 @@ import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
 import { bootPage } from '../boot.js';
 import { silhouette } from '../../ui/mon-list.js';
-import { addDummy } from '../../rules/dummy.js';
 import { iconSvg } from '../../ui/icons.js';
 import { libraryView } from '../../plugins/dnd/library.js';
 import { rowOf } from '../../rules/blocks/row.js';
@@ -62,13 +61,6 @@ html.look .shell-footer{padding:0 4vw calc(20*var(--u));color:var(--dim2);font-s
 @media (max-width:1100px){.rlStarts{grid-template-columns:repeat(3,1fr)}.rlList .dnRes{max-height:60vh;min-height:0}}
 @media (max-width:700px){.rlStarts{grid-template-columns:repeat(2,1fr)}}`;
 
-async function srd() {
-  const { SRD_GZ } = await import('../table/srd-data.js');
-  const bytes = Uint8Array.from(atob(SRD_GZ), (c) => c.charCodeAt(0));
-  const D = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  addDummy(D);
-  return D;
-}
 /** The DM's book rows and book monsters from this browser's library, or null (not connected, nothing there). */
 async function books() {
   try {
@@ -147,7 +139,9 @@ addEventListener('keydown', (e) => {
 });
 
 // (no top-level await: the single-file backup build bundles pages as iife)
-srd().then((D) => {
+import('../../rules/srd/load-monsters.js').then(async ({ readMonsters, joinMonsters }) => {
+  const monsters = await readMonsters();
+  const D = monsters.data;
   const show = (extra = []) => {
     const view = libraryView(box, { src: { mons: D.m, monHtml: (m) => statBlockLook(m, m.ic && D.i ? silhouette(D.i[m.ic]) : ''), extra }, reader, grouped: true, events: wrap });
     place(view);
@@ -157,8 +151,7 @@ srd().then((D) => {
   document.body.dataset.rules = 'ready';
   books().then((B) => {
     if (!B) return;
-    let n = 0;
-    if (B.mons) for (const [k, m] of Object.entries(B.mons)) if (!D.m[k]) (D.m[k] = m), n++;
+    const n = joinMonsters(monsters, B.mons);
     if (!B.rows.length && !n) return;
     show(B.rows);
     note.textContent = `The SRD 5.1 (CC BY 4.0), with ${B.rows.length} rows and ${n} monsters from your books (your library).`;

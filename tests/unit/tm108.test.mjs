@@ -6,7 +6,7 @@ import { diceList, diceText, readDamage } from '../../src/rules/blocks/dice.js';
 import { BLOCKS, checkBlocks, notesOf, walk } from '../../src/rules/blocks/index.js';
 import { rulesOf } from '../../src/rules/blocks/read.js';
 import { fromRules } from '../../src/rules/blocks/convert.js';
-import { fromBookRow, rowOf } from '../../src/rules/blocks/books.js';
+import { rowOf } from '../../src/rules/blocks/row.js';
 import { slotSet } from '../../src/rules/slots.js';
 import { spellSlot } from '../../src/rules/actions.js';
 import { coverage, statusOf } from '../../tools/slot-coverage.mjs';
@@ -82,28 +82,21 @@ test('blocks the table cannot act on yet are DM notes; bad settings are warnings
   assert.ok(w.some((p) => /no area shape/.test(p)));
 });
 
-test('a book spell row becomes a spell slot the bar reads the same; a feat keeps its words', () => {
-  // made-up rows in the rules data's shape (never real book data in this repo)
-  const spell = { n: 'Zap Test', book: 'Test', lvl: 1, time: '1 action', range: '60 feet', target: 'one', area: '', roll: 'save:DEX', effect: '3d6 lightning', conc: false, dur: 'Instantaneous', scale: 'u', does: 'A test zap. Half on a success.' };
-  const s = fromBookRow(spell);
-  assert.equal(s.id, 'spell.zap-test');
-  assert.equal(s.for, 'spell');
-  assert.ok(s.fail.some((b) => b.b === 'damage' && b.dice === '3d6' && b.type === 'lightning'));
-  const sp = { n: 'Zap Test', lvl: 1 };
-  const a = spellSlot(sp, null, null, { rules: new Map([['zap test', spell]]) });
-  const b = spellSlot(sp, null, null, { rules: new Map([['zap test', rowOf(s)]]), aslots: slotSet({ slots: [] }) });
-  assert.deepEqual(b.info, a.info);
+test('a book spell slot reads on the bar by its blocks; a book feature keeps its words', () => {
+  // made-up slots in the library's shape (never real book data in this repo)
+  const s = { id: 'spell.zap-test', name: 'Zap Test', src: 'Test', kind: 'spell', when: 'action', level: 1, conc: false, for: 'spell', cast: '1 action', range: { say: '60 feet', ft: 60 }, dur: 'Instantaneous', aim: 'foe',
+    roll: { save: 'dex', half: true }, fail: [{ b: 'damage', dice: '3d6', bonus: 0, type: 'lightning' }], target: 'one', does: 'A test zap. Half on a success.', book: { area: '', roll: 'save:DEX', effect: '3d6 lightning', scale: 'u' } };
+  const onBar = () => spellSlot({ n: 'Zap Test', lvl: 1 }, null, null, { rules: new Map([['zap test', rowOf(s)]]), aslots: slotSet({ slots: [] }) });
+  const { info, dmgText } = onBar();
+  assert.deepEqual([info.save, info.half, info.rng, info.dmg.dice, info.dmg.type], ['dex', true, 60, [6, 6, 6], 'lightning']);
+  assert.match(dmgText, /^3d6 lightning/);
   // an edit to the slot's blocks changes the bar
   s.fail = [{ b: 'damage', dice: '5d6', bonus: 0, type: 'cold' }];
-  const c = spellSlot(sp, null, null, { rules: new Map([['zap test', rowOf(s)]]), aslots: slotSet({ slots: [] }) });
-  assert.match(c.dmgText, /^5d6 cold/);
-  const feat = { n: 'Test Feat', book: 'Test', type: 'Feat', from: 'Feat', time: 'B', target: 'one', roll: 'save:WIS', cost: '1 / short rest', does: 'A test.' };
-  const f = fromBookRow(feat);
-  assert.equal(f.when, 'bonus');
-  assert.deepEqual(f.roll, { save: 'wis' });
-  const { slot, ...row } = rowOf(f);
-  assert.equal(slot, f);
-  assert.deepEqual(row, feat);
+  assert.match(onBar().dmgText, /^5d6 cold/);
+  const feat = { id: 'book.test-feat', name: 'Test Feat', src: 'Test', kind: 'feat', when: 'bonus', group: 'Feat', from: 'Feat', for: 'feature', cast: 'B', target: 'one', roll: { save: 'wis' }, cost: '1 / short rest', does: 'A test.' };
+  const { slot, ...row } = rowOf(feat);
+  assert.equal(slot, feat);
+  assert.deepEqual(row, { n: 'Test Feat', book: 'Test', type: 'Feat', from: 'Feat', time: 'B', target: 'one', roll: 'save:WIS', cost: '1 / short rest', does: 'A test.' });
 });
 
 test('the coverage count: notes only go down', () => {

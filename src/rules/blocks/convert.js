@@ -1,5 +1,5 @@
-// TM1.0.8: from the rules the table worked from (TM1.0.7's slot `rules`) to effect blocks. Used by
-// tools/make-slots.mjs when it writes the slot files, and by the tests that check nothing is lost:
+// From the rules the table works from (a slot's `rules`) to effect blocks. Used by
+// tools/make-book-monsters.mjs when it writes the book monsters' slots, and by the tests that check nothing is lost:
 // read.js rulesOf(fromRules(slot)) gives back exactly the rules it was made from. Pure functions.
 import { diceText } from './dice.js';
 import { damageSay } from './read.js';
@@ -14,7 +14,7 @@ const WHEN = { start: 'start of its turn', dmg: 'when damaged', action: 'as an a
 const repBlock = (r) => ({ b: 'save.repeat', ...(WHEN[r.when] ? { when: WHEN[r.when] } : {}), ...(r.dmg ? { fail: r.dmg.map(dmgBlock) } : {}) });
 function spellBlocks(R) {
   const effects = [];
-  if (R.dmg) effects.push(dmgBlock(R.dmg), ...(R.dmg.more || []).map(dmgBlock)); // TM1.10.1 (S2): every damage type
+  if (R.dmg) effects.push(dmgBlock(R.dmg), ...(R.dmg.more || []).map(dmgBlock)); // every damage type
   if (R.heal) effects.push(pool('heal', R.heal));
   if (R.temp) effects.push(pool('tempHP', R.temp));
   if (R.cond) effects.push({ b: 'condition', cond: R.cond, ...(R.cdur ? { dur: R.cdur } : {}) }, ...(R.also || []).map((cond) => ({ b: 'condition', cond })));

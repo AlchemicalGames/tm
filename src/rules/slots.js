@@ -1,7 +1,7 @@
-// TM1.0.7: slots as data (tm-maps project-docs/tm1/slots-plan.md). Every SRD spell, standard action and SRD monster
+// slots as data (tm-maps project-docs/tm1/slots-plan.md). Every SRD spell, standard action and SRD monster
 // action is a slot in src/rules/slots/*.json: who it is (id, name, kind, when, icon), its rules (the same fields the
-// bar has always worked from) and its animation. The files were made by tools/make-slots.mjs from what the app read
-// out of the SRD text, so a fresh copy changes nothing; editing a value in a file changes what the bar does.
+// bar has always worked from) and its animation. The files are the only source, edited by hand or in the Lab: editing a
+// value in one changes what the bar does. Their shape is schemas/slots.schema.json.
 // Values that depend on the caster (Eldritch Blast's beams by level) or on the table (its spell-area presets, rows
 // from the DM's own books) are still worked out here, and win over the file. Pure functions.
 
@@ -16,7 +16,7 @@ export { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, a
 /** Merge slot files in order (main → monster → books → custom): a later slot with the same id replaces an earlier one. */
 export function mergeSlots(...files) {
   const out = new Map();
-  // TM1.0.8: a slot says what it does as effect blocks; `rules` is what those blocks give the table (blocks/read.js)
+  // a slot says what it does as effect blocks; `rules` is what those blocks give the table (blocks/read.js)
   for (const f of files) for (const t of (f && f.slots) || []) if (t && t.id) out.set(t.id, t.for ? { ...t, rules: rulesOf(t) } : t);
   return out;
 }
@@ -33,7 +33,7 @@ export function slotSet(...files) {
     if (t) applySpellSlot(info, t, { fixedArea });
     return t;
   };
-  // TM1.0.8: another file's slots over these (the DM's book slots), a later id replacing an earlier one
+  // another file's slots over these (the DM's book slots), a later id replacing an earlier one
   out.add = (file) => {
     for (const [id, t] of mergeSlots(file)) out.set(id, t);
     registerFx((file && file.slots) || []);
@@ -41,8 +41,8 @@ export function slotSet(...files) {
   };
   const byFor = new Map(); // weapon / item slots, kept between bar redraws
   const of = (k) => byFor.get(k) || byFor.set(k, [...out.values()].filter((t) => t.for === k)).get(k);
-  registerFx([...out.values()]); // TM1.12.0: every lasting effect in these files (blocks/fx.js)
-  // TM1.12.0: a sheet's weapon row gets its SRD weapon's properties, range, reach, ammunition and choices (its own
+  registerFx([...out.values()]); // every lasting effect in these files (blocks/fx.js)
+  // a sheet's weapon row gets its SRD weapon's properties, range, reach, ammunition and choices (its own
   // to-hit and damage stay); a name the weapons don't know is left as it is
   out.arm = (w) => {
     const s = /^unarmed strike/i.test(w.n) ? out.get('action.unarmed') : matchSlot(of('weapon'), w.n, 'weapon');
@@ -57,12 +57,12 @@ export function slotSet(...files) {
   /** The item slots a character carries, with how many are left. */
   out.carried = (gear, used) => carried(of('item'), gear, used);
   out.ammo = ammoLeft;
-  // TM1.0.8: a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
+  // a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
   out.apply = (info, s, fixedArea) => {
     const r = s && s.for ? rulesOf(s) : null;
     if (r) applySpellSlot(info, { rules: r }, { fixedArea });
   };
-  // TM1.10.1 (S16): a feature the sheet names gets its slot's range, DC, uses (the sheet's own counter wins) and attack
+  // a feature the sheet names gets its slot's range, DC, uses (the sheet's own counter wins) and attack
   out.feat = (s, c, t) => {
     const f = featureBits(s, c);
     if (t.cost) delete f.cost;
@@ -87,7 +87,7 @@ export function checkSlot(t, recipes = null) {
 }
 
 /**
- * TM1.10.1 (S16): what a book feature's slot gives the bar: its range, a fixed DC or the ability its DC uses (8 +
+ * what a book feature's slot gives the bar: its range, a fixed DC or the ability its DC uses (8 +
  * proficiency + that modifier), its uses ("1 channel divinity", "2 ki", "prof / long rest": a counter of its own, 'us' or
  * 'ul' + a hash of its id, back on a short or long rest) and, for roll.attack m / r, a weapon-style attack: proficiency + roll.ab
  * (else STR, DEX for r) to hit, its hit damage + that modifier. Here (not rules/actions.js) so it stays out of a player's
@@ -100,7 +100,7 @@ export function featureBits(s, c) {
   if (s.range && s.range.ft) out.rng = s.range.ft;
   if (R.dc) out.dc = R.dc;
   if (s.dcAb) out.dcAb = s.dcAb;
-  if (s.anim && s.anim.use) out.anim = s.anim; // TM1.10.1 (S6): its own animation
+  if (s.anim && s.anim.use) out.anim = s.anim; // its own animation
   const cost = String(s.cost || '');
   const n = +((/(\d+)/.exec(cost) || [0, 1])[1]);
   const per = /^(\d+|prof|str|dex|con|int|wis|cha)\s*\/\s*(short|long)/i.exec(cost);

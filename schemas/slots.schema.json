@@ -1,0 +1,396 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A slot file",
+ "description": "What the action bar can show (src/rules/slots/*.slots.json, the library's slots/ and custom/): the one source for spells, features, items and monster actions.",
+ "type": "object",
+ "required": [
+  "slots"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "file": {
+   "type": "string"
+  },
+  "made": {
+   "type": "string"
+  },
+  "cls": {
+   "type": "string"
+  },
+  "sub": {
+   "type": "string"
+  },
+  "subName": {
+   "type": "string"
+  },
+  "slots": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/slot"
+   }
+  }
+ },
+ "$defs": {
+  "block": {
+   "description": "One effect: b names it (src/rules/blocks/index.js BLOCKS), the rest depends on it and is checked there (checkBlocks).",
+   "type": "object",
+   "required": [
+    "b"
+   ],
+   "properties": {
+    "b": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "slot": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "src",
+    "kind",
+    "when"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[^\\s].*$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "src": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "attack",
+      "spell",
+      "ability",
+      "feat",
+      "trait",
+      "item",
+      "move",
+      "monster",
+      "legendary",
+      "lair",
+      "reaction",
+      "interaction"
+     ]
+    },
+    "when": {
+     "enum": [
+      "action",
+      "bonus",
+      "reaction",
+      "free",
+      "move",
+      "passive",
+      "rider",
+      "long",
+      "legendary",
+      "lair"
+     ]
+    },
+    "for": {
+     "enum": [
+      "spell",
+      "monster",
+      "action",
+      "item",
+      "feature",
+      "weapon",
+      "class"
+     ]
+    },
+    "icon": {
+     "type": "string"
+    },
+    "anim": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "does": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "school": {
+     "type": "string"
+    },
+    "ritual": {
+     "type": "boolean"
+    },
+    "components": {
+     "type": "string"
+    },
+    "conc": {
+     "type": "boolean"
+    },
+    "classes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "cast": {
+     "type": "string"
+    },
+    "dur": {
+     "type": "string"
+    },
+    "range": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "say": {
+       "type": "string"
+      },
+      "ft": {
+       "type": "number"
+      },
+      "long": {
+       "type": "number"
+      }
+     }
+    },
+    "aim": {
+     "enum": [
+      "",
+      "foe",
+      "ally",
+      "any",
+      "point",
+      "area"
+     ]
+    },
+    "target": {
+     "type": "string"
+    },
+    "area": {
+     "type": "object",
+     "properties": {
+      "sh": {
+       "type": "string"
+      },
+      "ft": {
+       "type": "number"
+      },
+      "w": {
+       "type": "number"
+      },
+      "from": {
+       "type": "string"
+      }
+     }
+    },
+    "roll": {
+     "type": "object",
+     "properties": {
+      "attack": {
+       "enum": [
+        "m",
+        "r",
+        "any"
+       ]
+      },
+      "bonus": {
+       "type": "integer"
+      },
+      "save": {
+       "enum": [
+        "str",
+        "dex",
+        "con",
+        "int",
+        "wis",
+        "cha"
+       ]
+      },
+      "dc": {
+       "type": "integer"
+      },
+      "half": {
+       "type": "boolean"
+      }
+     }
+    },
+    "hit": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "crit": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "miss": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "fail": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "save": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "always": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "start": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "end": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "scale": {
+     "type": "object"
+    },
+    "cost": {
+     "type": "string"
+    },
+    "group": {
+     "type": "string"
+    },
+    "rollSay": {
+     "type": "string"
+    },
+    "check": {
+     "const": 1
+    },
+    "book": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "area": {
+       "type": "string"
+      },
+      "roll": {
+       "type": "string"
+      },
+      "effect": {
+       "type": "string"
+      },
+      "scale": {
+       "type": "string"
+      }
+     }
+    },
+    "key": {
+     "type": "string"
+    },
+    "cls": {
+     "type": "string"
+    },
+    "sub": {
+     "type": "string"
+    },
+    "lvl": {
+     "type": "integer"
+    },
+    "aka": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "opt": {
+     "type": "string"
+    },
+    "meta": {
+     "type": "object"
+    },
+    "base": {
+     "type": "string"
+    },
+    "dcAb": {
+     "enum": [
+      "str",
+      "dex",
+      "con",
+      "int",
+      "wis",
+      "cha",
+      "strdex"
+     ]
+    },
+    "rolls": {
+     "type": "string"
+    },
+    "only": {
+     "type": "string"
+    },
+    "ann": {
+     "type": "boolean"
+    },
+    "free": {
+     "type": "boolean"
+    },
+    "replacesAttack": {
+     "type": "boolean"
+    },
+    "ni": {
+     "type": "boolean"
+    },
+    "nomech": {
+     "type": "string"
+    },
+    "tableRule": {
+     "type": "string"
+    },
+    "bar": {
+     "type": "string"
+    },
+    "dmgSay": {
+     "type": "string"
+    },
+    "cat": {
+     "type": "string"
+    },
+    "rarity": {
+     "type": "string"
+    },
+    "match": {
+     "type": "string"
+    },
+    "not": {
+     "type": "string"
+    },
+    "per": {
+     "type": "number"
+    }
+   }
+  }
+ }
+}

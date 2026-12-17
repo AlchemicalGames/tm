@@ -67,7 +67,7 @@ test('TM1.19.0 (C, A1, A2): deaths by kind, the remains stay the token, down and
   const { context, page, problems, app } = await openTable(browser, server.url, { context: own });
   await app.open();
   await app.settled();
-  assert.ok(await until(() => run(page, 'return !!t.vs.SRD')), 'the monster data');
+  assert.ok(await until(() => run(page, 'return !!t.MONSTERS.data')), 'the monster data');
   await run(page, `for (const [id, nm, x] of [['m1', 'Skeleton', 225], ['m2', 'Wolf', 275], ['m3', 'Gray Ooze', 325]]) V.tokens.push({ id, k: 'm', nm, hp: 5, hpMax: 10, sz: 1, cond: [], lv: S.cur, x, y: 225 });
     V.tokens.push({ id: 'p1', k: 'p', nm: 'Test Fighter', hp: 12, hpMax: 12, sz: 1, cond: [], lv: S.cur, x: 175, y: 275 }); t.tokChanged(); t.draw();`);
   await page.waitForTimeout(400);

@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { statusOf } from '../../src/rules/blocks/index.js';
 import { rulesOf } from '../../src/rules/blocks/read.js';
 import { fromRules } from '../../src/rules/blocks/convert.js';
@@ -11,14 +10,13 @@ import { rowOf } from '../../src/rules/blocks/row.js';
 import { slotSet } from '../../src/rules/slots.js';
 import { spellSlot } from '../../src/rules/actions.js';
 import { scaledDamage } from '../../src/rules/targeting.js';
-import { SPELLS_GZ } from '../../src/rules/srd/spells-data.js';
+import { loadSpells } from '../../src/rules/srd/load.js';
 
 const file = (n) => JSON.parse(readFileSync(new URL(`../../src/rules/slots/${n}.slots.json`, import.meta.url), 'utf8'));
 const MAIN = file('main');
 const MON = file('monster');
 const byId = (F, id) => F.slots.find((s) => s.id === id);
-const KEYS = ['n', 'lvl', 'school', 'time', 'range', 'comp', 'dur', 'conc', 'ritual', 'cls', 'text', 'higher', 'save', 'atk'];
-const SPELLS = JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) => Object.fromEntries(KEYS.map((k, i) => [k, r[i]])));
+const SPELLS = await loadSpells();
 const bar = (n) => {
   const s = SPELLS.find((x) => x.n === n);
   return spellSlot(s, s, null, { aslots: slotSet(MAIN) });

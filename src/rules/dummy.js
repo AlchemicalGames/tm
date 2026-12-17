@@ -1,4 +1,4 @@
-// TM1.15.0: the training dummy (tm1.15.0-plan.md, part C). A built-in creature of our own, added to the monster list when
+// the training dummy (tm1.15.0-plan.md, part C). A built-in creature of our own, added to the monster list when
 // it loads: AC 0, speed 0, +0 to everything, no actions, and hit points that never run out (∞: no HP numbers at all,
 // so it's never bloodied and never dies). Damage still shows its numbers; the DM table adds it up on the dummy's
 // "Damage taken" effect (dm.js). Rules help, never enforce: the DM can still give it HP or AC like any token.
@@ -24,7 +24,7 @@ export const DUMMY = {
   ac2: [],
 };
 
-/** Add the dummy to the loaded monster data (monsters.js srdLoad). */
+/** Add the dummy to the loaded monster data (monster-list.js). */
 export function addDummy(D) {
   if (D && D.m && !D.m[DUMMY_KEY]) D.m[DUMMY_KEY] = DUMMY;
 }

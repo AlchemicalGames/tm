@@ -4,7 +4,6 @@
 // are unchanged.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gunzipSync } from 'node:zlib';
 import { CLASS_FILES } from '../helpers/classes.mjs';
 import { npcSheet, NPC_RACES, NPC_CLASSES } from '../../src/rules/npc-make.js';
 import { cleanCharacter, parseDamage } from '../../src/rules/character.js';
@@ -12,10 +11,10 @@ import { characterSlots } from '../../src/rules/actions.js';
 import { featuresOf } from '../../src/rules/class-read.js';
 import { norm } from '../../src/rules/features.js';
 import { CLS } from '../../src/rules/blocks/cls.js';
-import { SPELLS_GZ } from '../../src/rules/srd/spells-data.js';
+import { loadSpells } from '../../src/rules/srd/load.js';
 import { PARTY, labSheet } from '../../src/apps/table/lab-party.js';
 
-const SRD = new Map(JSON.parse(gunzipSync(Buffer.from(SPELLS_GZ, 'base64'))).map((r) => [r[0], { lvl: r[1], cls: r[9], save: (r[12] || '').toLowerCase() }]));
+const SRD = new Map((await loadSpells()).map((s) => [s.n, { lvl: s.lvl, cls: s.cls, save: (s.save || '').toLowerCase() }]));
 const LEVELS = [1, 5, 11, 20];
 const KEYS = Object.keys(NPC_CLASSES);
 const FILE = Object.fromEntries(CLASS_FILES.map((f) => [f.cls, f]));

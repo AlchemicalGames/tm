@@ -10,7 +10,7 @@ import { slotSet } from '../../src/rules/slots.js';
 import { canPay, rangeOf } from '../../src/rules/actions.js';
 import { hitFx } from '../../src/rules/mon-fx.js';
 import { monsterSlots, monsterArea, damageParts, multiOptions } from '../../src/rules/monsters.js';
-import { SRD_GZ } from '../../src/apps/table/srd-data.js';
+import { SRD_GZ } from '../../src/rules/srd/monsters-data.js';
 
 const MON = JSON.parse(readFileSync(new URL('../../src/rules/slots/monster.slots.json', import.meta.url), 'utf8'));
 const byId = (id) => MON.slots.find((s) => s.id === id);

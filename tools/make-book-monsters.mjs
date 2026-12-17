@@ -8,7 +8,7 @@ import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { fillIcons } from './pick-icons.mjs';
-import { SRD_GZ } from '../src/apps/table/srd-data.js';
+import { SRD_GZ } from '../src/rules/srd/monsters-data.js';
 import { monsterSlots } from '../src/rules/monsters.js';
 import { monsterSlotId, MONSTER_RULES } from '../src/rules/slots.js';
 import { fromRules } from '../src/rules/blocks/convert.js';

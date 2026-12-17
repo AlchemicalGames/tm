@@ -92,8 +92,8 @@ test('docs/architecture.md names only files that exist, and its links lead somew
   const text = readFileSync(REPO + 'docs/architecture.md', 'utf8');
   const paths = [...text.matchAll(/`((?:[\w.-]+\/)+(?:[\w.-]+\.(?:m?js|json|yml))?)`/g)].map((m) => m[1]);
   assert.ok(paths.length > 100);
-  const general = ['src/', 'tests/', 'tools/', 'v63/', 'dist/']; // named as kinds of folder, not as one place
-  for (const path of paths) if (!general.includes(path)) assert.ok(existsSync(REPO + (/^(tests|tools|\.github)\//.test(path) ? '' : 'src/') + path), path);
+  const general = ['src/', 'tests/', 'tools/', 'v63/', 'dist/', 'schemas/']; // named as kinds of folder, not as one place
+  for (const path of paths) if (!general.includes(path)) assert.ok(existsSync(REPO + (/^(tests|tools|schemas|\.github)\//.test(path) ? '' : 'src/') + path), path);
   const heads = [...text.matchAll(/^## (.*)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').replace(/ /g, '-'));
   for (const [, anchor] of text.matchAll(/\]\(#([^)]+)\)/g)) assert.ok(heads.includes(anchor), anchor);
 });
@@ -122,7 +122,7 @@ test('the library check: a good library passes; each kind of mistake is named', 
     put('maps/index.json', [{ id: 'cave-1', cols: 10, rows: 8, count: 2 }]);
     put('campaigns/index.json', [{ id: 'test-abc', nm: 'Test', map: 'Cave', mid: 'cave-1' }]);
     put('campaigns/test-abc/campaign.json', campaign);
-    put('slots/books.slots.json', { slots: [{ id: 'a', name: 'A' }] });
+    put('slots/books.slots.json', { slots: [{ id: 'a', name: 'A', src: 'TEST', kind: 'feat', when: 'passive' }] });
     assert.deepEqual(validateContent(dir), { problems: [], checked: 5 });
     put('maps/index.json', [{ id: 'cave-1', cols: 10, rows: 8, count: 1 }, { id: 'gone-2', cols: 1, rows: 1, count: 0 }]);
     put('maps/extra-3.json', map);

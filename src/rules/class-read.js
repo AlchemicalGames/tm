@@ -1,5 +1,6 @@
 // the SRD class features as the bar uses them, read from the class slot files (slots/classes/*.slots.json,
-// made by tools/make-classes.mjs): which features a character has (each class by its own level; a subclass or a choice
+// the one place a feature's level, uses, rest and scaling are written): which features a character has (each class by its
+// own level; a subclass or a choice
 // such as a fighting style or a Metamagic option only when the sheet names it), their uses and pools, and what each
 // gives the bar. Loads with the first class file a character needs (srd/load.js), never in a first download. Pure
 // functions; rules help, the DM decides.

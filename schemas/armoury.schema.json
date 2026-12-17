@@ -1,0 +1,164 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "An Armoury file",
+ "description": "Gear and magic items with prices (src/rules/slots/armoury.srd.json, the library's armoury/). rules/armoury.js compile() makes each entry a slot; checkEntry() there checks what the fields mean together.",
+ "type": "object",
+ "required": [
+  "entries"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "file": {
+   "const": "armoury"
+  },
+  "v": {
+   "type": "integer"
+  },
+  "entries": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/entry"
+   }
+  }
+ },
+ "$defs": {
+  "block": {
+   "description": "One effect: b names it (src/rules/blocks/index.js BLOCKS), the rest depends on it and is checked there (checkBlocks).",
+   "type": "object",
+   "required": [
+    "b"
+   ],
+   "properties": {
+    "b": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "entry": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "type",
+    "price"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(arm|my)\\.[a-z0-9-]+$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "type": {
+     "enum": [
+      "weapon",
+      "armour",
+      "shield",
+      "item",
+      "consumable"
+     ]
+    },
+    "ref": {
+     "type": "string"
+    },
+    "base": {
+     "type": "string"
+    },
+    "price": {
+     "type": "number",
+     "minimum": 0
+    },
+    "guess": {
+     "type": "boolean"
+    },
+    "src": {
+     "type": "string"
+    },
+    "icon": {
+     "type": "string"
+    },
+    "does": {
+     "type": "string"
+    },
+    "text": {
+     "type": "boolean"
+    },
+    "rarity": {
+     "enum": [
+      "",
+      "common",
+      "uncommon",
+      "rare",
+      "very rare",
+      "legendary",
+      "artifact"
+     ]
+    },
+    "bonus": {
+     "type": "integer"
+    },
+    "resist": {
+     "type": "string"
+    },
+    "extra": {
+     "type": "object"
+    },
+    "rider": {
+     "type": "object"
+    },
+    "charges": {
+     "type": "object"
+    },
+    "uses": {
+     "type": "number"
+    },
+    "cast": {
+     "type": "string"
+    },
+    "when": {
+     "type": "string"
+    },
+    "aim": {
+     "type": "string"
+    },
+    "range": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "say": {
+       "type": "string"
+      },
+      "ft": {
+       "type": "number"
+      },
+      "long": {
+       "type": "number"
+      }
+     }
+    },
+    "wear": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "use": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/block"
+     }
+    },
+    "match": {
+     "type": "string"
+    },
+    "props": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

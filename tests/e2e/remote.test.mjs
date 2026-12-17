@@ -172,7 +172,7 @@ test('two players join (laptop and phone), move their own tokens, open doors wit
   assert.ok(await until(() => run(aria.page, 'return V.tokens.some((q) => q.id === "g1")')));
   assert.equal(await run(aria.page, 'return V.tokens.some((q) => q.id === "g2")'), false, 'a hidden monster is never sent');
   assert.ok(await until(async () => Object.keys((await downloaded(aria.page)).files).some(isMonsterData)), 'the monster data comes once a monster is drawn');
-  assert.ok(await until(() => run(aria.page, 'return !!t.vs.SRD')), 'and is unpacked');
+  assert.ok(await until(() => run(aria.page, 'return !!t.MONSTERS.data')), 'and is unpacked');
   assert.deepEqual(await run(aria.page, 'const g = V.tokens.find((q) => q.id === "g1"); return ["hp" in g, "hpMax" in g, "mon" in g]'), [false, false, false], 'no hit points, no stat block');
   await run(dm, 't.tokSetHp(t.tokById("g1"), 3)');
   assert.ok(await until(() => run(aria.page, 'return V.tokens.find((q) => q.id === "g1").bl === 1')), 'bloodied, not its hit points');

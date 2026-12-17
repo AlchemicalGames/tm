@@ -1,0 +1,199 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Monster stat blocks",
+ "description": "The packed SRD list (src/rules/srd/monsters-data.js) and the library's monsters/books.monsters.json. A stat block's words and numbers; what its actions do is in the monster slots.",
+ "type": "object",
+ "required": [
+  "m"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "file": {
+   "type": "string"
+  },
+  "made": {
+   "type": "string"
+  },
+  "i": {
+   "description": "Silhouettes: icon name → path (512 box)",
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "m": {
+   "description": "Stat blocks by key",
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/monster"
+   }
+  }
+ },
+ "$defs": {
+  "monster": {
+   "type": "object",
+   "required": [
+    "n",
+    "z",
+    "t",
+    "a",
+    "ac",
+    "hp",
+    "hd",
+    "sp",
+    "ab",
+    "cr",
+    "xp",
+    "pb"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "n": {
+     "type": "string",
+     "minLength": 1
+    },
+    "z": {
+     "enum": [
+      "T",
+      "S",
+      "M",
+      "L",
+      "H",
+      "G"
+     ]
+    },
+    "t": {
+     "type": "string"
+    },
+    "a": {
+     "type": "string"
+    },
+    "ac": {
+     "type": "string"
+    },
+    "hp": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "inf": {
+     "const": 1
+    },
+    "hd": {
+     "type": "string"
+    },
+    "sp": {
+     "type": "string"
+    },
+    "ab": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 6,
+     "maxItems": 6
+    },
+    "cr": {
+     "type": "string",
+     "pattern": "^(\\d+|1/[248])$"
+    },
+    "xp": {
+     "type": "number",
+     "minimum": 0
+    },
+    "pb": {
+     "type": "integer"
+    },
+    "sv": {
+     "type": "string"
+    },
+    "sk": {
+     "type": "string"
+    },
+    "vu": {
+     "type": "string"
+    },
+    "re": {
+     "type": "string"
+    },
+    "im": {
+     "type": "string"
+    },
+    "ci": {
+     "type": "string"
+    },
+    "se": {
+     "type": "string"
+    },
+    "la": {
+     "type": "string"
+    },
+    "ic": {
+     "type": "string"
+    },
+    "bk": {
+     "type": "string"
+    },
+    "tr": {
+     "type": "array",
+     "items": {
+      "description": "[name, text]",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "ac2": {
+     "type": "array",
+     "items": {
+      "description": "[name, text]",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "ba": {
+     "type": "array",
+     "items": {
+      "description": "[name, text]",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "rx": {
+     "type": "array",
+     "items": {
+      "description": "[name, text]",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "lg": {
+     "type": "array",
+     "items": {
+      "description": "[name, text]",
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    }
+   }
+  }
+ }
+}

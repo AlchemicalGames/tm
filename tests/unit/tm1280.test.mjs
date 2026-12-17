@@ -8,8 +8,8 @@ import { characterDefences, damageTypeIn, heavyArmour, legendaryResistance, mons
 import { creatureFacts } from '../../src/rules/combat/facts.js';
 import { advantage, afterReactions, allIn, applyDefences, attackOutcome, chosenDamage, concentrationDC, discipleOfLife, relentlessDC, saveAdvantage, saveDamage, saveOutcome, shieldWouldStop, splitParts, suggestDamage, withShield } from '../../src/rules/combat/outcome.js';
 import { problemsIn } from '../../tools/health.mjs';
-import { unpack } from '../../src/rules/srd/load.js';
-import { SRD_GZ } from '../../src/apps/table/srd-data.js';
+import { unpack } from '../../src/rules/srd/unpack.js';
+import { SRD_GZ } from '../../src/rules/srd/monsters-data.js';
 import * as old from '../fixtures/tm1280-old-combat.mjs';
 
 registerFx([{ id: 'test.ward', always: [{ b: 'buff', look: 'ward1280', n: 'Ward', has: [{ b: 'defence', kind: 'resistance', type: '?' }, { b: 'defence', kind: 'immunity', type: 'psychic' }] }] }]);

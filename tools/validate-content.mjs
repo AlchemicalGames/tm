@@ -1,5 +1,6 @@
 // Checks a library folder (a GitHub maps repo, or a "Folder on this computer"): every JSON file parses, the map index
-// matches the maps, campaigns point to maps that are there, and every slot and Armoury entry passes the app's own checks.
+// matches the maps, campaigns point to maps that are there, the slots, Armoury entries and book monsters have the shape in
+// schemas/, and every slot and Armoury entry passes the app's own checks.
 //
 //   node tools/validate-content.mjs <folder>
 //
@@ -11,6 +12,7 @@ import { checkAll } from '../src/rules/blocks/index.js';
 import { checkEntry } from '../src/rules/armoury.js';
 import { indexLine, isCampaignId } from '../src/rules/campaign.js';
 import RECIPES from '../src/engine/anim/recipes.js';
+import { readSchema, schemaProblems } from './json-schema.mjs';
 
 const SKIP = new Set(['.git', '.github', 'node_modules', 'project-docs']);
 
@@ -22,6 +24,7 @@ function jsonFiles(folder, at = '') {
   });
 }
 
+const SCHEMAS = { slots: readSchema('slots'), armoury: readSchema('armoury'), monsters: readSchema('monsters') };
 const doubles = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 
 /** Every problem in the library at `folder`, as lines of text. */
@@ -80,13 +83,18 @@ export function validateContent(folder) {
         problems.push(`${path}: no list of slots`);
         continue;
       }
+      for (const problem of schemaProblems(doc, SCHEMAS.slots, 'slots')) problems.push(`${path}: ${problem}`);
       for (const slot of doc.slots) for (const problem of checkAll(slot, RECIPES)) problems.push(`${path}: ${problem}`);
       for (const id of doubles(doc.slots.map((slot) => slot && slot.id))) problems.push(`${path}: ${id} is there twice`);
     }
     if (/^armoury\/.*armoury\.json$/.test(path)) {
       if (!doc || !Array.isArray(doc.entries)) problems.push(`${path}: no list of entries`);
-      else for (const entry of doc.entries) for (const problem of checkEntry(entry)) problems.push(`${path}: ${entry && entry.id}: ${problem}`);
+      else {
+        for (const problem of schemaProblems(doc, SCHEMAS.armoury, 'entries')) problems.push(`${path}: ${problem}`);
+        for (const entry of doc.entries) for (const problem of checkEntry(entry)) problems.push(`${path}: ${entry && entry.id}: ${problem}`);
+      }
     }
+    if (path === 'monsters/books.monsters.json') for (const problem of schemaProblems(doc, SCHEMAS.monsters)) problems.push(`${path}: ${problem}`);
   }
   return { problems, checked: docs.size };
 }

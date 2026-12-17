@@ -196,8 +196,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `rules/slots.js` (`slotSet`), `rules/blocks/index.js` (`BLOCKS`, `checkAll`, `statusOf`), `rules/blocks/read.js` (`rulesOf`: blocks → what the table works from),
   `rules/blocks/fx.js` (lasting effects), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (class features),
   `rules/srd/load.js` (loads each file when first needed), `rules/targeting.js` (aim, area, range), `rules/upcast.js`.
+- **One source per thing:** the slot files say what everything is and does (edited by hand or in the Lab; nothing generates them, except the book monsters' slots from their stat
+  blocks). `rules/srd/spells-data.js` and `rules/srd/library-data.js` (packed) hold only the SRD's words; `loadSpells` puts a spell's words and its slot together.
+- **Shapes:** `schemas/` (slots, Armoury, monsters), checked by `tools/json-schema.mjs` here in the unit tests and for a library by `node tools/validate-content.mjs <folder>`. A new field goes in
+  the schema first.
 - **The DM's own books** come from the library at run time, through `plugins/dnd/dm-rules.js`; each player gets only their own rows (`rulesFor`), in `sheet`.
-- **Tests:** `tests/unit/tm108.test.mjs`, `tests/unit/tm1120.test.mjs`, `tests/unit/tm1130.test.mjs`, `tests/unit/tm1140.test.mjs`, `tests/unit/tm102.test.mjs`
+- **Tests:** `tests/unit/tm108.test.mjs`, `tests/unit/tm1120.test.mjs`, `tests/unit/tm1130.test.mjs`, `tests/unit/tm1140.test.mjs`, `tests/unit/tm1310.test.mjs`, `tests/unit/tm102.test.mjs`
   (no SRD slot may fail the audit). `node tools/slot-coverage.mjs` counts what acts.
 - **Watch for:** some slots are still written in code (`rules/actions.js`, `rules/effects.js`, `plugins/dnd/reactions.js`). A slot change covers both kinds.
 
@@ -226,7 +230,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Monsters and NPCs
 
-- **Owner:** `apps/table/srd-data.js` (SRD data, packed), `apps/table/v63/monsters.js` (the stat card, linking a token), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
+- **Owner:** `rules/monster-list.js` (the table's list: finding a monster by name or for a token), `rules/srd/load-monsters.js` (reads the list and adds the book monsters, for the table, the Bestiary and the Rules page),
+  `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/v63/monsters.js` (the stat card, linking a token), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
   and `rules/mon-fx.js` (stat block text → slots), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
 - **Tests:** `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.

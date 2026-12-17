@@ -20,7 +20,7 @@ after(async () => {
 // four creatures on the DM's table: a stat block with Evasion, a legendary one, a plain one, and an NPC with a sheet
 async function table() {
   const { dm, link } = await R.host();
-  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.vs.SRD)')), 'the DM’s part and the monsters are loaded');
+  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow()) && !!(await t.srdLoad(), t.MONSTERS.data)')), 'the DM’s part and the monsters are loaded');
   await run(dm, `const D = await T.fx.dnd.loadDm();
     const ch = D.npcChar({ nm: "Vex", cls: "Rogue 7", lvl: 7, hp: 60, ab: { str: 10, dex: 18, con: 12, int: 10, wis: 10, cha: 10 }, sv: { str: 0, dex: 7, con: 1, int: 3, wis: 0, cha: 0 }, def: "Resistances: Cold" });
     const one = (id, nm, i, more) => V.tokens.push({ id, k: "m", nm, sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: 125 + i * 100, y: 125, hp: 100, hpMax: 100, ...more });

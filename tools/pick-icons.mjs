@@ -1,6 +1,6 @@
 // TM1.9.0: an icon for every slot, picked from its name, its damage type and its effect blocks (Fire Bolt → fire,
 // Shield → shield, Misty Step → teleport, Tail → tail). It fills only slots with no icon, or with one of the old plain
-// ones a monster action got from tools/make-slots.mjs (sword, burst, abil, bite, bow), so an icon the DM picked in the Lab stays.
+// ones a monster action got when the slots were made (sword, burst, abil, bite, bow), so an icon the DM picked in the Lab stays.
 // Usage: node tools/pick-icons.mjs [maps repo folder]   (with the folder it also fills slots/books.slots.json)
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -76,7 +76,7 @@ const BY_TYPE = { fire: 'fire', cold: 'frost', lightning: 'lightning', acid: 'ac
 const BY_COND = { charmed: 'charm', frightened: 'fear', unconscious: 'sleep', invisible: 'mask', restrained: 'chain', grappled: 'chain', paralyzed: 'chain', blinded: 'dark', deafened: 'ear', prone: 'slam', poisoned: 'poison', stunned: 'stun', petrified: 'earth', incapacitated: 'stun' };
 const BY_BLOCK = { summon: 'summon', proxy: 'summon', transform: 'beast', illusion: 'mask', compel: 'command', teleport: 'teleport', heal: 'heal', tempHP: 'heal', wall: 'wall', light: 'light', terrain: 'earth', defence: 'shield', ac: 'shield', speed: 'jump', size: 'grow', sense: 'eye', invisible: 'mask', remove: 'teleport', revive: 'heal' };
 const BY_KIND = { spell: 'spell', ability: 'abil', feat: 'star', trait: 'book', attack: 'sword', monster: 'abil', legendary: 'abil', item: 'use', move: 'dash', interaction: 'use' };
-/** The plain icons make-slots.mjs gave every monster action: a better pick may replace these. */
+/** The plain icons every monster action started with: a better pick may replace these. */
 export const PLAIN = new Set(['sword', 'burst', 'abil', 'bite', 'bow']);
 
 /** The icon for one slot. */
