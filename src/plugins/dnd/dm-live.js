@@ -9,7 +9,7 @@ import { TABLE } from '../table-api.js';
 import { liveOfToken, liveToToken, sameLive } from '../../rules/character.js';
 import { cstore, paths, update } from './camp.js';
 
-let api = null; // dm.js: { CH, dirty, pushRepo, saveLocal }
+let api = null; // dm.js: { CH, dirty, pushRepo, saveLocal, syncToken }
 const bound = new Set(); // "tokenId:characterId" already given its character's play state on this map
 const tried = new Set(); // party tokens already matched by name
 const changed = new Set(); // characters whose play state changed since they were last written
@@ -53,7 +53,10 @@ export function liveTick() {
     tried.add(t.id);
     const nm = String(t.nm || '').toLowerCase();
     const same = nm && [...CH.values()].find((c) => c.src !== 'npc' && c.nm.toLowerCase() === nm);
-    if (same && !V.tokens.some((q) => q.ch === same.id)) t.ch = same.id;
+    if (same && !V.tokens.some((q) => q.ch === same.id)) {
+      t.ch = same.id;
+      api.syncToken(t, true); // max HP and speed too: this can come before linkToken (dm.js), which skips a linked token
+    }
   }
   for (const t of V.tokens) if (t.npc && t.ch && CH.has(t.ch)) t.foe = CH.get(t.ch).enemy ? 1 : 0; // TM1.22.0 (D): an NPC marked Enemy
   const one = single(V.tokens);

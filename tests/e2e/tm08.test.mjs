@@ -68,7 +68,7 @@ test('in person: the TV is just the map (no tokens, no initiative bar, no dice o
   await dm.context.close();
 });
 
-test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the roll stage loaded only on the first roll', async () => {
+test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the roll stage not loaded with the join card', async () => {
   const { dm, link } = await R.host();
   const aria = await R.join('Aria', link, { colour: '#f06a6a', init: DOWNLOADS_INIT });
   // Bran tries the colour Aria has: the picker greys it out; a forced request gets another colour
@@ -83,6 +83,8 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.ok(await bran.evaluate(() => document.querySelector('#rpColours [data-c="#4fd0c8"]').classList.contains('on')));
   assert.equal(await bran.evaluate(() => getComputedStyle(document.querySelector('#rpColours button')).borderRadius), '50%');
   assert.equal(await bran.evaluate(() => document.querySelector('#rpDicePrev svg g').getAttribute('fill')), '#4fd0c8');
+  // the dice animation is fetched a couple of seconds after the map opens (warm-up.js), never with the join card
+  assert.equal(Object.keys((await downloaded(bran)).files).some(isRollStage), false, 'the dice animation is not downloaded with the join card');
   await bran.fill('#rpName', 'Bran');
   await bran.click('#rpJoin');
   assert.ok(await until(() => run(bran, 'return V.loaded && !!L.RPS.tok')));
@@ -93,7 +95,6 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.equal(await run(dm, 'return V.tokens.find((q) => q.id === arg).pd', branTok), 'marble', 'and the pattern');
   assert.equal(await aria.page.evaluate(() => document.querySelector('#plDice svg g').getAttribute('fill')), '#f06a6a', 'her dice are her colour');
   await sleep(1200);
-  assert.equal(Object.keys((await downloaded(aria.page)).files).some(isRollStage), false, 'the dice animation is not downloaded before the first roll');
   assert.equal(await aria.page.locator('#plStack').isVisible(), true, 'the tray and clock are up');
 
   // Aria rolls 2d6 from her tray: the DM decides, everyone plays the same numbers
@@ -108,7 +109,7 @@ test('remote: colours, rolls everyone sees, secret DM rolls, the log, and the ro
   assert.deepEqual(branEntry.roll.res, dmEntry.roll.res, 'the same numbers on every screen');
   assert.ok(await until(() => aria.page.evaluate(() => document.getElementById('plLastV').textContent !== '–'), 10000), 'the Last roll box fills in when the dice land');
   assert.equal(await aria.page.textContent('#plLastV'), String(dmEntry.res));
-  assert.ok(Object.keys((await downloaded(aria.page)).files).some(isRollStage), 'the roll stage came with the first roll');
+  assert.ok(Object.keys((await downloaded(aria.page)).files).some(isRollStage), 'the roll stage is there for the first roll');
 
   // the DM's rolls are private (TM1.0.1, changed on purpose: no Secret/Shown toggle; every DM roll plays on his screen
   // first, with Show players / Modify and show / Hide)

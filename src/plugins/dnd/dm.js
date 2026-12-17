@@ -57,7 +57,7 @@ export function dmStart() {
   if (panel && !TABLE.PANELS.includes('rulesPanel')) TABLE.PANELS.push('rulesPanel'); // Esc and the other panels close it
   PL.restHooks.push(onRest);
   PL.rollHooks.push(onRoll);
-  initLive({ CH, dirty, pushRepo, saveLocal }); // TM1.18.0
+  initLive({ CH, dirty, pushRepo, saveLocal, syncToken }); // TM1.18.0
   setParty(() => [...CH.values()]);
   syncRepo();
   addEventListener('tm1:deathsave', (e) => secretDeathSave(e.detail)); // TM1.19.0 (dm-death.js)
