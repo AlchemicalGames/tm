@@ -110,6 +110,7 @@ test('TM1.18.0 (H4): the Items tab counts: bottom left, ▲ ▼ on hover, 0 take
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await page.frames().find((f) => /table\.html\?lab/.test(f.url())).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = page.frames().find((f) => /table\.html\?lab/.test(f.url()));
   await F.evaluate(() => window.tmLab.actAs('F'));
   await F.click('#dnBar .tab[data-k="i"]');

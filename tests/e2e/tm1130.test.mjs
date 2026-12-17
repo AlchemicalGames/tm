@@ -40,6 +40,7 @@ test('TM1.13.0: the Lab’s class and level picker; rage, a rider, Metamagic and
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   // the picker: a 5th-level barbarian in the first party member's place, with its class features on the bar
   await page.selectOption('#lab .party select', 'barbarian');

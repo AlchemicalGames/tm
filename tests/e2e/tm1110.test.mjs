@@ -92,6 +92,7 @@ test('TM1.11.0: the Lab plays on the real table: sample bars, any slot, nothing 
   const gh = fakeGithub();
   const { page, errors } = await openPage(gh, 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const was = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
   const F = tableFrame(page);
   // the sample party: each has a character sheet, so a bar of its own; the Wizard acts first

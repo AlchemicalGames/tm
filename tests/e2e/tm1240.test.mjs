@@ -101,6 +101,7 @@ test('TM1.24.0 (E, F): the Lab in three columns with coloured steps; Custom abil
   assert.ok(cols[0] < cols[1] && cols[1] < cols[2], 'list, board, steps from left to right: ' + cols);
   assert.ok(await p.isVisible('#lab header.labTools button:has-text("Reset board")'), 'Reset above the board');
   await p.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 30000 });
+  await p.frames().find((f) => /table\.html\?lab/.test(f.url())).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   await p.fill('#lab input[type="search"]', 'fire bolt');
   await p.click('#list .it:has(span:text-is("Fire Bolt"))');
   await p.frameLocator('#lab iframe').locator('body.dnAiming').waitFor({ timeout: 10000 });

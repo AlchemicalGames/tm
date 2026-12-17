@@ -77,6 +77,7 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   const gh = fakeGithub();
   const { page, errors } = await openPage(gh, 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready' && +document.body.dataset.slots > 0, null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   const listed = () => page.locator('#list .it').count();
   for (const [v, n] of [['weapon', 37], ['item', 67], ['lab', 6]]) { // TM1.17.0 (on purpose): 34 more items (packs, tools, ammunition…)

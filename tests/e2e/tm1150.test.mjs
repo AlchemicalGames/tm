@@ -38,6 +38,7 @@ test('TM1.15.0: the Lab dummy adds up damage, and its effect badge opens a popup
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   const D = await F.evaluate(() => { const t = window.tmTableNow.table.tokById('D'); return t && { nm: t.nm, mon: t.mon, hp: t.hpMax }; });
   assert.deepEqual(D, { nm: 'Training Dummy', mon: 'dummy', hp: undefined }, 'a dummy on the grid from the start');
@@ -70,6 +71,7 @@ test('TM1.15.0: the effect row above the bar shows the acting creature\'s effect
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   await F.evaluate(() => {
     const T = window.tmTableNow.table;
@@ -115,6 +117,7 @@ test('TM1.15.0: the DM table\'s Browse fills the Creatures panel', async () => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   // the Creatures panel on its Monsters & NPCs tab (the Lab hides its button)
   await F.evaluate(() => {

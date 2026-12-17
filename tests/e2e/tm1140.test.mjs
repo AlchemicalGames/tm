@@ -40,6 +40,7 @@ test('TM1.14.0: made-up book features in the Lab — named on the sheet, a pool 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url + 'lab.html');
   await page.waitForFunction(() => document.body.dataset.table === 'ready', null, { timeout: 40000 });
+  await tableFrame(page).waitForFunction(() => !!window.tmTableNow); // set just after the Lab says it is ready
   const F = tableFrame(page);
   assert.equal(await page.evaluate((b) => window.tmLab.table().books(b), BOOK), BOOK.length);
   // without the feats picked, none of them is on the bar
