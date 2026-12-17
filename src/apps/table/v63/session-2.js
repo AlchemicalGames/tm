@@ -11,7 +11,7 @@ import { lvData, lvHas, lvLabel, lvList, lvName, lvNum, lvPartner, lvSwitch } fr
 import { $, OPENABLE, WINDOWS, keepOpen, view, viewOpacity } from './basics.js';
 import { pbFor } from './game.js';
 import { goreMove } from './monsters-2.js';
-import { computeVisible, doorShown, millPeek, roofAt, setPeek } from './rooms-2.js';
+import { computeVisible, doorShown, millPeek, roofAt, setPeek } from './roofs.js';
 import { V, buildRegions, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
 import { VC, busy, doorObj, rebuildAll, refreshState, viewChanged } from './screen.js';

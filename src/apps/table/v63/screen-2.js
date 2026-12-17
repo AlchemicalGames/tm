@@ -12,7 +12,7 @@ import { fpEnd, fpMark, fpStart } from '../frame-parts.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS, layG, layGround, layS, laySlow, vg, view } from './basics.js';
 import { edgeMask } from './combat.js';
-import { doorShown, shelterHover } from './rooms-2.js';
+import { doorShown, shelterHover } from './roofs.js';
 import { V } from './rooms.js';
 import { VC, chestOpenNow, frameSteps, panning, schedule, stepTile, rebuildAll, screenMissing, useTiles, viewRect } from './screen.js';
 import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
@@ -494,8 +494,9 @@ export function redoSome(t0) {
       VC.redo.delete(t);
       continue;
     }
-    while (performance.now() < vs.TILE_DL) if (redoStep(t)) break; // the pump's budget (smaller while the camera moves)
-    if (t.re) return true;
+    let done = false;
+    while (!done && performance.now() < vs.TILE_DL) done = redoStep(t); // the pump's budget (smaller while the camera moves)
+    if (!done) return true; // also when the time ran out before this tile was begun: it still shows the old picture
     VC.redo.delete(t);
     draw();
   }

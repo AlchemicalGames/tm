@@ -243,7 +243,6 @@ export function rsBootDm() {
 /* ---------- v61: other levels. A remote player can be on a different level from the DM. To answer questions about
    that level (what can the players there see, which room do the stairs arrive in) the DM window briefly swaps that
    level in, works it out and swaps its own level back, all in one go with nothing drawn in between. ---------- */
-export const RS_RG = new WeakMap();
 export let RS_CUR = null;
 // the DM's own level while another level is swapped in
 export function rsWith(n, fn, save) {
@@ -276,13 +275,7 @@ export function rsWith(n, fn, save) {
     });
     sceneVars.terrVer = c.terrVer;
     sceneVars.fogRev = new Set(lvFogNow(n) || c.fog);
-    const rg = RS_RG.get(d.objects);
-    if (rg && rg.terr === c.terrain) vs.RG = rg;
-    else {
-      buildRegions();
-      vs.RG.terr = c.terrain;
-      RS_RG.set(d.objects, vs.RG);
-    }
+    buildRegions();
     V.found = new Set();
     V.sprung = new Set();
     V.seed = new Map();

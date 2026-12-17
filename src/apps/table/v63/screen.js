@@ -3,18 +3,20 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { ask } from '../../../plugins/host.js';
-import './rooms-2.js'; // load order: this file's code runs after the one before it, as in v63
+import './roofs.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 // the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
 import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
 import { CAM, camHold, camMoving, camReset } from '../camera.js';
 import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
-import { computeVisible, doorLit, doorShown, drawBuildingRoof, roofPath, shelterObj } from './rooms-2.js';
+import { computeVisible, doorLit, doorShown, roofPath, shelterObj, shown } from './roofs.js';
 import { V, bldAt, isTree, roofOn, stampRoofShown } from './rooms.js';
 import { REDO_MS, buildFrame, draw, farmIt, farmStart, redoSome } from './screen-2.js';
 import { saveSession, secretHid } from './session.js';
 import { dObj } from './speed-2.js';
 import { softFill } from '../fog-soft.js';
+import { drawBuildingRoof } from '../roof-draw.js';
+import { changedAreas, touches } from '../what-changed.js';
 import { PREP, prepHook } from '../prep-hook.js';
 import { elevStepsG, vDpr } from './speed.js';
 import { tvView } from './tv.js';
@@ -633,15 +635,16 @@ export async function rebuildAll() {
   schedule();
   prepHook(false, alive);
 }
-// doors, windows, rooms, traps changed: frames and darkness again (on-screen tiles now, the rest as they're needed)
-export function refreshState(fade) {
+// doors, windows, rooms, traps changed: frames and darkness again (on-screen tiles now, the rest as they're needed).
+// `was` (shown() from before the change): only doors, lit rooms or roofs changed, so only the tiles they touch are redone
+export function refreshState(fade, was) {
   if (!V.loaded) return;
   computeVisible();
-  if (VC.ov) refreshFrames(fade);
+  if (VC.ov) refreshFrames(fade, was);
   saveSession();
   draw();
 }
-export function refreshFrames(fade) {
+export function refreshFrames(fade, was) {
   fade = fade && V.dark && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   VC.prev = null; // old-zoom tiles would show the old state
   const order = useTiles() ? neededTiles(VC.k).filter((n) => n.inV).map((n) => n.key) : [],
@@ -651,9 +654,16 @@ export function refreshFrames(fade) {
   // the tiles on screen are redone nearest the middle first for up to REDO_MS (the overview last when tiles
   // cover the screen); the rest keep showing until their new pictures are made in the background (pump), then swap in,
   // joining the fade. v63 redid every one at once, a long pause on big screens.
+  const areas = was ? changedAreas(was, shown()) : null,
+    touched = areas && ((t) => touches(areas, tRect(t))),
+    waiting = VC.redo || new Set(); // tiles still showing what was there before an earlier change
   VC.redo = new Set();
   for (const t of new Set(all)) {
     if (t.stage < 1) continue;
+    if (touched && t.stage === 3 && !waiting.has(t) && !touched(t)) {
+      t.old = null;
+      continue;
+    }
     t.re = null;
     if (t === VC.ov || need.has(t.key)) {
       if (performance.now() - t0 > REDO_MS && t.stage === 3 && (t !== VC.ov || !screenMissing())) {
@@ -669,7 +679,7 @@ export function refreshFrames(fade) {
     }
   }
   VC.fade = fade ? { t0: performance.now(), dur: 650 } : null;
-  if (PREP.stale) PREP.stale();
+  if (PREP.stale) PREP.stale(touched);
   schedule();
 }
 vs.zoomT = 0;

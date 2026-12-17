@@ -16,7 +16,7 @@ import { $, CHESTS, CLICK, OPENABLE, VKEY, WINDOWS, keepOpen, view } from './bas
 import { gameFilePick, isGameText } from './game-2.js';
 import { gameLoad } from './monsters-2.js';
 import { goreLoad, goreReset } from './monsters.js';
-import { computeVisible, doorShown, shelterAt } from './rooms-2.js';
+import { computeVisible, doorShown, shelterAt, shown } from './roofs.js';
 import { V, buildRegions, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
 import { VC, chestOpenNow, devPx, rebuildAll, refreshState, viewChanged } from './screen.js';
@@ -438,11 +438,12 @@ export function toggleDoor(i) {
     toast('Secret door found. The players can see it now; click it again to open it.');
     return;
   }
-  const pv = V.vis ? V.vis.slice() : null;
+  const pv = V.vis, // sight gives a new list when it changes
+    was = shown();
   if (V.open.has(i)) V.open.delete(i);
   else V.open.add(i);
   doorSfx(mapScene.objects[i], V.open.has(i));
-  refreshState(true);
+  refreshState(true, was);
   if (V.open.has(i)) chestGlints(pv);
   if (!toggleDoor.tip && !STAMPS[mapScene.objects[i].type].shelter) {
     toggleDoor.tip = 1;
@@ -457,6 +458,7 @@ export function toggleDoor(i) {
 export function toggleRoom(p) {
   const r = regionAt(p.x, p.y);
   if (r < 0) return;
+  const was = shown();
   if (V.vis[r]) {
     V.manual.delete(r);
     V.seen.delete(r);
@@ -472,7 +474,7 @@ export function toggleRoom(p) {
   } else {
     V.manual.add(r);
   }
-  refreshState(true);
+  refreshState(true, was);
 }
 export function fogRevealAt(p) {
   if (!mapScene.fogOn) return;
@@ -718,8 +720,9 @@ export function chestSfx(open) {
   }
 }
 export function toggleChest(i) {
+  const was = shown();
   if (V.open.has(i)) V.open.delete(i);
   else V.open.add(i);
   chestSfx(chestOpenNow(i));
-  refreshState(true);
+  refreshState(true, was);
 }

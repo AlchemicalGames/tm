@@ -65,6 +65,7 @@ export async function startTable(role) {
   const [table, session, files, scene] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
   ]);
+  if (role !== 'tv') table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
   // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
   const { linkGame } = await import('./game-link.js');
   const game = role !== 'dm' ? null : linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));

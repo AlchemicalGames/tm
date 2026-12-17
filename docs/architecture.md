@@ -6,7 +6,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 **Contents:** [Pages](#pages) · [Layers](#layers-and-moved-code) · [Map document](#map-document) · [Stamps and ground](#stamps-and-ground) ·
 [Drawing](#drawing-a-level) · [Table screen](#the-table-screen-tiles-and-frames) · [Preparing](#preparing-the-map-before-play) ·
-[Editor](#map-editor) · [Session](#table-session-doors-rooms-levels) · [Fog and sight](#fog-sight-and-light) ·
+[Editor](#map-editor) · [Session](#table-session-doors-rooms-levels) · [Rooms, sight and paths](#rooms-sight-and-paths) · [Fog and sight](#fog-sight-and-light) ·
 [Tokens](#tokens-and-movement) · [Game state](#game-state-hp-conditions-turns) · [Combat](#combat-and-turns) · [TV](#tv) · [Remote play](#remote-play) ·
 [Dice, clock, log](#dice-clock-and-log) · [Characters](#characters-and-sheets) · [Slots](#slots-blocks-and-the-rules-data) ·
 [Action bar](#action-bar) · [Hits and saves](#hits-damage-saves-and-conditions) · [Monsters and NPCs](#monsters-and-npcs) ·
@@ -110,10 +110,22 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Table session (doors, rooms, levels)
 
 - **Owner:** `apps/table/session.js` (opening a map, switching levels), `apps/table/v63/session.js` to `session-3.js` (doors, rooms, the toolbar, keeping the session),
-  `apps/table/v63/rooms.js` and `rooms-2.js` (rooms worked out from walls and doors, roofs), `apps/table/prefs.js` (what this browser remembers).
+  `apps/table/prefs.js` (what this browser remembers). Rooms and roofs: [Rooms, sight and paths](#rooms-sight-and-paths).
 - **Messages:** `map`, `nomap`, `view`, `center`, `goto`, `live`, `trap`, `spark`.
 - **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`.
 - **Watch for:** sessions are kept per campaign (see [Campaigns](#campaigns)).
+
+## Rooms, sight and paths
+
+- **Owner:** `rules/space/`, pure: `rooms.js` (`buildRooms`: rooms from walls and doors, which are outdoors, what each door joins), `buildings.js` (which rooms share a roof),
+  `room-at.js` (`roomAt`), `sight.js` (`seenRooms`: the rooms seen now), `path.js` (`groundOf`, `gridWith`, `findPath`), `roof-shape.js`, `edges.js`.
+- **At the table:** `apps/table/v63/rooms.js` (`V`, `FACTS`, `buildRegions`, which roofs are on), `apps/table/v63/roofs.js` (tents, hovering a roof, `computeVisible`, `shown`),
+  `apps/table/v63/game.js` (`pathGrid`, `pbFor`: a drag's path), `apps/table/roof-draw.js`, `apps/table/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
+- **Worked out once per level:** the rooms and the ground for paths, kept by the level's list of objects. A door changes sight only in the rooms its light reaches, and only
+  the tiles those touch are drawn again: take `shown()` before the change and pass it to `refreshState` or `refreshFrames`. Without it, everything is redrawn.
+- **Tests:** `tests/unit/tm1320.test.mjs`, `tests/e2e/tm1320.test.mjs` (every tile against a full redraw), `tests/e2e/table-parity.test.mjs` (golden).
+- **Watch for:** the TV never loads `rules/space/path.js` (`start.js` hands it to the table with `usePaths`). Saved sessions hold room numbers, so the order `buildRooms` gives them in must not change. `seenRooms` gives the same list back when nothing changed. A new thing
+  that doors, rooms or roofs make a tile show must be added to `what-changed.js`.
 
 ## Fog, sight and light
 
@@ -125,7 +137,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Tokens and movement
 
 - **Owner:** `apps/table/v63/tokens.js` to `tokens-5.js` (tokens, ruler, spell areas, drawing), `apps/table/v63/tok-badges.js` (effect badges),
-  `apps/table/v63/game.js` (paths, HP), `apps/table/move-limit.js` (how far this turn), `apps/table/v63/death.js` (deaths by creature type),
+  `apps/table/v63/game.js` (a drag's path, HP), `apps/table/move-limit.js` (how far this turn), `apps/table/v63/death.js` (deaths by creature type),
   `apps/table/prints.js` (footprints), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
 - **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths), `tests/e2e/tm1150.test.mjs` (badges).

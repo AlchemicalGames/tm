@@ -9,7 +9,7 @@ import { lvData, lvList } from '../session.js';
 import { picImg } from './combat.js';
 import { bloodSeen, tokBl, tokHpBar, tokWound } from './game.js';
 import { monFill, monIcon, monPicImg } from './monsters.js';
-import { inShutShelter } from './rooms-2.js';
+import { inShutShelter } from './roofs.js';
 import { V, regionAt } from './rooms.js';
 import { draw } from './screen-2.js';
 import { saveSession } from './session.js';

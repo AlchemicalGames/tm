@@ -184,6 +184,7 @@ export async function opened(alive) {
       if (!live()) return;
       showBar('Sounds', 0.09);
       sounds();
+      T.pathGrid(); // the ground for drag paths, so the first drag doesn't wait for it
       showBar('Glows and fire loops', 0.1);
       glows();
       loops();
@@ -411,11 +412,13 @@ function zoomTo(k) {
   return true;
 }
 
-/** Doors, windows, rooms or the fog changed: stored tiles keep their ground but redo the rest (as refreshFrames does). */
-function stale() {
+/** Doors, windows, rooms or the fog changed: stored tiles keep their ground but redo the rest (as refreshFrames does); with
+ * `touched` (is this tile in a changed area?) only those. It is handed in: importing what-changed.js here would split it off
+ * the first load as a download of its own. */
+function stale(touched) {
   for (const set of store.values())
     for (const t of set.tiles.values()) {
-      if (t.stage < 1) continue;
+      if (t.stage < 1 || (touched && t.stage === 3 && !t.re && !touched(t))) continue;
       t.old = null;
       t.re = null;
       t.fit = null;

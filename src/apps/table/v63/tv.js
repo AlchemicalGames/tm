@@ -12,7 +12,7 @@ import { lvHas, lvLabel, lvSwitch } from '../session.js';
 import { $, PICS, PRUL, view, viewOpacity } from './basics.js';
 import { cbPub, cbRecv, cbRender, cbSync, picSet } from './combat.js';
 import { goreClean } from './monsters.js';
-import { computeVisible } from './rooms-2.js';
+import { computeVisible, shown } from './roofs.js';
 import { V, buildRegions } from './rooms.js';
 import { draw } from './screen-2.js';
 import { VC, rebuildAll, refreshFrames, viewChanged, viewRect } from './screen.js';
@@ -321,11 +321,12 @@ export function tvApply(S) {
     const fade = !!TV.sig && os !== TV.openSig;
     TV.sig = sig;
     TV.openSig = os;
+    const was = shown();
     tvPut(S);
     computeVisible();
     if (VC.ov) {
       if (grid || look) rebuildAll();
-      else refreshFrames(fade);
+      else refreshFrames(fade, was);
     }
   } else if ((grid || look) && VC.ov) rebuildAll();
   draw();
