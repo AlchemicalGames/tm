@@ -1,15 +1,17 @@
 // What a remote player may know. Everything a remote player's screen receives about the map and the game passes
-// through these two pure functions (v63's rsMap and rsState, with v63's later monster and blood additions folded in).
+// through here; which fields may go is in scene-contract.js. tv-view.js does the same for the in-person TV.
 //
 // playerObjects(): the objects of one level as the players' copy of the map carries them: no monster/NPC prep
 // stamps, no trap triggers until sprung, no Party start (kept only on levels with a cave entrance, where it decides
 // the cave side), hidden objects only once found, and an unfound secret door sent as the wall it sits in.
 //
-// playerView(): the table's state for one level as a player sees it: only party tokens and the tokens and spell
-// areas the party can see, no hit points (a "bloodied" flag instead), no monster stat block names, blood only where
-// the party can see, object numbers translated to the players' copy of the map.
+// playerView(): the table's state for one level as any player on it may see it: only party tokens and the tokens and
+// spell areas the party can see, no hit points (a "bloodied" flag instead), no stat block names, nothing of anyone's
+// sheet, blood only where the party can see, object numbers translated to the players' copy of the map. withOwn()
+// adds what only the player whose token it is may know.
 
 import { fxWords } from '../rules/effect-words.js';
+import { AREA, STATE, TOKEN, keep } from './scene-contract.js';
 
 /**
  * @param {object[]} objects  the level's objects (the DM's copy)
@@ -43,45 +45,60 @@ export function playerObjects(objects, secrets, rules) {
 /**
  * @param {object} S  the DM table's state for this level (tvSnap() shape, `lvl` = this level)
  * @param {{index: Map<number, number>, level: number, tokensSeen: Set<string>, tplsSeen: Set<string>,
- *   bloodied: Set<string>, looks?: Map<string, {ic?: string, mk?: string}>, gore?: object}} viewer
+ *   bloodied: Set<string>, looks?: Map<string, {ic?: string, mk?: string}>, gore?: object, scars?: object[], deathSaves?: boolean}} viewer
  *   index: DM object number -> players' number (from playerObjects); tokensSeen / tplsSeen: ids the party can see;
  *   bloodied: monsters at half hit points or less; looks: the icon and picture key a monster token shows;
- *   gore: the blood marks the party can see on this level
+ *   gore, scars: the blood and the burnt ground the party can see on this level; deathSaves: the DM shows their marks
  */
 export function playerView(S, viewer) {
   const ix = viewer.index;
   const mapped = (list) => (list || []).filter((i) => ix.has(i)).map((i) => ix.get(i));
   const out = {
-    ...S,
+    ...keep(S, STATE.everyone, STATE, 'state'),
     found: [],
     open: mapped(S.open),
     sprung: mapped(S.sprung),
     seeds: (S.seeds || []).filter((e) => ix.has(e[0])).map((e) => [ix.get(e[0]), e[1]]),
     tokens: (S.tokens || []).filter((t) => t.k === 'p' || viewer.tokensSeen.has(t.id)).map((t) => tokenForPlayers(t, viewer)),
-    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => (T.ill ? (({ ill, ...o }) => (void ill, o))(T) : T)), // TM1.9.0: an illusion looks real
+    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => keep(T, AREA.everyone, AREA, 'spell area')), // an illusion looks real
   };
-  // TM1.15.0: the words for the slot effects on the tokens this player sees (the effect popups), never a slot file
+  // the words for the slot effects on the tokens this player sees (the effect popups), never a slot file
   const fxw = fxWords(out.tokens);
   if (Object.keys(fxw).length) out.fxw = fxw;
   else delete out.fxw;
   if (viewer.gore) out.gore = viewer.gore;
   else delete out.gore;
+  if (viewer.scars) out.scars = viewer.scars;
+  // when each spell area was first seen: only of the areas they can see
+  if (out.ck && out.ck.fx) out.ck = { ...out.ck, fx: Object.fromEntries(out.tpls.filter((T) => T.id in out.ck.fx).map((T) => [T.id, out.ck.fx[T.id]])) };
   return out;
 }
 
 function tokenForPlayers(t, viewer) {
-  let r = t;
-  if (t.hpMax > 0 || t.hp !== undefined) {
-    const { hp, hpMax, ...rest } = t; // eslint-disable-line no-unused-vars
-    r = rest;
-    if (viewer.bloodied.has(t.id)) r.bl = 1;
+  const r = keep(t, TOKEN.everyone, TOKEN, 'token');
+  if ((t.hpMax > 0 || t.hp !== undefined) && viewer.bloodied.has(t.id)) r.bl = 1;
+  if (r.rsv && r.rsv.dc) r.rsv = (({ dc, ...o }) => (void dc, o))(r.rsv); // a repeat save's DC stays with the DM
+  if (t.k === 'p') {
+    const ds = deathMarks(t, viewer.deathSaves);
+    if (ds) r.sh = { ds };
+    return r;
   }
-  if (r.rsv && r.rsv.dc) r = { ...r, rsv: (({ dc, ...o }) => (void dc, o))(r.rsv) }; // TM1.15.0: a repeat save's DC stays with the DM
-  if (t.k === 'p') return r;
-  r = { ...r };
-  delete r.mon; // players never learn which monster's stats a token uses
   const look = viewer.looks && viewer.looks.get(t.id);
   if (look && look.ic) r.ic = look.ic;
   if (look && look.mk) r.mk = look.mk;
   return r;
+}
+/** The death saves everyone may see of a character: all of them when the DM shows them, else only that they are stable. */
+function deathMarks(t, shown) {
+  const ds = t.sh && Array.isArray(t.sh.ds) ? t.sh.ds : [0, 0];
+  if (shown && (ds[0] || ds[1])) return ds;
+  return ds[0] >= 3 ? [3, 0] : null;
+}
+
+/** playerView()'s state for one player: their own token (`mine`: the DM's copy of it) also says what is only theirs. */
+export function withOwn(view, mine) {
+  if (!mine) return view;
+  const own = {};
+  for (const key of TOKEN.own) if (mine[key] !== undefined) own[key] = mine[key];
+  return { ...view, tokens: view.tokens.map((t) => (t.id === mine.id ? { ...t, ...own } : t)) };
 }

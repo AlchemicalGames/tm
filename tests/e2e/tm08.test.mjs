@@ -60,7 +60,7 @@ test('in person: the TV is just the map (no tokens, no initiative bar, no dice o
   const withTokens = await tokenArea();
   assert.ok(Math.abs(withTokens - bare) / bare < 0.02, `no token drawn where Riza stands (${bare} → ${withTokens})`);
   // spell areas, pings and the ruler are still drawn on the TV
-  const T = await dm.app.call("const T = { id: 'sp1', sh: 'circle', ft: 20, x: 600, y: 300, lv: state.cur, nm: 'Fireball' }; V.tpls.push(T); tokChanged(); return T.id");
+  const T = await dm.app.call("const T = { id: 'sp1', sh: 'circle', ft: 20, x: 450, y: 570, lv: state.cur, nm: 'Fireball' }; V.tpls.push(T); tokChanged(); return T.id");
   assert.ok(await until(() => tv.page.evaluate((id) => window.tmTableNow.table.V.tpls.some((q) => q.id === id), T)), 'spell areas reach the TV');
   await dm.app.call('addPing(600, 300); tvSend({ t: "ping", x: 600, y: 300 })');
   assert.ok(await until(() => tv.page.evaluate(() => window.tmTableNow.table.PINGS.length > 0)), 'pings show on the TV');

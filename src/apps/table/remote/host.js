@@ -14,41 +14,36 @@ import {
   TV,
   V,
   blocksSight,
-  cellVisible,
   draw,
   freeSpots,
   goreMove,
-  iconOf,
   liveSend,
-  mpSend,
   pbFind,
   pbFor,
-  picKey,
   picSet,
   rsPic,
   snapTok,
   toast,
-  tokBl,
   tokById,
   tokChanged,
   tokId,
-  tokPlayers,
-  tplOrigin,
   tvSend,
   tvSnap,
   viewRect,
   vs,
 } from '../v63/index.js';
+import { liveSeen, seenNow } from '../seen-by-players.js';
 import { seedFromText } from '../../../core/random.js';
 import { ask, emit } from '../../../plugins/host.js';
 import { firstFree, isDicePattern, isPlayerColour } from '../../../rules/players.js';
 import { APP_VERSION } from '../../../core/version.js';
 import { levelCells } from '../../../engine/level-scene.js';
-import { isSolidCell, isTrap, mapScene } from '../../../engine/scene/index.js';
+import { isTrap, mapScene } from '../../../engine/scene/index.js';
 import { saveMap, withoutTm1Additions } from '../../../model/map.js';
 import { createSender } from '../../../net/patch.js';
 import { hostId, loadPeer, newCode, peerOptions, wrapConnection } from '../../../net/peer.js';
-import { playerObjects, playerView } from '../../../net/player-view.js';
+import { playerObjects, playerView, withOwn } from '../../../net/player-view.js';
+import { isSecret, mayBroadcast } from '../../../net/scene-contract.js';
 import { PROTOCOL, validate } from '../../../net/schema.js';
 import { CELL, SOLID, STAMPS } from '../../../stamps/art/index.js';
 
@@ -216,6 +211,7 @@ export function rsTo(p, m) {
     console.error('Remote screens: message not in the schema', m && m.t);
     return;
   }
+  if (isSecret(m)) return void console.error('Remote screens: a secret roll was kept back');
   const c = p.conn;
   if (c && c.open)
     try {
@@ -225,10 +221,28 @@ export function rsTo(p, m) {
 export function rsPush(p, st) {
   if (!st) return;
   if (!p.tx) p.tx = createSender();
-  const m = p.tx.next(st);
+  const view = withOwn(st, p.tok && tokById(p.tok));
+  rsPics(p, view);
+  const m = p.tx.next(view);
   if (m) rsTo(p, m);
 }
+// a creature's picture goes to a player the first time they see it (its own, or its kind's), never before
+function rsPics(p, view) {
+  p.pics ||= new Map();
+  p.picKeys = new Set();
+  for (const t of [...view.tokens, ...((view.cb && view.cb.q) || [])]) {
+    if (t.pic) p.picKeys.add(t.id);
+    if (t.mk) p.picKeys.add('mp:' + t.mk);
+  }
+  for (const id of p.picKeys) rsPicTo(p, id, PICS.get(id) || null);
+}
+function rsPicTo(p, id, d) {
+  if (!p.picKeys || !p.picKeys.has(id) || (p.pics.get(id) || null) === d) return;
+  p.pics.set(id, d);
+  rsTo(p, { t: 'pic', id, d });
+}
 export function rsAll(m) {
+  if (!mayBroadcast(m, 'players')) return void console.error('Remote screens: not for everyone:', m.t);
   for (const p of RS.pl.values()) if (p.on) rsTo(p, m);
 }
 export function rsConn(c) {
@@ -509,23 +523,21 @@ export function rsWelcome(p) {
   }
   const t = rsEnsure(p);
   rsTo(p, { t: 'welcome', ver: APP_VERSION, proto: PROTOCOL, tok: t.id, name: p.name });
-  for (const q of V.tokens) if (q.pic && PICS.has(q.id)) rsTo(p, { t: 'pic', id: q.id, d: PICS.get(q.id) });
+  p.pics = new Map();
   const F = rsMap();
   p.mapSig = F.sig;
-  rsTo(p, { t: 'map', id: TV.mapId, raw: F.text, hash: F.hash, name: V.name, lvl: mapScene.cur });
+  rsTo(p, { t: 'map', v: PROTOCOL, id: TV.mapId, raw: F.text, hash: F.hash, name: V.name, lvl: mapScene.cur });
   p.tx = createSender();
   rsPush(p, rsLvState(rsLvOf(p), tvSnap()));
   rsTo(p, { t: 'goto', r: TV.view || viewRect(), lv: mapScene.cur });
-  mpSend((m) => rsTo(p, m));
   emit('remoteWelcome', (m) => rsTo(p, m), p); // TM0.8: the game log so far (play plug-in)
 }
-// v63's later wrapper folded in: the DM's own monster pictures
 export function rsMapsOut() {
   const F = rsMap();
   for (const p of RS.pl.values())
     if (p.on && p.mapSig !== F.sig) {
       p.mapSig = F.sig;
-      rsTo(p, { t: 'map', id: TV.mapId, raw: F.text, hash: F.hash, name: V.name, lvl: mapScene.cur });
+      rsTo(p, { t: 'map', v: PROTOCOL, id: TV.mapId, raw: F.text, hash: F.hash, name: V.name, lvl: mapScene.cur });
     }
   return F;
 }
@@ -567,13 +579,7 @@ export function rsFwd(m) {
       RS.liveM = m;
       const go = () => {
         RS.liveAt = performance.now();
-        const L = { ...RS.liveM };
-        if (L.drag) {
-          const t = tokById(L.drag.id);
-          if (!t || !(t.k === 'p' || tokPlayers(t, L.drag.to[0], L.drag.to[1]))) L.drag = null;
-        }
-        if (L.tpl && !rsTplVis(L.tpl)) L.tpl = null;
-        rsToLv(mapScene.cur, L);
+        rsToLv(mapScene.cur, liveSeen(RS.liveM));
       };
       if (performance.now() - RS.liveAt > 75) go();
       else RS.liveT = setTimeout(go, 75);
@@ -603,11 +609,13 @@ export function rsFwd(m) {
       else RS.vwT = setTimeout(go, 250);
       return;
     }
+    case 'pic':
+      for (const p of RS.pl.values()) if (p.on) rsPicTo(p, m.id, m.d);
+      return;
     case 'wind':
     case 'wx':
     case 'wxf':
     case 'nomap':
-    case 'pic':
     case 'roll': // TM0.8: rolls shown to the players (secret DM rolls are never sent) and the players' game log
     case 'log':
     case 'reveal': // TM1.0.1: a DM roll he chose to show, verdicts, hits, announcements, animations, dice pictures
@@ -706,46 +714,8 @@ export function rsDisg(o, d) {
   }
   return { type, x: o.x, y: o.y, rot: o.rot, scale: 1, flip: false, v, ...(len !== 1 ? { len } : {}) };
 }
-export function rsTplVis(T) {
-  const O = tplOrigin(T);
-  if (!O) return false;
-  if (O.t) return tokPlayers(O.t, O.x, O.y);
-  for (const [dx, dy] of [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ]) {
-    const x = O.x + dx * 2,
-      y = O.y + dy * 2;
-    if (!isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL)) && cellVisible(x, y)) return true;
-  }
-  return false;
-}
 export function rsState(S) {
-  const ix = (RS.fm && RS.fm.idx[mapScene.cur]) || new Map(),
-    toks = new Set(),
-    tpls = new Set(),
-    bl = new Set(),
-    looks = new Map();
-  for (const t of S.tokens || []) {
-    if (t.k === 'p') continue;
-    if (tokPlayers(t)) toks.add(t.id);
-    if (t.hpMax > 0 || t.hp !== undefined) if (tokBl(t)) bl.add(t.id);
-    const ic = iconOf(t),
-      k = picKey(t);
-    if (ic || k) looks.set(t.id, { ic: ic || null, mk: k ? k.slice(3) : null });
-  }
-  for (const t of S.tokens || []) if (t.k === 'p' && (t.hpMax > 0 || t.hp !== undefined) && tokBl(t)) bl.add(t.id);
-  for (const T of S.tpls || []) if (T.lv === mapScene.cur && rsTplVis(T)) tpls.add(T.id);
-  const G = S.gore || V.gore || {},
-    gore = {
-      s: (G.s || []).filter((q) => q[0] === mapScene.cur && cellVisible((q[1] + 0.5) * CELL, (q[2] + 0.5) * CELL)),
-      // TM1.0: players always see footprints, even in undiscovered areas (a trail into the dark is a clue)
-      f: (G.f || []).filter((q) => q[0] === mapScene.cur && (q.length >= 10 || cellVisible(q[1], q[2]))),
-      g: (G.g || []).filter((q) => q[0] === mapScene.cur && cellVisible((q[1] + 0.5) * CELL, (q[2] + 0.5) * CELL)),
-    };
-  return playerView(S, { index: ix, level: mapScene.cur, tokensSeen: toks, tplsSeen: tpls, bloodied: bl, looks, gore });
+  return playerView(S, { ...seenNow(S), index: (RS.fm && RS.fm.idx[mapScene.cur]) || new Map() });
 }
 // v63's monster/blood wrapper folded in
 export function rsRemove(p) {

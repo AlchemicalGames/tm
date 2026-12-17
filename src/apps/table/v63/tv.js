@@ -6,9 +6,9 @@ import { ask, emit, gather } from '../../../plugins/host.js';
 import './speed-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { openTvPage } from '../files.js';
-import { RP, RS, rpTvSend, rsFwd } from '../net-link.js';
+import { RP, RS, forTv, rpTvSend, rsFwd } from '../net-link.js';
 import { prefs } from '../prefs.js';
-import { lvHas, lvLabel, lvSwitch } from '../session.js';
+import { currentMap, lvHas, lvLabel, lvSwitch } from '../session.js';
 import { $, PICS, PRUL, view, viewOpacity } from './basics.js';
 import { cbPub, cbRecv, cbRender, cbSync, picSet } from './combat.js';
 import { goreClean } from './monsters.js';
@@ -23,9 +23,11 @@ import { SCARC } from './tokens-2.js';
 import { TV, freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';
 import { hideTokMenu, renderTokPanel, renderTplPanel, syncTvUI } from './tv-2.js';
 import { takeFxw } from './effect-hover.js';
+import { reveal, takeScene } from '../tv-scene.js';
 
 import { touchFog } from '../../../engine/level-scene.js';
-import { validate } from '../../../net/schema.js';
+import { otherVersion } from '../../../net/patch.js';
+import { PROTOCOL, validate } from '../../../net/schema.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 
@@ -34,7 +36,8 @@ let midN = 0;
 export function tvSend(m) {
   if (RP) return rpTvSend(m);
   // TM0.5: the TV speaks the same message schema as remote players (src/net/schema.js); a message not in it is a bug
-  if (!validate(vs.ROLE === 'dm' ? 'down' : 'up', m)) {
+  // the whole state never goes out as it is: rsFwd and forTv make each screen's own
+  if (m.t !== 'state' && !validate(vs.ROLE === 'dm' ? 'down' : 'up', m)) {
     console.error('Table message not in the schema:', m && m.t);
     return;
   }
@@ -47,7 +50,10 @@ export function tvSend(m) {
     }
   // TM1.0.6: a counter keeps ids unique when tests pin Math.random; the Math.random call stays so the random sequence
   // (and the effects compared with v63) is unchanged
-  m.mid = Math.random().toString(36).slice(2) + Date.now().toString(36) + '.' + (++midN).toString(36);
+  const mid = Math.random().toString(36).slice(2) + Date.now().toString(36) + '.' + (++midN).toString(36);
+  if (vs.ROLE === 'dm') m = forTv(m);
+  if (!m) return;
+  m.mid = mid;
   try {
     if (TV.bc) TV.bc.postMessage(m);
   } catch (e) {}
@@ -91,6 +97,7 @@ window.addEventListener('message', (e) => {
 // DM side
 export function tvOnDm(m) {
   if (m.t === 'hello') {
+    if (m.v !== PROTOCOL) return void toast('The TV window is an older version: reload it (F5).');
     TV.linked = true;
     TV.size = m.size || TV.size;
     tvSyncAll();
@@ -104,6 +111,7 @@ export function tvOnDm(m) {
     TV.linked = false;
     syncTvUI();
     draw();
+    tvSend({ t: 'dmhello' }); // is another TV window still open?
   }
 }
 export function tvSyncAll() {
@@ -113,7 +121,6 @@ export function tvSyncAll() {
     return;
   }
   tvSend({ t: 'map', id: TV.mapId, raw: V.raw, name: V.name });
-  for (const [id, d] of PICS) tvSend({ t: 'pic', id, d, tvOnly: 1 });
   tvPushNow();
   tvView(true);
   liveSend();
@@ -182,8 +189,20 @@ export function liveSend() {
 }
 // TV side
 export const tvSize = () => ({ w: view.clientWidth, h: view.clientHeight });
+const showFound = (shown) => reveal(shown, currentMap().levels.get(mapScene.cur));
+const tvHello = () => tvSend({ t: 'hello', v: PROTOCOL, size: tvSize() });
 export function tvOnTv(m) {
   TV.linked = true;
+  if (!RP && otherVersion(m)) {
+    $('tvCard').hidden = false;
+    $('tvMsg').textContent = 'The DM window is another version. Reload this page (F5).';
+    return;
+  }
+  if (m.t === 'snap' || m.t === 'patch') {
+    const s = takeScene(m);
+    if (!s) return tvHello();
+    m = { t: 'state', s };
+  }
   if (m.t === 'pic') {
     if (m.d === null) PICS.delete(m.id);
     else picSet(m.id, m.d);
@@ -207,10 +226,7 @@ export function tvOnTv(m) {
   } else if (ask('tvMessage', m)) {
     // TM0.6: a plug-in's own message (wind, wx, wxf, wl)
   } else if (m.t === 'state') {
-    if (!V.loaded || m.s.id !== TV.mapId) {
-      tvSend({ t: 'hello', size: tvSize() });
-      return;
-    }
+    if (!V.loaded || m.s.id !== TV.mapId) return tvHello();
     tvApply(m.s);
   } else if (m.t === 'view') {
     TV.view = m.r;
@@ -236,6 +252,7 @@ export function tvOnTv(m) {
       draw();
     }
   } else if (m.t === 'trap') {
+    if (m.o && V.loaded && !vs.tvGoing) showFound([[m.i, m.o]]);
     if (V.loaded && mapScene.objects[m.i] && !V.anims.some((a) => a.i === m.i)) {
       V.seed.set(m.i, m.seed);
       V.anims.push({ i: m.i, t0: performance.now(), seed: m.seed, done: false });
@@ -248,7 +265,7 @@ export function tvOnTv(m) {
       $('tvCard').hidden = false;
       $('tvMsg').textContent = 'The DM window is open but has no map yet. Open a map there and it appears here.';
     }
-  } else if (m.t === 'dmhello') tvSend({ t: 'hello', size: tvSize() });
+  } else if (m.t === 'dmhello') tvHello();
 }
 export function tvOpenMap(raw, name) {
   if (!openMap(raw, name, null)) return;
@@ -308,6 +325,8 @@ export function tvApply(S) {
     tvLevel(S);
     return;
   }
+  const found = showFound(S.shown); // a secret door was drawn as part of its wall: the still picture is made again too
+  if (found) buildRegions();
   const grid = !!S.grid !== !!mapScene.grid.show,
     look = !!S.look && (S.look.opacity !== sceneVars.gridLook.opacity || S.look.width !== sceneVars.gridLook.width);
   if (look) {
@@ -325,7 +344,7 @@ export function tvApply(S) {
     tvPut(S);
     computeVisible();
     if (VC.ov) {
-      if (grid || look) rebuildAll();
+      if (grid || look || found) rebuildAll();
       else refreshFrames(fade, was);
     }
   } else if ((grid || look) && VC.ov) rebuildAll();
@@ -338,6 +357,7 @@ export async function tvLevel(S) {
   await new Promise((r) => setTimeout(r, rm ? 0 : 200));
   try {
     lvSwitch(S.lvl);
+    showFound(S.shown);
     V.fogStart = [...sceneVars.fogRev];
     buildRegions();
     resetExplore();
@@ -374,10 +394,10 @@ export function tvBoot() {
     $('tvCard').hidden = false;
     $('tvMsg').textContent = 'Waiting for the DM window… Open a map there and it appears here.';
   }
-  tvSend({ t: 'hello', size: tvSize() });
+  tvHello();
   clearInterval(TV.hiT);
   TV.hiT = setInterval(() => {
-    if (vs.ROLE === 'tv' && !V.loaded) tvSend({ t: 'hello', size: tvSize() });
+    if (vs.ROLE === 'tv' && !V.loaded) tvHello();
   }, 2000);
 }
 export function becomeTv() {

@@ -34,10 +34,11 @@ test('schema: every message type sent anywhere in the code has a schema entry', 
     }
   }
   assert.ok(found.down.size > 15 && found.up.size > 10, 'the scan finds the senders');
+  assert.ok(found.down.delete('state') && !known('down', 'state'), 'the whole state is only handed to the filters (rsFwd, forTv): no screen is sent it');
   for (const type of found.down) assert.ok(known('down', type), `"${type}" (table to screen) is not in src/net/schema.js`);
   for (const type of found.up) assert.ok(known('up', type), `"${type}" (screen to table) is not in src/net/schema.js`);
   // and nothing listed is a stray: every schema entry is sent somewhere (or is a reply built from data)
-  const BUILT = new Set(['snap', 'patch', 'noop', 'state', 'pic', 'trap', 'spark', 'wl', 'wls', 'live', 'prul', 'ping', 'view', 'goto', 'wind', 'wx', 'wxf', 'nomap', 'dmhello', 'center', 'wait']); // wait: host-gate.js say()
+  const BUILT = new Set(['snap', 'patch', 'noop', 'pic', 'trap', 'spark', 'wl', 'wls', 'live', 'prul', 'ping', 'view', 'goto', 'wind', 'wx', 'wxf', 'nomap', 'dmhello', 'center', 'wait']); // wait: host-gate.js say()
   for (const type of Object.keys(DOWN)) assert.ok(found.down.has(type) || BUILT.has(type), `"${type}" is in the schema but never sent`);
   for (const type of Object.keys(UP)) assert.ok(found.up.has(type) || BUILT.has(type), `"${type}" is in the schema but never sent`);
 });

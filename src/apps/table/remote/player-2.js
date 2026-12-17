@@ -60,6 +60,7 @@ import {
   vs,
 } from '../v63/index.js';
 import { APP_VERSION } from '../../../core/version.js';
+import { otherVersion } from '../../../net/patch.js';
 import { mapScene, trapKind } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 import { lookMsg } from './join-look.js';
@@ -67,7 +68,7 @@ import { lookMsg } from './join-look.js';
 export function rpRecv(m) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
   vs.netRx = (vs.netRx || 0) + 1; // TM1.20.0 (F): the Speed test notes frames an update arrived in
-  if (m.t === 'welcome' && String(m.ver) !== APP_VERSION) {
+  if ((m.t === 'welcome' && String(m.ver) !== APP_VERSION) || otherVersion(m)) {
     rpEnd('version');
     return;
   }

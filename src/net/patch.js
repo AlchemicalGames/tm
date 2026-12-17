@@ -5,6 +5,11 @@
 // The receiver applies patches in sequence; a gap in the numbers means it missed one and asks for a snapshot.
 // v63 sent the whole state to every player on every change.
 
+import { PROTOCOL } from './schema.js';
+
+/** Is this scene message from a table that speaks another version of the contract? (In other messages `v` is something else.) */
+export const otherVersion = (m) => ['map', 'snap', 'patch'].includes(m.t) && m.v !== undefined && m.v !== PROTOCOL;
+
 /** Lists diffed entry by entry (every entry has a string `id`). */
 export const ID_LISTS = ['tokens', 'tpls', 'scars'];
 
@@ -80,13 +85,13 @@ export function createSender() {
       if (!last) {
         last = state;
         seq++;
-        return { t: 'snap', seq, s: state };
+        return { t: 'snap', v: PROTOCOL, seq, s: state };
       }
       const d = diffState(last, state);
       if (!d) return null;
       last = state;
       seq++;
-      return { t: 'patch', seq, d };
+      return { t: 'patch', v: PROTOCOL, seq, d };
     },
     /** The screen missed something (or just joined): the next message is a full snapshot. */
     reset() {

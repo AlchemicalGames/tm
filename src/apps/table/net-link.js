@@ -14,6 +14,8 @@ export function linkRemote({ rs, rp, rps, ...functions }) {
 }
 export const rsOn = () => (impl.rsOn ? impl.rsOn() : false);
 export const rsFwd = (m) => impl.rsFwd?.(m);
+/** A message as the in-person TV may have it, or null (tv-feed.js). */
+export const forTv = (m) => impl.forTv?.(m) || null;
 export const rsSyncUI = () => impl.rsSyncUI?.();
 export const rsRosterAll = () => impl.rsRosterAll?.();
 export const rsWls = (k, c, n) => impl.rsWls?.(k, c, n);

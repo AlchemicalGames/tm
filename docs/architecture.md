@@ -132,7 +132,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `engine/fog.js` (`floodReveal`), `apps/table/v63/tokens.js` and its numbered parts (who sees what), `engine/scene/mood.js` (light from stamps and
   glowing ground), `plugins/play/light.js` (time of day, remote play only).
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/remote.test.mjs`.
-- **Watch for:** what a player may see is decided in `net/player-view.js`, not by the drawing.
+- **Watch for:** what a screen may know is decided in `net/` (`docs/scene-contract.md`), not by the drawing.
 
 ## Tokens and movement
 
@@ -169,19 +169,22 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## TV
 
 - **Owner:** `apps/table/v63/tv.js` and `tv-2.js` (`tvSend`, `tvPush`, `tvApply`), over a BroadcastChannel between two windows of one browser.
-- **Messages:** `hello` up, `state` down, plus the small ones in `net/schema.js`.
-- **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`.
-- **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. The menus' code for the party, the token
+  What it is sent: `apps/table/tv-feed.js` (`forTv`, on the DM table) with `net/tv-view.js`; on the TV, `apps/table/tv-scene.js` (patches, found things).
+- **Messages:** `hello` up, `map`, `snap` and `patch` down, plus the small ones: `docs/scene-contract.md`.
+- **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1330.test.mjs`.
+- **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. Where something is hidden its map has a stand-in. The menus' code for the party, the token
   menu and spells lives in these two files too.
 
 ## Remote play
 
 - **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side `apps/table/remote/player.js` and its parts,
   `join-look.js`. `apps/table/net-link.js` is where the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
-  `net/schema.js` (every message, checked), `net/player-view.js` (`playerObjects`, `playerView`: what a player may know), `net/join-gate.js`.
+  `net/schema.js` (every message, checked), `net/scene-contract.js` (who may know what: `docs/scene-contract.md`), `net/player-view.js` (`playerObjects`,
+  `playerView`, `withOwn`: the filter), `net/join-gate.js`. `apps/table/seen-by-players.js` works out what the party can see.
 - **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
-- **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`. Rig: `tests/helpers/remote-rig.mjs`.
-- **Watch for:** the DM table is the only authority. A new down message needs a `net/schema.js` entry and, if broadcast, forwarding in `host.js` `rsFwd`.
+- **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`, `tests/unit/tm1330.test.mjs` (privacy). Rig: `tests/helpers/remote-rig.mjs`.
+- **Watch for:** the DM table is the only authority. A new down message needs a `net/schema.js` entry, its audience in
+  `net/scene-contract.js` and, if broadcast, forwarding in `host.js` `rsFwd`. A new token or area field stays at the table until it is in the contract.
   Monster HP, DCs, hidden things and unsprung traps never leave the DM table.
 
 ## Dice, clock and log
