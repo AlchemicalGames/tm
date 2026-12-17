@@ -8,6 +8,7 @@ import { sheetFeatures, norm, whenOf } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { CLS } from './blocks/cls.js';
 import { fxAgainst, registerFx } from './blocks/fx.js';
+import { characterHas } from './combat/features.js';
 import { barAction } from './blocks/act-read.js';
 import ACTIONS_FILE from './slots/actions.slots.json' with { type: 'json' };
 
@@ -281,7 +282,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     const d = parseDamage(w.dmg);
     // TM1.10.1 (S20): only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
     const ab = (k) => mod((c.ab && c.ab[k]) || 10);
-    const offAb = /two-weapon fighting/i.test(c.feats || '') ? 0 : Math.max(0, /finesse/i.test(((c.atk[w.w] || {}).notes || '') + ' ' + (w.props || '')) ? Math.max(ab('str'), ab('dex')) : ab('str'));
+    const offAb = characterHas(c, 'two-weapon-fighting') ? 0 : Math.max(0, /finesse/i.test(((c.atk[w.w] || {}).notes || '') + ' ' + (w.props || '')) ? Math.max(ab('str'), ab('dex')) : ab('str'));
     T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: actionSlot('offhand').m, atk: 0, offhand: 1, // TM1.12.0: its words from actions.slots.json
       r: [['To hit', w.r[0][1]], ['Damage', d.dice.length ? d.dice.map((x) => 'd' + x).join('+').replace(/^d/, '1d') + (d.type ? ' ' + d.type : '') : w.dmg]] });
   }

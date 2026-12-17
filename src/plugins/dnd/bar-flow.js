@@ -9,11 +9,12 @@
 import { TABLE } from '../table-api.js';
 import { loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, supDie, KINDS } from '../../rules/actions.js';
-import { parseDamage, slotsLeft, classLevel, mod, SKILLS } from '../../rules/character.js';
+import { parseDamage, slotsLeft, mod, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { fxDamage } from '../../rules/blocks/fx.js';
+import { characterHas, monsterHas } from '../../rules/combat/features.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, nm, fxOf, ORD } from './bar-state.js';
@@ -56,13 +57,13 @@ const atkSlot = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (
 // TM1.0.6: Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
 function packTactics(A, target) {
   const m = A.kind === 'mon' && A.t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[A.t.mon];
-  if (!m || !target || !(m.tr || []).some(([n]) => /^pack tactics/i.test(n))) return false;
+  if (!target || !monsterHas(m, 'pack-tactics')) return false;
   const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
   return TABLE.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
 }
 // TM1.0.6: Reliable Talent (rogue 11+) on a skill the character is proficient in
 function reliable(A, k) {
-  if (A.kind !== 'pc' || !A.c || classLevel(A.c, 'rogue') < 11) return false;
+  if (A.kind !== 'pc' || !characterHas(A.c, 'reliable-talent')) return false;
   const sk = SKILLS.find((x) => x[0] === k);
   const ab = sk && A.c.ab ? mod(A.c.ab[sk[2]] || 10) : 0;
   return !!sk && ((A.c.sk && A.c.sk[k]) || 0) - ab >= (A.c.prof || 2);
@@ -414,7 +415,7 @@ export function spellRider(A, t) {
   if (!c || !c.ab) return 0;
   const m = (k) => mod(c.ab[k] || 10);
   if (/^spiritual weapon/i.test(t.n) && c.sc) return m(String(c.sc.ab || 'wis').toLowerCase());
-  if (/^eldritch blast$/i.test(t.n) && /agonizing blast/i.test(String(c.feats || '') + ' ' + String(c.notes || ''))) return m('cha');
+  if (/^eldritch blast$/i.test(t.n) && characterHas(c, 'agonizing-blast')) return m('cha');
   return 0;
 }
 // a spell attack's damage at this character's level (cantrips) or the slot it was cast with

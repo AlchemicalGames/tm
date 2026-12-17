@@ -1,11 +1,11 @@
-// TM1.0, the DM table's side of play: the Action bar for monsters on their turn, what players do from theirs (spells,
+// the DM table's side of play: the Action bar for monsters on their turn, what players do from theirs (spells,
 // markers, healing), saving throws (the players' pop-ups, the monsters' rolls, pass/fail and damage for the DM only),
 // concentration checks, conditions with durations on the game clock, Dodge until the next turn, and a small pulse and
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { TABLE } from '../table-api.js';
 import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
-import { ABILITY_NAMES, sheetState, classLevel } from '../../rules/character.js';
+import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -17,11 +17,14 @@ import { B } from './bar-state.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
-import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // TM1.0.6: monsters' Multiattack, DM table only
-import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js'; // TM1.10.1 (S4)
+import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
+import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
-import { allIn, rowDamage, splitParts, magicResistant, legendary, spendLegendary } from './save-math.js';
+import { characterHas } from '../../rules/combat/features.js';
+import { monsterSave } from '../../rules/combat/read.js';
+import { advantage, allIn, concentrationDC, discipleOfLife, relentlessDC, saveAdvantage, saveDamage, saveOutcome, splitParts } from '../../rules/combat/outcome.js';
+import { factsOf, monOf, spendLegendary } from './creature-facts.js';
 import { esc } from '../../ui/html.js';
 void actAs;
 
@@ -32,11 +35,9 @@ const seen = new Map(); // token id -> its conditions last time (to notice new o
 let lastTok = null; // the token whose menu the DM opened last (the Sheet button shows it)
 let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
-const ABBR = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
-const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
-export { castFor }; // TM1.0.5: for tests and the console
-export const ridersNow = () => import('./dm-riders.js'); // TM1.10.1: for tests and the console
+export { castFor }; // for tests and the console
+export const ridersNow = () => import('./dm-riders.js'); // for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
@@ -45,14 +46,14 @@ export function dmPlayStart() {
   setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
-  verdictStart({ setCond, owns: (sid) => R.has(sid) }); // TM1.0.1: the DM decides hits and damage (TM1.0.6: not the save panel’s)
+  verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
   hooks.damage.push(onDamage);
-  hooks.landed.push(relentless); // TM1.0.6
+  hooks.landed.push(relentless);
   hooks.turn.push(onTurn);
-  hooks.welcome.push(resend); // TM1.0.6 (N11)
-  // TM1.0.5 (item 17): the spells with lasting mechanics (dm-spells.js)
+  hooks.welcome.push(resend);
+  // the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, log, damage, placeTpl });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
   hooks.moved.push(spellsMoved);
@@ -64,7 +65,7 @@ export function dmPlayStart() {
       const p = TABLE.$('rulesPanel');
       if (p && !p.hidden) TABLE.$('rulesBtn').click();
       const c = document.querySelector('.monCard.pin, #monCard.pin');
-      if (c) (TABLE.monCardHide ? TABLE.monCardHide(true) : c.remove()); // TM1.21.0 (H): the sheet sidebar puts it back
+      if (c) (TABLE.monCardHide ? TABLE.monCardHide(true) : c.remove()); // the sheet sidebar puts it back
     },
     isOpen: () => false,
   });
@@ -74,8 +75,8 @@ export function dmPlayStart() {
 /** The token whose menu the DM opened last (hook tokMenu): the Sheet button opens its sheet or stat card. */
 export function tokMenu(t, menu) {
   lastTok = t.id;
-  import('./give.js').then((g) => g.giveMenu(t, menu)).catch(() => {}); // TM1.20.0 (E): Give item…
-  // TM1.0: how long a condition added now lasts (on the game clock; "until removed" by default)
+  import('./give.js').then((g) => g.giveMenu(t, menu)).catch(() => {}); // Give item…
+  // how long a condition added now lasts (on the game clock; "until removed" by default)
   const row = document.createElement('div');
   row.className = 'row dnDurRow';
   row.innerHTML = `<label>New conditions last <select aria-label="How long new conditions last">${DURATIONS.map(([s, l]) => `<option value="${s}"${s === nextDur ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -94,7 +95,7 @@ export function tokMenu(t, menu) {
   }
 }
 function openSheet() {
-  // TM1.0.2 (item 17): the creature the DM acts as, else the one whose token menu he opened last
+  // the creature the DM acts as, else the one whose token menu he opened last
   const t = (B.actAs && TABLE.tokById(B.actAs)) || (lastTok && TABLE.tokById(lastTok));
   if (!t) {
     TABLE.toast('Open a creature’s token menu first: Sheet shows its character sheet or stat card.', true);
@@ -108,7 +109,7 @@ function openSheet() {
 /** Add or remove a condition or marker on a token (an action, a spell, a save); `dur` seconds on the clock (0 = until
  *  removed). Logs it, and the token pulses on every screen that sees it. */
 export function setCond(t, c, on, by, dur0 = 0) {
-  const fe = fxOf(c); // TM1.12.0: a slot's lasting effect: its marker (Flying, Resistance (fire)…) and how long it lasts
+  const fe = fxOf(c); // a slot's lasting effect: its marker (Flying, Resistance (fire)…) and how long it lasts
   if (fe && !TABLE.CONDMAP[c]) TABLE.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
   const dur = dur0 || (on && fe && fe.dur) || 0;
   if (!t || !TABLE.CONDMAP[c]) return;
@@ -124,13 +125,13 @@ export function setCond(t, c, on, by, dur0 = 0) {
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !TABLE.tokPlayers(t));
   }
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
-  if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // TM1.10.1 (S4): what the grapple held ends
-  // TM1.0.6 (N2): concentration ends — so does the spell; and it ends when the caster can't keep it up
+  if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
+  // concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
   if (on && LOSES.includes(c) && t.cond.includes('concentrating')) setCond(t, 'concentrating', 0, null);
   TABLE.tokChanged();
 }
-// ---- TM1.0.6 (N2, N3): concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
+// ---- concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
 // Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
 // concentration spell ends the first.
 const LOSES = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
@@ -140,7 +141,7 @@ export function concStart(me, sp) {
   if (me.ccId) {
     const old = me.ccSp;
     endConc(me, true);
-    log(me, [[me.nm || 'Someone', 1], [old === sp ? ` moves ${sp}` : ` starts concentrating on ${sp}: ${old || 'the other spell'} ends`]], hiddenFrom(me)); // TM1.18.0 (G): Move Hunter's Mark / Hex
+    log(me, [[me.nm || 'Someone', 1], [old === sp ? ` moves ${sp}` : ` starts concentrating on ${sp}: ${old || 'the other spell'} ends`]], hiddenFrom(me)); // Move Hunter's Mark / Hex
   }
   me.ccId = 'c' + Date.now().toString(36) + (ccN++).toString(36);
   me.ccSp = String(sp || 'a spell').slice(0, 40);
@@ -178,14 +179,13 @@ function endConc(t, quiet = false) {
  */
 export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } = {}) {
   if (!t || !(amount > 0)) return;
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
+  const m = monOf(t);
   const warn = noHealFrom(spell, m && m.t);
   if (warn) TABLE.toast(`${t.nm || 'It'}: ${warn}`, true);
-  // Disciple of Life: +2 + the spell's level on healing spells
   const bc = by && charOf(by);
-  if (kind === 'heal' && spell && bc && /disciple of life/i.test(bc.feats || '')) {
+  if (kind === 'heal' && spell && characterHas(bc, 'disciple-of-life')) {
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
-    if (s && s.lvl) amount += 2 + s.lvl;
+    if (s) amount += discipleOfLife(s.lvl);
   }
   let gained = amount;
   if (t.k === 'p' && t.ch) {
@@ -205,21 +205,21 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
   }
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
   log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide));
-  healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // TM1.0.2: everyone sees "+8" (green plusses, the heal sound) once the dice land
+  healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // everyone sees "+8" (green plusses, the heal sound) once the dice land
   TABLE.tokChanged();
 }
 export function logUse(t, what, tgt, ic = '') {
   const hidden = t.k !== 'p' && (!TABLE.tokPlayers(t) || !!t.hide); // the party is always seen by the party
   log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
-  // TM1.10.1 (S6): an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
+  // an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
   const rec = String(ic).startsWith('@') ? ic.slice(1) : /shield|uncanny/i.test(what) ? '' : ANN[ic];
   if (!hidden && rec) ownFx(t, [tgt || t], { use: rec });
   if (!hidden) announce(t, what, rec ? '@' : ic);
-  used(t, what); // TM1.9.0: Wild Shape
+  used(t, what); // Wild Shape
 }
-// TM1.10.1 (S6): the plain actions' animations, by their icon (Shield and Uncanny Dodge share Dodge's icon)
+// the plain actions' animations, by their icon (Shield and Uncanny Dodge share Dodge's icon)
 const ANN = { dash: 'dash', dis: 'disengage', dodge: 'dodgeup', hide: 'hide', help: 'help', search: 'search', use: 'useobject', ready: 'ready' };
-/** TM1.0.1 (A6): an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
+/** an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
   const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
   if (TABLE.RS && TABLE.RS.on) TABLE.tvSend({ t: 'ann', ...m });
@@ -237,7 +237,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
-    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // TM1.12.0: du — an item's own duration
+    setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // du — an item's own duration
     return;
   }
   if (d.k === 'heal') {
@@ -247,22 +247,22 @@ export function fromPlayer(p, d) {
     if (t) healTok(t, n, me, { kind: d.c === 'temp' ? 'temp' : d.c === 'max' ? 'max' : 'heal', rid: d.sid || '', spell: d.sp || '' });
     return;
   }
-  // TM1.0.2: a contest (grapple, shove, escape), a push or the shove's choice, Turn Undead
+  // a contest (grapple, shove, escape), a push or the shove's choice, Turn Undead
   if (d.k === 'contest') return contest(me, d);
   if (d.k === 'push') {
     if (!tgt) return;
     if (d.c === 'prone' || d.c === 'push') return shoveDone(me, tgt, d.c);
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
-  if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // TM1.13.0: Turn the Unholy by its name
-  if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // TM1.19.0 (A2): drag along or let go
-  if (d.k === 'pxmv') return void pxmv(me, d); // TM1.9.0: a player moved their Flaming Sphere, Mage Hand…
-  if (d.k === 'react') return reactedFrom(me, d); // TM1.0.6 (A6, C4): Shield / Uncanny Dodge / Deflect answered
+  if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // Turn the Unholy by its name
+  if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
+  if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
+  if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'use') {
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
     return;
   }
-  // TM1.0.1: Commander's Strike — the ally gets "attack with your reaction"
+  // Commander's Strike — the ally gets "attack with your reaction"
   if (d.k === 'cmd') {
     if (tgt) commander(me, tgt);
     logUse(me, String(d.txt || 'Commander’s Strike'), tgt);
@@ -279,7 +279,7 @@ export function fromPlayer(p, d) {
   }
   if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
 }
-// ---- TM1.0.6 (N11, item 1.5): a player back on their screen gets the pop-ups still waiting for them again
+// ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {
   for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') TABLE.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why });
   for (const m of openContests(t)) TABLE.rsTo(p, m);
@@ -294,7 +294,7 @@ function resend(p, t) {
 export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '', onFail = null, parts = null, also = null, endAlso = null }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpl, onFail, dparts: parts, also, endAlso, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // TM1.0.6: the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpl, onFail, dparts: parts, also, endAlso, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = TABLE.tokById(tid);
     if (!t) continue;
@@ -312,14 +312,14 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
       const roll = live.dm.dmRoll({ dice, bonus: bonus ? [{ v: bonus, k: dmg[0].type || 'damage' }] : [], label: `${r.why}: damage`.slice(0, 80), secret: true, sid: id, who: from || undefined });
       if (roll) {
         r.dmgTotal = roll.total;
-        r.parts = splitParts(dmg, roll); // TM1.0.6 (C6): a bite's piercing and fire judged part by part
-        if (allIn(r)) applyDamage(r); // TM1.0.6 (A1): a rider's damage lands once every save is in
+        r.parts = splitParts(dmg, roll); // a bite's piercing and fire judged part by part
+        if (allIn(r.rows)) applyDamage(r); // a rider's damage lands once every save is in
         else r.pend = true;
       }
       draw();
     });
   }
-  // TM1.11.0: the Lab's table rolls the saves (every one fails) and the damage, and lays it on, by itself
+  // the Lab's table rolls the saves (every one fails) and the damage, and lays it on, by itself
   if (TABLE.lab) {
     r.auto = true;
     setTimeout(() => rollFor(r), 300);
@@ -335,7 +335,7 @@ const diceText = (d) => {
 };
 const playerOf = (t) => {
   if (!t || t.k !== 'p' || !TABLE.RS || !TABLE.RS.on) return null;
-  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // TM1.0.6: silent for 16 s = no screen
+  for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
   return null;
 };
 function onRoll(roll) {
@@ -343,45 +343,48 @@ function onRoll(roll) {
   if (!r) return false;
   if (/damage/i.test(roll.label)) {
     r.dmgTotal = roll.total;
-    if (r.dparts) r.parts = splitParts(r.dparts, roll); // TM1.10.1 (S2): Flame Strike's fire and radiant judged apart
-    if (r.auto && allIn(r)) applyDamage(r); // TM1.0.5 (item 24): the panel's own Roll damage lays it on as it lands
-    else if (r.auto) r.pend = true; // TM1.0.6 (A1): once every save is in
+    if (r.dparts) r.parts = splitParts(r.dparts, roll); // Flame Strike's fire and radiant judged apart
+    if (r.auto && allIn(r.rows)) applyDamage(r); // the panel's own Roll damage lays it on as it lands
+    else if (r.auto) r.pend = true; // once every save is in
     draw();
     return true;
   }
   const row = r.rows.find((x) => x.id === roll.who.id) || (roll.who.id === 'dm' ? r.rows.find((x) => x.st === 'dm' && x.total === null) : null);
   if (!row) return true;
-  row.total = TABLE.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // TM1.11.0: in the Lab every save fails
+  row.total = TABLE.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // in the Lab every save fails
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
-  if (r.dc) saveRolled(r.sid, row.id, row.total >= r.dc); // TM1.0.8: its animation can play; TM1.10.1 (S17): any save's
+  const result = saveOutcome({ total: row.total }, r.dc);
+  const failed = result === 'failed';
+  const saved = result === 'saved';
+  if (result) saveRolled(r.sid, row.id, saved); // its animation can play; any save's
   // a failed save: the condition lands (or concentration ends) — the DM can undo it from the token menu
   const t = TABLE.tokById(row.id);
-  if (t && r.dc && row.total < r.dc && r.cond) {
+  if (t && failed && r.cond) {
     if (r.cond.startsWith('-')) setCond(t, r.cond.slice(1), 0, null);
     else {
       for (const c of [r.cond, ...(r.also || [])]) {
         setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 0);
-        concTag(t, c, r.cc); // TM1.0.6 (N2): ends with the caster's concentration
+        concTag(t, c, r.cc); // ends with the caster's concentration
       }
     }
   }
-  // TM1.0.5 (item 17): Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
+  // Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
   // repeat save that succeeds ends it
-  if (t && r.dc && row.total < r.dc && r.onFail) r.onFail(t); // TM1.9.0: Polymorph, Command…
-  // TM1.10.1 (S3): `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
-  if (t && r.dc && r.repeat && row.total < r.dc && r.cond) t.rsv = { c: r.cond, ...(r.also ? { also: r.also } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
-  if (t && r.dc && r.endOn && row.total >= r.dc) {
+  if (t && failed && r.onFail) r.onFail(t); // Polymorph, Command…
+  // `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
+  if (t && failed && r.repeat && r.cond) t.rsv = { c: r.cond, ...(r.also ? { also: r.also } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
+  if (t && saved && r.endOn) {
     for (const c of [r.endOn, ...(r.endAlso || [])]) setCond(t, c, 0, null);
     delete t.rsv;
     log(t, [[t.nm || 'Someone', 1], [` shakes it off: no longer ${TABLE.CONDMAP[r.endOn] ? TABLE.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !TABLE.tokPlayers(t));
   }
-  // TM1.0.5 (item 24): Thunderwave's push on a failed save, away from the caster (it stops at walls)
+  // Thunderwave's push on a failed save, away from the caster (it stops at walls)
   const by = r.push && TABLE.tokById(r.push.from);
-  if (t && by && r.dc && row.total < r.dc && t.id !== by.id) push(by, t, r.push.sq);
-  if (r.pend && allIn(r)) applyDamage(r); // TM1.0.6 (A1): the held damage lands with the last save
-  // TM1.0.6: Relentless Rage — a success means 1 hit point instead of 0
-  if (t && r.up1 && r.dc && row.total >= r.dc && (t.hp || 0) <= 0) {
+  if (t && by && failed && t.id !== by.id) push(by, t, r.push.sq);
+  if (r.pend && allIn(r.rows)) applyDamage(r); // the held damage lands with the last save
+  // Relentless Rage — a success means 1 hit point instead of 0
+  if (t && r.up1 && saved && (t.hp || 0) <= 0) {
     setCharHp(t, 1, t.thp || 0);
     t.cond = (t.cond || []).filter((c) => c !== 'unconscious');
     t.sh = { ...(t.sh || {}), ds: [0, 0] };
@@ -392,35 +395,28 @@ function onRoll(roll) {
   draw();
   return true;
 }
-function monsterSave(t, a) {
-  const m = t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon];
-  if (t.k === 'p') {
-    const c = charOf(t);
-    return c ? c.sv[a] || 0 : 0;
-  }
-  if (!m) return 0;
-  const sv = new RegExp(ABBR[a].charAt(0) + ABBR[a].slice(1).toLowerCase() + '\\s*([+-]\\d+)', 'i').exec(m.sv || '');
-  if (sv) return +sv[1];
-  return Math.floor(((m.ab && m.ab[ORDER.indexOf(a)]) || 10) / 2) - 5;
-}
+const saveBonus = (t, a) => {
+  if (t.k !== 'p') return monsterSave(monOf(t), a);
+  const c = charOf(t);
+  return c ? c.sv[a] || 0 : 0;
+};
 async function rollFor(r) {
   const live = await loadLive();
   for (const row of r.rows) {
     if (row.st !== 'dm' || row.total !== null) continue;
     const t = TABLE.tokById(row.id);
     if (!t) continue;
-    const v = monsterSave(t, r.a);
-    // TM1.0.2 (item 13): Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
+    const v = saveBonus(t, r.a);
+    // Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
     const mo = rollMods(t, 'save', r.a);
     const dice = [20, ...mo.dice.map((d) => d.n)];
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
-    if (r.spell && magicResistant(t)) mo.adv.push('Magic Resistance'); // TM1.0.6 (A5)
-    const adv = mo.adv.length && !mo.dis.length ? 1 : mo.dis.length && !mo.adv.length ? -1 : 0;
-    for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // TM1.0.5: Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(TABLE.lab && r.dc ? { under: r.dc } : {}) }); // TM1.0.6 (B1): the results are on the panel, no Show/Hide box
+    const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell)], mo.dis);
+    for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // Resistance is used up
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(TABLE.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
   }
 }
-// TM1.0.5 (item 24): the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
+// the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
 async function rollDamage(r) {
   if (!r.spec || r.dmgTotal !== null || r.rolling) return;
   r.rolling = true;
@@ -432,16 +428,16 @@ async function rollDamage(r) {
   if (roll && r.dmgTotal === null) {
     r.dmgTotal = roll.total;
     if (r.dparts || d.parts) r.parts = splitParts(r.dparts || d.parts, roll);
-    if (allIn(r)) applyDamage(r);
-    else r.pend = true; // TM1.0.6 (A1): held until every save is in
+    if (allIn(r.rows)) applyDamage(r);
+    else r.pend = true; // held until every save is in
   }
   draw();
 }
-const passedOf = (r, row) => !!row.lr || (r.dc ? row.total !== null && row.total >= r.dc : false);
+const passedOf = (r, row) => ['saved', 'legendary'].includes(saveOutcome(row, r.dc));
 function applyDamage(r) {
   if (!(r.dmgTotal > 0) || r.applied) return;
-  // TM1.0.6 (A1): held until every row has a result, then full / half / none per row
-  if (!allIn(r)) {
+  // held until every row has a result, then full / half / none per row
+  if (!allIn(r.rows)) {
     r.pend = true;
     return draw();
   }
@@ -449,15 +445,15 @@ function applyDamage(r) {
   for (const row of r.rows) {
     const t = TABLE.tokById(row.id);
     if (!t || row.st === 'skip') continue;
-    const D = rowDamage(r, t, passedOf(r, row)); // TM1.0.6: resistances, Evasion (TM1.0.5: Heat Metal lands anyway)
+    const D = saveDamage(r, factsOf(t), passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
     row.got = D.n;
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why });
-    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 3600); // TM1.10.1: a list (poisoned and paralyzed) // TM1.0.6 (C3)
+    if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, TABLE.tokById(r.from), r.dur || 3600); // a list (poisoned and paralyzed)
   }
   r.applied = true;
   draw();
 }
-// TM1.0.6: Indomitable (fighter 9+) or Diamond Soul (monk 14+, 1 ki): a failed save is rolled again. TM1.13.0: from the
+// Indomitable (fighter 9+) or Diamond Soul (monk 14+, 1 ki): a failed save is rolled again, from the
 // class slots' reroll blocks, while a use (or ki) is left; rolling again spends it
 const rerollOf = (t) => {
   const c = t && t.k === 'p' && charOf(t);
@@ -496,12 +492,12 @@ function rerollRow(r, id) {
 function relentless(t) {
   if (!t || t.k !== 'p' || (t.hp || 0) > 0 || !(t.cond || []).includes('raging')) return;
   const c = charOf(t);
-  if (!c || classLevel(c, 'barbarian') < 11) return;
+  if (!characterHas(c, 'relentless-rage')) return;
   const n = t.rrN || 0;
   t.rrN = n + 1;
-  startSave({ targets: [t.id], a: 'con', dc: 10 + 5 * n, why: `${t.nm || 'Someone'}: Relentless Rage`, up1: true });
+  startSave({ targets: [t.id], a: 'con', dc: relentlessDC(n), why: `${t.nm || 'Someone'}: Relentless Rage`, up1: true });
 }
-// TM1.0.6 (A5): Legendary Resistance — the DM turns a failed save into a success (the condition comes off again)
+// Legendary Resistance — the DM turns a failed save into a success (the condition comes off again)
 function useLegendary(r, id) {
   const row = r.rows.find((x) => x.id === id);
   const t = TABLE.tokById(id);
@@ -520,7 +516,7 @@ function closeRound(sid) {
     if (p) TABLE.rsTo(p, { t: 'saveEnd', sid });
   }
   R.delete(sid);
-  // TM1.0.6 (C9): an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
+  // an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
   const T = TABLE.V.tpls;
   const i = r.tpl ? T.findIndex((q) => q.id === r.tpl) : -1;
   if (i >= 0 && ![...R.values()].some((o) => o.tpl === r.tpl)) {
@@ -547,7 +543,7 @@ function draw() {
       if (b.dataset.do === 'lr') useLegendary(r, b.dataset.id);
       if (b.dataset.do === 'again') rerollRow(r, b.dataset.id);
     });
-    dock(panel); // TM1.0.5 (item 22)
+    dock(panel);
   }
   const list = [...R.values()].slice(-3);
   if (list.length && panel.dataset.n !== String(R.size)) dock(panel); // a new round: on top
@@ -556,10 +552,10 @@ function draw() {
   panel.innerHTML = list.map((r) => {
     const rows = r.rows.map((row) => {
       const t = TABLE.tokById(row.id);
-      const pass = r.dc && row.total !== null ? row.lr || row.total >= r.dc : null;
-      // TM1.0.6: what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
-      const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? rowDamage(r, t, pass === true) : null;
-      const L = pass === false && t && t.k !== 'p' ? legendary(t) : null;
+      const pass = saveOutcome(row, r.dc) && passedOf(r, row); // null: not rolled, or no DC
+      // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
+      const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? saveDamage(r, factsOf(t), pass === true) : null;
+      const L = pass === false && t && t.k !== 'p' ? factsOf(t).legendary : null;
       const ag = pass === false && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
       const lr = L && L.left ? `<button data-do="lr" data-sid="${r.sid}" data-id="${esc(row.id)}" title="Legendary Resistance: succeed instead (${L.left} of ${L.max} left today)">Succeed instead</button>` : '';
       const got = D && (row.total !== null || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
@@ -572,10 +568,10 @@ function draw() {
     return `<div class="round"><h4>${esc(r.why)}</h4><div class="sub">${ABILITY_NAMES[r.a]} save${r.dc ? ` · DC ${r.dc}` : ''}${r.cond ? ` · on a fail: ${esc(r.cond.replace(/^-/, 'ends '))}` : ''}</div>${rows}${dmg}${ff}
 <div class="row">${needDm ? `<button data-do="roll" data-sid="${r.sid}" class="primary">Roll for them</button>` : ''}${own ? `<button data-do="rolldmg" data-sid="${r.sid}" class="${needDm ? '' : 'primary'}">Roll damage</button>` : ''}${r.dmgTotal > 0 && !r.applied && !r.pend ? `<button data-do="dmg" data-sid="${r.sid}" class="primary">Apply damage</button>` : ''}<button data-do="close" data-sid="${r.sid}">Done</button></div></div>`;
   }).join('');
-  // TM1.0.6 (A2, C2): a finished round closes itself a few seconds after its last result (unless the DM may still
+  // a finished round closes itself a few seconds after its last result (unless the DM may still
   // spend a Legendary Resistance on it)
   for (const r of list) {
-    const done = allIn(r) && !(r.spec && r.dmgTotal === null) && !(r.spellDmg && r.dmgTotal === null) && !(r.dmgTotal > 0 && !r.applied) && !panel.querySelector(`[data-do="lr"][data-sid="${r.sid}"]`);
+    const done = allIn(r.rows) && !(r.spec && r.dmgTotal === null) && !(r.spellDmg && r.dmgTotal === null) && !(r.dmgTotal > 0 && !r.applied) && !panel.querySelector(`[data-do="lr"][data-sid="${r.sid}"]`);
     if (done && !r.shut) r.shut = setTimeout(() => closeRound(r.sid), 5000);
     if (!done && r.shut) r.shut = clearTimeout(r.shut);
   }
@@ -583,27 +579,27 @@ function draw() {
 
 // concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage
 function onDamage(t, dmg) {
-  if (dmg > 0 && t.rsv && t.rsv.when === 'dmg') repeatSave(t, 'damaged'); // TM1.10.1 (S3): Hideous Laughter, the Charms
+  if (dmg > 0 && t.rsv && t.rsv.when === 'dmg') repeatSave(t, 'damaged'); // Hideous Laughter, the Charms
   if (!(dmg > 0) || !(t.cond || []).includes('concentrating')) return;
-  startSave({ targets: [t.id], a: 'con', dc: Math.max(concDC(), Math.floor(dmg / 2)), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
+  startSave({ targets: [t.id], a: 'con', dc: concentrationDC(dmg, concDC()), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
 }
-// TM1.12.0: the concentration save's lowest DC, from its slot (actions.slots.json)
+// the concentration save's lowest DC, from its slot (actions.slots.json)
 const concDC = () => ((ACTION_SLOTS.find((s) => s.id === 'action.concentration') || {}).always || []).reduce((n, b) => (b.b === 'save' && b.dc) || n, 10);
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
   if (!t) return;
-  // TM1.12.0: and any lasting effect that ends at the start of its next turn (blocks/fx.js)
+  // and any lasting effect that ends at the start of its next turn (blocks/fx.js)
   for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
-  // Disengage and Feinting last until the end of the turn they were used in (TM1.12.0: and the effects that say so)
+  // Disengage and Feinting last until the end of the turn they were used in (and the effects that say so)
   for (const o of TABLE.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'dashing', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
   if (t.forced) delete t.forced;
-  offerDeath(t); // TM1.0.6 (N1): a downed character's turn starts with a death save
-  // TM1.0.5 (item 17): the one whose turn just ended repeats a Hold save; auras ask the new one for theirs
+  offerDeath(t); // a downed character's turn starts with a death save
+  // the one whose turn just ended repeats a Hold save; auras ask the new one for theirs
   const prev = lastTurn && lastTurn !== t.id ? TABLE.tokById(lastTurn) : null;
   lastTurn = t.id;
   spellsTurn(t, prev);
-  ridersTurn(t, prev); // TM1.10.1 (S4): damage each turn from a monster's hit
-  legendaryOffer(prev, B, actAs); // TM1.10.1 (S19)
+  ridersTurn(t, prev); // damage each turn from a monster's hit
+  legendaryOffer(prev, B, actAs);
 }
 let lastTurn = '';
 
@@ -613,7 +609,7 @@ function tick() {
   if (!V.loaded) return;
   const now = PL.clock ? PL.clock.s : 0;
   let changed = false;
-  // TM1.0.5 (item 17): Mage Armor ends when armour is put on
+  // Mage Armor ends when armour is put on
   for (const t of V.tokens) {
     if (!(t.cond || []).includes('marmor')) continue;
     const c = charOf(t);
@@ -639,13 +635,13 @@ function tick() {
         changed = true;
       }
     }
-    // TM1.0.6 (N2): concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
+    // concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
     if (t.ccId && t.k !== 'p' && t.hpMax > 0 && t.hp <= 0 && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
     if (t.ccId && !(t.cond || []).includes('concentrating')) endConc(t);
     seen.set(t.id, (t.cond || []).slice());
   }
   if (changed) TABLE.tokChanged();
-  // TM1.0.6 (A3): a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)
+  // a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)
   let moved = false;
   for (const r of R.values()) for (const row of r.rows) if (row.st === 'wait' && row.total === null && !playerOf(TABLE.tokById(row.id))) {
     row.st = 'dm';

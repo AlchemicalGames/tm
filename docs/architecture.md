@@ -182,12 +182,17 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Hits, damage, saves and conditions
 
-- **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration), `plugins/dnd/save-math.js` (damage after a save),
+- **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration),
+  `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
   `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-riders.js` (monster riders), `plugins/dnd/dm-spells.js`
-  (auras, repeat saves), `plugins/dnd/dm-death.js`; numbers in `rules/effects.js`; popup words in `rules/effect-info.js`.
+  (auras, repeat saves), `plugins/dnd/dm-death.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
+- **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
+  `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
+  (`rules/combat/outcome.js`: hit, save, damage, concentration). The files above only gather facts and show or apply the outcome.
 - **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
-- **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`.
-- **Watch for:** rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
+- **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`.
+- **Watch for:** a new feature that changes hits, saves or damage gets an ID in `features.js`; nothing else searches sheet or stat block text for it.
+  Rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
 
 ## Monsters and NPCs
 
@@ -256,9 +261,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Build, tests and checks
 
 - `tools/build.mjs` builds `dist/` with esbuild (the same source always gives the same files). `TM_META=<file>` writes what is in each chunk; `TM_NOMINIFY=1` keeps names readable.
-- `npm run lint` (layers, purity, style), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
+- `npm run lint` (layers, purity, style), `npm run types` (`tsconfig.json`: the JSDoc types in `rules/combat/`), `npm run health` (`tools/health.mjs`: one copy of each helper, file names and sizes, import rings, instruction file sizes; what was already
   wrong is in `tools/health-baseline.json` and only shrinks), `npm run check:public` (nothing private in this repo).
-- `npm run test:quick` runs lint, health, unit tests and the build (under a minute); `npm test` adds the browser tests (`tools/e2e.mjs`, one file at a time).
+- `npm run test:quick` runs lint, health, the type check, unit tests and the build (under a minute); `npm test` adds the browser tests (`tools/e2e.mjs`, one file at a time).
 - `npm run dev` (`tools/dev.mjs`): watches `src/`, the page files and the public maps, and reloads every open page after a change; a build mistake shows along the top of the page. Its files
   are in a cache folder inside node_modules, not in `dist/`. Each open page holds a connection, and a browser allows six to one address: with more pages open than that, the next one won't load.
 - `.github/workflows/deploy.yml` runs on every push to `main`: the quick checks and one build, then the browser tests on that build as four jobs side by side, then the deploy. The four parts come from

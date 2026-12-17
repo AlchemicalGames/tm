@@ -26,6 +26,10 @@ const HELPERS = [
   { what: 'a seeded random generator', use: 'seededRandom from src/core/random.js', find: /0x6d2b79f5/i, homes: ['src/core/random.js', 'src/terrain/art/texture-kit.js', 'src/engine/anim/core.js'] },
 ];
 
+// Combat features are found in a sheet's or stat block's text only by rules/combat/ (characterHas, monsterHas): what a
+// regular expression looking for one anywhere else looks like.
+const FEATURE_TEXT = /(?<![\w)\]])\/(?![/*])(?:\\.|[^/\\\n])*(evasion|magic resistance|legendary resistance|pack tactics|disciple of life|agonizing blast|two-weapon fighting|relentless rage|reliable talent)\b(?:\\.|[^/\\\n])*\/[a-z]*\s*\.(test|exec)\b/i;
+
 // Instruction files are read in every session, so they stay small. The private notes are checked where they sit beside this repo.
 const CAPS = [['CLAUDE.md', 5], ['../tm-maps/CLAUDE.md', 9], ['../tm-maps/STATUS.md', 4]];
 
@@ -91,6 +95,8 @@ export function problemsIn(files, baseline = { numbered: [], cycles: [] }) {
     for (const { what, use, find, homes } of HELPERS) {
       if (!homes.includes(path) && find.test(code)) problems.push(`${path}: ${what} of its own; use ${use}`);
     }
+    const feature = !path.startsWith('src/rules/combat/') && FEATURE_TEXT.exec(code);
+    if (feature) problems.push(`${path}: looks for "${feature[1]}" in text; use characterHas or monsterHas from src/rules/combat/features.js`);
     if (/backdrop-filter|backdropFilter/.test(code) && !BLUR_PAGES.test(path)) problems.push(`${path}: backdrop-filter only on the home page, Armoury, Bestiary and Rules`);
     if (isNumbered(path) && !baseline.numbered.includes(path)) problems.push(`${path}: name the file by its job, not a number`);
     if (path.endsWith('.js') && !ART.test(path) && !/^\/\/ Size: \S/.test(source)) {

@@ -17,6 +17,8 @@ import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { charOf, log, hooks } from './dm.js';
 import { B } from './bar-state.js';
+import { monsterSkill } from '../../rules/combat/read.js';
+import { monOf } from './creature-facts.js';
 import { actAs } from './action-bar.js';
 import { reactAttack } from './reactions.js';
 import { oaShow, oaClear } from './drag-warn.js';
@@ -29,7 +31,6 @@ let srd = [];
 const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
 /** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
-const monOf = (t) => (t && t.mon && TABLE.vs.SRD && TABLE.vs.SRD.m[t.mon]) || null;
 const playerOf = (t) => {
   if (!t || !TABLE.RS || !TABLE.RS.on) return null;
   for (const p of TABLE.RS.pl.values()) if (p.on && p.tok === t.id && !(TABLE.RS.away && TABLE.RS.away.has(t.id))) return p; // silent for 16 s = no screen
@@ -343,10 +344,7 @@ export async function contest(from, msg) {
 }
 function skOf(to, k) {
   const c = charOf(to);
-  const m = monOf(to);
-  if (c) return (c.sk && c.sk[k]) || 0;
-  const x = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec((m && m.sk) || '');
-  return x ? +x[1] : Math.floor((((m && m.ab) || [])[k === 'athletics' ? 0 : 1] || 10) / 2) - 5;
+  return c ? (c.sk && c.sk[k]) || 0 : monsterSkill(monOf(to), k);
 }
 /** The defender's check rolled from the DM table (a monster's at once; a party member with no screen when he presses Roll). */
 async function resist(r) {

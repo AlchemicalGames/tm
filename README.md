@@ -134,7 +134,7 @@ them. New features have their own tests.
 npm ci
 npx playwright install chromium   # once
 npm run dev                       # the site on this computer; pages reload when the source changes
-npm run test:quick                # lint, health check, unit tests, build
+npm run test:quick                # lint, health check, type check, unit tests, build
 npm test                          # the same, then the browser tests (15-30 minutes)
 npm run serve                     # look at the built site on this computer
 ```
