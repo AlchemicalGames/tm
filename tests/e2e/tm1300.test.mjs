@@ -44,3 +44,28 @@ test('the DM’s table and a player’s page lend what the contract says; a plug
   await dm.context().close();
   await page.context().close();
 });
+
+test('a push on the DM’s table stops at solid rock, and the log says how far it went', async () => {
+  const { dm } = await R.host();
+  assert.ok(await until(() => run(dm, 'return !!(await T.fx.dnd.dmPlayNow())')), 'the DM’s part is loaded');
+  const r = await run(dm, `const C = T.art.CELL; const [x, y] = [4, 4]; for (let i = 0; i < 6; i++) delete S.terrain[(x + i) + ',' + y]; S.terrain[(x + 2) + ',' + y] = 'solid';
+    const at = (i) => ({ x: (x + i + 0.5) * C, y: (y + 0.5) * C });
+    V.tokens.push({ id: 'a1', k: 'n', nm: 'Pusher', sz: 1, cond: [], lv: S.cur, ...at(0) }, { id: 'g1', k: 'm', nm: 'Goblin', mon: 'goblin', sz: 1, cond: [], lv: S.cur, ...at(1) });
+    const M = await T.fx.dnd.dmPlayNow();
+    M.startSave({ targets: ['g1'], a: 'con', dc: 99, why: 'Test push', from: 'a1', push: { from: 'a1', sq: 2 } });
+    return { want: at(1).x, next: at(2).x };`);
+  assert.ok(await until(() => dm.isVisible('#dnSaves [data-do="roll"]')), 'the save panel');
+  await dm.click('#dnSaves [data-do="roll"]');
+  assert.ok(await until(async () => /can’t be pushed that way/.test(await dm.textContent('#toast'))), 'right against the rock it stays');
+  assert.equal(await run(dm, 'return t.tokById("g1").x'), r.want);
+  // the rock one square further off: pushed 10 ft it goes 5
+  await run(dm, `delete S.terrain['6,4']; S.terrain['7,4'] = 'solid'; const M = await T.fx.dnd.dmPlayNow();
+    M.startSave({ targets: ['g1'], a: 'con', dc: 99, why: 'Test push again', from: 'a1', push: { from: 'a1', sq: 2 } });`);
+  assert.ok(await until(() => dm.isVisible('#dnSaves [data-do="roll"]')));
+  await dm.click('#dnSaves [data-do="roll"]');
+  assert.ok(await until(() => run(dm, 'return t.tokById("g1").x !== arg', r.want)), 'pushed');
+  assert.equal(await run(dm, 'return t.tokById("g1").x'), r.next, 'one square, then the rock');
+  assert.ok(await until(() => run(dm, 'return T.fx.play.PL.log.some((e) => /pushed 5 ft/.test(JSON.stringify(e.text)))')), 'the log says 5 ft');
+  assert.deepEqual(R.problems, []);
+  await dm.context().close();
+});

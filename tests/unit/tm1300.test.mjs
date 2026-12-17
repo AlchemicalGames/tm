@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { capabilities } from '../../src/apps/table/plugin-capabilities.js';
 import { offered, provide } from '../../src/plugins/host.js';
+import { pushEnd } from '../../src/rules/push.js';
 import { problemsIn } from '../../tools/health.mjs';
 
 const NAMES = ['board', 'camera', 'clock', 'game', 'library', 'net', 'sound', 'ui'];
@@ -66,3 +67,17 @@ test('health: a plug-in that reaches into the table fails, and so does one witho
   for (const fine of ["const s = 'Aria vs. the goblin';".replace('vs. ', 'vs '), 'const z = camera.zoom;', '// vs.panX, as v63 had it', 'const r = R.vs;']) assert.equal(one('// @ts-check\n' + fine), '', fine);
   assert.match(one('export const a = 1;'), /@ts-check/);
 });
+
+test('a push stops before solid rock and at the map’s edge; a pull stops next to the puller', () => {
+  const at = (x, y, sz = 1) => ({ x: (x + sz / 2) * 50, y: (y + sz / 2) * 50, sz });
+  const rock = new Set(['6,2', '6,3']);
+  const go = (from, tgt, n, more) => pushEnd(from, tgt, n, { cell: 50, cols: 10, rows: 10, solid: (x, y) => rock.has(x + ',' + y), ...more });
+  assert.deepEqual(go(at(2, 5), at(3, 5), 2), { ...pick(at(5, 5)), moved: 2 }, 'nothing in the way');
+  assert.deepEqual(go(at(3, 2), at(4, 2), 3), { ...pick(at(5, 2)), moved: 1 }, 'stops in front of the rock');
+  assert.equal(go(at(4, 2), at(5, 2), 1).moved, 0, 'right against it: it stays');
+  assert.equal(go(at(1, 1), at(3, 1, 2), 3).moved, 1, 'a Large creature is stopped by rock in front of any of its squares');
+  assert.equal(go(at(5, 3), at(6, 3), 2).moved, 2, 'one already standing in rock isn’t stuck there');
+  assert.equal(go(at(7, 8), at(8, 8), 4).moved, 1, 'the map’s edge');
+  assert.equal(go(at(1, 8), at(5, 8), 9, { toward: true }).moved, 3, 'pulled next to the puller');
+});
+const pick = ({ x, y }) => ({ x, y });

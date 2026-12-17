@@ -215,7 +215,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration),
   `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
   `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-riders.js` (monster riders), `plugins/dnd/dm-spells.js`
-  (auras, repeat saves), `plugins/dnd/dm-death.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
+  (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
   (`rules/combat/outcome.js`: hit, save, damage, concentration). The files above only gather facts and show or apply the outcome.

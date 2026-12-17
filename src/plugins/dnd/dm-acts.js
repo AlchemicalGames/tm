@@ -12,10 +12,11 @@ import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { repeatAt } from '../../rules/upcast.js';
 import { monsterSlots } from '../../rules/monsters.js';
-import { contestWinner, reachOfMonster, canReact, gapFt, pushStep, squaresOf } from '../../rules/effects.js';
+import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
 import { escapeDc } from './dm-riders.js';
 import { CELL } from '../../stamps/art/index.js';
-import { mapScene } from '../../engine/scene/index.js';
+import { isSolidCell, mapScene } from '../../engine/scene/index.js';
+import { pushEnd } from '../../rules/push.js';
 import { charOf, log, hooks } from './dm.js';
 import { B } from './bar-state.js';
 import { monsterSkill } from '../../rules/combat/read.js';
@@ -275,25 +276,16 @@ export function healArea(caster, tplId, n, max, rid, spell) {
   for (const x of inTpl(tplId).filter(side).slice(0, max)) api.healTok(x, n, caster, { rid, spell });
 }
 
-// ---- shoves and pushes: the token slides straight away, square by square, and stops at the map's edge
-// (it was meant to stop at solid rock too, but never has: isSolidCell in engine/scene/index.js would do it)
+// ---- shoves and pushes: the token slides straight away, square by square, and stops at solid rock and the map's edge
+// (only the level on the DM's screen has its ground to hand; on another level rock doesn't stop it)
 export function push(from, tgt, squares, toward = false) {
-  const st = pushStep(from, tgt, toward ? -1 : 1); // or a pull, which stops next to the puller
-  let x = tgt.x;
-  let y = tgt.y;
-  for (let i = 0; i < squares; i++) {
-    if (toward && gapFt({ ...tgt, x, y }, from, CELL) <= 5) break;
-    const nx = x + st.dx * CELL;
-    const ny = y + st.dy * CELL;
-    if (nx < 0 || ny < 0 || nx > mapScene.cols * CELL || ny > mapScene.rows * CELL) break;
-    x = nx;
-    y = ny;
-  }
-  if (x === tgt.x && y === tgt.y) return ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
+  const solid = tgt.lv === mapScene.cur ? isSolidCell : () => false;
+  const { x, y, moved } = pushEnd(from, tgt, squares, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, solid, toward });
+  if (!moved) return ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
   tgt.x = x;
   tgt.y = y;
   tgt.forced = 1; // moved by someone else: no opportunity attacks for it
-  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${Math.round(Math.hypot(x - tgt.x, y - tgt.y) / CELL) * 5 || squares * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !game.tokPlayers(tgt));
+  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${moved * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !game.tokPlayers(tgt));
   game.tokChanged();
   camera.draw();
 }
