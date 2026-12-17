@@ -117,6 +117,8 @@ async function joinAs(name, link, problems, options) {
   await page.click('#rpWho [data-who="name"]'); // TM0.9.1: first who they're playing
   await page.fill('#rpName', name);
   await page.click('#rpJoin');
+  // a button comes up where the mouse rests; on a slow computer its tooltip opened in time to count its font (22 KB) as part of joining
+  await page.mouse.move(2, 2);
   assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok && V.tokens.length > 0')), `${name} joined and sees the map`);
   return { page, tok: await run(page, 'return L.RPS.tok') };
 }
