@@ -43,7 +43,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.21.0 (on purpose): 561 → 563 (measured 561.2): the new button icons (key, users, compass…) the home page and sidebars use.
 // TM1.23.0 (on purpose): 563 → 565 (measured 563.6 on CI, which counts the 0.7 KB tile worker): the Map menu's campaign and
 // save-state lines and the gold dot (shared with the table's page).
-const PLAYER_KB = 565;
+// TM1.34.1 (on purpose, the DM's call): 565 → 567 (measured 565.5): no new code; the TV no longer loads the table's code, so the
+// build cuts the code the table, the TV and a player share into one more file, which compresses about 2.5 KB worse.
+const PLAYER_KB = 567;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
