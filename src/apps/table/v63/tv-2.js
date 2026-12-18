@@ -13,23 +13,17 @@ import { hpMenu } from './game.js';
 import { monMenu } from './monsters.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
-import { readFile, saveOpts, toast, toggleFull, wake } from './session.js';
-import { CASTN, SCARC, removeScar } from './tokens-2.js';
-import { FX, fxCol, fxName, fxShapeOk } from './tokens-3.js';
+import { readFile, saveOpts, toggleFull, wake } from './session.js';
+import { CASTN, removeScar } from './tokens-2.js';
+import { fxShapeOk } from './tokens-3.js';
 import { fxPanelLine } from './tokens-5.js';
-import { CONDS, DMG, freeSpots, KIND, mkEl, SHAPES, snapTok, SPELLS, SZ_OPTS, TOK_COLS, tokChanged, tokId, TV } from './tokens.js';
-import {
-  becomeTv,
-  loadPartyText,
-  numbered,
-  openTvWindow,
-  saveParty,
-  setLock,
-  setScreens,
-  setTool,
-  showPanel,
-} from './tv.js';
+import { CONDS, freeSpots, KIND, mkEl, SHAPES, snapTok, SPELLS, SZ_OPTS, TOK_COLS, tokChanged, tokId } from './tokens.js';
+import { becomeTv, loadPartyText, numbered, openTvWindow, saveParty, setLock, setScreens, setTool, showPanel } from './tv.js';
 import { mapScene } from '../../../engine/scene/index.js';
+import { toast } from '../screen/toast.js';
+import { SCARC } from '../screen/scars.js';
+import { DMG, FX, fxCol, fxName } from '../screen/spell-areas.js';
+import { TV } from '../screen/state.js';
 
 // TM1.0.5 (item 14): the Creatures panel is creatures.js, fetched the first time the panel opens
 let CRE = null;

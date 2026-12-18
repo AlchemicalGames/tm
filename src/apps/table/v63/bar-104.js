@@ -6,13 +6,14 @@ import { $ } from './basics.js';
 import { CB, cbEndCombat, cbStart } from './combat.js';
 import { gameFilePick, gameSave } from './game-2.js';
 import { V } from '../../../viewer/board.js';
-import { showGridPanel, toast, wake } from './session.js';
+import { showGridPanel, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { renderTokPanel } from './tv-2.js';
 import { offered } from '../../../plugins/host.js';
 import { net } from '../../../plugins/table-api.js';
 import { savedText } from '../../../library/backup.js';
 import { pageHref } from '../../boot.js';
+import { toast } from '../screen/toast.js';
 
 // TM1.0.8.1: the bar's five menus and the one-side-window rule: the DM's screen only, loaded at the first click or key
 // (the table's download has no room). A group button clicked before then opens its menu once it's in.

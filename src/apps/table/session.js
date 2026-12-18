@@ -9,7 +9,6 @@ import { levelNumbers } from '../../model/edit.js';
 import { MapFileError, createMap, loadMap } from '../../model/map.js';
 import { mapCatalog } from '../../stamps/map-catalog.js';
 import { lvDefName, lvNum, partnerOf } from '../shared/links.js';
-import { toast } from './v63/index.js';
 
 let map = createMap();
 // fog revealed on levels the table has left, while the session lasts (v63 kept it in the level it stashed)
@@ -29,22 +28,22 @@ export const lvFogNow = (levelNumber) => fogNow.get(levelNumber) || null;
 export const lvPartner = (object, levelNumber) => partnerOf(map, object, levelNumber);
 
 /**
- * Open a map (v63's load): `data` is the parsed map file. Shows the level the editor was on. Returns false (and
- * says why) if the model refuses the file.
+ * Open a map: `data` is the parsed map file. Shows the level the editor was on. Returns '' once it is open, or why the
+ * model refused the file. The screen shows it: this file never touches the page, so loading it lazily doesn't cut the
+ * screen code into one more download.
  */
 export function load(data) {
   let opened;
   try {
     opened = loadMap(JSON.stringify(data), mapCatalog);
   } catch (error) {
-    toast(error instanceof MapFileError ? error.message : 'That file isn’t a map saved from the editor.');
-    return false;
+    return error instanceof MapFileError ? error.message : 'That file isn’t a map saved from the editor.';
   }
   map = opened.map;
   fogNow.clear();
   showLevel(map, startLevel(map));
   touchFog();
-  return true;
+  return '';
 }
 
 /** Put another level on the board. The grid on/off the DM chose and the fog revealed so far go with the table. */
@@ -55,4 +54,11 @@ export function lvSwitch(levelNumber) {
   const kept = fogNow.get(levelNumber);
   if (kept) sceneVars.fogRev = new Set(kept);
   touchFog();
+}
+
+/** The level a map opens on: the one on the board if the Party start is there, else the first level that has it, else 0. */
+export function lvStartLevel() {
+  if (mapScene.objects.some((o) => o.type === 'partystart')) return mapScene.cur;
+  for (const n of lvList()) if (n !== mapScene.cur && lvData(n).objects.some((o) => o.type === 'partystart')) return n;
+  return 0;
 }

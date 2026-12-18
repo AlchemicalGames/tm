@@ -11,11 +11,12 @@
 import { vs } from './vars.js';
 import { bloodDraw } from './game.js';
 import { MONSTERS, monOf } from '../../../rules/monster-list.js';
-import { dmStill } from './speed.js';
+import './speed.js'; // load order, as v63 ran
 import { wantFrame } from '../../../viewer/still.js';
 import { tokR } from './tokens.js';
 import { emit } from '../../../plugins/host.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
+import { dmStill } from '../screen/state.js';
 
 const GROUPS = { beast: 'flesh', humanoid: 'flesh', giant: 'flesh', monstrosity: 'flesh', dragon: 'flesh', undead: 'undead', construct: 'construct', elemental: 'magic', fiend: 'magic', celestial: 'magic', fey: 'magic', ooze: 'ooze', plant: 'ooze', aberration: 'ooze' };
 const isDead = (t) => (t.cond || []).includes('dead');

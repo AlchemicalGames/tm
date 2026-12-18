@@ -54,7 +54,7 @@ test('in person: the TV is just the map (no tokens, no initiative bar, no dice o
   assert.ok(await until(() => tv.page.evaluate(() => window.tmTableNow.table.V.tokens.length === 2)), 'the TV still gets the tokens (for what the party can see)');
   await sleep(800);
   assert.equal(await tv.page.evaluate(() => window.tmTableNow.table.tvPlain()), true);
-  assert.equal(await tv.page.evaluate(() => document.getElementById('cbBar').hidden), true, 'no initiative bar on the TV');
+  assert.equal(await tv.page.evaluate(() => { const bar = document.getElementById('cbBar'); return !bar || bar.hidden; }), true, 'no initiative bar on the TV');
   assert.equal(await dm.page.evaluate(() => document.getElementById('cbBar').hidden), false, 'the DM\'s own screen stays as it is');
   assert.equal(await tv.page.evaluate(() => !!document.getElementById('plStack') || !!window.tmTableNow.plugins.play), false, 'no dice, clock or log on the TV');
   const withTokens = await tokenArea();

@@ -18,7 +18,7 @@ import { CHESTS, CLICK, keepOpen, OPENABLE, WINDOWS } from '../../../viewer/boar
 import { view } from '../../../viewer/view.js';
 import { gameFilePick, isGameText } from './game-2.js';
 import { gameLoad } from './monsters-2.js';
-import { goreLoad, goreReset } from './monsters.js';
+import { goreReset } from './monsters.js';
 import { computeVisible, doorShown, shelterAt, shown } from '../../../viewer/roofs.js';
 import { buildRegions, regionAt, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
@@ -29,146 +29,56 @@ import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from './sound-2.
 import { toggleMarkers } from './sound-3.js';
 import { SND_DEF, chestGlints, doorSfx, lvlWet, sfxKit, sndApply, sparkleAt } from './sound.js';
 import { clearScars } from './tokens-2.js';
-import { dmOn, mapTokens, okTok, tokId, TV } from './tokens.js';
+import { mapTokens, okTok, tokId } from './tokens.js';
 import { openPanel, tvPush, tvSyncAll } from './tv.js';
-
 import { floodReveal } from '../../../engine/fog.js';
 import { touchFog } from '../../../engine/level-scene.js';
 import { GRID_LOOK, isTrap, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';
+import { TV, dmOn } from '../screen/state.js';
+import { toast } from '../screen/toast.js';
+import { resetExplore, startRegions } from '../screen/explore.js';
+import { lkOk } from '../screen/tags.js';
+import { fitMap, openMap as openOn } from '../screen/open-map.js';
 
 /* ---------- Loading & session ---------- */
 // rooms lit at the start: the outside, plus the room with the Party start marker (or, if the map has none, any room with stairs)
-export function startRegions() {
-  const out = new Set();
-  if (!vs.RG) return out;
-  const add = (t) =>
-    mapScene.objects.forEach((o) => {
-      if (o.type === t) {
-        const r = regionAt(o.x, o.y);
-        if (r >= 0) out.add(r);
-      }
-    });
-  add('partystart');
-  if (!out.size && !vs.RG.outside.size) {
-    add('spiralstairs');
-    add('stairs');
-  }
-  return out;
-}
-// a start marker left in solid rock falls back to the stairs
-export function resetExplore() {
-  V.found = new Set();
-  V.sprung = new Set();
-  V.seed = new Map();
-  V.anims = [];
-  V.open = new Set();
-  V.seen = new Set();
-  V.entered = new Set();
-  V.peekB = -1;
-  V.peekO = null;
-  V.peekM = null;
-  V.manual = new Set([...(vs.RG ? vs.RG.outside : []), ...startRegions()]);
-  if (mapScene.fogOn) {
-    sceneVars.fogRev = new Set(V.fogStart || []);
-    touchFog();
-  }
-}
 export function openMap(text, name, session) {
-  let d;
-  try {
-    d = JSON.parse(text);
-  } catch (e) {
-    toast('That file isn’t a map saved from the editor.');
-    return false;
-  }
-  if (!d || typeof d !== 'object' || (!Array.isArray(d.objects) && !d.terrain)) {
-    toast('That file isn’t a map saved from the editor.');
-    return false;
-  }
-  if (!load(d)) return false;
-  V.raw = text;
-  V.name = name || 'Map';
-  V.loaded = true;
-  emit('open', session); // TM0.6: wind and weather pick up the map's (or the session's) settings
-  VC.ovLv = null;
-  {
-    const sl = session && Number.isInteger(session.lvl) ? session.lvl : lvStartLevel();
-    if (sl !== mapScene.cur && lvHas(sl)) lvSwitch(sl);
-  }
-  V.fogStart = [...sceneVars.fogRev];
-  buildRegions();
-  resetExplore();
-  V.lvs = session && session.lvs && typeof session.lvs === 'object' ? session.lvs : {};
-  V.tokens = session && Array.isArray(session.tokens) ? session.tokens.filter(okTok) : mapTokens();
-  V.tpls = session && Array.isArray(session.tpls) ? session.tpls.filter((T) => T && T.sh && isFinite(T.ft)) : [];
-  clearScars();
-  goreLoad(session);
-  vs.RULER = null;
-  vs.DRAG = null;
-  vs.TPLP = null;
-  vs.LIVE = null;
-  if (vs.ROLE === 'dm') TV.mapId = tokId();
-  if (session) {
-    V.open = new Set((session.open || []).filter(keepOpen));
-    V.entered = new Set(session.entered || []);
-    V.seen = new Set(session.seen || []);
-    V.manual = new Set(session.manual || [...vs.RG.outside]);
-    if (Array.isArray(session.fog)) {
-      sceneVars.fogRev = new Set(session.fog);
-      touchFog();
-    }
-    if (!session.manual || !session.manual.length) startRegions().forEach((r) => V.manual.add(r));
-    if (Array.isArray(session.found))
-      V.found = new Set(session.found.filter((i) => mapScene.objects[i] && mapScene.objects[i].hid));
-    if (Array.isArray(session.sprung)) {
-      V.sprung = new Set(session.sprung.filter((i) => mapScene.objects[i] && isTrap(mapScene.objects[i])));
-      V.seed = new Map(session.seeds || []);
-    }
-    if (typeof session.dark === 'boolean') V.dark = session.dark;
-    if (typeof session.roofs === 'boolean') V.roofs = session.roofs;
-    if (typeof session.grid === 'boolean') mapScene.grid.show = session.grid;
-  }
-  computeVisible();
-  $('startCard').hidden = true;
-  $('mapName').hidden = false;
-  $('mapName').textContent = V.name.replace(/\.json$/i, '');
-  syncLvUI();
-  syncBtns();
-  if (session && session.view) {
-    vs.zoom = session.view.zoom;
-    vs.panX = session.view.panX;
-    vs.panY = session.view.panY;
-    {
-      const c = CELL * vs.zoom;
-      vs.panX = Math.round(vs.panX / c) * c;
-      vs.panY = Math.round(vs.panY / c) * c;
-    }
-  } else fit(true);
-  VC.ov = null;
-  VC.tiles = new Map();
-  VC.prev = null;
-  rebuildAll();
-  saveSession(true);
-  if (vs.ROLE === 'dm') tvSyncAll();
-  ambRefresh();
-  const nc = mapScene.objects.filter((o) => o.type === 'caveentry').length,
-    nd = mapScene.objects.filter((o) => OPENABLE.has(o.type)).length,
-    nw = mapScene.objects.filter((o) => WINDOWS.has(o.type)).length,
-    dark = vs.RG.nR - [...V.vis].filter(Boolean).length,
-    nb = vs.RG.buildings.length;
-  const nt = mapScene.objects.filter(isTrap).length;
-  if (!session && nt) {
-    toast(
-      `${nd} doors · ${dark} dark rooms · ${nt} hidden trap trigger${nt === 1 ? '' : 's'}. Click a trap spot to spring it; press T to show where they are.`,
-    );
-  } else if (!session)
-    toast(
-      nd + nw + nc
-        ? `${nc ? `${nc} cave entrance${nc === 1 ? '' : 's'} (click to enter) · ` : ''}${nd} door${nd === 1 ? '' : 's'}, ${nw} window${nw === 1 ? '' : 's'} · ${dark} dark room${dark === 1 ? '' : 's'}${nb ? ` · ${nb} roofed building${nb === 1 ? '' : 's'}` : ''}. Click a door or window to open it.`
-        : 'No doors on this map. Right-click a room to hide or show it.',
-    );
-  return true;
+  return openOn(text, name, session, {
+    tokens: (s) => (s && Array.isArray(s.tokens) ? s.tokens.filter(okTok) : mapTokens()),
+    cleared: () => void (vs.HOVT = null),
+    reset() {
+      vs.RULER = null;
+      vs.TPLP = null;
+      if (vs.ROLE === 'dm') TV.mapId = tokId();
+    },
+    shown() {
+      syncLvUI();
+      syncBtns();
+    },
+    fit,
+    opened() {
+      saveSession(true);
+      if (vs.ROLE === 'dm') tvSyncAll();
+      ambRefresh();
+      const nc = mapScene.objects.filter((o) => o.type === 'caveentry').length,
+        nd = mapScene.objects.filter((o) => OPENABLE.has(o.type)).length,
+        nw = mapScene.objects.filter((o) => WINDOWS.has(o.type)).length,
+        dark = vs.RG.nR - [...V.vis].filter(Boolean).length,
+        nb = vs.RG.buildings.length;
+      const nt = mapScene.objects.filter(isTrap).length;
+      if (!session && nt) {
+        toast(
+          `${nd} doors · ${dark} dark rooms · ${nt} hidden trap trigger${nt === 1 ? '' : 's'}. Click a trap spot to spring it; press T to show where they are.`,
+        );
+      } else if (!session)
+        toast(
+          nd + nw + nc
+            ? `${nc ? `${nc} cave entrance${nc === 1 ? '' : 's'} (click to enter) · ` : ''}${nd} door${nd === 1 ? '' : 's'}, ${nw} window${nw === 1 ? '' : 's'} · ${dark} dark room${dark === 1 ? '' : 's'}${nb ? ` · ${nb} roofed building${nb === 1 ? '' : 's'}` : ''}. Click a door or window to open it.`
+            : 'No doors on this map. Right-click a room to hide or show it.',
+        );
+    },
+  });
 }
 vs.saveT = 0;
 export function sessObj() {
@@ -368,18 +278,7 @@ export function vKeepInView(p) {
   return true;
 }
 export function fit(quiet) {
-  const W = mapScene.cols * CELL,
-    H = mapScene.rows * CELL,
-    cw = view.clientWidth,
-    ch = view.clientHeight;
-  vs.zoom = Math.max(0.02, Math.min(cw / W, ch / H));
-  vs.panX = (cw - W * vs.zoom) / 2;
-  vs.panY = (ch - H * vs.zoom) / 2;
-  {
-    const c = CELL * vs.zoom;
-    vs.panX = Math.round(vs.panX / c) * c;
-    vs.panY = Math.round(vs.panY / c) * c;
-  }
+  fitMap();
   if (!quiet) {
     viewChanged();
     saveSession();
@@ -488,15 +387,6 @@ export function fogRevealAt(p) {
   }
 }
 /* ---------- UI ---------- */
-vs.toastT = 0;
-export function toast(m, tv) {
-  if (vs.ROLE === 'tv' && !tv) return;
-  const t = $('toast');
-  t.textContent = m;
-  t.classList.add('show');
-  clearTimeout(vs.toastT);
-  vs.toastT = setTimeout(() => t.classList.remove('show'), 3200);
-}
 export function syncBtns() {
   $('gridBtn').classList.toggle('on', !!mapScene.grid.show);
   $('darkBtn').classList.toggle('on', V.dark);
@@ -671,13 +561,6 @@ document.addEventListener('fullscreenchange', () => {
 // pointer: click doors, drag to pan, right-click rooms
 /* ---------- v28: levels. Click stairs, a ladder or a trapdoor to go where it leads; the room you arrive in lights up.
    Each level keeps its own doors, lit rooms, sprung traps and fog while you're elsewhere (V.lvs, saved with the session). ---------- */
-export function lvStartLevel() {
-  if (mapScene.objects.some((o) => o.type === 'partystart')) return mapScene.cur;
-  for (const n of lvList()) if (n !== mapScene.cur && lvData(n).objects.some((o) => o.type === 'partystart')) return n;
-  return 0;
-}
-/* v47: stairs can lead up and down: the top half of the stamp goes up, the bottom half goes down */
-export const lkOk = (t) => (t !== undefined && t !== mapScene.cur && lvHas(t) ? t : undefined);
 export const lkTwo = (o) => lkOk(lkUp(o)) !== undefined && lkOk(lkDn(o)) !== undefined;
 export function linkTarget(o, p) {
   const u = lkOk(lkUp(o)),

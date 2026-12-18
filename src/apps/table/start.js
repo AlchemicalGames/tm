@@ -1,4 +1,4 @@
-// The DM table and the players' screen (TV) are one page in two roles, as in v63.
+// The DM table and a remote player's page: one page in two roles, as in v63. (The TV has its own: ../tv/start.js.)
 //
 // The page's HTML and CSS (moved from v63) go up first, out of sight; then the viewer code is loaded, which wires
 // the page as it loads; then the map handed over by the editor (or the last session) opens and the page shows.
@@ -18,8 +18,8 @@ import { PREP } from '../../viewer/prep-hook.js';
 import { capabilities } from './plugin-capabilities.js';
 
 /**
- * role: 'dm' (table.html), 'tv' (tv.html) or 'player' (play.html, a remote player's page: the TV's page plus the
- * player's own tools, as v63's #join= page). Resolves to the page's modules, for tests and the console.
+ * role: 'dm' (table.html) or 'player' (play.html, a remote player's page: the TV's screen plus the player's own
+ * tools, as v63's #join= page). Resolves to the page's modules, for tests and the console.
  */
 export async function startTable(role) {
   document.title = 'Tabletop Map Viewer';
@@ -31,10 +31,9 @@ export async function startTable(role) {
   document.head.append(style);
   document.body.insertAdjacentHTML('afterbegin', TABLE_HTML);
   fillIcons(document);
-  if (role !== 'tv') document.documentElement.classList.add('pl'); // the new look (ui/play-look.js); the TV keeps its own
-  if (role === 'tv') globalThis.tmTv = true; // the DM window reuses an open TV window instead of reloading it
+  document.documentElement.classList.add('pl'); // the new look (ui/play-look.js); the TV keeps its own
 
-  const page = await bootPage(role === 'dm' ? 'dm' : role);
+  const page = await bootPage(role);
   const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('../../viewer/frame.js'), import('./net-link.js')]);
   // the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
   const lab = role === 'dm' && /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
@@ -45,7 +44,7 @@ export async function startTable(role) {
   // the bar is 900 wide and centred, the dice bar 300 at the left: about 1540 px (the buttons went to the top)
   const hudCap = () => (document.body.classList.contains('hudOn') && !document.body.classList.contains('hudPhone') ? innerWidth / 1540 : null);
   // the DM's screen and the players' scale smoothly with the window (not the in-person TV)
-  const uiScale = createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: role !== 'tv' });
+  const uiScale = createUiScale({ read: () => prefs.prefs.getItem('ui'), save: (choice) => prefs.prefs.setItem('ui', choice), cap: hudCap, smooth: true });
   frame.setRole(role);
   // the size slider (Settings · Look; the players' Tools panel has the same), saved on this screen only
   const uiRow = () => {
@@ -62,17 +61,16 @@ export async function startTable(role) {
   uiRow();
   // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
   if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });
-  const [table, session, files, scene] = await Promise.all([
-    import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
-  ]);
+  const [table, files, scene] = await Promise.all([import('./v63/index.js'), import('./files.js'), import('../../engine/scene/index.js')]);
+  const { session } = table;
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
   (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });
-  if (role !== 'tv') table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
+  table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
   // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
   const { linkGame } = await import('./game-link.js');
   const game = role !== 'dm' ? null : linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));
-  // remote screens. The DM table hosts them; play.html is a player's own screen. The TV needs neither.
-  const remote = role === 'dm' ? await import('./remote/host-index.js') : role === 'player' ? await import('./remote/player-index.js') : null;
+  // remote screens. The DM table hosts them; play.html is a player's own screen.
+  const remote = role === 'dm' ? await import('./remote/host-index.js') : await import('./remote/player-index.js');
   // the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the capabilities the table lends them (plugin-capabilities.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
@@ -140,8 +138,7 @@ export async function startTable(role) {
   if (role === 'player') {
     if (link.RP.code) await remote.rpBoot();
     else noJoinCode($);
-  } else if (vs.ROLE === 'tv') table.tvBoot();
-  else if (lab) await lab.start(table, scene, link);
+  } else if (lab) await lab.start(table, scene, link);
   else if (handoff) {
     table.restore(true);
     if (table.openMap(handoff.text, handoff.name)) vs.libId = handoff.id || null;

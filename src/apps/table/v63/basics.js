@@ -133,6 +133,5 @@ vs.ROLE = pageRole();
 // v32: 'tv' = the players' screen, driven by the DM window
 // v60: a remote player's screen (#join=<code>): the TV view, fed over the network
 export const PICS = new Map();
-export const PRUL = new Map();
 // v61 PRUL: players' live rulers   // v60: remote screens host / player state; token pictures (token id → data URL)
 //   // v32: 'tv' = the players' screen, driven by the DM window

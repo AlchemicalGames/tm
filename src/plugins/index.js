@@ -34,7 +34,7 @@ const ROLES = { wind: ['dm', 'tv', 'player'], weather: ['dm', 'tv', 'player'], w
 export const MODULES = pluginModules;
 Object.assign(MODULES, { animated: animatedModule, ambience: ambienceModule, play: playModule, dnd: dndModule });
 
-/** Add the built-in plug-ins for this page: the scenery loaded now (DM table, TV) or later (a player's page). */
+/** Add the built-in plug-ins for this page: the scenery loaded now (DM table) or later (a player's page). The TV has its own list (tv.js). */
 export async function definePlugins(role) {
   const late = role === 'player';
   const loaded = late ? {} : Object.fromEntries(await Promise.all(Object.entries(SCENERY).map(async ([k, load]) => [k, await load()])));

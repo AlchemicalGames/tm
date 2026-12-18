@@ -12,51 +12,43 @@ import { fpEnd, fpMark, fpStart } from '../../../viewer/frame-parts.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS } from '../../../viewer/board.js';
 import { layG, layGround, layS, laySlow, vg, view } from '../../../viewer/view.js';
-import { edgeMask } from './combat.js';
+import './combat.js'; // load order, as v63 ran
 import { doorShown } from '../../../viewer/roofs.js';
 import { V } from '../../../viewer/board.js';
 import { chestOpenNow, frameSteps, rebuildAll, schedule, screenMissing, stepTile, useTiles, VC } from '../../../viewer/tiles.js';
 import { panning, viewRect } from '../../../viewer/view.js';
-import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
+import { linkBadge, vSecretMarks } from './session-2.js';
 import { lkTwo } from './session.js';
 import { secretHid } from '../../../viewer/board.js';
 import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
-import { SPARKS, drawSparks } from './sound.js';
+import './sound.js'; // load order, as v63 ran
 import { SCR, scrDraw, scrHeld, tilePut, tileSig } from '../../../viewer/still.js';
-import { drawTable } from './speed.js';
+import { tableOver } from './speed.js';
 import { vDpr } from '../../../viewer/view.js';
-import { dmOn } from './tokens.js';
-
-import {
-  drawCaveMarker,
-  drawTrapMarker,
-  floorClip,
-  hidOK,
-  isTrap,
-  LVPIC,
-  mapScene,
-  sceneVars,
-  trapFX,
-  trapKind,
-  trapShake,
-} from '../../../engine/scene/index.js';
+import './tokens.js'; // load order, as v63 ran
+import { drawCaveMarker, drawTrapMarker, floorClip, hidOK, isTrap, LVPIC, mapScene, sceneVars, trapFX, trapKind, trapShake } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU, shelterGeo } from '../../../stamps/art/index.js';
+import { SPARKS, drawSparks } from '../screen/marks.js';
+import { vDoorTags, vLinkTags } from '../screen/tags.js';
+import { drawOver as overMap } from '../screen/over.js';
+import { dmOn } from '../screen/state.js';
+
 vs.hoverDoor = -1;
 vs.hoverLink = -1;
 vs.hoverLinkT = undefined;
 vs.hoverChest = -1;
 /** Everything the table draws over the map, after the effects plug-ins' layers (the viewer calls it each frame). */
 export function drawOver(vg, s, dpr, fp, shx, shy, now) {
-  vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
-  drawTable(vg, s);
-  if (fp) fpMark('tokens');
-  vg.setTransform(1, 0, 0, 1, 0, 0);
-  if (SPARKS.length) {
-    vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
-    drawSparks(vg, now, s);
-    vg.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  if (dmOn()) {
+  overMap(vg, s, dpr, fp, shx, shy, now, OVER);
+}
+// the DM table's marks (traps, secrets, hidden things) and the badges under the mouse
+const OVER = {
+  // tableOver is read when drawing: speed.js loads after this file
+  live: () => tableOver.live(),
+  quietTpl: (g, s, T) => tableOver.quietTpl(g, s, T),
+  tokens: (g, s, L, live, tpls) => tableOver.tokens(g, s, L, live, tpls),
+  after: (g, s) => tableOver.after(g, s),
+  marks(vg, s, dpr) {
     vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
     const objs = mapScene.objects; // plain loops: no callbacks made every frame
     for (let i = 0; i < objs.length; i++) {
@@ -89,114 +81,113 @@ export function drawOver(vg, s, dpr, fp, shx, shy, now) {
           V.sprung.has(vs.hoverTrap) ? 'Re-arm trap' : 'Spring trap: ' + trapKind(o).name,
         );
     }
-  }
-  vDoorTags(vg, dpr);
-  vLinkTags(vg, dpr);
-  if (vs.hoverDoor >= 0 && !document.body.classList.contains('idle')) {
-    const o = mapScene.objects[vs.hoverDoor];
-    if (o && STAMPS[o.type].shelter) shelterHover(vg, o, vs.hoverDoor, s, dpr);
-    else if (o) {
-      const d = STAMPS[o.type],
-        w = d.w * o.scale * CELL * (o.len || 1);
-      vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
-      vg.translate(o.x, o.y);
-      vg.rotate((o.rot * Math.PI) / 180);
-      vg.strokeStyle = 'rgba(243,220,171,.85)';
-      vg.lineWidth = 2 / s;
-      vg.setLineDash([5 / s, 4 / s]);
-      vg.strokeRect(-w / 2 - 4 / s, -CELL * 0.22, w + 8 / s, CELL * 0.44);
-      vg.setLineDash([]);
-      vg.setTransform(1, 0, 0, 1, 0, 0);
-      if (secretHid(vs.hoverDoor))
-        linkBadge(vg, (vs.panX + o.x * vs.zoom) * dpr, (vs.panY + o.y * vs.zoom) * dpr, dpr, 'Reveal secret door');
-      else if (o.type === 'caveentry')
+  },
+  hovers(vg, s, dpr) {
+    if (vs.hoverDoor >= 0 && !document.body.classList.contains('idle')) {
+      const o = mapScene.objects[vs.hoverDoor];
+      if (o && STAMPS[o.type].shelter) shelterHover(vg, o, vs.hoverDoor, s, dpr);
+      else if (o) {
+        const d = STAMPS[o.type],
+          w = d.w * o.scale * CELL * (o.len || 1);
+        vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
+        vg.translate(o.x, o.y);
+        vg.rotate((o.rot * Math.PI) / 180);
+        vg.strokeStyle = 'rgba(243,220,171,.85)';
+        vg.lineWidth = 2 / s;
+        vg.setLineDash([5 / s, 4 / s]);
+        vg.strokeRect(-w / 2 - 4 / s, -CELL * 0.22, w + 8 / s, CELL * 0.44);
+        vg.setLineDash([]);
+        vg.setTransform(1, 0, 0, 1, 0, 0);
+        if (secretHid(vs.hoverDoor))
+          linkBadge(vg, (vs.panX + o.x * vs.zoom) * dpr, (vs.panY + o.y * vs.zoom) * dpr, dpr, 'Reveal secret door');
+        else if (o.type === 'caveentry')
+          linkBadge(
+            vg,
+            (vs.panX + o.x * vs.zoom) * dpr,
+            (vs.panY + o.y * vs.zoom) * dpr,
+            dpr,
+            V.open.has(vs.hoverDoor) ? 'Make the cave dark again' : 'Enter cave',
+          );
+        else
+          hoverBadge(
+            vg,
+            (vs.panX + o.x * vs.zoom) * dpr,
+            (vs.panY + o.y * vs.zoom) * dpr,
+            dpr,
+            WINDOWS.has(o.type),
+            V.open.has(vs.hoverDoor),
+          );
+      }
+    }
+    if (vs.hoverLink >= 0 && !document.body.classList.contains('idle')) {
+      const o = mapScene.objects[vs.hoverLink];
+      const T = vs.hoverLinkT;
+      if (o && T !== undefined) {
+        const d = STAMPS[o.type],
+          r = Math.max(d.w, d.h) * o.scale * CELL * 0.62;
+        vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
+        vg.strokeStyle = 'rgba(243,220,171,.85)';
+        vg.lineWidth = 2 / s;
+        vg.setLineDash([5 / s, 4 / s]);
+        vg.beginPath();
+        vg.arc(o.x, o.y, r, 0, TAU);
+        vg.stroke();
+        vg.setLineDash([]);
+        if (lkTwo(o)) {
+          const up = T > mapScene.cur;
+          vg.save();
+          vg.beginPath();
+          vg.arc(o.x, o.y, r, 0, TAU);
+          vg.clip();
+          vg.fillStyle = up ? 'rgba(159,210,122,.18)' : 'rgba(230,180,90,.18)';
+          vg.fillRect(o.x - r, up ? o.y - r : o.y, 2 * r, r);
+          vg.strokeStyle = 'rgba(243,220,171,.55)';
+          vg.lineWidth = 1.5 / s;
+          vg.setLineDash([4 / s, 4 / s]);
+          vg.beginPath();
+          vg.moveTo(o.x - r, o.y);
+          vg.lineTo(o.x + r, o.y);
+          vg.stroke();
+          vg.restore();
+        }
+        vg.setTransform(1, 0, 0, 1, 0, 0);
         linkBadge(
           vg,
           (vs.panX + o.x * vs.zoom) * dpr,
           (vs.panY + o.y * vs.zoom) * dpr,
           dpr,
-          V.open.has(vs.hoverDoor) ? 'Make the cave dark again' : 'Enter cave',
+          secretHid(vs.hoverLink)
+            ? 'Reveal secret ' + STAMPS[o.type].name.toLowerCase()
+            : (T > mapScene.cur ? 'Go up to ' : 'Go down to ') + lvName(T) + ' (' + lvNum(T) + ')',
         );
-      else
-        hoverBadge(
+      }
+    }
+    if (vs.hoverChest >= 0 && !document.body.classList.contains('idle')) {
+      const o = mapScene.objects[vs.hoverChest];
+      if (o) {
+        const d = STAMPS[o.type],
+          w = d.w * o.scale * CELL,
+          h = d.h * o.scale * CELL;
+        vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
+        vg.translate(o.x, o.y);
+        vg.rotate((o.rot * Math.PI) / 180);
+        vg.strokeStyle = 'rgba(243,220,171,.85)';
+        vg.lineWidth = 2 / s;
+        vg.setLineDash([5 / s, 4 / s]);
+        vg.strokeRect(-w / 2 - 4 / s, -h / 2 - 4 / s, w + 8 / s, h + 8 / s);
+        vg.setLineDash([]);
+        vg.setTransform(1, 0, 0, 1, 0, 0);
+        linkBadge(
           vg,
           (vs.panX + o.x * vs.zoom) * dpr,
           (vs.panY + o.y * vs.zoom) * dpr,
           dpr,
-          WINDOWS.has(o.type),
-          V.open.has(vs.hoverDoor),
+          (chestOpenNow(vs.hoverChest) ? 'Close ' : 'Open ') + (o.type === 'trunk' ? 'trunk' : 'chest'),
         );
-    }
-  }
-  if (vs.hoverLink >= 0 && !document.body.classList.contains('idle')) {
-    const o = mapScene.objects[vs.hoverLink];
-    const T = vs.hoverLinkT;
-    if (o && T !== undefined) {
-      const d = STAMPS[o.type],
-        r = Math.max(d.w, d.h) * o.scale * CELL * 0.62;
-      vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
-      vg.strokeStyle = 'rgba(243,220,171,.85)';
-      vg.lineWidth = 2 / s;
-      vg.setLineDash([5 / s, 4 / s]);
-      vg.beginPath();
-      vg.arc(o.x, o.y, r, 0, TAU);
-      vg.stroke();
-      vg.setLineDash([]);
-      if (lkTwo(o)) {
-        const up = T > mapScene.cur;
-        vg.save();
-        vg.beginPath();
-        vg.arc(o.x, o.y, r, 0, TAU);
-        vg.clip();
-        vg.fillStyle = up ? 'rgba(159,210,122,.18)' : 'rgba(230,180,90,.18)';
-        vg.fillRect(o.x - r, up ? o.y - r : o.y, 2 * r, r);
-        vg.strokeStyle = 'rgba(243,220,171,.55)';
-        vg.lineWidth = 1.5 / s;
-        vg.setLineDash([4 / s, 4 / s]);
-        vg.beginPath();
-        vg.moveTo(o.x - r, o.y);
-        vg.lineTo(o.x + r, o.y);
-        vg.stroke();
-        vg.restore();
       }
-      vg.setTransform(1, 0, 0, 1, 0, 0);
-      linkBadge(
-        vg,
-        (vs.panX + o.x * vs.zoom) * dpr,
-        (vs.panY + o.y * vs.zoom) * dpr,
-        dpr,
-        secretHid(vs.hoverLink)
-          ? 'Reveal secret ' + STAMPS[o.type].name.toLowerCase()
-          : (T > mapScene.cur ? 'Go up to ' : 'Go down to ') + lvName(T) + ' (' + lvNum(T) + ')',
-      );
     }
-  }
-  if (vs.hoverChest >= 0 && !document.body.classList.contains('idle')) {
-    const o = mapScene.objects[vs.hoverChest];
-    if (o) {
-      const d = STAMPS[o.type],
-        w = d.w * o.scale * CELL,
-        h = d.h * o.scale * CELL;
-      vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
-      vg.translate(o.x, o.y);
-      vg.rotate((o.rot * Math.PI) / 180);
-      vg.strokeStyle = 'rgba(243,220,171,.85)';
-      vg.lineWidth = 2 / s;
-      vg.setLineDash([5 / s, 4 / s]);
-      vg.strokeRect(-w / 2 - 4 / s, -h / 2 - 4 / s, w + 8 / s, h + 8 / s);
-      vg.setLineDash([]);
-      vg.setTransform(1, 0, 0, 1, 0, 0);
-      linkBadge(
-        vg,
-        (vs.panX + o.x * vs.zoom) * dpr,
-        (vs.panY + o.y * vs.zoom) * dpr,
-        dpr,
-        (chestOpenNow(vs.hoverChest) ? 'Close ' : 'Open ') + (o.type === 'trunk' ? 'trunk' : 'chest'),
-      );
-    }
-  }
-  if (fp) fpMark('hud');
-}
+  },
+};
 export function shelterHover(vg, o, i, s, dpr) {
   const G = shelterGeo(o.type),
     fy = G.rect ? G.hh : G.r,

@@ -4,5 +4,5 @@
     "strict": false,
     "lib": ["es2025", "dom", "dom.iterable"]
   },
-  "include": ["src/plugins/**/*.js", "src/plugins/page-types.d.ts", "src/apps/table/plugin-capabilities.js"]
+  "include": ["src/plugins/**/*.js", "src/plugins/page-types.d.ts", "src/apps/table/plugin-capabilities.js", "src/apps/tv/capabilities.js"]
 }

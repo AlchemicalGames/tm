@@ -1,3 +1,4 @@
+
 // TM1.0.8.1: the DM bar's five menus (Map, View, Game, Tools, Screen) and one side window at a time. Loaded by
 // bar-104.js on the DM's screen only.
 

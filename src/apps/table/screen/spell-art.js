@@ -1,12 +1,215 @@
-// Who sees what, tokens, the ruler, spell areas and their marks and lasting effects, drawing tokens.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import './tokens-3.js'; // load order: this file's code runs after the one before it, as in v63
-import { scarJag, sh42 } from './tokens-2.js';
-import { fr, fxBlob, fxEach, fxLeaf, fxRoot, fxThorns, fxWallPath, fxWallPts } from './tokens-3.js';
+// Size: the art of every lasting spell area that stays still (FXSTATIC), and the small shapes it is drawn with.
 import { TAU } from '../../../stamps/art/index.js';
 
+export const sh42 = (i, s) => {
+  let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(s + 7, 0xc2b2ae35);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x27d4eb2f);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+export function scarJag(g, x, y, len, a, w, col, sd, branch) {
+  g.strokeStyle = col;
+  g.lineWidth = w;
+  g.beginPath();
+  g.moveTo(x, y);
+  let cx = x,
+    cy = y;
+  const n = 5;
+  for (let k = 1; k <= n; k++) {
+    const aa = a + (sh42(k, sd) - 0.5) * 0.9;
+    cx += (Math.cos(aa) * len) / n;
+    cy += (Math.sin(aa) * len) / n;
+    g.lineTo(cx, cy);
+    if (branch && sh42(k, sd + 3) < 0.3) {
+      g.stroke();
+      scarJag(g, cx, cy, len * 0.4, aa + (sh42(k, sd + 5) < 0.5 ? -0.8 : 0.8), w * 0.6, col, sd + k * 11, false);
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(cx, cy);
+    }
+  }
+  g.stroke();
+}
+/* ---------- drawing (units: 1 = one square) ---------- */
+export const FXC = new Map();
+export const fr = (i, c, k) => sh42(i, c.sd + k);
+export function fxBlob(g, x, y, r, a, b) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, a);
+  gr.addColorStop(1, b);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+}
+export function fxEach(c, f) {
+  c.cells.forEach((q, i) =>
+    f(
+      q[0] + 0.5,
+      q[1] + 0.5,
+      i,
+      !c.set.has(q[0] + 1 + ',' + q[1]) ||
+        !c.set.has(q[0] - 1 + ',' + q[1]) ||
+        !c.set.has(q[0] + ',' + (q[1] + 1)) ||
+        !c.set.has(q[0] + ',' + (q[1] - 1)),
+    ),
+  );
+}
+export function fxRoot(g, x, y, a, l, w, col, sd) {
+  const b = a + (sh42(1, sd) - 0.5) * 1.4,
+    bend = (sh42(2, sd) - 0.5) * l * 0.7,
+    mx = x + Math.cos(a) * l * 0.5 - Math.sin(a) * bend,
+    my = y + Math.sin(a) * l * 0.5 + Math.cos(a) * bend,
+    ex = x + Math.cos(b) * l,
+    ey = y + Math.sin(b) * l;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.quadraticCurveTo(mx, my, ex, ey);
+  g.strokeStyle = 'rgba(18,12,5,.55)';
+  g.lineWidth = w * 1.6;
+  g.stroke();
+  g.strokeStyle = col;
+  g.lineWidth = w;
+  g.stroke();
+  g.strokeStyle = 'rgba(175,135,80,.45)';
+  g.lineWidth = w * 0.3;
+  g.stroke();
+}
+export function fxLeaf(g, x, y, a, r, col) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.fillStyle = col;
+  g.beginPath();
+  g.ellipse(0, 0, r, r * 0.45, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = 'rgba(25,40,10,.6)';
+  g.lineWidth = r * 0.12;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-r, 0);
+  g.lineTo(r * 0.8, 0);
+  g.stroke();
+  g.restore();
+}
+// a writhing tapered stalk (vine, tentacle); returns its points
+export function fxStalk(g, x, y, a0, l, w, t, ph, col, amp) {
+  const n = 8,
+    pts = [[x, y]];
+  let px = x,
+    py = y;
+  for (let k = 1; k <= n; k++) {
+    const u = k / n,
+      a = a0 + Math.sin(t / 650 + ph + u * 3.4) * (amp || 1.1) * u + u * 0.9 * Math.sin(ph * 1.7);
+    px += (Math.cos(a) * l) / n;
+    py += (Math.sin(a) * l) / n;
+    pts.push([px, py]);
+  }
+  for (const pass of [0, 1])
+    for (let k = 1; k <= n; k++) {
+      const u = k / n;
+      g.strokeStyle = pass ? col : 'rgba(10,8,4,.6)';
+      g.lineWidth = w * (1 - u * 0.8) * (pass ? 1 : 1.45);
+      g.beginPath();
+      g.moveTo(pts[k - 1][0], pts[k - 1][1]);
+      g.lineTo(pts[k][0], pts[k][1]);
+      g.stroke();
+    }
+  return pts;
+}
+export function fxThorns(g, x, y, a, l, col) {
+  g.strokeStyle = 'rgba(20,14,6,.6)';
+  g.lineWidth = 0.05;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+  g.stroke();
+  g.strokeStyle = col;
+  g.lineWidth = 0.03;
+  g.stroke();
+  for (let k = 1; k < 5; k++) {
+    const u = (k / 5) * l,
+      px = x + Math.cos(a) * u,
+      py = y + Math.sin(a) * u,
+      s = k % 2 ? 1 : -1,
+      ta = a + s * 1.0;
+    g.fillStyle = '#d8c8a0';
+    g.beginPath();
+    g.moveTo(px - Math.cos(a) * 0.02, py - Math.sin(a) * 0.02);
+    g.lineTo(px + Math.cos(ta) * 0.07, py + Math.sin(ta) * 0.07);
+    g.lineTo(px + Math.cos(a) * 0.02, py + Math.sin(a) * 0.02);
+    g.fill();
+  }
+}
+export function fxFlame(g, px, py, hgt, w, f, f2) {
+  for (const [k, col, ww] of [
+    [1, 'rgba(255,96,20,.92)', w],
+    [0.62, 'rgba(255,215,90,.95)', w * 0.55],
+  ]) {
+    const hh = hgt * k,
+      W = ww * (0.9 + 0.2 * f2),
+      sw = (f - 0.5) * 0.05;
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(px - W, py);
+    g.quadraticCurveTo(px - W, py - hh * 0.55, px + sw, py - hh);
+    g.quadraticCurveTo(px + W, py - hh * 0.55, px + W, py);
+    g.quadraticCurveTo(px, py + W * 0.6, px - W, py);
+    g.fill();
+  }
+}
+// wall geometry: the line (u along, v across) or the ring
+export function fxWallPath(g, c, grow) {
+  const T = c.T,
+    O = c.O,
+    L = T.ft / 5,
+    a = T.ang || 0,
+    w = ((T.w || 5) / 5) * 0.82 + (grow || 0);
+  g.beginPath();
+  if (T.sh === 'ring') {
+    g.arc(O.x, O.y, L + w / 2, 0, TAU);
+    g.moveTo(O.x + Math.max(0.05, L - w / 2), O.y);
+    g.arc(O.x, O.y, Math.max(0.05, L - w / 2), 0, TAU, true);
+    return;
+  }
+  const C = Math.cos(a),
+    S = Math.sin(a),
+    P = (u, v) => [O.x + u * C - v * S, O.y + u * S + v * C];
+  [
+    [0, -w / 2],
+    [L, -w / 2],
+    [L, w / 2],
+    [0, w / 2],
+  ].forEach((q, i) => {
+    const p = P(q[0], q[1]);
+    i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]);
+  });
+  g.closePath();
+}
+// points along the wall's middle, every `step` squares, with the direction of the wall there
+export function fxWallPts(c, step) {
+  const T = c.T,
+    O = c.O,
+    L = T.ft / 5,
+    out = [];
+  if (T.sh === 'ring') {
+    const n = Math.max(6, Math.round((TAU * L) / step));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * TAU;
+      out.push([O.x + Math.cos(a) * L, O.y + Math.sin(a) * L, a + Math.PI / 2, k]);
+    }
+    return out;
+  }
+  const a = T.ang || 0,
+    n = Math.max(1, Math.round(L / step));
+  for (let k = 0; k <= n; k++) {
+    const u = (k / n) * L;
+    out.push([O.x + Math.cos(a) * u, O.y + Math.sin(a) * u, a, k]);
+  }
+  return out;
+}
 export const FXSTATIC = {
   entangle(g, c) {
     fxEach(c, (x, y, i, e) =>
@@ -118,7 +321,7 @@ export const FXSTATIC = {
     });
   },
   web(g, c) {
-    fxEach(c, (x, y, i) => fxBlob(g, x, y, 0.75, 'rgba(236,236,230,.2)', 'rgba(236,236,230,0)'));
+    fxEach(c, (x, y) => fxBlob(g, x, y, 0.75, 'rgba(236,236,230,.2)', 'rgba(236,236,230,0)'));
     g.lineCap = 'round';
     const C = c.cells;
     C.forEach((q, i) => {
@@ -230,7 +433,7 @@ export const FXSTATIC = {
     });
   },
   wallfire(g, c) {
-    fxEach(c, (x, y, i) => fxBlob(g, x, y, 0.8, 'rgba(20,12,6,.55)', 'rgba(20,12,6,0)'));
+    fxEach(c, (x, y) => fxBlob(g, x, y, 0.8, 'rgba(20,12,6,.55)', 'rgba(20,12,6,0)'));
   },
   wallice(g, c) {
     g.save();
@@ -333,7 +536,7 @@ export const FXSTATIC = {
     g.restore();
   },
   wallthorns(g, c) {
-    fxEach(c, (x, y, i) => fxBlob(g, x, y, 0.75, 'rgba(28,40,14,.6)', 'rgba(28,40,14,0)'));
+    fxEach(c, (x, y) => fxBlob(g, x, y, 0.75, 'rgba(28,40,14,.6)', 'rgba(28,40,14,0)'));
     g.lineCap = 'round';
     for (const [x, y, a, k] of fxWallPts(c, 0.22)) {
       for (let m = 0; m < 2; m++) {

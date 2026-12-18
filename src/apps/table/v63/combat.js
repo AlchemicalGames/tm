@@ -12,15 +12,15 @@ import { view } from '../../../viewer/view.js';
 import { picKey } from './monsters.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
-
-import { toast } from './session.js';
-import { KIND, mkEl, tokById, tokInitials, tokPlayers, tvPlain } from './tokens.js';
+import './session.js'; // load order, as v63 ran
+import { KIND, mkEl, tokInitials, tvPlain } from './tokens.js';
 import { renderTokPanel } from './tv-2.js';
 import { tvPush } from './tv.js';
 import { emit } from '../../../plugins/host.js';
-
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { toast } from '../screen/toast.js';
+import { tokById, tokPlayers } from '../screen/spell-areas.js';
 
 /* ---------- v60: Remote screens. Ticking Remote screens in the TV panel makes this DM window a host (PeerJS);
    players open <app>#join=<code>, make a character (name + optional picture) and get a party token.
@@ -348,22 +348,6 @@ body:not(.tv) #cbBar{top:64px}
 #cbDlg h3{margin:0 0 8px;font:600 15px Cinzel,Georgia,serif;color:var(--gold2)}#cbDlg .cbNeed{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0}#cbDlg input{width:64px;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:#fff}
 #cbDlg .row{display:flex;gap:6px;margin-top:8px}`;
   document.head.appendChild(st);
-}
-/* ---------- v61: trees, roofs and anything else that hangs over the map edge are trimmed at the border ---------- */
-export function edgeMask(g, s, dpr, shx, shy) {
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  const x0 = vs.panX * dpr + shx,
-    y0 = vs.panY * dpr + shy,
-    x1 = x0 + mapScene.cols * CELL * s,
-    y1 = y0 + mapScene.rows * CELL * s,
-    W = view.width,
-    H = view.height;
-  g.globalAlpha = 1;
-  g.fillStyle = '#000';
-  if (x0 > 0) g.fillRect(0, 0, x0, H);
-  if (x1 < W) g.fillRect(x1, 0, W - x1, H);
-  if (y0 > 0) g.fillRect(0, 0, W, y0);
-  if (y1 < H) g.fillRect(0, y1, W, H - y1);
 }
 /* ---------- v61: animals are covered by tree crowns and roofs where they overlap them (not just when their middle is underneath).
    Walking, swimming and grazing animals are drawn on their own layer and the crowns / roofs / boats are cut out of it;

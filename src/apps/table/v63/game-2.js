@@ -11,11 +11,14 @@ import { CB, cbRestore, picSet } from './combat.js';
 import { GAME_VER, gameSlug } from './game.js';
 import { gameLoad, gameSnap } from './monsters-2.js';
 import { V } from '../../../viewer/board.js';
-import { openMap, toast } from './session.js';
-import { CASTN, SCARC } from './tokens-2.js';
+import { openMap } from './session.js';
+import { CASTN } from './tokens-2.js';
 import { mkEl, szNear, tokChanged } from './tokens.js';
 import { hideTokMenu, renderTokPanel } from './tv-2.js';
-import { saveFileOut, saveParty, setTool, tvSend } from './tv.js';
+import { saveFileOut, saveParty, setTool } from './tv.js';
+import { tvSend } from '../screen/tv-link.js';
+import { toast } from '../screen/toast.js';
+import { SCARC } from '../screen/scars.js';
 
 export function gameSave(name) {
   if (!V.loaded) {

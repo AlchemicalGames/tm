@@ -21,15 +21,18 @@ One short section per feature: who owns it, the main functions, the messages it 
 | `index.html` | `apps/start/main.js` | Home: join, host, continue, campaigns |
 | `editor.html` | `apps/editor/main.js` | Map editor |
 | `table.html` | `apps/table/main.js` | DM table; `?lab` is the Lab's table |
-| `tv.html` | `apps/tv/main.js` | The same table code in the role `tv` |
+| `tv.html` | `apps/tv/main.js` | The in-person TV: the viewer and the screen code, no DM table code |
 | `play.html` | `apps/player/main.js` | The same table code in the role `player` |
 | `lab.html`, `rules.html`, `armoury.html`, `bestiary.html`, `campaigns.html` | `apps/<name>/main.js` | Share `apps/shared/look.js` |
 
-- `table.html`, `tv.html` and `play.html` all go through `startTable(role)` in `apps/table/start.js`: the page's HTML goes up,
-  then `apps/table/v63/index.js` loads and wires itself to it. `vs.ROLE` says which page it is.
+- `table.html` and `play.html` go through `startTable(role)` in `apps/table/start.js`: the page's HTML goes up, then
+  `apps/table/v63/index.js` loads and wires itself to it. `vs.ROLE` says which page it is (a player's page runs as `tv`, as in v63).
+  `tv.html` has its own start, `apps/tv/start.js`: the same page HTML, the viewer and `apps/table/screen/`, and never v63.
 - **Tests:** `tests/e2e/site.test.mjs`, `tests/e2e/tm1230.test.mjs` (home), `tests/e2e/tm1240.test.mjs` (the five look-alike pages).
-- **Watch for:** each page has a download budget (`tests/e2e/budgets.test.mjs`); the TV has almost no room. A helper used by
-  one more page can become its own chunk. Run the budgets test after adding an import to anything the TV loads.
+- **Watch for:** each page has a download budget (`tests/e2e/budgets.test.mjs`). A helper used by one more page can become its own
+  chunk, and so does every lazy `import()`: the TV and the table share the viewer and screen code, so a new lazy import on either side
+  can cut that shared code into one more download for both. Load a page's parts through one lazy file (`apps/tv/parts.js`). Run the
+  budgets test after adding an import to anything the TV loads; `tests/unit/tm1341.test.mjs` fails if DM-only code reaches the TV.
 
 ## Layers and moved code
 
@@ -90,8 +93,9 @@ One short section per feature: who owns it, the main functions, the messages it 
   picture quality), `board.js` (`V`, the rooms, doors, secret doors), `roofs.js` (roofs, tents, `computeVisible`, `cellVisible`), `tiles.js` (overview,
   tiles, frames and darkness, `rebuildAll`, `refreshFrames`, `viewChanged`), `still.js` (the still picture, slid during a pan), `draw-frame.js`
   (`drawNow`, the layer order), `frame.js` (the one `draw()`), `camera.js` (smooth wheel zoom), `tile-farm.js` and `tile-worker.js` (tiles drawn off
-  the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What the DM table draws over the map
-  (`drawOver` in `apps/table/v63/screen-2.js`: scars, blood, spell areas, tokens, rulers, pings, DM marks, hover badges) and the few table parts the
+  the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What every table screen draws over the map
+  (`drawOver` in `apps/table/screen/over.js`: scars, blood, spell areas, rulers, pings, door and link tags; the DM table hands in its tokens,
+  hover badges and DM marks through hooks from `apps/table/v63/screen-2.js` and `speed.js`) and the few table parts the
   viewer calls are handed in through the adapter `viewer/link.js` (`linkTable`, in `apps/table/start.js`).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
 - **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
@@ -172,12 +176,16 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## TV
 
-- **Owner:** `apps/table/v63/tv.js` and `tv-2.js` (`tvSend`, `tvPush`, `tvApply`), over a BroadcastChannel between two windows of one browser.
+- **Owner:** the TV page is `apps/tv/` (`start.js`, `screen.js`, `parts.js`, `capabilities.js`: the eight plug-in capabilities on the TV) with
+  `plugins/tv.js` (wind, weather, wildlife, animated stamps). Shared with the table, in `apps/table/screen/`: `tv-link.js` (`tvSend`, the
+  BroadcastChannel between two windows of one browser), `follow.js` (`tvApply`, `tvBoot`: what a following screen does with each message),
+  `open-map.js`, `over.js` and the drawing they use (`state.js` holds `scr`: the role, the DM's live ruler and drag). The DM side (`tvPush`,
+  the TV panel, "This window becomes the TV") stays in `apps/table/v63/tv.js` and `tv-2.js`.
   What it is sent: `apps/table/tv-feed.js` (`forTv`, on the DM table) with `net/tv-view.js`; on the TV, `apps/table/tv-scene.js` (patches, found things).
 - **Messages:** `hello` up, `map`, `snap` and `patch` down, plus the small ones: `docs/scene-contract.md`.
-- **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1330.test.mjs`.
+- **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1330.test.mjs`, `tests/unit/tm1341.test.mjs` (no DM-only code on the TV).
 - **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. Where something is hidden its map has a stand-in. The menus' code for the party, the token
-  menu and spells lives in these two files too.
+  menu and spells lives in those two v63 files too. A remote player's page follows with the same `apps/table/screen/` code.
 
 ## Remote play
 

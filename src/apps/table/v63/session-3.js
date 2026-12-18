@@ -12,15 +12,15 @@ import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { viewChanged } from '../../../viewer/tiles.js';
 import { vStep } from './session-2.js';
-import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toast, toggleFull, wake } from './session.js';
+import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleFull, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { setSound, toggleMarkers } from './sound-3.js';
 import { clearRuler } from './tokens.js';
 import { hideTokMenu } from './tv-2.js';
 import { PANELS, closePanels, liveSend, setLock, setTool } from './tv.js';
-
 import { sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { toast } from '../screen/toast.js';
 
 window.addEventListener('keydown', (e) => {
   if (vs.ROLE === 'tv') {

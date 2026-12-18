@@ -11,10 +11,10 @@ import { view } from '../../../viewer/view.js';
 import { cbRender, picImg, picSet } from './combat.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
-import { toast, toWorldPt } from './session.js';
-import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tokens.js';
+import { toWorldPt } from './session.js';
+import { CONDMAP, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tokens.js';
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
-import { tvSend } from './tv.js';
+import './tv.js'; // load order, as v63 ran
 import { badgeUnder } from './effect-hover.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { MONSTERS, joinMonsters, loadMonsters, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
@@ -23,6 +23,10 @@ import { emit } from '../../../plugins/host.js';
 import { esc } from '../../../ui/html.js';
 import { mod, signed } from '../../../core/ability.js';
 import { rollHitDice } from '../../../rules/hit-dice.js';
+import { tvSend } from '../screen/tv-link.js';
+import { toast } from '../screen/toast.js';
+import { dmOn } from '../screen/state.js';
+import { GORE, goreClean } from '../screen/gore.js';
 
 /* ---------- v63: built-in monster data. Monster statistics: System Reference Document 5.1 by Wizards of the Coast LLC,
    CC BY 4.0 (creativecommons.org/licenses/by/4.0). Monster silhouettes: game-icons.net (Lorc, Delapouite and contributors),
@@ -556,22 +560,6 @@ if (vs.ROLE === 'dm') {
    along the way it moves. Both stay until Reset, are kept with the session and game saves, and show on the TV and remote
    screens where the players can see them. ---------- */
 V.gore = { s: [], f: [] };
-// s: [level, col, row, big, seed, time]   f: [level, x, y, angle, kind, side, seed, size]
-export const GORE = { seen: new Map(), ready: false, cache: new Map(), fc: new Map() };
-export function goreClean(G) {
-  const ok = (a) =>
-    Array.isArray(a) && a.length >= 5 && a.slice(0, 5).every((v) => typeof v === 'number' && isFinite(v));
-  return {
-    s: G && Array.isArray(G.s) ? G.s.filter(ok).slice(0, 6000) : [],
-    f: G && Array.isArray(G.f) ? G.f.filter(ok).slice(0, 12000) : [],
-    g: G && Array.isArray(G.g) ? G.g.filter(ok).slice(0, 8000) : [], // ash and scorch (ground statuses)
-  };
-}
-export function goreLoad(S) {
-  V.gore = goreClean(S && S.gore);
-  GORE.seen.clear();
-  GORE.ready = false;
-}
 export function goreReset() {
   V.gore = { s: [], f: [], g: [] };
   GORE.seen.clear();
@@ -585,33 +573,6 @@ export function goreSplat(t, big) {
   if (!free.length) return;
   const c = free[Math.floor(Math.random() * free.length)];
   V.gore.s.push([t.lv, c[0], c[1], big ? 1 : 0, Math.floor(Math.random() * 1e6), Date.now()]);
-}
-export const GORE_WET = new Set([
-  'water',
-  'deepwater',
-  'abyss',
-  'sunken',
-  'shallows',
-  'pool',
-  'sludge',
-  'lava',
-  'void',
-  'open',
-]);
-export function goreKind(t) {
-  const m = monOf(t);
-  if (!m) return 0;
-  const ty = m.t.split(' ')[0];
-  if (/dragon|wyrmling|hydra|wyvern|lizard|croc|basilisk|behir|rex|triceratops|plesio/i.test(m.n) || ty === 'dragon')
-    return 2;
-  if (ty === 'beast' || ty === 'monstrosity')
-    return /\b(spiders?|scorpion|beetles?|centipedes?|crab|snakes?|worm|octopus|shark|whale|fish|quippers?|frog|toad|bats?|eagle|hawk|owl|ravens?|vulture|wasps?|insects|rats)\b/i.test(
-      m.n,
-    )
-      ? -1
-      : 1;
-  if (ty === 'ooze' || ty === 'elemental' || ty === 'plant' || ty === 'swarm') return -1;
-  return 0;
 }
 /** The DM's book monsters join the list: the picker, the search, the stat card and the monster slots find them like the SRD's. */
 export async function addMonsters(M) {

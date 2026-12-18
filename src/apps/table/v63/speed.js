@@ -9,36 +9,36 @@ import { vs } from './vars.js';
 import { frameBeat } from '../../../viewer/frame.js';
 import { CAM, camDraw, camPicture } from '../../../viewer/camera.js';
 import { prefs } from '../prefs.js';
-import { $, PRUL } from './basics.js';
+import { $ } from './basics.js';
 import { view } from '../../../viewer/view.js';
-import { drawGore } from './monsters-2.js';
+import './monsters-2.js'; // load order, as v63 ran
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { rebuildAll, TB, useTiles, VC } from '../../../viewer/tiles.js';
 import { panning, vScratch } from '../../../viewer/view.js';
-import { toast } from './session.js';
+import './session.js'; // load order, as v63 ran
 import { pingSfx } from './sound.js';
-import { drawScars, tplQuiet } from './tokens-2.js';
-import { fxCol } from './tokens-3.js';
-import { drawSpellFx } from './tokens-5.js';
-import { drawMeasure, drawTokens, drawTpl, PINGS, rulerPts, tokById, tokPlayers, tplVisible, TV, tvPlain } from './tokens.js';
+import './tokens-2.js'; // load order, as v63 ran
+import './tokens-3.js'; // load order, as v63 ran
+import './tokens-5.js'; // load order, as v63 ran
+import { drawTokens, tvPlain } from './tokens.js';
 import { cellVisible } from '../../../viewer/roofs.js';
 import { peekDark } from '../../../viewer/board.js';
-import { tvSend } from './tv.js';
+import './tv.js'; // load order, as v63 ran
 import { themeHex } from '../../../ui/play-look.js';
-
 import { moodCache } from '../../../engine/mood-cache.js';
 import { pixelRatio } from '../../../engine/quality.js';
-import {
-  MK,
-  blur1,
-  mapScene,
-  marching,
-  sceneVars,
-  vnoise,
-  worldPolys,
-} from '../../../engine/scene/index.js';
+import { MK, blur1, mapScene, marching, sceneVars, vnoise, worldPolys } from '../../../engine/scene/index.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
+import { tvSend } from '../screen/tv-link.js';
+import { PRUL, addPing, drawMeasure, drawPings, rulerPts } from '../screen/marks.js';
+import { drawGore } from '../screen/gore.js';
+import { toast } from '../screen/toast.js';
+import { drawScars, tplQuiet } from '../screen/scars.js';
+import { drawTpl, fxCol, tokById, tokPlayers, tplVisible } from '../screen/spell-areas.js';
+import { drawSpellFx } from '../screen/spell-live.js';
+import { myMeasureCol } from '../screen/over.js';
+import { TV, dmStill } from '../screen/state.js';
 
 /* ======================================================================
    v56 — performance round 2 (2026-11-30, after the measured review):
@@ -83,10 +83,6 @@ try {
     };
   }
 } catch (e) {}
-/* ---------- 4. the DM screen when a TV window shows the players' view: no animation at all ---------- */
-export function dmStill() {
-  return vs.ROLE === 'dm' && TV.linked && V.screens === 'two';
-}
 vs.DMS_WAS = false;
 // the DM window still runs the wind, weather and wildlife for the TV, without drawing them
 
@@ -101,11 +97,6 @@ setInterval(() => {
   const now = performance.now();
   emit('stillStep', now); // TM0.6: wind, weather and wildlife go on for the TV
 }, 60);
-/* ---------- ping ---------- */
-export function addPing(x, y, c = '') {
-  PINGS.push({ x, y, t0: performance.now(), c: /^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(',') : '' });
-  draw();
-}
 vs.lastPing = null;
 export function doPing(p) {
   // TM1.25.2 (F19): a ping is drawn in the colour of whoever pinged (the DM's own theme colour here)
@@ -114,31 +105,6 @@ export function doPing(p) {
   pingSfx();
   tvSend({ t: 'ping', x: p.x, y: p.y, ...(c ? { c } : {}) });
   // TM1.25.1: a ping never moves the camera (two quick pings used to centre the view there)
-}
-export function drawPings(g, s) {
-  const now = performance.now();
-  for (let i = PINGS.length - 1; i >= 0; i--) {
-    const P = PINGS[i],
-      t = (now - P.t0) / 1700;
-    if (t >= 1) {
-      PINGS.splice(i, 1);
-      continue;
-    }
-    for (const k of [0, 0.3]) {
-      const u = (t - k) / 0.7;
-      if (u < 0 || u > 1) continue;
-      g.strokeStyle = 'rgba(' + (P.c || '255,214,110') + ',' + ((1 - u) * 0.95).toFixed(3) + ')';
-      g.lineWidth = (5 * (1 - u) + 1.5) / s;
-      g.beginPath();
-      g.arc(P.x, P.y, CELL * (0.25 + u * 1.5), 0, TAU);
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(' + (P.c || '255,214,110') + ',' + (1 - t).toFixed(3) + ')';
-    g.beginPath();
-    g.arc(P.x, P.y, CELL * 0.13, 0, TAU);
-    g.fill();
-  }
-  if (PINGS.length) draw();
 }
 /* ---------- everything drawn over the map (world coords at scale s) ---------- */
 export function drawTvRect(g, s) {
@@ -164,41 +130,31 @@ export function drawTvRect(g, s) {
   g.restore();
 }
 /** This screen's own measure colour: its theme colour, or the old yellow for gold and on the TV. */
-const myMeasureCol = () => (vs.ROLE === 'tv' ? '' : themeHex(document.documentElement.dataset.theme)) || '#ffd66e';
-export function drawTable(g, s) {
-  const L = vs.ROLE === 'tv' ? vs.LIVE || {} : { ruler: vs.RULER, drag: vs.DRAG, tpl: vs.TPLP, fxd: vs.FXD };
-  drawScars(g, s);
-  drawGore(g, s);
-  drawSpellFx(g, s);
-  const tpls = V.tpls.filter((T) => T.lv === mapScene.cur && tplVisible(T));
-  for (const T of tpls) {
-    if (!tplQuiet(T)) drawTpl(g, s, T, false, false);
-    else if (vs.ROLE !== 'tv' && T.id === vs.HOVT) drawTpl(g, s, T, false, false, true);
-  }
-  const live = L.tpl && L.tpl.lv === mapScene.cur && tplVisible(L.tpl) ? L.tpl : null;
-  if (live) drawTpl(g, s, live, true, false);
-  if (vs.ROLE === 'dm' && vs.vTool === 'tpl' && !vs.TPLP && !vs.FXD && vs.TPLHOV && vs.TPLC.sh !== 'emanation')
-    drawTpl(g, s, { ...vs.TPLC, lv: mapScene.cur, x: vs.TPLHOV[0], y: vs.TPLHOV[1] }, false, true);
-  drawTokens(g, s, L.drag, live ? tpls.concat([live]) : tpls);
-  if (L.drag && !tvPlain()) {
-    // TM0.8: no token paths on the in-person TV
-    const t = tokById(L.drag.id),
-      P = L.drag.path;
-    if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1]))) {
-      const over = P && Array.isArray(P.over) && P.over.length > 1 ? P.over : null; // TM0.9.1: beyond its speed, in red
-      const txt = P && typeof P.txt === 'string' ? P.txt.slice(0, 70) : null;
-      drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], vs.ROLE !== 'tv' && t.k === 'p' ? themeHex(t.lk && t.lk.th) || '#ffd66e' : myMeasureCol(), // TM1.25.3 (Hugh): a player's token's path in their theme colour
-      false, txt, over ? { label: false, endAt: 'start' } : null);
-      if (over) drawMeasure(g, s, over, '#ff6a50', false, txt, { endAt: 'end' });
+/** The DM table's own parts of what is drawn over the map (../screen/over.js); a player's page uses them too. */
+export const tableOver = {
+  live: () => (vs.ROLE === 'tv' ? vs.LIVE || {} : { ruler: vs.RULER, drag: vs.DRAG, tpl: vs.TPLP, fxd: vs.FXD }),
+  quietTpl(g, s, T) {
+    if (vs.ROLE !== 'tv' && T.id === vs.HOVT) drawTpl(g, s, T, false, false, true);
+  },
+  tokens(g, s, L, live, tpls) {
+    if (vs.ROLE === 'dm' && vs.vTool === 'tpl' && !vs.TPLP && !vs.FXD && vs.TPLHOV && vs.TPLC.sh !== 'emanation')
+      drawTpl(g, s, { ...vs.TPLC, lv: mapScene.cur, x: vs.TPLHOV[0], y: vs.TPLHOV[1] }, false, true);
+    drawTokens(g, s, L.drag, live ? tpls.concat([live]) : tpls);
+    if (L.drag && !tvPlain()) {
+      // no token paths on the in-person TV
+      const t = tokById(L.drag.id),
+        P = L.drag.path;
+      if (t && (vs.ROLE === 'dm' || tokPlayers(t, L.drag.to[0], L.drag.to[1]))) {
+        const over = P && Array.isArray(P.over) && P.over.length > 1 ? P.over : null; // beyond its speed, in red
+        const txt = P && typeof P.txt === 'string' ? P.txt.slice(0, 70) : null;
+        // a player's token's path in their theme colour
+        drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], vs.ROLE !== 'tv' && t.k === 'p' ? themeHex(t.lk && t.lk.th) || '#ffd66e' : myMeasureCol(),
+          false, txt, over ? { label: false, endAt: 'start' } : null);
+        if (over) drawMeasure(g, s, over, '#ff6a50', false, txt, { endAt: 'end' });
+      }
     }
-  }
-  // TM1.25.3 (Hugh): a measure line is in the theme colour of whoever measures (yellow for gold, and on the TV)
-  if (L.ruler) drawMeasure(g, s, rulerPts(L.ruler), myMeasureCol());
-  for (const R of PRUL.values()) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, /^#[0-9a-f]{6}$/i.test(R.c || '') ? R.c : '#9fd27a'); // v61: players' rulers
-  if (L.fxd) {
-    const T = V.tpls.find((q) => q.id === L.fxd.id);
-    if (T && T.lv === mapScene.cur && tplVisible(T)) drawMeasure(g, s, [L.fxd.from, L.fxd.to], fxCol(T), true);
-  }
-  drawPings(g, s);
-  if (vs.ROLE === 'dm' && V.lockTv && TV.linked) drawTvRect(g, s);
-}
+  },
+  after(g, s) {
+    if (vs.ROLE === 'dm' && V.lockTv && TV.linked) drawTvRect(g, s);
+  },
+};

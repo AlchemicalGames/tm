@@ -2,6 +2,7 @@
 // (CR · AC · HP); size letters T S M L H G as chips; Hidden and Roll HP as icon toggles; the count on the button ("Place 3
 // goblins"); and the creatures on this level with their HP bars. Loaded the first time the panel opens (tv-2.js), so the
 // table's first download doesn't grow. What it places and how is v63's (numbered names, monPlaceItem, startPlace).
+import './index.js'; // load order: the table's files run in index.js's order, also when this file is what loads them
 import { offered } from '../../../plugins/host.js';
 import { vs } from './vars.js';
 import { $, PICS } from './basics.js';

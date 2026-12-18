@@ -14,7 +14,7 @@ import { inShutShelter } from '../../../viewer/roofs.js';
 import { regionAt, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { saveSession } from './session.js';
-import { fxCol, fxHides, fxName, measureTxt } from './tokens-3.js';
+import './tokens-3.js'; // load order, as v63 ran
 import { drawBadges } from './tok-badges.js';
 import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js';
 import { liveSend } from './tv.js';
@@ -23,6 +23,8 @@ import { CELL, TAU } from '../../../stamps/art/index.js';
 import { drawClassIcon } from '../../../ui/class-icons.js';
 import { glowRing } from '../../../engine/glow.js';
 import { shine } from '../tok-shine.js';
+import { DMGC, tokPlayers, tplIn } from '../screen/spell-areas.js';
+import { dmOn } from '../screen/state.js';
 
 /* ======================================================================
    v32 — Table play: DM window + TV window, secret doors, tokens, ruler, ping, spell areas.
@@ -113,20 +115,6 @@ export const CONDS = [
   ['dead', 'Dead', '✕', '#d0d0d0'],
 ];
 export const CONDMAP = Object.fromEntries(CONDS.map((c) => [c[0], c]));
-export const DMG = [
-  ['fire', '#ff7a2e'],
-  ['cold', '#6fc8ff'],
-  ['lightning', '#ffe14d'],
-  ['thunder', '#b48cff'],
-  ['acid', '#9be05a'],
-  ['poison', '#5fbf6a'],
-  ['necrotic', '#9a72b8'],
-  ['radiant', '#ffe9a8'],
-  ['force', '#d08cff'],
-  ['psychic', '#ff8fd0'],
-  ['other', '#d9d4c4'],
-];
-export const DMGC = Object.fromEntries(DMG);
 export const SHAPES = [
   ['sphere', 'Sphere'],
   ['cone', 'Cone'],
@@ -183,37 +171,10 @@ vs.LIVE = null;
 vs.hoverTok = null;
 vs.PLACE = null;
 vs.TPLC = { nm: 'Fireball', sh: 'sphere', ft: 20, w: 5, dmg: 'fire', ang: 0 };
-export const PINGS = [];
-export const TV = {
-  bc: null,
-  win: null,
-  seen: new Set(),
-  linked: false,
-  mapId: '',
-  size: null,
-  view: null,
-  sig: '',
-  openSig: '',
-  pend: null,
-  hiAt: 0,
-};
-/* ---------- who sees what ---------- */
-export const dmOn = () => vs.ROLE === 'dm' && (V.markers || V.screens === 'two' || V.screens === 'own');
-// DM-only things show on THIS screen
-// dark rooms dimmed, not black, on the DM screen
-// would the players see this token?
-export function tokPlayers(t, x, y) {
-  if (t.lv !== mapScene.cur) return false;
-  if (t.k === 'p') return true;
-  if (t.hide) return false;
-  if (fxHides(x === undefined ? t.x : x, y === undefined ? t.y : y)) return false;
-  return cellVisible(x === undefined ? t.x : x, y === undefined ? t.y : y);
-}
 /* ---------- tokens ---------- */
 vs.tokSeq = 0;
 export const tokId = () =>
   Date.now().toString(36) + (vs.tokSeq++).toString(36) + Math.random().toString(36).slice(2, 5);
-export const tokById = (id) => V.tokens.find((t) => t.id === id);
 export const szNear = (sc) => SZ_OPTS.reduce((b, o) => (Math.abs(o[0] - sc) < Math.abs(b - sc) ? o[0] : b), 1);
 export const tokR = (t) => t.sz * CELL * 0.44;
 export function snapTok(x, y, sz) {
@@ -508,64 +469,6 @@ export function drawTokens(g, s, drag, tpls) {
 }
 /* ---------- measuring: 5 ft squares; diagonals 5 ft each (standard) or 5/10/5 (variant) ---------- */
 export const snapC = (p) => [(Math.floor(p.x / CELL) + 0.5) * CELL, (Math.floor(p.y / CELL) + 0.5) * CELL];
-export function drawMeasure(g, s, pts, col, plain, TXT, part) {
-  if (pts.length < 2) return;
-  g.save();
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  // a path drawn in two parts (within / beyond the speed) shades only its own end square and labels once
-  const ends = !part ? [pts[0], pts[pts.length - 1]] : part.endAt === 'start' ? [pts[0]] : [pts[pts.length - 1]];
-  for (const p of ends) {
-    g.fillStyle = /^#[0-9a-f]{6}$/i.test(col) ? col + '29' : 'rgba(255,214,110,.16)'; // the end squares in the line's colour
-    g.fillRect(p[0] - CELL / 2, p[1] - CELL / 2, CELL, CELL);
-  }
-  const path = () => {
-    g.beginPath();
-    pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-  };
-  path();
-  g.strokeStyle = 'rgba(0,0,0,.6)';
-  g.lineWidth = 7 / s;
-  g.stroke();
-  path();
-  g.strokeStyle = col;
-  g.lineWidth = 3.5 / s;
-  g.setLineDash([12 / s, 7 / s]);
-  g.stroke();
-  g.setLineDash([]);
-  for (const p of pts) {
-    g.fillStyle = col;
-    g.beginPath();
-    g.arc(p[0], p[1], 4.5 / s, 0, TAU);
-    g.fill();
-  }
-  if (part && part.label === false) {
-    g.restore();
-    return;
-  }
-  const e = pts[pts.length - 1],
-    txt = TXT || measureTxt(pts, plain);
-  g.font = '700 ' + (15 / s).toFixed(3) + 'px "IBM Plex Sans",system-ui,sans-serif';
-  g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  const w = g.measureText(txt).width + 14 / s,
-    h = 24 / s,
-    bx = e[0] + 12 / s,
-    by = e[1] - h - 10 / s;
-  g.fillStyle = 'rgba(22,24,30,.94)';
-  g.strokeStyle = col;
-  g.lineWidth = 1.5 / s;
-  g.beginPath();
-  g.roundRect(bx, by, w, h, 6 / s);
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#fff4d6';
-  g.fillText(txt, bx + 7 / s, by + h / 2 + 0.5 / s);
-  g.restore();
-}
-export function rulerPts(R) {
-  return R.done ? R.pts : R.pts.concat([R.cur]);
-}
 export function rulerDown(p) {
   if (!vs.RULER || vs.RULER.done) {
     const c = snapC(p);
@@ -601,179 +504,4 @@ export function clearRuler() {
   vs.RULER = null;
   liveSend();
   draw();
-}
-/* ---------- spell areas. A square is hit when its centre is inside the area (table rule). ---------- */
-export function tplOrigin(T) {
-  if (T.tok) {
-    const t = tokById(T.tok);
-    if (!t) return null;
-    if (vs.DRAG && vs.DRAG.id === t.id && vs.ROLE === 'dm') return { x: t.x, y: t.y, t };
-    const L = vs.ROLE === 'tv' && vs.LIVE && vs.LIVE.drag && vs.LIVE.drag.id === t.id ? vs.LIVE.drag.to : null;
-    return L ? { x: L[0], y: L[1], t } : { x: t.x, y: t.y, t };
-  }
-  // a cone, line or self cube cast by a creature (`o`: its size in squares) starts at the edge of its space
-  const h = ((T.o || 0) * CELL) / 2,
-    a = T.ang || 0;
-  return { x: T.x + Math.cos(a) * h, y: T.y + Math.sin(a) * h };
-}
-export function tplIn(T, px, py) {
-  const O = tplOrigin(T);
-  if (!O) return false;
-  const F = CELL / 5,
-    Lr = T.ft * F,
-    dx = px - O.x,
-    dy = py - O.y,
-    c = Math.cos(T.ang || 0),
-    sn = Math.sin(T.ang || 0),
-    u = dx * c + dy * sn,
-    v = -dx * sn + dy * c,
-    eps = 1e-6;
-  switch (T.sh) {
-    case 'sphere':
-    case 'cylinder':
-      return dx * dx + dy * dy <= Lr * Lr + eps;
-    case 'cone':
-      return u >= -eps && u <= Lr + eps && Math.abs(v) <= u / 2 + eps;
-    case 'line':
-      return u >= -eps && u <= Lr + eps && Math.abs(v) <= ((T.w || 5) * F) / 2 + eps;
-    case 'cube':
-      return u >= -eps && u <= Lr + eps && Math.abs(v) <= Lr / 2 + eps;
-    case 'square':
-      return Math.abs(dx) <= Lr / 2 + eps && Math.abs(dy) <= Lr / 2 + eps;
-    case 'ring': {
-      const d = Math.hypot(dx, dy);
-      return d <= Lr + CELL * 0.5 + eps && d >= Lr - CELL * 0.5 - eps;
-    }
-    case 'emanation': {
-      const h = (O.t ? Math.max(0.5, O.t.sz / 2) : 0.5) * CELL;
-      if (Math.abs(dx) < h && Math.abs(dy) < h) return false;
-      const ax = Math.max(0, Math.abs(dx) - h),
-        ay = Math.max(0, Math.abs(dy) - h);
-      return ax * ax + ay * ay <= Lr * Lr + eps;
-    }
-  }
-  return false;
-}
-export function tplCells(T) {
-  const O = tplOrigin(T),
-    out = [];
-  if (!O) return out;
-  const F = CELL / 5,
-    ext = T.ft * F + (T.sh === 'emanation' && O.t ? O.t.sz * CELL : 0) + CELL * 2;
-  const x0 = Math.max(0, Math.floor((O.x - ext) / CELL)),
-    x1 = Math.min(mapScene.cols - 1, Math.floor((O.x + ext) / CELL)),
-    y0 = Math.max(0, Math.floor((O.y - ext) / CELL)),
-    y1 = Math.min(mapScene.rows - 1, Math.floor((O.y + ext) / CELL));
-  for (let y = y0; y <= y1; y++)
-    for (let x = x0; x <= x1; x++) if (tplIn(T, (x + 0.5) * CELL, (y + 0.5) * CELL)) out.push([x, y]);
-  return out;
-}
-// squares to shade: floor only, and on the TV only squares the players can see (so a spell area never outlines a dark room)
-export const tplShade = (c) =>
-  !isSolidCell(c[0], c[1]) && ((vs.ROLE === 'dm' && dmOn()) || cellVisible((c[0] + 0.5) * CELL, (c[1] + 0.5) * CELL));
-export function drawTpl(g, s, T, preview, ghost, bare) {
-  const O = tplOrigin(T);
-  if (!O) return;
-  const col = fxCol(T),
-    F = CELL / 5,
-    Lr = T.ft * F;
-  g.save();
-  g.globalAlpha = ghost ? 0.5 : 1;
-  g.fillStyle = col;
-  const cells = tplCells(T).filter(tplShade);
-  g.globalAlpha = ghost ? 0.14 : preview ? 0.22 : 0.3;
-  if (!bare) for (const [x, y] of cells) g.fillRect(x * CELL + 1 / s, y * CELL + 1 / s, CELL - 2 / s, CELL - 2 / s);
-  g.globalAlpha = ghost ? 0.6 : 1;
-  g.strokeStyle = col;
-  g.lineWidth = 2.5 / s;
-  if (preview || ghost) g.setLineDash([9 / s, 6 / s]);
-  g.beginPath();
-  const a = T.ang || 0,
-    c = Math.cos(a),
-    sn = Math.sin(a),
-    P = (u, v) => [O.x + u * c - v * sn, O.y + u * sn + v * c],
-    poly = (pts) => {
-      pts.forEach((p, i) => {
-        const q = P(p[0], p[1]);
-        i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]);
-      });
-      g.closePath();
-    };
-  if (T.sh === 'sphere' || T.sh === 'cylinder') g.arc(O.x, O.y, Lr, 0, TAU);
-  else if (T.sh === 'cone')
-    poly([
-      [0, 0],
-      [Lr, -Lr / 2],
-      [Lr, Lr / 2],
-    ]);
-  else if (T.sh === 'line') {
-    const w = ((T.w || 5) * F) / 2;
-    poly([
-      [0, -w],
-      [Lr, -w],
-      [Lr, w],
-      [0, w],
-    ]);
-  } else if (T.sh === 'cube')
-    poly([
-      [0, -Lr / 2],
-      [Lr, -Lr / 2],
-      [Lr, Lr / 2],
-      [0, Lr / 2],
-    ]);
-  else if (T.sh === 'square') g.rect(O.x - Lr / 2, O.y - Lr / 2, Lr, Lr);
-  else if (T.sh === 'ring') {
-    g.arc(O.x, O.y, Lr + CELL / 2, 0, TAU);
-    g.moveTo(O.x + Math.max(1, Lr - CELL / 2), O.y);
-    g.arc(O.x, O.y, Math.max(1, Lr - CELL / 2), 0, TAU);
-  } else if (T.sh === 'emanation') {
-    const h = (O.t ? Math.max(0.5, O.t.sz / 2) : 0.5) * CELL;
-    g.roundRect(O.x - h - Lr, O.y - h - Lr, 2 * (h + Lr), 2 * (h + Lr), Lr);
-  }
-  g.stroke();
-  g.setLineDash([]);
-  if (T.sh !== 'emanation') {
-    g.fillStyle = col;
-    g.beginPath();
-    g.arc(O.x, O.y, 4 / s, 0, TAU);
-    g.fill();
-  }
-  if (!ghost && s * CELL >= 14) {
-    const nmT = T.nm || fxName(T),
-      txt = (nmT ? nmT + ' · ' : '') + T.ft + ' ft' + (T.by ? ' · ' + T.by : '');
-    g.font = '600 ' + (12 / s).toFixed(3) + 'px "IBM Plex Sans",system-ui,sans-serif';
-    g.textBaseline = 'middle';
-    g.textAlign = 'left';
-    const w = g.measureText(txt).width + 12 / s,
-      h = 20 / s,
-      bx = O.x + 8 / s,
-      by = O.y + 8 / s;
-    g.globalAlpha = 0.92;
-    g.fillStyle = 'rgba(22,24,30,.9)';
-    g.beginPath();
-    g.roundRect(bx, by, w, h, 5 / s);
-    g.fill();
-    g.globalAlpha = 1;
-    g.fillStyle = col;
-    g.fillText(txt, bx + 6 / s, by + h / 2 + 0.5 / s);
-  }
-  g.restore();
-}
-// on the players' screen an area shows only if its origin (or the creature it spreads from) is somewhere they can see
-export function tplVisible(T) {
-  if (vs.ROLE === 'dm' && dmOn()) return true;
-  const O = tplOrigin(T);
-  if (!O) return false;
-  if (O.t) return tokPlayers(O.t, O.x, O.y);
-  for (const [dx, dy] of [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ]) {
-    const x = O.x + dx * 2,
-      y = O.y + dy * 2;
-    if (!isSolidCell(Math.floor(x / CELL), Math.floor(y / CELL)) && cellVisible(x, y)) return true;
-  }
-  return false;
 }

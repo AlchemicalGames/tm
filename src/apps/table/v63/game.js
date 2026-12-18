@@ -10,17 +10,20 @@ import { PICS } from './basics.js';
 import { CB, TME_VER } from './combat.js';
 import { tokSetHp } from './monsters-2.js';
 import { FACTS, V } from '../../../viewer/board.js';
-import { sessObj, toast } from './session.js';
-import { dmStill } from './speed.js';
+import { sessObj } from './session.js';
+import './speed.js'; // load order, as v63 ran
 import { wantFrame } from '../../../viewer/still.js';
 import { CASTN } from './tokens-2.js';
-import { feetOf, fxCostMap, fxSeed } from './tokens-3.js';
-import { mkEl, tokCells, tokChanged, tokPlayers, tokR } from './tokens.js';
+import { feetOf } from './tokens-3.js';
+import { mkEl, tokCells, tokChanged, tokR } from './tokens.js';
 import { showTokMenu } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { deathColour, deathKind } from './death.js';
 import { movementLeft, splitAt } from '../move-limit.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
+import { toast } from '../screen/toast.js';
+import { dmStill } from '../screen/state.js';
+import { fxCostMap, fxSeed, tokPlayers } from '../screen/spell-areas.js';
 
 /* ---------- v62: movement paths. Dragging a token shows the shortest legal way to where it's dropped (5 ft squares, the
    diagonal rule from Options), around walls, closed doors, windows, fences, big furniture, carts, rocks, tree trunks and

@@ -11,21 +11,19 @@ import { lvPartner } from '../session.js';
 import { CHESTS, WINDOWS } from '../../../viewer/board.js';
 import { regionAt, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
-import { linkShown } from './session-2.js';
+import './session-2.js'; // load order, as v63 ran
 import { sparkleSfx } from './sound-2.js';
-import { dmOn } from './tokens.js';
-import { tvSend } from './tv.js';
+import './tokens.js'; // load order, as v63 ran
+import './tv.js'; // load order, as v63 ran
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
+import { tvSend } from '../screen/tv-link.js';
+import { SPARKS } from '../screen/marks.js';
+import { terrKey } from '../screen/level-sound.js';
 
 /* ---------- Traps (DM): click an invisible trap trigger to play its animation; click again to re-arm it ---------- */
 vs.hoverTrap = -1;
 vs.hoverHid = -1;
-/* v36: reveal sparkle. Gold glints + a soft glow over whatever was just found, with a chime (DM computer only; S = sounds off).
-   The TV shows it too, unless that spot is dark or fogged for the players. */
-export const SPARKS = [];
-export const SPARK_MS = 1500;
-export const GLINT_MS = 900;
 vs.DTAG = (() => {
   try {
     return prefs.getItem('dtag') !== '0';
@@ -63,105 +61,6 @@ export function sparkleAt(o) {
   SPARKS.push(sp);
   tvSend({ t: 'spark', x: sp.x, y: sp.y, r: sp.r, seed: sp.seed });
   sparkleSfx();
-  draw();
-}
-export function drawSparks(g, now, s) {
-  for (const sp of SPARKS) if (sp.t0 === null) sp.t0 = now;
-  for (let k = SPARKS.length - 1; k >= 0; k--)
-    if (now - SPARKS[k].t0 > (SPARKS[k].small ? GLINT_MS : SPARK_MS)) SPARKS.splice(k, 1);
-  if (!SPARKS.length) return;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  sceneVars.additive = 1; // TM0.7.2: a glow (see drawFrame)
-  for (const sp of SPARKS) {
-    if (now < sp.t0 || (!dmOn() && !linkShown(sp))) continue;
-    if (sp.small) {
-      const t = (now - sp.t0) / GLINT_MS,
-        k = Math.sin(Math.min(1, t) * Math.PI),
-        R = sp.r,
-        a = (sp.seed % 628) / 100,
-        x = sp.x + Math.cos(a) * R * 0.28,
-        y = sp.y - R * 0.18 - Math.abs(Math.sin(a)) * R * 0.12 - t * R * 0.08,
-        z = R * 0.3 * k;
-      const gr = g.createRadialGradient(x, y, 0, x, y, z * 1.7);
-      gr.addColorStop(0, 'rgba(255,236,170,' + k * 0.32 + ')');
-      gr.addColorStop(1, 'rgba(255,200,90,0)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(x, y, z * 1.7, 0, TAU);
-      g.fill();
-      g.save();
-      g.translate(x, y);
-      g.rotate(t * 0.7);
-      g.fillStyle = 'rgba(255,240,190,' + k * 0.9 + ')';
-      g.beginPath();
-      g.moveTo(0, -z);
-      g.quadraticCurveTo(z * 0.12, -z * 0.12, z, 0);
-      g.quadraticCurveTo(z * 0.12, z * 0.12, 0, z);
-      g.quadraticCurveTo(-z * 0.12, z * 0.12, -z, 0);
-      g.quadraticCurveTo(-z * 0.12, -z * 0.12, 0, -z);
-      g.fill();
-      g.fillStyle = 'rgba(255,255,255,' + k * 0.85 + ')';
-      g.beginPath();
-      g.arc(0, 0, z * 0.18, 0, TAU);
-      g.fill();
-      g.restore();
-      continue;
-    }
-    const t = (now - sp.t0) / SPARK_MS,
-      R = sp.r;
-    let q = sp.seed;
-    const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
-    // soft glow that blooms then fades
-    const ga = Math.sin(Math.min(1, t * 1.6) * Math.PI) * 0.55,
-      gr = g.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, R * (1 + t * 0.6));
-    gr.addColorStop(0, 'rgba(255,236,160,' + ga + ')');
-    gr.addColorStop(0.5, 'rgba(255,200,90,' + ga * 0.4 + ')');
-    gr.addColorStop(1, 'rgba(255,190,80,0)');
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(sp.x, sp.y, R * (1 + t * 0.6), 0, TAU);
-    g.fill();
-    // expanding ring
-    if (t < 0.6) {
-      g.strokeStyle = 'rgba(255,240,190,' + (1 - t / 0.6) * 0.7 + ')';
-      g.lineWidth = Math.max((1.5 / s) * 2, R * 0.05);
-      g.beginPath();
-      g.arc(sp.x, sp.y, R * (0.3 + t * 1.4), 0, TAU);
-      g.stroke();
-    }
-    // twinkling four-point stars, each pops at its own moment and drifts up
-    for (let n = 0; n < 16; n++) {
-      const a = rnd() * TAU,
-        dist = Math.sqrt(rnd()) * R * 1.05,
-        st = rnd() * 0.55,
-        life = 0.3 + rnd() * 0.3,
-        lt = (t - st) / life;
-      const sz = R * (0.1 + rnd() * 0.14);
-      if (lt < 0 || lt > 1) continue;
-      const x = sp.x + Math.cos(a) * dist,
-        y = sp.y + Math.sin(a) * dist - lt * R * 0.25,
-        k = Math.sin(lt * Math.PI),
-        z = sz * k;
-      g.save();
-      g.translate(x, y);
-      g.rotate(lt * 0.8);
-      g.fillStyle = 'rgba(255,' + (225 + ((n * 7) % 30)) + ',' + (150 + ((n * 13) % 90)) + ',' + k + ')';
-      g.beginPath();
-      g.moveTo(0, -z);
-      g.quadraticCurveTo(z * 0.12, -z * 0.12, z, 0);
-      g.quadraticCurveTo(z * 0.12, z * 0.12, 0, z);
-      g.quadraticCurveTo(-z * 0.12, z * 0.12, -z, 0);
-      g.quadraticCurveTo(-z * 0.12, -z * 0.12, 0, -z);
-      g.fill();
-      g.fillStyle = 'rgba(255,255,255,' + k * 0.9 + ')';
-      g.beginPath();
-      g.arc(0, 0, z * 0.18, 0, TAU);
-      g.fill();
-      g.restore();
-    }
-  }
-  g.restore();
   draw();
 }
 /* ---------- v38: sound effects + ambience (synthesised with Web Audio, no files) ----------
@@ -332,98 +231,6 @@ export function verbIR(A) {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
   }
   return (vs.VERB_IR = b);
-}
-// terrain on the level on screen
-export const SND_TREE = {
-  tree: 1,
-  pine: 1,
-  bigtree: 1.6,
-  darktree: 1.2,
-  grove: 3,
-  willow: 1.2,
-  weepingwillow: 1.4,
-  palm: 0.8,
-  roottree: 1.4,
-  leaningtree: 1,
-  hollowtree: 1.2,
-  firtree: 1,
-  birch: 1,
-  canopytree: 2,
-  sapling: 0.3,
-  deadtree: 0.4,
-  deadsnag: 0.3,
-  bush: 0.25,
-  shrubs: 0.25,
-  berrybush: 0.25,
-  flowerbush: 0.2,
-  bramble: 0.2,
-  fern: 0.1,
-};
-export const terrKey = (x, y) => (mapScene.terrain && mapScene.terrain[x + ',' + y]) || mapScene.bg;
-export const SND_ROCK = new Set(['solid', 'void', 'cave', 'damp', 'scree', 'fungus', 'pool']);
-export const SND_BUILT = new Set(['dtiles', 'flagstone', 'mossflag', 'marble', 'brick', 'setts']);
-export const SND_WET = new Set(['water', 'shallows', 'deepwater', 'abyss', 'sunken', 'pool']);
-export const SND_SEA = new Set(['deepwater', 'abyss']);
-export const SND_LAVA = new Set(['lava', 'lavacracks']);
-export const SND_FIRE = new Set([
-  'campfire',
-  'fireplace',
-  'brazier',
-  'fire',
-  'torch',
-  'cookspit',
-  'embers',
-  'fireorb',
-  'lavaface',
-  'stove',
-  'candelabra',
-]);
-export function levelSound() {
-  const c = mapScene.cols,
-    r = mapScene.rows,
-    N = c * r || 1,
-    cnt = {};
-  const add = (k) => {
-    cnt[k] = (cnt[k] || 0) + 1;
-  };
-  for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) add(terrKey(x, y));
-  const fr = (S) => {
-      let n = 0;
-      for (const k in cnt) if (S.has(k)) n += cnt[k];
-      return n / N;
-    },
-    mood = (mapScene.mood && mapScene.mood.type) || 'none';
-  const rock = fr(SND_ROCK),
-    built = fr(SND_BUILT),
-    water = fr(SND_WET),
-    sea = fr(SND_SEA),
-    lava = fr(SND_LAVA) + mapScene.objects.filter((o) => o.type === 'lavapool' || o.type === 'lavacrack').length * 0.01,
-    snow = (cnt.snow || 0) / N + (cnt.ice || 0) / N;
-  let fires = 0,
-    falls = 0,
-    trees = 0;
-  for (const o of mapScene.objects) {
-    const d = STAMPS[o.type];
-    if (!d) continue;
-    const tw = SND_TREE[o.type];
-    if (tw) trees += tw * (o.scale || 1);
-    if (SND_FIRE.has(o.type) || d.fx === 'fire') fires++;
-    if (o.type === 'waterfall') falls++;
-  }
-  const under = mapScene.cur < 0 || mood === 'underground' || mood === 'torchlit' || mood === 'infernal' || rock > 0.25;
-  const forest = Math.min(1, trees / N + ((cnt.forest || 0) / N) * 0.15);
-  return {
-    forest,
-    under,
-    dungeon: under && built > 0.06,
-    water,
-    sea,
-    lava,
-    fires,
-    falls,
-    night: mood === 'night' || mood === 'moon',
-    winter: mapScene.season === 'winter' || snow > 0.3,
-  };
 }
 // one sound: a gain to the speakers plus helpers for noise bursts, tones and creaks, all timed from T
 export function sfxKit(vol, wet, cat) {

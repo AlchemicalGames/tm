@@ -12,14 +12,17 @@ import { view } from '../../../viewer/view.js';
 import { regionAt, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { refreshFrames, refreshState } from '../../../viewer/tiles.js';
-import { saveOpts, saveSession, toast, toggleDoor } from './session.js';
+import { saveOpts, saveSession, toggleDoor } from './session.js';
 import { secretHid } from '../../../viewer/board.js';
 import { ambRefresh, sndSync } from './sound-2.js';
 import { sndApply, sparkleAt } from './sound.js';
-import { dmOn } from './tokens.js';
-import { tvSend } from './tv.js';
+import './tokens.js'; // load order, as v63 ran
+import './tv.js'; // load order, as v63 ran
 import { drawHidMarker, drawObj, hidOK, isLink, isTrap, mapScene, trapKind } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';
+import { tvSend } from '../screen/tv-link.js';
+import { toast } from '../screen/toast.js';
+import { dmOn } from '../screen/state.js';
 
 export function toggleHid(i) {
   const o = mapScene.objects[i];

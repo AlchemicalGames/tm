@@ -7,9 +7,11 @@ import { view } from '../../../viewer/view.js';
 import { V } from '../../../viewer/board.js';
 import { toWorldPt } from './session.js';
 import { badgeHit } from './tok-badges.js';
-import { CONDMAP, dmOn, tokPlayers, tokR } from './tokens.js';
+import { CONDMAP, tokR } from './tokens.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { offered } from '../../../plugins/host.js';
+import { dmOn } from '../screen/state.js';
+import { tokPlayers } from '../screen/spell-areas.js';
 
 export const FXW = {}; // marker → [name, words, ends], from the DM table
 /** The state's effect words (tv.js tvApply): a book effect on someone else's token still gets a badge and words. */
