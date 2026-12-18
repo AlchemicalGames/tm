@@ -22,11 +22,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 | `editor.html` | `apps/editor/main.js` | Map editor |
 | `table.html` | `apps/table/main.js` | DM table; `?lab` is the Lab's table |
 | `tv.html` | `apps/tv/main.js` | The in-person TV: the viewer and the screen code, no DM table code |
-| `play.html` | `apps/player/main.js` | The same table code in the role `player` |
+| `play.html` | `apps/player/main.js` | A remote player: its own app, the viewer, and the table's moved code through one adapter |
 | `lab.html`, `rules.html`, `armoury.html`, `bestiary.html`, `campaigns.html` | `apps/<name>/main.js` | Share `apps/shared/look.js` |
 
-- `table.html` and `play.html` go through `startTable(role)` in `apps/table/start.js`: the page's HTML goes up, then
-  `apps/table/v63/index.js` loads and wires itself to it. `vs.ROLE` says which page it is (a player's page runs as `tv`, as in v63).
+- `table.html` goes through `startTable()` in `apps/table/start.js`: the page's HTML goes up, then `apps/table/v63/index.js` loads and
+  wires itself to it. `play.html` has its own start, `apps/player/start.js`: the same page HTML and the same v63 code (through
+  `apps/player/table-link.js`), but none of the DM table's own parts. `vs.ROLE` says which page it is.
   `tv.html` has its own start, `apps/tv/start.js`: the same page HTML, the viewer and `apps/table/screen/`, and never v63.
 - **Tests:** `tests/e2e/site.test.mjs`, `tests/e2e/tm1230.test.mjs` (home), `tests/e2e/tm1240.test.mjs` (the five look-alike pages).
 - **Watch for:** each page has a download budget (`tests/e2e/budgets.test.mjs`). A helper used by one more page can become its own
@@ -160,7 +161,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **To change something:** `game.dispatch({ type, tokenId, … })` in a plug-in (`plugins/table-api.js`), `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
   `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
   `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
-- **Messages:** every request from a player carries an id (`cid`, `remote/player.js rpSend`); the host drops one it has seen (`game.first`).
+- **Messages:** every request from a player carries an id (`cid`, `apps/player/state.js rpSend`); the host drops one it has seen (`game.first`).
 - **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`.
 - **Watch for:** `npm run health` fails on a direct write to a token's `hp`, `hpMax`, `thp` or `cond`, or to `CB`. A new token's values go in its object
   literal. A party token with a sheet follows the character rule (unconscious at 0), anything else the creature rule (dead at 0). The `game` files load with
@@ -189,12 +190,19 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Remote play
 
-- **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side `apps/table/remote/player.js` and its parts,
-  `join-look.js`. `apps/table/net-link.js` is where the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
+- **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side is its own app, `apps/player/`
+  (`start.js`; `parts.js` wires the rest, layered with no import rings: `state.js` (`RPS`, `rpSend`), `status.js`, `modes.js` (toolbar modes, spell
+  areas), `sounds.js`, `controls.js` (view, pointer), `connection.js` (join, reconnect), `join-card.js`, `join-look.js`, `page.js`, `messages.js`,
+  `initiative.js`). It borrows the table's moved code only through `table-link.js` (adapter until TM1.35.1). `apps/table/net-link.js` is where
+  the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
   `net/schema.js` (every message, checked), `net/scene-contract.js` (who may know what: `docs/scene-contract.md`), `net/player-view.js` (`playerObjects`,
   `playerView`, `withOwn`: the filter), `net/join-gate.js`. `apps/table/seen-by-players.js` works out what the party can see.
 - **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
 - **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`, `tests/unit/tm1330.test.mjs` (privacy). Rig: `tests/helpers/remote-rig.mjs`.
+- **After a drop:** the page reconnects with growing waits (1.5 s doubling to 15 s), refuses patches until the fresh snapshot the
+  DM table sends on rejoining, and shows an initiative roll as not sent. Nothing is queued: a request made while down is not sent and the player is
+  told (`Not sent`); the host also drops a request id it has seen. `tests/e2e/tm1350.test.mjs`; `tests/unit/tm1350.test.mjs` (no DM-only code on
+  a player's page).
 - **Watch for:** the DM table is the only authority. A new down message needs a `net/schema.js` entry, its audience in
   `net/scene-contract.js` and, if broadcast, forwarding in `host.js` `rsFwd`. A new token or area field stays at the table until it is in the contract.
   Monster HP, DCs, hidden things and unsprung traps never leave the DM table.

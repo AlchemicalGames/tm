@@ -1,12 +1,12 @@
-// TM1.25.0 (tm1.25.0-plan.md, mockup screen 6): the join card's step 2 gets "Your token" (Initials, the default, filled in
+// The join card's step 2 gets "Your token" (Initials, the default, filled in
 // from the character's name; Picture, today's character picture; or one of twelve class icons, all inside the blue ring)
 // and, under Dice pattern, a Theme colour that recolours the card at once. The old colour row is now Dice colour (their
 // dice and their name in the roll list). What they chose goes to the DM table once they are in (look message,
-// player-2.js welcome) and is kept with their character.
-import { RPS } from '../net-link.js';
-import { tokInitials } from '../v63/index.js';
-import { CLASS_ICONS, classIconSvg } from '../../../ui/class-icons.js';
-import { setTheme, themeRow } from '../../../ui/play-look.js';
+// messages.js, welcome) and is kept with their character.
+import { RPS } from '../table/net-link.js';
+import { tokInitials } from './table-link.js';
+import { CLASS_ICONS, classIconSvg } from '../../ui/class-icons.js';
+import { setTheme, themeRow } from '../../ui/play-look.js';
 
 const CSS = `#rpCard .rpTok{display:flex;gap:14px;align-items:center}
 #rpCard .tokPrev{width:64px;height:64px;border-radius:50%;background:#3b6fb0;box-shadow:0 0 0 3px #e8f5d8,0 0 0 5px #14110c;display:grid;place-items:center;font:700 22px var(--font-body);color:#fff8ea;flex:none}

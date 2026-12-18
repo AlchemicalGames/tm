@@ -1,4 +1,5 @@
-// The DM table and a remote player's page: one page in two roles, as in v63. (The TV has its own: ../tv/start.js.)
+// The DM table (table.html, and the Lab's table in a frame). The TV and a remote player's page have their own apps
+// (../tv/start.js, ../player/start.js).
 //
 // The page's HTML and CSS (moved from v63) go up first, out of sight; then the viewer code is loaded, which wires
 // the page as it loads; then the map handed over by the editor (or the last session) opens and the page shows.
@@ -17,11 +18,9 @@ import { TABLE_HTML } from './template.js';
 import { PREP } from '../../viewer/prep-hook.js';
 import { capabilities } from './plugin-capabilities.js';
 
-/**
- * role: 'dm' (table.html) or 'player' (play.html, a remote player's page: the TV's screen plus the player's own
- * tools, as v63's #join= page). Resolves to the page's modules, for tests and the console.
- */
-export async function startTable(role) {
+/** Start the DM table. Resolves to the page's modules, for tests and the console. */
+export async function startTable() {
+  const role = 'dm';
   document.title = 'Tabletop Map Viewer';
   // the single-file backup build carries the other pages' stylesheet inline; this page uses only its own
   if (typeof __TM_SINGLE__ !== 'undefined') for (const other of document.querySelectorAll('head style')) other.remove();
@@ -36,7 +35,7 @@ export async function startTable(role) {
   const page = await bootPage(role);
   const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('../../viewer/frame.js'), import('./net-link.js')]);
   // the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
-  const lab = role === 'dm' && /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
+  const lab = /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
   await prefs.loadPrefs(page.storage, !!lab);
   // the interface size on big screens (--ui, which the table's panels already zoom by): v63's rule, as the
   // editor has it. It was never set on the table pages, so on a 4K screen everything stayed small.
@@ -59,8 +58,6 @@ export async function startTable(role) {
   addEventListener('resize', uiRow);
   addEventListener('tm1:ui', uiRow);
   uiRow();
-  // a remote player's page: the join code from the link (play.html#join=<code>), set before the viewer code loads
-  if (role === 'player') link.linkRemote({ rp: { code: joinCode() } });
   const [table, files, scene] = await Promise.all([import('./v63/index.js'), import('./files.js'), import('../../engine/scene/index.js')]);
   const { session } = table;
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
@@ -68,15 +65,15 @@ export async function startTable(role) {
   table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
   // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
   const { linkGame } = await import('./game-link.js');
-  const game = role !== 'dm' ? null : linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));
-  // remote screens. The DM table hosts them; play.html is a player's own screen.
-  const remote = role === 'dm' ? await import('./remote/host-index.js') : await import('./remote/player-index.js');
+  const game = linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));
+  // remote screens: the DM table hosts them
+  const remote = await import('./remote/host-index.js');
   // the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the capabilities the table lends them (plugin-capabilities.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
-  await plugins.definePlugins(role); // a player's scenery plug-ins load later (plugins/index.js)
+  await plugins.definePlugins(role);
   const lent = capabilities({ table, link, game, remote, page: { uiScale, prefs: prefs.prefs, frameBeat: frame.frameBeat,
-    speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))), // Tools → Speed test on a player's page
+    speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))),
     github: lab ? lab.readOnly(files.github) : files.github, campaign: prefs.campaignId } });
   plugins.startPlugins(lent, role, plugins.START_ORDER);
   const { vs, V, $ } = table;
@@ -112,9 +109,9 @@ export async function startTable(role) {
     frame.setMaxFps(event.target.checked ? 60 : 30);
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
-  if (role === 'dm') dmTheme(prefs.prefs);
+  dmTheme(prefs.prefs);
   // Settings → Speed on the DM table (the TV and players share this file, so it loads apart)
-  if (role === 'dm' && !lab) import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION }));
+  if (!lab) import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION }));
   // preparing the map before play (prepare.js) loads the first time a map opens with it on
   PREP.load = () => import('../../viewer/prepare.js').then((m) => m.install({ table, camera, role }));
   globalThis.addEventListener('storage', (event) => {
@@ -135,10 +132,7 @@ export async function startTable(role) {
   table.syncGridUI();
   const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
   const fresh = vs.ROLE === 'dm' && !handoff && takeFresh('table');
-  if (role === 'player') {
-    if (link.RP.code) await remote.rpBoot();
-    else noJoinCode($);
-  } else if (lab) await lab.start(table, scene, link);
+  if (lab) await lab.start(table, scene, link);
   else if (handoff) {
     table.restore(true);
     if (table.openMap(handoff.text, handoff.name)) vs.libId = handoff.id || null;
@@ -173,34 +167,6 @@ export async function startTable(role) {
   const modules = { table, game, lent, offered: plugins.offered, session, files, frame, page, scene, remote, link, camera, farm, parts, plugins: plugins.runningPlugins(), fx: plugins.MODULES, art: await import('../../stamps/art/index.js') };
   globalThis.tmTableNow = modules; // the same, without waiting (for tests that poll)
   return modules;
-}
-
-/** The join code in a player's link (play.html#join=<code>), or '' if the link has none. */
-function joinCode() {
-  const found = /^#join=([a-z0-9]{6,40})$/i.exec(location.hash);
-  return found ? found[1].toLowerCase() : '';
-}
-
-/** play.html opened without a join code: a "join the table" card with a box for the DM's link. */
-function noJoinCode($) {
-  document.body.classList.add('tv');
-  const card = $('tvCard');
-  card.hidden = false;
-  card.innerHTML = `<h1>Join the table</h1><p>Ask your DM for the game link, then paste it here.</p>
-<div class="row"><input id="joinIn" type="url" placeholder="Paste the link…" aria-label="Game link" style="flex:1;min-width:0;background:var(--field);color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit"><button class="primary" id="joinGo">Join</button></div>
-<p id="joinBad" class="hint" hidden style="color:#ffb4a8">That doesn’t look like a game link. It ends in #join= and a code.</p>`;
-  const go = () => {
-    const found = /#join=([a-z0-9]{6,40})\s*$/i.exec($('joinIn').value.trim());
-    $('joinBad').hidden = !!found;
-    if (!found) return;
-    location.hash = 'join=' + found[1].toLowerCase();
-    location.reload();
-  };
-  $('joinGo').onclick = go;
-  $('joinIn').onkeydown = (e) => {
-    if (e.key === 'Enter') go();
-  };
-  $('joinIn').focus();
 }
 
 // the DM's own theme colour (Settings → Look), kept in this browser; the TV and players' screens keep theirs

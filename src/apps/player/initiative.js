@@ -1,9 +1,7 @@
-// A remote player's initiative pop-up (moved out of player-2.js in TM0.9.1, which added its Roll button).
-import './player-2.js'; // load order: this file's code runs after the one before it
-import { linkRemote } from '../net-link.js';
-import { RPS, rpSend } from './player.js';
-import { $, mkEl, toast } from '../v63/index.js';
-import { ask } from '../../../plugins/host.js';
+// A remote player's initiative pop-up: the DM started combat and wants their roll.
+import { RPS, rpSend } from './state.js';
+import { $, mkEl, toast } from './table-link.js';
+import { ask } from '../../plugins/host.js';
 
 // initiative: the DM started combat and wants this player's roll
 export function rpInitPrompt(P) {
@@ -43,7 +41,7 @@ export function rpInitPrompt(P) {
   inp.onkeydown = (e) => {
     if (e.key === 'Enter') go();
   };
-  // TM0.9.1: a Roll button (the shared dice, with their character's initiative bonus); typing a roll stays as a fallback
+  // a Roll button (the shared dice, with their character's initiative bonus); typing a roll stays as a fallback
   const roll = mkEl('button', 'primary', 'Roll initiative'), bonus = ask('initBonus'); // { v } from the player's character (dnd plug-in)
   if (bonus) roll.textContent = `Roll initiative (${bonus.v >= 0 ? '+' : '\u2212'}${Math.abs(bonus.v)})`;
   roll.id = 'rpInitRoll';
@@ -66,4 +64,3 @@ export function rpInitPrompt(P) {
   D.append(mkEl('h3', null, 'Roll initiative'), r1, mkEl('p', 'hint', 'Rolled your own dice? Type the total instead:'), r);
   setTimeout(() => roll.focus(), 50);
 }
-linkRemote({ rpInitPrompt });

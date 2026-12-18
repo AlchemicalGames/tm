@@ -2,8 +2,6 @@
  "numbered": [
   "src/apps/editor/v63/trap-preview-2.js",
   "src/apps/table/remote/host-2.js",
-  "src/apps/table/remote/player-2.js",
-  "src/apps/table/remote/player-3.js",
   "src/apps/table/v63/bar-104.js",
   "src/apps/table/v63/game-2.js",
   "src/apps/table/v63/monsters-2.js",
@@ -68,10 +66,6 @@
   [
    "src/apps/table/remote/host-2.js",
    "src/apps/table/remote/host.js"
-  ],
-  [
-   "src/apps/table/remote/player-2.js",
-   "src/apps/table/remote/player.js"
   ],
   [
    "src/apps/table/session.js",

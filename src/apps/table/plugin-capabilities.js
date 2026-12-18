@@ -8,7 +8,7 @@
  * @param {typeof import('./v63/index.js')} from.table the table's own code
  * @param {typeof import('./net-link.js')} from.link after the page knows its role
  * @param {any} from.game the game coordinator (the DM's table only)
- * @param {Partial<typeof import('./remote/host-index.js') & typeof import('./remote/player-index.js')>} from.remote the remote screens' code (null on the TV)
+ * @param {Partial<typeof import('./remote/host-index.js') & typeof import('../player/parts.js')>} from.remote the remote screens' code (null on the TV)
  * @param {{ prefs: any, uiScale: any, github: any, campaign: () => string, frameBeat: () => number, speedRun: any }} from.page
  * @returns {import('../../plugins/table-api.js').Capabilities}
  */

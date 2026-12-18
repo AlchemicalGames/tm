@@ -185,7 +185,7 @@ export const dropped = { total: 0, byType: {} };
 /** True if `m` is a known message of that direction and passes its validator; otherwise it is counted and false. */
 export function validate(direction, m) {
   const table = TABLES[direction];
-  const ok = obj(m) && typeof m.t === 'string' && Object.hasOwn(table, m.t) && table[m.t](m) && (m.cid === undefined || str(24)(m.cid)); // cid: a player's request's own id (remote/player.js rpSend)
+  const ok = obj(m) && typeof m.t === 'string' && Object.hasOwn(table, m.t) && table[m.t](m) && (m.cid === undefined || str(24)(m.cid)); // cid: a player's request's own id (apps/player/connection.js rpSend)
   if (!ok) {
     const key = direction + ':' + (obj(m) && typeof m.t === 'string' ? m.t.slice(0, 20) : '?');
     dropped.total++;
