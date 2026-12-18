@@ -6,53 +6,27 @@ import { emit } from '../../../plugins/host.js';
 import './session.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { lkDn, lkHas, lkUp } from '../../shared/links.js';
-import { cancelFrame } from '../frame.js';
+import { cancelFrame } from '../../../viewer/frame.js';
 import { lvData, lvHas, lvLabel, lvList, lvName, lvNum, lvPartner, lvSwitch } from '../session.js';
-import { $, OPENABLE, WINDOWS, keepOpen, view, viewOpacity } from './basics.js';
+import { $ } from './basics.js';
+import { keepOpen, OPENABLE, WINDOWS } from '../../../viewer/board.js';
+import { view, viewOpacity } from '../../../viewer/view.js';
 import { pbFor } from './game.js';
 import { goreMove } from './monsters-2.js';
-import { computeVisible, doorShown, millPeek, roofAt, setPeek } from './roofs.js';
-import { V, buildRegions, regionAt } from './rooms.js';
-import { draw } from './screen-2.js';
-import { VC, busy, doorObj, rebuildAll, refreshState, viewChanged } from './screen.js';
-import {
-  chestAt,
-  doorAt,
-  fogRevealAt,
-  linkTarget,
-  lkOk,
-  resetExplore,
-  saveSession,
-  secretHid,
-  setZoom,
-  showGridPanel,
-  snapPan,
-  toWorldPt,
-  toast,
-  toggleChest,
-  toggleDoor,
-  toggleRoom,
-  vKeepInView,
-  wake,
-} from './session.js';
+import { computeVisible, doorShown, roofAt } from '../../../viewer/roofs.js';
+import { millPeek, setPeek } from '../../../viewer/tiles.js';
+import { buildRegions, regionAt, V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
+import { busy, doorObj, rebuildAll, refreshState, VC, viewChanged } from '../../../viewer/tiles.js';
+import { chestAt, doorAt, fogRevealAt, linkTarget, lkOk, resetExplore, saveSession, setZoom, showGridPanel, snapPan, toast, toggleChest, toggleDoor, toggleRoom, toWorldPt, vKeepInView, wake } from './session.js';
+import { secretHid } from '../../../viewer/board.js';
 import { ambRefresh, hidAt, showSndPanel } from './sound-2.js';
 import { blindSecretAt, revealSecret, springTrap, toggleHid, trapAt } from './sound-3.js';
 import { sparkleAt, travelSfx } from './sound.js';
 import { doPing } from './speed.js';
 import { removeScar, scarAt, scarHover, tplDown, tplMove, tplPick, tplUp } from './tokens-2.js';
 import { fxDrop, fxGrab, fxMovAt, fxMoveTo, fxSnap } from './tokens-3.js';
-import {
-  TV,
-  clearRuler,
-  dmOn,
-  rulerDown,
-  rulerMove,
-  rulerUp,
-  snapTok,
-  tokAt,
-  tokChanged,
-  tokFollow,
-} from './tokens.js';
+import { clearRuler, dmOn, rulerDown, rulerMove, rulerUp, snapTok, tokAt, tokChanged, tokFollow, TV } from './tokens.js';
 import { hideTokMenu, renderTplPanel, showTokMenu } from './tv-2.js';
 import { liveSend, placeAt, setTool, tvFitRect, tvSend, tvSize } from './tv.js';
 

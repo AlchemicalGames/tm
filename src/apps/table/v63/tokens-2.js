@@ -5,8 +5,8 @@
 import './tokens.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { $ } from './basics.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
 import { toast } from './session.js';
 import { spellSfx } from './sound.js';
 import { dmStill } from './speed.js';

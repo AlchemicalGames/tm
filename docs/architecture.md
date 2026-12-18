@@ -52,7 +52,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
 - **Moved code** (`v63/` folders, `apps/table/remote/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
-  Its files run in the order their `index.js` lists and share state on `vs` (`apps/table/v63/vars.js`) and `V` (`rooms.js` beside it).
+  Its files run in the order their `index.js` lists and share state on `vs` (`apps/table/v63/vars.js`) and the viewer's `cam` and `board.rooms` (through an adapter in `vars.js`).
   Importing one directly changes the load order.
 - **Shared helpers, one of each:** `esc` (`ui/html.js`), `mod` and `signed` (`core/ability.js`, passed on by `rules/character.js`),
   `rollDie` and `seededRandom` (`core/random.js`), rolls (`rules/dice.js`), hit dice (`rules/hit-dice.js`), name look-ups (`rules/lookup.js`).
@@ -86,17 +86,21 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## The table screen (tiles and frames)
 
-- **Owner:** `apps/table/v63/screen.js` and `screen-2.js` beside it (overview, tiles, `drawFrame`), `apps/table/frame.js` (the table's one `draw()`),
-  `apps/table/camera.js` (smooth wheel zoom), `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of),
-  `apps/table/tile-farm.js` and `apps/table/tile-worker.js` (tiles drawn off the page), `apps/table/fog-soft.js`.
+- **Owner:** the viewer core, `viewer/` (a layer between plug-ins and apps; it never imports v63): `view.js` (the camera `cam`, the three canvases,
+  picture quality), `board.js` (`V`, the rooms, doors, secret doors), `roofs.js` (roofs, tents, `computeVisible`, `cellVisible`), `tiles.js` (overview,
+  tiles, frames and darkness, `rebuildAll`, `refreshFrames`, `viewChanged`), `still.js` (the still picture, slid during a pan), `draw-frame.js`
+  (`drawNow`, the layer order), `frame.js` (the one `draw()`), `camera.js` (smooth wheel zoom), `tile-farm.js` and `tile-worker.js` (tiles drawn off
+  the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What the DM table draws over the map
+  (`drawOver` in `apps/table/v63/screen-2.js`: scars, blood, spell areas, tokens, rulers, pings, DM marks, hover badges) and the few table parts the
+  viewer calls are handed in through the adapter `viewer/link.js` (`linkTable`, in `apps/table/start.js`).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
 - **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
   the test browser with `tm1:layers` and `tm1:tileWorker` set to `'1'`.
 
 ## Preparing the map before play
 
-- **Owner:** `apps/table/prepare.js` (the bar, every tile of the level, zoom steps while still, the memory budget), reached through the adapter
-  `apps/table/prep-hook.js`; the setting is in `core/prepare.js`.
+- **Owner:** `viewer/prepare.js` (the bar, every tile of the level, zoom steps while still, the memory budget), reached through the adapter
+  `viewer/prep-hook.js`; the setting is in `core/prepare.js`.
 - **Tests:** `tests/e2e/tm1261.test.mjs`, `tests/unit/tm1261.test.mjs`.
 - **Watch for:** off by default on touch screens and in automated browsers. Prepared tiles are the table's own tiles, never a second copy.
 
@@ -119,8 +123,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `rules/space/`, pure: `rooms.js` (`buildRooms`: rooms from walls and doors, which are outdoors, what each door joins), `buildings.js` (which rooms share a roof),
   `room-at.js` (`roomAt`), `sight.js` (`seenRooms`: the rooms seen now), `path.js` (`groundOf`, `gridWith`, `findPath`), `roof-shape.js`, `edges.js`.
-- **At the table:** `apps/table/v63/rooms.js` (`V`, `FACTS`, `buildRegions`, which roofs are on), `apps/table/v63/roofs.js` (tents, hovering a roof, `computeVisible`, `shown`),
-  `apps/table/v63/game.js` (`pathGrid`, `pbFor`: a drag's path), `apps/table/roof-draw.js`, `apps/table/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
+- **At the table:** `viewer/board.js` (`V`, `FACTS`, `buildRegions`, which roofs are on), `viewer/roofs.js` (tents, `computeVisible`, `shown`), `viewer/tiles.js` (hovering a roof: `setPeek`),
+  `apps/table/v63/game.js` (`pathGrid`, `pbFor`: a drag's path), `viewer/roof-draw.js`, `viewer/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
 - **Worked out once per level:** the rooms and the ground for paths, kept by the level's list of objects. A door changes sight only in the rooms its light reaches, and only
   the tiles those touch are drawn again: take `shown()` before the change and pass it to `refreshState` or `refreshFrames`. Without it, everything is redrawn.
 - **Tests:** `tests/unit/tm1320.test.mjs`, `tests/e2e/tm1320.test.mjs` (every tile against a full redraw), `tests/e2e/table-parity.test.mjs` (golden).
@@ -304,7 +308,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Speed settings and the Speed test
 
-- **Owner:** `apps/table/speed-settings.js`, `apps/table/speed-test.js` (the test and Run benchmark), `apps/table/frame-parts.js` (where a frame goes), `ui/fps-meter.js`, `engine/quality.js`.
+- **Owner:** `apps/table/speed-settings.js`, `apps/table/speed-test.js` (the test and Run benchmark), `viewer/frame-parts.js` (where a frame goes), `ui/fps-meter.js`, `engine/quality.js`.
 - **Tests:** `tests/e2e/tm1190.test.mjs`, `tests/e2e/tm1260.test.mjs`.
 - **Watch for:** the test browser draws in software, so only counts mean anything there, not times.
 

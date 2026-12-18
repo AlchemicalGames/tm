@@ -3,7 +3,7 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { vs } from './vars.js';
-import { pageRole, playerPage } from '../frame.js';
+import { pageRole, playerPage } from '../../../viewer/frame.js';
 import { sndBus, sndGain } from './sound.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { L, RR, STAMPS, WOOD, artVars, ddDraw, doorFrame, doorLeaf, fixed } from '../../../stamps/art/index.js';
@@ -112,42 +112,10 @@ export function trapSfx(k) {
     S[k] && S[k]();
   } catch (e) {}
 }
-vs.zoom = 1;
-vs.panX = 0;
-vs.panY = 0;
 export const hover = null;
 export const spaceDown = false;
 export const drag = null;
 export const downloads = null;
-// run a step generator ~12 ms at a time, letting the page breathe in between; resolves with its result (null if cancelled)
-export function runSliced(it, alive) {
-  return new Promise((res) => {
-    const go = () => {
-      if (alive && !alive()) return res(null);
-      const t0 = performance.now();
-      vs.TILE_DL = sceneVars.TILE_DL = t0 + 12; // TM0.7.2: the ground steps read sceneVars (engine/tile-base.js)
-      let r;
-      do {
-        r = it.next();
-      } while (!r.done && performance.now() - t0 < 12);
-      if (r.done) res(r.value === undefined ? true : r.value);
-      else setTimeout(go, 0);
-    };
-    go();
-  });
-}
-export const view = $('view');
-export const vg = view.getContext('2d');
-// TM0.7.2: the screen in three stacked canvases: the still picture (ground, stamps, still crowns, darkness) under the
-// swaying crowns and animated stamps, under the view (effects, tokens and the DM's marks; it takes the mouse). Each is
-// drawn only when what it shows changes (screen-2.js drawFrame).
-export const layGround = $('layGround');
-export const layG = layGround.getContext('2d');
-export const laySlow = $('laySlow');
-export const layS = laySlow.getContext('2d');
-export function viewOpacity(v) {
-  for (const c of [layGround, laySlow, view]) c.style.opacity = v;
-}
 /* ======================================================================
    Tabletop Map Viewer — read-only players' screen.
    Everything above this line is the editor's own stamp, terrain, wall and
@@ -168,76 +136,3 @@ export const PICS = new Map();
 export const PRUL = new Map();
 // v61 PRUL: players' live rulers   // v60: remote screens host / player state; token pictures (token id → data URL)
 //   // v32: 'tv' = the players' screen, driven by the DM window
-import { CHESTS, OPENABLE } from '../../../engine/tile-base.js'; // TM0.7.2: moved there (tile worker)
-export { CHESTS, OPENABLE };
-export const WINDOWS = new Set(['windowwall']);
-export const CLICK = new Set([...OPENABLE, ...WINDOWS, 'caveentry']);
-// v51: cave entrances open like doors   // things a click opens or closes
-// v47: click to open / close (state in V.open with the doors)
-export const keepOpen = (i) => {
-  const t = (mapScene.objects[i] || {}).type;
-  return CLICK.has(t) || CHESTS.has(t);
-};
-// walls you can see over or through: they don't make a room
-export const SEE_THROUGH = new Set([
-  'fence',
-  'hedge',
-  'ironbars',
-  'picketfence',
-  'railfence',
-  'wattlefence',
-  'drystone',
-  'ropefence',
-]);
-export const blocksSight = (t) => {
-  const d = STAMPS[t];
-  return !!(d && d.wall && !SEE_THROUGH.has(t));
-};
-/* ---------- Door states: closed (leaf across the gap) and open (swung ~85° toward local +y) ---------- */
-export const OPEN_A = 1.48;
-export function doorDraws(type, ang, closed) {
-  const hy = closed ? 0 : 0.04;
-  if (type === 'door')
-    return (g) => {
-      doorFrame(g, 0.5, '#5a3a1e', '#24150a');
-      doorLeaf(g, -0.4, hy, 0.8, ang, WOOD, '#2f1c0c', 0);
-    };
-  if (type === 'irondoor')
-    return (g) => {
-      doorFrame(g, 0.5, '#4a4640', '#1c1b19');
-      doorLeaf(g, -0.4, hy, 0.8, ang, '#4a4e55', '#141518', 1);
-    };
-  return (g) => ddDraw(g, artVars.VAR, ang, closed);
-}
-for (const t of OPENABLE) {
-  const b = STAMPS[t];
-  STAMPS[t + '~shut'] = Object.assign({}, b, { draw: doorDraws(t, 0, true) });
-  STAMPS[t + '~open'] = Object.assign({}, b, { h: 2.1, sh: 'none', draw: doorDraws(t, OPEN_A, false) });
-}
-// open window: glass gone, two shutters swung out toward local +y (flipped to face outdoors on buildings)
-STAMPS['windowwall~open'] = {
-  name: 'Open window',
-  w: 1,
-  h: 1.3,
-  sh: 'none',
-  nv: 3,
-  draw(g) {
-    fixed(() => {
-      RR(g, -0.32, -0.055, 0.64, 0.11, 0.01, '#15100c');
-      for (const k of [-1, 1]) {
-        g.save();
-        g.translate(k * 0.33, 0.12);
-        g.rotate(k < 0 ? 2.55 : 0.59);
-        RR(g, 0, -0.035, 0.3, 0.07, 0.01, '#7a5a36', '#2f1c0c', 0.02);
-        L(g, 0.06, 0, 0.25, 0, 'rgba(40,22,8,.45)', 0.012);
-        g.restore();
-      }
-    });
-  },
-};
-// mask clones: same art with no soft ground halo, used to cut walls/doors/roofs out of the darkness cleanly
-export const maskType = (t) => {
-  const k = t + '~m';
-  if (!STAMPS[k]) STAMPS[k] = Object.assign({}, STAMPS[t], { sh: 'none' });
-  return k;
-};

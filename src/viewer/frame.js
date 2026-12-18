@@ -1,6 +1,6 @@
 // Frames on the DM table and the TV go through the one scheduler: the viewer code's draw() asks for a frame, and
 // the frame draws once however many times it was asked. Also which screen this page is (DM table or TV).
-import { createScheduler } from '../../engine/scheduler.js';
+import { createScheduler } from '../engine/scheduler.js';
 
 let role = 'dm';
 /**
@@ -76,3 +76,5 @@ export function nextFrame(task) {
 export const cancelFrame = (stop) => {
   if (typeof stop === 'function') stop();
 };
+/** Ask for a frame (the screen code's draw()): drawn once however many times it is asked for. */
+export const draw = () => requestRender();

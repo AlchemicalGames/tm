@@ -4,13 +4,14 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './tv-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { nextFrame } from '../frame.js';
+import { nextFrame } from '../../../viewer/frame.js';
 import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
 import { game } from '../game-link.js';
-import { $, PICS, view } from './basics.js';
+import { $, PICS } from './basics.js';
+import { view } from '../../../viewer/view.js';
 import { picKey } from './monsters.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
 
 import { toast } from './session.js';
 import { KIND, mkEl, tokById, tokInitials, tokPlayers, tvPlain } from './tokens.js';

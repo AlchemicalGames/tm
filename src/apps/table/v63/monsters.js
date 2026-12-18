@@ -6,11 +6,12 @@ import './game-2.js'; // load order: this file's code runs after the one before 
 import { vs } from './vars.js';
 import { game } from '../game-link.js';
 import { prefs } from '../prefs.js';
-import { $, PICS, view } from './basics.js';
+import { $, PICS } from './basics.js';
+import { view } from '../../../viewer/view.js';
 import { cbRender, picImg, picSet } from './combat.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
-import { toWorldPt, toast } from './session.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
+import { toast, toWorldPt } from './session.js';
 import { CONDMAP, dmOn, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tokens.js';
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import { tvSend } from './tv.js';

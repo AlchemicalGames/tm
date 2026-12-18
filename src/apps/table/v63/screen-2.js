@@ -1,25 +1,30 @@
-// The cached screen picture (overview and tiles), frames and darkness, scheduling and drawing a frame.
+// What the DM table draws over the map each frame (src/viewer/ draws the map itself), and the hover badges.
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { ask, drawLayer, emit } from '../../../plugins/host.js';
-import './screen.js'; // load order: this file's code runs after the one before it, as in v63
+import './basics.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { requestRender } from '../frame.js';
-import { camCanHold, camMoving } from '../camera.js';
-import { farmTile, farmWarm } from '../tile-farm.js';
-import { fpEnd, fpMark, fpStart } from '../frame-parts.js';
+import { requestRender } from '../../../viewer/frame.js';
+import { camCanHold, camMoving } from '../../../viewer/camera.js';
+import { farmTile, farmWarm } from '../../../viewer/tile-farm.js';
+import { fpEnd, fpMark, fpStart } from '../../../viewer/frame-parts.js';
 import { lvName, lvNum } from '../session.js';
-import { WINDOWS, layG, layGround, layS, laySlow, vg, view } from './basics.js';
+import { WINDOWS } from '../../../viewer/board.js';
+import { layG, layGround, layS, laySlow, vg, view } from '../../../viewer/view.js';
 import { edgeMask } from './combat.js';
-import { doorShown, shelterHover } from './roofs.js';
-import { V } from './rooms.js';
-import { VC, chestOpenNow, frameSteps, panning, schedule, stepTile, rebuildAll, screenMissing, useTiles, viewRect } from './screen.js';
+import { doorShown } from '../../../viewer/roofs.js';
+import { V } from '../../../viewer/board.js';
+import { chestOpenNow, frameSteps, rebuildAll, schedule, screenMissing, stepTile, useTiles, VC } from '../../../viewer/tiles.js';
+import { panning, viewRect } from '../../../viewer/view.js';
 import { linkBadge, vDoorTags, vLinkTags, vSecretMarks } from './session-2.js';
-import { lkTwo, secretHid } from './session.js';
+import { lkTwo } from './session.js';
+import { secretHid } from '../../../viewer/board.js';
 import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
 import { SPARKS, drawSparks } from './sound.js';
-import { SCR, drawTable, scrDraw, scrHeld, tilePut, tileSig, vDpr } from './speed.js';
+import { SCR, scrDraw, scrHeld, tilePut, tileSig } from '../../../viewer/still.js';
+import { drawTable } from './speed.js';
+import { vDpr } from '../../../viewer/view.js';
 import { dmOn } from './tokens.js';
 
 import {
@@ -35,202 +40,13 @@ import {
   trapKind,
   trapShake,
 } from '../../../engine/scene/index.js';
-import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
-
-const ONE_OV = ['ov']; // marks "the overview only" in draw without making an array each frame
-export function draw() {
-  requestRender();
-}
-export function drawNow() {
-  const t0 = performance.now(),
-    fp = fpStart(); // the frame meter's breakdown (frame-parts.js), when it is shown
-  try {
-    drawFrame(fp);
-    if (fp) fpEnd();
-    // a glow was drawn: the next frame copies the picture under it (drawFrame); once the glows are gone, one
-    // more frame so the screen always comes to rest as three layers
-    const was = LAY.flat;
-    LAY.flat = !!sceneVars.additive;
-    if (was && !LAY.flat) draw();
-  } finally {
-    vs.VFT = vs.VFT * 0.7 + (performance.now() - t0) * 0.3;
-  }
-}
-// the slow layer's last key and next due time; flat: the last frame drew a glow (see drawFrame)
-export const LAY = { k: '', next: 0, flat: false, single: undefined };
-// On a computer that draws without a graphics card (the browser's software drawing) stacked canvases cost more than
-// they save: there the screen stays one canvas (the layers are hidden and copied onto the view every frame, as v63 drew).
-// "tm1:layers" = "0" or "1" in the browser's storage overrides the guess (for testing).
-function softwareDrawing() {
-  try {
-    const set = globalThis.localStorage.getItem('tm1:layers');
-    if (set === '0' || set === '1') return set === '0';
-  } catch {
-    // no storage
-  }
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    if (!gl) return true;
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const who = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    const lose = gl.getExtension('WEBGL_lose_context');
-    if (lose) lose.loseContext();
-    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(who);
-  } catch {
-    return true;
-  }
-}
-export function drawFrame(fp) {
-  const dpr = vDpr(),
-    cw = view.clientWidth,
-    ch = view.clientHeight;
-  if (view.width !== Math.round(cw * dpr) || view.height !== Math.round(ch * dpr)) {
-    view.width = Math.round(cw * dpr);
-    view.height = Math.round(ch * dpr);
-  }
-  // the screen is three canvases (basics.js); this one, the view, is cleared and drawn every frame
-  for (const c of [layGround, laySlow])
-    if (c.width !== view.width || c.height !== view.height) {
-      c.width = view.width;
-      c.height = view.height;
-      SCR.blit = LAY.k = '';
-    }
-  vg.setTransform(1, 0, 0, 1, 0, 0);
-  vg.globalAlpha = 1;
-  if (LAY.single) {
-    vg.fillStyle = '#000';
-    vg.fillRect(0, 0, view.width, view.height);
-  } else vg.clearRect(0, 0, view.width, view.height);
-  if (!V.loaded || !VC.ov) {
-    layG.setTransform(1, 0, 0, 1, 0, 0);
-    layG.fillStyle = '#000';
-    layG.fillRect(0, 0, view.width, view.height);
-    layS.clearRect(0, 0, view.width, view.height);
-    SCR.blit = LAY.k = '';
-    return;
-  }
-  if (LAY.single === undefined) {
-    LAY.single = softwareDrawing();
-    if (LAY.single) for (const c of [layGround, laySlow]) c.style.visibility = 'hidden';
-  }
-  // one canvas: everything straight onto the view, every frame (as ); layers: each canvas only when it changes
-  const single = LAY.single,
-    G = single ? vg : layG,
-    SL = single ? vg : layS,
-    flat = !single && LAY.flat;
-  if (single) SCR.blit = '';
-  sceneVars.additive = 0;
-  const now = performance.now();
-  emit('frameStart', now); // the effects plug-ins move on (wind, weather)
-  // new sway sets (another N, screen size or level) are new tiles too
-  if (!!ask('swayOn') !== sceneVars.SWAY_ON || (sceneVars.SWAY_ON && VC.ov && ask('swayVer') !== VC.swv)) rebuildAll();
-  let shx = 0,
-    shy = 0;
-  for (const a of V.anims) {
-    const o = mapScene.objects[a.i];
-    if (!o || a.done) continue;
-    const [x, y] = trapShake(o, (now - a.t0) / trapKind(o).dur);
-    shx += x * dpr;
-    shy += y * dpr;
-  }
-  const s = vs.zoom * dpr,
-    v = viewRect();
-  let fa = 0;
-  if (VC.fade) {
-    const t = (now - VC.fade.t0) / VC.fade.dur;
-    if (t >= 1) VC.fade = null;
-    else fa = 1 - t * t * (3 - 2 * t);
-  }
-  vg.imageSmoothingEnabled = true;
-  G.imageSmoothingEnabled = true;
-  const put = (t, m) => tilePut(G, t, m, s, dpr, v, shx, shy, fa);
-  // v56: tiles, still tree crowns and darkness come from one cached still screen picture (scrDraw), then the swaying crowns.
-  // While the darkness fades or the screen shakes they're drawn tile by tile as before (v53: crowns between picture and darkness)
-  const SW = !!VC.sway,
-    TSIG = tileSig(v);
-  if (!fa && !shx && !shy) {
-    // while the camera moves the still picture is held (slid and scaled); what is drawn over it stays live
-    if (camMoving() && camCanHold(VC.ov)) scrHeld(G, s, dpr, v, TSIG);
-    else scrDraw(G, s, dpr, v, SW, TSIG);
-  } else {
-    SCR.blit = '';
-    G.setTransform(1, 0, 0, 1, 0, 0);
-    G.fillStyle = '#000';
-    G.fillRect(0, 0, view.width, view.height);
-    const split = SW ? (!useTiles() ? ONE_OV : screenMissing() ? null : VC.tiles) : null;
-    if (split) {
-      put(VC.ov, 1);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) put(t, 1);
-        for (const t of VC.tiles.values()) put(t, 1);
-      }
-      drawLayer('crowns', G, s, dpr, shx, shy);
-      if (split === ONE_OV) put(VC.ov, 2);
-      else for (const t of split.values()) put(t, 2);
-    } else {
-      put(VC.ov);
-      if (useTiles()) {
-        if (VC.prev) for (const t of VC.prev.values()) put(t);
-        for (const t of VC.tiles.values()) put(t);
-      }
-      if (SW) drawLayer('crowns', G, s, dpr, shx, shy);
-    }
-  }
-  if (fp) fpMark('still');
-  // the swaying crowns and the animated stamps (steam, flames, water…, each from its own little picture redrawn 4–12
-  // times a second, v18/v56) on their own canvas, drawn only when the camera or the picture under them changed or their
-  // time came (66 ms with trees swaying, else 80); v63 drew them, and the whole still picture, every frame
-  const moving = panning() || camMoving(),
-    lk = [s, vs.panX, vs.panY, shx, shy, TSIG, SW ? ask('crownLayer').ver : -1, fa ? 1 : 0, moving ? 1 : 0].join('|');
-  if (single || lk !== LAY.k || now >= LAY.next) {
-    LAY.k = lk;
-    sceneVars.layerAgain = 0;
-    if (!single) {
-      layS.setTransform(1, 0, 0, 1, 0, 0);
-      layS.clearRect(0, 0, view.width, view.height);
-    }
-    if (SW && !fa && !shx && !shy) emit('crownsLive', SL, s, dpr, 0, 0, moving); // held while this camera moves
-    if (fp) fpMark('crowns');
-    drawLayer('animated', SL, s, dpr, shx, shy, v, now, TSIG);
-    if (fp) fpMark('animated');
-    LAY.next = sceneVars.layerAgain ? now : now + (SW && ask('crownLayer').live.length ? 66 : 80);
-  }
-  // glows added onto what's under them ('lighter': sparks, fireflies, spell effects) need the picture under them on this
-  // canvas: in a frame after one that drew a glow, the still picture and the slow layer are copied onto it as v63 did
-  if (flat) {
-    vg.drawImage(layGround, 0, 0);
-    vg.drawImage(laySlow, 0, 0);
-  }
-  if (VC.fade) draw();
-  if (V.anims.length) {
-    vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
-    let fin = false;
-    for (const a of V.anims) {
-      const o = mapScene.objects[a.i];
-      if (!o) continue;
-      const t = (now - a.t0) / trapKind(o).dur;
-      if (t >= 1 && !a.done) {
-        a.done = true;
-        V.sprung.add(a.i);
-        fin = true;
-      }
-      vg.save();
-      floorClip(vg);
-      trapFX(vg, o, t, a.seed);
-      vg.restore();
-    }
-    vg.setTransform(1, 0, 0, 1, 0, 0);
-    if (fin) setTimeout(finishTraps, 30);
-    if (V.anims.some((a) => !a.done)) draw();
-  }
-  // the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
-  if (fp) fpMark('copy/traps');
-  for (const layer of ['sky', 'water', 'creatures', 'air']) {
-    drawLayer(layer, vg, s, dpr, shx, shy, now);
-    if (fp) fpMark(layer);
-  }
-  edgeMask(vg, s, dpr, shx, shy);
-  emit('frameEnd');
+import { CELL, STAMPS, TAU, shelterGeo } from '../../../stamps/art/index.js';
+vs.hoverDoor = -1;
+vs.hoverLink = -1;
+vs.hoverLinkT = undefined;
+vs.hoverChest = -1;
+/** Everything the table draws over the map, after the effects plug-ins' layers (the viewer calls it each frame). */
+export function drawOver(vg, s, dpr, fp, shx, shy, now) {
   vg.setTransform(s, 0, 0, s, vs.panX * dpr + shx, vs.panY * dpr + shy);
   drawTable(vg, s);
   if (fp) fpMark('tokens');
@@ -381,6 +197,30 @@ export function drawFrame(fp) {
   }
   if (fp) fpMark('hud');
 }
+export function shelterHover(vg, o, i, s, dpr) {
+  const G = shelterGeo(o.type),
+    fy = G.rect ? G.hh : G.r,
+    k = o.scale * CELL;
+  vg.setTransform(s, 0, 0, s, vs.panX * dpr, vs.panY * dpr);
+  vg.translate(o.x, o.y);
+  vg.rotate((o.rot * Math.PI) / 180);
+  vg.strokeStyle = 'rgba(243,220,171,.85)';
+  vg.lineWidth = 2 / s;
+  vg.setLineDash([5 / s, 4 / s]);
+  vg.strokeRect(-(G.dw + 0.1) * k, (fy - 0.16) * k, (G.dw + 0.1) * 2 * k, 0.34 * k);
+  vg.setLineDash([]);
+  vg.setTransform(1, 0, 0, 1, 0, 0);
+  const a = (o.rot * Math.PI) / 180,
+    wx = o.x - Math.sin(a) * fy * k,
+    wy = o.y + Math.cos(a) * fy * k;
+  linkBadge(
+    vg,
+    (vs.panX + wx * vs.zoom) * dpr,
+    (vs.panY + wy * vs.zoom) * dpr,
+    dpr,
+    V.open.has(i) ? 'Close curtain' : 'Open curtain',
+  );
+}
 /* Hover badge: shows what a click will do. Icon = the door or window in the state a click leaves it in. */
 export function hoverBadge(g, x, y, k, isWin, isOpen) {
   const label = (isOpen ? 'Close ' : 'Open ') + (isWin ? 'window' : 'door');
@@ -463,90 +303,4 @@ export function hoverBadge(g, x, y, k, isWin, isOpen) {
   g.textBaseline = 'middle';
   g.fillText(label, bx + 40, by + H / 2 + 0.5);
   g.restore();
-}
-draw();
-vs.VFT = 0;
-export function buildFrame(t) {
-  t.fit = null;
-  t.re = null;
-  const it = frameSteps(t);
-  while (!it.next().done);
-}
-/* ---------- TM0.7.2: tiles redone in the background after a door opens (refreshFrames) ---------- */
-export const REDO_MS = 25;
-// a copy of the tile (sharing its ground picture) gets the new frame and darkness in steps; then they swap in
-export function redoStep(t) {
-  if (!t.re) t.re = { ...t, frame: null, dark: null, old: null, fit: null, re: null, stage: 1 };
-  stepTile(t.re);
-  if (t.re.stage < 3) return false;
-  t.old = VC.fade ? t.dark : null;
-  t.frame = t.re.frame;
-  t.dark = t.re.dark;
-  t.empty = t.re.empty;
-  t.v = (t.v || 0) + t.re.v + 1;
-  t.re = null;
-  return true;
-}
-export function redoSome(t0) {
-  if (!VC.redo || !VC.redo.size) return false;
-  for (const t of VC.redo) {
-    if (t !== VC.ov && VC.tiles.get(t.key) !== t) {
-      VC.redo.delete(t);
-      continue;
-    }
-    let done = false;
-    while (!done && performance.now() < vs.TILE_DL) done = redoStep(t); // the pump's budget (smaller while the camera moves)
-    if (!done) return true; // also when the time ran out before this tile was begun: it still shows the old picture
-    VC.redo.delete(t);
-    draw();
-  }
-  return VC.redo.size > 0;
-}
-// the screen as one picture (the three canvases laid together), for tests and the console
-export function screenPicture() {
-  const c = document.createElement('canvas');
-  c.width = view.width;
-  c.height = view.height;
-  const g = c.getContext('2d');
-  for (const l of [layGround, laySlow, view]) g.drawImage(l, 0, 0);
-  return c;
-}
-// a tile's ground picture from the tile worker (../tile-farm.js) when it can; the page draws it otherwise.
-// Not for upper levels (their ground shows the level below, a picture the worker doesn't have).
-export function farmIt(t) {
-  if (t.pend) return true;
-  if (t.stage !== 0 || t.it || LVPIC.has(mapScene.cur)) return false;
-  const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // the trees this tile leaves out
-  t.sway = set ? set.idx : null;
-  const ok = farmTile(
-    t,
-    vDpr(),
-    VC.ov,
-    farmScene,
-    (base, objs) => {
-      t.pend = 0;
-      if (VC.tiles.get(t.key) !== t || t.stage !== 0) return;
-      t.base = base;
-      t.objs = objs;
-      t.stage = 1;
-      schedule();
-    },
-    () => {
-      t.pend = 0;
-      schedule();
-    },
-  );
-  if (ok) t.pend = 1;
-  return ok;
-}
-function farmScene() {
-  const S = sceneVars;
-  return {
-    scene: { ...mapScene },
-    vars: { ANIM_ON: S.ANIM_ON, ANIM_T: S.ANIM_T, gridLook: S.gridLook, quickShadow: S.quickShadow, SWAY_ON: S.SWAY_ON, SWAYK: [...(S.SWAYK || [])] },
-  };
-}
-// rebuildAll made a new overview (map or level opened): the tile worker starts on it straight away
-export function farmStart() {
-  if (!LVPIC.has(mapScene.cur)) farmWarm(VC.ov, farmScene);
 }

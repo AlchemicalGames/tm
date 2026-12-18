@@ -31,7 +31,7 @@ export const PAGES = {
   'play.html': { entry: 'player', source: 'src/apps/player/main.js', budgetKB: 350, ownStyle: true, tileWorker: true },
 };
 export const STYLE_SOURCE = 'src/ui/base.css';
-export const TILE_WORKER = 'src/apps/table/tile-worker.js';
+export const TILE_WORKER = 'src/viewer/tile-worker.js';
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const toPosix = (path) => path.split('\\').join('/');

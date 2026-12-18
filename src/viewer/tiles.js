@@ -1,70 +1,28 @@
-// The cached screen picture (overview and tiles), frames and darkness, scheduling and drawing a frame.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import { ask } from '../../../plugins/host.js';
-import './roofs.js'; // load order: this file's code runs after the one before it, as in v63
-import { vs } from './vars.js';
-// the tile geometry and ground steps moved to the engine (the tile worker draws with them too)
-import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../../../engine/tile-base.js';
-import { CAM, camHold, camMoving, camReset } from '../camera.js';
-import { $, CHESTS, CLICK, OPENABLE, WINDOWS, maskType, runSliced, view } from './basics.js';
-import { computeVisible, doorLit, doorShown, roofPath, shelterObj, shown } from './roofs.js';
-import { V, bldAt, isTree, roofOn, stampRoofShown } from './rooms.js';
-import { REDO_MS, buildFrame, draw, farmIt, farmStart, redoSome } from './screen-2.js';
-import { saveSession, secretHid } from './session.js';
-import { dObj } from './speed-2.js';
-import { softFill } from '../fog-soft.js';
-import { drawBuildingRoof } from '../roof-draw.js';
-import { changedAreas, touches } from '../what-changed.js';
-import { PREP, prepHook } from '../prep-hook.js';
-import { elevStepsG, vDpr } from './speed.js';
-import { tvView } from './tv.js';
+// The cached screen picture. The map is drawn into tiles of TS device pixels: base (scenery) → frame (doors, roofs,
+// paper, light, grid, fog) → dark. Only tiles on or near the screen are built, nearest the middle first, a few per
+// animation frame, so the page never freezes. A small overview of the whole map is built first and shows under tiles
+// that aren't ready yet; after a zoom, the old tiles keep showing (scaled) until the sharp ones arrive. Panning and
+// zooming just scale finished images.
+import { ask } from '../plugins/host.js';
+import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../engine/tile-base.js';
+import { drawMood, drawObj, drawPaper, drawWallNet, floorClip, fogMask, isSolidCell, isTrap, LVPIC, mapScene, maskKey, maskSteps, sceneVars, sprite, trapFX, wallLayer, blur1, marching, MK, vnoise, worldPolys } from '../engine/scene/index.js';
+import { CELL, JOINW, STAMPS } from '../stamps/art/index.js';
+import { CHESTS, CLICK, OPENABLE, V, WINDOWS, bldAt, board, isTree, maskType, roofOn, secretHid, stampRoofShown } from './board.js';
+import { CAM, camHold, camMoving, camReset } from './camera.js';
+import { softFill } from './fog-soft.js';
+import { requestRender as draw } from './frame.js';
+import { table } from './link.js';
+import { PREP, prepHook } from './prep-hook.js';
+import { drawBuildingRoof } from './roof-draw.js';
+import { computeVisible, doorLit, doorShown, inStamp, roofPath, shelterObj, shown } from './roofs.js';
+import { farmTile, farmWarm } from './tile-farm.js';
+import { $, PAN_REST, cam, devPx, runSliced, vDpr, view, viewRect, wantK } from './view.js';
+import { changedAreas, touches } from './what-changed.js';
 
-import {
-  drawMood,
-  drawObj,
-  drawPaper,
-  drawWallNet,
-  floorClip,
-  fogMask,
-  isSolidCell,
-  isTrap,
-  mapScene,
-  maskKey,
-  maskSteps,
-  sceneVars,
-  sprite,
-  trapFX,
-  wallLayer,
-} from '../../../engine/scene/index.js';
-import { CELL, JOINW, STAMPS } from '../../../stamps/art/index.js';
-
-/* ---------- Cached rendering (v17: tiles) ----------
-   The map is drawn into tiles of TS device pixels: base (scenery) → frame (doors, roofs, paper, light, grid, fog) → dark.
-   Only tiles on or near the screen are built, nearest the middle first, a few per animation frame, so the page never
-   freezes. A small overview of the whole map is built first and shows under tiles that aren't ready yet; after a zoom,
-   the old tiles keep showing (scaled) until the sharp ones arrive. Panning and zooming just scale finished images. */
 export const TS = 512;
 export const TILE_MAX = 72;
 export const OV_CAP = 4e6;
-export const KMAX = 4;
 export const VC = { k: 0, tiles: new Map(), prev: null, ov: null, fade: null, job: 0, gen: 0 };
-export const mk = (w, h) => {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-};
-export function wantK() {
-  const dpr = vDpr();
-  return Math.min(KMAX, Math.max(0.02, vs.zoom * dpr));
-}
-export function viewRect() {
-  const W = view.clientWidth,
-    H = view.clientHeight;
-  return { x: -vs.panX / vs.zoom, y: -vs.panY / vs.zoom, w: W / vs.zoom, h: H / vs.zoom };
-}
 export { TB, baseSteps, inRect, objR, tCan, tRect, tXf };
 // a tile: world origin x,y and size w,h; canvases cw×ch with a TB-pixel bleed all round (so scaled tiles meet without seams)
 export function newTile(k, x, y, w, h) {
@@ -102,17 +60,17 @@ export function chestObj(o, i) {
   return chestNat(o) ? { ...o, v: 0 } : o;
 }
 export function winOpenObj(o, i) {
-  return { ...o, type: 'windowwall~open', rot: o.rot + (vs.RG.winFlip.get(i) ? 180 : 0), len: 1 };
+  return { ...o, type: 'windowwall~open', rot: o.rot + (board.rooms.winFlip.get(i) ? 180 : 0), len: 1 };
 }
 // a point just inside the building a window belongs to
 export function winInside(o, i) {
   const a = (o.rot * Math.PI) / 180,
-    sg = vs.RG.winFlip.get(i) ? 1 : -1;
+    sg = board.rooms.winFlip.get(i) ? 1 : -1;
   return { x: o.x - Math.sin(a) * CELL * 0.5 * sg, y: o.y + Math.cos(a) * CELL * 0.5 * sg };
 }
 // the trees that sway at a tile zoom k come from the wind plug-in (none without it); see tile-base.js swayedSteps
 sceneVars.swaySetFor = (k) => ask('swaySet', k);
-// the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame (screen-2.js) all at once
+// the frame layer in steps, like the ground (pump runs it a few ms at a time); buildFrame all at once
 export const frameSteps = (t) => swayedSteps(t, frameStepsRaw(t));
 function* frameStepsRaw(t) {
   t.v = (t.v || 0) + 1;
@@ -165,8 +123,8 @@ function* frameStepsRaw(t) {
       drawObj(g, o, 1, ppc);
       if (late()) yield;
     }
-  for (let bi = 0; bi < vs.RG.buildings.length; bi++) {
-    const b = vs.RG.buildings[bi];
+  for (let bi = 0; bi < board.rooms.buildings.length; bi++) {
+    const b = board.rooms.buildings[bi];
     if (!roofOn(bi)) continue;
     if (b.manual.length) {
       for (const i of b.manual) if (inRect(objs[i], R)) drawObj(g, objs[i], 1, ppc);
@@ -213,7 +171,7 @@ function* frameStepsRaw(t) {
     const o = objs[i];
     if (!OPENABLE.has(o.type) || !inRect(o, R)) continue;
     if (secretHid(i)) {
-      const D = vs.RG.disg && vs.RG.disg.get(i);
+      const D = board.rooms.disg && board.rooms.disg.get(i);
       if (D) {
         if (JOINW.has(D.o.type)) drawWallNet(g, [D.o, ...D.nb], ppc);
         else drawObj(g, D.o, 1, ppc);
@@ -226,7 +184,7 @@ function* frameStepsRaw(t) {
   for (let i = 0; i < objs.length; i++) {
     const o = objs[i];
     if (!WINDOWS.has(o.type) || !doorShown(i) || !inRect(o, R)) continue;
-    const bi = vs.RG.winFlip.has(i) ? bldAt(winInside(o, i)) : -1;
+    const bi = board.rooms.winFlip.has(i) ? bldAt(winInside(o, i)) : -1;
     if (bi >= 0 && roofOn(bi)) wallLayer(g, o, 'c', ppc);
     if (V.open.has(i)) drawObj(g, winOpenObj(o, i), 1, ppc);
     if (late()) yield;
@@ -258,7 +216,6 @@ function* frameStepsRaw(t) {
 }
 export function maskObj(g, o, ppc) {
   const t = maskType(o.type),
-    d = STAMPS[t],
     len = o.len || 1;
   g.save();
   g.translate(o.x, o.y);
@@ -289,20 +246,20 @@ export function buildDark(t, keepOld) {
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, t.cw, t.ch);
   t.empty = true;
-  if (!V.dark || !vs.RG) return;
+  if (!V.dark || !board.rooms) return;
   g.setTransform(s, 0, 0, s, ox, oy);
   const PA = [new Path2D(), new Path2D()],
     e = 0.8 / s,
-    cols = vs.RG.cols,
+    cols = board.rooms.cols,
     any = { v: false };
   const lv = (r) => (V.vis[r] ? -1 : V.dim && V.dim[r] ? 1 : 0);
   const r0x = Math.max(0, Math.floor(R.x / CELL) - 1),
     r0y = Math.max(0, Math.floor(R.y / CELL) - 1),
     r1x = Math.min(cols, Math.ceil((R.x + R.w) / CELL) + 1),
-    r1y = Math.min(vs.RG.rows, Math.ceil((R.y + R.h) / CELL) + 1);
+    r1y = Math.min(board.rooms.rows, Math.ceil((R.y + R.h) / CELL) + 1);
   const cellLv = (X, Y) => {
-    const h = vs.RG.half.get(X + ',' + Y);
-    return h === undefined ? lv(vs.RG.reg[Y * cols + X]) : Math.min(lv(vs.RG.reg[h]), lv(vs.RG.reg[h + 1]));
+    const h = board.rooms.half.get(X + ',' + Y);
+    return h === undefined ? lv(board.rooms.reg[Y * cols + X]) : Math.min(lv(board.rooms.reg[h]), lv(board.rooms.reg[h + 1]));
   };
   // v31: neighbouring floor cells of a rock cell, with their darkness level
   const nbrs = (x, y) => {
@@ -311,7 +268,7 @@ export function buildDark(t, keepOld) {
       for (let dx = -1; dx <= 1; dx++) {
         const X = x + dx,
           Y = y + dy;
-        if ((!dx && !dy) || X < 0 || Y < 0 || X >= cols || Y >= vs.RG.rows || isSolidCell(X, Y)) continue;
+        if ((!dx && !dy) || X < 0 || Y < 0 || X >= cols || Y >= board.rooms.rows || isSolidCell(X, Y)) continue;
         a.push([dx, dy, cellLv(X, Y)]);
       }
     return a;
@@ -359,7 +316,7 @@ export function buildDark(t, keepOld) {
             let run = -1,
               rl = -2;
             for (let i = 0; i <= SN; i++) {
-              let c = -1;
+              let cl = -1;
               if (i < SN) {
                 const u = (i + 0.5) / SN;
                 let bd = 1e9;
@@ -367,11 +324,11 @@ export function buildDark(t, keepOld) {
                   const d = dCell(u, v, n[0], n[1]);
                   if (d < bd - 1e-9) {
                     bd = d;
-                    c = n[2];
-                  } else if (d < bd + 1e-9 && c < 0) c = n[2];
+                    cl = n[2];
+                  } else if (d < bd + 1e-9 && cl < 0) cl = n[2];
                 }
               }
-              if (c !== rl) {
+              if (cl !== rl) {
                 if (rl >= 0) {
                   const x0 = X + run * q - (run ? 0 : eL),
                     x1 = X + i * q + (i < SN ? 0 : eR);
@@ -379,7 +336,7 @@ export function buildDark(t, keepOld) {
                   spAny = true;
                 }
                 run = i;
-                rl = c;
+                rl = cl;
               }
             }
           }
@@ -387,20 +344,20 @@ export function buildDark(t, keepOld) {
         continue;
       }
       const key = x + ',' + y,
-        h = vs.RG.half.get(key),
+        h = board.rooms.half.get(key),
         X = x * CELL,
         Y = y * CELL;
       if (h === undefined) {
-        const l = lv(vs.RG.reg[y * cols + x]);
+        const l = lv(board.rooms.reg[y * cols + x]);
         if (l >= 0) {
           PA[l].rect(X - e, Y - e, CELL + 2 * e, CELL + 2 * e);
           any.v = true;
         }
         continue;
       }
-      const d = vs.RG.diag.get(key);
+      const d = board.rooms.diag.get(key);
       for (const k of [0, 1]) {
-        const l = lv(vs.RG.reg[h + k]);
+        const l = lv(board.rooms.reg[h + k]);
         if (l < 0) continue;
         any.v = true;
         const pp = PA[l];
@@ -446,7 +403,7 @@ export function buildDark(t, keepOld) {
   if (spAny) softFill(g, spP, ['#000', 'rgba(0,0,0,.6)'], Math.max(0.5, ppc * 0.03), { s, ox, oy, cw: t.cw, ch: t.ch }); // no blur filter: slow mid-pan
   // cut out the walls and doors the players can see, and the roofs still on
   g.globalCompositeOperation = 'destination-out';
-  for (const [i, rs] of vs.RG.walls) {
+  for (const [i, rs] of board.rooms.walls) {
     if (!rs.some((r) => V.vis[r])) continue;
     const o = mapScene.objects[i];
     if (inRect(o, R)) maskObj(g, o, ppc);
@@ -536,7 +493,7 @@ export function pump() {
   // while the camera moves: about 4 ms of tile work, once a frame (the old tile shows meanwhile); when still, 12 ms
   const moving = camMoving(),
     budget = moving ? 4 : 12;
-  vs.TILE_DL = sceneVars.TILE_DL = t0 + budget;
+  sceneVars.TILE_DL = t0 + budget;
   let more = redoSome(t0);
   if (screenMissing()) busy(true);
   if (useTiles()) {
@@ -579,17 +536,17 @@ export function schedule() {
   if (!VC.job) VC.job = setTimeout(pump, 0);
 }
 /* ---------- Scheduling ---------- */
-vs.busyT = 0;
+let busyT = 0;
 // shown at once (so it's on screen before the next heavy step starts); hidden a moment after the work ends so it doesn't flicker
 export function busy(on) {
-  clearTimeout(vs.busyT);
+  clearTimeout(busyT);
   const b = $('busy');
   if (on) {
     b.classList.toggle('first', !VC.ov);
     $('busyTxt').textContent = VC.ov ? 'Rendering…' : 'Loading map…';
     b.hidden = false;
   } else
-    vs.busyT = setTimeout(() => {
+    busyT = setTimeout(() => {
       b.hidden = true;
     }, 150);
 }
@@ -621,7 +578,7 @@ export async function rebuildAll() {
   buildFrame(ov);
   buildDark(ov);
   VC.ov = ov;
-  VC.ovN = (VC.ovN || 0) + 1; // the pan picture (speed.js SCR.cm) is of the last overview: never slide it over this one
+  VC.ovN = (VC.ovN || 0) + 1; // the pan picture (still.js SCR.cm) is of the last overview: never slide it over this one
   farmStart(); // the tile worker gets the level now
   VC.sway = swb;
   VC.ovLv = mapScene.cur;
@@ -641,7 +598,7 @@ export function refreshState(fade, was) {
   if (!V.loaded) return;
   computeVisible();
   if (VC.ov) refreshFrames(fade, was);
-  saveSession();
+  table.saved();
   draw();
 }
 export function refreshFrames(fade, was) {
@@ -682,35 +639,25 @@ export function refreshFrames(fade, was) {
   if (PREP.stale) PREP.stale(touched);
   schedule();
 }
-vs.zoomT = 0;
-// while the view is only being panned (same zoom), the still screen picture and the swaying crowns are slid
-// instead of redrawn every frame; PAN_REST ms after the last move everything is drawn exactly again.
-export const PAN_REST = 160;
-export const panning = () => performance.now() - (vs.panT || 0) < PAN_REST;
-// a camera position on whole device pixels (so the picture slid during a pan is exact when it stops, speed.js scrDraw)
-export const devPx = (p) => {
-  const d = vDpr();
-  return Math.round(p * d) / d;
-};
 export function viewChanged() {
-  vs.panX = devPx(vs.panX);
-  vs.panY = devPx(vs.panY);
-  // a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (../camera.js)
-  if ((vs.panZ === undefined ? CAM.lz : vs.panZ) !== vs.zoom || camMoving()) camHold(VC.ov, draw);
-  if (vs.panZ === vs.zoom) {
-    vs.panT = performance.now();
-    clearTimeout(vs.panRestT);
-    vs.panRestT = setTimeout(draw, PAN_REST + 20);
-  } else vs.panT = 0;
-  vs.panZ = vs.zoom;
-  tvView();
+  cam.panX = devPx(cam.panX);
+  cam.panY = devPx(cam.panY);
+  // a zoom, or a pan straight after one, shows the last picture moved and scaled until the camera rests (camera.js)
+  if ((cam.panZ === undefined ? CAM.lz : cam.panZ) !== cam.zoom || camMoving()) camHold(VC.ov, draw);
+  if (cam.panZ === cam.zoom) {
+    cam.panT = performance.now();
+    clearTimeout(cam.panRestT);
+    cam.panRestT = setTimeout(draw, PAN_REST + 20);
+  } else cam.panT = 0;
+  cam.panZ = cam.zoom;
+  table.viewMoved();
   draw();
-  clearTimeout(vs.zoomT);
+  clearTimeout(cam.zoomT);
   if (VC.ov) {
     const k = wantK();
     if (screenMissing() || (k > VC.ov.k * 1.15 && (VC.k < k * 0.87 || (VC.k > k * 1.7 && VC.k > 0.3)))) busy(true);
   }
-  vs.zoomT = setTimeout(() => {
+  cam.zoomT = setTimeout(() => {
     if (!V.loaded || !VC.ov) return;
     const k = wantK();
     if (VC.k < k * 0.87 || (VC.k > k * 1.7 && VC.k > 0.3)) {
@@ -725,20 +672,171 @@ export function viewChanged() {
   }, 220);
   if (useTiles()) schedule();
 }
-/* ---------- Screen ---------- */
-vs.hoverDoor = -1;
-vs.hoverLink = -1;
-vs.hoverLinkT = undefined;
-vs.hoverChest = -1;
-export const vScr = {};
-export function vScratch(n, w, h) {
-  let c = vScr[n];
-  if (!c) {
-    c = vScr[n] = document.createElement('canvas');
+export function buildFrame(t) {
+  t.fit = null;
+  t.re = null;
+  const it = frameSteps(t);
+  while (!it.next().done);
+}
+/* ---------- tiles redone in the background after a door opens (refreshFrames) ---------- */
+export const REDO_MS = 25;
+// a copy of the tile (sharing its ground picture) gets the new frame and darkness in steps; then they swap in
+export function redoStep(t) {
+  if (!t.re) t.re = { ...t, frame: null, dark: null, old: null, fit: null, re: null, stage: 1 };
+  stepTile(t.re);
+  if (t.re.stage < 3) return false;
+  t.old = VC.fade ? t.dark : null;
+  t.frame = t.re.frame;
+  t.dark = t.re.dark;
+  t.empty = t.re.empty;
+  t.v = (t.v || 0) + t.re.v + 1;
+  t.re = null;
+  return true;
+}
+export function redoSome() {
+  if (!VC.redo || !VC.redo.size) return false;
+  for (const t of VC.redo) {
+    if (t !== VC.ov && VC.tiles.get(t.key) !== t) {
+      VC.redo.delete(t);
+      continue;
+    }
+    let done = false;
+    while (!done && performance.now() < sceneVars.TILE_DL) done = redoStep(t); // the pump's budget (smaller while the camera moves)
+    if (!done) return true; // also when the time ran out before this tile was begun: it still shows the old picture
+    VC.redo.delete(t);
+    draw();
   }
-  if (c.width !== w || c.height !== h) {
-    c.width = w;
-    c.height = h;
+  return VC.redo.size > 0;
+}
+// a tile's ground picture from the tile worker (tile-farm.js) when it can; the page draws it otherwise.
+// Not for upper levels (their ground shows the level below, a picture the worker doesn't have).
+export function farmIt(t) {
+  if (t.pend) return true;
+  if (t.stage !== 0 || t.it || LVPIC.has(mapScene.cur)) return false;
+  const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // the trees this tile leaves out
+  t.sway = set ? set.idx : null;
+  const ok = farmTile(
+    t,
+    vDpr(),
+    VC.ov,
+    farmScene,
+    (base, objs) => {
+      t.pend = 0;
+      if (VC.tiles.get(t.key) !== t || t.stage !== 0) return;
+      t.base = base;
+      t.objs = objs;
+      t.stage = 1;
+      schedule();
+    },
+    () => {
+      t.pend = 0;
+      schedule();
+    },
+  );
+  if (ok) t.pend = 1;
+  return ok;
+}
+function farmScene() {
+  const S = sceneVars;
+  return {
+    scene: { ...mapScene },
+    vars: { ANIM_ON: S.ANIM_ON, ANIM_T: S.ANIM_T, gridLook: S.gridLook, quickShadow: S.quickShadow, SWAY_ON: S.SWAY_ON, SWAYK: [...(S.SWAYK || [])] },
+  };
+}
+// rebuildAll made a new overview (map or level opened): the tile worker starts on it straight away
+export function farmStart() {
+  if (!LVPIC.has(mapScene.cur)) farmWarm(VC.ov, farmScene);
+}
+export function dObj(o, i) {
+  if (secretHid(i)) {
+    const D = board.rooms && board.rooms.disg && board.rooms.disg.get(i);
+    return D ? D.o : o;
   }
-  return c;
+  return doorObj(o, i);
+}
+/* v44: hovering a windmill hides it until the mouse leaves it, so the building under it can be seen */
+export function millPeek(p) {
+  let m = null;
+  if (p)
+    for (let i = mapScene.objects.length - 1; i >= 0; i--) {
+      const o = mapScene.objects[i];
+      if (STAMPS[o.type].top && (!o.hid || V.found.has(i)) && inStamp(o, p)) {
+        m = o;
+        break;
+      }
+    }
+  if (m === (V.peekM || null)) return;
+  V.peekM = m;
+  if (V.loaded && VC.ov) refreshFrames(false);
+  draw();
+}
+export function setPeek(r) {
+  const b = r && r.b !== undefined ? r.b : -1,
+    o = (r && r.o) || null,
+    si = r && r.s !== undefined ? r.s : -1;
+  if (b === V.peekB && o === V.peekO && si === (V.peekS === undefined ? -1 : V.peekS)) return;
+  const was = shown();
+  V.peekB = b;
+  V.peekO = o;
+  V.peekS = si;
+  if (V.loaded && VC.ov) refreshFrames(false, was);
+  draw();
+}
+// raised ground outlines worked out a few ms at a time while a map opens (was one long freeze on maps with raised ground)
+export function* elevStepsG() {
+  const key = JSON.stringify([mapScene.cols, mapScene.rows, sceneVars.terrVer]);
+  if (sceneVars.elevCache.key === key) return true;
+  const cols = mapScene.cols,
+    rows = mapScene.rows,
+    W = cols * MK,
+    H = rows * MK,
+    vals = Object.values(mapScene.elev),
+    max = vals.length ? Math.max(...vals) : 0,
+    levels = [];
+  const a = new Float32Array(W * H),
+    b = new Float32Array(W * H);
+  for (let L = 1; L <= max; L++) {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++)
+        a[y * W + x] = (mapScene.elev[((x / MK) | 0) + ',' + ((y / MK) | 0)] || 0) >= L ? 1 : 0;
+      if (y % 64 === 63) yield;
+    }
+    const r = Math.round(MK * 0.45);
+    blur1(a, b, W, H, r, true);
+    yield;
+    blur1(b, a, W, H, r, false);
+    yield;
+    blur1(a, b, W, H, r, true);
+    yield;
+    blur1(b, a, W, H, r, false);
+    yield;
+    const F = new Float32Array(W * H),
+      m = document.createElement('canvas');
+    m.width = W;
+    m.height = H;
+    const id = m.getContext('2d').createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const p = y * W + x,
+          cx = (x + 0.5) / MK,
+          cy = (y + 0.5) / MK,
+          v =
+            a[p] -
+            0.5 +
+            (vnoise(cx * 1.1 + L * 9, cy * 1.1) - 0.5) * 0.3 +
+            (vnoise(cx * 4 + L * 3, cy * 4 + 11) - 0.5) * 0.12;
+        F[p] = v;
+        const al = Math.max(0, Math.min(1, (v + 0.05) / 0.1));
+        id.data[p * 4] = id.data[p * 4 + 1] = id.data[p * 4 + 2] = 255;
+        id.data[p * 4 + 3] = al * 255;
+      }
+      if (y % 32 === 31) yield;
+    }
+    m.getContext('2d').putImageData(id, 0, 0);
+    yield;
+    levels.push({ L, mask: m, polys: worldPolys(marching(F, W, H), F, W, H) });
+    yield;
+  }
+  sceneVars.elevCache = { key, levels };
+  return true;
 }

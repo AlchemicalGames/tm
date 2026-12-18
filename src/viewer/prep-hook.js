@@ -1,5 +1,5 @@
-// Adapter: where the moved screen code (v63/screen.js) hands over to the map preparing (prepare.js, which loads the
-// first time a map opens and does nothing while the setting is off). Remove in TM1.36.0.
+// Where the tiles (tiles.js) hand over to the map preparing (prepare.js, which loads the first time a map opens and
+// does nothing while the setting is off), so the tiles never load it.
 
 // trim(need), zoom(k), stale(): set by prepare.js while the setting is on; load(): set by start.js
 export const PREP = { load: null, trim: null, zoom: null, stale: null };

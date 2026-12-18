@@ -4,7 +4,7 @@
 // hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
 import { ask } from '../../../plugins/host.js';
 import './player.js'; // load order: this file's code runs after the one before it, as in v63
-import { cancelFrame, nextFrame } from '../frame.js';
+import { cancelFrame, nextFrame } from '../../../viewer/frame.js';
 import { RP, linkRemote } from '../net-link.js';
 import {
   RPS,

@@ -1,7 +1,7 @@
 // TM1.26.1: preparing the map before play: the level's tiles in order, when a prepared zoom can stand in, tile memory
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fits, levelTiles, tileBytes } from '../../src/apps/table/prepare.js';
+import { fits, levelTiles, tileBytes } from '../../src/viewer/prepare.js';
 
 test('TM1.26.1 (A2): every tile of the level, nearest the middle of the view first, the edge tiles cut to the map', () => {
   const v = { x: 0, y: 0, w: 600, h: 600 };

@@ -7,7 +7,7 @@ import './sound.js'; // load order: this file's code runs after the one before i
 import { vs } from './vars.js';
 
 import { $, trapSfx } from './basics.js';
-import { V } from './rooms.js';
+import { V } from '../../../viewer/board.js';
 import { saveOpts, showGridPanel, toast, wake } from './session.js';
 import { setSound } from './sound-3.js';
 import {

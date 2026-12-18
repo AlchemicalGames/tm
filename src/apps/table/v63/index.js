@@ -2,110 +2,18 @@
 // the order v63 ran them (they wire up the page as they load, so the table's HTML must be on the page first).
 import './monsters-2.js';
 import './bar-104.js'; // The reviewed toolbar (after every part above has wired the page)
-export {
-  $,
-  CHESTS,
-  CLICK,
-  OPENABLE,
-  OPEN_A,
-  PICS,
-  PRUL,
-  SEE_THROUGH,
-  VKEY,
-  WINDOWS,
-  blocksSight,
-  doorDraws,
-  downloads,
-  drag,
-  hover,
-  keepOpen,
-  maskType,
-  runSliced,
-  spaceDown,
-  trapSfx,
-  vg,
-  view,
-} from './basics.js';
-export {
-  V,
-  bldAt,
-  bldSeen,
-  buildRegions,
-  isTree,
-  regionAt,
-  roofOn,
-  roofUp,
-  stampRoofShown,
-  stampRoofUp,
-  stampSeen,
-} from './rooms.js';
-export {
-  computeVisible,
-  doorLit,
-  doorShown,
-  inShelter,
-  inShutShelter,
-  inStamp,
-  millPeek,
-  nearCurtain,
-  roofAt,
-  roofPath,
-  setPeek,
-  shown,
-  shLocal,
-  shelterAt,
-  shelterHover,
-  shelterList,
-  shelterObj,
-  shelterPath,
-  shelterPeekAt,
-  shelterShown,
-  shelterShut,
-  stampPath,
-} from './roofs.js';
-export {
-  KMAX,
-  OV_CAP,
-  TB,
-  TILE_MAX,
-  TS,
-  VC,
-  baseSteps,
-  buildBase,
-  buildDark,
-  busy,
-  chestNat,
-  chestObj,
-  chestOpenNow,
-  doorObj,
-  inRect,
-  maskObj,
-  mk,
-  neededTiles,
-  newTile,
-  objR,
-  pump,
-  rebuildAll,
-  refreshFrames,
-  refreshState,
-  schedule,
-  screenMissing,
-  stepTile,
-  tCan,
-  tRect,
-  tXf,
-  tileFor,
-  useTiles,
-  vScr,
-  vScratch,
-  viewChanged,
-  viewRect,
-  wantK,
-  winInside,
-  winOpenObj,
-  panning,
-} from './screen.js';
-export { LAY, buildFrame, draw, drawFrame, drawNow, farmIt, hoverBadge, redoSome, screenPicture } from './screen-2.js';
+export { $, downloads, drag, hover, PICS, PRUL, spaceDown, trapSfx, VKEY } from './basics.js';
+export { blocksSight, CHESTS, CLICK, doorDraws, keepOpen, maskType, OPEN_A, OPENABLE, SEE_THROUGH, WINDOWS } from '../../../viewer/board.js';
+export { runSliced, vg, view } from '../../../viewer/view.js';
+export { bldAt, bldSeen, buildRegions, isTree, regionAt, roofOn, roofUp, stampRoofShown, stampRoofUp, stampSeen, V } from '../../../viewer/board.js';
+export { computeVisible, doorLit, doorShown, inShelter, inShutShelter, inStamp, nearCurtain, roofAt, roofPath, shelterAt, shelterList, shelterObj, shelterPath, shelterPeekAt, shelterShown, shelterShut, shLocal, shown, stampPath } from '../../../viewer/roofs.js';
+export { millPeek, setPeek } from '../../../viewer/tiles.js';
+export { KMAX, mk, panning, viewRect, vScr, vScratch, wantK } from '../../../viewer/view.js';
+export { baseSteps, buildBase, buildDark, busy, chestNat, chestObj, chestOpenNow, doorObj, inRect, maskObj, neededTiles, newTile, objR, OV_CAP, pump, rebuildAll, refreshFrames, refreshState, schedule, screenMissing, stepTile, TB, tCan, TILE_MAX, tileFor, tRect, TS, tXf, useTiles, VC, viewChanged, winInside, winOpenObj } from '../../../viewer/tiles.js';
+export { drawFrame, drawNow, LAY, screenPicture } from '../../../viewer/draw-frame.js';
+export { buildFrame, farmIt, redoSome } from '../../../viewer/tiles.js';
+export { draw } from '../../../viewer/frame.js';
+export { hoverBadge } from './screen-2.js';
 export {
   AMB_KINDS,
   GLINT_MS,
@@ -169,44 +77,8 @@ export {
   trapLive,
   vHidMarks,
 } from './sound-3.js';
-export {
-  askReset,
-  chestAt,
-  chestSfx,
-  doorAt,
-  doorAt0,
-  fit,
-  fogRevealAt,
-  linkTarget,
-  lkOk,
-  lkTwo,
-  lvStartLevel,
-  openLib,
-  openMap,
-  readFile,
-  resetExplore,
-  restore,
-  saveOpts,
-  saveSession,
-  secretHid,
-  sessObj,
-  setGridLook,
-  setZoom,
-  showGridPanel,
-  showHelp,
-  snapPan,
-  startRegions,
-  syncBtns,
-  syncGridUI,
-  toWorldPt,
-  toast,
-  toggleChest,
-  toggleDoor,
-  toggleFull,
-  toggleRoom,
-  vKeepInView,
-  wake,
-} from './session.js';
+export { askReset, chestAt, chestSfx, doorAt, doorAt0, fit, fogRevealAt, linkTarget, lkOk, lkTwo, lvStartLevel, openLib, openMap, readFile, resetExplore, restore, saveOpts, saveSession, sessObj, setGridLook, setZoom, showGridPanel, showHelp, snapPan, startRegions, syncBtns, syncGridUI, toast, toggleChest, toggleDoor, toggleFull, toggleRoom, toWorldPt, vKeepInView, wake } from './session.js';
+export { secretHid } from '../../../viewer/board.js';
 export {
   DTAG_DOOR,
   DTAG_WIN,
@@ -224,55 +96,9 @@ export {
   vSecretMarks,
   vStep,
 } from './session-2.js';
-export {
-  CONDMAP,
-  CONDS,
-  DMG,
-  DMGC,
-  KIND,
-  PINGS,
-  SDOOR,
-  SHAPES,
-  SPELLS,
-  SZ_OPTS,
-  TOK_COLS,
-  TV,
-  cellVisible,
-  clearRuler,
-  dmOn,
-  drawMeasure,
-  drawTok,
-  drawTokens,
-  drawTpl,
-  freeSpots,
-  mapTokens,
-  mkEl,
-  okTok,
-  peekDark,
-  rulerDown,
-  rulerMove,
-  rulerPts,
-  rulerUp,
-  snapC,
-  snapTok,
-  szNear,
-  tokAt,
-  tokById,
-  tokCells,
-  tokChanged,
-  tokFollow,
-  tokHits,
-  tokId,
-  tokInitials,
-  tokPlayers,
-  tvPlain,
-  tokR,
-  tplCells,
-  tplIn,
-  tplOrigin,
-  tplShade,
-  tplVisible,
-} from './tokens.js';
+export { clearRuler, CONDMAP, CONDS, DMG, DMGC, dmOn, drawMeasure, drawTok, drawTokens, drawTpl, freeSpots, KIND, mapTokens, mkEl, okTok, PINGS, rulerDown, rulerMove, rulerPts, rulerUp, SHAPES, snapC, snapTok, SPELLS, SZ_OPTS, szNear, TOK_COLS, tokAt, tokById, tokCells, tokChanged, tokFollow, tokHits, tokId, tokInitials, tokPlayers, tokR, tplCells, tplIn, tplOrigin, tplShade, tplVisible, TV, tvPlain } from './tokens.js';
+export { peekDark, SDOOR } from '../../../viewer/board.js';
+export { cellVisible } from '../../../viewer/roofs.js';
 export {
   CASTN,
   SCARC,
@@ -334,28 +160,12 @@ export {
 } from './tokens-3.js';
 export { FXSTATIC } from './tokens-4.js';
 export { FXLIVE, drawSpellFx, fxPanelLine, fxStatic } from './tokens-5.js';
-export {
-  MOODC,
-  SCR,
-  WF,
-  addPing,
-  dmStill,
-  doPing,
-  drawPings,
-  drawTable,
-  drawTvRect,
-  elevStepsG,
-  moodLayers,
-  paintTerrainG,
-  rqF,
-  rqSet,
-  scrDraw,
-  tilePut,
-  tileSig,
-  vDpr,
-  wantFrame,
-} from './speed.js';
-export { dObj, secretDisguises } from './speed-2.js';
+export { MOODC, moodLayers, SCR, scrDraw, tilePut, tileSig, wantFrame, WF } from '../../../viewer/still.js';
+export { addPing, dmStill, doPing, drawPings, drawTable, drawTvRect, rqSet } from './speed.js';
+export { elevStepsG } from '../../../viewer/tiles.js';
+export { rqF, vDpr } from '../../../viewer/view.js';
+export { dObj } from '../../../viewer/tiles.js';
+export { secretDisguises } from '../../../viewer/board.js';
 export {
   PANELS,
   PKEY,
@@ -500,3 +310,8 @@ export {
 } from './monsters-2.js';
 export { vs } from './vars.js';
 export { fxCtx } from './effect-hover.js';
+export { paintTerrainG } from '../../../engine/tile-base.js';
+export { drawOver, shelterHover } from './screen-2.js';
+export { frameTime } from '../../../viewer/draw-frame.js';
+export { cam, quality } from '../../../viewer/view.js';
+export { board } from '../../../viewer/board.js';

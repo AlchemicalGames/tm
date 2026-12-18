@@ -1,8 +1,8 @@
 // What part of the map looks different after a door, a lit room or a hovered roof changed, so that only the tiles there
-// are drawn again (refreshFrames in v63/screen.js). Take shownNow before the change and after it; changedAreas compares.
-import { objR } from '../../engine/tile-base.js';
-import { roomAt } from '../../rules/space/room-at.js';
-import { CELL } from '../../stamps/art/index.js';
+// are drawn again (refreshFrames in tiles.js). Take shownNow before the change and after it; changedAreas compares.
+import { objR } from '../engine/tile-base.js';
+import { roomAt } from '../rules/space/room-at.js';
+import { CELL } from '../stamps/art/index.js';
 
 const AROUND_CELL = 1.25 * CELL; // rock beside a room is lit with it, and the dark has a soft edge
 

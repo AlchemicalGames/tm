@@ -4,8 +4,8 @@
 // level on the board ('scene': mapScene's fields and the few table settings the drawing reads) and asks for tiles
 // ('tile'); it answers each with the pictures as ImageBitmaps. Its own caches (blend masks, sprites, textures) are
 // made here, the first time a scene needs them.
-import { elevLevels, mapScene, sceneVars, terrainMasks } from '../../engine/scene/index.js';
-import { baseSteps } from '../../engine/tile-base.js';
+import { elevLevels, mapScene, sceneVars, terrainMasks } from '../engine/scene/index.js';
+import { baseSteps } from '../engine/tile-base.js';
 
 let version = -1;
 const CACHES = { tglow: () => ({ key: null, d: null }), maskCache: () => ({ key: null, masks: [] }), carveCache: () => ({ key: null, d: null }), elevCache: () => ({ key: null, levels: [] }), fogC: () => ({ ver: -1, c: null }) };

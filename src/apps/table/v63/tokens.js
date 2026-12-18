@@ -3,15 +3,16 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './session-3.js'; // load order: this file's code runs after the one before it, as in v63
+import { cellVisible } from '../../../viewer/roofs.js';
 import { vs } from './vars.js';
 import { RP, RPS, RS } from '../net-link.js';
 import { lvData, lvList } from '../session.js';
 import { picImg } from './combat.js';
 import { bloodSeen, tokBl, tokHpBar, tokWound } from './game.js';
 import { monFill, monIcon, monPicImg } from './monsters.js';
-import { inShutShelter } from './roofs.js';
-import { V, regionAt } from './rooms.js';
-import { draw } from './screen-2.js';
+import { inShutShelter } from '../../../viewer/roofs.js';
+import { regionAt, V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
 import { saveSession } from './session.js';
 import { fxCol, fxHides, fxName, measureTxt } from './tokens-3.js';
 import { drawBadges } from './tok-badges.js';
@@ -167,7 +168,6 @@ export const SPELLS = [
   ['Spiritual Weapon', 'square', 5, 5, 'force', 'spiritweapon'],
   ['Cloud of Daggers', 'square', 5, 5, 'other', 'daggers'],
 ];
-export const SDOOR = new Set(['door', 'doubledoor', 'irondoor']);
 export const mkEl = (tag, cls, txt) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -200,17 +200,7 @@ export const TV = {
 /* ---------- who sees what ---------- */
 export const dmOn = () => vs.ROLE === 'dm' && (V.markers || V.screens === 'two' || V.screens === 'own');
 // DM-only things show on THIS screen
-export const peekDark = () => vs.ROLE === 'dm' && (V.screens === 'two' || V.screens === 'own');
 // dark rooms dimmed, not black, on the DM screen
-export function cellVisible(x, y) {
-  if (mapScene.fogOn && !sceneVars.fogRev.has(Math.floor(x / CELL) + ',' + Math.floor(y / CELL))) return false;
-  if (V.dark && vs.RG && V.vis) {
-    const r = regionAt(x, y);
-    if (r >= 0 && !V.vis[r]) return false;
-  }
-  if (V.dark && inShutShelter(x, y)) return false;
-  return true;
-}
 // would the players see this token?
 export function tokPlayers(t, x, y) {
   if (t.lv !== mapScene.cur) return false;

@@ -9,7 +9,7 @@ import { roomAt, roomsAround } from '../../src/rules/space/room-at.js';
 import { roofPieces } from '../../src/rules/space/roof-shape.js';
 import { buildRooms } from '../../src/rules/space/rooms.js';
 import { seenRooms } from '../../src/rules/space/sight.js';
-import { changedAreas, shownNow, touches } from '../../src/apps/table/what-changed.js';
+import { changedAreas, shownNow, touches } from '../../src/viewer/what-changed.js';
 
 const stamps = {
   wall: { w: 1, h: 0.3, wall: true }, fence: { w: 1, h: 0.2, wall: true }, door: { w: 1, h: 0.3 }, windowwall: { w: 1, h: 0.3, wall: true },

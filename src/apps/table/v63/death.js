@@ -11,7 +11,8 @@
 import { vs } from './vars.js';
 import { bloodDraw } from './game.js';
 import { MONSTERS, monOf } from '../../../rules/monster-list.js';
-import { dmStill, wantFrame } from './speed.js';
+import { dmStill } from './speed.js';
+import { wantFrame } from '../../../viewer/still.js';
 import { tokR } from './tokens.js';
 import { emit } from '../../../plugins/host.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';

@@ -5,16 +5,16 @@
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
 import { bootPage, takeFresh } from '../boot.js';
-import * as camera from './camera.js';
-import * as farm from './tile-farm.js';
-import * as parts from './frame-parts.js';
+import * as camera from '../../viewer/camera.js';
+import * as farm from '../../viewer/tile-farm.js';
+import * as parts from '../../viewer/frame-parts.js';
 import { createFpsMeter } from '../../ui/fps-meter.js';
 import { createUiScale } from '../../ui/ui-scale.js';
 import { installKeyHints } from '../../ui/tip.js';
 import { TABLE_CSS } from './style.js';
 import { setTheme, themeRow } from '../../ui/play-look.js';
 import { TABLE_HTML } from './template.js';
-import { PREP } from './prep-hook.js';
+import { PREP } from '../../viewer/prep-hook.js';
 import { capabilities } from './plugin-capabilities.js';
 
 /**
@@ -35,7 +35,7 @@ export async function startTable(role) {
   if (role === 'tv') globalThis.tmTv = true; // the DM window reuses an open TV window instead of reloading it
 
   const page = await bootPage(role === 'dm' ? 'dm' : role);
-  const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('./frame.js'), import('./net-link.js')]);
+  const [prefs, frame, link] = await Promise.all([import('./prefs.js'), import('../../viewer/frame.js'), import('./net-link.js')]);
   // the Lab's table (lab.html shows it in a frame): its own test grid and party, nothing saved (lab-mode.js)
   const lab = role === 'dm' && /[?&]lab\b/.test(location.search) ? await import('./lab-mode.js') : null;
   await prefs.loadPrefs(page.storage, !!lab);
@@ -65,6 +65,8 @@ export async function startTable(role) {
   const [table, session, files, scene] = await Promise.all([
     import('./v63/index.js'), import('./session.js'), import('./files.js'), import('../../engine/scene/index.js'),
   ]);
+  // the viewer (src/viewer/) draws the map; these are the table's parts it calls
+  (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });
   if (role !== 'tv') table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
   // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
   const { linkGame } = await import('./game-link.js');
@@ -116,7 +118,7 @@ export async function startTable(role) {
   // Settings → Speed on the DM table (the TV and players share this file, so it loads apart)
   if (role === 'dm' && !lab) import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION }));
   // preparing the map before play (prepare.js) loads the first time a map opens with it on
-  PREP.load = () => import('./prepare.js').then((m) => m.install({ table, camera, role }));
+  PREP.load = () => import('../../viewer/prepare.js').then((m) => m.install({ table, camera, role }));
   globalThis.addEventListener('storage', (event) => {
     if (event.key === 'tm1:fpsShow') {
       meterOn(fpsShown());

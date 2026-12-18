@@ -4,8 +4,8 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import './tokens-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
 import { toast } from './session.js';
 import { sfxKit, spellSfx } from './sound.js';
 import { CASTN, scarWet, sh42 } from './tokens-2.js';

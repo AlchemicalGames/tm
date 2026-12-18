@@ -1,6 +1,6 @@
 // Draws the roof of a building (the table, the TV and players' pages): its shadow, the joined roof, the chimneys.
-import { boxPts, roofPieces, segInConvex, withEaves } from '../../rules/space/roof-shape.js';
-import { CELL, INK, P, ROOFMAT, chimneyAt, fixed, mulberry, mute, ridge, tracePts } from '../../stamps/art/index.js';
+import { boxPts, roofPieces, segInConvex, withEaves } from '../rules/space/roof-shape.js';
+import { CELL, INK, P, ROOFMAT, chimneyAt, fixed, mulberry, mute, ridge, tracePts } from '../stamps/art/index.js';
 
 // a facet of a big roof: the editor's roofFacet, with the course lines long enough for any roof size
 function roofFacetL(g, pts, mat, dir, sd, Lx, noEdge) {

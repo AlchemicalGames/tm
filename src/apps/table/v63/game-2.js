@@ -10,7 +10,7 @@ import { $, PICS } from './basics.js';
 import { CB, cbRestore, picSet } from './combat.js';
 import { GAME_VER, gameSlug } from './game.js';
 import { gameLoad, gameSnap } from './monsters-2.js';
-import { V } from './rooms.js';
+import { V } from '../../../viewer/board.js';
 import { openMap, toast } from './session.js';
 import { CASTN, SCARC } from './tokens-2.js';
 import { mkEl, szNear, tokChanged } from './tokens.js';

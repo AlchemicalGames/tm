@@ -12,15 +12,15 @@
 //
 // Loaded by prep-hook.js the first time a map opens (it does nothing while the setting is off); the table comes in through
 // install (the v63 index, the camera, the role), as speed-test.js gets it.
-import { glowRing } from '../../engine/glow.js';
-import { mapScene, sceneVars } from '../../engine/scene/index.js';
-import { releaseTile } from '../../engine/tile-base.js';
-import { pluginModules } from '../../plugins/host.js';
-import { CELL } from '../../stamps/art/index.js';
+import { glowRing } from '../engine/glow.js';
+import { mapScene, sceneVars } from '../engine/scene/index.js';
+import { releaseTile } from '../engine/tile-base.js';
+import { pluginModules } from '../plugins/host.js';
+import { CELL } from '../stamps/art/index.js';
 import { PREP } from './prep-hook.js';
-import { prepareOn } from '../../core/prepare.js';
+import { prepareOn } from '../core/prepare.js';
 
-let T = null; // the table (v63/index.js)
+let T = null; // the table (apps/table/v63/index.js), for the parts that are still the table's
 let CAMERA = null;
 let ROLE = 'dm';
 let RUN = 0; // each map or level open starts a new run; older ones stop
@@ -301,7 +301,7 @@ async function tilePass(live, withBar) {
     }
     const t0 = performance.now(),
       slice = withBar ? 40 : 8;
-    T.vs.TILE_DL = sceneVars.TILE_DL = t0 + slice;
+    sceneVars.TILE_DL = t0 + slice;
     let done = 0,
       wanted = 0,
       waiting = 0;
@@ -371,7 +371,7 @@ async function zoomPass(live) {
       while (t.stage < 3) {
         if (!(await idleSlice()) && live()) continue;
         if (!live() || VC.k !== k0 || store.get(k) !== set) return;
-        T.vs.TILE_DL = sceneVars.TILE_DL = performance.now() + 6;
+        sceneVars.TILE_DL = performance.now() + 6;
         const end = performance.now() + 6;
         while (t.stage < 3 && performance.now() < end) T.stepTile(t);
       }
@@ -383,7 +383,7 @@ async function zoomPass(live) {
       while (t.stage > 0 && t.stage < 3) {
         if (!(await idleSlice()) && live()) continue;
         if (!live() || VC.k !== k0) return;
-        T.vs.TILE_DL = sceneVars.TILE_DL = performance.now() + 6;
+        sceneVars.TILE_DL = performance.now() + 6;
         T.stepTile(t);
       }
 }

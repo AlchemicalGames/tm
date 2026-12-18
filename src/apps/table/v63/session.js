@@ -4,28 +4,32 @@
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { emit, gather, offered } from '../../../plugins/host.js';
 import './sound-3.js'; // load order: this file's code runs after the one before it, as in v63
+import { secretHid } from '../../../viewer/board.js';
 import { vs } from './vars.js';
 import { lkDn, lkUp } from '../../shared/links.js';
 import { buildSample } from '../../shared/sample-map.js';
 import { goEditor, library } from '../files.js';
-import { cancelFrame, nextFrame } from '../frame.js';
+import { cancelFrame, nextFrame } from '../../../viewer/frame.js';
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { load, lvData, lvHas, lvList, lvSwitch } from '../session.js';
-import { $, CHESTS, CLICK, OPENABLE, VKEY, WINDOWS, keepOpen, view } from './basics.js';
+import { $, VKEY } from './basics.js';
+import { CHESTS, CLICK, keepOpen, OPENABLE, WINDOWS } from '../../../viewer/board.js';
+import { view } from '../../../viewer/view.js';
 import { gameFilePick, isGameText } from './game-2.js';
 import { gameLoad } from './monsters-2.js';
 import { goreLoad, goreReset } from './monsters.js';
-import { computeVisible, doorShown, shelterAt, shown } from './roofs.js';
-import { V, buildRegions, regionAt } from './rooms.js';
-import { draw } from './screen-2.js';
-import { VC, chestOpenNow, devPx, rebuildAll, refreshState, viewChanged } from './screen.js';
+import { computeVisible, doorShown, shelterAt, shown } from '../../../viewer/roofs.js';
+import { buildRegions, regionAt, V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
+import { chestOpenNow, rebuildAll, refreshState, VC, viewChanged } from '../../../viewer/tiles.js';
+import { devPx } from '../../../viewer/view.js';
 import { syncLvUI } from './session-2.js';
 import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from './sound-2.js';
 import { toggleMarkers } from './sound-3.js';
 import { SND_DEF, chestGlints, doorSfx, lvlWet, sfxKit, sndApply, sparkleAt } from './sound.js';
 import { clearScars } from './tokens-2.js';
-import { TV, dmOn, mapTokens, okTok, tokId } from './tokens.js';
+import { dmOn, mapTokens, okTok, tokId, TV } from './tokens.js';
 import { openPanel, tvPush, tvSyncAll } from './tv.js';
 
 import { floodReveal } from '../../../engine/fog.js';
@@ -672,10 +676,6 @@ export function lvStartLevel() {
   for (const n of lvList()) if (n !== mapScene.cur && lvData(n).objects.some((o) => o.type === 'partystart')) return n;
   return 0;
 }
-export const secretHid = (i) => {
-  const o = mapScene.objects[i];
-  return !!(o && o.hid && !V.found.has(i));
-};
 /* v47: stairs can lead up and down: the top half of the stamp goes up, the bottom half goes down */
 export const lkOk = (t) => (t !== undefined && t !== mapScene.cur && lvHas(t) ? t : undefined);
 export const lkTwo = (o) => lkOk(lkUp(o)) !== undefined && lkOk(lkDn(o)) !== undefined;

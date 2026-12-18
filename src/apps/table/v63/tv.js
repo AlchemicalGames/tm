@@ -3,24 +3,26 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { ask, emit, gather } from '../../../plugins/host.js';
-import './speed-2.js'; // load order: this file's code runs after the one before it, as in v63
+import './speed.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { openTvPage } from '../files.js';
 import { RP, RS, forTv, rpTvSend, rsFwd } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { currentMap, lvHas, lvLabel, lvSwitch } from '../session.js';
-import { $, PICS, PRUL, view, viewOpacity } from './basics.js';
+import { $, PICS, PRUL } from './basics.js';
+import { view, viewOpacity } from '../../../viewer/view.js';
 import { cbPub, cbRecv, cbRender, cbSync, picSet } from './combat.js';
 import { goreClean } from './monsters.js';
-import { computeVisible, shown } from './roofs.js';
-import { V, buildRegions } from './rooms.js';
-import { draw } from './screen-2.js';
-import { VC, rebuildAll, refreshFrames, viewChanged, viewRect } from './screen.js';
+import { computeVisible, shown } from '../../../viewer/roofs.js';
+import { buildRegions, V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
+import { rebuildAll, refreshFrames, VC, viewChanged } from '../../../viewer/tiles.js';
+import { viewRect } from '../../../viewer/view.js';
 import { openMap, resetExplore, saveOpts, showGridPanel, toast, wake } from './session.js';
 import { SPARKS } from './sound.js';
 import { addPing } from './speed.js';
 import { SCARC } from './tokens-2.js';
-import { TV, freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';
+import { freeSpots, snapTok, szNear, tokChanged, tokId, TV } from './tokens.js';
 import { hideTokMenu, renderTokPanel, renderTplPanel, syncTvUI } from './tv-2.js';
 import { takeFxw } from './effect-hover.js';
 import { reveal, takeScene } from '../tv-scene.js';

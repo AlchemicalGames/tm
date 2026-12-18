@@ -3,8 +3,8 @@
 // (plugins/dnd/fx-pop.js) load the first time one is shown. The play plug-in offers the clock (fxClock).
 // Also keeps the words the DM table sends with the state (S.fxw) for effects this screen has no slot for.
 import { vs } from './vars.js';
-import { view } from './basics.js';
-import { V } from './rooms.js';
+import { view } from '../../../viewer/view.js';
+import { V } from '../../../viewer/board.js';
 import { toWorldPt } from './session.js';
 import { badgeHit } from './tok-badges.js';
 import { CONDMAP, dmOn, tokPlayers, tokR } from './tokens.js';

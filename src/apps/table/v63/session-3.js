@@ -5,28 +5,14 @@
 import { ask } from '../../../plugins/host.js';
 import './session-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
-import { cancelFrame, playerPage } from '../frame.js';
-import { $, view } from './basics.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
-import { viewChanged } from './screen.js';
+import { cancelFrame, playerPage } from '../../../viewer/frame.js';
+import { $ } from './basics.js';
+import { view } from '../../../viewer/view.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
+import { viewChanged } from '../../../viewer/tiles.js';
 import { vStep } from './session-2.js';
-import {
-  askReset,
-  fit,
-  openLib,
-  saveSession,
-  setGridLook,
-  setZoom,
-  showGridPanel,
-  showHelp,
-  snapPan,
-  syncBtns,
-  syncGridUI,
-  toast,
-  toggleFull,
-  wake,
-} from './session.js';
+import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toast, toggleFull, wake } from './session.js';
 import { showSndPanel } from './sound-2.js';
 import { setSound, toggleMarkers } from './sound-3.js';
 import { clearRuler } from './tokens.js';

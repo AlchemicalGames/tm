@@ -7,30 +7,17 @@ import { vs } from './vars.js';
 import { game } from '../game-link.js';
 import { emit } from '../../../plugins/host.js';
 import { RS, rsSyncUI } from '../net-link.js';
-import { $, view } from './basics.js';
+import { $ } from './basics.js';
+import { view } from '../../../viewer/view.js';
 import { hpMenu } from './game.js';
 import { monMenu } from './monsters.js';
-import { V } from './rooms.js';
-import { draw } from './screen-2.js';
+import { V } from '../../../viewer/board.js';
+import { draw } from '../../../viewer/frame.js';
 import { readFile, saveOpts, toast, toggleFull, wake } from './session.js';
 import { CASTN, SCARC, removeScar } from './tokens-2.js';
 import { FX, fxCol, fxName, fxShapeOk } from './tokens-3.js';
 import { fxPanelLine } from './tokens-5.js';
-import {
-  CONDS,
-  DMG,
-  KIND,
-  SHAPES,
-  SPELLS,
-  SZ_OPTS,
-  TOK_COLS,
-  TV,
-  freeSpots,
-  mkEl,
-  snapTok,
-  tokChanged,
-  tokId,
-} from './tokens.js';
+import { CONDS, DMG, freeSpots, KIND, mkEl, SHAPES, snapTok, SPELLS, SZ_OPTS, TOK_COLS, tokChanged, tokId, TV } from './tokens.js';
 import {
   becomeTv,
   loadPartyText,

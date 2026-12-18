@@ -35,7 +35,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
       get panX() { return vs.panX; },
       get panY() { return vs.panY; },
       get zoom() { return vs.zoom; },
-      get drawTime() { return vs.VFT; },
+      get drawTime() { return T.frameTime.avg; },
       view: /** @type {HTMLCanvasElement} */ (T.view), viewRect: T.viewRect, toWorldPt: T.toWorldPt, panning: T.panning, dmStill: T.dmStill, useTiles: T.useTiles,
       vScratch: T.vScratch, frameBeat: page.frameBeat, draw: T.draw, wantFrame: T.wantFrame, refreshFrames: T.refreshFrames,
       countMask: () => void (vs.maskN = (vs.maskN || 0) + 1),
