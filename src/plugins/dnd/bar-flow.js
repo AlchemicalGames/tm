@@ -221,7 +221,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   }
   if (t.hit === undefined || t.hit === null) {
     if (t.dash) patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
-    if (t.dash) cond(A, A.t, 'dashing', 1); // the trail on every move this turn (apps/table/v63/death.js moveSeen)
+    if (t.dash) cond(A, A.t, 'dashing', 1); // the trail on every move this turn (apps/table/tokens/death.js moveSeen)
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
     if (t.self) cond(A, A.t, t.self, 1); // Patient Defense puts Dodge's marker on from its slot
     for (const x of t.selfs || []) cond(A, A.t, x, 1); // Empty Body: invisible too

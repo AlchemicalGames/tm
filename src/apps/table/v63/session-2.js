@@ -25,9 +25,10 @@ import { blindSecretAt, hidAt, revealSecret, sparkleAt, toggleHid } from '../scr
 import { springTrap, trapAt } from '../screen/traps.js';
 import { travelSfx } from '../sound/effects.js';
 import { doPing } from './speed.js';
-import { removeScar, scarAt, scarHover, tplDown, tplMove, tplPick, tplUp } from './tokens-2.js';
-import { fxDrop, fxGrab, fxMovAt, fxMoveTo, fxSnap } from './tokens-3.js';
-import { clearRuler, rulerDown, rulerMove, rulerUp, snapTok, tokAt, tokChanged, tokFollow } from './tokens.js';
+import { removeScar, scarAt } from '../screen/scars.js';
+import { fxDrop, fxGrab, fxMovAt, fxMoveTo, fxSnap, scarHover, tplDown, tplMove, tplPick, tplUp } from '../screen/spell-cast.js';
+import { clearRuler, rulerDown, rulerMove, rulerUp } from '../tokens/ruler.js';
+import { snapTok, tokAt, tokChanged, tokFollow } from '../tokens/place.js';
 import { hideTokMenu, renderTplPanel, showTokMenu } from './tv-2.js';
 import { liveSend, placeAt, setTool } from './tv.js';
 import { touchFog } from '../../../engine/level-scene.js';
@@ -221,7 +222,6 @@ export function vStep(d) {
 }
 $('lvUpBtn').onclick = () => vStep(1);
 $('lvDnBtn').onclick = () => vStep(-1);
-vs.ptr = null;
 view.addEventListener('contextmenu', (e) => e.preventDefault());
 view.addEventListener('pointerdown', (e) => {
   if (vs.ROLE === 'tv') return;

@@ -15,7 +15,7 @@ import { vStep } from './session-2.js';
 import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleFull, wake } from './session.js';
 import { setSound, showSndPanel } from '../sound/panel.js';
 import { toggleMarkers } from '../screen/traps.js';
-import { clearRuler } from './tokens.js';
+import { clearRuler } from '../tokens/ruler.js';
 import { hideTokMenu } from './tv-2.js';
 import { PANELS, closePanels, liveSend, setLock, setTool } from './tv.js';
 import { sceneVars } from '../../../engine/scene/index.js';

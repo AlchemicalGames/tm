@@ -1,20 +1,20 @@
-// TM1.15.0: hovering an effect badge over any token opens its popup (tm1.15.0-plan.md, A5), on the DM table, a
+// Hovering an effect badge over any token opens its popup, on the DM table, a
 // player's page and the Lab; on touch, press and hold the badge. Small and always loaded; the popup and its words
 // (plugins/dnd/fx-pop.js) load the first time one is shown. The play plug-in offers the clock (fxClock).
 // Also keeps the words the DM table sends with the state (S.fxw) for effects this screen has no slot for.
-import { vs } from './vars.js';
-import { view } from '../../../viewer/view.js';
-import { V } from '../../../viewer/board.js';
-import { toWorldPt } from './session.js';
-import { badgeHit } from './tok-badges.js';
-import { CONDMAP, tokR } from './tokens.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { offered } from '../../../plugins/host.js';
-import { dmOn } from '../screen/state.js';
+import { V } from '../../../viewer/board.js';
+import { cam, view } from '../../../viewer/view.js';
 import { tokPlayers } from '../screen/spell-areas.js';
+import { dmOn, scr } from '../screen/state.js';
+import { sessionLink } from '../session-link.js';
+import { badgeHit } from './draw.js';
+import { CONDMAP } from './kinds.js';
+import { tokR } from './place.js';
 
 export const FXW = {}; // marker → [name, words, ends], from the DM table
-/** The state's effect words (tv.js tvApply): a book effect on someone else's token still gets a badge and words. */
+/** The state's effect words (v63/tv.js tvApply): a book effect on someone else's token still gets a badge and words. */
 export function takeFxw(w) {
   if (!w || typeof w !== 'object') return;
   for (const [c, v] of Object.entries(w)) {
@@ -32,12 +32,12 @@ export const fxCtx = () => {
 
 /** The effect badge under a pointer event: { t, c } or null. */
 export function badgeUnder(e) {
-  if (!V.loaded || vs.ROLE === 'tv') return null;
-  const p = toWorldPt(e);
+  if (!V.loaded || scr.ROLE === 'tv') return null;
+  const p = sessionLink.toWorldPt(e);
   const L = V.tokens.filter((t) => t.lv === mapScene.cur && (t.cond || []).length && (tokPlayers(t) || dmOn()));
   for (let i = L.length - 1; i >= 0; i--) {
     const t = L[i];
-    const b = badgeHit(t, t.x, t.y, tokR(t), vs.zoom, CONDMAP, p);
+    const b = badgeHit(t, t.x, t.y, tokR(t), cam.zoom, CONDMAP, p);
     if (b) return { t, c: b.c };
   }
   return null;
@@ -72,7 +72,7 @@ function hide() {
 {
   // (the TV never finds a badge: badgeUnder() checks the role when it runs)
   view.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || vs.ptr || e.buttons) return hide();
+    if (e.pointerType !== 'mouse' || scr.ptr || e.buttons) return hide();
     const hit = badgeUnder(e);
     if (hit) show(hit, e.clientX, e.clientY);
     else hide();

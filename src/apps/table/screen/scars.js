@@ -1,7 +1,8 @@
-// Marks a spell leaves on the ground (scorch, frost, acid...): their art, kept as pictures (SCARC), and drawing them.
-import { fxOf, tplShade } from './spell-areas.js';
+// Marks a spell leaves on the ground (scorch, frost, acid...): which spells leave them, adding and removing them, their art,
+// kept as pictures (SCARC), and drawing them.
+import { fxOf, tplCells, tplShade } from './spell-areas.js';
 import { scarJag, sh42 } from './spell-art.js';
-import { dmStill } from './state.js';
+import { dmStill, scr } from './state.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { ANIM_STILL, CELL, TAU, fxPuff } from '../../../stamps/art/index.js';
 import { V } from '../../../viewer/board.js';
@@ -512,3 +513,52 @@ export const scarOwns = (S, x, y) => {
   return o === undefined || o === S.id;
 };
 export const tplQuiet = (T) => !!fxOf(T) || (V.scars || []).some((S) => S.id === T.id && S.lv === T.lv);
+
+/* ---------- adding and removing marks. When a spell area is cast it leaves marks on the ground (Fireball: ash, scorch
+   and little flames; cold: frost and ice; acid: sizzling pools …) until the map is reloaded or Reset. Kept in memory
+   only (never in the saved session), pushed to the TV with the rest of the table state. Each spell's area and marks can
+   be removed on their own from the Spell areas panel, or by right-clicking them. ---------- */
+export const SCAR_NONE = new Set(['Darkness', 'Fog Cloud', 'Web']);
+export const scarable = (T) =>
+  scr.SCAR_ON && T && !T.fx && T.sh !== 'emanation' && T.dmg && T.dmg !== 'other' && !SCAR_NONE.has(T.nm);
+export const SCAR_WET = new Set(['water', 'pool', 'shallows', 'deepwater', 'abyss', 'sunken', 'lava']);
+/** spell id -> the order it was cast in: a later spell's marks take over the squares it covers */
+export const CASTN = new Map();
+export const scarWet = (x, y) => SCAR_WET.has(mapScene.terrain[x + ',' + y] || mapScene.bg);
+export function addScar(T) {
+  CASTN.set(T.id, ++scr.castN);
+  if (!scarable(T)) return;
+  const cells = tplCells(T).filter(([x, y]) => T.dmg === 'cold' || !scarWet(x, y));
+  if (!cells.length) return;
+  V.scars = V.scars || [];
+  V.scars = V.scars.filter((S) => S.id !== T.id);
+  V.scars.push({
+    id: T.id,
+    lv: T.lv,
+    dmg: T.dmg,
+    nm: T.nm || '',
+    ft: T.ft,
+    sh: T.sh,
+    cells,
+    sd: (Math.random() * 1e4) | 0,
+  });
+}
+export function scarAt(p) {
+  const x = Math.floor(p.x / CELL),
+    y = Math.floor(p.y / CELL),
+    L = V.scars || [];
+  for (let i = L.length - 1; i >= 0; i--) {
+    const S = L[i];
+    if (S.lv === mapScene.cur && S.cells.some((q) => q[0] === x && q[1] === y) && scarOwns(S, x, y)) return S;
+  }
+  return null;
+}
+export function removeScar(id) {
+  V.scars = (V.scars || []).filter((S) => S.id !== id);
+  SCARC.delete(id);
+}
+export function clearScars() {
+  V.scars = [];
+  SCARC.clear();
+  scr.HOVT = null;
+}

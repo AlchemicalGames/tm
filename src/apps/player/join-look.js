@@ -4,7 +4,7 @@
 // dice and their name in the roll list). What they chose goes to the DM table once they are in (look message,
 // messages.js, welcome) and is kept with their character.
 import { RPS } from '../table/net-link.js';
-import { tokInitials } from './table-link.js';
+import { tokInitials } from '../table/tokens/kinds.js';
 import { CLASS_ICONS, classIconSvg } from '../../ui/class-icons.js';
 import { setTheme, themeRow } from '../../ui/play-look.js';
 

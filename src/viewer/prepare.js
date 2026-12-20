@@ -248,7 +248,7 @@ const scratch = () => {
 };
 const scale = () => T.vs.zoom * T.vDpr();
 
-/** The whose-turn glow ring for every token size on the level, at this zoom (as tokens.js draws it). */
+/** The whose-turn glow ring for every token size on the level, at this zoom (as apps/table/tokens/draw.js draws it). */
 function glows() {
   const s = scale();
   const g = scratch();

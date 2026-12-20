@@ -151,20 +151,29 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Fog, sight and light
 
-- **Owner:** `engine/fog.js` (`floodReveal`), `apps/table/v63/tokens.js` and its numbered parts (who sees what), `engine/scene/mood.js` (light from stamps and
+- **Owner:** `engine/fog.js` (`floodReveal`), `apps/table/screen/spell-areas.js` (who sees what: `tokPlayers`, `fxHides`), `engine/scene/mood.js` (light from stamps and
   glowing ground), `plugins/play/light.js` (time of day, remote play only).
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/remote.test.mjs`.
 - **Watch for:** what a screen may know is decided in `net/` (`docs/scene-contract.md`), not by the drawing.
 
 ## Tokens and movement
 
-- **Owner:** `apps/table/v63/tokens.js` to `tokens-5.js` (tokens, ruler, spell areas, drawing), `apps/table/v63/tok-badges.js` (effect badges),
-  `apps/table/v63/game.js` (a drag's path, HP), `apps/table/move-limit.js` (how far this turn), `apps/table/v63/death.js` (deaths by creature type),
+- **Owner:** `apps/table/tokens/`: `kinds.js` (sizes, kinds, colours, the condition markers, area shapes, ready-made spells,
+  initials; no imports), `place.js` (making, snapping, finding, free spots, `tokChanged`, the party following the stairs),
+  `draw.js` (drawing tokens and their effect badges), `death.js` (deaths by creature type, the downed heartbeat, ropes, the
+  Dash trail), `ruler.js`, `effect-hover.js` (an effect badge's popup). Spell areas: `apps/table/screen/spell-cast.js` (placing,
+  turning, picking, moving effects, fire on grease and web, the panel's effect line), `apps/table/screen/scars.js` (the marks they leave),
+  `apps/table/screen/spell-areas.js` (shapes and cells), `apps/table/sound/effects.js` `fxSound`. Their state is on `scr`
+  (`apps/table/screen/state.js`).
+  `apps/table/v63/game.js` (a drag's path, HP), `apps/table/move-limit.js` (how far this turn),
   `apps/table/prints.js` (footprints), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
 - **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
-- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths), `tests/e2e/tm1150.test.mjs` (badges).
+- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1352.test.mjs`, `tests/unit/tm1352.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths),
+  `tests/e2e/tm1150.test.mjs` (badges).
 - **Watch for:** a token is a plain object on `V.tokens`. HP and conditions change only through the [game coordinator](#game-state-hp-conditions-turns), which tells
-  the screens itself; after any other change (position, size, look) call `tokChanged()`.
+  the screens itself; after any other change (position, size, look) call `tokChanged()`. The token modules reach v63 through
+  two adapters: `apps/table/combat-link.js` (pictures, blood, HP bar, monster icons; until TM1.35.3) and `apps/table/session-link.js`
+  (saving, live and TV pushes, the Spell areas panel, the pointer; until TM1.35.4). v63 still reads `scr` as `vs` fields.
 
 ## Game state (HP, conditions, turns)
 

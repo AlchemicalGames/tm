@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { sessionLink } from '../session-link.js';
 import { ask, emit, gather } from '../../../plugins/host.js';
 import './speed.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
@@ -20,10 +21,10 @@ import { rebuildAll, refreshFrames, VC, viewChanged } from '../../../viewer/tile
 import { viewRect } from '../../../viewer/view.js';
 import { openMap, saveOpts, showGridPanel, wake } from './session.js';
 import './speed.js'; // load order, as v63 ran
-import './tokens-2.js'; // load order, as v63 ran
-import { freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';
+import { freeSpots, snapTok, tokChanged, tokId } from '../tokens/place.js';
+import { szNear } from '../tokens/kinds.js';
+import { takeFxw } from '../tokens/effect-hover.js';
 import { hideTokMenu, renderTokPanel, renderTplPanel, syncTvUI } from './tv-2.js';
-import { takeFxw } from './effect-hover.js';
 import { reveal, takeScene } from '../tv-scene.js';
 import { touchFog } from '../../../engine/level-scene.js';
 import { otherVersion } from '../../../net/patch.js';
@@ -452,3 +453,6 @@ export function numbered(base, n) {
   });
   return Array.from({ length: n }, (_, j) => base + ' ' + (max + j + 1));
 }
+
+// Adapter: the token and spell-area modules reach these through ../session-link.js. Remove in TM1.35.4.
+Object.assign(sessionLink, { liveSend, tvPush });

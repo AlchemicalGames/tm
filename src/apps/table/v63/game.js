@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { combatLink } from '../combat-link.js';
 import { MONSTERS } from '../../../rules/monster-list.js';
 import './combat.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
@@ -13,12 +14,13 @@ import { FACTS, V } from '../../../viewer/board.js';
 import { sessObj } from './session.js';
 import './speed.js'; // load order, as v63 ran
 import { wantFrame } from '../../../viewer/still.js';
-import { CASTN } from './tokens-2.js';
-import { feetOf } from './tokens-3.js';
-import { mkEl, tokCells, tokChanged, tokR } from './tokens.js';
+import { CASTN } from '../screen/scars.js';
+import { feetOf } from '../screen/spell-cast.js';
+import { mkEl } from '../tokens/kinds.js';
+import { tokCells, tokChanged, tokR } from '../tokens/place.js';
+import { deathColour, deathKind } from '../tokens/death.js';
 import { showTokMenu } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
-import { deathColour, deathKind } from './death.js';
 import { movementLeft, splitAt } from '../move-limit.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
 import { toast } from '../screen/toast.js';
@@ -95,7 +97,7 @@ export function pbFor(t, from, to) {
    splatter bursts out, stays on the ground under it, and its token turns grey and see-through. ---------- */
 export const tokBl = (t) => !!t.bl || (t.hpMax > 0 && t.hp > 0 && t.hp * 2 <= t.hpMax);
 export const tokDead = (t) => (t.cond || []).includes('dead');
-// how it would die and what it leaves, for every screen (death.js)
+// how it would die and what it leaves, for every screen (../tokens/death.js)
 export function deathOf(t) {
   const dk = deathKind(t);
   return dk === 'magic' ? { dk, dkc: deathColour(t) } : { dk };
@@ -346,3 +348,6 @@ export const gameSlug = (n) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'game';
+
+// Adapter: the token modules reach these through ../combat-link.js. Remove in TM1.35.3.
+Object.assign(combatLink, { bloodSeen, bloodDraw, tokBl, tokHpBar, tokWound });

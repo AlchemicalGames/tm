@@ -144,7 +144,7 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   assert.ok(await until(() => run(dm, 'return t.vs.turnRing === arg', tok)), 'the DM’s map rings Brakk');
   assert.ok(await until(() => run(page, 'return t.vs.turnRing === arg', tok)), 'so does Brakk’s');
   assert.ok(await until(() => run(other.page, 'return t.vs.turnRing === arg', tok)), 'and Wren’s');
-  // (the in-person TV never runs the play plug-in, so it never sets vs.turnRing: tokens.js tvPlain() draws no tokens there)
+  // (the in-person TV never runs the play plug-in, so it never sets the turn ring: tokens/draw.js tvPlain() draws no tokens there)
   // Dash: announced on every remote screen and the DM's
   await page.click('#dnSlots .aslot[aria-label="Dash"]');
   for (const p of [other.page, page, dm]) assert.ok(await until(() => p.evaluate(() => /Brakk — Dash/.test(document.getElementById('plAnn')?.textContent || ''))), 'announced');

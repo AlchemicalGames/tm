@@ -43,7 +43,7 @@ const STATE_WRITES = [
 const NOT_TOKENS = {
   'src/apps/table/v63/creatures.js': ['S'], // the Add Creatures form
   'src/apps/table/v63/monsters.js': ['d'], // what the form is about to place
-  'src/apps/table/v63/tokens.js': ['OPTS'], // drawing options
+  'src/apps/table/tokens/draw.js': ['OPTS'], // drawing options
   'src/plugins/dnd/dm.js': ['patch'], // a player's change to their sheet, on its way to the command
   'src/plugins/dnd/player.js': ['ME.st', 'pend'], // the player's own copy, shown until the DM's table answers
   'src/plugins/wind/tree-crowns.js': ['T'], // a tree's sway

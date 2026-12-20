@@ -23,12 +23,16 @@ export { finishTraps, markersDefault, setMarkers, springTrap, toggleMarkers, tra
 export { askReset, chestAt, chestSfx, doorAt, doorAt0, fit, fogRevealAt, linkTarget, lkTwo, openLib, openMap, readFile, restore, saveOpts, saveSession, sessObj, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleChest, toggleDoor, toggleFull, toggleRoom, toWorldPt, vKeepInView, wake } from './session.js';
 export { secretHid } from '../../../viewer/board.js';
 export { endPtr, linkAt, linkBadge, syncLvUI, vGo, vLvGet, vLvPut, vSecretMarks, vStep } from './session-2.js';
-export { clearRuler, CONDMAP, CONDS, drawTok, drawTokens, freeSpots, KIND, mapTokens, mkEl, okTok, rulerDown, rulerMove, rulerUp, SHAPES, snapC, snapTok, SPELLS, SZ_OPTS, szNear, TOK_COLS, tokAt, tokCells, tokChanged, tokFollow, tokHits, tokId, tokInitials, tokR, tvPlain } from './tokens.js';
+export { clearRuler, rulerDown, rulerMove, rulerUp, snapC } from '../tokens/ruler.js';
+export { CONDMAP, CONDS, KIND, mkEl, SHAPES, SPELLS, SZ_OPTS, szNear, TOK_COLS, tokInitials } from '../tokens/kinds.js';
+export { drawTok, drawTokens, tokHits, tvPlain } from '../tokens/draw.js';
+export { freeSpots, mapTokens, okTok, snapTok, tokAt, tokCells, tokChanged, tokFollow, tokId, tokR } from '../tokens/place.js';
+export { addScar, CASTN, clearScars, removeScar, SCAR_NONE, SCAR_WET, scarable, scarAt, scarWet } from '../screen/scars.js';
+export { feetOf, fxDrop, fxFire, fxGrab, fxMovAt, fxMoveTo, fxPanelLine, fxShapeOk, fxSnap, scarHover, tplAt, tplDown, tplMove, tplPick, tplUp } from '../screen/spell-cast.js';
+export { fxSound } from '../sound/effects.js';
+export { fxCtx } from '../tokens/effect-hover.js';
 export { peekDark, SDOOR } from '../../../viewer/board.js';
 export { cellVisible } from '../../../viewer/roofs.js';
-export { CASTN, SCAR_NONE, SCAR_WET, addScar, clearScars, removeScar, scarAt, scarHover, scarWet, scarable, tplAt, tplDown, tplMove, tplPick, tplUp } from './tokens-2.js';
-export { feetOf, fxDrop, fxFire, fxGrab, fxMovAt, fxMoveTo, fxShapeOk, fxSnap, fxSound } from './tokens-3.js';
-export { fxPanelLine } from './tokens-5.js';
 export { MOODC, moodLayers, SCR, scrDraw, tilePut, tileSig, wantFrame, WF } from '../../../viewer/still.js';
 export { doPing, drawTvRect, rqSet } from './speed.js';
 export { elevStepsG } from '../../../viewer/tiles.js';
@@ -64,7 +68,6 @@ export { ICP, MC, MPIC_KEY, SZN, SZW, goreReset, goreSplat, iconOf, mcDesc, mcFe
 export { MONSTERS, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
 export { gameLoad, gameSnap, goreMove, goreFlag, goreHit, goreFade, goreAsh, FLAG, hpShow, tokSetHp } from './monsters-2.js';
 export { vs } from './vars.js';
-export { fxCtx } from './effect-hover.js';
 export { paintTerrainG } from '../../../engine/tile-base.js';
 export { drawOver, shelterHover } from './screen-2.js';
 export { frameTime } from '../../../viewer/draw-frame.js';

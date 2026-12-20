@@ -10,7 +10,7 @@ import { sheetState } from '../rules/sheet-state.js';
  * @typedef {{ id: string, k?: string, ch?: string, mon?: string | null, hp?: number, hpMax?: number, thp?: number, cond?: string[], sh?: any,
  *   cdu?: Record<string, number>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
  * @typedef {'character' | 'creature'} Rule
- * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/v63/death.js), for every screen
+ * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/tokens/death.js), for every screen
  * @typedef {{ fields: Partial<Creature>, info: Record<string, any> }} Outcome
  */
 

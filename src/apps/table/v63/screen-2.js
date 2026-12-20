@@ -25,7 +25,6 @@ import { finishTraps, trapBadge } from '../screen/traps.js';
 import { SCR, scrDraw, scrHeld, tilePut, tileSig } from '../../../viewer/still.js';
 import { tableOver } from './speed.js';
 import { vDpr } from '../../../viewer/view.js';
-import './tokens.js'; // load order, as v63 ran
 import { drawCaveMarker, drawTrapMarker, floorClip, hidOK, isTrap, LVPIC, mapScene, sceneVars, trapFX, trapKind, trapShake } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TAU, shelterGeo } from '../../../stamps/art/index.js';
 import { SPARKS, drawSparks } from '../screen/marks.js';

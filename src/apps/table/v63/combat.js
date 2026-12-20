@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { combatLink } from '../combat-link.js';
 import './tv-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { nextFrame } from '../../../viewer/frame.js';
@@ -13,7 +14,8 @@ import { picKey } from './monsters.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import './session.js'; // load order, as v63 ran
-import { KIND, mkEl, tokInitials, tvPlain } from './tokens.js';
+import { KIND, mkEl, tokInitials } from '../tokens/kinds.js';
+import { tvPlain } from '../tokens/draw.js';
 import { renderTokPanel } from './tv-2.js';
 import { tvPush } from './tv.js';
 import { emit } from '../../../plugins/host.js';
@@ -354,3 +356,6 @@ body:not(.tv) #cbBar{top:64px}
    birds perched in trees or on roofs, and anything flying, stay on top. ---------- */
 
 // each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
+
+// Adapter: the token modules reach this through ../combat-link.js. Remove in TM1.35.3.
+Object.assign(combatLink, { picImg });

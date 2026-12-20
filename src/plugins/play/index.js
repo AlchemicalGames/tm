@@ -73,7 +73,7 @@ export const plugin = {
         : { now: PL.ck ? PL.ck.s : 0, combat: !!(PL.ck && PL.ck.c) } });
   },
   hooks: {
-    // a death, a rise, a character going down or getting up, seen on this screen (apps/table/v63/death.js)
+    // a death, a rise, a character going down or getting up, seen on this screen (apps/table/tokens/death.js)
     deathFx: (recipe, id, col, from) => void fx().then((f) => f.deathAnim(recipe, id, col, from)), // and the Dash trail (from: where the move began)
     // the game clock and log travel in the session and game saves, remote play or not
     open: (session) => {

@@ -1,10 +1,20 @@
 // What every table screen (the DM table, the TV, a player's page) shares about this screen: its role, what is being
-// dragged or measured live, the hovers that draw a badge, and the link to the TV window. The v63 code still reads these as
-// `vs` fields (an adapter in v63/vars.js).
+// dragged or measured live, the hovers that draw a badge, the tool in hand, and the link to the TV window. The v63 code
+// still reads these as `vs` fields (an adapter in v63/vars.js).
 import { V } from '../../../viewer/board.js';
 
 /** This screen's working state. ROLE: 'dm' or 'tv' (a player's page runs as 'tv' too). */
-export const scr = { ROLE: 'dm', LIVE: null, DRAG: null, DTAG: true, hoverDoor: -1, hoverLink: -1, hoverTrap: -1, hoverHid: -1, hoverLinkT: undefined, clockS: undefined };
+export const scr = {
+  ROLE: 'dm', LIVE: null, DRAG: null, DTAG: true, hoverDoor: -1, hoverLink: -1, hoverTrap: -1, hoverHid: -1, hoverLinkT: undefined, clockS: undefined,
+  // the pointer's gesture (set in v63/session-2.js), the tool in hand and the party being placed
+  ptr: null, vTool: null, PLACE: null,
+  // tokens: the hovered one, whose turn ring shows (the play plug-in), death save marks for everyone, the id counter
+  hoverTok: null, turnRing: undefined, showDs: undefined, tokSeq: 0,
+  // the ruler; spell areas: the one being chosen (TPLC), placed (TPLP), hovered in the panel (TPLHOV), the moving effect
+  // being dragged (FXD); their ground marks: on or off, the cast counter, the hovered spell whose outline shows (HOVT)
+  RULER: null, TPLC: { nm: 'Fireball', sh: 'sphere', ft: 20, w: 5, dmg: 'fire', ang: 0 }, TPLP: null, TPLHOV: null, FXD: null,
+  SCAR_ON: true, castN: 0, HOVT: null,
+};
 
 export const TV = {
   bc: null,

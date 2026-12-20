@@ -4,6 +4,7 @@ import { CELL, STAMPS } from '../../../stamps/art/index.js';
 import { WINDOWS } from '../../../viewer/board.js';
 import { lvPartner } from '../session.js';
 import { terrKey } from '../screen/level-sound.js';
+import { fxOf } from '../screen/spell-areas.js';
 import { sfxKit } from './kit.js';
 import { lvlWet, sfxCtxFor, sndBus } from './mixer.js';
 
@@ -370,5 +371,88 @@ export function trapSfx(k) {
     S[k] && S[k]();
   } catch {
     // an unknown kind of trap makes no sound
+  }
+}
+/* a lingering spell effect's own sound as it is cast; a plain area sounds its damage type */
+export function fxSound(T) {
+  const F = fxOf(T);
+  if (!F) {
+    spellSfx(T.dmg);
+    return;
+  }
+  const K = sfxKit(0.7, 0.12, 'spells');
+  if (!K) return;
+  const r = Math.random;
+  switch (T.fx) {
+    case 'entangle':
+    case 'spikes':
+    case 'wallthorns':
+      K.noise(0, 1, 1400, 0.7, 'bandpass', 0.22, { att: 0.15 });
+      for (let i = 0; i < 16; i++) K.noise(r() * 1.1, 0.03, 2600 + r() * 1500, 1.4, 'bandpass', 0.14);
+      K.tone(0.05, 0.8, 110, 0.12, { type: 'triangle', f2: 75, att: 0.2 });
+      break;
+    case 'grease':
+    case 'tentacles':
+      K.noise(0, 0.6, 500, 0.8, 'lowpass', 0.28, { brown: 1, att: 0.05 });
+      for (let i = 0; i < 7; i++) {
+        const f = 170 + r() * 160;
+        K.tone(r() * 0.8, 0.14, f, 0.16, { f2: f * 0.45 });
+      }
+      if (T.fx === 'tentacles') K.tone(0, 1.5, 52, 0.2, { att: 0.4, f2: 42 });
+      break;
+    case 'web':
+      for (let i = 0; i < 4; i++) K.noise(i * 0.09, 0.2, 2600, 0.9, 'bandpass', 0.22, { f2: 700 });
+      break;
+    case 'sleet':
+      spellSfx('cold');
+      K.noise(0, 2.2, 700, 0.5, 'bandpass', 0.3, { att: 0.5, f2: 1300 });
+      break;
+    case 'fog':
+    case 'stinking':
+    case 'cloudkill':
+      K.noise(0, 1.8, 1500, 0.6, 'bandpass', 0.24, { att: 0.35, f2: 500 });
+      K.noise(0.2, 1.6, 300, 0.7, 'lowpass', 0.3, { brown: 1, att: 0.4 });
+      break;
+    case 'darkness':
+    case 'hunger':
+      spellSfx('necrotic');
+      if (T.fx === 'hunger')
+        for (let i = 0; i < 6; i++) {
+          const f = 150 + r() * 120;
+          K.tone(0.3 + r() * 1.2, 0.1, f, 0.1, { f2: f * 0.5 });
+        }
+      break;
+    case 'silence':
+      K.tone(0, 1.6, 1760, 0.05, { att: 0.02 });
+      K.tone(0, 1.2, 2640, 0.025, { att: 0.02 });
+      break;
+    case 'wallfire':
+    case 'flamesphere':
+      spellSfx('fire');
+      break;
+    case 'wallice':
+      spellSfx('cold');
+      K.noise(0.1, 0.5, 2400, 1, 'bandpass', 0.2);
+      break;
+    case 'wallstone':
+      K.noise(0, 1.3, 170, 0.7, 'lowpass', 0.65, { brown: 1, att: 0.12 });
+      K.tone(0, 1, 60, 0.3, { f2: 44 });
+      K.noise(0.9, 0.25, 600, 0.7, 'lowpass', 0.35);
+      break;
+    case 'moonbeam':
+      spellSfx('radiant');
+      break;
+    case 'spiritweapon':
+      spellSfx('force');
+      K.tone(0.1, 1.2, 1568, 0.05, { att: 0.05 });
+      K.tone(0.1, 1.2, 2093, 0.03, { att: 0.05 });
+      break;
+    case 'daggers':
+      for (let i = 0; i < 7; i++) K.noise(i * 0.07, 0.14, 4200, 2, 'bandpass', 0.18, { f2: 1400 });
+      K.tone(0.05, 0.5, 3100, 0.04);
+      K.tone(0.2, 0.5, 3700, 0.03);
+      break;
+    default:
+      spellSfx(T.dmg);
   }
 }

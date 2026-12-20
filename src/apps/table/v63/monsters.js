@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { combatLink } from '../combat-link.js';
 import './game-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { game } from '../game-link.js';
@@ -12,10 +13,11 @@ import { cbRender, picImg, picSet } from './combat.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { toWorldPt } from './session.js';
-import { CONDMAP, mkEl, snapTok, tokAt, tokCells, tokChanged } from './tokens.js';
+import { CONDMAP, mkEl } from '../tokens/kinds.js';
+import { snapTok, tokAt, tokCells, tokChanged } from '../tokens/place.js';
+import { badgeUnder } from '../tokens/effect-hover.js';
 import { hideTokMenu, renderTokPanel, showTokMenu } from './tv-2.js';
 import './tv.js'; // load order, as v63 ran
-import { badgeUnder } from './effect-hover.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { MONSTERS, joinMonsters, loadMonsters, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
 import { mapScene } from '../../../engine/scene/index.js';
@@ -582,3 +584,6 @@ export async function addMonsters(M) {
   if (n && L) L.remove(), srdList();
   return n;
 }
+
+// Adapter: the token modules reach these through ../combat-link.js. Remove in TM1.35.3.
+Object.assign(combatLink, { monFill, monIcon, monPicImg });

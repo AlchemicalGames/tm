@@ -14,7 +14,7 @@ import './session.js'; // load order, as v63 ran
 import './speed.js'; // load order, as v63 ran
 import { wantFrame } from '../../../viewer/still.js';
 import { cellVisible } from '../../../viewer/roofs.js';
-import { tokChanged } from './tokens.js';
+import { tokChanged } from '../tokens/place.js';
 import './tv.js'; // load order, as v63 ran
 import { isSolidCell, mapScene } from '../../../engine/scene/index.js';
 import { CELL, SOLID, TAU, mulberry } from '../../../stamps/art/index.js';

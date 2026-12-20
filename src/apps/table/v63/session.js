@@ -32,8 +32,8 @@ import { doorSfx } from '../sound/effects.js';
 import { sfxKit } from '../sound/kit.js';
 import { SND_DEF, lvlWet, sndApply } from '../sound/mixer.js';
 import { sessionLink } from '../session-link.js';
-import { clearScars } from './tokens-2.js';
-import { mapTokens, okTok, tokId } from './tokens.js';
+import { clearScars } from '../screen/scars.js';
+import { mapTokens, okTok, tokId } from '../tokens/place.js';
 import { openPanel, tvPush, tvSyncAll } from './tv.js';
 import { floodReveal } from '../../../engine/fog.js';
 import { touchFog } from '../../../engine/level-scene.js';
@@ -627,5 +627,5 @@ export function toggleChest(i) {
   chestSfx(chestOpenNow(i));
   refreshState(true, was);
 }
-// Adapter: the sound, trap and secret modules reach these through ../session-link.js. Remove in TM1.35.4.
-Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor });
+// Adapter: the sound, trap, secret and token modules reach these through ../session-link.js. Remove in TM1.35.4.
+Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor, toWorldPt });

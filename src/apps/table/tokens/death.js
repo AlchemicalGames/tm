@@ -1,4 +1,4 @@
-// TM1.19.0: deaths on the map. A monster's death depends on what it is (its stat block's creature type): flesh collapses
+// Deaths on the map. A monster's death depends on what it is (its stat block's creature type): flesh collapses
 // in a blood burst and leaves its body in a pool (v63's blood, game.js), undead crumble to a pile of bones, constructs
 // shatter into pieces, magical creatures flare and burn away to ash, oozes and plants melt into a stain. The remains ARE
 // the token: it stays where it was, drawn faintly over its remains, and can still be picked, healed and revived; healed
@@ -7,16 +7,14 @@
 // shows them to everyone). A character who dies gets a quiet ending: no blood, the token greys and a small marker stays.
 // The moments themselves (death, rising, going down, getting up, dying) are animation recipes (engine/anim/recipes.js
 // "death.*") played on every screen that sees the token, through the play plug-in's deathFx hook.
-// New code (not v63's). Plain drawing; the table's frame asks for the next frame only while something moves.
-import { vs } from './vars.js';
-import { bloodDraw } from './game.js';
-import { MONSTERS, monOf } from '../../../rules/monster-list.js';
-import './speed.js'; // load order, as v63 ran
-import { wantFrame } from '../../../viewer/still.js';
-import { tokR } from './tokens.js';
+// Plain drawing; the table's frame asks for the next frame only while something moves.
 import { emit } from '../../../plugins/host.js';
+import { MONSTERS, monOf } from '../../../rules/monster-list.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
-import { dmStill } from '../screen/state.js';
+import { wantFrame } from '../../../viewer/still.js';
+import { combatLink } from '../combat-link.js';
+import { dmStill, scr } from '../screen/state.js';
+import { tokR } from './place.js';
 
 const GROUPS = { beast: 'flesh', humanoid: 'flesh', giant: 'flesh', monstrosity: 'flesh', dragon: 'flesh', undead: 'undead', construct: 'construct', elemental: 'magic', fiend: 'magic', celestial: 'magic', fey: 'magic', ooze: 'ooze', plant: 'ooze', aberration: 'ooze' };
 const isDead = (t) => (t.cond || []).includes('dead');
@@ -29,7 +27,7 @@ const stable = (t) => dsOf(t)[0] >= 3;
 export function deathKind(t) {
   if (t.k === 'p') return 'pc';
   if (t.dk) return t.dk; // set by the DM table when it died (players' pages never learn the monster)
-  let type = '';
+  let type;
   try {
     type = String((MONSTERS.data && monOf(t)) ? monOf(t).t || '' : t.ctype || '').toLowerCase();
   } catch {
@@ -83,7 +81,7 @@ export function deathSeen(t, now) {
   if (recipe) emit('deathFx', recipe, t.id, k === 'magic' ? deathColour(t) : '');
 }
 
-// TM1.19.0 (A1): a creature that dashed this turn leaves a dust trail and speed lines on every move until its turn ends
+// a creature that dashed this turn leaves a dust trail and speed lines on every move until its turn ends
 const POS = new Map(); // id -> [x, y, level]
 export function moveSeen(t) {
   const p = POS.get(t.id);
@@ -92,7 +90,7 @@ export function moveSeen(t) {
   emit('deathFx', 'move.dash', t.id, '', [p[0] / CELL, p[1] / CELL]);
 }
 
-/** TM1.19.0 (A2): a grapple's rope stays between the two for as long as the grapple lasts. vis: [token, x, y] drawn. */
+/** A grapple's rope stays between the two for as long as the grapple lasts. vis: [token, x, y] drawn. */
 export function ropesDraw(g, s, vis) {
   for (const [t, x, y] of vis) {
     if (!t.gb || !(t.cond || []).includes('grappled')) continue;
@@ -127,7 +125,7 @@ export function deathUnder(g, s, t, x, y, now) {
   if (isDown(t)) return pulse(g, s, t, x, y, now);
   if (!isDead(t)) return;
   const k = deathKind(t);
-  if (k === 'flesh') return bloodDraw(g, s, t, x, y, now);
+  if (k === 'flesh') return combatLink.bloodDraw(g, s, t, x, y, now);
   const at = AT.get(t.id);
   let e = 1;
   if (at !== undefined && !(typeof dmStill === 'function' && dmStill())) {
@@ -149,7 +147,7 @@ export function deathUnder(g, s, t, x, y, now) {
 
 /** Over a token: the DM's death save marks round a downed character (everyone's, with "Show death saves"). */
 export function deathOver(g, s, t, x, y) {
-  if (!isDown(t) || !(vs.ROLE === 'dm' || vs.showDs)) return;
+  if (!isDown(t) || !(scr.ROLE === 'dm' || scr.showDs)) return;
   const [ok, bad] = dsOf(t);
   const R = tokR(t);
   g.save();

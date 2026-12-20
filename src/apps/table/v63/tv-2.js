@@ -2,6 +2,7 @@
 //
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+import { sessionLink } from '../session-link.js';
 import './tv.js'; // load order: this file's code runs after the one before it, as in v63
 import { vs } from './vars.js';
 import { game } from '../game-link.js';
@@ -14,10 +15,10 @@ import { monMenu } from './monsters.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { readFile, saveOpts, toggleFull, wake } from './session.js';
-import { CASTN, removeScar } from './tokens-2.js';
-import { fxShapeOk } from './tokens-3.js';
-import { fxPanelLine } from './tokens-5.js';
-import { CONDS, freeSpots, KIND, mkEl, SHAPES, snapTok, SPELLS, SZ_OPTS, TOK_COLS, tokChanged, tokId } from './tokens.js';
+import { CASTN, removeScar } from '../screen/scars.js';
+import { fxPanelLine, fxShapeOk } from '../screen/spell-cast.js';
+import { CONDS, KIND, mkEl, SHAPES, SPELLS, SZ_OPTS, TOK_COLS } from '../tokens/kinds.js';
+import { freeSpots, snapTok, tokChanged, tokId } from '../tokens/place.js';
 import { becomeTv, loadPartyText, numbered, openTvWindow, saveParty, setLock, setScreens, setTool, showPanel } from './tv.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { toast } from '../screen/toast.js';
@@ -539,3 +540,6 @@ window.addEventListener('drop', (e) => {
   }
   readFile(f);
 });
+
+// Adapter: the spell-area modules reach this through ../session-link.js. Remove in TM1.35.4.
+Object.assign(sessionLink, { renderTplPanel });

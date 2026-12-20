@@ -3,7 +3,7 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { emit } from '../../../plugins/host.js';
-import './tokens-5.js'; // load order: this file's code runs after the one before it, as in v63
+import './session-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { quality, rqF } from '../../../viewer/view.js';
 import { vs } from './vars.js';
 import { frameBeat } from '../../../viewer/frame.js';
@@ -18,10 +18,7 @@ import { rebuildAll, TB, useTiles, VC } from '../../../viewer/tiles.js';
 import { panning, vScratch } from '../../../viewer/view.js';
 import './session.js'; // load order, as v63 ran
 import { pingSfx } from '../sound/effects.js';
-import './tokens-2.js'; // load order, as v63 ran
-import './tokens-3.js'; // load order, as v63 ran
-import './tokens-5.js'; // load order, as v63 ran
-import { drawTokens, tvPlain } from './tokens.js';
+import { drawTokens, tvPlain } from '../tokens/draw.js';
 import { cellVisible } from '../../../viewer/roofs.js';
 import { peekDark } from '../../../viewer/board.js';
 import './tv.js'; // load order, as v63 ran

@@ -362,7 +362,7 @@ export const setCharHp = (t, hp, thp) => game.dispatch({ type: 'setHp', tokenId:
 export function setHouse(h) {
   if (!h || typeof h !== 'object') return;
   B.house = { potion: ['a', 'b', 'f'].includes(h.potion) ? h.potion : 'b', shove: h.shove === 0 ? 0 : 1, contest: h.contest === 0 ? 0 : 1, ds: h.ds === 1 ? 1 : 0, ammo: h.ammo === 1 ? 1 : 0, fin: h.fin === 0 ? 0 : 1, endq: h.endq === 0 ? 0 : 1 }; // Finisher Animations, on unless turned off
-  ui.showDeathSaves(!!B.house.ds); // the death save marks round a downed character (apps/table/v63/death.js)
+  ui.showDeathSaves(!!B.house.ds); // the death save marks round a downed character (apps/table/tokens/death.js)
   PL.showDs = !!B.house.ds; // the play plug-in masks a player's death save dice unless this is on
   if (BAR.redraw) BAR.redraw();
 }

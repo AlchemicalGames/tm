@@ -197,7 +197,7 @@ const DO = {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
     if (b.difficult) T.dif = difOf(b); // the zone's own ground and sight
-    if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (tokens-3.js fxHides)
+    if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (screen/spell-areas.js fxHides)
     game.tokChanged();
   },
 };

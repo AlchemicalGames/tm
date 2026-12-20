@@ -43,6 +43,6 @@ test('a player’s files take sound from its own modules, not through the v63 ad
 
 test('one adapter back into v63’s session, filled by v63/session.js; the sound state reaches vs through one adapter', () => {
   assert.match(read(new URL('session-link.js', TABLE)), /^\/\/ Adapter: .*Remove in TM1\.35\.4\./);
-  assert.match(read(new URL('v63/session.js', TABLE)), /Object\.assign\(sessionLink, \{ saveOpts, saveSession, showGridPanel, wake, toggleDoor \}\)/);
+  assert.match(read(new URL('v63/session.js', TABLE)), /Object\.assign\(sessionLink, \{ saveOpts, saveSession, showGridPanel, wake, toggleDoor[ ,\w]*\}\)/);
   assert.match(read(new URL('v63/vars.js', TABLE)), /Adapter: the sound state .*\n.*Object\.keys\(snd\)/);
 });
