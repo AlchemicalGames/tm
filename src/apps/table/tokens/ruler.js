@@ -3,12 +3,12 @@
 import { CELL } from '../../../stamps/art/index.js';
 import { draw } from '../../../viewer/frame.js';
 import { scr } from '../screen/state.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 
 /** The middle of the square under p. */
 export const snapC = (p) => [(Math.floor(p.x / CELL) + 0.5) * CELL, (Math.floor(p.y / CELL) + 0.5) * CELL];
 function changed() {
-  sessionLink.liveSend();
+  screenLink.liveSend();
   draw();
 }
 export function rulerDown(p) {

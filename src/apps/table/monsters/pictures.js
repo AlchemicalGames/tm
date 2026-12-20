@@ -4,7 +4,7 @@ import { V } from '../../../viewer/board.js';
 import { $ } from '../../../viewer/view.js';
 import { cbRender } from '../combat/turns.js';
 import { prefs } from '../prefs.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { scr } from '../screen/state.js';
 import { toast } from '../screen/toast.js';
 import { tvSend } from '../screen/tv-link.js';
@@ -109,7 +109,7 @@ export function monPicPick(t, only, cx, cy) {
     }
     tokChanged();
     cbRender();
-    if (scr.menuTok === t) sessionLink.showTokMenu(t, cx, cy);
+    if (scr.menuTok === t) screenLink.showTokMenu(t, cx, cy);
   };
   f.click();
 }
@@ -129,5 +129,5 @@ export function monPicDrop(t, cx, cy) {
   }
   tokChanged();
   cbRender();
-  sessionLink.showTokMenu(t, cx, cy);
+  screenLink.showTokMenu(t, cx, cy);
 }

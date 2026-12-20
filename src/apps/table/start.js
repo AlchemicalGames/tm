@@ -17,6 +17,8 @@ import { setTheme, themeRow } from '../../ui/play-look.js';
 import { TABLE_HTML } from './template.js';
 import { PREP } from '../../viewer/prep-hook.js';
 import { capabilities } from './plugin-capabilities.js';
+import { dmLazy } from './dm-lazy.js';
+import * as dmV63 from './v63/index.js';
 
 /** Start the DM table. Resolves to the page's modules, for tests and the console. */
 export async function startTable() {
@@ -58,7 +60,9 @@ export async function startTable() {
   addEventListener('resize', uiRow);
   addEventListener('tm1:ui', uiRow);
   uiRow();
-  const [table, files, scene] = await Promise.all([import('./v63/index.js'), import('./files.js'), import('../../engine/scene/index.js')]);
+  // the DM table's own panels still in v63 load on first use; a player's page has no way to them
+  Object.assign(dmLazy, dmV63);
+  const [table, files, scene] = await Promise.all([import('./table.js'), import('./files.js'), import('../../engine/scene/index.js')]);
   const { session } = table;
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
   (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });

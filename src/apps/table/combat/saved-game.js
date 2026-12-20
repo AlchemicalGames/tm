@@ -4,7 +4,7 @@ import { $ } from '../../../viewer/view.js';
 import { game } from '../game-link.js';
 import { mpSend, mpicPut } from '../monsters/pictures.js';
 import { RS, rsRosterAll } from '../net-link.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { CASTN, SCARC } from '../screen/scars.js';
 import { scr } from '../screen/state.js';
 import { toast } from '../screen/toast.js';
@@ -32,7 +32,7 @@ export function gameSnap0(name) {
     name,
     saved: new Date().toISOString(),
     map: { name: V.name, libId: scr.libId || null, raw: V.raw },
-    sess: sessionLink.sessObj(),
+    sess: screenLink.sessObj(),
     scars: V.scars || [],
     cast: [...CASTN].filter((e) => ids.has(e[0])),
     pics,
@@ -65,7 +65,7 @@ export function gameSave(name) {
   }
   name = String(name || '').trim() || V.gameName || V.name.replace(/\.json$/i, '');
   V.gameName = name;
-  sessionLink.saveFileOut(gameSlug(name) + '.game.json', JSON.stringify(gameSnap(name)));
+  screenLink.saveFileOut(gameSlug(name) + '.game.json', JSON.stringify(gameSnap(name)));
 }
 export function isGameText(t) {
   return /^\s*\{\s*"tmeGame"\s*:/.test(t);
@@ -87,8 +87,8 @@ export function gameLoad0(text, fname) {
     toast('That game was saved by a newer version of the app. Please refresh.');
     return false;
   }
-  sessionLink.hideTokMenu();
-  sessionLink.setTool(null);
+  screenLink.hideTokMenu();
+  screenLink.setTool(null);
   PICS.clear();
   for (const id in G.pics || {}) picSet(id, G.pics[id]);
   if (G.party && Array.isArray(G.party.members)) {
@@ -98,10 +98,10 @@ export function gameLoad0(text, fname) {
         .filter((m) => m && m.nm && typeof m.id === 'string')
         .map((m) => ({ id: m.id, nm: String(m.nm).slice(0, 32), col: m.col || '#3f8f4f', sz: szNear(+m.sz || 1) })),
     };
-    sessionLink.saveParty();
+    screenLink.saveParty();
   }
   if (CB.on) game.dispatch({ type: 'endCombat' });
-  if (!sessionLink.openMap(G.map.raw, G.map.name || 'Map', G.sess)) return false;
+  if (!screenLink.openMap(G.map.raw, G.map.name || 'Map', G.sess)) return false;
   scr.libId = G.map.libId || null;
   V.gameName = String(G.name || '').slice(0, 80) || null;
   CASTN.clear();
@@ -116,7 +116,7 @@ export function gameLoad0(text, fname) {
   for (const t of V.tokens) if (t.pic && PICS.has(t.id)) tvSend({ t: 'pic', id: t.id, d: PICS.get(t.id) });
   tokChanged();
   if (RS && RS.on) rsRosterAll();
-  if (!$('tokPanel').hidden) sessionLink.renderTokPanel();
+  if (!$('tokPanel').hidden) screenLink.renderTokPanel();
   const np = V.tokens.filter((t) => t.k === 'p').length,
     nm = V.tokens.filter((t) => t.k !== 'p').length;
   toast(

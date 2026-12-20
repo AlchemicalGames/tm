@@ -6,7 +6,7 @@ import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { $ } from '../../../viewer/view.js';
 import { game } from '../game-link.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 
 /* Monster statistics: System Reference Document 5.1 by Wizards of the Coast LLC,
    CC BY 4.0 (creativecommons.org/licenses/by/4.0). Monster silhouettes: game-icons.net (Lorc, Delapouite and contributors),
@@ -69,7 +69,7 @@ export function monPlaceItem(d, base) {
   if (!k) return d;
   d.mon = k;
   if (!(d.hp > 0)) d.hp = MONSTERS.data.m[k].hp; // HP left blank: the monster's own (average) HP
-  if (sessionLink.renderTokPanel.roll) {
+  if (screenLink.renderTokPanel.roll) {
     const r = rollHitDice(MONSTERS.data.m[k].hd);
     if (r) d.hp = r;
   }

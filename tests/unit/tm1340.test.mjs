@@ -21,9 +21,8 @@ test('the screen code left v63: its old files are gone and nothing imports them'
     assert.ok(!existsSync(new URL(`src/apps/table/${gone}.js`, REPO)), `apps/table/${gone}.js is still there`);
 });
 
-test('the camera and the rooms have one home: v63 reaches them only through the adapter', () => {
-  const text = readFileSync(new URL('src/apps/table/v63/vars.js', REPO), 'utf8');
+test('the camera and the rooms have one home: the old vs fields reach them only through the adapter', () => {
+  const text = readFileSync(new URL('src/apps/table/vs.js', REPO), 'utf8');
   assert.ok(text.includes('// Adapter:') && text.includes('Remove in TM1.36.0.'));
-  for (const field of ['panX', 'panY', 'zoom']) assert.ok(!new RegExp('^vs\\.' + field + ' = ', 'm').test(readFileSync(new URL('src/apps/table/v63/basics.js', REPO), 'utf8')));
   assert.match(readFileSync(new URL('src/viewer/view.js', REPO), 'utf8'), /^export const cam = \{/m);
 });

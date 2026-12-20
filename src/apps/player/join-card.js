@@ -6,7 +6,7 @@ import { rpShowCard, rpStat } from './status.js';
 import { RP } from '../table/net-link.js';
 import { iconSvg } from '../../ui/icons.js';
 import { sfxCtx } from '../table/sound/mixer.js';
-import { $ } from './table-link.js';
+import { $ } from '../table/table.js';
 import { KIND, mkEl, tokInitials } from '../table/tokens/kinds.js';
 import { newPlayerId } from '../../net/peer.js';
 import { DICE_PATTERNS, firstFree, isDicePattern, isPlayerColour, PLAYER_COLOURS } from '../../rules/players.js';

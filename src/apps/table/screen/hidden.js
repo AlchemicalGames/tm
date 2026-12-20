@@ -8,7 +8,7 @@ import { draw } from '../../../viewer/frame.js';
 import { refreshState } from '../../../viewer/tiles.js';
 import { cam, view } from '../../../viewer/view.js';
 import { lvHas } from '../session.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { sparkleSfx } from '../sound/effects.js';
 import { SPARKS } from './marks.js';
 import { dmOn, scr } from './state.js';
@@ -121,7 +121,7 @@ export function revealSecret(i) {
   const o = mapScene.objects[i];
   if (!o) return;
   if (OPENABLE.has(o.type)) {
-    sessionLink.toggleDoor(i);
+    screenLink.toggleDoor(i);
     return;
   }
   V.found.add(i);

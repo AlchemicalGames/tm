@@ -7,7 +7,7 @@ import { nextFrame } from '../../../viewer/frame.js';
 import { $ } from '../../../viewer/view.js';
 import { game } from '../game-link.js';
 import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { tokById, tokPlayers } from '../screen/spell-areas.js';
 import { scr } from '../screen/state.js';
 import { toast } from '../screen/toast.js';
@@ -61,8 +61,8 @@ export function cbChanged() {
   cbRender();
   dispatchEvent(new Event('tm1:combat')); // the toolbar's combat button follows
   if (scr.ROLE === 'dm') {
-    sessionLink.tvPush();
-    if (!$('tokPanel').hidden) sessionLink.renderTokPanel();
+    screenLink.tvPush();
+    if (!$('tokPanel').hidden) screenLink.renderTokPanel();
   }
 }
 // what every screen gets: the queue in turn order (current first), no hidden monsters, no numbers
@@ -252,7 +252,7 @@ export function cbPanelRow(P) {
   b.onclick = () => {
     if (CB.on) cbEndCombat();
     else cbStart();
-    sessionLink.renderTokPanel();
+    screenLink.renderTokPanel();
   };
   r.append(
     b,

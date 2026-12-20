@@ -1,9 +1,9 @@
 // A remote player's page runs its own app (src/apps/player/), never the DM table's own parts. The build's record of what
-// went into the player's page (esbuild's metafile: every file it can load, now or later) must hold none of them. The
-// table's moved code (v63) still runs there, through one adapter, until it moves out.
+// went into the player's page (esbuild's metafile: every file it can load, now or later) must hold none of them, and
+// none of the table's moved code (v63) either: the screen code it shares with the DM table is owned modules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { siteScripts } from '../../tools/build.mjs';
@@ -32,19 +32,18 @@ test('no DM-only module reaches a player’s page, now or later', async () => {
   assert.ok(inputs.includes('src/apps/player/connection.js'), 'the player’s own connection');
   assert.ok(inputs.includes('src/viewer/draw-frame.js'), 'the viewer draws the map');
   assert.deepEqual(inputs.filter((file) => DM_ONLY.test(file)), [], 'DM-only modules in the player’s page');
+  assert.deepEqual(inputs.filter((file) => /\/v63\//.test(file)), [], 'v63 in the player’s page');
 });
 
-test('the player’s files reach the table’s moved code only through the adapter', () => {
+test('the player’s files import no v63, no remote host and not the DM table’s start; the adapter is gone', () => {
   const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
   for (const name of readdirSync(PLAYER).filter((f) => f.endsWith('.js'))) {
-    const text = readFileSync(new URL(name, PLAYER), 'utf8');
-    for (const spec of importsOf(text)) {
-      if (name === 'table-link.js') continue;
+    for (const spec of importsOf(readFileSync(new URL(name, PLAYER), 'utf8'))) {
       assert.ok(!/v63|\/remote\//.test(spec), `player/${name} imports ${spec}`);
       assert.ok(!/table\/start\.js/.test(spec), `player/${name} starts the DM table`);
     }
   }
-  assert.match(readFileSync(new URL('table-link.js', PLAYER), 'utf8'), /^\/\/ Adapter: .*Remove in TM1\.35\.4\./);
+  assert.ok(!existsSync(new URL('table-link.js', PLAYER)), 'player/table-link.js');
 });
 
 test('the player’s page starts the player’s app; the DM table has no player role left', () => {

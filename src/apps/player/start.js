@@ -1,6 +1,6 @@
 // A remote player's page (play.html#join=<code>): the players' screen of the DM's table on the player's own laptop,
 // tablet or phone, with their own toolbar. It runs the viewer, the player's connection and controls (this folder) and
-// the table's moved code it still borrows through table-link.js, and never the DM table's own parts (its host for
+// the table's screen code it shares (../table/table.js), and never the DM table's own parts (its host for
 // remote screens, game coordinator, Lab, DM settings and library).
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
@@ -51,7 +51,7 @@ export async function startPlayer() {
   uiRow();
   // the join code from the link, set before the table code loads
   link.linkRemote({ rp: { code: joinCode() } });
-  const [table, scene] = await Promise.all([import('./table-link.js'), import('../../engine/scene/index.js')]);
+  const [table, scene] = await Promise.all([import('../table/table.js'), import('../../engine/scene/index.js')]);
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
   (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });
   table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes

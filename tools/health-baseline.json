@@ -2,11 +2,6 @@
  "numbered": [
   "src/apps/editor/v63/trap-preview-2.js",
   "src/apps/table/remote/host-2.js",
-  "src/apps/table/v63/bar-104.js",
-  "src/apps/table/v63/screen-2.js",
-  "src/apps/table/v63/session-2.js",
-  "src/apps/table/v63/session-3.js",
-  "src/apps/table/v63/tv-2.js",
   "src/engine/anim/prims-1.js",
   "src/engine/anim/prims-2.js",
   "src/engine/anim/prims-3.js",
@@ -61,20 +56,17 @@
    "src/apps/table/remote/host.js"
   ],
   [
-   "src/apps/table/session.js",
-   "src/apps/table/v63/bar-104.js",
-   "src/apps/table/v63/basics.js",
-   "src/apps/table/v63/index.js",
-   "src/apps/table/v63/roofs.js",
-   "src/apps/table/v63/rooms.js",
-   "src/apps/table/v63/screen-2.js",
-   "src/apps/table/v63/screen.js",
-   "src/apps/table/v63/session-2.js",
-   "src/apps/table/v63/session-3.js",
-   "src/apps/table/v63/session.js",
-   "src/apps/table/v63/speed.js",
-   "src/apps/table/v63/tv-2.js",
-   "src/apps/table/v63/tv.js"
+   "src/apps/table/screen/keys.js",
+   "src/apps/table/screen/levels.js",
+   "src/apps/table/screen/map-session.js",
+   "src/apps/table/screen/over-frame.js",
+   "src/apps/table/screen/pointer.js",
+   "src/apps/table/screen/quality.js",
+   "src/apps/table/screen/side-panels.js",
+   "src/apps/table/screen/tools.js",
+   "src/apps/table/screen/tv-window.js",
+   "src/apps/table/tokens/menu.js",
+   "src/apps/table/tokens/party.js"
   ],
   [
    "src/engine/scene/level.js",

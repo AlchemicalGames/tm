@@ -25,9 +25,10 @@ One short section per feature: who owns it, the main functions, the messages it 
 | `play.html` | `apps/player/main.js` | A remote player: its own app, the viewer, and the table's moved code through one adapter |
 | `lab.html`, `rules.html`, `armoury.html`, `bestiary.html`, `campaigns.html` | `apps/<name>/main.js` | Share `apps/shared/look.js` |
 
-- `table.html` goes through `startTable()` in `apps/table/start.js`: the page's HTML goes up, then `apps/table/v63/index.js` loads and
-  wires itself to it. `play.html` has its own start, `apps/player/start.js`: the same page HTML and the same v63 code (through
-  `apps/player/table-link.js`), but none of the DM table's own parts. `vs.ROLE` says which page it is.
+- `table.html` goes through `startTable()` in `apps/table/start.js`: the page's HTML goes up, then `apps/table/table.js` (the table's screen
+  code, in the order v63 ran it) loads and wires itself to it. `play.html` has its own start, `apps/player/start.js`: the same page HTML and the
+  same `apps/table/table.js`, but none of the DM table's own parts and no v63 (`tests/unit/tm1350.test.mjs`). `scr.ROLE` says which page it is
+  (set by `apps/table/screen/role.js`).
   `tv.html` has its own start, `apps/tv/start.js`: the same page HTML, the viewer and `apps/table/screen/`, and never v63.
 - **Tests:** `tests/e2e/site.test.mjs`, `tests/e2e/tm1230.test.mjs` (home), `tests/e2e/tm1240.test.mjs` (the five look-alike pages).
 - **Watch for:** each page has a download budget (`tests/e2e/budgets.test.mjs`). A helper used by one more page can become its own
@@ -56,8 +57,10 @@ One short section per feature: who owns it, the main functions, the messages it 
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
 - **Moved code** (`v63/` folders, `apps/table/remote/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
-  Its files run in the order their `index.js` lists and share state on `vs` (`apps/table/v63/vars.js`) and the viewer's `cam` and `board.rooms` (through an adapter in `vars.js`).
-  Importing one directly changes the load order.
+  Its files run in the order their `index.js` lists; importing one directly changes the load order. The table's own v63 is down to the DM's
+  Creatures panel and toolbar menus (`apps/table/v63/`), loaded on first use through `apps/table/dm-lazy.js` (filled by `start.js`).
+  The old `vs` fields now live with their owners (`scr`, `cam`, `snd`, `board.rooms`); `apps/table/vs.js` still offers them as `vs` to the
+  player's files, the plug-in capabilities and the tests (adapter until TM1.36.0).
 - **Shared helpers, one of each:** `esc` (`ui/html.js`), `mod` and `signed` (`core/ability.js`, passed on by `rules/character.js`),
   `rollDie` and `seededRandom` (`core/random.js`), rolls (`rules/dice.js`), hit dice (`rules/hit-dice.js`), name look-ups (`rules/lookup.js`).
 - **Tests:** `tests/unit/lint-layers.test.mjs`, `tests/unit/tm1270.test.mjs`, `tests/unit/tm1300.test.mjs`, `tests/e2e/tm1300.test.mjs`, `npm run health`.
@@ -96,7 +99,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   (`drawNow`, the layer order), `frame.js` (the one `draw()`), `camera.js` (smooth wheel zoom), `tile-farm.js` and `tile-worker.js` (tiles drawn off
   the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What every table screen draws over the map
   (`drawOver` in `apps/table/screen/over.js`: scars, blood, spell areas, rulers, pings, door and link tags; the DM table hands in its tokens,
-  hover badges and DM marks through hooks from `apps/table/v63/screen-2.js` and `speed.js`) and the few table parts the
+  hover badges and DM marks through hooks from `apps/table/screen/over-frame.js` and `quality.js`) and the few table parts the
   viewer calls are handed in through the adapter `viewer/link.js` (`linkTable`, in `apps/table/start.js`).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
 - **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
@@ -118,7 +121,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Table session (doors, rooms, levels)
 
-- **Owner:** `apps/table/session.js` (opening a map, switching levels), `apps/table/v63/session.js` to `session-3.js` (doors, rooms, the toolbar, keeping the session),
+- **Owner:** `apps/table/session.js` (opening a map, switching levels), `apps/table/screen/map-session.js` (doors, rooms, chests, the camera, keeping the session),
+  `levels.js` (stairs and ladders), `pointer.js` (the mouse and touch on the map), `keys.js`, `quality.js` (picture quality, pings),
   `apps/table/prefs.js` (what this browser remembers). Rooms and roofs: [Rooms, sight and paths](#rooms-sight-and-paths).
 - **Messages:** `map`, `nomap`, `view`, `center`, `goto`, `live`, `trap`, `spark`.
 - **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`.
@@ -134,8 +138,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   (the `sound` capability).
 - **Messages:** `trap`, `spark`.
 - **Tests:** `tests/e2e/tm1351.test.mjs`, `tests/unit/tm1351.test.mjs`, `tests/e2e/tm1330.test.mjs` (the TV).
-- **Watch for:** they call v63's session (save, options, Grid panel, waking the toolbar, doors) through the adapter
-  `apps/table/session-link.js` until TM1.35.4. The moved code still reads `snd` as `vs` fields (adapter in `apps/table/v63/vars.js`).
+- **Watch for:** they call the screen's session (save, options, Grid panel, waking the toolbar, doors) through
+  `apps/table/screen-link.js`, filled by the screen modules as they load (it keeps them out of one import ring with the screen code).
 
 ## Rooms, sight and paths
 
@@ -172,9 +176,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1352.test.mjs`, `tests/unit/tm1352.test.mjs`, `tests/e2e/tm1353.test.mjs`, `tests/unit/tm1353.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths),
   `tests/e2e/tm1150.test.mjs` (badges).
 - **Watch for:** a token is a plain object on `V.tokens`. HP and conditions change only through the [game coordinator](#game-state-hp-conditions-turns), which tells
-  the screens itself; after any other change (position, size, look) call `tokChanged()`. The token, combat and monster modules reach v63
-  through one adapter, `apps/table/session-link.js` (saving, opening a map, live and TV pushes, the token menu and panels, the pointer;
-  until TM1.35.4). v63 still reads `scr` as `vs` fields.
+  the screens itself; after any other change (position, size, look) call `tokChanged()`. The token, combat and monster modules reach the screen
+  code (saving, opening a map, live and TV pushes, the token menu and panels) through `apps/table/screen-link.js`. The token menu is
+  `apps/table/tokens/menu.js`, the party `apps/table/tokens/party.js`.
 
 ## Game state (HP, conditions, turns)
 
@@ -204,7 +208,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   `plugins/tv.js` (wind, weather, wildlife, animated stamps). Shared with the table, in `apps/table/screen/`: `tv-link.js` (`tvSend`, the
   BroadcastChannel between two windows of one browser), `follow.js` (`tvApply`, `tvBoot`: what a following screen does with each message),
   `open-map.js`, `over.js` and the drawing they use (`state.js` holds `scr`: the role, the DM's live ruler and drag). The DM side (`tvPush`,
-  the TV panel, "This window becomes the TV") stays in `apps/table/v63/tv.js` and `tv-2.js`.
+  "This window becomes the TV") is `apps/table/screen/tv-window.js`; the TV panel and the sidebars' buttons are `apps/table/screen/side-panels.js`,
+  the tools `apps/table/screen/tools.js`, the Spell areas panel `apps/table/screen/spell-panel.js`.
   What it is sent: `apps/table/tv-feed.js` (`forTv`, on the DM table) with `net/tv-view.js`; on the TV, `apps/table/tv-scene.js` (patches, found things).
 - **Messages:** `hello` up, `map`, `snap` and `patch` down, plus the small ones: `docs/scene-contract.md`.
 - **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1330.test.mjs`, `tests/unit/tm1341.test.mjs` (no DM-only code on the TV).
@@ -216,7 +221,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side is its own app, `apps/player/`
   (`start.js`; `parts.js` wires the rest, layered with no import rings: `state.js` (`RPS`, `rpSend`), `status.js`, `modes.js` (toolbar modes, spell
   areas), `sounds.js`, `controls.js` (view, pointer), `connection.js` (join, reconnect), `join-card.js`, `join-look.js`, `page.js`, `messages.js`,
-  `initiative.js`). It borrows the table's moved code only through `table-link.js` (adapter until TM1.35.1). `apps/table/net-link.js` is where
+  `initiative.js`). It uses the table's screen code from `apps/table/table.js` and loads no v63. `apps/table/net-link.js` is where
   the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
   `net/schema.js` (every message, checked), `net/scene-contract.js` (who may know what: `docs/scene-contract.md`), `net/player-view.js` (`playerObjects`,
   `playerView`, `withOwn`: the filter), `net/join-gate.js`. `apps/table/seen-by-players.js` works out what the party can see.
@@ -341,7 +346,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Look, menus and tooltips
 
 - **Owner:** `ui/play-look.js` (DM table and players), `ui/page-look.js` and `ui/page-bar.js` (the other pages), `ui/side-panel.js` (`sidePanel`, `sideWrap`: the one right-hand menu),
-  `ui/tip.js` (tooltips from `title`, "Name (Key)"), `ui/ui-scale.js`, `ui/icons.js`, `ui/effect-icons.js`, `ui/float-win.js`; the DM's bar is `apps/table/v63/bar-104.js` and `bar-menus.js`.
+  `ui/tip.js` (tooltips from `title`, "Name (Key)"), `ui/ui-scale.js`, `ui/icons.js`, `ui/effect-icons.js`, `ui/float-win.js`; the DM's bar is `apps/table/screen/toolbar.js` and `apps/table/v63/bar-menus.js`.
 - **Tests:** `tests/e2e/tm1250.test.mjs`, `tests/e2e/tm1252.test.mjs`, `tests/unit/tm104.test.mjs`.
 - **Watch for:** text going into markup passes through `esc`. Sizes scale with `--ui`. `backdrop-filter` only on the home, Armoury, Bestiary and Rules pages.
 

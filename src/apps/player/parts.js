@@ -13,7 +13,7 @@ import { linkRemote, RP } from '../table/net-link.js';
 import { prefs } from '../table/prefs.js';
 import { snd } from '../table/sound/mixer.js';
 import { sndLoad } from '../table/sound/panel.js';
-import { $, VKEY } from './table-link.js';
+import { $, VKEY } from '../table/table.js';
 import { loadPeer } from '../../net/peer.js';
 import { isDicePattern, isPlayerColour } from '../../rules/players.js';
 

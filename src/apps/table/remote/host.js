@@ -31,7 +31,7 @@ import {
   tvSnap,
   viewRect,
   vs,
-} from '../v63/index.js';
+} from '../table.js';
 import { liveSeen, seenNow } from '../seen-by-players.js';
 import { seedFromText } from '../../../core/random.js';
 import { ask, emit } from '../../../plugins/host.js';

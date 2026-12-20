@@ -4,7 +4,7 @@
 import { rpChip, rpShowCard, rpStat } from './status.js';
 import { RPS, later } from './state.js';
 import { RP } from '../table/net-link.js';
-import { V } from './table-link.js';
+import { V } from '../table/table.js';
 import { APP_VERSION } from '../../core/version.js';
 import { createReceiver } from '../../net/patch.js';
 import { browserId, hostId, peerOptions, wrapConnection } from '../../net/peer.js';

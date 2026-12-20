@@ -12,7 +12,7 @@ import { emit } from '../../plugins/host.js';
 import { RP } from '../table/net-link.js';
 import { sfxCtx } from '../table/sound/mixer.js';
 import { ambRefresh, showSndPanel } from '../table/sound/panel.js';
-import { $, setZoom, toggleFull, view, vs } from './table-link.js';
+import { $, setZoom, toggleFull, view, vs } from '../table/table.js';
 import { mkEl } from '../table/tokens/kinds.js';
 // (dragging their token, doors and chests within reach, ruler, ping, pinch and wheel zoom).
 export function rpUI() {

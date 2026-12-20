@@ -1,59 +1,51 @@
-// Opening a map, the session in this browser, the grid look, the camera, doors and rooms, toolbar, levels and their tags.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import { emit, gather, offered } from '../../../plugins/host.js';
-import './screen-2.js'; // load order: this file's code runs after the one before it, as in v63
-import { secretHid } from '../../../viewer/board.js';
-import { vs } from './vars.js';
+// Opening a map and the session kept in this browser, the grid look, the camera (fit, zoom, snap), doors, rooms and
+// chests, the toolbar's own buttons, and stairs and ladders between levels.
+import { gather, offered } from '../../../plugins/host.js';
+import './over-frame.js'; // load order: as v63 ran
+import { secretHid, CHESTS, CLICK, OPENABLE, WINDOWS, regionAt, V, board } from '../../../viewer/board.js';
 import { lkDn, lkUp } from '../../shared/links.js';
 import { buildSample } from '../../shared/sample-map.js';
 import { goEditor, library } from '../files.js';
-import { cancelFrame, nextFrame } from '../../../viewer/frame.js';
+import { cancelFrame, nextFrame, draw, playerPage } from '../../../viewer/frame.js';
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
-import { load, lvData, lvHas, lvList, lvSwitch } from '../session.js';
-import { $, VKEY } from './basics.js';
-import { CHESTS, CLICK, keepOpen, OPENABLE, WINDOWS } from '../../../viewer/board.js';
-import { view } from '../../../viewer/view.js';
+import { $, view, devPx, cam } from '../../../viewer/view.js';
 import { gameFilePick, gameLoad, isGameText } from '../combat/saved-game.js';
-import { goreReset } from '../screen/gore-marks.js';
+import { goreReset } from './gore-marks.js';
 import { computeVisible, doorShown, shelterAt, shown } from '../../../viewer/roofs.js';
-import { buildRegions, regionAt, V } from '../../../viewer/board.js';
-import { draw } from '../../../viewer/frame.js';
 import { chestOpenNow, rebuildAll, refreshState, VC, viewChanged } from '../../../viewer/tiles.js';
-import { devPx } from '../../../viewer/view.js';
-import { syncLvUI } from './session-2.js';
+import { syncLvUI } from './levels.js';
 import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from '../sound/panel.js';
-import { toggleMarkers } from '../screen/traps.js';
-import { chestGlints, sparkleAt } from '../screen/hidden.js';
+import { toggleMarkers } from './traps.js';
+import { chestGlints, sparkleAt } from './hidden.js';
 import { doorSfx } from '../sound/effects.js';
 import { sfxKit } from '../sound/kit.js';
-import { SND_DEF, lvlWet, sndApply } from '../sound/mixer.js';
-import { sessionLink } from '../session-link.js';
-import { clearScars } from '../screen/scars.js';
+import { SND_DEF, lvlWet, sndApply, snd } from '../sound/mixer.js';
+import { clearScars } from './scars.js';
 import { mapTokens, okTok, tokId } from '../tokens/place.js';
-import { openPanel, tvPush, tvSyncAll } from './tv.js';
+import { openPanel } from './tools.js';
+import { tvPush, tvSyncAll } from './tv-window.js';
 import { floodReveal } from '../../../engine/fog.js';
-import { touchFog } from '../../../engine/level-scene.js';
 import { GRID_LOOK, isTrap, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';
-import { TV, dmOn } from '../screen/state.js';
-import { toast } from '../screen/toast.js';
-import { resetExplore, startRegions } from '../screen/explore.js';
-import { lkOk } from '../screen/tags.js';
-import { fitMap, openMap as openOn } from '../screen/open-map.js';
-
+import { TV, dmOn, scr } from './state.js';
+import { toast } from './toast.js';
+import { resetExplore } from './explore.js';
+import { lkOk } from './tags.js';
+import { fitMap, openMap as openOn } from './open-map.js';
+import { screenLink } from '../screen-link.js';
+/** Where this screen keeps its session in the browser (a remote player's page keeps its own settings). */
+export const VKEY = playerPage() ? 'remote-player' : 'viewer-session';
 /* ---------- Loading & session ---------- */
 // rooms lit at the start: the outside, plus the room with the Party start marker (or, if the map has none, any room with stairs)
 export function openMap(text, name, session) {
   return openOn(text, name, session, {
     tokens: (s) => (s && Array.isArray(s.tokens) ? s.tokens.filter(okTok) : mapTokens()),
-    cleared: () => void (vs.HOVT = null),
+    cleared: () => void (scr.HOVT = null),
     reset() {
-      vs.RULER = null;
-      vs.TPLP = null;
-      if (vs.ROLE === 'dm') TV.mapId = tokId();
+      scr.RULER = null;
+      scr.TPLP = null;
+      if (scr.ROLE === 'dm') TV.mapId = tokId();
     },
     shown() {
       syncLvUI();
@@ -62,13 +54,13 @@ export function openMap(text, name, session) {
     fit,
     opened() {
       saveSession(true);
-      if (vs.ROLE === 'dm') tvSyncAll();
+      if (scr.ROLE === 'dm') tvSyncAll();
       ambRefresh();
       const nc = mapScene.objects.filter((o) => o.type === 'caveentry').length,
         nd = mapScene.objects.filter((o) => OPENABLE.has(o.type)).length,
         nw = mapScene.objects.filter((o) => WINDOWS.has(o.type)).length,
-        dark = vs.RG.nR - [...V.vis].filter(Boolean).length,
-        nb = vs.RG.buildings.length;
+        dark = board.rooms.nR - [...V.vis].filter(Boolean).length,
+        nb = board.rooms.buildings.length;
       const nt = mapScene.objects.filter(isTrap).length;
       if (!session && nt) {
         toast(
@@ -83,11 +75,11 @@ export function openMap(text, name, session) {
     },
   });
 }
-vs.saveT = 0;
+scr.saveT = 0;
 export function sessObj() {
   return {
     name: V.name,
-    libId: vs.libId,
+    libId: scr.libId,
     lvl: mapScene.cur,
     lvs: V.lvs || {},
     found: [...V.found],
@@ -101,27 +93,29 @@ export function sessObj() {
     dark: V.dark,
     roofs: V.roofs,
     grid: mapScene.grid.show,
-    view: { zoom: vs.zoom, panX: vs.panX, panY: vs.panY },
+    view: { zoom: cam.zoom, panX: cam.panX, panY: cam.panY },
     tokens: V.tokens,
     tpls: V.tpls,
-    ...gather('session'), // TM0.6: wind and weather (plug-ins)
+    ...gather('session'), // wind and weather (plug-ins)
     gore: V.gore,
   };
 }
 export function saveSession(withMap) {
-  if (vs.ROLE === 'tv') return;
-  vs.changedAt = Date.now(); // TM1.20.0 (C): "Not saved" until the next Save session
+  if (scr.ROLE === 'tv') return;
+  scr.changedAt = Date.now(); // "Not saved" until the next Save session
   tvPush();
-  clearTimeout(vs.saveT);
-  vs.saveT = setTimeout(
+  clearTimeout(scr.saveT);
+  scr.saveT = setTimeout(
     () => {
       if (!V.loaded) return;
       try {
         const s = sessObj();
-        s.at = Date.now(); // TM1.21.0 (K): the home page's Continue opens the newer of this and the last Save session
+        s.at = Date.now(); // the home page's Continue opens the newer of this and the last Save session
         prefs.setItem(VKEY, JSON.stringify(s));
         if (withMap) prefs.setItem(VKEY + '-map', V.raw);
-      } catch (e) {}
+      } catch {
+        // storage or the file may be unavailable: carry on without it
+      }
     },
     withMap ? 0 : 400,
   );
@@ -134,7 +128,7 @@ export function restore(skipMap) {
       const o = JSON.parse(prefs.getItem(VKEY + '-opts') || '{}');
       if (typeof o.sticky === 'boolean') V.sticky = o.sticky;
       if (typeof o.hideUi === 'boolean') V.hideUi = o.hideUi;
-      if (typeof o.sound === 'boolean') vs.SFX_ON = o.sound;
+      if (typeof o.sound === 'boolean') snd.SFX_ON = o.sound;
       sndLoad(o);
       if (typeof o.anim === 'boolean') sceneVars.ANIM_ON = o.anim;
       if (o.screens === 'two' || o.screens === 'one' || o.screens === 'own') V.screens = o.screens;
@@ -145,7 +139,9 @@ export function restore(skipMap) {
         if (op >= 0.1 && op <= 1) sceneVars.gridLook.opacity = op;
         if (w >= 0.5 && w <= 5) sceneVars.gridLook.width = w;
       }
-    } catch (e) {}
+    } catch {
+      // storage or the file may be unavailable: carry on without it
+    }
     syncGridUI();
     $('stickyChk').checked = V.sticky;
     $('hideUiChk').checked = V.hideUi;
@@ -153,14 +149,16 @@ export function restore(skipMap) {
     $('animChk').checked = sceneVars.ANIM_ON;
     sndSync();
     if (!skipMap && s && m && openMap(m, s.name, s)) {
-      vs.libId = s.libId || null;
+      scr.libId = s.libId || null;
       return true;
     }
-  } catch (e) {}
+  } catch {
+    // storage or the file may be unavailable: carry on without it
+  }
   return false;
 }
 export const saveOpts = () => {
-  if (vs.ROLE === 'tv' && !RP) return;
+  if (scr.ROLE === 'tv' && !RP) return;
   tvPush();
   try {
     prefs.setItem(
@@ -168,15 +166,17 @@ export const saveOpts = () => {
       JSON.stringify({
         sticky: V.sticky,
         hideUi: V.hideUi,
-        sound: vs.SFX_ON,
-        snd: vs.SND,
+        sound: snd.SFX_ON,
+        snd: snd.SND,
         anim: sceneVars.ANIM_ON,
         screens: V.screens,
         diag: V.diag,
         grid: { opacity: sceneVars.gridLook.opacity, width: sceneVars.gridLook.width },
       }),
     );
-  } catch (e) {}
+  } catch {
+    // storage or the file may be unavailable: carry on without it
+  }
 };
 /* ---------- Grid look: per screen (localStorage), never part of the map file ---------- */
 export function syncGridUI() {
@@ -185,7 +185,7 @@ export function syncGridUI() {
   $('gWidth').value = sceneVars.gridLook.width;
   $('gWidthV').textContent = sceneVars.gridLook.width + 'px';
 }
-vs.gridT = 0;
+scr.gridT = 0;
 export function setGridLook(op, w) {
   if (op !== undefined) sceneVars.gridLook.opacity = Math.round(Math.max(0.1, Math.min(1, op)) * 100) / 100;
   if (w !== undefined) sceneVars.gridLook.width = Math.max(0.5, Math.min(5, w));
@@ -195,8 +195,8 @@ export function setGridLook(op, w) {
     syncBtns();
     saveSession();
   }
-  clearTimeout(vs.gridT);
-  vs.gridT = setTimeout(() => {
+  clearTimeout(scr.gridT);
+  scr.gridT = setTimeout(() => {
     if (VC.ov) rebuildAll();
     saveOpts();
   }, 150);
@@ -220,54 +220,54 @@ export function readFile(f) {
       gameLoad(t, f.name);
       return;
     }
-    gated(f.name, () => openMap(t, f.name) && (vs.libId = null));
+    gated(f.name, () => openMap(t, f.name) && (scr.libId = null));
   };
   r.onerror = () => toast('Couldn’t read that file.');
   r.readAsText(f);
 }
 /* ---------- View helpers ---------- */
 /* v46: the camera always rests on whole grid cells (minis on a TV stay on their squares) */
-vs.snapAnim = 0;
-vs.snapZT = 0;
+scr.snapAnim = 0;
+scr.snapZT = 0;
 export function snapPan(anim) {
-  cancelFrame(vs.snapAnim);
-  clearTimeout(vs.snapZT);
-  const c = CELL * vs.zoom,
-    tx = devPx(Math.round(vs.panX / c) * c), // TM1.0.3: on whole device pixels (viewChanged keeps the camera on them)
-    ty = devPx(Math.round(vs.panY / c) * c);
-  if (Math.abs(tx - vs.panX) < 0.01 && Math.abs(ty - vs.panY) < 0.01) return;
+  cancelFrame(scr.snapAnim);
+  clearTimeout(scr.snapZT);
+  const c = CELL * cam.zoom,
+    tx = devPx(Math.round(cam.panX / c) * c), // on whole device pixels (viewChanged keeps the camera on them)
+    ty = devPx(Math.round(cam.panY / c) * c);
+  if (Math.abs(tx - cam.panX) < 0.01 && Math.abs(ty - cam.panY) < 0.01) return;
   if (!anim || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    vs.panX = tx;
-    vs.panY = ty;
+    cam.panX = tx;
+    cam.panY = ty;
     viewChanged();
     return;
   }
-  const fx = vs.panX,
-    fy = vs.panY,
+  const fx = cam.panX,
+    fy = cam.panY,
     t0 = performance.now();
   const step = () => {
     const t = Math.min(1, (performance.now() - t0) / 140),
       k = 1 - (1 - t) ** 3;
-    vs.panX = fx + (tx - fx) * k;
-    vs.panY = fy + (ty - fy) * k;
+    cam.panX = fx + (tx - fx) * k;
+    cam.panY = fy + (ty - fy) * k;
     if (t >= 1) {
-      vs.panX = tx;
-      vs.panY = ty;
+      cam.panX = tx;
+      cam.panY = ty;
     }
     viewChanged();
-    if (t < 1) vs.snapAnim = nextFrame(step);
+    if (t < 1) scr.snapAnim = nextFrame(step);
     else saveSession();
   };
-  vs.snapAnim = nextFrame(step);
+  scr.snapAnim = nextFrame(step);
 }
 /* level change: the camera stays put; only if the arrival point is off screen does it move, by whole cells */
 export function vKeepInView(p) {
-  const c = CELL * vs.zoom,
+  const c = CELL * cam.zoom,
     cw = view.clientWidth,
     ch = view.clientHeight,
     m = Math.min(c * 1.5, cw / 3, ch / 3),
-    sx = vs.panX + p.x * vs.zoom,
-    sy = vs.panY + p.y * vs.zoom;
+    sx = cam.panX + p.x * cam.zoom,
+    sy = cam.panY + p.y * cam.zoom;
   let dx = 0,
     dy = 0;
   if (sx < m) dx = m - sx;
@@ -275,8 +275,8 @@ export function vKeepInView(p) {
   if (sy < m) dy = m - sy;
   else if (sy > ch - m) dy = ch - m - sy;
   if (!dx && !dy) return false;
-  vs.panX += Math.sign(dx) * Math.ceil(Math.abs(dx) / c) * c;
-  vs.panY += Math.sign(dy) * Math.ceil(Math.abs(dy) / c) * c;
+  cam.panX += Math.sign(dx) * Math.ceil(Math.abs(dx) / c) * c;
+  cam.panY += Math.sign(dy) * Math.ceil(Math.abs(dy) / c) * c;
   snapPan();
   return true;
 }
@@ -293,21 +293,21 @@ export function setZoom(z, sx, sy) {
     sx = view.clientWidth / 2;
     sy = view.clientHeight / 2;
   }
-  const wx = (sx - vs.panX) / vs.zoom,
-    wy = (sy - vs.panY) / vs.zoom;
-  vs.zoom = z;
-  vs.panX = sx - wx * vs.zoom;
-  vs.panY = sy - wy * vs.zoom;
+  const wx = (sx - cam.panX) / cam.zoom,
+    wy = (sy - cam.panY) / cam.zoom;
+  cam.zoom = z;
+  cam.panX = sx - wx * cam.zoom;
+  cam.panY = sy - wy * cam.zoom;
   viewChanged();
   saveSession();
-  clearTimeout(vs.snapZT);
-  vs.snapZT = setTimeout(() => snapPan(true), 260);
+  clearTimeout(scr.snapZT);
+  scr.snapZT = setTimeout(() => snapPan(true), 260);
 }
 export const toWorldPt = (e) => {
   const r = view.getBoundingClientRect(),
     sx = e.clientX - r.left,
     sy = e.clientY - r.top;
-  return { sx, sy, x: (sx - vs.panX) / vs.zoom, y: (sy - vs.panY) / vs.zoom };
+  return { sx, sy, x: (sx - cam.panX) / cam.zoom, y: (sy - cam.panY) / cam.zoom };
 };
 export function doorAt(p) {
   const d = doorAt0(p);
@@ -324,8 +324,8 @@ export function doorAt0(p) {
       dy = p.y - o.y;
     const lx = dx * Math.cos(a) - dy * Math.sin(a),
       ly = dx * Math.sin(a) + dy * Math.cos(a),
-      hw = (d.w * o.scale * CELL * (o.len || 1)) / 2 + 8 / vs.zoom,
-      hh = Math.max(CELL * 0.38, 14 / vs.zoom);
+      hw = (d.w * o.scale * CELL * (o.len || 1)) / 2 + 8 / cam.zoom,
+      hh = Math.max(CELL * 0.38, 14 / cam.zoom);
     if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) {
       const dd = Math.abs(ly) + Math.abs(lx) * 0.2;
       if (dd < bd) {
@@ -358,7 +358,9 @@ export function toggleDoor(i) {
         prefs.setItem('v-rc', '1');
         setTimeout(() => toast('Tip: right-click a room to reveal or hide it by hand (stairs, secret doors).'), 1600);
       }
-    } catch (e) {}
+    } catch {
+      // storage or the file may be unavailable: carry on without it
+    }
   }
 }
 export function toggleRoom(p) {
@@ -399,18 +401,18 @@ export function syncBtns() {
   $('roofBtn').classList.toggle('on', rf);
   $('roofBtn').setAttribute('aria-pressed', rf);
 }
-vs.idleT = 0;
+scr.idleT = 0;
 export function wake() {
   document.body.classList.remove('idle');
-  clearTimeout(vs.idleT);
+  clearTimeout(scr.idleT);
   if (V.hideUi && V.loaded)
-    vs.idleT = setTimeout(() => {
+    scr.idleT = setTimeout(() => {
       if (
         $('helpCard').hidden &&
         !$('gridPanel').contains(document.activeElement) &&
         !$('sndPanel').contains(document.activeElement) &&
         !openPanel() &&
-        !vs.vTool
+        !scr.vTool
       )
         document.body.classList.add('idle');
       draw();
@@ -428,18 +430,18 @@ export function toggleFull() {
   }
 }
 export function showHelp(on) {
-  // TM1.25.3 (Hugh): Controls is a tab of Settings (bar-104.js); H opens it there, and again closes it
+  // Controls is a tab of Settings (toolbar.js); H opens it there, and again closes it
   dispatchEvent(new CustomEvent('tm1:controls', { detail: !!on }));
 }
-vs.resetArm = 0;
-vs.resetT = 0;
+scr.resetArm = 0;
+scr.resetT = 0;
 export function askReset() {
   if (!V.loaded) return;
   const now = Date.now(),
     b = $('resetBtn');
-  clearTimeout(vs.resetT);
-  if (now - vs.resetArm < 2500) {
-    vs.resetArm = 0;
+  clearTimeout(scr.resetT);
+  if (now - scr.resetArm < 2500) {
+    scr.resetArm = 0;
     b.classList.remove('armed');
     resetExplore();
     V.lvs = {};
@@ -447,18 +449,18 @@ export function askReset() {
     V.tpls = [];
     clearScars();
     goreReset();
-    vs.RULER = null;
+    scr.RULER = null;
     refreshState(false);
     toast(
       'All doors and windows closed, traps re-armed, spell marks and blood cleared, roofs back on, unexplored rooms dark again. Monsters back on their prepared spots; place the party again from Tokens.',
     );
   } else {
-    vs.resetArm = now;
+    scr.resetArm = now;
     b.classList.add('armed');
     wake();
     toast('Press R or click Reset again to close every door and window, put the roofs back and darken the rooms.');
-    vs.resetT = setTimeout(() => {
-      vs.resetArm = 0;
+    scr.resetT = setTimeout(() => {
+      scr.resetArm = 0;
       b.classList.remove('armed');
     }, 2500);
   }
@@ -466,12 +468,12 @@ export function askReset() {
 /* map library (shared with the editor) */
 export function openLib() {
   library.openDialog({
-    current: vs.libId,
+    current: scr.libId,
     onLocal: () => $('fileIn').click(),
     onDeleted: (id) => {
-      if (id === vs.libId) vs.libId = null;
+      if (id === scr.libId) scr.libId = null;
     },
-    onOpen: (text, name, id) => gated(name, () => openMap(text, name) && (vs.libId = id)),
+    onOpen: (text, name, id) => gated(name, () => openMap(text, name) && (scr.libId = id)),
   });
 }
 $('openBtn').onclick = $('startOpen').onclick = () => openLib();
@@ -521,8 +523,8 @@ sndBuild();
 $('sndBtn').onclick = () => showSndPanel($('sndPanel').hidden);
 $('sndOpen').onclick = () => showSndPanel(true);
 $('sndReset').onclick = () => {
-  vs.SND = SND_DEF();
-  vs.SFX_ON = true;
+  snd.SND = SND_DEF();
+  snd.SFX_ON = true;
   sndSync();
   sndApply();
   saveOpts();
@@ -534,34 +536,38 @@ $('animChk').onchange = (e) => {
   saveOpts();
   draw();
 };
-vs.DTAG = (() => {
+scr.DTAG = (() => {
   try {
     return prefs.getItem('dtag') !== '0';
   } catch (e) {
     return true;
   }
 })();
-$('dtagChk').checked = vs.DTAG;
+$('dtagChk').checked = scr.DTAG;
 $('dtagChk').onchange = (e) => {
-  vs.DTAG = e.target.checked;
+  scr.DTAG = e.target.checked;
   try {
-    prefs.setItem('dtag', vs.DTAG ? '1' : '0');
-  } catch (_) {}
+    prefs.setItem('dtag', scr.DTAG ? '1' : '0');
+  } catch {
+    // storage may be unavailable: carry on without it
+  }
   draw();
 };
 window.addEventListener('storage', (e) => {
   if (e.key === 'tm1:dtag') {
-    vs.DTAG = e.newValue !== '0';
+    scr.DTAG = e.newValue !== '0';
     try {
-      vs.DTAG = (() => {
-  try {
-    return prefs.getItem('dtag') !== '0';
-  } catch (e) {
-    return true;
-  }
-})();
-$('dtagChk').checked = vs.DTAG;
-    } catch (_) {}
+      scr.DTAG = (() => {
+        try {
+          return prefs.getItem('dtag') !== '0';
+        } catch {
+          return true;
+        }
+      })();
+      $('dtagChk').checked = scr.DTAG;
+    } catch {
+      // storage may be unavailable: carry on without it
+    }
     draw();
   }
 });
@@ -594,7 +600,7 @@ export function chestAt(p) {
       if (r >= 0 && !(V.vis && V.vis[r])) return;
     }
     const d = STAMPS[o.type],
-      h = (Math.max(d.w, d.h) * o.scale * CELL) / 2 + 4 / vs.zoom,
+      h = (Math.max(d.w, d.h) * o.scale * CELL) / 2 + 4 / cam.zoom,
       dx = p.x - o.x,
       dy = p.y - o.y;
     if (Math.abs(dx) <= h && Math.abs(dy) <= h) {
@@ -625,5 +631,6 @@ export function toggleChest(i) {
   chestSfx(chestOpenNow(i));
   refreshState(true, was);
 }
-// Adapter: the sound, trap, secret and token modules reach these through ../session-link.js. Remove in TM1.35.4.
-Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor, toWorldPt, sessObj, openMap });
+
+// the code under the screen calls these through ../screen-link.js
+Object.assign(screenLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor, toWorldPt, sessObj, openMap });

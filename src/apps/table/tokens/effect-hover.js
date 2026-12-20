@@ -8,7 +8,7 @@ import { V } from '../../../viewer/board.js';
 import { cam, view } from '../../../viewer/view.js';
 import { tokPlayers } from '../screen/spell-areas.js';
 import { dmOn, scr } from '../screen/state.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { badgeHit } from './draw.js';
 import { CONDMAP } from './kinds.js';
 import { tokR } from './place.js';
@@ -33,7 +33,7 @@ export const fxCtx = () => {
 /** The effect badge under a pointer event: { t, c } or null. */
 export function badgeUnder(e) {
   if (!V.loaded || scr.ROLE === 'tv') return null;
-  const p = sessionLink.toWorldPt(e);
+  const p = screenLink.toWorldPt(e);
   const L = V.tokens.filter((t) => t.lv === mapScene.cur && (t.cond || []).length && (tokPlayers(t) || dmOn()));
   for (let i = L.length - 1; i >= 0; i--) {
     const t = L[i];

@@ -7,7 +7,7 @@ import { draw } from '../../../viewer/frame.js';
 import { refreshFrames } from '../../../viewer/tiles.js';
 import { $, cam } from '../../../viewer/view.js';
 import { prefs } from '../prefs.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { trapSfx } from '../sound/effects.js';
 import { labelBadge } from './hidden.js';
 import { dmOn } from './state.js';
@@ -51,7 +51,7 @@ export function springTrap(i) {
     V.sprung.delete(i);
     V.seed.delete(i);
     refreshFrames(false);
-    sessionLink.saveSession();
+    screenLink.saveSession();
     draw();
     toast(trapKind(o).name + ' re-armed.');
     return;
@@ -68,7 +68,7 @@ export function finishTraps() {
   if (!V.anims.some((a) => a.done)) return;
   refreshFrames(false);
   V.anims = V.anims.filter((a) => !a.done);
-  sessionLink.saveSession();
+  screenLink.saveSession();
   draw();
 }
 export function toggleMarkers() {

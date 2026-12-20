@@ -5,7 +5,7 @@
 
 /**
  * @param {object} from
- * @param {typeof import('./v63/index.js')} from.table the table's own code
+ * @param {typeof import('./table.js')} from.table the table's own code
  * @param {typeof import('./net-link.js')} from.link after the page knows its role
  * @param {any} from.game the game coordinator (the DM's table only)
  * @param {Partial<typeof import('./remote/host-index.js') & typeof import('../player/parts.js')>} from.remote the remote screens' code (null on the TV)

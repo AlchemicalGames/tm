@@ -20,7 +20,7 @@ import { CELL } from '../stamps/art/index.js';
 import { PREP } from './prep-hook.js';
 import { prepareOn } from '../core/prepare.js';
 
-let T = null; // the table (apps/table/v63/index.js), for the parts that are still the table's
+let T = null; // the table (apps/table/table.js), for the parts that are still the table's
 let CAMERA = null;
 let ROLE = 'dm';
 let RUN = 0; // each map or level open starts a new run; older ones stop

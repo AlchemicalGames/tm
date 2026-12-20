@@ -1,25 +1,22 @@
-// TM1.0.4: the DM table's toolbar as reviewed (tm1/ui-ux-review-2026-12-04.md, mockup 1 and 2): the Map menu (open,
-// editor, load game, fit, full screen, reset), Start/End combat and Save game on the toolbar, and Settings in four
-// tabs (Look, World, Sound, Speed). The buttons keep their v63 ids and handlers; this file only adds the new ones.
-import { vs } from './vars.js';
-import { $ } from './basics.js';
+// The DM table's toolbar: the Map menu (open, editor, load game, fit, full screen, reset), Start/End combat and Save
+// game, and Settings in four tabs (Look, World, Sound, Speed). The buttons keep their old ids and handlers.
+import { $ } from '../../../viewer/view.js';
 import { CB, cbEndCombat, cbStart } from '../combat/turns.js';
 import { gameFilePick, gameSave } from '../combat/saved-game.js';
 import { V } from '../../../viewer/board.js';
-import { showGridPanel, wake } from './session.js';
+import { showGridPanel, wake } from './map-session.js';
 import { showSndPanel } from '../sound/panel.js';
-import { renderTokPanel } from './tv-2.js';
+import { renderTokPanel } from './side-panels.js';
 import { offered } from '../../../plugins/host.js';
 import { net } from '../../../plugins/table-api.js';
 import { savedText } from '../../../library/backup.js';
 import { pageHref } from '../../boot.js';
-import { toast } from '../screen/toast.js';
-
-// TM1.0.8.1: the bar's five menus and the one-side-window rule: the DM's screen only, loaded at the first click or key
-// (the table's download has no room). A group button clicked before then opens its menu once it's in.
-if (vs.ROLE === 'dm') {
+import { toast } from './toast.js';
+import { scr } from './state.js';
+import { dmLazy } from '../dm-lazy.js';
+if (scr.ROLE === 'dm') {
   let menus;
-  const load = () => menus || (menus = import('./bar-menus.js').then((m) => m.start($, wake)));
+  const load = () => menus || (menus = dmLazy.barMenus().then((m) => m.start($, wake)));
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, load, { capture: true, once: true });
   for (const b of document.querySelectorAll('#bar .mapM>button')) b.onclick = () => load().then(() => b.click());
 }
@@ -47,27 +44,27 @@ syncCombatBtn();
 // Save session (the dnd plug-in offers sessionSave); a game file download when it isn't there
 export const saveGameNow = () => (offered.sessionSave ? offered.sessionSave() : gameSave(V.gameName || ''));
 $('saveGameBtn').onclick = saveGameNow;
-// TM1.20.0 (C, D): "Saved 2 min ago" / "Not saved" (TM1.23.0 (C): in the Map menu, under the campaign, with a gold dot on the Map button); Home asks first when the session has changes
-const unsavedNow = () => V.loaded && (vs.changedAt || 0) > (vs.savedAt || 0) + 1000;
+// "Saved 2 min ago" / "Not saved" (in the Map menu, under the campaign, with a gold dot on the Map button); Home asks first when the session has changes
+const unsavedNow = () => V.loaded && (scr.changedAt || 0) > (scr.savedAt || 0) + 1000;
 function showSaved() {
   const l = $('savedLbl');
-  if (!l || vs.ROLE !== 'dm') return;
+  if (!l || scr.ROLE !== 'dm') return;
   const off = unsavedNow();
-  l.hidden = !V.loaded || (!off && !vs.savedAt);
-  l.textContent = off ? 'Unsaved changes' : savedText(vs.savedAt); // TM1.25.0 (S1): a gold dot before it
+  l.hidden = !V.loaded || (!off && !scr.savedAt);
+  l.textContent = off ? 'Unsaved changes' : savedText(scr.savedAt); // a gold dot before it
   l.classList.toggle('unsaved', off);
   $('mapMenuBtn').classList.toggle('dirty', off);
-  const c = $('campLbl'); // TM1.23.0 (C): no campaign open (dnd/index.js fills it when there is one)
+  const c = $('campLbl'); // no campaign open (dnd/index.js fills it when there is one)
   if (c && !c.dataset.camp && c.hidden) (c.className += ' none'), (c.textContent = 'No campaign: characters are kept in this browser only'), (c.hidden = false);
 }
-if (vs.ROLE === 'dm') setInterval(showSaved, 2000);
+if (scr.ROLE === 'dm') setInterval(showSaved, 2000);
 function goHome() {
   const RS = net.RS;
   if (RS && RS.on && net.rsTo) for (const p of RS.pl.values()) if (p.on) net.rsTo(p, { t: 'msg', m: 'The DM has paused the game' });
   setTimeout(() => (location.href = pageHref('index')), 150);
 }
 const homeBtn = $('homeBtn');
-if (homeBtn && vs.ROLE === 'dm') homeBtn.hidden = false; // never on the TV or a player's page
+if (homeBtn && scr.ROLE === 'dm') homeBtn.hidden = false; // never on the TV or a player's page
 if (homeBtn) homeBtn.onclick = (e) => {
   e.preventDefault(); // a link (the bar holds only its five menus as buttons); Home is decided here
   if (!unsavedNow()) return goHome();
@@ -95,7 +92,7 @@ if (homeBtn) homeBtn.onclick = (e) => {
   leave.onclick = goHome;
   stay.onclick = close;
 };
-if (vs.ROLE === 'dm')
+if (scr.ROLE === 'dm')
   addEventListener('keydown', (e) => {
     const tg = e.target.tagName;
     if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
@@ -106,11 +103,11 @@ if (vs.ROLE === 'dm')
     else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === ',') $('gridSetBtn').click();
   });
 
-/* ---------- Settings: four tabs; Sound is the v63 sound panel with the same tabs on top ---------- */
+/* ---------- Settings: four tabs; Sound is the sound panel with the same tabs on top ---------- */
 let tab = 'look';
 function selectTab(t) {
   if (t !== 'snd') tab = t;
-  // TM1.25.3 (Hugh): Controls is a Settings tab (it was a side window in DM options); its words load the first time
+  // Controls is a Settings tab (it was a side window in DM options); its words load the first time
   const ctl = document.querySelector('#gridPanel [data-gs="help"]');
   if (tab === 'help' && ctl && !ctl.firstChild)
     import('../help-text.js').then(({ HELP_HTML }) => {
@@ -161,10 +158,9 @@ addEventListener('tm1:controls', () => {
   showSndPanel(false);
   showGridPanel(true);
 });
-$('screenMenuBtn').onclick = () => $('tvBtn').click(); // TM1.25.3: Screen settings opens the Players' screen sidebar
+$('screenMenuBtn').onclick = () => $('tvBtn').click(); // Screen settings opens the Players' screen sidebar
 {
   const css = document.createElement('style');
   css.textContent = '.scrM{position:relative;display:flex}#gridPanel [data-gs="help"] .keys{grid-template-columns:1fr;gap:3px}#gridPanel [data-gs="help"] .keys kbd{margin-top:8px}#gridPanel [data-gs="help"] .row:last-child:empty{display:none}';
   document.head.append(css);
 }
-

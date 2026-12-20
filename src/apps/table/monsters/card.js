@@ -7,7 +7,7 @@ import { esc } from '../../../ui/html.js';
 import { V } from '../../../viewer/board.js';
 import { pageRole } from '../../../viewer/frame.js';
 import { $, view } from '../../../viewer/view.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { dmOn, scr } from '../screen/state.js';
 import { badgeUnder } from '../tokens/effect-hover.js';
 import { CONDMAP, mkEl } from '../tokens/kinds.js';
@@ -166,7 +166,7 @@ export function monCardHover(e) {
     return;
   }
   if (badgeUnder(e)) return void monCardHide(false); // an effect's own popup instead
-  const t = tokAt(sessionLink.toWorldPt(e)),
+  const t = tokAt(screenLink.toWorldPt(e)),
     ok = t && t.k !== 'p' && (dmOn() || e.shiftKey) && monOf(t);
   if (!ok) {
     monCardHide(false);

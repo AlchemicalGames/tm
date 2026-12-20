@@ -2,7 +2,7 @@
 // places they can't see.
 import { RPS } from './state.js';
 import { doorSfx, travelSfx } from '../table/sound/effects.js';
-import { cellVisible, CHESTS, chestSfx, tokById, TV, V } from './table-link.js';
+import { cellVisible, CHESTS, chestSfx, tokById, TV, V } from '../table/table.js';
 import { fxSound } from '../table/sound/effects.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';

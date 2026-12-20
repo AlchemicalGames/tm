@@ -1,13 +1,12 @@
 // Tokens, the ruler, spell areas and their marks moved out of v63 into owned modules that the DM table and the player's
 // page share (src/apps/table/tokens/, screen/spell-cast.js, the marks in screen/scars.js, a spell effect's sound in
-// sound/effects.js). They reach v63 only through session-link.js (the session and the TV link); the combat adapter they
-// used went in TM1.35.3 (tm1353). A player's files take them straight from their new home.
+// sound/effects.js). They reach the table screen's own parts only through screen-link.js; the combat adapter they used went
+// in TM1.35.3 (tm1353).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const TABLE = new URL('../../src/apps/table/', import.meta.url);
-const PLAYER = new URL('../../src/apps/player/', import.meta.url);
 const read = (url) => readFileSync(url, 'utf8');
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 const MOVED = [
@@ -17,7 +16,6 @@ const MOVED = [
   new URL('screen/state.js', TABLE),
 ];
 const OLD = ['tokens.js', 'tokens-2.js', 'tokens-3.js', 'tokens-5.js', 'tok-badges.js', 'death.js', 'effect-hover.js'];
-const TOKEN_NAMES = ['KIND', 'SHAPES', 'SPELLS', 'mkEl', 'tokInitials', 'snapTok', 'tokAt', 'snapC', 'tplAt', 'fxSnap', 'fxSound', 'drawTokens'];
 
 test('the token and spell-area modules import no v63 and no remote host', () => {
   assert.ok(MOVED.length >= 10);
@@ -33,19 +31,12 @@ test('v63 has no token files left and nothing loads them', () => {
   }
 });
 
-test('a player’s files take tokens and spell areas from their own modules, not through the v63 adapter', () => {
-  for (const name of readdirSync(PLAYER).filter((f) => f.endsWith('.js') && f !== 'table-link.js')) {
-    for (const m of read(new URL(name, PLAYER)).matchAll(/import \{([^}]*)\} from '\.\/table-link\.js'/g)) {
-      const names = m[1].split(',').map((n) => n.trim());
-      for (const n of TOKEN_NAMES) assert.ok(!names.includes(n), `player/${name} takes ${n} through table-link.js`);
-    }
-  }
-});
-
-test('the session adapter is filled where its functions live', () => {
-  assert.match(read(new URL('v63/session.js', TABLE)), /Object\.assign\(sessionLink, \{[^}]*toWorldPt\b/);
-  assert.match(read(new URL('v63/tv.js', TABLE)), /Object\.assign\(sessionLink, \{ liveSend, tvPush\b/);
-  assert.match(read(new URL('v63/tv-2.js', TABLE)), /Object\.assign\(sessionLink, \{ renderTplPanel\b/);
+test('the screen link is filled where its functions live', () => {
+  assert.match(read(new URL('screen/map-session.js', TABLE)), /Object\.assign\(screenLink, \{[^}]*toWorldPt, sessObj, openMap \}\)/);
+  assert.match(read(new URL('screen/tv-window.js', TABLE)), /Object\.assign\(screenLink, \{ liveSend, tvPush \}\)/);
+  assert.match(read(new URL('tokens/party.js', TABLE)), /Object\.assign\(screenLink, \{ saveFileOut, saveParty \}\)/);
+  assert.match(read(new URL('screen/spell-panel.js', TABLE)), /Object\.assign\(screenLink, \{ renderTplPanel \}\)/);
+  assert.match(read(new URL('tokens/menu.js', TABLE)), /Object\.assign\(screenLink, \{ showTokMenu, hideTokMenu \}\)/);
 });
 
 test('the token and spell-area state lives on the screen state, not set as vs fields', () => {

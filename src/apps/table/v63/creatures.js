@@ -2,10 +2,10 @@
 // (CR · AC · HP); size letters T S M L H G as chips; Hidden and Roll HP as icon toggles; the count on the button ("Place 3
 // goblins"); and the creatures on this level with their HP bars. Loaded the first time the panel opens (tv-2.js), so the
 // table's first download doesn't grow. What it places and how is v63's (numbered names, monPlaceItem, startPlace).
-import './index.js'; // load order: the table's files run in index.js's order, also when this file is what loads them
+import '../table.js'; // load order: the table's screen code first, also when this file is what loads it
 import { offered } from '../../../plugins/host.js';
-import { vs } from './vars.js';
-import { $ } from './basics.js';
+import { scr } from '../screen/state.js';
+import { $ } from '../../../viewer/view.js';
 import { PICS } from '../tokens/pictures.js';
 import { cbPanelRow } from '../combat/turns.js';
 import { gameRow } from '../combat/saved-game.js';
@@ -15,8 +15,8 @@ import { hpWords } from '../../../rules/dummy.js';
 import { V } from '../../../viewer/board.js';
 import { mkEl, TOK_COLS } from '../tokens/kinds.js';
 import { tokChanged, tokId } from '../tokens/place.js';
-import { numbered, partyTok, placeParty, saveParty, startPlace } from './tv.js';
-import { confirmTwice, renderTokPanel, szSelect } from './tv-2.js';
+import { numbered, partyTok, placeParty, saveParty, startPlace } from '../tokens/party.js';
+import { confirmTwice, renderTokPanel, szSelect } from '../screen/side-panels.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { iconSvg } from '../../../ui/icons.js';
 import { monBrowser } from '../../../ui/mon-list.js';
@@ -53,19 +53,19 @@ function partySection(P) {
   const nr = mkEl('div', 'row'),
     ni = mkEl('input');
   ni.type = 'text';
-  ni.value = vs.PARTY.name;
+  ni.value = scr.PARTY.name;
   ni.maxLength = 40;
   ni.style.flex = '1';
   ni.setAttribute('aria-label', 'Party name');
   ni.onchange = () => {
-    vs.PARTY.name = ni.value.trim() || 'My party';
+    scr.PARTY.name = ni.value.trim() || 'My party';
     saveParty();
   };
   nr.append(ni);
   P.append(nr);
   const list = mkEl('div', 'mems');
-  if (!vs.PARTY.members.length) list.append(mkEl('p', 'hint', 'No party members yet. Add them below, or load a party file.'));
-  vs.PARTY.members.forEach((m) => {
+  if (!scr.PARTY.members.length) list.append(mkEl('p', 'hint', 'No party members yet. Add them below, or load a party file.'));
+  scr.PARTY.members.forEach((m) => {
     const r = mkEl('div', 'mem'),
       dot = mkEl('button', 'dot');
     dot.style.background = m.col;
@@ -91,7 +91,7 @@ function partySection(P) {
     rm.title = 'Remove from the party';
     rm.setAttribute('aria-label', 'Remove ' + m.nm);
     rm.onclick = () => {
-      vs.PARTY.members = vs.PARTY.members.filter((q) => q !== m);
+      scr.PARTY.members = scr.PARTY.members.filter((q) => q !== m);
       V.tokens = V.tokens.filter((q) => q.pid !== m.id);
       saveParty();
       tokChanged();
@@ -113,7 +113,7 @@ function partySection(P) {
   const add = () => {
     const v = ai.value.trim();
     if (!v) return;
-    vs.PARTY.members.push({ id: tokId(), nm: v, col: TOK_COLS[vs.PARTY.members.length % TOK_COLS.length], sz: +asz.value });
+    scr.PARTY.members.push({ id: tokId(), nm: v, col: TOK_COLS[scr.PARTY.members.length % TOK_COLS.length], sz: +asz.value });
     saveParty();
     render();
     const n = $('tokPanel').querySelector('input[placeholder^="New member"]');
@@ -134,9 +134,9 @@ function partySection(P) {
     nw = mkEl('button', 'sm', 'New party'),
     ld = mkEl('button', 'sm', 'Load party file…'); // TM1.18.0 (D5): Save party file is gone (Save session keeps the party)
   nw.onclick = () => {
-    if (vs.PARTY.members.length && !confirmTwice(nw, 'Click again: start an empty party')) return;
+    if (scr.PARTY.members.length && !confirmTwice(nw, 'Click again: start an empty party')) return;
     V.tokens = V.tokens.filter((t) => t.k !== 'p');
-    vs.PARTY = { name: 'New party', members: [] };
+    scr.PARTY = { name: 'New party', members: [] };
     saveParty();
     tokChanged();
     render();

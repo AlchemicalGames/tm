@@ -1,30 +1,26 @@
-// Opening a map, the session in this browser, the grid look, the camera, doors and rooms, toolbar, levels and their tags.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
+// The keyboard on the DM table (a TV or a player's page only keeps F for full screen).
 import { ask } from '../../../plugins/host.js';
-import './session-2.js'; // load order: this file's code runs after the one before it, as in v63
-import { vs } from './vars.js';
-import { cancelFrame, playerPage } from '../../../viewer/frame.js';
-import { $ } from './basics.js';
-import { view } from '../../../viewer/view.js';
+import './pointer.js'; // load order: as v63 ran
+import { cancelFrame, playerPage, draw } from '../../../viewer/frame.js';
+import { $, view, cam } from '../../../viewer/view.js';
 import { V } from '../../../viewer/board.js';
-import { draw } from '../../../viewer/frame.js';
 import { viewChanged } from '../../../viewer/tiles.js';
-import { vStep } from './session-2.js';
-import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleFull, wake } from './session.js';
+import { vStep } from './levels.js';
+import { askReset, fit, openLib, saveSession, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleFull, wake } from './map-session.js';
 import { setSound, showSndPanel } from '../sound/panel.js';
-import { toggleMarkers } from '../screen/traps.js';
+import { toggleMarkers } from './traps.js';
 import { clearRuler } from '../tokens/ruler.js';
-import { hideTokMenu } from './tv-2.js';
-import { PANELS, closePanels, liveSend, setLock, setTool } from './tv.js';
+import { hideTokMenu } from '../tokens/menu.js';
+import { PANELS, closePanels, setTool } from './tools.js';
+import { liveSend, setLock } from './tv-window.js';
 import { sceneVars } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
-import { toast } from '../screen/toast.js';
-
+import { toast } from './toast.js';
+import { scr } from './state.js';
+import { snd } from '../sound/mixer.js';
 window.addEventListener('keydown', (e) => {
-  if (vs.ROLE === 'tv') {
-    // TM1.0.5 (item 16): on a remote player's page F is "Find me" (the Tools panel's key); the TV keeps F for full screen
+  if (scr.ROLE === 'tv') {
+    // on a remote player's page F is "Find me" (the Tools panel's key); the TV keeps F for full screen
     if ((e.key === 'f' || e.key === 'F') && !playerPage()) toggleFull();
     return;
   }
@@ -36,12 +32,12 @@ window.addEventListener('keydown', (e) => {
     if (!$('tokMenu').hidden) {
       hideTokMenu();
       view.focus();
-    } else if (vs.vTool === 'ruler' && vs.RULER && !vs.RULER.done) {
-      vs.RULER.done = vs.RULER.pts.length > 1;
-      if (!vs.RULER.done) clearRuler();
+    } else if (scr.vTool === 'ruler' && scr.RULER && !scr.RULER.done) {
+      scr.RULER.done = scr.RULER.pts.length > 1;
+      if (!scr.RULER.done) clearRuler();
       liveSend();
       draw();
-    } else if (vs.vTool) setTool(null);
+    } else if (scr.vTool) setTool(null);
     else if (PANELS.some((id) => !$(id).hidden)) closePanels();
     else if (!$('gridPanel').hidden) {
       showGridPanel(false);
@@ -85,7 +81,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'D' && e.shiftKey) {
-    $('roofBtn').click(); // TM1.25.1: roofs on their own (Shift+D)
+    $('roofBtn').click(); // roofs on their own (Shift+D)
     return;
   }
   if (k === 'd' || k === 'D') {
@@ -97,21 +93,21 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 's' || k === 'S') {
-    setSound(!vs.SFX_ON);
-    toast(vs.SFX_ON ? 'Sounds on.' : 'Sounds off.');
+    setSound(!snd.SFX_ON);
+    toast(snd.SFX_ON ? 'Sounds on.' : 'Sounds off.');
     return;
   }
-  if (ask('key', e, k)) return; // TM0.6: B, W, Shift+0-5, N, K, Y belong to the plug-ins
+  if (ask('key', e, k)) return; // B, W, Shift+0-5, N, K, Y belong to the plug-ins
   if (k === 'm' || k === 'M') {
-    setTool(vs.vTool === 'ruler' ? null : 'ruler');
+    setTool(scr.vTool === 'ruler' ? null : 'ruler');
     return;
   }
   if (k === 'a' || k === 'A') {
-    setTool(vs.vTool === 'tpl' ? null : 'tpl');
+    setTool(scr.vTool === 'tpl' ? null : 'tpl');
     return;
   }
   if (k === 'p' || k === 'P') {
-    setTool(vs.vTool === 'ping' ? null : 'ping');
+    setTool(scr.vTool === 'ping' ? null : 'ping');
     return;
   }
   if (k === 'l' || k === 'L') {
@@ -128,20 +124,20 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (k === '+' || k === '=') {
-    setZoom(vs.zoom * 1.2);
+    setZoom(cam.zoom * 1.2);
     return;
   }
   if (k === '-' || k === '_') {
-    setZoom(vs.zoom / 1.2);
+    setZoom(cam.zoom / 1.2);
     return;
   }
-  const st = CELL * vs.zoom * (e.shiftKey ? 5 : 1),
+  const st = CELL * cam.zoom * (e.shiftKey ? 5 : 1),
     mv = { ArrowLeft: [st, 0], ArrowRight: [-st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[k];
   if (mv) {
     e.preventDefault();
-    cancelFrame(vs.snapAnim);
-    vs.panX += mv[0];
-    vs.panY += mv[1];
+    cancelFrame(scr.snapAnim);
+    cam.panX += mv[0];
+    cam.panY += mv[1];
     snapPan();
     viewChanged();
     saveSession();

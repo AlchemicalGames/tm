@@ -76,7 +76,7 @@ import {
   vLvPut,
   viewRect,
   vs,
-} from '../v63/index.js';
+} from '../table.js';
 import { levelCells, touchFog } from '../../../engine/level-scene.js';
 import { isLink, isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';

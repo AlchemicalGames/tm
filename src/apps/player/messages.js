@@ -12,7 +12,7 @@ import { RP } from '../table/net-link.js';
 import { cbRender } from '../table/combat/turns.js';
 import { PICS, picSet } from '../table/tokens/pictures.js';
 import { pingSfx, sparkleSfx, trapSfx } from '../table/sound/effects.js';
-import { $, draw, openMap, PRUL, toast, tokById, TV, tvOnTv, V, viewChanged, viewRect, vs } from './table-link.js';
+import { $, draw, openMap, PRUL, toast, tokById, TV, tvOnTv, V, viewChanged, viewRect, vs } from '../table/table.js';
 import { APP_VERSION } from '../../core/version.js';
 import { otherVersion } from '../../net/patch.js';
 import { mapScene, trapKind } from '../../engine/scene/index.js';

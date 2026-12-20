@@ -1,12 +1,12 @@
 // What every table screen (the DM table, the TV, a player's page) shares about this screen: its role, what is being
 // dragged or measured live, the hovers that draw a badge, the tool in hand, and the link to the TV window. The v63 code
-// still reads these as `vs` fields (an adapter in v63/vars.js).
+// still reads these as `vs` fields (an adapter in ../vs.js).
 import { V } from '../../../viewer/board.js';
 
 /** This screen's working state. ROLE: 'dm' or 'tv' (a player's page runs as 'tv' too). */
 export const scr = {
   ROLE: 'dm', LIVE: null, DRAG: null, DTAG: true, hoverDoor: -1, hoverLink: -1, hoverTrap: -1, hoverHid: -1, hoverLinkT: undefined, clockS: undefined,
-  // the pointer's gesture (set in v63/session-2.js), the tool in hand and the party being placed
+  // the pointer's gesture (set in pointer.js), the tool in hand and the party being placed
   ptr: null, vTool: null, PLACE: null,
   // tokens: the hovered one, whose turn ring shows (the play plug-in), death save marks for everyone, the id counter
   hoverTok: null, turnRing: undefined, showDs: undefined, tokSeq: 0,
@@ -16,6 +16,11 @@ export const scr = {
   SCAR_ON: true, castN: 0, HOVT: null,
   // the token whose menu is open, the party list (Creatures panel), the map's id in the library (null: opened from a file)
   menuTok: null, PARTY: { name: 'My party', members: [] }, libId: null,
+  // the hovered chest; timers: saving the session, the grid panel, the camera snap and its zoom, the idle toolbar, Reset's
+  // second click; a level being opened; the DM screen standing still; the last ping; what was sent the TV and when; files
+  // being dragged over the page; when the map last changed and was last saved
+  hoverChest: -1, saveT: 0, gridT: 0, snapAnim: 0, snapZT: 0, idleT: 0, resetArm: 0, resetT: 0, vGoing: false, DMS_WAS: false,
+  lastPing: null, tvPushT: 0, tvViewT: 0, tvViewAt: 0, liveT: 0, liveAt: 0, dragN: 0, changedAt: undefined, savedAt: undefined,
 };
 
 export const TV = {

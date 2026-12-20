@@ -1,6 +1,6 @@
 // A remote player's initiative pop-up: the DM started combat and wants their roll.
 import { RPS, rpSend } from './state.js';
-import { $, toast } from './table-link.js';
+import { $, toast } from '../table/table.js';
 import { mkEl } from '../table/tokens/kinds.js';
 import { ask } from '../../plugins/host.js';
 

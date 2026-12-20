@@ -2,7 +2,7 @@
 import { hpWords } from '../../../rules/dummy.js';
 import { MONSTERS, monFind, monOf } from '../../../rules/monster-list.js';
 import { game } from '../game-link.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { scr } from '../screen/state.js';
 import { toast } from '../screen/toast.js';
 import { mkEl } from '../tokens/kinds.js';
@@ -17,7 +17,7 @@ import { SZN, srdLoad } from './srd.js';
 export function monMenu(M, t, cx, cy) {
   if (!MONSTERS.data) {
     srdLoad().then(() => {
-      if (scr.menuTok === t) sessionLink.showTokMenu(t, cx, cy);
+      if (scr.menuTok === t) screenLink.showTokMenu(t, cx, cy);
     });
     return;
   }
@@ -47,7 +47,7 @@ export function monMenu(M, t, cx, cy) {
     if (!v) {
       t.mon = '-';
       tokChanged();
-      sessionLink.showTokMenu(t, cx, cy);
+      screenLink.showTokMenu(t, cx, cy);
       return;
     }
     const k = monFind(v);
@@ -67,14 +67,14 @@ export function monMenu(M, t, cx, cy) {
     t.x = x;
     t.y = y;
     tokChanged();
-    sessionLink.showTokMenu(t, cx, cy);
+    screenLink.showTokMenu(t, cx, cy);
   };
   r.append(inp);
   if (m) {
     const sc = mkEl('button', 'sm', 'Stat card');
     sc.title = 'Show the full stat card (stays open)';
     sc.onclick = () => {
-      sessionLink.hideTokMenu();
+      screenLink.hideTokMenu();
       monCardShow(t, cx, cy, true);
     };
     r.append(sc);

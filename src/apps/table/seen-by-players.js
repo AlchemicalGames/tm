@@ -1,6 +1,6 @@
 // What the party can see on the level on the board right now: what the filters in src/net/ (player-view.js, tv-view.js)
 // leave in for the players' pages and the in-person TV. Runs on the DM table only.
-import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, tplOrigin, vs } from './v63/index.js';
+import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, tplOrigin, vs } from './table.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
 

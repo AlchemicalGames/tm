@@ -2,7 +2,7 @@
 import { TAU } from '../../../stamps/art/index.js';
 import { game } from '../game-link.js';
 import { goreHit, goreSplat } from '../screen/gore-marks.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { scr } from '../screen/state.js';
 import { toast } from '../screen/toast.js';
 import { deathColour, deathKind } from '../tokens/death.js';
@@ -43,12 +43,12 @@ export function hpMenu(M, t, cx, cy) {
   mx.onchange = () => {
     const v = Math.round(+mx.value);
     game.dispatch({ type: 'setMaxHp', tokenId: t.id, hpMax: v, death: deathOf(t) });
-    sessionLink.showTokMenu(t, cx, cy);
+    screenLink.showTokMenu(t, cx, cy);
   };
   cur.onchange = () => {
     if (cur.value === '') return;
     tokSetHp(t, +cur.value);
-    sessionLink.showTokMenu(t, cx, cy);
+    screenLink.showTokMenu(t, cx, cy);
   };
   for (const e of [cur, mx])
     e.onkeydown = (ev) => {
@@ -85,7 +85,7 @@ export function hpMenu(M, t, cx, cy) {
     const n = Math.abs(parseInt(v.replace(/^[+-]/, ''), 10));
     if (!isFinite(n)) return;
     tokSetHp(t, t.hp + (v[0] === '+' ? n : -n));
-    sessionLink.showTokMenu(t, cx, cy);
+    screenLink.showTokMenu(t, cx, cy);
   };
   dm.onkeydown = (ev) => {
     if (ev.key === 'Enter') {
@@ -98,7 +98,7 @@ export function hpMenu(M, t, cx, cy) {
     b.title = d < 0 ? 'Damage ' + -d : 'Heal ' + d;
     b.onclick = () => {
       tokSetHp(t, t.hp + d);
-      sessionLink.showTokMenu(t, cx, cy);
+      screenLink.showTokMenu(t, cx, cy);
     };
     return b;
   };

@@ -6,7 +6,7 @@ import { V } from '../../../viewer/board.js';
 import { $ } from '../../../viewer/view.js';
 import { levelSound } from '../screen/level-sound.js';
 import { toast } from '../screen/toast.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { doorSfx, pingSfx, sparkleSfx, spellSfx, trapSfx, travelSfx } from './effects.js';
 import { AMB_KINDS, SND_DEF, SND_KINDS, snd, sndApply } from './mixer.js';
 
@@ -64,7 +64,7 @@ export function sndBuild() {
         snd.SND[k].on = el.checked;
         sndSync();
         sndApply();
-        sessionLink.saveOpts();
+        screenLink.saveOpts();
         if (k === 'amb' || AMB_KINDS.some((a) => a[0] === k)) ambRefresh();
       }),
   );
@@ -75,7 +75,7 @@ export function sndBuild() {
       sndSync();
       sndApply();
     };
-    el.onchange = () => sessionLink.saveOpts();
+    el.onchange = () => screenLink.saveOpts();
   });
   p.querySelectorAll('.stest').forEach(
     (el) =>
@@ -134,9 +134,9 @@ export function showSndPanel(on) {
   $('sndBtn').classList.toggle('on', on);
   $('sndBtn').setAttribute('aria-expanded', on);
   if (on) {
-    if (!$('gridPanel').hidden) sessionLink.showGridPanel(false);
+    if (!$('gridPanel').hidden) screenLink.showGridPanel(false);
     sndSync();
-    sessionLink.wake();
+    screenLink.wake();
   }
 }
 /** All sounds on or off (S). */
@@ -144,6 +144,6 @@ export function setSound(on) {
   snd.SFX_ON = on;
   sndSync();
   sndApply();
-  sessionLink.saveOpts();
+  screenLink.saveOpts();
   ambRefresh();
 }

@@ -5,7 +5,7 @@ import { rpMode, rpPop } from './modes.js';
 import { rpAimAt, rpCastBar, rpCastNow, rpSpellCancel, spellAtTok } from './modes.js';
 import { RPS, rpSend } from './state.js';
 import { showSndPanel } from '../table/sound/panel.js';
-import { $, chestAt, doorAt, draw, linkAt, linkTarget, PRUL, setZoom, snapPan, toast, tokById, toWorldPt, V, view, viewChanged, vs } from './table-link.js';
+import { $, chestAt, doorAt, draw, linkAt, linkTarget, PRUL, setZoom, snapPan, toast, tokById, toWorldPt, V, view, viewChanged, vs } from '../table/table.js';
 import { mkEl } from '../table/tokens/kinds.js';
 import { pbFor } from '../table/combat/paths.js';
 import { snapC } from '../table/tokens/ruler.js';

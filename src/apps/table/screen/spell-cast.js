@@ -5,7 +5,7 @@ import { mapScene } from '../../../engine/scene/index.js';
 import { CELL } from '../../../stamps/art/index.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { fxSound, spellSfx } from '../sound/effects.js';
 import { mkEl } from '../tokens/kinds.js';
 import { tokAt, tokChanged, tokId } from '../tokens/place.js';
@@ -15,7 +15,7 @@ import { scr } from './state.js';
 import { toast } from './toast.js';
 
 const live = () => {
-  sessionLink.liveSend();
+  screenLink.liveSend();
   draw();
 };
 export function tplAt(p) {
@@ -70,9 +70,9 @@ export function tplUp() {
   addScar(P);
   scr.TPLC.ang = P.ang;
   scr.TPLP = null;
-  sessionLink.liveSend();
+  screenLink.liveSend();
   tokChanged();
-  if (!document.getElementById('tplPanel').hidden) sessionLink.renderTplPanel();
+  if (!document.getElementById('tplPanel').hidden) screenLink.renderTplPanel();
 }
 /* ---------- one spell effect per square, outlines on hover.
    Each square shows only the newest spell's marks: a later spell takes over every square it covers from older ones
@@ -154,8 +154,8 @@ export function fxMoveTo(P, p) {
   T.x = q[0];
   T.y = q[1];
   scr.FXD = { id: T.id, from: P.f0, to: q };
-  sessionLink.liveSend();
-  sessionLink.tvPush();
+  screenLink.liveSend();
+  screenLink.tvPush();
   draw();
 }
 export function fxDrop(P, cancel) {
@@ -166,7 +166,7 @@ export function fxDrop(P, cancel) {
   }
   const ft = scr.FXD && !cancel ? feetOf([scr.FXD.from, scr.FXD.to], true) : 0;
   scr.FXD = null;
-  sessionLink.liveSend();
+  screenLink.liveSend();
   tokChanged();
   if (ft) toast(fxName(T) + ' moved ' + ft + ' ft.');
 }
@@ -234,7 +234,7 @@ export function fxPanelLine(P) {
       b.onclick = () => {
         if (scr.TPLC.sh === k) return;
         scr.TPLC = { ...scr.TPLC, sh: k, ft: k === 'ring' ? 10 : 60 };
-        sessionLink.renderTplPanel();
+        screenLink.renderTplPanel();
         draw();
       };
       sg.append(b);

@@ -10,7 +10,7 @@ import { monFill } from '../monsters/srd.js';
 import { tokPlayers } from '../screen/spell-areas.js';
 import { dmOn, scr } from '../screen/state.js';
 import { lvData, lvList } from '../session.js';
-import { sessionLink } from '../session-link.js';
+import { screenLink } from '../screen-link.js';
 import { KIND, szNear } from './kinds.js';
 
 export const tokId = () => Date.now().toString(36) + (scr.tokSeq++).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -106,7 +106,7 @@ export function freeSpots(cx, cy, n, skip) {
 }
 // saveSession also pushes the new state to the TV
 export function tokChanged() {
-  sessionLink.saveSession();
+  screenLink.saveSession();
   draw();
 }
 // the party travels together: party tokens follow the stairs to the new level
