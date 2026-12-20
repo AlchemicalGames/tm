@@ -1,12 +1,13 @@
 // The player's status line, the connection chip, the sound chip and the join card's show/hide.
 // drop. Every action is a request; the DM table checks it and applies it, and the page shows what the DM table sends back.
 import { rpPop } from './modes.js';
-import { $, V, vs } from './table-link.js';
+import { snd } from '../table/sound/mixer.js';
+import { $, V } from './table-link.js';
 // (dragging their token, doors and chests within reach, ruler, ping, pinch and wheel zoom).
 export function rpSndChip() {
   const b = $('rpSnd');
   if (!b) return;
-  b.hidden = !(V.loaded && vs.SFX_ON && (!vs.SFX_CTX || vs.SFX_CTX.state !== 'running'));
+  b.hidden = !(V.loaded && snd.SFX_ON && (!snd.SFX_CTX || snd.SFX_CTX.state !== 'running'));
 }
 export function rpStat(t, bad) {
   const s = $('rpStat');

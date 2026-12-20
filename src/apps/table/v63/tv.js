@@ -19,7 +19,6 @@ import { draw } from '../../../viewer/frame.js';
 import { rebuildAll, refreshFrames, VC, viewChanged } from '../../../viewer/tiles.js';
 import { viewRect } from '../../../viewer/view.js';
 import { openMap, saveOpts, showGridPanel, wake } from './session.js';
-import './sound.js'; // load order, as v63 ran
 import './speed.js'; // load order, as v63 ran
 import './tokens-2.js'; // load order, as v63 ran
 import { freeSpots, snapTok, szNear, tokChanged, tokId } from './tokens.js';

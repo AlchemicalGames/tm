@@ -20,8 +20,8 @@ import { panning, viewRect } from '../../../viewer/view.js';
 import { linkBadge, vSecretMarks } from './session-2.js';
 import { lkTwo } from './session.js';
 import { secretHid } from '../../../viewer/board.js';
-import { finishTraps, hidBadge, trapBadge, vHidMarks } from './sound-3.js';
-import './sound.js'; // load order, as v63 ran
+import { hidBadge, vHidMarks } from '../screen/hidden.js';
+import { finishTraps, trapBadge } from '../screen/traps.js';
 import { SCR, scrDraw, scrHeld, tilePut, tileSig } from '../../../viewer/still.js';
 import { tableOver } from './speed.js';
 import { vDpr } from '../../../viewer/view.js';

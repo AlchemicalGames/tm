@@ -7,7 +7,8 @@ import { vs } from './vars.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import './session.js'; // load order, as v63 ran
-import { sfxKit, spellSfx } from './sound.js';
+import { sfxKit } from '../sound/kit.js';
+import { spellSfx } from '../sound/effects.js';
 import { CASTN, scarWet } from './tokens-2.js';
 import { tokChanged, tokId } from './tokens.js';
 import { liveSend, tvPush } from './tv.js';

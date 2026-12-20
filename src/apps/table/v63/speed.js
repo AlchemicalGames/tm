@@ -17,7 +17,7 @@ import { draw } from '../../../viewer/frame.js';
 import { rebuildAll, TB, useTiles, VC } from '../../../viewer/tiles.js';
 import { panning, vScratch } from '../../../viewer/view.js';
 import './session.js'; // load order, as v63 ran
-import { pingSfx } from './sound.js';
+import { pingSfx } from '../sound/effects.js';
 import './tokens-2.js'; // load order, as v63 ran
 import './tokens-3.js'; // load order, as v63 ran
 import './tokens-5.js'; // load order, as v63 ran

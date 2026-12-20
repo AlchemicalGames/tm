@@ -2,7 +2,7 @@
 // the order v63 ran them (they wire up the page as they load, so the table's HTML must be on the page first).
 import './monsters-2.js';
 import './bar-104.js'; // The reviewed toolbar (after every part above has wired the page)
-export { $, downloads, drag, hover, PICS, spaceDown, trapSfx, VKEY } from './basics.js';
+export { $, downloads, drag, hover, PICS, spaceDown, VKEY } from './basics.js';
 export { blocksSight, CHESTS, CLICK, doorDraws, keepOpen, maskType, OPEN_A, OPENABLE, SEE_THROUGH, WINDOWS } from '../../../viewer/board.js';
 export { runSliced, vg, view } from '../../../viewer/view.js';
 export { bldAt, bldSeen, buildRegions, isTree, regionAt, roofOn, roofUp, stampRoofShown, stampRoofUp, stampSeen, V } from '../../../viewer/board.js';
@@ -14,35 +14,12 @@ export { drawFrame, drawNow, LAY, screenPicture } from '../../../viewer/draw-fra
 export { buildFrame, farmIt, redoSome } from '../../../viewer/tiles.js';
 export { draw } from '../../../viewer/frame.js';
 export { hoverBadge } from './screen-2.js';
-export { AMB_KINDS, SND_DEF, SND_KINDS, chestGlints, doorSfx, glintAt, lvlWet, noiseBuf, pingSfx, sfxCtx, sfxKit, sndApply, sndBus, sndGain, sndWave, sndWaveAt, sparkleAt, spellSfx, travelSfx, verbIR } from './sound.js';
-export {
-  SND_TEST,
-  ambRefresh,
-  hidAt,
-  sfxKitTo,
-  showSndPanel,
-  sndBuild,
-  sndLoad,
-  sndRow,
-  sndSync,
-  sparkleSfx,
-} from './sound-2.js';
-export {
-  blindSecretAt,
-  finishTraps,
-  hidBadge,
-  revealSecret,
-  setSound,
-  springTrap,
-  toggleHid,
-  toggleMarkers,
-  setMarkers,
-  markersDefault,
-  trapAt,
-  trapBadge,
-  trapLive,
-  vHidMarks,
-} from './sound-3.js';
+export { AMB_KINDS, SND_DEF, SND_KINDS, lvlWet, noiseBuf, sfxCtx, sndApply, sndBus, sndGain, sndWave, sndWaveAt, verbIR } from '../sound/mixer.js';
+export { sfxKit, sfxKitTo } from '../sound/kit.js';
+export { doorSfx, pingSfx, sparkleSfx, spellSfx, trapSfx, travelSfx } from '../sound/effects.js';
+export { SND_TEST, ambRefresh, setSound, showSndPanel, sndBuild, sndLoad, sndRow, sndSync } from '../sound/panel.js';
+export { blindSecretAt, chestGlints, glintAt, hidAt, hidBadge, revealSecret, sparkleAt, toggleHid, vHidMarks } from '../screen/hidden.js';
+export { finishTraps, markersDefault, setMarkers, springTrap, toggleMarkers, trapAt, trapBadge, trapLive } from '../screen/traps.js';
 export { askReset, chestAt, chestSfx, doorAt, doorAt0, fit, fogRevealAt, linkTarget, lkTwo, openLib, openMap, readFile, restore, saveOpts, saveSession, sessObj, setGridLook, setZoom, showGridPanel, showHelp, snapPan, syncBtns, syncGridUI, toggleChest, toggleDoor, toggleFull, toggleRoom, toWorldPt, vKeepInView, wake } from './session.js';
 export { secretHid } from '../../../viewer/board.js';
 export { endPtr, linkAt, linkBadge, syncLvUI, vGo, vLvGet, vLvPut, vSecretMarks, vStep } from './session-2.js';

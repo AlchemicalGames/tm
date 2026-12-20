@@ -124,6 +124,19 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`.
 - **Watch for:** sessions are kept per campaign (see [Campaigns](#campaigns)).
 
+## Sound, traps and hidden things
+
+- **Owner:** `apps/table/sound/`: `mixer.js` (the audio context, a gain bus per kind under a master, the settings and Rise and fall;
+  its state is `snd`), `kit.js` (the sound kits), `effects.js` (doors, stairs, pings, spell areas, the reveal chime, traps),
+  `panel.js` (the Sound panel, All sounds, ambience restarting per level). `apps/table/screen/hidden.js` (hidden objects, secret
+  doors and stairs, sparkles, chest glints) and `apps/table/screen/traps.js` (springing and re-arming traps, the DM's marks, T).
+  The DM table and the player's page both run them; the TV plays no sound. Ambience, weather and wildlife sounds are plug-ins
+  (the `sound` capability).
+- **Messages:** `trap`, `spark`.
+- **Tests:** `tests/e2e/tm1351.test.mjs`, `tests/unit/tm1351.test.mjs`, `tests/e2e/tm1330.test.mjs` (the TV).
+- **Watch for:** they call v63's session (save, options, Grid panel, waking the toolbar, doors) through the adapter
+  `apps/table/session-link.js` until TM1.35.4. The moved code still reads `snd` as `vs` fields (adapter in `apps/table/v63/vars.js`).
+
 ## Rooms, sight and paths
 
 - **Owner:** `rules/space/`, pure: `rooms.js` (`buildRooms`: rooms from walls and doors, which are outdoors, what each door joins), `buildings.js` (which rooms share a roof),

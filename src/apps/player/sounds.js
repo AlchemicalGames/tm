@@ -1,7 +1,8 @@
 // Sounds a player hears come from what they see happen (their own speakers, their own Sound settings); nothing from
 // places they can't see.
 import { RPS } from './state.js';
-import { cellVisible, CHESTS, chestSfx, doorSfx, fxSound, tokById, travelSfx, TV, V } from './table-link.js';
+import { doorSfx, travelSfx } from '../table/sound/effects.js';
+import { cellVisible, CHESTS, chestSfx, fxSound, tokById, TV, V } from './table-link.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
 // sounds a player hears come from what they see happen (their own speakers, their own Sound settings); nothing from places they can't see

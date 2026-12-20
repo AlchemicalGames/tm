@@ -7,7 +7,7 @@ import { CB, cbEndCombat, cbStart } from './combat.js';
 import { gameFilePick, gameSave } from './game-2.js';
 import { V } from '../../../viewer/board.js';
 import { showGridPanel, wake } from './session.js';
-import { showSndPanel } from './sound-2.js';
+import { showSndPanel } from '../sound/panel.js';
 import { renderTokPanel } from './tv-2.js';
 import { offered } from '../../../plugins/host.js';
 import { net } from '../../../plugins/table-api.js';

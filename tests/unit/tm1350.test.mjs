@@ -44,7 +44,7 @@ test('the player’s files reach the table’s moved code only through the adapt
       assert.ok(!/table\/start\.js/.test(spec), `player/${name} starts the DM table`);
     }
   }
-  assert.match(readFileSync(new URL('table-link.js', PLAYER), 'utf8'), /^\/\/ Adapter: .*Remove in TM1\.35\.1\./);
+  assert.match(readFileSync(new URL('table-link.js', PLAYER), 'utf8'), /^\/\/ Adapter: .*Remove in TM1\.35\.4\./);
 });
 
 test('the player’s page starts the player’s app; the DM table has no player role left', () => {

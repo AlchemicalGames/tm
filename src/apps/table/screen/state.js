@@ -4,7 +4,7 @@
 import { V } from '../../../viewer/board.js';
 
 /** This screen's working state. ROLE: 'dm' or 'tv' (a player's page runs as 'tv' too). */
-export const scr = { ROLE: 'dm', LIVE: null, DRAG: null, DTAG: true, hoverDoor: -1, hoverLink: -1, hoverLinkT: undefined, clockS: undefined };
+export const scr = { ROLE: 'dm', LIVE: null, DRAG: null, DTAG: true, hoverDoor: -1, hoverLink: -1, hoverTrap: -1, hoverHid: -1, hoverLinkT: undefined, clockS: undefined };
 
 export const TV = {
   bc: null,

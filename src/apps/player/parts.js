@@ -11,7 +11,9 @@ import './messages.js'; // it fills in later.recv
 import { emit } from '../../plugins/host.js';
 import { linkRemote, RP } from '../table/net-link.js';
 import { prefs } from '../table/prefs.js';
-import { $, sndLoad, VKEY, vs } from './table-link.js';
+import { snd } from '../table/sound/mixer.js';
+import { sndLoad } from '../table/sound/panel.js';
+import { $, VKEY } from './table-link.js';
 import { loadPeer } from '../../net/peer.js';
 import { isDicePattern, isPlayerColour } from '../../rules/players.js';
 
@@ -25,10 +27,10 @@ export async function rpBoot() {
   $('mapName').hidden = true;
   try {
     const o = JSON.parse(prefs.getItem(VKEY + '-opts') || '{}');
-    vs.SFX_ON = typeof o.sound === 'boolean' ? o.sound : true;
+    snd.SFX_ON = typeof o.sound === 'boolean' ? o.sound : true;
     sndLoad(o);
   } catch (e) {
-    vs.SFX_ON = true;
+    snd.SFX_ON = true;
   }
   rpUI();
   let ss = null;

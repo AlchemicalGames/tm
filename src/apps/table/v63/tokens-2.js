@@ -8,7 +8,7 @@ import { $ } from './basics.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import './session.js'; // load order, as v63 ran
-import { spellSfx } from './sound.js';
+import { spellSfx } from '../sound/effects.js';
 import './speed.js'; // load order, as v63 ran
 import { fxFire, fxSnap, fxSound } from './tokens-3.js';
 import { tokAt, tokChanged, tokId } from './tokens.js';

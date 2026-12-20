@@ -3,7 +3,7 @@
 // Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
 // It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
 import { emit, gather, offered } from '../../../plugins/host.js';
-import './sound-3.js'; // load order: this file's code runs after the one before it, as in v63
+import './screen-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { secretHid } from '../../../viewer/board.js';
 import { vs } from './vars.js';
 import { lkDn, lkUp } from '../../shared/links.js';
@@ -25,9 +25,13 @@ import { draw } from '../../../viewer/frame.js';
 import { chestOpenNow, rebuildAll, refreshState, VC, viewChanged } from '../../../viewer/tiles.js';
 import { devPx } from '../../../viewer/view.js';
 import { syncLvUI } from './session-2.js';
-import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from './sound-2.js';
-import { toggleMarkers } from './sound-3.js';
-import { SND_DEF, chestGlints, doorSfx, lvlWet, sfxKit, sndApply, sparkleAt } from './sound.js';
+import { ambRefresh, showSndPanel, sndBuild, sndLoad, sndSync } from '../sound/panel.js';
+import { toggleMarkers } from '../screen/traps.js';
+import { chestGlints, sparkleAt } from '../screen/hidden.js';
+import { doorSfx } from '../sound/effects.js';
+import { sfxKit } from '../sound/kit.js';
+import { SND_DEF, lvlWet, sndApply } from '../sound/mixer.js';
+import { sessionLink } from '../session-link.js';
 import { clearScars } from './tokens-2.js';
 import { mapTokens, okTok, tokId } from './tokens.js';
 import { openPanel, tvPush, tvSyncAll } from './tv.js';
@@ -532,6 +536,13 @@ $('animChk').onchange = (e) => {
   saveOpts();
   draw();
 };
+vs.DTAG = (() => {
+  try {
+    return prefs.getItem('dtag') !== '0';
+  } catch (e) {
+    return true;
+  }
+})();
 $('dtagChk').checked = vs.DTAG;
 $('dtagChk').onchange = (e) => {
   vs.DTAG = e.target.checked;
@@ -544,7 +555,14 @@ window.addEventListener('storage', (e) => {
   if (e.key === 'tm1:dtag') {
     vs.DTAG = e.newValue !== '0';
     try {
-      $('dtagChk').checked = vs.DTAG;
+      vs.DTAG = (() => {
+  try {
+    return prefs.getItem('dtag') !== '0';
+  } catch (e) {
+    return true;
+  }
+})();
+$('dtagChk').checked = vs.DTAG;
     } catch (_) {}
     draw();
   }
@@ -609,3 +627,5 @@ export function toggleChest(i) {
   chestSfx(chestOpenNow(i));
   refreshState(true, was);
 }
+// Adapter: the sound, trap and secret modules reach these through ../session-link.js. Remove in TM1.35.4.
+Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor });

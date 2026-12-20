@@ -4,7 +4,8 @@
 import { rpMode, rpPop } from './modes.js';
 import { rpAimAt, rpCastBar, rpCastNow, rpSpellCancel, spellAtTok } from './modes.js';
 import { RPS, rpSend } from './state.js';
-import { $, chestAt, doorAt, draw, linkAt, linkTarget, mkEl, pbFor, PRUL, setZoom, showSndPanel, snapC, snapPan, snapTok, toast, tokAt, tokById, toWorldPt, tplAt, V, view, viewChanged, vs } from './table-link.js';
+import { showSndPanel } from '../table/sound/panel.js';
+import { $, chestAt, doorAt, draw, linkAt, linkTarget, mkEl, pbFor, PRUL, setZoom, snapC, snapPan, snapTok, toast, tokAt, tokById, toWorldPt, tplAt, V, view, viewChanged, vs } from './table-link.js';
 import { cancelFrame, nextFrame } from '../../viewer/frame.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
