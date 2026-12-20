@@ -45,7 +45,10 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // save-state lines and the gold dot (shared with the table's page).
 // TM1.34.1 (on purpose, the DM's call): 565 → 567 (measured 565.5): no new code; the TV no longer loads the table's code, so the
 // build cuts the code the table, the TV and a player share into one more file, which compresses about 2.5 KB worse.
-const PLAYER_KB = 567;
+// TM1.35.1 (on purpose, the DM's call): 567 → 570 (measured 567.1 on CI): sound left v63 (0.35 KB more before gzip). Moving
+// code out of v63 reshuffles the minifier's short names across whole files, which swings gzip by about ±0.5 KB; this covers
+// the moves left until the player runs no v63 (TM1.35.2–TM1.35.4).
+const PLAYER_KB = 570;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;
