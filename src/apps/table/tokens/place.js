@@ -6,7 +6,7 @@ import { CELL } from '../../../stamps/art/index.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { cam } from '../../../viewer/view.js';
-import { combatLink } from '../combat-link.js';
+import { monFill } from '../monsters/srd.js';
 import { tokPlayers } from '../screen/spell-areas.js';
 import { dmOn, scr } from '../screen/state.js';
 import { lvData, lvList } from '../session.js';
@@ -69,7 +69,7 @@ export function mapTokens() {
     if (!/\d$/.test(t.nm)) (by[t.nm] = by[t.nm] || []).push(t);
   });
   for (const k in by) if (by[k].length > 1) by[k].forEach((t, j) => (t.nm = k + ' ' + (j + 1)));
-  return combatLink.monFill(out);
+  return monFill(out);
 }
 export const okTok = (t) => t && typeof t.id === 'string' && isFinite(t.x) && isFinite(t.y) && KIND[t.k] && isFinite(t.lv);
 export function tokAt(p) {

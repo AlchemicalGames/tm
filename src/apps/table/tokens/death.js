@@ -12,7 +12,7 @@ import { emit } from '../../../plugins/host.js';
 import { MONSTERS, monOf } from '../../../rules/monster-list.js';
 import { CELL, TAU, mulberry } from '../../../stamps/art/index.js';
 import { wantFrame } from '../../../viewer/still.js';
-import { combatLink } from '../combat-link.js';
+import { fxSeed } from '../screen/spell-areas.js';
 import { dmStill, scr } from '../screen/state.js';
 import { tokR } from './place.js';
 
@@ -125,7 +125,7 @@ export function deathUnder(g, s, t, x, y, now) {
   if (isDown(t)) return pulse(g, s, t, x, y, now);
   if (!isDead(t)) return;
   const k = deathKind(t);
-  if (k === 'flesh') return combatLink.bloodDraw(g, s, t, x, y, now);
+  if (k === 'flesh') return bloodDraw(g, s, t, x, y, now);
   const at = AT.get(t.id);
   let e = 1;
   if (at !== undefined && !(typeof dmStill === 'function' && dmStill())) {
@@ -327,4 +327,65 @@ function marker(g, R, e) {
   g.strokeStyle = '#5a564e';
   seg(g, 0, -h * 0.25, 0, h * 0.2);
   seg(g, -w * 0.22, -h * 0.08, w * 0.22, -h * 0.08);
+}
+// blood: a burst when a creature this screen can see dies, then a pool that stays under it
+export const BLOOD = { seen: new Map(), burst: new Map() };
+export function bloodSeen(t, now) {
+  const d = isDead(t),
+    o = BLOOD.seen.get(t.id);
+  if (d && o && !o.d && now - o.at < 2500 && !BLOOD.burst.has(t.id)) BLOOD.burst.set(t.id, now);
+  BLOOD.seen.set(t.id, { d, at: now });
+}
+export function bloodDraw(g, s, t, x, y, now) {
+  const R = tokR(t),
+    rnd = mulberry(fxSeed({ id: t.id }) + 11),
+    b = BLOOD.burst.get(t.id),
+    still = typeof dmStill === 'function' && dmStill();
+  let k = 1;
+  if (b !== undefined && !still) {
+    k = Math.min(1, (now - b) / 700);
+    if (k >= 1 && now - b > 1100) BLOOD.burst.delete(t.id);
+    else wantFrame(16);
+  }
+  const e = 1 - (1 - k) ** 3;
+  g.save();
+  g.translate(x, y);
+  // the pool
+  g.globalAlpha = 0.78 * Math.min(1, e * 1.4);
+  g.fillStyle = '#6e0d0a';
+  g.beginPath();
+  const np = 9;
+  for (let i = 0; i <= np; i++) {
+    const a = (i / np) * TAU,
+      r = R * (0.95 + rnd() * 0.45) * e;
+    i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#8d140f';
+  g.globalAlpha = 0.55 * e;
+  g.beginPath();
+  g.arc(-R * 0.2, R * 0.15, R * 0.95 * e, 0, TAU);
+  g.fill();
+  // droplets flung out
+  g.fillStyle = '#7a100c';
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * TAU,
+      d = R * (1.35 + rnd() * 1.2),
+      r = R * (0.05 + rnd() * 0.12);
+    g.globalAlpha = 0.85;
+    g.beginPath();
+    g.arc(Math.cos(a) * d * e, Math.sin(a) * d * e, r * (0.4 + 0.6 * e), 0, TAU);
+    g.fill();
+    if (k < 1) {
+      g.globalAlpha = 0.5 * (1 - k);
+      g.lineWidth = r;
+      g.strokeStyle = '#a0140f';
+      g.beginPath();
+      g.moveTo(Math.cos(a) * d * e * 0.55, Math.sin(a) * d * e * 0.55);
+      g.lineTo(Math.cos(a) * d * e, Math.sin(a) * d * e);
+      g.stroke();
+    }
+  }
+  g.restore();
 }

@@ -16,9 +16,8 @@ import { load, lvData, lvHas, lvList, lvSwitch } from '../session.js';
 import { $, VKEY } from './basics.js';
 import { CHESTS, CLICK, keepOpen, OPENABLE, WINDOWS } from '../../../viewer/board.js';
 import { view } from '../../../viewer/view.js';
-import { gameFilePick, isGameText } from './game-2.js';
-import { gameLoad } from './monsters-2.js';
-import { goreReset } from './monsters.js';
+import { gameFilePick, gameLoad, isGameText } from '../combat/saved-game.js';
+import { goreReset } from '../screen/gore-marks.js';
 import { computeVisible, doorShown, shelterAt, shown } from '../../../viewer/roofs.js';
 import { buildRegions, regionAt, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
@@ -465,7 +464,6 @@ export function askReset() {
   }
 }
 /* map library (shared with the editor) */
-vs.libId = null;
 export function openLib() {
   library.openDialog({
     current: vs.libId,
@@ -628,4 +626,4 @@ export function toggleChest(i) {
   refreshState(true, was);
 }
 // Adapter: the sound, trap, secret and token modules reach these through ../session-link.js. Remove in TM1.35.4.
-Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor, toWorldPt });
+Object.assign(sessionLink, { saveOpts, saveSession, showGridPanel, wake, toggleDoor, toWorldPt, sessObj, openMap });

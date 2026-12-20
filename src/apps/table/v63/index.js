@@ -1,8 +1,8 @@
 // The viewer logic moved from v63. Import from here, never from the files beside it: this index loads them in
 // the order v63 ran them (they wire up the page as they load, so the table's HTML must be on the page first).
-import './monsters-2.js';
+import './tv-2.js';
 import './bar-104.js'; // The reviewed toolbar (after every part above has wired the page)
-export { $, downloads, drag, hover, PICS, spaceDown, VKEY } from './basics.js';
+export { $, downloads, drag, hover, spaceDown, VKEY } from './basics.js';
 export { blocksSight, CHESTS, CLICK, doorDraws, keepOpen, maskType, OPEN_A, OPENABLE, SEE_THROUGH, WINDOWS } from '../../../viewer/board.js';
 export { runSliced, vg, view } from '../../../viewer/view.js';
 export { bldAt, bldSeen, buildRegions, isTree, regionAt, roofOn, roofUp, stampRoofShown, stampRoofUp, stampSeen, V } from '../../../viewer/board.js';
@@ -43,30 +43,19 @@ export { PANELS, PKEY, TOOL_HINT, becomeTv, closePanels, liveSend, loadPartyText
 export { tvRecv, tvSend } from '../screen/tv-link.js';
 export { tvApply, tvBoot, tvFitRect, tvLevel, tvOnTv, tvOpenMap, tvPut, tvSize } from '../screen/follow.js';
 export { confirmTwice, hideTokMenu, renderTokPanel, renderTplPanel, showTokMenu, syncTvUI, szSelect } from './tv-2.js';
-export { CB, PIMG, TME_VER, cbAv, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbNext, cbPanelRow, cbPub, cbRecv, cbRemote, cbRender, cbRestore, cbShow, cbStart, cbStartNow, cbSync, cbVis, picImg, picSet, rsPic } from './combat.js';
-export {
-  BLOOD,
-  GAME_VER,
-  bloodDraw,
-  bloodSeen,
-  gameSlug,
-  gameSnap0,
-  hpMenu,
-  pbFind,
-  pathGrid,
-  pbFor,
-  tokBl,
-  tokDead,
-  tokHpBar,
-  deathOf,
-  tokSetHp0,
-  tokWound,
-  usePaths,
-} from './game.js';
-export { gameFilePick, gameLoad0, gameRow, gameSave, isGameText } from './game-2.js';
-export { ICP, MC, MPIC_KEY, SZN, SZW, goreReset, goreSplat, iconOf, mcDesc, mcFeats, monCardHide, monCardHover, monCardHtml, monCardShow, monFill, monIcon, monMenu, monPicDrop, monPicFile, monPicImg, monPicPick, monPlaceItem, mpSend, mpSlug, mpicLoad, mpicSave, picKey, srdList, srdLoad, addMonsters } from './monsters.js';
+export { CB, cbAv, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbNext, cbPanelRow, cbPub, cbRecv, cbRemote, cbRender, cbRestore, cbShow, cbStart, cbStartNow, cbSync, cbVis } from '../combat/turns.js';
+export { PICS, PIMG, monPicImg, mpSlug, picImg, picKey, picSet, rsPic } from '../tokens/pictures.js';
+export { GAME_VER, TME_VER, gameFilePick, gameLoad, gameLoad0, gameRow, gameSave, gameSlug, gameSnap, gameSnap0, isGameText } from '../combat/saved-game.js';
+export { deathOf, hpMenu, hpShow, tokHpBar, tokSetHp, tokSetHp0, tokWound } from '../combat/hp.js';
+export { pathGrid, pbFind, pbFor, usePaths } from '../combat/paths.js';
+export { tokBl, tokDead } from '../tokens/kinds.js';
+export { BLOOD, bloodDraw, bloodSeen } from '../tokens/death.js';
+export { ICP, SZN, SZW, addMonsters, iconOf, monFill, monIcon, monPlaceItem, srdList, srdLoad } from '../monsters/srd.js';
+export { MC, mcDesc, mcFeats, monCardHide, monCardHover, monCardHtml, monCardShow } from '../monsters/card.js';
+export { MPIC_KEY, monPicDrop, monPicFile, monPicPick, mpSend, mpicLoad, mpicSave } from '../monsters/pictures.js';
+export { monMenu } from '../monsters/menu.js';
+export { FLAG, goreAsh, goreFade, goreFlag, goreHit, goreMove, goreReset, goreSplat } from '../screen/gore-marks.js';
 export { MONSTERS, monBase, monFind, monKeyOf, monOf } from '../../../rules/monster-list.js';
-export { gameLoad, gameSnap, goreMove, goreFlag, goreHit, goreFade, goreAsh, FLAG, hpShow, tokSetHp } from './monsters-2.js';
 export { vs } from './vars.js';
 export { paintTerrainG } from '../../../engine/tile-base.js';
 export { drawOver, shelterHover } from './screen-2.js';

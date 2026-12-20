@@ -10,8 +10,8 @@ import { emit } from '../../../plugins/host.js';
 import { RS, rsSyncUI } from '../net-link.js';
 import { $ } from './basics.js';
 import { view } from '../../../viewer/view.js';
-import { hpMenu } from './game.js';
-import { monMenu } from './monsters.js';
+import { hpMenu } from '../combat/hp.js';
+import { monMenu } from '../monsters/menu.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { readFile, saveOpts, toggleFull, wake } from './session.js';
@@ -64,7 +64,6 @@ export function confirmTwice(btn, msg) {
   return false;
 }
 /* ---------- token menu (right-click or double-click a token) ---------- */
-vs.menuTok = null;
 export function hideTokMenu() {
   $('tokMenu').hidden = true;
   vs.menuTok = null;
@@ -542,4 +541,4 @@ window.addEventListener('drop', (e) => {
 });
 
 // Adapter: the spell-area modules reach this through ../session-link.js. Remove in TM1.35.4.
-Object.assign(sessionLink, { renderTplPanel });
+Object.assign(sessionLink, { renderTplPanel, renderTokPanel, showTokMenu, hideTokMenu });

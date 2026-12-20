@@ -9,6 +9,9 @@ export const SZ_OPTS = [
   [3, 'Huge'],
   [4, 'Gargantuan'],
 ];
+/** Bloodied: marked so, or at half its HP or less (players get the mark, never the numbers). */
+export const tokBl = (t) => !!t.bl || (t.hpMax > 0 && t.hp > 0 && t.hp * 2 <= t.hpMax);
+export const tokDead = (t) => (t.cond || []).includes('dead');
 export const KIND = {
   p: { name: 'Party', col: '#3b6fb0', ring: '#e8f5d8' }, // players blue (enemies red); was green
   m: { name: 'Monster', col: '#a8352b', ring: '#ffd9cf' },

@@ -12,7 +12,6 @@ import { fpEnd, fpMark, fpStart } from '../../../viewer/frame-parts.js';
 import { lvName, lvNum } from '../session.js';
 import { WINDOWS } from '../../../viewer/board.js';
 import { layG, layGround, layS, laySlow, vg, view } from '../../../viewer/view.js';
-import './combat.js'; // load order, as v63 ran
 import { doorShown } from '../../../viewer/roofs.js';
 import { V } from '../../../viewer/board.js';
 import { chestOpenNow, frameSteps, rebuildAll, schedule, screenMissing, stepTile, useTiles, VC } from '../../../viewer/tiles.js';

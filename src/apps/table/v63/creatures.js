@@ -5,10 +5,11 @@
 import './index.js'; // load order: the table's files run in index.js's order, also when this file is what loads them
 import { offered } from '../../../plugins/host.js';
 import { vs } from './vars.js';
-import { $, PICS } from './basics.js';
-import { cbPanelRow } from './combat.js';
-import { gameRow } from './game-2.js';
-import { SZN, SZW, monPlaceItem, srdLoad } from './monsters.js';
+import { $ } from './basics.js';
+import { PICS } from '../tokens/pictures.js';
+import { cbPanelRow } from '../combat/turns.js';
+import { gameRow } from '../combat/saved-game.js';
+import { SZN, SZW, monPlaceItem, srdLoad } from '../monsters/srd.js';
 import { MONSTERS, monFind, monOf } from '../../../rules/monster-list.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { V } from '../../../viewer/board.js';
@@ -19,7 +20,7 @@ import { confirmTwice, renderTokPanel, szSelect } from './tv-2.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { iconSvg } from '../../../ui/icons.js';
 import { monBrowser } from '../../../ui/mon-list.js';
-import { monCardShow } from './monsters.js';
+import { monCardShow } from '../monsters/card.js';
 import { statPreviewHtml, PREVIEW_CSS } from '../../../ui/stat-block.js';
 
 const S = renderTokPanel; // what the panel remembers between renders: tab, last, hp, roll, hid, sz, kind

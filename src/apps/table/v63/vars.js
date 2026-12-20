@@ -14,4 +14,4 @@ for (const k of Object.keys(scr)) Object.defineProperty(vs, k, { get: () => scr[
 // Adapter: the sound state (src/apps/table/sound/mixer.js `snd`), read by the v63 code as vs fields. Remove in TM1.36.0.
 for (const k of Object.keys(snd)) Object.defineProperty(vs, k, { get: () => snd[k], set(v) { snd[k] = v; }, enumerable: true });
 Object.defineProperty(vs, 'RG', { get: () => board.rooms, set(v) { board.rooms = v; }, enumerable: true });
-// fields (set where v63 declared them): ANO, DMS_WAS, MPIC, PARTY, SWC, SWL, WLR, WLW, WL_CLOUD, WPT, WSH, WUC, WWC, WXA, WXFT, WXPT, WXSF, WXT, ambWait, dragN, gridT, hoverChest, idleT, lastPing, libId, liveAt, liveT, menuTok, resetArm, resetT, saveT, snapAnim, snapZT, tvGoing, tvPushT, tvViewAt, tvViewT, vGoing
+// fields (set where v63 declared them): ANO, DMS_WAS, SWC, SWL, WLR, WLW, WL_CLOUD, WPT, WSH, WUC, WWC, WXA, WXFT, WXPT, WXSF, WXT, ambWait, dragN, gridT, hoverChest, idleT, lastPing, liveAt, liveT, resetArm, resetT, saveT, snapAnim, snapZT, tvGoing, tvPushT, tvViewAt, tvViewT, vGoing

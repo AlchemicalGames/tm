@@ -142,7 +142,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `rules/space/`, pure: `rooms.js` (`buildRooms`: rooms from walls and doors, which are outdoors, what each door joins), `buildings.js` (which rooms share a roof),
   `room-at.js` (`roomAt`), `sight.js` (`seenRooms`: the rooms seen now), `path.js` (`groundOf`, `gridWith`, `findPath`), `roof-shape.js`, `edges.js`.
 - **At the table:** `viewer/board.js` (`V`, `FACTS`, `buildRegions`, which roofs are on), `viewer/roofs.js` (tents, `computeVisible`, `shown`), `viewer/tiles.js` (hovering a roof: `setPeek`),
-  `apps/table/v63/game.js` (`pathGrid`, `pbFor`: a drag's path), `viewer/roof-draw.js`, `viewer/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
+  `apps/table/combat/paths.js` (`pathGrid`, `pbFor`: a drag's path), `viewer/roof-draw.js`, `viewer/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
 - **Worked out once per level:** the rooms and the ground for paths, kept by the level's list of objects. A door changes sight only in the rooms its light reaches, and only
   the tiles those touch are drawn again: take `shown()` before the change and pass it to `refreshState` or `refreshFrames`. Without it, everything is redrawn.
 - **Tests:** `tests/unit/tm1320.test.mjs`, `tests/e2e/tm1320.test.mjs` (every tile against a full redraw), `tests/e2e/table-parity.test.mjs` (golden).
@@ -165,15 +165,16 @@ One short section per feature: who owns it, the main functions, the messages it 
   turning, picking, moving effects, fire on grease and web, the panel's effect line), `apps/table/screen/scars.js` (the marks they leave),
   `apps/table/screen/spell-areas.js` (shapes and cells), `apps/table/sound/effects.js` `fxSound`. Their state is on `scr`
   (`apps/table/screen/state.js`).
-  `apps/table/v63/game.js` (a drag's path, HP), `apps/table/move-limit.js` (how far this turn),
-  `apps/table/prints.js` (footprints), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
+  `apps/table/combat/paths.js` (a drag's path), `apps/table/combat/hp.js` (the DM's HP menu, HP bar, bloodied mark, what an HP change shows),
+  `apps/table/tokens/pictures.js` (`PICS`: token and monster pictures), `apps/table/move-limit.js` (how far this turn),
+  `apps/table/screen/gore-marks.js` (blood splats and footprints), `apps/table/prints.js` (prints while the clock runs), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
 - **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
-- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1352.test.mjs`, `tests/unit/tm1352.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths),
+- **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1352.test.mjs`, `tests/unit/tm1352.test.mjs`, `tests/e2e/tm1353.test.mjs`, `tests/unit/tm1353.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths),
   `tests/e2e/tm1150.test.mjs` (badges).
 - **Watch for:** a token is a plain object on `V.tokens`. HP and conditions change only through the [game coordinator](#game-state-hp-conditions-turns), which tells
-  the screens itself; after any other change (position, size, look) call `tokChanged()`. The token modules reach v63 through
-  two adapters: `apps/table/combat-link.js` (pictures, blood, HP bar, monster icons; until TM1.35.3) and `apps/table/session-link.js`
-  (saving, live and TV pushes, the Spell areas panel, the pointer; until TM1.35.4). v63 still reads `scr` as `vs` fields.
+  the screens itself; after any other change (position, size, look) call `tokChanged()`. The token, combat and monster modules reach v63
+  through one adapter, `apps/table/session-link.js` (saving, opening a map, live and TV pushes, the token menu and panels, the pointer;
+  until TM1.35.4). v63 still reads `scr` as `vs` fields.
 
 ## Game state (HP, conditions, turns)
 
@@ -191,7 +192,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Combat and turns
 
-- **Owner:** `game/turns.js` (the rules), `apps/table/v63/combat.js` (`CB`: the live queue to read, its bar and the DM's initiative box), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
+- **Owner:** `game/turns.js` (the rules), `apps/table/combat/turns.js` (`CB`: the live queue to read, its bar and the DM's initiative box), `apps/table/combat/saved-game.js` (save and load a game), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
   `rules/finisher.js` (`finalBlow`).
 - **Messages:** down `live` carries the queue; up `init`, `endturn`.
 - **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`.
@@ -288,7 +289,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Monsters and NPCs
 
 - **Owner:** `rules/monster-list.js` (the table's list: finding a monster by name or for a token), `rules/srd/load-monsters.js` (reads the list and adds the book monsters, for the table, the Bestiary and the Rules page),
-  `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/v63/monsters.js` (the stat card, linking a token), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
+  `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/monsters/` (`srd.js` the list on the table and silhouettes, `card.js` the stat card, `menu.js` linking a token, `pictures.js` the DM's own pictures), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
   and `rules/mon-fx.js` (stat block text → slots), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
 - **Tests:** `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.

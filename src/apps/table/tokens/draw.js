@@ -7,13 +7,15 @@ import { CELL, TAU } from '../../../stamps/art/index.js';
 import { drawClassIcon } from '../../../ui/class-icons.js';
 import { drawEffectIcon, iconKey } from '../../../ui/effect-icons.js';
 import { V } from '../../../viewer/board.js';
-import { combatLink } from '../combat-link.js';
+import { tokHpBar, tokWound } from '../combat/hp.js';
+import { monIcon } from '../monsters/srd.js';
 import { RP, RPS, RS } from '../net-link.js';
 import { DMGC, tokPlayers, tplIn } from '../screen/spell-areas.js';
 import { dmOn, scr } from '../screen/state.js';
 import { shine } from '../tok-shine.js';
-import { deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js';
-import { CONDMAP, KIND, tokInitials } from './kinds.js';
+import { bloodSeen, deadAlpha, deathOver, deathSeen, deathUnder, isDown, moveSeen, ropesDraw } from './death.js';
+import { CONDMAP, KIND, tokBl, tokInitials } from './kinds.js';
+import { monPicImg, picImg } from './pictures.js';
 import { tokCells, tokR } from './place.js';
 
 /* ---------- effect badges: a small dark disc per effect in a ring over the token's top, with its icon
@@ -76,7 +78,7 @@ export function drawTok(g, s, t, x, y, o) {
   g.fill();
   g.fillStyle = shine(g, R);
   g.fill();
-  const im = (t.pic && combatLink.picImg(t.id)) || combatLink.monPicImg(t);
+  const im = (t.pic && picImg(t.id)) || monPicImg(t);
   if (im) {
     // the player's picture fills the token
     g.save();
@@ -100,8 +102,8 @@ export function drawTok(g, s, t, x, y, o) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '700 ' + (R * (txt.length > 2 ? 0.62 : 0.8)).toFixed(2) + 'px "IBM Plex Sans",system-ui,sans-serif';
-  if (!im && !(t.k === 'p' && t.lk && drawClassIcon(g, t.lk.cic, R, dead)) && !combatLink.monIcon(g, t, R, dead)) g.fillText(txt, 0, R * 0.05);
-  if (!dead && combatLink.tokBl(t)) combatLink.tokWound(g, R, s);
+  if (!im && !(t.k === 'p' && t.lk && drawClassIcon(g, t.lk.cic, R, dead)) && !monIcon(g, t, R, dead)) g.fillText(txt, 0, R * 0.05);
+  if (!dead && tokBl(t)) tokWound(g, R);
   g.globalAlpha = 1;
   if (o.hit) {
     g.strokeStyle = o.hit;
@@ -138,7 +140,7 @@ export function drawTok(g, s, t, x, y, o) {
     g.setLineDash([]);
   }
   drawBadges(g, t, R, s, CONDMAP, o.fade);
-  if (o.hp && t.hpMax > 0) combatLink.tokHpBar(g, s, t, R, o.fade);
+  if (o.hp && t.hpMax > 0) tokHpBar(g, s, t, R, o.fade);
   if (o.label && t.nm && s * CELL >= 40) {
     g.globalAlpha = o.fade ? 0.6 : 1;
     const fs = 11 / s;
@@ -224,7 +226,7 @@ export function drawTokens(g, s, drag, tpls) {
     row[2] = y;
     row[3] = pl;
     vis.push(row);
-    combatLink.bloodSeen(t, now);
+    bloodSeen(t, now);
     deathSeen(t, now); // a death, a rise, down or up plays its animation (death.js)
     moveSeen(t); // the Dash trail
   }

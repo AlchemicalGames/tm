@@ -11,8 +11,8 @@ import { lvData, lvHas, lvLabel, lvList, lvName, lvNum, lvPartner, lvSwitch } fr
 import { $ } from './basics.js';
 import { keepOpen, OPENABLE, WINDOWS } from '../../../viewer/board.js';
 import { view, viewOpacity } from '../../../viewer/view.js';
-import { pbFor } from './game.js';
-import { goreMove } from './monsters-2.js';
+import { pbFor } from '../combat/paths.js';
+import { goreMove } from '../screen/gore-marks.js';
 import { computeVisible, doorShown, roofAt } from '../../../viewer/roofs.js';
 import { millPeek, setPeek } from '../../../viewer/tiles.js';
 import { buildRegions, regionAt, V } from '../../../viewer/board.js';

@@ -10,10 +10,10 @@ import { openTvPage } from '../files.js';
 import { RP, RS, forTv, rpTvSend, rsFwd } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { currentMap, lvHas, lvLabel, lvSwitch } from '../session.js';
-import { $, PICS } from './basics.js';
+import { $ } from './basics.js';
 import { view, viewOpacity } from '../../../viewer/view.js';
-import { cbPub, cbRecv, cbRender, cbSync, picSet } from './combat.js';
-import './monsters.js'; // load order, as v63 ran
+import { cbPub, cbRecv, cbRender, cbSync } from '../combat/turns.js';
+import { PICS, picSet } from '../tokens/pictures.js';
 import { computeVisible, shown } from '../../../viewer/roofs.js';
 import { buildRegions, V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
@@ -299,7 +299,6 @@ export function showPanel(id) {
 }
 /* ---------- party (saved on this computer; also as a file) ---------- */
 export const PKEY = 'party';
-vs.PARTY = { name: 'My party', members: [] };
 try {
   const p = JSON.parse(prefs.getItem(PKEY) || 'null');
   if (p && Array.isArray(p.members))
@@ -455,4 +454,4 @@ export function numbered(base, n) {
 }
 
 // Adapter: the token and spell-area modules reach these through ../session-link.js. Remove in TM1.35.4.
-Object.assign(sessionLink, { liveSend, tvPush });
+Object.assign(sessionLink, { liveSend, tvPush, saveFileOut, saveParty, setTool });

@@ -1,29 +1,35 @@
-// Built-in SRD 5.1 monsters, the stat card and blood on the ground.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import './monsters.js'; // load order: this file's code runs after the one before it, as in v63
-import { vs } from './vars.js';
-import { PICS } from './basics.js';
-import { picSet } from './combat.js';
-import { gameLoad0 } from './game-2.js';
-import { gameSnap0, setMonHp, tokBl } from './game.js';
-import { goreSplat, mpSend } from './monsters.js';
+// Blood and prints left on the ground: a splatter where a monster takes a big hit, footprints where a bleeding creature
+// walks, and (when the game clock runs) the flags, fading prints, ash and scorch in ../prints.js.
+import { mapScene } from '../../../engine/scene/index.js';
+import { CELL, SOLID } from '../../../stamps/art/index.js';
 import { V } from '../../../viewer/board.js';
-import './session.js'; // load order, as v63 ran
-import './speed.js'; // load order, as v63 ran
-import { wantFrame } from '../../../viewer/still.js';
-import { cellVisible } from '../../../viewer/roofs.js';
-import { tokChanged } from '../tokens/place.js';
-import './tv.js'; // load order, as v63 ran
-import { isSolidCell, mapScene } from '../../../engine/scene/index.js';
-import { CELL, SOLID, TAU, mulberry } from '../../../stamps/art/index.js';
-import { tvSend } from '../screen/tv-link.js';
-import { GORE_WET, PR, goreKind, prCtx, prints } from '../screen/gore.js';
-import { toast } from '../screen/toast.js';
+import { tokBl } from '../tokens/kinds.js';
+import { tokCells } from '../tokens/place.js';
+import { GORE, GORE_WET, PR, goreKind, prCtx, prints } from './gore.js';
+import { scr } from './state.js';
 
+
+/* blood on the ground. A monster hit for 5 or more in one go leaves a blood splatter on its square (10 or more:
+   a big one); a square only ever gets one. A bloodied creature (half HP or less, or marked Bloodied) leaves red footprints
+   along the way it moves. Both stay until Reset, are kept with the session and game saves, and show on the TV and remote
+   screens where the players can see them. */
+V.gore = { s: [], f: [] };
+export function goreReset() {
+  V.gore = { s: [], f: [], g: [] };
+  GORE.seen.clear();
+  GORE.ready = false;
+}
+export function goreSplat(t, big) {
+  if (!V.loaded) return;
+  const cells = tokCells(t).filter(([x, y]) => x >= 0 && y >= 0 && x < mapScene.cols && y < mapScene.rows),
+    has = new Set(V.gore.s.filter((q) => q[0] === t.lv).map((q) => q[1] + ',' + q[2]));
+  const free = cells.filter(([x, y]) => !has.has(x + ',' + y));
+  if (!free.length) return;
+  const c = free[Math.floor(Math.random() * free.length)];
+  V.gore.s.push([t.lv, c[0], c[1], big ? 1 : 0, Math.floor(Math.random() * 1e6), Date.now()]);
+}
 // footprints along the way a bleeding creature moved (pts = the drawn path, or just from → to)
-/* TM1.0 (remote play, when the game clock runs: vs.clockS): flag prints, tile imprints that fade, ash and scorch — in
+/* (remote play, when the game clock runs: scr.clockS): flag prints, tile imprints that fade, ash and scorch — in
    ../prints.js, fetched the first time it's needed (it keeps the DM table's first download inside its budget). */
 export const goreFlag = (t, k, turns) => prints((m) => m.goreFlag(prCtx(), t, k, turns));
 export const goreHit = (t, dmg, before) => prints((m) => m.goreHit(prCtx(), t, dmg, before));
@@ -33,7 +39,7 @@ export const FLAG = { blood: 0, oil: 1, mud: 2, snow: 3, sludge: 4, ash: 5, wate
 export function goreMove(t, pts) {
   if (!V.loaded || !t || (t.cond || []).includes('dead')) return;
   if (!pts || pts.length < 2) return;
-  if (vs.clockS !== undefined) return prints((m) => m.printsTm1(prCtx(), t, pts));
+  if (scr.clockS !== undefined) return prints((m) => m.printsTm1(prCtx(), t, pts));
   if (!(tokBl(t) || (t.cond || []).includes('bloodied'))) return;
   const kind = goreKind(t);
   if (kind < 0) return;
@@ -96,37 +102,5 @@ export function goreMove(t, pts) {
       per.set(F[i][0], n);
       if (n > 2500) F.splice(i, 1);
     }
-  }
-}
-/* ----- v63 hooks into the v62 functions ----- */
-// damage of 5+ (10+ = big) leaves blood on the monster's square
-export function tokSetHp(t, hp) {
-  hpShow(t, setMonHp(t, hp));
-}
-/** What the map shows of a monster's HP change (the coordinator's result): blood, and word of its death. */
-export function hpShow(t, { lost, was, died }) {
-  if (died) toast(t.nm + ' is dead.');
-  if (lost > 0 && vs.clockS !== undefined) goreHit(t, lost, was); // the blood flag
-  if (lost >= 5 && t.k !== 'p') {
-    goreSplat(t, lost >= 10);
-    tokChanged();
-  }
-}
-// game saves carry the monster pictures too; loading one keeps this browser's own monster pictures
-export function gameSnap(name) {
-  {
-    const G = gameSnap0(name);
-    mpSend((m) => {
-      G.pics[m.id] = m.d;
-    });
-    return G;
-  }
-}
-export function gameLoad(text, fname) {
-  {
-    const r = gameLoad0(text, fname);
-    for (const k in vs.MPIC) if (!PICS.has('mp:' + k)) picSet('mp:' + k, vs.MPIC[k]);
-    if (r && vs.ROLE === 'dm') mpSend((m) => tvSend(m));
-    return r;
   }
 }

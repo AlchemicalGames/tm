@@ -3,8 +3,8 @@
 // tabs (Look, World, Sound, Speed). The buttons keep their v63 ids and handlers; this file only adds the new ones.
 import { vs } from './vars.js';
 import { $ } from './basics.js';
-import { CB, cbEndCombat, cbStart } from './combat.js';
-import { gameFilePick, gameSave } from './game-2.js';
+import { CB, cbEndCombat, cbStart } from '../combat/turns.js';
+import { gameFilePick, gameSave } from '../combat/saved-game.js';
 import { V } from '../../../viewer/board.js';
 import { showGridPanel, wake } from './session.js';
 import { showSndPanel } from '../sound/panel.js';

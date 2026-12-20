@@ -1,90 +1,26 @@
-// Token pictures, combat and the initiative queue, trimming at the map edge, animals under crowns and roofs.
-//
-// Moved from the frozen v63 viewer (the code is v63's own, reformatted; see tm1/tm0.4-notes.md "How the viewer was moved").
-// It draws and runs the level on the board (mapScene); the map itself is opened and its levels switched in ../session.js.
-import { combatLink } from '../combat-link.js';
-import './tv-2.js'; // load order: this file's code runs after the one before it, as in v63
-import { vs } from './vars.js';
-import { nextFrame } from '../../../viewer/frame.js';
-import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
-import { game } from '../game-link.js';
-import { $, PICS } from './basics.js';
-import { view } from '../../../viewer/view.js';
-import { picKey } from './monsters.js';
-import { V } from '../../../viewer/board.js';
-import { draw } from '../../../viewer/frame.js';
-import './session.js'; // load order, as v63 ran
-import { KIND, mkEl, tokInitials } from '../tokens/kinds.js';
-import { tvPlain } from '../tokens/draw.js';
-import { renderTokPanel } from './tv-2.js';
-import { tvPush } from './tv.js';
-import { emit } from '../../../plugins/host.js';
+// Combat and the initiative queue: CB (read everywhere, written only by the game coordinator), the bar of turns across the
+// top of every screen and the DM's initiative box.
 import { mapScene } from '../../../engine/scene/index.js';
-import { CELL } from '../../../stamps/art/index.js';
-import { toast } from '../screen/toast.js';
+import { emit } from '../../../plugins/host.js';
+import { V } from '../../../viewer/board.js';
+import { nextFrame } from '../../../viewer/frame.js';
+import { $ } from '../../../viewer/view.js';
+import { game } from '../game-link.js';
+import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
+import { sessionLink } from '../session-link.js';
 import { tokById, tokPlayers } from '../screen/spell-areas.js';
+import { scr } from '../screen/state.js';
+import { toast } from '../screen/toast.js';
+import { tvPlain } from '../tokens/draw.js';
+import { KIND, mkEl, tokInitials } from '../tokens/kinds.js';
+import { PICS, picKey } from '../tokens/pictures.js';
 
-/* ---------- v60: Remote screens. Ticking Remote screens in the TV panel makes this DM window a host (PeerJS);
-   players open <app>#join=<code>, make a character (name + optional picture) and get a party token.
-   The DM viewer is the only authority: players send requests, the DM window checks and applies them and sends
-   everyone the result. Players get a FILTERED copy of the map and state: no trap triggers (until sprung), no
-   Party start (kept only on levels with a cave entrance, where it decides the cave side), no monster/NPC stamps,
-   no unfound hidden objects or secret stairs; unfound secret doors are sent as the wall they sit in; only the
-   tokens and spell areas the players can see. Each message that goes to the TV also goes to every remote
-   player after this filtering (tvSend \u2192 rsFwd); the remote page reuses the TV renderer (ROLE 'tv' + RP). ---------- */
-export const TME_VER = '63';
-// pictures: one per token, kept in PICS (token id \u2192 data URL), sent once to the TV and each player, never saved
-export function picSet(id, d) {
-  if (
-    typeof id !== 'string' ||
-    typeof d !== 'string' ||
-    !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(d) ||
-    d.length > 200000
-  )
-    return;
-  PICS.set(id, d);
-}
-export const PIMG = new Map();
-export function picImg(id) {
-  const d = PICS.get(id);
-  if (!d) return null;
-  let c = PIMG.get(id);
-  if (!c || c.d !== d) {
-    const im = new Image();
-    c = { d, im };
-    PIMG.set(id, c);
-    im.onload = () => draw();
-    im.src = d;
-  }
-  return c.im.complete && c.im.naturalWidth ? c.im : null;
-}
-// a picture from a player: re-drawn through a canvas at 256\u00d7256 so only plain pixels are kept
-export async function rsPic(d) {
-  if (typeof d !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/.test(d) || d.length > 180000) return null;
-  try {
-    const im = new Image();
-    im.src = d;
-    await im.decode();
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const g = c.getContext('2d'),
-      w = im.naturalWidth,
-      h = im.naturalHeight;
-    if (!w || !h) return null;
-    const s = Math.max(256 / w, 256 / h);
-    g.drawImage(im, (256 - w * s) / 2, (256 - h * s) / 2, w * s, h * s);
-    let o = c.toDataURL('image/webp', 0.8);
-    if (!/^data:image\/webp/.test(o)) o = c.toDataURL('image/jpeg', 0.8);
-    return o.length <= 180000 ? o : null;
-  } catch (e) {
-    return null;
-  }
-}
-/* ---------- v61: combat & the initiative tracker. Start combat (Tokens panel): remote players are asked for their
+
+/* combat & the initiative tracker. Start combat (Tokens panel): remote players are asked for their
    initiative, party tokens at the table get a box on the DM screen, every monster/NPC rolls its own 1\u201320. Hidden
    monsters roll but stay out of the queue (and off every players' screen) until they're seen. A queue of round
    token icons across the top of every screen: whoever's turn it is on the left, larger; End turn sends them to the
-   far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. ---------- */
+   far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. */
 export const CB = { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map(), rx: null };
 // CB is read everywhere; only the game coordinator writes it (src/game/turns.js has the rules). These ask it.
 export const cbVis = (t) => t.lv === mapScene.cur && tokPlayers(t);
@@ -116,17 +52,17 @@ export const cbNext = (tokenId) => game.dispatch({ type: 'nextTurn', tokenId });
 export const cbRestore = (saved) => game.dispatch({ type: 'restoreTurns', saved, ids: V.tokens.map((t) => t.id) });
 // keep the queue in step with the map: gone tokens leave, new monsters roll, hidden ones join once seen
 export function cbSync() {
-  if (vs.ROLE === 'dm' && CB.on && V.loaded) game.dispatch({ type: 'syncTurns', fighters: fighters() });
+  if (scr.ROLE === 'dm' && CB.on && V.loaded) game.dispatch({ type: 'syncTurns', fighters: fighters() });
 }
 /** The coordinator changed the queue: every screen shows it. */
 export const cbShow = (result) => (result.type === 'syncTurns' ? cbRender() : cbChanged());
 export function cbChanged() {
   cbSync();
   cbRender();
-  dispatchEvent(new Event('tm1:combat')); // TM1.0.4: the toolbar's combat button follows
-  if (vs.ROLE === 'dm') {
-    tvPush();
-    if (!$('tokPanel').hidden) renderTokPanel();
+  dispatchEvent(new Event('tm1:combat')); // the toolbar's combat button follows
+  if (scr.ROLE === 'dm') {
+    sessionLink.tvPush();
+    if (!$('tokPanel').hidden) sessionLink.renderTokPanel();
   }
 }
 // what every screen gets: the queue in turn order (current first), no hidden monsters, no numbers
@@ -166,7 +102,7 @@ export function cbAv(e, big) {
     im.alt = '';
     d.append(im);
   } else {
-    const tk = tokById(e.id); // TM1.25.3: the token's own initials (a player's pick), never a bracket
+    const tk = tokById(e.id); // the token's own initials (a player's pick), never a bracket
     d.append(mkEl('span', null, (tk && tk.lk && tk.lk.ini) || tokInitials(e.nm)));
   }
   d.title = e.nm;
@@ -175,14 +111,14 @@ export function cbAv(e, big) {
 }
 export function cbRender() {
   let B = $('cbBar');
-  const dm = vs.ROLE === 'dm',
+  const dm = scr.ROLE === 'dm',
     P = dm ? cbPub() : CB.rx;
   if (!B) {
     B = mkEl('div');
     B.id = 'cbBar';
     document.body.appendChild(B);
   }
-  // TM0.8: the in-person TV is just the map (physical minis and dice): no initiative bar
+  // the in-person TV is just the map (physical minis and dice): no initiative bar
   const show = !!(P && (P.st || dm)) && !tvPlain();
   B.hidden = !show;
   document.body.classList.toggle('cbOn', show);
@@ -190,7 +126,7 @@ export function cbRender() {
   if (!show) {
     B.textContent = '';
     if (dm) cbDlg(null);
-    emit('cbRendered', null, B); // TM0.8: turn banners (play plug-in)
+    emit('cbRendered', null, B); // turn banners (play plug-in)
     return;
   }
   const before = new Map();
@@ -245,7 +181,7 @@ export function cbRender() {
     B.append(row);
   }
   if (dm) cbDlg(P);
-  emit('cbRendered', P, B); // TM0.8: turn banners, the player's own ring, who is next (play plug-in)
+  emit('cbRendered', P, B); // turn banners, the player's own ring, who is next (play plug-in)
   if (before.size && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     for (const el of B.querySelectorAll('.cbI')) {
       const x0 = before.get(el.dataset.id);
@@ -316,7 +252,7 @@ export function cbPanelRow(P) {
   b.onclick = () => {
     if (CB.on) cbEndCombat();
     else cbStart();
-    renderTokPanel();
+    sessionLink.renderTokPanel();
   };
   r.append(
     b,
@@ -351,11 +287,3 @@ body:not(.tv) #cbBar{top:64px}
 #cbDlg .row{display:flex;gap:6px;margin-top:8px}`;
   document.head.appendChild(st);
 }
-/* ---------- v61: animals are covered by tree crowns and roofs where they overlap them (not just when their middle is underneath).
-   Walking, swimming and grazing animals are drawn on their own layer and the crowns / roofs / boats are cut out of it;
-   birds perched in trees or on roofs, and anything flying, stay on top. ---------- */
-
-// each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
-
-// Adapter: the token modules reach this through ../combat-link.js. Remove in TM1.35.3.
-Object.assign(combatLink, { picImg });

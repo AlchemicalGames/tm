@@ -11,7 +11,6 @@ import { CAM, camDraw, camPicture } from '../../../viewer/camera.js';
 import { prefs } from '../prefs.js';
 import { $ } from './basics.js';
 import { view } from '../../../viewer/view.js';
-import './monsters-2.js'; // load order, as v63 ran
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
 import { rebuildAll, TB, useTiles, VC } from '../../../viewer/tiles.js';

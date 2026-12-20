@@ -14,6 +14,8 @@ export const scr = {
   // being dragged (FXD); their ground marks: on or off, the cast counter, the hovered spell whose outline shows (HOVT)
   RULER: null, TPLC: { nm: 'Fireball', sh: 'sphere', ft: 20, w: 5, dmg: 'fire', ang: 0 }, TPLP: null, TPLHOV: null, FXD: null,
   SCAR_ON: true, castN: 0, HOVT: null,
+  // the token whose menu is open, the party list (Creatures panel), the map's id in the library (null: opened from a file)
+  menuTok: null, PARTY: { name: 'My party', members: [] }, libId: null,
 };
 
 export const TV = {
