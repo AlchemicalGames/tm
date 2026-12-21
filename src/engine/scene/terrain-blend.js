@@ -1,17 +1,13 @@
-// Blend masks for each ground layer, the rough rim of solid rock, then painting the ground: hard cells or blended layers, raised ground and cliffs.
+// Blend masks for each ground layer and the rough rim of solid rock (the carve); terrain-paint.js paints with them.
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './terrain-edges.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
 import { sceneVars } from './scene-vars.js';
-import { CELL } from '../../terrain/art/texture-kit.js';
-import { TERRAIN } from '../../terrain/art/grounds.js';
-import { BUILT, FAMS, SHORE_WET, SOLID, VOLC, WET, blends } from '../../stamps/kit/tables.js';
+import { BUILT, CELL, FAMS, SHORE_WET, SOLID, TERRAIN, VOLC, WET, blends } from '../../stamps/art/index.js';
 import { mapScene } from './level.js';
 import { MK, NOMUD, blur1, diagCells, diagKey, fxBuild, inA, marching, vnoise, worldPolys } from './terrain-edges.js';
 
-sceneVars.maskCache = { key: null, masks: [] };
 /* Sparse terrain masks (v17). The map is split into MCH×MCH-cell chunks. For each terrain layer a chunk is empty, full
    (every cell within MHALO cells is this layer or one drawn above it) or mixed. Only mixed chunks get mask pixels, computed
    in windows padded by MHALO cells so the blur matches a whole-map pass exactly; full chunks are plain rectangles.
@@ -195,7 +191,7 @@ export function* maskSteps(key) {
   const layout = (st) => {
     const fulls = [],
       seen = new Uint8Array(NX * NY);
-    let comps = [];
+    const comps = [];
     for (let ky = 0; ky < NY; ky++) {
       let run = -1;
       for (let kx = 0; kx <= NX; kx++) {
@@ -280,7 +276,6 @@ export function* maskSteps(key) {
     return L;
   };
   const r = Math.round(MK * 0.5),
-    wetB = WET.has(mapScene.bg),
     firstShore = types.find((x) => SHORE_WET.has(x));
   const F = new Float32Array(W * H),
     kwF = new Float32Array(W * H),
@@ -409,7 +404,7 @@ export function* maskSteps(key) {
       let kw = null,
         soft = null,
         hb = null,
-        blA = null;
+        blA;
       if (wet) {
         kw = new Float32Array(N);
         soft = new Float32Array(N);
@@ -448,14 +443,13 @@ export function* maskSteps(key) {
           kw = null;
           soft = null;
           hb = null;
-          blA = null;
         }
       }
       const fill = canvases(Wc, Hc),
         edge = canvases(Wc, Hc),
         fi = fill.getContext('2d').createImageData(Wc, Hc),
         ei = edge.getContext('2d').createImageData(Wc, Hc);
-      wn.each((p, q, o, X, Y) => {
+      wn.each((p, q, o) => {
         const v = a[q] + noise[p] - 0.5,
           k = kw ? kw[q] : 0,
           al0 =
@@ -558,7 +552,6 @@ export function* maskSteps(key) {
   sceneVars.maskCache = { key, masks };
   return masks;
 }
-sceneVars.carveCache = { key: null, d: null };
 export function carveData() {
   const key = JSON.stringify([mapScene.cols, mapScene.rows, mapScene.bg, sceneVars.terrVer, mapScene.smooth]);
   if (sceneVars.carveCache.key === key) return sceneVars.carveCache.d;

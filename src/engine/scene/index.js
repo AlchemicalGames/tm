@@ -1,7 +1,5 @@
-// The static scene drawing moved from v63.
-// Import from here, never from the files beside it: this index loads them in the order v63 ran them,
-// which the stamp tables depend on (later files adjust stamps defined in earlier ones).
-import './objects.js';
+// The scene drawing's names in one place (the pages hand this list to tests as `scene`).
+// Each file imports what it uses from the others; nothing depends on the order they load in.
 export {
   GRAIN,
   PAPER,
@@ -70,7 +68,7 @@ export {
   scratchC,
   scratchCs,
   viewWorld,
-} from './terrain-blend-2.js';
+} from './terrain-paint.js';
 export {
   SPRITE_BUDGET,
   drawGrid,

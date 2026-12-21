@@ -6,7 +6,7 @@
 // when sceneVars.tileLook is set (see paintGround in src/engine/ground-tiles.js).
 import { mapScene } from './level.js';
 import { pat } from './paper.js';
-import { CELL } from '../../terrain/art/texture-kit.js';
+import { CELL } from '../../stamps/art/index.js';
 
 export function hardTerrainTiles(g) {
   const by = {};

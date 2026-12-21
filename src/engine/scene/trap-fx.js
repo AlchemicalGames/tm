@@ -1,7 +1,7 @@
 // Trap animations: trapFX(g, o, t, seed) draws a trap going off at time t (t >= 1 is the aftermath that stays).
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted). The editor's "Preview trap" and the DM table
-// both play them; they move behind the effects plug-in API in TM0.6.
+// both play them.
 import { CELL, TAU, fxPuff, mulberry } from '../../stamps/art/index.js';
 import { mapScene } from './level.js';
 import { trapKind } from './markers.js';
@@ -169,7 +169,7 @@ export function fxPitAfter(g, S, R) {
     fxRock(g, R, Math.cos(a) * h * 1.05, Math.sin(a) * h * 1.05, 0.05 + R() * 0.04, 1);
   }
 }
-export function fxNet(g, S, sag, R) {
+export function fxNet(g, S, sag) {
   const h = S / 2,
     n = 8;
   g.lineCap = 'round';
@@ -514,7 +514,7 @@ export function trapFX(g, o, t, seed) {
       g.save();
       g.scale(sc + bounce, sc + bounce);
       g.globalAlpha = Math.min(1, d * 1.6);
-      fxNet(g, 1.8, 0.05 + 0.06 * (1 - d), R);
+      fxNet(g, 1.8, 0.05 + 0.06 * (1 - d));
       g.restore();
       if (!done) fxDust(g, R, 6, tClamp(t, 0.5, 1), 0.9, '150,140,125', 0, 0, 0.3);
       break;

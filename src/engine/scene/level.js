@@ -2,16 +2,10 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './mood.js'; // load order: this file's code runs after the one before it, as in v63
-import { sceneVars } from './scene-vars.js';
-import { CELL } from '../../terrain/art/texture-kit.js';
-import { STAMPS } from '../../stamps/art/core-set.js';
-import { LINKS } from '../../stamps/kit/tables.js';
+import { CELL, LINKS, STAMPS } from '../../stamps/art/index.js';
 
 /* ---------- State ---------- */
-/* Grid look is a display setting, not map data: the editor always uses GRID_LOOK; the viewer lets the DM change it per screen. */
-export const GRID_LOOK = { color: '#22180a', opacity: 0.5, width: 1.5 };
-sceneVars.gridLook = { ...GRID_LOOK };
+export { GRID_LOOK } from './scene-vars.js';
 export const mapScene = {
   cols: 32,
   rows: 18,
@@ -32,8 +26,6 @@ export const mapScene = {
   objects: [],
   grid: { show: true, style: 'lines' },
 };
-sceneVars.fogRev = new Set();
-sceneVars.fogVer = 0;
 export const playerMode = false;
 export const visibleObjects = () =>
   mapScene.roofs
@@ -41,9 +33,6 @@ export const visibleObjects = () =>
     : mapScene.objects
         .filter((o) => !STAMPS[o.type].roof)
         .map((o) => (STAMPS[o.type].shelter ? { ...o, type: o.type + '~open' } : o));
-/* Terrain change tracking: caches key on terrVer instead of re-serialising the terrain every frame */
-sceneVars.terrVer = 0;
-sceneVars.terrFP = undefined;
 // partner on the level above
 export const isLink = (o) => !!(o && LINKS[o.type] !== undefined);
 /* the level below, seen from an upper level: one picture per upper level, rebuilt when the level below changes */

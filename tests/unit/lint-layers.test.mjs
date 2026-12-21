@@ -44,16 +44,18 @@ test('app code cannot import packages', async () => {
 
 test('moved v63 code is imported through its index, which keeps the load order', async () => {
   assert.equal((await importProblems('engine', '../stamps/art/core-set.js')).length, 1);
-  assert.equal((await importProblems('apps', '../engine/scene/objects.js')).length, 1);
   assert.equal((await importProblems('engine', '../stamps/kit/draw.js')).length, 1);
   assert.equal((await importProblems('engine', '../stamps/art/index.js')).length, 0);
   assert.equal((await importProblems('apps', '../engine/scene/index.js')).length, 0);
-  // the editor's tools are ordinary modules: imported directly
+  // the editor's tools and the scene drawing are ordinary modules: imported directly
+  assert.equal((await importProblems('apps', '../engine/scene/objects.js')).length, 0);
   assert.equal((await importProblems('apps/editor', './tools/place.js')).length, 0);
   assert.equal((await importProblems('apps/editor/tools', './place.js')).length, 0);
   // inside the moved folders the files import each other directly
   assert.equal((await importProblems('stamps/art', '../kit/draw.js')).length, 0);
+  // the scene drawing reaches the art through its index like everything else
   assert.equal((await importProblems('engine/scene', './objects.js')).length, 0);
+  assert.equal((await importProblems('engine/scene', '../../stamps/art/core-set.js')).length, 1);
   // and the layer rule still holds there
   assert.equal((await importProblems('stamps/art', '../../engine/camera.js')).length, 1);
 });

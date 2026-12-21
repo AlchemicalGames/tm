@@ -3,7 +3,6 @@
   "src/engine/anim/prims-1.js",
   "src/engine/anim/prims-2.js",
   "src/engine/anim/prims-3.js",
-  "src/engine/scene/terrain-blend-2.js",
   "src/plugins/dnd/icons-2.js",
   "src/stamps/art/battle-castle-2.js",
   "src/stamps/art/cabin-town-2.js",
@@ -67,14 +66,9 @@
    "src/apps/table/tokens/party.js"
   ],
   [
-   "src/engine/scene/level.js",
-   "src/engine/scene/markers.js",
-   "src/engine/scene/mood.js",
-   "src/engine/scene/paper.js",
-   "src/engine/scene/terrain-blend-2.js",
    "src/engine/scene/terrain-blend.js",
    "src/engine/scene/terrain-edges.js",
-   "src/engine/scene/tile-look.js"
+   "src/engine/scene/terrain-paint.js"
   ],
   [
    "src/plugins/dnd/bar-flow.js",

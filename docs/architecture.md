@@ -56,8 +56,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 - The other way round, a plug-in offers the table something with `provide({ name: fn })` and the table calls `offered.name?.()`
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
-- **Moved code** (`stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
-  Its files run in the order their `index.js` lists; importing one directly changes the load order. The editor and the DM table have no v63 left: its
+- **Moved code** (`stamps/art/`, `stamps/kit/`, `terrain/art/`) came from the old single-file app.
+  Its files run in the order `stamps/art/index.js` lists; importing one directly changes the load order. The editor and the DM table have no v63 left: its
   own parts are in `apps/table/dm/` (the Creatures panel, the toolbar menus, the host for remote screens), which only `start.js` loads or
   hands in (`useCreatures`, `useBarMenus`), so a player's page never reaches them. The old `vs` object is gone: the camera is `cam`
   (`viewer/view.js`), the screen state `scr` (`apps/table/screen/state.js`), the sound `snd` (`apps/table/sound/mixer.js`), the rooms `board.rooms`.
@@ -87,7 +87,11 @@ One short section per feature: who owns it, the main functions, the messages it 
   `engine/mood-cache.js` keeps lighting layers; `engine/glow.js` (`glowRing`) makes glow sprites.
 - **Frames:** only `engine/scheduler.js` asks the browser for a frame. Ask it with a reason; nothing draws while nothing changes.
 - `engine/map-view.js` with `engine/camera.js` and `engine/tiles.js` is a camera-based view no page uses yet.
-- **Tests:** `tests/unit/engine.test.mjs`, `tests/e2e/pictures.test.mjs`.
+- **Scene drawing** (`engine/scene/`): ordinary modules by job: `level.js` (`mapScene`), `paper.js`, `markers.js`, `mood.js`, `terrain-edges.js`,
+  `terrain-blend.js` (blend masks), `terrain-paint.js` (painting the ground, raised ground, cliffs), `tile-look.js`, `objects.js` (sprites, walls,
+  grid, fog), `trap-fx.js`. Their shared settings and caches are `sceneVars` (`scene-vars.js`, every field starts there), so no file depends on load
+  order. Import from a file or from `index.js` (every name; the pages hand it to tests as `scene`). They reach the art through `stamps/art/index.js`.
+- **Tests:** `tests/unit/engine.test.mjs`, `tests/e2e/pictures.test.mjs`, `tests/e2e/tm1371.test.mjs`.
 - **Watch for:** there is one board, so drawing another level means swapping it under the running screen. No canvas `filter`, `shadowBlur` or
   `getImageData` in per-frame code.
 

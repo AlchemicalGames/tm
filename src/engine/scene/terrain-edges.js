@@ -2,17 +2,12 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './level.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
-import { CELL } from '../../terrain/art/texture-kit.js';
-import { TERRAIN } from '../../terrain/art/grounds.js';
-import { INK, INK_RGB } from '../../stamps/kit/draw.js';
-import { STAMPS } from '../../stamps/art/core-set.js';
-import { SHORE_WET, SOLID, WET, hash2 } from '../../stamps/kit/tables.js';
+import { CELL, INK, INK_RGB, SHORE_WET, SOLID, STAMPS, TERRAIN, WET, hash2 } from '../../stamps/art/index.js';
 import { pat } from './paper.js';
 import { mapScene } from './level.js';
 import { MCH } from './terrain-blend.js';
-import { cellsIn, devCells } from './terrain-blend-2.js';
+import { cellsIn, devCells } from './terrain-paint.js';
 
 /* ---------- Rendering ---------- */
 /* ---------- Terrain compositing: grid-painted cells -> blended organic edges ---------- */
@@ -554,7 +549,7 @@ export function fxRules() {
     { on: EARTH, by: S_(['cobble', 'setts', 'stonepath']), w: 0.9, tex: 'fx_pebbles', a: 1, n: 0.6 },
   ];
 }
-export function* fxBuild({ sRank, types, rank, noise, needNoise, blur4, cols, rows, W, H }) {
+export function* fxBuild({ sRank, types, rank, noise, needNoise, blur4, cols, rows, W }) {
   const out = [];
   if (!mapScene.smooth) return out;
   const typeAt = (r0) => (r0 < 0 ? mapScene.bg : types[r0]),

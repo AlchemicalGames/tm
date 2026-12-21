@@ -2,13 +2,7 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './paper.js'; // load order: this file's code runs after the one before it, as in v63
-import { sceneVars } from './scene-vars.js';
-import { CELL, TAU } from '../../terrain/art/texture-kit.js';
-import { STAMPS } from '../../stamps/art/core-set.js';
-import { TRAP_KINDS, trapIcon } from '../../stamps/art/traps.js';
-import { knownIcon } from '../../stamps/art/stairs-doors-2.js';
-import { SECRET_DOORS } from '../../stamps/kit/tables.js';
+import { CELL, SECRET_DOORS, STAMPS, TAU, TRAP_KINDS, knownIcon, trapIcon } from '../../stamps/art/index.js';
 import { isLink } from './level.js';
 
 export const trapKind = (o) => TRAP_KINDS[Math.max(0, Math.min(TRAP_KINDS.length - 1, o.v || 0))];
@@ -253,8 +247,6 @@ export function drawStartMarker(g, o, s) {
   g.fillText('Party start', 0, ty);
   g.restore();
 }
-sceneVars.ANIM_ON = true;
-sceneVars.ANIM_T = 2600;
 export function drawTokenLabel(g, o, s) {
   const nm = o.nm || ((o.v || 0) % 2 ? 'NPC' : 'Monster');
   if (s * CELL < 14) return;
@@ -274,7 +266,7 @@ export function drawTokenLabel(g, o, s) {
   g.fillText(nm, o.x, y + h / 2 + 0.5 / s);
   g.restore();
 }
-export function drawKnownMarker(g, o, s) {
+export function drawKnownMarker(g, o) {
   const k = o.scale * CELL;
   g.save();
   g.translate(o.x, o.y);

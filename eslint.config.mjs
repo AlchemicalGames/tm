@@ -12,9 +12,9 @@ const sharedRules = {
   'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
 };
 
-// Folders holding code moved from v63 (stamp and ground art, scene drawing). Everything else imports them
+// Folders holding code moved from v63 (stamp and ground art). Everything else imports them
 // through their index.js, which loads the files in the order v63 ran them.
-const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene'];
+const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art'];
 const movedGlobs = MOVED.map((folder) => `${folder}/**/*.js`);
 
 // One block per layer: no imports from layers it may not use, and no packages (the app has no
@@ -33,8 +33,8 @@ function importPatterns(layer, insideMoved) {
   }
   if (!insideMoved) {
     patterns.push({
-      regex: '/(stamps/(art|kit)|terrain/art|engine/scene)/(?!index\\.js$)',
-      message: 'Import moved v63 code through its index.js (stamps/art/index.js or engine/scene/index.js), which keeps the load order.',
+      regex: '/(stamps/(art|kit)|terrain/art)/(?!index\\.js$)',
+      message: 'Import moved v63 code through stamps/art/index.js, which keeps the load order.',
     });
   }
   return patterns;

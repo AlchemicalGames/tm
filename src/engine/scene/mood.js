@@ -2,13 +2,9 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './markers.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
 import { sceneVars } from './scene-vars.js';
-import { CELL, mulberry, speckle } from '../../terrain/art/texture-kit.js';
-import { TERRAIN } from '../../terrain/art/grounds.js';
-import { STAMPS } from '../../stamps/art/core-set.js';
-import { MOODS } from '../../stamps/kit/tables.js';
+import { CELL, MOODS, STAMPS, TERRAIN, mulberry, speckle } from '../../stamps/art/index.js';
 import { once } from './paper.js';
 import { mapScene, visibleObjects } from './level.js';
 import { isSolidCell } from './terrain-edges.js';
@@ -35,7 +31,6 @@ export function fogPat(g) {
 export const rgba = (hex, a) =>
   `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 /* Glow from lit terrain (lava, glowing fungus): soft blobs per cell, cached as two small canvases (alpha + colour). */
-sceneVars.tglow = { key: null, d: null };
 export function terrainGlow() {
   const key = JSON.stringify([mapScene.cols, mapScene.rows, mapScene.bg, sceneVars.terrVer]);
   if (sceneVars.tglow.key === key) return sceneVars.tglow.d;
@@ -97,7 +92,7 @@ export function drawMood(g, s, ox, oy) {
   const k = mapScene.mood.strength,
     W = mapScene.cols * CELL,
     H = mapScene.rows * CELL;
-  // TM0.7: a caller drawing many small pictures (the table's swaying crowns) sets sceneVars.moodKeep = {} so the lights are
+  // a caller drawing many small pictures (the table's swaying crowns) sets sceneVars.moodKeep = {} so the lights are
   // listed once for all of them; without the per-view cache only lights reaching the canvas are drawn (same pixels)
   const keep = sceneVars.moodKeep;
   if (keep && keep.M !== M) {
@@ -126,7 +121,7 @@ export function drawMood(g, s, ox, oy) {
   } // one shared scratch canvas
   const mg = moodC.getContext('2d');
   // the DM table keeps the mood layers per view (v63 viewer): it sets sceneVars.MOOD_CACHE and sceneVars.moodLayers
-  // TM1.0.3: moodLayers answers { L: canvases, x, y }: the canvas pixel (x, y) is this canvas's (0, 0) (world-aligned cache)
+  // moodLayers answers { L: canvases, x, y }: the canvas pixel (x, y) is this canvas's (0, 0) (world-aligned cache)
   if (sceneVars.MOOD_CACHE) {
     const ML = sceneVars.moodLayers(M, cw, ch, s, ox, oy, k, all, tg);
     (M.layers || []).forEach((Ly, i) => {

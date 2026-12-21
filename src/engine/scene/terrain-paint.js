@@ -1,15 +1,11 @@
-// Blend masks for each ground layer, the rough rim of solid rock, then painting the ground: hard cells or blended layers, raised ground and cliffs.
+// Painting the ground: hard cells or blended layers (with the masks from terrain-blend.js), raised ground and cliffs.
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './terrain-blend.js'; // load order: this file's code runs after the one before it, as in v63
 import { drawElevationTiles, hardTerrainTiles } from './tile-look.js';
 import { newCanvas } from '../../core/canvas.js';
 import { sceneVars } from './scene-vars.js';
-import { CELL } from '../../terrain/art/texture-kit.js';
-import { INK, INK_RGB } from '../../stamps/kit/draw.js';
-import { rockShape } from '../../stamps/art/core-set.js';
-import { NATURAL_EDGE, SHORE_WET, SOLID, UNDER_BG, blends, hash2 } from '../../stamps/kit/tables.js';
+import { CELL, INK, INK_RGB, NATURAL_EDGE, SHORE_WET, SOLID, UNDER_BG, blends, hash2, rockShape } from '../../stamps/art/index.js';
 import { pat } from './paper.js';
 import { drawBelow, mapScene } from './level.js';
 import {
@@ -400,7 +396,6 @@ export function maskPaint(g, lg, L, tex, s, ox, oy, vr) {
   g.drawImage(lg.canvas, dr.x, dr.y, dr.w, dr.h, dr.x, dr.y, dr.w, dr.h);
   g.restore();
 }
-sceneVars.layerC = null;
 // scratch canvases exactly the size of the canvas being drawn (one per size, a few sizes kept): copying from an
 // oversized scratch canvas was slow
 export const scratchCs = new Map();
@@ -481,7 +476,6 @@ export function paintTerrain0(g, s, ox, oy) {
 }
 /* Raised ground: per level, a blurred + noise-roughened field gives the plateau outline; cliff faces are drawn
    outward from that outline (wider on south-facing edges), with hatching, an inked lip and foot, rocks and a cast shadow. */
-sceneVars.elevCache = { key: null, levels: [] };
 export function elevLevels() {
   const key = JSON.stringify([mapScene.cols, mapScene.rows, sceneVars.terrVer]);
   if (sceneVars.elevCache.key === key) return sceneVars.elevCache.levels;

@@ -2,21 +2,8 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import '../../stamps/kit/tables.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
-import {
-  CELL,
-  TAU,
-  TEX_PX,
-  TEX_WORLD,
-  hsl2rgb,
-  mulberry,
-  rgb2hsl,
-  speckle,
-  wrap,
-} from '../../terrain/art/texture-kit.js';
-import { tex } from '../../terrain/art/transitions.js';
-import { hash2 } from '../../stamps/kit/tables.js';
+import { CELL, TAU, TEX_PX, TEX_WORLD, hash2, hsl2rgb, mulberry, rgb2hsl, speckle, tex, wrap } from '../../stamps/art/index.js';
 import { mapScene } from './level.js';
 
 // Crumpled-paper overlay: faceted greys, softened, with crease highlights; applied with soft-light.

@@ -2,30 +2,17 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './terrain-blend-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
 import { sceneVars } from './scene-vars.js';
-import { artVars } from '../../stamps/kit/art-vars.js';
-import { CELL, TAU, mulberry } from '../../terrain/art/texture-kit.js';
-import { INK, P, inkify } from '../../stamps/kit/draw.js';
-import { STAMPS } from '../../stamps/art/core-set.js';
-import { plumeFrame } from '../../stamps/art/animated.js';
-import { JOINW, SOLID, hash2 } from '../../stamps/kit/tables.js';
+import { CELL, INK, JOINW, P, SOLID, STAMPS, TAU, artVars, hash2, inkify, mulberry, plumeFrame } from '../../stamps/art/index.js';
 import { mapScene, visibleObjects } from './level.js';
 import { blur1, isSolidCell, vnoise } from './terrain-edges.js';
-import { paintTerrain, viewWorld } from './terrain-blend-2.js';
+import { paintTerrain, viewWorld } from './terrain-paint.js';
 
 /* Stamp sprites are cached per type/variant/resolution. The cache is capped by memory (least recently used go first),
-   so zooming around a big map can't fill the GPU. */
+   so zooming around a big map can't fill the GPU. Its counters and the editor's time budget are in scene-vars.js. */
 export const spriteCache = new Map();
 export const SPRITE_BUDGET = 160e6;
-sceneVars.spriteBytes = 0;
-/* The editor gives each frame a time budget for drawing new sprites (spriteDeadline); past it, a sprite of the same stamp at
-   another size stands in (or nothing yet) and the frame is drawn again, so a big map fills in over a few frames
-   instead of freezing. The viewer never sets a deadline. */
-sceneVars.spriteDeadline = Infinity;
-sceneVars.spriteDeferred = false;
-sceneVars.spriteFloor = 0;
 export const spriteAny = new Map();
 export function spriteKeep(key, sp) {
   sp.bytes = 0;
@@ -232,7 +219,7 @@ export function drawObj(g, o, alpha, pxPerCell) {
   g.globalAlpha = alpha;
   g.translate(o.x, o.y);
   // the DM table's swaying trees (v63 viewer): the table sets sceneVars.SWAY_ON / SWAY_LIVE / SWAYK / SWAY_XF; elsewhere they are unset.
-  // TM1.0.3: in a tile only the trees in its sway set (sceneVars.SWAYSET, see tile-base.js swayedSteps) leave their crown out
+  // in a tile only the trees in its sway set (sceneVars.SWAYSET, see tile-base.js swayedSteps) leave their crown out
   const swk = sceneVars.SWAY_LIVE
     ? sceneVars.SWAYK.has(o.type)
     : !!(sceneVars.SWAY_ON && sceneVars.SWAYSET && sceneVars.SWAYSET.has(o));
@@ -353,8 +340,7 @@ export function wallNet(ws) {
   return { joints, caps };
 }
 export function wallLayer(g, o, layer, ppc) {
-  const d = STAMPS[o.type],
-    len = (o.len || 1) * o.scale,
+  const len = (o.len || 1) * o.scale,
     k = o.scale * CELL;
   g.save();
   g.translate(o.x, o.y);
@@ -555,9 +541,8 @@ export function drawSceneBase(g, { s, ox, oy, grid, px, ground }, skip, part) {
   g.beginPath();
   g.rect(0, 0, W, H);
   g.clip();
-  if (part === 2) {
-  } else {
-    // TM1: a screen that keeps the ground in cached tiles (the editor) passes `ground` to paint it from them
+  if (part !== 2) {
+    // a screen that keeps the ground in cached tiles (the editor) passes `ground` to paint it from them
     if (ground) ground(g, s, ox, oy);
     else paintTerrain(g, s, ox, oy);
     g.setTransform(s, 0, 0, s, ox, oy);
@@ -603,7 +588,6 @@ export function drawSceneBase(g, { s, ox, oy, grid, px, ground }, skip, part) {
   g.restore();
 }
 /* ---------- Fog of war ---------- */
-sceneVars.fogC = { ver: -1, c: null };
 export function fogMask() {
   if (
     sceneVars.fogC.ver === sceneVars.fogVer &&
