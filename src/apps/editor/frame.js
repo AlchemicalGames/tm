@@ -6,7 +6,7 @@
 import { createGroundLayer } from '../../engine/ground-tiles.js';
 import { drawCachedBase } from '../../engine/scene-cache.js';
 import { createScheduler } from '../../engine/scheduler.js';
-import { ed, renderFrame } from './v63/index.js';
+import { ed, renderFrame } from './tools/index.js';
 
 const scheduler = createScheduler();
 const groundLayers = new Map(); // canvas -> ground tile layer (the main view, and the players' window while it is open)

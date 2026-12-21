@@ -1,12 +1,10 @@
 // The library flyout, tool options strip, eyedropper, fill and room walls.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './settings.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { prefs } from '../prefs.js';
 import { touchTerr } from '../session.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { filterLib, lazy, libTiles, noteRecent, setSub, stampLabel } from './library.js';
 import { hitObj, render } from './place.js';
 import { view } from './scene.js';
@@ -18,8 +16,6 @@ import { mapScene } from '../../../engine/scene/index.js';
 import { CELL, STAMPS, TERRAIN, tex } from '../../../stamps/art/index.js';
 import { fillIcons } from '../../../ui/icons.js';
 
-/* ---------- v22 UI: library flyout, tool options, eyedropper, fill, rooms, copy/paste, menus, dialogs ---------- */
-fillIcons(document);
 /* Library flyout: slides out when you pick a tool or move onto the tool rail, slides away when you work on the map. Pin keeps it open. */
 export const Fly = (function () {
   const el = $('fly'),
@@ -28,7 +24,7 @@ export const Fly = (function () {
     t = 0;
   try {
     pinned = prefs.getItem('pin') === '1';
-  } catch (e) {}
+  } catch (e) { /* storage blocked: carry on without it */ }
   const hasPane = () => !!PANE_OF[ed.tool];
   function open(force) {
     clearTimeout(t);
@@ -59,7 +55,7 @@ export const Fly = (function () {
     $('pinBtn').setAttribute('aria-pressed', on);
     try {
       prefs.setItem('pin', on ? '1' : '0');
-    } catch (e) {}
+    } catch (e) { /* storage blocked: carry on without it */ }
     if (on) open(true);
   }
   rail.addEventListener('pointerenter', () => open(false));
@@ -85,30 +81,9 @@ export const Fly = (function () {
     },
   };
 })();
-document.querySelectorAll('#tools button:not(#stampRail)').forEach(
-  (b) =>
-    (b.onclick = () => {
-      if (b.dataset.set) {
-        if (ed.stampSet !== b.dataset.set || !(ed.tool === 'stamp' || ed.tool === 'scatter')) {
-          ed.stampSet = b.dataset.set;
-          const first = lastOf[ed.stampSet];
-          if (first) ed.curStamp = first;
-          ed.picked = null;
-        }
-      }
-      setTool(b.dataset.tool);
-      if (PANE_OF[b.dataset.tool]) Fly.open(true);
-      else Fly.close(true);
-    }),
-);
-// TM1.0.4: one Stamps button on the rail (it opens the kind used last); the kinds are chips at the top of the library.
+// One Stamps button on the rail (it opens the kind used last); the kinds are chips at the top of the library.
 // The seven kind buttons stay on the rail, out of sight, so keys 1–7 and everything else that uses them still work.
 const kindBtn = (k) => document.querySelector(`#tools button[data-set="${k}"]`);
-$('stampRail').onclick = () => kindBtn(ed.stampSet || 'nature').click();
-$('setChips').onclick = (e) => {
-  const c = e.target.closest('[data-setchip]');
-  if (c) kindBtn(c.dataset.setchip).click();
-};
 export const lastOf = {
   nature: 'tree',
   made: 'table',
@@ -117,10 +92,6 @@ export const lastOf = {
   fx: 'torchfx',
   rule: 'partystart',
   inter: 'stairs',
-};
-$('curPrev').onclick = () => {
-  if (!PANE_OF[ed.tool]) setTool('stamp');
-  Fly.open(true);
 };
 /* current brush shown on the rail (handy while the library is tucked away) */
 export function syncCur() {
@@ -167,40 +138,11 @@ export function syncOpts() {
     .forEach((b) => b.classList.toggle('on', b.dataset.bs === $('brushSize').value));
   if (typeof Fly !== 'undefined') Fly.sync();
 }
-document.querySelectorAll('#opts [data-mode]').forEach((b) => (b.onclick = () => setTool(b.dataset.mode)));
-document.querySelectorAll('#opts [data-pmode]').forEach((b) => (b.onclick = () => setTool(b.dataset.pmode)));
-document.querySelectorAll('#opts [data-wmode]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      ed.wallMode = b.dataset.wmode;
-      syncOpts();
-    }),
-);
-document.querySelectorAll('#opts [data-bs]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      $('brushSize').value = b.dataset.bs;
-      syncOpts();
-      render();
-    }),
-);
-$('stampMore').onclick = (e) => {
-  e.stopPropagation();
-  const p = $('stampMorePop'),
-    on = p.hidden;
-  hideMenus();
-  p.hidden = !on;
-  $('stampMore').setAttribute('aria-expanded', on);
-};
-$('stampMorePop').addEventListener('pointerdown', (e) => e.stopPropagation());
 export function hideMenus() {
   $('ctxMenu').hidden = true;
   document.querySelectorAll('.pop').forEach((p) => (p.hidden = true));
   $('stampMore').setAttribute('aria-expanded', false);
 }
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.menu,.pop,.pop-wrap')) hideMenus();
-});
 /* eyedropper: picks up a stamp (with its variant, size, turn and flip), a wall, or the ground */
 export function pickAt(p) {
   const o = hitObj(p);
@@ -340,4 +282,64 @@ export function applyRoom(a, b, erase) {
   let n = 0;
   for (const [s, t] of roomSides(a, b)) n += applyWalls(s, t, erase);
   return n;
+}
+
+/** Wire this tool's part of the page (buttons, menus, lists); `wireEditor` in index.js calls it once. */
+export function wireFlyout() {
+  /* ---------- v22 UI: library flyout, tool options, eyedropper, fill, rooms, copy/paste, menus, dialogs ---------- */
+  fillIcons(document);
+  document.querySelectorAll('#tools button:not(#stampRail)').forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (b.dataset.set) {
+          if (ed.stampSet !== b.dataset.set || !(ed.tool === 'stamp' || ed.tool === 'scatter')) {
+            ed.stampSet = b.dataset.set;
+            const first = lastOf[ed.stampSet];
+            if (first) ed.curStamp = first;
+            ed.picked = null;
+          }
+        }
+        setTool(b.dataset.tool);
+        if (PANE_OF[b.dataset.tool]) Fly.open(true);
+        else Fly.close(true);
+      }),
+  );
+  $('stampRail').onclick = () => kindBtn(ed.stampSet || 'nature').click();
+  $('setChips').onclick = (e) => {
+    const c = e.target.closest('[data-setchip]');
+    if (c) kindBtn(c.dataset.setchip).click();
+  };
+  $('curPrev').onclick = () => {
+    if (!PANE_OF[ed.tool]) setTool('stamp');
+    Fly.open(true);
+  };
+  document.querySelectorAll('#opts [data-mode]').forEach((b) => (b.onclick = () => setTool(b.dataset.mode)));
+  document.querySelectorAll('#opts [data-pmode]').forEach((b) => (b.onclick = () => setTool(b.dataset.pmode)));
+  document.querySelectorAll('#opts [data-wmode]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        ed.wallMode = b.dataset.wmode;
+        syncOpts();
+      }),
+  );
+  document.querySelectorAll('#opts [data-bs]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        $('brushSize').value = b.dataset.bs;
+        syncOpts();
+        render();
+      }),
+  );
+  $('stampMore').onclick = (e) => {
+    e.stopPropagation();
+    const p = $('stampMorePop'),
+      on = p.hidden;
+    hideMenus();
+    p.hidden = !on;
+    $('stampMore').setAttribute('aria-expanded', on);
+  };
+  $('stampMorePop').addEventListener('pointerdown', (e) => e.stopPropagation());
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.menu,.pop,.pop-wrap')) hideMenus();
+  });
 }

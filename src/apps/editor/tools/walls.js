@@ -1,19 +1,13 @@
-// Wall tool geometry, the tool state, the sample map and level names.
+// Wall tool geometry and level names.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './trap-preview-2.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { lvNames } from '../session.js';
 import { lvDefName, lvNum } from '../../shared/links.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { mapScene } from '../../../engine/scene/index.js';
 import { CELL, STAMPS } from '../../../stamps/art/index.js';
 
-/* ---------- Map resize with anchor ---------- */
-ed.anchor = [0.5, 0.5];
-/* ---------- Wall tool ---------- */
-ed.curWall = 'wall';
 export const gridPt = (p) => ({
   x: Math.max(0, Math.min(mapScene.cols, Math.round(p.x / CELL))),
   y: Math.max(0, Math.min(mapScene.rows, Math.round(p.y / CELL))),
@@ -81,18 +75,6 @@ export function applyWalls(a, b, erase) {
   }
   return n;
 }
-ed.tool = 'select';
-ed.curStamp = 'tree';
-ed.curTerrain = 'flagstone';
-ed.ghostRot = 0;
-ed.sel = null;
-ed.snapOn = true;
-ed.zoom = 1;
-ed.panX = 0;
-ed.panY = 0;
-ed.hover = null;
-ed.spaceDown = false;
-ed.drag = null;
 // default direction
 export const UPOF = {
   stairs: 'stairsup',

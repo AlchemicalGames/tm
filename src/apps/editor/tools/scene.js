@@ -1,12 +1,10 @@
 // The editor scene: ground, stamps, ghosts, paper, lighting, fog, DM markers and the tool overlays; fog brushes; the players' window.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './raise.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { blitBase, requestRender } from '../frame.js';
-import { $ } from './basics.js';
-import { lvUiDraw } from './levels-ui.js';
+import { $ } from './page.js';
+import { lvUiDraw } from './levels.js';
 import { animTick } from './place.js';
 import { toast } from './settings.js';
 import { curVar } from './walls.js';
@@ -35,9 +33,8 @@ import {
 } from '../../../engine/scene/index.js';
 import { ANIM_STILL, CELL, JOINW, MOODS, STAMPS, TAU, hash2, inkify, mute } from '../../../stamps/art/index.js';
 
-// TM1.0.3: the editor's mood light (see drawScene): the mood layer cache, and the mood-lit copy of the cached base
-const EDM = { v: null, c: null, k: '' };
-EDM.layers = moodCache(() => EDM.v);
+// The editor's mood light (see drawScene): the mood layer cache, and the mood-lit copy of the cached base
+const EDM = { v: null, c: null, k: '', layers: moodCache(() => EDM.v) };
 // the base on g (just laid by blitBase) mood-lit: from the copy when the base and the mood are unchanged (moved and scaled
 // as the base is while the view moves), else lit now and copied
 function edMoodBase(g, s, ox, oy, skip, mood, parts) {
@@ -302,7 +299,7 @@ export function drawScene(g, opt) {
       if (opt.live) blitBase(g, opt, skip, p, noDraw);
       else drawSceneBase(g, opt, null, p);
     };
-  // TM1.0.3: mood light on the editor's screen comes from a mood-lit copy of the cached base, and the few things drawn live
+  // mood light on the editor's screen comes from a mood-lit copy of the cached base, and the few things drawn live
   // over it (the stamp being dragged, animated stamps, the ghost) are lit on their own; v63 laid the mood over the whole
   // screen every frame. Water ripples (under the stamps) get the stamps cut out of them from the base's stamp layer. Not
   // when the live things cover most of the screen.
@@ -327,8 +324,8 @@ export function drawScene(g, opt) {
   } else base(0);
   // what is drawn live over the base (gg's transform set to the world); with b (a screen box) only what reaches it
   const drawLive = (gg, b) => {
-    const vr = b ? { x0: (b.x - ox) / s, y0: (b.y - oy) / s, x1: (b.x + b.w - ox) / s, y1: (b.y + b.h - oy) / s } : null,
-      near = (o) => !vr || objInView(o, vr);
+    const reach = b ? { x0: (b.x - ox) / s, y0: (b.y - oy) / s, x1: (b.x + b.w - ox) / s, y1: (b.y + b.h - oy) / s } : null,
+      near = (o) => !reach || objInView(o, reach);
     if (skip && near(skip)) {
       if (JOINW.has(skip.type)) drawWallNet(gg, [skip], ppc);
       else drawObj(gg, skip, 1, ppc);
@@ -515,9 +512,6 @@ export function setFog(on) {
   mapScene.fogOn = on;
   $('fogChk').checked = on;
 }
-/* ---------- Player window (second screen) ---------- */
-ed.pwin = null;
-ed.pcv = null;
 export function openPlayerWindow() {
   if (ed.pwin && !ed.pwin.closed) {
     ed.pwin.focus();
@@ -527,7 +521,7 @@ export function openPlayerWindow() {
   let w = null;
   try {
     w = window.open('', 'tme-player', 'width=1280,height=720');
-  } catch (e) {}
+  } catch (e) { /* pop-ups blocked: w stays null */ }
   if (!w) {
     toast('The browser blocked the player window. Use Player view (P) on this screen instead.');
     return;
@@ -557,7 +551,7 @@ export function openPlayerWindow() {
   } catch (e) {
     try {
       w.close();
-    } catch (_) {}
+    } catch (_) { /* already closed */ }
     ed.pwin = null;
     toast('This page can’t draw into a separate window here. Use Player view (P) instead.');
   }

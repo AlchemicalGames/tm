@@ -1,7 +1,7 @@
 // TM1.23.0 (B): the map's little picture, made after each save in the editor: the whole map fitted in 240 × 150, as
 // the players see it (no grid, no fog, and none of the DM's markers: hidden traps, secret doors, DM-only stamps, party
 // start), kept beside the map in the library (library/previews.js).
-import { drawScene } from './v63/index.js';
+import { drawScene } from './tools/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { PREVIEW_H, PREVIEW_W, savePreview } from '../../library/previews.js';

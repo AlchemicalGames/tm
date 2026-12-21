@@ -20,7 +20,7 @@ import { buildSample } from '../shared/sample-map.js';
 import {
   DOWNOF, UPOF, closeModal, ed, edBusy, fit, lvDefName, lvLabel, lvNum, oneStart, render, showModal, syncLvUI,
   syncSel, syncUI, toast, view,
-} from './v63/index.js';
+} from './tools/index.js';
 
 const AUTOSAVE_KEY = 'autosave';
 const HANDOFF_KEY = 'tm1:handoff'; // sessionStorage: { name, id, text } from the DM table's Edit button

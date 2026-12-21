@@ -1,7 +1,7 @@
 // The map editor page.
 //
-// The page's HTML and CSS (moved from v63) go up first; then the editor logic is loaded, which wires the
-// page as it loads; then the session starts with the autosaved map and the first frame is drawn.
+// The page's HTML and CSS go up first; then the editor's tools are loaded and wire the page's controls; then the
+// session starts with the autosaved map and the first frame is drawn.
 import { APP_VERSION } from '../../core/version.js';
 import { fillIcons } from '../../ui/icons.js';
 import { bootPage, takeFresh } from '../boot.js';
@@ -27,12 +27,13 @@ async function startEditor() {
   const [{ prefs }, { sceneVars }] = await Promise.all([import('./prefs.js'), import('../../engine/scene/index.js')]);
   sceneVars.ANIM_ON = prefs.getItem('anim') !== '0'; // "Animate steam and smoke", remembered per browser
   const [editor, session, files, frame] = await Promise.all([
-    import('./v63/index.js'), import('./session.js'), import('./files.js'), import('./frame.js'),
+    import('./tools/index.js'), import('./session.js'), import('./files.js'), import('./frame.js'),
   ]);
-  const fresh = takeFresh('editor'); // TM1.0.5
+  editor.wireEditor();
+  const fresh = takeFresh('editor');
   await session.startSession({ storage: page.storage, fresh });
 
-  // the order v63 started in
+  // the order the page has always started in
   editor.syncUI();
   editor.setTool('select');
   editor.filterLib();
@@ -45,7 +46,7 @@ async function startEditor() {
   } else if (!prefs.getItem('welcomed')) setTimeout(() => editor.showDlg('welcome'), WELCOME_AFTER_MS);
   new ResizeObserver(() => editor.render()).observe(editor.$('stage'));
   frame.startFrames();
-  // TM0.7.1: "Show frame rate (debug)" under This screen (setting tm1:fpsShow, shared with the table and the TV)
+  // "Show frame rate (debug)" under This screen (setting tm1:fpsShow, shared with the table and the TV)
   const { createFpsMeter } = await import('../../ui/fps-meter.js');
   const meter = createFpsMeter({ extra: () => (frame.groundBusy() ? 'ground still drawing' : '') });
   frame.setFrameMeter(meter);
@@ -61,7 +62,7 @@ async function startEditor() {
     meter.show(fpsShown());
     editor.$('fpsChk').checked = fpsShown();
   });
-  // TM1.0.4: hold ? to see every button's key (a tap still opens Shortcuts and help)
+  // hold ? to see every button's key (a tap still opens Shortcuts and help)
   const { installKeyHints } = await import('../../ui/tip.js');
   installKeyHints({
     tap: () => editor.$('helpBtn').click(),
@@ -71,7 +72,7 @@ async function startEditor() {
   });
   frame.nextFrame(editor.fit);
   document.body.dataset.editor = 'ready';
-  return { editor, session, files, frame, preview: () => import('./preview.js') }; // TM1.23.0: tools/make-previews.mjs
+  return { editor, session, files, frame, preview: () => import('./preview.js') }; // preview: for tools/make-previews.mjs
 }
 
 // For the browser tests and for looking around in the console; nothing in the app reads it.

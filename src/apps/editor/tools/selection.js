@@ -1,29 +1,22 @@
 // Selection, the object card and switching tools.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './pointer.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { caveLen } from '../../shared/links.js';
 import { commit } from '../session.js';
 import { AREA, areaClear } from './area.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { lastOf, syncCur, syncOpts } from './flyout.js';
-import { fillTo } from './levels-ui.js';
+import { fillTo } from './levels.js';
 import { fillCatSel, filterLib, setSub, showTab } from './library.js';
 import { render, snapObj } from './place.js';
 import { view } from './scene.js';
 import { toast } from './settings.js';
-import { trapSfx } from './trap-preview-2.js';
+import { trapSfx } from './trap-sounds.js';
 import { curVar } from './walls.js';
 import { hidOK, isLink, isTrap, mapScene, sprite, trapKind } from '../../../engine/scene/index.js';
 import { CELL, SECRET_DOORS, STAMPS } from '../../../stamps/art/index.js';
 
-/* ---------- Selection actions (v22: several objects at once) ---------- */
-ed.multi = new Set();
-ed.picked = null;
-ed.wallMode = 'line';
-ed.clip = null;
 export const selList = () =>
   ed.multi.size ? [...ed.multi].filter((o) => mapScene.objects.includes(o)) : ed.sel ? [ed.sel] : [];
 export function setSel(o) {
@@ -123,50 +116,7 @@ export function flipSel() {
     render();
   }
 }
-$('trapPrev').onclick = () => {
-  if (ed.sel && isTrap(ed.sel)) {
-    ed.edAnims.push({ o: ed.sel, t0: performance.now(), seed: (Math.random() * 1e6) | 0 });
-    trapSfx(trapKind(ed.sel).k);
-    render();
-  }
-};
-$('delBtn').onclick = removeSel;
-$('dupBtn').onclick = duplicate;
-$('toFront').onclick = () => reorder(true);
-$('toBack').onclick = () => reorder(false);
-$('flipBtn').onclick = flipSel;
-$('rotBtn').onclick = () => rotSel(90);
-$('selClose').onclick = () => {
-  setSel(null);
-  render();
-};
-$('selRot').oninput = (e) => {
-  if (ed.sel) {
-    ed.sel.rot = +e.target.value;
-    syncSel();
-    render();
-  }
-};
-$('selRot').onchange = () => commit();
-$('selScale').oninput = (e) => {
-  if (ed.sel) {
-    ed.sel.scale = +e.target.value;
-    syncSel();
-    render();
-  }
-};
-$('selScale').onchange = () => commit();
 export const lrLabel = (v) => (v <= 0 ? 'Off' : (+v).toFixed(2) + '×');
-$('selLr').oninput = (e) => {
-  if (ed.sel) {
-    const v = +e.target.value;
-    if (v === 1) delete ed.sel.lr;
-    else ed.sel.lr = v;
-    $('selLrV').textContent = lrLabel(v);
-    render();
-  }
-};
-$('selLr').onchange = () => commit();
 export function stepVar(dir) {
   if (!ed.sel) return;
   const n = STAMPS[ed.sel.type].nv || 3;
@@ -176,8 +126,6 @@ export function stepVar(dir) {
   syncSel();
   render();
 }
-$('varPrev').onclick = () => stepVar(-1);
-$('varNext').onclick = () => stepVar(1);
 export function syncSel() {
   const L = selList(),
     on = L.length > 0;
@@ -262,7 +210,7 @@ export function setTool(t) {
     .forEach((b) =>
       b.classList.toggle('on', b.dataset.tool === rt && (!b.dataset.set || b.dataset.set === ed.stampSet)),
     );
-  // TM1.0.4: the rail's Stamps button and the library's kind chips (not counted as rail tools: class cur)
+  // the rail's Stamps button and the library's kind chips (not counted as rail tools: class cur)
   $('stampRail').classList.toggle('cur', rt === 'stamp');
   document.querySelectorAll('#setChips [data-setchip]').forEach((c) => c.classList.toggle('cur', c.dataset.setchip === ed.stampSet));
   document.querySelectorAll('[data-stamp]').forEach((b) => {
@@ -337,4 +285,53 @@ export function thumb(key, v) {
   g.imageSmoothingQuality = 'high';
   g.drawImage(a, x0, y0, bw, bh, 64 - (bw * k) / 2, 64 - (bh * k) / 2, bw * k, bh * k);
   return c.toDataURL();
+}
+
+/** Wire this tool's part of the page (buttons, menus, lists); `wireEditor` in index.js calls it once. */
+export function wireSelection() {
+  $('trapPrev').onclick = () => {
+    if (ed.sel && isTrap(ed.sel)) {
+      ed.edAnims.push({ o: ed.sel, t0: performance.now(), seed: (Math.random() * 1e6) | 0 });
+      trapSfx(trapKind(ed.sel).k);
+      render();
+    }
+  };
+  $('delBtn').onclick = removeSel;
+  $('dupBtn').onclick = duplicate;
+  $('toFront').onclick = () => reorder(true);
+  $('toBack').onclick = () => reorder(false);
+  $('flipBtn').onclick = flipSel;
+  $('rotBtn').onclick = () => rotSel(90);
+  $('selClose').onclick = () => {
+    setSel(null);
+    render();
+  };
+  $('selRot').oninput = (e) => {
+    if (ed.sel) {
+      ed.sel.rot = +e.target.value;
+      syncSel();
+      render();
+    }
+  };
+  $('selRot').onchange = () => commit();
+  $('selScale').oninput = (e) => {
+    if (ed.sel) {
+      ed.sel.scale = +e.target.value;
+      syncSel();
+      render();
+    }
+  };
+  $('selScale').onchange = () => commit();
+  $('selLr').oninput = (e) => {
+    if (ed.sel) {
+      const v = +e.target.value;
+      if (v === 1) delete ed.sel.lr;
+      else ed.sel.lr = v;
+      $('selLrV').textContent = lrLabel(v);
+      render();
+    }
+  };
+  $('selLr').onchange = () => commit();
+  $('varPrev').onclick = () => stepVar(-1);
+  $('varNext').onclick = () => stepVar(1);
 }

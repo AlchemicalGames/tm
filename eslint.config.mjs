@@ -12,9 +12,9 @@ const sharedRules = {
   'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
 };
 
-// Folders holding code moved from v63 (stamp and ground art, scene drawing, the editor's tools and panels). Everything else imports them
+// Folders holding code moved from v63 (stamp and ground art, scene drawing). Everything else imports them
 // through their index.js, which loads the files in the order v63 ran them.
-const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene', 'src/apps/editor/v63'];
+const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art', 'src/engine/scene'];
 const movedGlobs = MOVED.map((folder) => `${folder}/**/*.js`);
 
 // One block per layer: no imports from layers it may not use, and no packages (the app has no
@@ -33,8 +33,8 @@ function importPatterns(layer, insideMoved) {
   }
   if (!insideMoved) {
     patterns.push({
-      regex: '/(stamps/(art|kit)|terrain/art|engine/scene|v63)/(?!index\\.js$)',
-      message: 'Import moved v63 code through its index.js (stamps/art/index.js, engine/scene/index.js or apps/editor/v63/index.js or apps/table/v63/index.js), which keeps the load order.',
+      regex: '/(stamps/(art|kit)|terrain/art|engine/scene)/(?!index\\.js$)',
+      message: 'Import moved v63 code through its index.js (stamps/art/index.js or engine/scene/index.js), which keeps the load order.',
     });
   }
   return patterns;
@@ -109,6 +109,17 @@ const noBlur = {
   },
 };
 
+// The editor's tools wire the page in their wire…() functions, which wireEditor runs in a fixed order; at load a tool
+// file only declares (data, functions, page look-ups), so no file depends on which loads first.
+const wireMsg = 'Wire the page in this file\'s wire…() function (tools/index.js wireEditor runs it); a tool file only declares at load.';
+const editorTools = {
+  files: ['src/apps/editor/tools/**/*.js'],
+  rules: {
+    'no-restricted-syntax': ['error', ...noBlur.rules['no-restricted-syntax'].slice(1),
+      { selector: 'Program > :matches(ExpressionStatement, BlockStatement, TryStatement, IfStatement)', message: wireMsg }],
+  },
+};
+
 export default [
   { ignores: ['dist/**', 'dist-single/**', 'node_modules/**', 'src/vendor/**', 'tests/golden/**'] },
   js.configs.recommended,
@@ -124,6 +135,7 @@ export default [
   pureRules,
   longArt,
   noBlur,
+  editorTools,
   {
     files: ['tests/helpers/picture-page.js'], // runs in the browser during the picture tests
     languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: globals.browser },

@@ -1,6 +1,5 @@
 {
  "numbered": [
-  "src/apps/editor/v63/trap-preview-2.js",
   "src/engine/anim/prims-1.js",
   "src/engine/anim/prims-2.js",
   "src/engine/anim/prims-3.js",
@@ -37,18 +36,18 @@
    "src/apps/editor/files.js",
    "src/apps/editor/frame.js",
    "src/apps/editor/session.js",
-   "src/apps/editor/v63/area.js",
-   "src/apps/editor/v63/flyout.js",
-   "src/apps/editor/v63/index.js",
-   "src/apps/editor/v63/levels-ui.js",
-   "src/apps/editor/v63/library.js",
-   "src/apps/editor/v63/place.js",
-   "src/apps/editor/v63/pointer.js",
-   "src/apps/editor/v63/raise.js",
-   "src/apps/editor/v63/scene.js",
-   "src/apps/editor/v63/selection.js",
-   "src/apps/editor/v63/settings.js",
-   "src/apps/editor/v63/walls.js"
+   "src/apps/editor/tools/area.js",
+   "src/apps/editor/tools/flyout.js",
+   "src/apps/editor/tools/index.js",
+   "src/apps/editor/tools/levels.js",
+   "src/apps/editor/tools/library.js",
+   "src/apps/editor/tools/place.js",
+   "src/apps/editor/tools/pointer.js",
+   "src/apps/editor/tools/raise.js",
+   "src/apps/editor/tools/scene.js",
+   "src/apps/editor/tools/selection.js",
+   "src/apps/editor/tools/settings.js",
+   "src/apps/editor/tools/walls.js"
   ],
   [
    "src/apps/table/dm/host-actions.js",

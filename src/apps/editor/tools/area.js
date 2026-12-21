@@ -1,13 +1,11 @@
 // The area box (delete, move, copy), multi-select, copy and paste, the right-click menu, dialogs and the empty-map prompt.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './flyout.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { nextFrame } from '../frame.js';
 import { prefs, uiScale } from '../prefs.js';
 import { commit, resizeMap, revertBoard, touchTerr } from '../session.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { Fly, hideMenus, pickAt } from './flyout.js';
 import { render } from './place.js';
 import { fit } from './pointer.js';
@@ -266,7 +264,7 @@ export function drawAreaUI(g) {
     for (const it of f.items) {
       try {
         drawObj(g, it.o, f.kind === 'cop' ? 0.85 : 1, ppc);
-      } catch (e) {}
+      } catch (e) { /* a stamp that can't draw is left out of the preview */ }
     }
   }
   g.fillStyle = f ? 'rgba(201,154,75,.06)' : 'rgba(201,154,75,.14)';
@@ -276,16 +274,6 @@ export function drawAreaUI(g) {
   g.lineWidth = 2 * px;
   g.strokeRect(x, y, w, h);
   g.restore();
-}
-document
-  .querySelectorAll('#areaBar [data-area]')
-  .forEach((bt) => bt.addEventListener('click', () => areaDo(bt.dataset.area)));
-{
-  const c = $('areaCancel');
-  if (c)
-    c.addEventListener('click', () => {
-      AREA.f ? areaCancel() : areaClear();
-    });
 }
 export function drawMultiUI(g) {
   const L = selList(),
@@ -332,14 +320,14 @@ export function copySel() {
   ed.clip = { items: L.map((o) => ({ ...o, x: o.x - cx, y: o.y - cy })) };
   try {
     prefs.setItem('clip', JSON.stringify(ed.clip));
-  } catch (e) {}
+  } catch (e) { /* storage blocked: carry on without it */ }
   toast(`Copied ${L.length} object${L.length === 1 ? '' : 's'}. Ctrl+V pastes at the mouse.`);
 }
 export function pasteClip() {
   if (!ed.clip) {
     try {
       ed.clip = JSON.parse(prefs.getItem('clip') || 'null');
-    } catch (e) {}
+    } catch (e) { /* storage blocked: carry on without it */ }
   }
   if (!ed.clip || !ed.clip.items || !ed.clip.items.length) {
     toast('Nothing copied yet. Select something and press Ctrl+C.');
@@ -418,63 +406,24 @@ export function closeDlgs() {
     if (!d.hidden && d.id === 'welcome')
       try {
         prefs.setItem('welcomed', '1');
-      } catch (e) {}
+      } catch (e) { /* storage blocked: carry on without it */ }
     d.hidden = true;
   });
   view.focus();
 }
-document.querySelectorAll('.dlg').forEach((d) => {
-  d.addEventListener('pointerdown', (e) => {
-    if (e.target === d) closeDlgs();
-  });
-  d.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeDlgs));
-});
-$('helpBtn').onclick = () => showDlg('helpDlg');
-$('tourBtn').onclick = () => showDlg('welcome');
-$('exportTop').onclick = () => {
-  updateExpInfo();
-  showDlg('expDlg');
-};
-/** The New map dialog as an ordinary New (the toolbar) or as the empty start's New / Open prompt (TM1.0.5). */
+/** The New map dialog as an ordinary New (the toolbar) or as the empty start's New / Open prompt. */
 function newDlgMode(start) {
   $('newT').textContent = start ? 'Start a map' : 'New map';
   $('newOpenMap').hidden = !start;
   $('newDlg').querySelector('[data-new="blank"]').hidden = start;
   $('newHint').hidden = start;
   $('newRecent').hidden = true;
-  if (start) dispatchEvent(new Event('tm1:startdlg')); // TM1.21.0 (J): files.js fills in the last 5 maps
+  if (start) dispatchEvent(new Event('tm1:startdlg')); // files.js fills in the last 5 maps
 }
-$('newBtn').onclick = () => {
-  newDlgMode(false);
-  showDlg('newDlg');
-};
 export function showStartDlg() {
   newDlgMode(true);
   showDlg('newDlg');
 }
-$('newOpenMap').onclick = () => {
-  closeDlgs();
-  $('openBtn').click();
-};
-document.querySelectorAll('[data-new]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      const k = b.dataset.new,
-        sz = $('newSize').value;
-      closeDlgs();
-      if (sz) {
-        const [c, r] = sz.split('x');
-        resizeMap(c, r);
-      }
-      if (k === 'under') $('newCave').click();
-      else {
-        if (k === 'outdoor') mapScene.bg = 'grass';
-        $('newMap').click();
-      }
-      $('newSize').value = '';
-      fit();
-    }),
-);
 /* map settings drawer */
 export function showMap(on) {
   $('mapPanel').hidden = !on;
@@ -485,29 +434,7 @@ export function showMap(on) {
     $('bgSel').focus();
   }
 }
-$('mapBtn').onclick = () => showMap($('mapPanel').hidden);
-$('mapClose').onclick = () => showMap(false);
-$('edgeSel').onchange = (e) => {
-  mapScene.smooth = e.target.value === '1';
-  $('smoothChk').checked = mapScene.smooth;
-  commit();
-  render();
-};
 export const PAPERS = { clean: [false, false, false], parch: [true, true, false], old: [true, true, true] };
-$('paperSel').onchange = (e) => {
-  const v = PAPERS[e.target.value];
-  if (!v) return;
-  [mapScene.grain, mapScene.paper, mapScene.coffee] = v;
-  commit();
-  render();
-};
-/* header toggles */
-$('gridBtn').onclick = () => {
-  mapScene.grid.show = !mapScene.grid.show;
-  commit();
-  render();
-};
-$('roofBtn').onclick = () => toggleRoofs();
 /* empty state on a blank map */
 export function syncEmpty() {
   const blank =
@@ -517,20 +444,95 @@ export function syncEmpty() {
     mapScene.bg !== SOLID;
   $('emptyState').hidden = !blank || ed.playerMode || openDlg();
 }
-document.querySelectorAll('[data-es]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      setTool(b.dataset.es);
-      Fly.open(true);
-      $('emptyState').hidden = true;
-    }),
-);
-$('esCave').onclick = () => $('newCave').click();
-/* interface size choice (this screen only) */
-$('uiSel').value = uiScale.pref;
-$('uiSel').onchange = (e) => {
-  uiScale.set(e.target.value);
-  nextFrame(() => {
-    render();
+
+/** Wire this tool's part of the page (buttons, menus, lists); `wireEditor` in index.js calls it once. */
+export function wireArea() {
+  document
+    .querySelectorAll('#areaBar [data-area]')
+    .forEach((bt) => bt.addEventListener('click', () => areaDo(bt.dataset.area)));
+  {
+    const c = $('areaCancel');
+    if (c)
+      c.addEventListener('click', () => {
+        AREA.f ? areaCancel() : areaClear();
+      });
+  }
+  document.querySelectorAll('.dlg').forEach((d) => {
+    d.addEventListener('pointerdown', (e) => {
+      if (e.target === d) closeDlgs();
+    });
+    d.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeDlgs));
   });
-};
+  $('helpBtn').onclick = () => showDlg('helpDlg');
+  $('tourBtn').onclick = () => showDlg('welcome');
+  $('exportTop').onclick = () => {
+    updateExpInfo();
+    showDlg('expDlg');
+  };
+  $('newBtn').onclick = () => {
+    newDlgMode(false);
+    showDlg('newDlg');
+  };
+  $('newOpenMap').onclick = () => {
+    closeDlgs();
+    $('openBtn').click();
+  };
+  document.querySelectorAll('[data-new]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const k = b.dataset.new,
+          sz = $('newSize').value;
+        closeDlgs();
+        if (sz) {
+          const [c, r] = sz.split('x');
+          resizeMap(c, r);
+        }
+        if (k === 'under') $('newCave').click();
+        else {
+          if (k === 'outdoor') mapScene.bg = 'grass';
+          $('newMap').click();
+        }
+        $('newSize').value = '';
+        fit();
+      }),
+  );
+  $('mapBtn').onclick = () => showMap($('mapPanel').hidden);
+  $('mapClose').onclick = () => showMap(false);
+  $('edgeSel').onchange = (e) => {
+    mapScene.smooth = e.target.value === '1';
+    $('smoothChk').checked = mapScene.smooth;
+    commit();
+    render();
+  };
+  $('paperSel').onchange = (e) => {
+    const v = PAPERS[e.target.value];
+    if (!v) return;
+    [mapScene.grain, mapScene.paper, mapScene.coffee] = v;
+    commit();
+    render();
+  };
+  /* header toggles */
+  $('gridBtn').onclick = () => {
+    mapScene.grid.show = !mapScene.grid.show;
+    commit();
+    render();
+  };
+  $('roofBtn').onclick = () => toggleRoofs();
+  document.querySelectorAll('[data-es]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        setTool(b.dataset.es);
+        Fly.open(true);
+        $('emptyState').hidden = true;
+      }),
+  );
+  $('esCave').onclick = () => $('newCave').click();
+  /* interface size choice (this screen only) */
+  $('uiSel').value = uiScale.pref;
+  $('uiSel').onchange = (e) => {
+    uiScale.set(e.target.value);
+    nextFrame(() => {
+      render();
+    });
+  };
+}

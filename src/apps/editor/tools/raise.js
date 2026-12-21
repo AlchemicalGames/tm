@@ -1,11 +1,9 @@
 // Raise and lower ground brushes, and the "working" pill.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './walls.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { touchTerr } from '../session.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { brushRect } from './place.js';
 import { mapScene } from '../../../engine/scene/index.js';
 
@@ -50,8 +48,6 @@ export function elevAt(p, erase) {
   if (ch) touchTerr();
   return ch;
 }
-ed.edBusyT = 0;
-ed.edFirst = false;
 export function edBusy(on) {
   const b = $('edBusy');
   if (!b) return;

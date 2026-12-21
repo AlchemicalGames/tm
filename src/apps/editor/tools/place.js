@@ -1,13 +1,11 @@
 // Tile view, the frame, snapping, hit tests, ground painting, wall-hugging, natural offset and the scatter brush.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './scene.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { groundBusy, requestRender } from '../frame.js';
 import { touchTerr } from '../session.js';
 import { drawAreaUI, drawMultiUI } from './area.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { roomSegs } from './flyout.js';
 import { edBusy } from './raise.js';
 import { drawScene, fogBrushRect, renderPlayer, vg, view } from './scene.js';
@@ -21,7 +19,6 @@ import { CELL, STAMPS, WET } from '../../../stamps/art/index.js';
 /* v21: Tile view (editor only, starts off, not saved in the map). Every painted cell is drawn as a plain square of its
    texture with an ink line wherever two different terrains meet, so you can see exactly which cell is which (no
    blending, transitions or rough cave edges). Player view, the player window, exports and the viewer stay natural. */
-ed.tileView = false;
 export function setTileView(on) {
   ed.tileView = on;
   const b = $('tileBtn');
@@ -36,10 +33,8 @@ export function setTileView(on) {
       : 'Tile view off.',
   );
 }
-ed.edAnims = [];
 /* v20: hovering a roof stamp hides it (dashed outline instead) so you can see and work on what's under it.
    The selected roof stays visible; the player window and Player view always show roofs. */
-ed.peek = null;
 export function roofUnder(p) {
   if (ed.playerMode || !p) return null;
   for (let i = mapScene.objects.length - 1; i >= 0; i--) {

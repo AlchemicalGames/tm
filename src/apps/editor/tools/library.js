@@ -1,22 +1,17 @@
 // The stamp library: sets, tiles with variants and stars, recent stamps, search tags and the one search box.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './selection.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { prefs } from '../prefs.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { Fly } from './flyout.js';
 import { view } from './scene.js';
 import { setTool, thumb } from './selection.js';
-import { V41_TAGS } from './trap-preview-2.js';
 import { curVar } from './walls.js';
 import { STAMPS } from '../../../stamps/art/index.js';
 import { iconSvg } from '../../../ui/icons.js';
 
 export const libTiles = {};
-/* v23: stamps are split into four tools on the rail: Natural, Objects (man-made), Vehicles and Traps */
-ed.stampSet = 'made';
 export const SETS = {
   nature: 'Natural',
   made: 'Objects',
@@ -148,16 +143,10 @@ export const SUB_ORDER = {
   rule: [TOK_SUB, RULE_SUB],
   inter: INTER_G.map((x) => x[0]),
 };
-ed.favs = new Set();
-ed.recents = [];
-try {
-  ed.favs = new Set(JSON.parse(prefs.getItem('favs') || '[]'));
-  ed.recents = JSON.parse(prefs.getItem('recent') || '[]').filter((k) => STAMPS[k.split('#')[0]]);
-} catch (e) {}
 export const saveFavs = () => {
   try {
     prefs.setItem('favs', JSON.stringify([...ed.favs]));
-  } catch (e) {}
+  } catch (e) { /* storage blocked: carry on without it */ }
 };
 // a DM trap trigger is remembered with its kind (trap#3), everything else by stamp
 export const recKey = (key, v) => {
@@ -169,12 +158,11 @@ export function noteRecent(key, v) {
   ed.recents = [rk, ...ed.recents.filter((k) => k !== rk)].slice(0, 10);
   try {
     prefs.setItem('recent', JSON.stringify(ed.recents));
-  } catch (e) {}
+  } catch (e) { /* storage blocked: carry on without it */ }
   if (typeof drawRecent === 'function') drawRecent();
 }
 export const stampLabel = (d, v) => (d.dm && d.vn ? (d.vlab || 'Trap: ') + d.vn[v || 0] : d.name);
 export function chooseStamp(key, v) {
-  const d = STAMPS[key];
   ed.picked = null;
   ed.stampSet = setSub(key)[0];
   ed.curStamp = key;
@@ -293,72 +281,7 @@ export const lazy = (t) => {
   else t._paint();
 };
 export const lib = $('stampLib');
-ed.curCat = 'All';
-{
-  const groups = {};
-  for (const key in STAMPS) {
-    if (key.includes('~')) continue;
-    const d = STAMPS[key];
-    if (!d.cat || d.cat === 'Walls & doors' || d.legacy) continue;
-    const [s, g] = setSub(key);
-    ((groups[s] ??= {})[g] ??= []).push(key);
-  }
-  for (const s of Object.keys(SETS)) {
-    const subs = Object.keys(groups[s] || {}).sort(
-      (a, b) => ((SUB_ORDER[s].indexOf(a) + 99) % 99) - ((SUB_ORDER[s].indexOf(b) + 99) % 99),
-    );
-    for (const g of subs) {
-      const h = document.createElement('div');
-      h.className = 'cat';
-      h.textContent = g;
-      h.dataset.cat = g;
-      h.dataset.set = s;
-      lib.appendChild(h);
-      const grid = document.createElement('div');
-      grid.className = 'lib';
-      grid.dataset.cat = g;
-      grid.dataset.set = s;
-      lib.appendChild(grid);
-      let keys = groups[s][g];
-      if (s === 'vehicle') {
-        const order = VEH.find((v) => v[0] === g);
-        if (order) keys = order[1].filter((k) => keys.includes(k));
-      }
-      if (s === 'inter') keys = INTER_ORD.filter((k) => keys.includes(k));
-      if (g === RULE_SUB)
-        keys = keys.sort(
-          (a, b) =>
-            (a === 'partystart' ? -2 : a === 'caveentry' ? -1 : 0) -
-            (b === 'partystart' ? -2 : b === 'caveentry' ? -1 : 0),
-        );
-      for (const key of keys) {
-        const d = STAMPS[key];
-        if (d.dm && d.vn && (d.nv || 1) > 1) for (let v = 0; v < d.nv; v++) grid.appendChild(libBtn(key, v));
-        else grid.appendChild(libBtn(key));
-      }
-    }
-  }
-}
-for (const key in STAMPS)
-  if (!key.includes('~') && STAMPS[key].cat === 'Walls & doors')
-    (STAMPS[key].wall ? $('wallLib') : $('doorLib')).appendChild(libBtn(key));
 export const chips = $('catChips');
-for (const [c, l] of [
-  ['All', 'All'],
-  ['★', 'Starred'],
-  ['Recent', 'Recent'],
-]) {
-  const b = document.createElement('button');
-  b.textContent = l;
-  b.dataset.cat = c;
-  b.onclick = () => {
-    ed.curCat = c;
-    $('catSel').value = '';
-    $('stampSearch').value = '';
-    filterLib();
-  };
-  chips.appendChild(b);
-}
 export function fillCatSel() {
   const cs = $('catSel');
   cs.textContent = '';
@@ -374,17 +297,6 @@ export function fillCatSel() {
   }
   cs.hidden = cs.options.length < 3;
 }
-$('catSel').onchange = () => {
-  const cs = $('catSel'),
-    c = cs.value;
-  if (!c) return;
-  ed.curCat = 'All';
-  $('stampSearch').value = '';
-  filterLib();
-  cs.value = c;
-  const h = lib.querySelector(`.cat[data-set="${ed.stampSet}"][data-cat="${CSS.escape(c)}"]`);
-  if (h) h.scrollIntoView({ block: 'start' });
-};
 export function drawRecent() {
   const r = $('recentRow');
   r.textContent = '';
@@ -541,6 +453,96 @@ export const V15_TAGS = {
   glow: 'glow fireorb',
   decal: 'plaza glow',
 };
+export const V41_TAGS = {
+  dungeon: 'gallows stocks shackles rack bigweb cocoon nest mimic portalarch carcass animalbones animalskull',
+  prison: 'shackles rack stocks gallows ironbars cage',
+  torture: 'rack shackles stocks',
+  execution: 'gallows stocks',
+  town: 'gallows stocks lamppost mausoleum opengrave windmill waterwheel forge grindstone',
+  spider: 'bigweb cocoon nest cobweb',
+  web: 'bigweb cocoon cobweb',
+  egg: 'nest',
+  dragon: 'nest animalskull',
+  owlbear: 'nest carcass',
+  lair: 'nest carcass animalbones animalskull bigweb cocoon',
+  chest: 'mimic',
+  treasure: 'mimic',
+  monster: 'mimic',
+  portal: 'portalarch portalfx',
+  magic: 'portalarch portalfx magicfx glowmush fairyring',
+  rune: 'portalfx portalarch',
+  bone: 'animalbones animalskull carcass',
+  skull: 'animalskull candlefx',
+  desert: 'cactus animalskull',
+  trap: 'beartrap caltrops nettrap pendulum',
+  puzzle: 'pendulum',
+  net: 'nettrap',
+  cage: 'nettrap',
+  spike: 'caltrops',
+  blade: 'pendulum',
+  tavern: 'barcounter kegrack chandelier mug',
+  inn: 'barcounter kegrack bathtub hottub chandelier',
+  bar: 'barcounter kegrack',
+  keg: 'kegrack barcounter',
+  wine: 'kegrack',
+  light: 'chandelier lamppost torchfx candlefx campfirefx brazierfx magicfx glowmush glowworms',
+  temple: 'pews shrine tapestry chandelier candlefx',
+  church: 'pews shrine',
+  chapel: 'pews shrine',
+  idol: 'shrine',
+  bath: 'bathtub hottub',
+  wizard: 'globe telescope portalarch',
+  observatory: 'telescope globe',
+  wall: 'tapestry shackles kegrack icicles',
+  banner: 'tapestry',
+  carpet: 'tornrug',
+  rug: 'tornrug',
+  smithy: 'forge grindstone anvil',
+  blacksmith: 'forge grindstone anvil',
+  mill: 'waterwheel waterwheelanim windmill windmillsails',
+  farm: 'windmill windmillsails',
+  river: 'river rivermist waterwheel waterwheelanim wfspray',
+  street: 'lamppost',
+  lamp: 'lamppost torchfx',
+  grave: 'mausoleum opengrave chesttomb gravecross gravemound crypthouse',
+  graveyard: 'mausoleum opengrave groundfog chesttomb gravecross gravemound crypthouse',
+  cemetery: 'mausoleum opengrave chesttomb gravecross gravemound crypthouse gravestone',
+  crypt: 'mausoleum crypthouse chesttomb ossuary bonepile',
+  tomb: 'chesttomb crypthouse mausoleum sarcophagus',
+  bones: 'ossuary bonepile',
+  ossuary: 'ossuary bonepile',
+  catacomb: 'ossuary bonepile',
+  cross: 'gravecross',
+  angel: 'gravecross',
+  obelisk: 'gravecross',
+  mound: 'gravemound',
+  barrow: 'gravemound',
+  ruin: 'vines',
+  cave: 'vines orevein minesupport glowworms glowmush bubbles',
+  winter: 'snowdrift icicles frozenpuddle',
+  snow: 'snowdrift icicles',
+  ice: 'icicles frozenpuddle',
+  mine: 'minesupport orevein',
+  ore: 'orevein',
+  gold: 'orevein',
+  animated:
+    'windmillsails waterwheelanim anthill river rivermist wfspray bubbles portalfx groundfog glowmush glowworms torchfx candlefx campfirefx brazierfx magicfx flicker',
+  fire: 'torchfx candlefx campfirefx brazierfx flicker forge',
+  flame: 'torchfx candlefx campfirefx brazierfx magicfx flicker',
+  water: 'river rivermist wfspray',
+  waterfall: 'wfspray',
+  swamp: 'bubbles groundfog',
+  lava: 'bubbles',
+  potion: 'bubbles',
+  fog: 'groundfog rivermist',
+  mist: 'groundfog rivermist',
+  ant: 'anthill',
+  insect: 'anthill',
+  mushroom: 'glowmush fairyring',
+  fungus: 'glowmush',
+  worm: 'glowworms',
+  fairy: 'fairyring',
+};
 for (const T of [MORE_TAGS, V12_TAGS, V13_TAGS, V14_TAGS, V15_TAGS, V41_TAGS])
   for (const [k, v] of Object.entries(T)) TAGS[k] = (TAGS[k] ? TAGS[k] + ' ' : '') + v;
 export const tagged = {};
@@ -676,31 +678,113 @@ export function filterLib() {
   }
   drawRecent();
 }
-ed.curPane = 'stamps';
 export function showTab(t) {
   ed.curPane = t;
   if ($('stampSearch').value.trim()) return;
   document.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
   filterLib();
 }
-$('stampSearch').oninput = filterLib;
-$('stampSearch').addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    e.stopPropagation();
-    if (e.target.value) {
-      e.target.value = '';
-      filterLib();
-    } else {
-      view.focus();
-      Fly.close(true);
+
+/** Wire this tool's part of the page (buttons, menus, lists); `wireEditor` in index.js calls it once. */
+export function wireLibrary() {
+  try {
+    ed.favs = new Set(JSON.parse(prefs.getItem('favs') || '[]'));
+    ed.recents = JSON.parse(prefs.getItem('recent') || '[]').filter((k) => STAMPS[k.split('#')[0]]);
+  } catch (e) { /* storage blocked: carry on without it */ }
+  {
+    const groups = {};
+    for (const key in STAMPS) {
+      if (key.includes('~')) continue;
+      const d = STAMPS[key];
+      if (!d.cat || d.cat === 'Walls & doors' || d.legacy) continue;
+      const [s, g] = setSub(key);
+      ((groups[s] ??= {})[g] ??= []).push(key);
     }
-  } else if (e.key === 'Enter') {
-    const b = [...document.querySelectorAll('.flybody .tile')].find((t) => !t.hidden && !t.closest('[hidden]'));
-    if (b) {
-      b.querySelector('button').click();
-      e.target.value = '';
-      filterLib();
-      view.focus();
+    for (const s of Object.keys(SETS)) {
+      const subs = Object.keys(groups[s] || {}).sort(
+        (a, b) => ((SUB_ORDER[s].indexOf(a) + 99) % 99) - ((SUB_ORDER[s].indexOf(b) + 99) % 99),
+      );
+      for (const g of subs) {
+        const h = document.createElement('div');
+        h.className = 'cat';
+        h.textContent = g;
+        h.dataset.cat = g;
+        h.dataset.set = s;
+        lib.appendChild(h);
+        const grid = document.createElement('div');
+        grid.className = 'lib';
+        grid.dataset.cat = g;
+        grid.dataset.set = s;
+        lib.appendChild(grid);
+        let keys = groups[s][g];
+        if (s === 'vehicle') {
+          const order = VEH.find((v) => v[0] === g);
+          if (order) keys = order[1].filter((k) => keys.includes(k));
+        }
+        if (s === 'inter') keys = INTER_ORD.filter((k) => keys.includes(k));
+        if (g === RULE_SUB)
+          keys = keys.sort(
+            (a, b) =>
+              (a === 'partystart' ? -2 : a === 'caveentry' ? -1 : 0) -
+              (b === 'partystart' ? -2 : b === 'caveentry' ? -1 : 0),
+          );
+        for (const key of keys) {
+          const d = STAMPS[key];
+          if (d.dm && d.vn && (d.nv || 1) > 1) for (let v = 0; v < d.nv; v++) grid.appendChild(libBtn(key, v));
+          else grid.appendChild(libBtn(key));
+        }
+      }
     }
   }
-});
+  for (const key in STAMPS)
+    if (!key.includes('~') && STAMPS[key].cat === 'Walls & doors')
+      (STAMPS[key].wall ? $('wallLib') : $('doorLib')).appendChild(libBtn(key));
+  for (const [c, l] of [
+    ['All', 'All'],
+    ['★', 'Starred'],
+    ['Recent', 'Recent'],
+  ]) {
+    const b = document.createElement('button');
+    b.textContent = l;
+    b.dataset.cat = c;
+    b.onclick = () => {
+      ed.curCat = c;
+      $('catSel').value = '';
+      $('stampSearch').value = '';
+      filterLib();
+    };
+    chips.appendChild(b);
+  }
+  $('catSel').onchange = () => {
+    const cs = $('catSel'),
+      c = cs.value;
+    if (!c) return;
+    ed.curCat = 'All';
+    $('stampSearch').value = '';
+    filterLib();
+    cs.value = c;
+    const h = lib.querySelector(`.cat[data-set="${ed.stampSet}"][data-cat="${CSS.escape(c)}"]`);
+    if (h) h.scrollIntoView({ block: 'start' });
+  };
+  $('stampSearch').oninput = filterLib;
+  $('stampSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (e.target.value) {
+        e.target.value = '';
+        filterLib();
+      } else {
+        view.focus();
+        Fly.close(true);
+      }
+    } else if (e.key === 'Enter') {
+      const b = [...document.querySelectorAll('.flybody .tile')].find((t) => !t.hidden && !t.closest('[hidden]'));
+      if (b) {
+        b.querySelector('button').click();
+        e.target.value = '';
+        filterLib();
+        view.focus();
+      }
+    }
+  });
+}

@@ -149,7 +149,8 @@ export function countsOf(files) {
   const fields = new Set();
   for (const source of files.values()) for (const [, name] of stripComments(source).matchAll(/(?<![.\w$])vs\.([A-Za-z_$][\w$]*)/g)) fields.add(name);
   return {
-    'v63 lines (table + editor)': lines('src/apps/table/v63/') + lines('src/apps/editor/v63/'),
+    // the folders still kept in v63's load order (lint's moved list): stamp and ground art, scene drawing
+    'moved-code lines': ['src/stamps/art/', 'src/stamps/kit/', 'src/terrain/art/', 'src/engine/scene/'].reduce((sum, folder) => sum + lines(folder), 0),
     'vs fields': fields.size,
     'numbered files': [...files.keys()].filter(isNumbered).length,
     'files in import cycles': importCycles(new Map([...files].filter(([path]) => path.endsWith('.js')))).flat().length,

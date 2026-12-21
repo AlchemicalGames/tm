@@ -1,9 +1,7 @@
 // Levels in the editor: the level list, stair links in the object card and the labels drawn on the map.
 //
-// Moved from the frozen v63 editor (the code is v63's own, reformatted; see tm1/tm0.3-notes.md "How the editor was moved").
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
-import './area.js'; // load order: this file's code runs after the one before it, as in v63
-import { ed } from './vars.js';
+import { ed } from './state.js';
 import { lkAll, lkDn, lkSet, lkUp } from '../../shared/links.js';
 import {
   LV_MAX,
@@ -19,7 +17,7 @@ import {
   lvOk,
   lvPartner,
 } from '../session.js';
-import { $ } from './basics.js';
+import { $ } from './page.js';
 import { hitObj, render, toWorld } from './place.js';
 import { view } from './scene.js';
 import { setSel, syncSel } from './selection.js';
@@ -147,52 +145,6 @@ export const lkPick = (up) => (e) => {
         (r.added ? '. Matching ' + STAMPS[r.pt].name.toLowerCase() + ' added there.' : '.'),
     );
 };
-$('selTo').onchange = lkPick(true);
-$('selTo2').onchange = lkPick(false);
-$('selGo').onclick = () => {
-  if (ed.sel) lvTravel(ed.sel, lkUp(ed.sel));
-};
-$('selGo2').onclick = () => {
-  if (ed.sel) lvTravel(ed.sel, lkDn(ed.sel));
-};
-$('selSecret').onchange = (e) => {
-  if (!ed.sel) return;
-  if (e.target.checked) ed.sel.hid = 1;
-  else delete ed.sel.hid;
-  commit();
-  render();
-  toast(
-    e.target.checked
-      ? SECRET_DOORS.has(ed.sel.type)
-        ? 'Secret door: looks like wall to the players until you reveal it in the viewer.'
-        : hidOK(ed.sel)
-          ? 'Hidden: the players can’t see it until they spot it. In the viewer, click its green magnifier box to reveal it.'
-          : 'Secret: hidden from players until found.'
-      : 'No longer secret.',
-  );
-};
-$('selNm').oninput = (e) => {
-  if (!ed.sel || ed.sel.type !== 'token') return;
-  const v = e.target.value.trim().slice(0, 32);
-  if (v) ed.sel.nm = v;
-  else delete ed.sel.nm;
-  render();
-};
-$('selNm').onchange = () => {
-  if (ed.sel && ed.sel.type === 'token') commit();
-};
-$('lvUp').onclick = () => lvAdd(1);
-$('lvDown').onclick = () => lvAdd(-1);
-view.addEventListener('dblclick', (e) => {
-  if (ed.playerMode || ed.tool !== 'select') return;
-  const p = toWorld(e),
-    o = hitObj(p);
-  if (isLink(o) && lkAll(o).length) {
-    const u = lkUp(o),
-      d = lkDn(o);
-    lvTravel(o, u !== undefined && d !== undefined ? (p.y < o.y ? u : d) : (u ?? d));
-  }
-});
 /* editor-only overlay: the walls of the next level toward the surface (dashed blue), and where each stairway leads */
 export const lvGhost = true;
 export function lvUiDraw(g, s) {
@@ -266,4 +218,54 @@ export function lvUiDraw(g, s) {
     g.fillText(txt, x + 4 / s, y + h / 2 + 0.5 / s);
   }
   g.restore();
+}
+
+/** Wire this tool's part of the page (buttons, menus, lists); `wireEditor` in index.js calls it once. */
+export function wireLevels() {
+  $('selTo').onchange = lkPick(true);
+  $('selTo2').onchange = lkPick(false);
+  $('selGo').onclick = () => {
+    if (ed.sel) lvTravel(ed.sel, lkUp(ed.sel));
+  };
+  $('selGo2').onclick = () => {
+    if (ed.sel) lvTravel(ed.sel, lkDn(ed.sel));
+  };
+  $('selSecret').onchange = (e) => {
+    if (!ed.sel) return;
+    if (e.target.checked) ed.sel.hid = 1;
+    else delete ed.sel.hid;
+    commit();
+    render();
+    toast(
+      e.target.checked
+        ? SECRET_DOORS.has(ed.sel.type)
+          ? 'Secret door: looks like wall to the players until you reveal it in the viewer.'
+          : hidOK(ed.sel)
+            ? 'Hidden: the players can’t see it until they spot it. In the viewer, click its green magnifier box to reveal it.'
+            : 'Secret: hidden from players until found.'
+        : 'No longer secret.',
+    );
+  };
+  $('selNm').oninput = (e) => {
+    if (!ed.sel || ed.sel.type !== 'token') return;
+    const v = e.target.value.trim().slice(0, 32);
+    if (v) ed.sel.nm = v;
+    else delete ed.sel.nm;
+    render();
+  };
+  $('selNm').onchange = () => {
+    if (ed.sel && ed.sel.type === 'token') commit();
+  };
+  $('lvUp').onclick = () => lvAdd(1);
+  $('lvDown').onclick = () => lvAdd(-1);
+  view.addEventListener('dblclick', (e) => {
+    if (ed.playerMode || ed.tool !== 'select') return;
+    const p = toWorld(e),
+      o = hitObj(p);
+    if (isLink(o) && lkAll(o).length) {
+      const u = lkUp(o),
+        d = lkDn(o);
+      lvTravel(o, u !== undefined && d !== undefined ? (p.y < o.y ? u : d) : (u ?? d));
+    }
+  });
 }

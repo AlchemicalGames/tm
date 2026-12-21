@@ -1,8 +1,28 @@
-// The editor logic moved from v63. Import from here, never from the files beside it: this index loads them in
-// the order v63 ran them (they wire up the page as they load, so the editor's HTML must be on the page first).
-import './levels-ui.js';
-export { $, oneStart, startObj } from './basics.js';
-export { SFX_ON, V41_TAGS, trapSfx } from './trap-preview-2.js';
+// The editor's tools, by job: placing, walls, the area box, selection, raising ground, levels, the library and
+// map settings, with the scene they draw. Each file wires its own buttons in a wire function; wireEditor runs them
+// once the editor's HTML is on the page.
+import { wireArea } from './area.js';
+import { wireFlyout } from './flyout.js';
+import { wireLevels } from './levels.js';
+import { wireLibrary } from './library.js';
+import { wirePointer } from './pointer.js';
+import { wireSelection } from './selection.js';
+import { wireSettings } from './settings.js';
+
+/** Wire the page's controls. The order is the one the buttons were first wired in, which later steps rely on
+ * (the library's tiles exist before the flyout fills its icons). */
+export function wireEditor() {
+  wirePointer();
+  wireSelection();
+  wireLibrary();
+  wireSettings();
+  wireFlyout();
+  wireArea();
+  wireLevels();
+}
+export { $ } from './page.js';
+export { oneStart, startObj } from './party-start.js';
+export { SFX_ON, trapSfx } from './trap-sounds.js';
 export {
   DIRS,
   DOWNOF,
@@ -194,5 +214,5 @@ export {
   lvTravel,
   lvUiDraw,
   syncLvUI,
-} from './levels-ui.js';
-export { ed } from './vars.js';
+} from './levels.js';
+export { ed } from './state.js';

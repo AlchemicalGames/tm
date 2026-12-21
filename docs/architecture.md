@@ -56,8 +56,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 - The other way round, a plug-in offers the table something with `provide({ name: fn })` and the table calls `offered.name?.()`
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
-- **Moved code** (`apps/editor/v63/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
-  Its files run in the order their `index.js` lists; importing one directly changes the load order. The DM table has no v63 left: its
+- **Moved code** (`stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
+  Its files run in the order their `index.js` lists; importing one directly changes the load order. The editor and the DM table have no v63 left: its
   own parts are in `apps/table/dm/` (the Creatures panel, the toolbar menus, the host for remote screens), which only `start.js` loads or
   hands in (`useCreatures`, `useBarMenus`), so a player's page never reaches them. The old `vs` object is gone: the camera is `cam`
   (`viewer/view.js`), the screen state `scr` (`apps/table/screen/state.js`), the sound `snd` (`apps/table/sound/mixer.js`), the rooms `board.rooms`.
@@ -116,9 +116,13 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Map editor
 
 - **Owner:** `apps/editor/session.js` (the open map, undo, levels, autosave), `apps/editor/files.js` (save, open, download), `apps/editor/frame.js`;
-  tools by job in `apps/editor/v63/` (`place.js`, `walls.js`, `area.js`, `selection.js`, `library.js`, `levels-ui.js`, `pointer.js`…).
+  tools by job in `apps/editor/tools/` (`place.js`, `walls.js`, `area.js`, `selection.js`, `raise.js`, `levels.js`, `library.js`, `settings.js`,
+  `flyout.js`, `pointer.js`, `scene.js`, `trap-sounds.js`). The working state is `ed` (`apps/editor/tools/state.js`, every field starts there). Each file wires
+  its own buttons in a `wire…()` function; `wireEditor()` (`apps/editor/tools/index.js`) runs them in a fixed order once the HTML is on the page, so no file
+  depends on load order.
 - **Tests:** `tests/e2e/editor-parity.test.mjs` (golden sessions), `tests/e2e/editor.test.mjs`.
-- **Watch for:** every edit goes through `commit` in `session.js`, or undo and autosave miss it.
+- **Watch for:** every edit goes through `commit` in `session.js`, or undo and autosave miss it. A tool file's top level only declares
+  (data, functions, page look-ups through `$` in `apps/editor/tools/page.js`); anything that wires the page goes in its `wire…()`.
 
 ## Table session (doors, rooms, levels)
 

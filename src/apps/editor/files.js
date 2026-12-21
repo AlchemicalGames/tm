@@ -11,7 +11,7 @@ import { createLibraryDialogs } from '../shared/library-dialogs.js';
 import { prefs, settings } from './prefs.js';
 import { editsNow, flushAutosave, mapJson, openMapText } from './session.js';
 import { savedText } from '../../library/backup.js';
-import { $, closeModal, showModal, toast } from './v63/index.js';
+import { $, closeModal, showModal, toast } from './tools/index.js';
 
 // TM1.16.0: where things are saved (a folder, this browser or a GitHub repo) is chosen once per browser (store.js);
 // its settings stay in this browser only ("tm1:store", "tm1:gh", "tm1:gh-sha").
