@@ -42,7 +42,7 @@ test('app code cannot import packages', async () => {
   assert.equal((await importProblems('apps', 'node:fs')).length, 1);
 });
 
-test('moved v63 code is imported through its index, which keeps the load order', async () => {
+test('the stamp and ground art is imported through its index, which registers it', async () => {
   assert.equal((await importProblems('engine', '../stamps/art/core-set.js')).length, 1);
   assert.equal((await importProblems('engine', '../stamps/kit/draw.js')).length, 1);
   assert.equal((await importProblems('engine', '../stamps/art/index.js')).length, 0);
@@ -51,7 +51,7 @@ test('moved v63 code is imported through its index, which keeps the load order',
   assert.equal((await importProblems('apps', '../engine/scene/objects.js')).length, 0);
   assert.equal((await importProblems('apps/editor', './tools/place.js')).length, 0);
   assert.equal((await importProblems('apps/editor/tools', './place.js')).length, 0);
-  // inside the moved folders the files import each other directly
+  // inside the art folders the files import each other directly
   assert.equal((await importProblems('stamps/art', '../kit/draw.js')).length, 0);
   // the scene drawing reaches the art through its index like everything else
   assert.equal((await importProblems('engine/scene', './objects.js')).length, 0);

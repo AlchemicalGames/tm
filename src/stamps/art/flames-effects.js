@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './interiors-town-4.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
 import { STAMPS } from './core-set.js';
@@ -220,7 +219,6 @@ export function fire41(g, F, t, sd) {
   } else if (b === 'firepit') {
     box41(g, -0.46, -0.46, 0.92, 0.92, '#6f6a63', '#33312d', 0.03);
     for (let i = 0; i < 8; i++) {
-      const k = (i / 8) * 4;
       box41(
         g,
         -0.46 + (i % 3) * 0.31,
@@ -495,37 +493,6 @@ export const FIRE41 = {
     L: [{ n: 'Glow only — lay over a static light', old: 6, r: 0 }],
   },
 };
-for (const k in FIRE41) {
-  const D = FIRE41[k],
-    Ls = D.L;
-  V41_KEYS.push(k);
-  STAMPS[k] = {
-    name: D.name,
-    cat: 'Dungeon',
-    w: 1,
-    h: 1,
-    sh: 'none',
-    noOutline: true,
-    noGen: 1,
-    anim: 1,
-    fx: D.fx,
-    fxs: D.fxs || 'Fire & light',
-    nv: Ls.length,
-    vn: Ls.map((f) => f.n),
-    af: (g, v, t, sd) => fire41(g, Ls[(v || 0) % Ls.length], t, sd),
-    light: {
-      r: 2.5,
-      c: '255,170,80',
-      cv: Ls.map((f) => f.lc || '255,170,80'),
-      rv: Ls.map((f) => f.r),
-      off: Ls.map((f, i) => (f.r ? -1 : i)).filter((i) => i >= 0),
-    },
-    draw(g) {
-      fire41(g, Ls[artVars.VAR % Ls.length], ANIM_STILL, 0);
-    },
-  };
-}
-STAMPS.flames.legacy = 1;
 export const FLAME_MIG = [
   ['torchfx', 0],
   ['candlefx', 0],
@@ -535,8 +502,6 @@ export const FLAME_MIG = [
   ['magicfx', 1],
   ['flicker', 0],
 ];
-STAMPS.steam.fxs = 'Smoke, steam & fog';
-STAMPS.ripples.fxs = STAMPS.tide.fxs = 'Water';
 /* ===== Animated effects ===== */
 export const fade41 = (u) => Math.max(0, Math.min(1, Math.min(u, 1 - u) * 4));
 export const RIVER = [
@@ -714,3 +679,40 @@ export const PORT = [
   { n: 'Pulsing runes', c: '255,200,90', m: '255,240,200', runes: 1 },
   { n: 'Pulsing runes (blue)', c: '110,210,255', m: '220,245,255', runes: 1 },
 ];
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  for (const k in FIRE41) {
+    const D = FIRE41[k],
+      Ls = D.L;
+    V41_KEYS.push(k);
+    STAMPS[k] = {
+      name: D.name,
+      cat: 'Dungeon',
+      w: 1,
+      h: 1,
+      sh: 'none',
+      noOutline: true,
+      noGen: 1,
+      anim: 1,
+      fx: D.fx,
+      fxs: D.fxs || 'Fire & light',
+      nv: Ls.length,
+      vn: Ls.map((f) => f.n),
+      af: (g, v, t, sd) => fire41(g, Ls[(v || 0) % Ls.length], t, sd),
+      light: {
+        r: 2.5,
+        c: '255,170,80',
+        cv: Ls.map((f) => f.lc || '255,170,80'),
+        rv: Ls.map((f) => f.r),
+        off: Ls.map((f, i) => (f.r ? -1 : i)).filter((i) => i >= 0),
+      },
+      draw(g) {
+        fire41(g, Ls[artVars.VAR % Ls.length], ANIM_STILL, 0);
+      },
+    };
+  }
+  STAMPS.flames.legacy = 1;
+  STAMPS.steam.fxs = 'Smoke, steam & fog';
+  STAMPS.ripples.fxs = STAMPS.tide.fxs = 'Water';
+}

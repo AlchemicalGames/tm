@@ -1,8 +1,7 @@
-// Stamp art: more stairs and ladders, opened chests, waterfall, double doors, DM-only markers, open tents.
+// Stamp art: tents and round huts with curtain doors, and the DM-only markers.
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './stairs-doors.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
 import { C, INK, L, P, RR, mute } from '../kit/draw.js';
@@ -10,23 +9,6 @@ import { STAMPS, hx } from './core-set.js';
 import { fixed } from './cabin-town.js';
 import { blob } from './wear-details.js';
 import { coneRoof } from './ships-roofs-caves.js';
-
-STAMPS.knownarea = {
-  name: 'Known area · half dark (DM only)',
-  cat: 'Dungeon',
-  dm: 1,
-  w: 1,
-  h: 1,
-  sh: 'none',
-  noOutline: 1,
-  noGen: 1,
-  nv: 1,
-  draw(g) {
-    fixed(() => {
-      knownIcon(g, 'rgba(60,120,210,.3)', '#3d7fd6', '#1b3f73');
-    });
-  },
-};
 export function knownIcon(g, fill, line, ink) {
   g.fillStyle = fill;
   g.strokeStyle = line;
@@ -478,25 +460,45 @@ export function hutRoof(g) {
     });
   fixed(() => curtainFlap(g, -0.3, 0.3, r - 0.02, mute(HUT_CUR[v]), INK));
 }
-for (const t of SHELTERS) {
-  const b = STAMPS[t];
-  if (!b) continue;
-  STAMPS[t + '~open'] = Object.assign({}, b, {
-    shelter: 0,
-    shOpen: 1,
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  STAMPS.knownarea = {
+    name: 'Known area · half dark (DM only)',
+    cat: 'Dungeon',
+    dm: 1,
+    w: 1,
+    h: 1,
     sh: 'none',
+    noOutline: 1,
     noGen: 1,
+    nv: 1,
     draw(g) {
-      shelterWalls(g, t, artVars.VAR, false);
+      fixed(() => {
+        knownIcon(g, 'rgba(60,120,210,.3)', '#3d7fd6', '#1b3f73');
+      });
     },
-  });
-  STAMPS[t + '~dark'] = Object.assign({}, b, {
-    shelter: 0,
-    shOpen: 1,
-    sh: 'none',
-    noGen: 1,
-    draw(g) {
-      shelterDark(g, t, artVars.VAR);
-    },
-  });
+  };
+  for (const t of SHELTERS) {
+    const b = STAMPS[t];
+    if (!b) continue;
+    STAMPS[t + '~open'] = Object.assign({}, b, {
+      shelter: 0,
+      shOpen: 1,
+      sh: 'none',
+      noGen: 1,
+      draw(g) {
+        shelterWalls(g, t, artVars.VAR, false);
+      },
+    });
+    STAMPS[t + '~dark'] = Object.assign({}, b, {
+      shelter: 0,
+      shOpen: 1,
+      sh: 'none',
+      noGen: 1,
+      draw(g) {
+        shelterDark(g, t, artVars.VAR);
+      },
+    });
+  }
 }

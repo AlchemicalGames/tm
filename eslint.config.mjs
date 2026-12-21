@@ -12,14 +12,14 @@ const sharedRules = {
   'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
 };
 
-// Folders holding code moved from v63 (stamp and ground art). Everything else imports them
-// through their index.js, which loads the files in the order v63 ran them.
-const MOVED = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art'];
-const movedGlobs = MOVED.map((folder) => `${folder}/**/*.js`);
+// Stamp and ground art. Everything else imports it through stamps/art/index.js, which registers
+// the files' stamps, walls and grounds in order; inside these folders the files import each other directly.
+const ART = ['src/stamps/art', 'src/stamps/kit', 'src/terrain/art'];
+const artGlobs = ART.map((folder) => `${folder}/**/*.js`);
 
 // One block per layer: no imports from layers it may not use, and no packages (the app has no
 // runtime dependencies; anything vendored lives in src/vendor/).
-function importPatterns(layer, insideMoved) {
+function importPatterns(layer, insideArt) {
   const forbidden = forbiddenFor(layer);
   const patterns = [{
     regex: '^[^./]',
@@ -31,10 +31,10 @@ function importPatterns(layer, insideMoved) {
       message: `The "${layer}" layer may only import from: ${['itself', ...LAYERS[layer]].join(', ')}.`,
     });
   }
-  if (!insideMoved) {
+  if (!insideArt) {
     patterns.push({
       regex: '/(stamps/(art|kit)|terrain/art)/(?!index\\.js$)',
-      message: 'Import moved v63 code through stamps/art/index.js, which keeps the load order.',
+      message: 'Import the art through stamps/art/index.js, which registers it.',
     });
   }
   return patterns;
@@ -45,26 +45,23 @@ const layerRules = Object.keys(LAYERS).flatMap((layer) => [
     rules: { 'no-restricted-imports': ['error', { patterns: importPatterns(layer, false) }] },
   },
   {
-    files: movedGlobs.filter((glob) => glob.startsWith(`src/${layer}/`)),
+    files: artGlobs.filter((glob) => glob.startsWith(`src/${layer}/`)),
     rules: { 'no-restricted-imports': ['error', { patterns: importPatterns(layer, true) }] },
   },
 ]).filter((block) => block.files.length);
 
-// Moved code keeps v63's own style, so the style rules are off there. Undefined names and
+// v63's own style, kept in the plug-ins' parts: the style rules are off there. Undefined names and
 // layer imports still apply.
-const movedRules = {
-  files: movedGlobs,
-  rules: {
-    'no-shadow': 'off', 'no-unused-vars': 'off', 'prefer-const': 'off', eqeqeq: 'off', 'no-empty': 'off',
-    'no-useless-assignment': 'off', 'no-control-regex': 'off',
-  },
+const v63Style = {
+  'no-shadow': 'off', 'no-unused-vars': 'off', 'prefer-const': 'off', eqeqeq: 'off', 'no-empty': 'off',
+  'no-useless-assignment': 'off', 'no-control-regex': 'off',
 };
 
 // TM0.6: the effects plug-ins. Their parts (src/plugins/<name>/*.js) are moved v63 code: the same relaxed style rules.
 // A plug-in reaches another plug-in only through that plug-in's index.js, and the table only through table-api.js.
 const PLUGIN_PARTS = ['src/plugins/*/*.js'];
 const pluginRules = [
-  { files: PLUGIN_PARTS, ignores: ['src/plugins/*/index.js'], rules: movedRules.rules },
+  { files: PLUGIN_PARTS, ignores: ['src/plugins/*/index.js'], rules: v63Style },
   {
     files: ['src/plugins/**/*.js'],
     rules: {
@@ -129,7 +126,6 @@ export default [
     rules: sharedRules,
   },
   ...layerRules,
-  movedRules,
   ...pluginRules,
   oneScheduler,
   pureRules,

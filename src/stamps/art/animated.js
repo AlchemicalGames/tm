@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './traps-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { CELL, TAU } from '../../terrain/art/texture-kit.js';
 import { STAMPS } from './core-set.js';
@@ -25,7 +24,6 @@ export const ANIM_STILL = 2600;
    steady light breeze. WIND_O = the animated stamp being drawn (set by drawObj) so windL() can turn the wind into its
    own rotated/flipped space and ask the viewer whether it stands somewhere sheltered (WIND.at). ---------- */
 export const WIND = { s: 0, a: 0, live: false, mt: 0, at: null };
-artVars.WIND_O = null;
 export const windT = () => (Date.now() % 1e7) / 1000;
 export function windGust(x, y) {
   const s = WIND.s;
@@ -43,8 +41,8 @@ export function windL() {
     s = o ? windGust(o.x, o.y) * (WIND.at ? WIND.at(o) : 1) : WIND.s;
   }
   if (o) a -= (o.rot * Math.PI) / 180;
-  let x = Math.cos(a),
-    y = Math.sin(a);
+  let x = Math.cos(a);
+  const y = Math.sin(a);
   if (o && o.flip) x = -x;
   return { x, y, s, a: Math.atan2(y, x) };
 }
@@ -67,21 +65,6 @@ export function plumeFrame(g, v, t, sd) {
     fxPuff(g, x, y, r, a, P.c);
   }
 }
-STAMPS.steam = {
-  name: 'Steam & smoke (animated)',
-  cat: 'Clutter & details',
-  w: 1.2,
-  h: 2.6,
-  sh: 'none',
-  noOutline: true,
-  noGen: 1,
-  anim: 1,
-  nv: PLUME.length,
-  vn: PLUME.map((p) => p.n),
-  draw(g) {
-    plumeFrame(g, artVars.VAR, ANIM_STILL, 0);
-  },
-};
 /* ---------- v24: animated water ----------
    Ripple rings (around a rock or post, gentle rings, raindrops) and a tide line that rolls in and out (local −y = the
    land side, waves come from +y). Drawn live like steam: never baked into the cached scene; exports show a still frame. */
@@ -219,40 +202,6 @@ export function tideFrame(g, v, t, sd) {
     fxPuff(g, x, y, 0.04 + hash2(i, sd + 42) * 0.05, a, '255,255,255');
   }
 }
-STAMPS.ripples = {
-  name: 'Water ripples (animated)',
-  cat: 'Ships & water',
-  w: 2,
-  h: 2,
-  sh: 'none',
-  noOutline: true,
-  noGen: 1,
-  anim: 1,
-  under: 1,
-  nv: 3,
-  vn: ['Around a rock or post', 'Gentle rings', 'Raindrops'],
-  af: rippleFrame,
-  draw(g) {
-    rippleFrame(g, artVars.VAR, ANIM_STILL, 0);
-  },
-};
-STAMPS.tide = {
-  name: 'Tide & surf (animated)',
-  cat: 'Ships & water',
-  w: 4,
-  h: 2,
-  sh: 'none',
-  noOutline: true,
-  noGen: 1,
-  anim: 1,
-  under: 1,
-  nv: 3,
-  vn: ['Gentle tide', 'Rolling surf', 'Lake lapping'],
-  af: tideFrame,
-  draw(g) {
-    tideFrame(g, artVars.VAR, ANIM_STILL, 0);
-  },
-};
 /* ---------- v25: animated flames & lights (Effects tool) ----------
    Torch, candle, campfire, brazier, blue magic flame, ghost light, and a glow-only flicker to lay over any static light.
    Drawn live like steam and water (never baked into the cached scene); exports show a still frame. Each variant casts light. */
@@ -506,27 +455,81 @@ export function flameFrame(g, v, t, sd) {
   else if (F.base === 'torch') flameSparks(g, 0, -0.08, 3, t, sd, '255,190,80', 0.15);
   else if (F.base === 'magic') flameSparks(g, 0, -0.06, 5, t, sd, '170,210,255', 0.3);
 }
-STAMPS.flames = {
-  name: 'Flames & lights (animated)',
-  cat: 'Dungeon',
-  w: 1,
-  h: 1,
-  sh: 'none',
-  noOutline: true,
-  noGen: 1,
-  anim: 1,
-  fx: 'fire',
-  nv: FLAMES.length,
-  vn: FLAMES.map((f) => f.n),
-  af: flameFrame,
-  light: {
-    r: 2.5,
-    c: '255,170,80',
-    cv: ['255,170,80', '255,190,120', '255,160,70', '255,165,75', '120,160,255', '140,255,180', '255,170,80'],
-    rv: [2.5, 1.4, 3.5, 3.5, 2.5, 2, 0],
-    off: [6],
-  },
-  draw(g) {
-    flameFrame(g, artVars.VAR, ANIM_STILL, 0);
-  },
-};
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  artVars.WIND_O = null;
+  STAMPS.steam = {
+    name: 'Steam & smoke (animated)',
+    cat: 'Clutter & details',
+    w: 1.2,
+    h: 2.6,
+    sh: 'none',
+    noOutline: true,
+    noGen: 1,
+    anim: 1,
+    nv: PLUME.length,
+    vn: PLUME.map((p) => p.n),
+    draw(g) {
+      plumeFrame(g, artVars.VAR, ANIM_STILL, 0);
+    },
+  };
+  STAMPS.ripples = {
+    name: 'Water ripples (animated)',
+    cat: 'Ships & water',
+    w: 2,
+    h: 2,
+    sh: 'none',
+    noOutline: true,
+    noGen: 1,
+    anim: 1,
+    under: 1,
+    nv: 3,
+    vn: ['Around a rock or post', 'Gentle rings', 'Raindrops'],
+    af: rippleFrame,
+    draw(g) {
+      rippleFrame(g, artVars.VAR, ANIM_STILL, 0);
+    },
+  };
+  STAMPS.tide = {
+    name: 'Tide & surf (animated)',
+    cat: 'Ships & water',
+    w: 4,
+    h: 2,
+    sh: 'none',
+    noOutline: true,
+    noGen: 1,
+    anim: 1,
+    under: 1,
+    nv: 3,
+    vn: ['Gentle tide', 'Rolling surf', 'Lake lapping'],
+    af: tideFrame,
+    draw(g) {
+      tideFrame(g, artVars.VAR, ANIM_STILL, 0);
+    },
+  };
+  STAMPS.flames = {
+    name: 'Flames & lights (animated)',
+    cat: 'Dungeon',
+    w: 1,
+    h: 1,
+    sh: 'none',
+    noOutline: true,
+    noGen: 1,
+    anim: 1,
+    fx: 'fire',
+    nv: FLAMES.length,
+    vn: FLAMES.map((f) => f.n),
+    af: flameFrame,
+    light: {
+      r: 2.5,
+      c: '255,170,80',
+      cv: ['255,170,80', '255,190,120', '255,160,70', '255,165,75', '120,160,255', '140,255,180', '255,170,80'],
+      rv: [2.5, 1.4, 3.5, 3.5, 2.5, 2, 0],
+      off: [6],
+    },
+    draw(g) {
+      flameFrame(g, artVars.VAR, ANIM_STILL, 0);
+    },
+  };
+}

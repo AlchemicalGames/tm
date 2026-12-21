@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './animated.js'; // load order: this file's code runs after the one before it, as in v63
 import { newCanvas } from '../../core/canvas.js';
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
@@ -155,7 +154,7 @@ export const blit41 = (g, s) => g.drawImage(s.c, s.x, s.y, s.w, s.h);
 export function swirl41(g, r, col, t) {
   t = t || 0;
   if (artVars.NOGLOW) return;
-  let gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
   gr.addColorStop(0, 'rgba(8,4,16,.95)');
   gr.addColorStop(0.35, `rgba(${col},.85)`);
   gr.addColorStop(0.8, `rgba(${col},.35)`);

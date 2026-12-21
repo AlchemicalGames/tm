@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import '../../terrain/art/transitions.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from './art-vars.js';
 import { TAU, hsl2rgb, mulberry, paintMap, recolor, rgb2hsl } from '../../terrain/art/texture-kit.js';
 import { hash2 } from './tables.js';
@@ -238,8 +237,6 @@ export function matTexture(g, x0, y0, x1, y1, hex) {
   }
   g.restore();
 }
-artVars.rawPts = null;
-artVars.rawClosed = true;
 export function finish(g, f, s, lw, bb) {
   if (f) {
     const fc = mute(f);
@@ -344,7 +341,7 @@ export function doorLeaf(g, hx, hy, len, ang, f, s, iron) {
   g.rotate(ang);
   RR(g, 0, -0.07, len, 0.14, 0.02, f, s, 0.04);
   if (iron) {
-    for (const x of [0.1, 0.3, 0.5, 0.7].filter((x) => x < len - 0.04)) C(g, x, 0, 0.018, '#8a9098');
+    for (const x of [0.1, 0.3, 0.5, 0.7].filter((bx) => bx < len - 0.04)) C(g, x, 0, 0.018, '#8a9098');
     L(g, 0.03, 0, len - 0.03, 0, 'rgba(0,0,0,.4)', 0.02);
   } else {
     for (let x = len / 4; x < len - 0.05; x += len / 4) L(g, x, -0.055, x, 0.055, 'rgba(40,22,8,.5)', 0.02);
@@ -609,3 +606,22 @@ export function flame(g, r) {
 export const WOOD = '#8a5c32';
 export const WOOD_D = '#3a240f';
 export const GOLD = '#c9a33a';
+
+// a closed book and a lit candle, used as clutter on furniture and shelves
+export const book = (g, x, y, a, c) => {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  RR(g, -0.08, -0.06, 0.16, 0.12, 0.01, c, '#2a0c10', 0.01);
+  L(g, -0.06, 0, 0.06, 0, 'rgba(255,255,255,.5)', 0.008);
+  g.restore();
+};
+export const candle = (g, x, y) => {
+  C(g, x, y, 0.05, '#efe6d0', '#6a5a45', 0.01);
+  C(g, x, y, 0.022, '#ffcf5a');
+};
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  artVars.rawPts = null;
+  artVars.rawClosed = true;
+}

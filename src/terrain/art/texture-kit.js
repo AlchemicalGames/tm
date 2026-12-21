@@ -159,7 +159,7 @@ export function gridTiles(g, R, S, mortar, cols, gap, rad, split, crack) {
         g.strokeStyle = TINK + '.85)';
         g.lineWidth = 3;
         g.stroke();
-        if (R() < (crack == null ? 0.35 : crack)) {
+        if (R() < (crack ?? 0.35)) {
           g.lineWidth = 1.5;
           g.beginPath();
           const cx = x + w * (0.2 + R() * 0.6),
@@ -304,9 +304,6 @@ export function hsl2rgb(h, s, l) {
   else [r, g, b] = [c, 0, x];
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 }
-/* Variants swap materials, not just shades: wood goes walnut / pale ash / cherry / weathered grey, stone goes sandstone /
-   blue-grey / dark slate / mossy, foliage goes autumn / deep green / lime / red, cloth changes colour. Walls get a gentler version. */
-artVars.VSTR = 1;
 export function recolor(r, g, b, v) {
   if (!v) return [r, g, b];
   const [h, s, l] = rgb2hsl(r, g, b);
@@ -348,13 +345,6 @@ export function recolor(r, g, b, v) {
   const k = artVars.VSTR;
   return [r + (out[0] - r) * k, g + (out[1] - g) * k, b + (out[2] - b) * k];
 }
-artVars.VAR = 0;
-artVars.NOGLOW = false;
-artVars.SEASON = '';
-artVars.STONE = 0;
-artVars.EVER = false;
-artVars.GRASSY = false;
-artVars.BARK = '#7a6048';
 export function hatchClusters(g, R, S, n, col) {
   g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
@@ -408,4 +398,18 @@ export function watercolorize(c, seed) {
     d[i + 2] = v[2];
   }
   g.putImageData(id, 0, 0);
+}
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  /* Variants swap materials, not just shades: wood goes walnut / pale ash / cherry / weathered grey, stone goes sandstone /
+     blue-grey / dark slate / mossy, foliage goes autumn / deep green / lime / red, cloth changes colour. Walls get a gentler version. */
+  artVars.VSTR = 1;
+  artVars.VAR = 0;
+  artVars.NOGLOW = false;
+  artVars.SEASON = '';
+  artVars.STONE = 0;
+  artVars.EVER = false;
+  artVars.GRASSY = false;
+  artVars.BARK = '#7a6048';
 }

@@ -1,8 +1,7 @@
-// Stamp art: more trees and plants, rocks and paths, farm; seasons.
+// Stamp art: broken planks, sagging walls and rope fences.
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './foliage-farm-3.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { C, INK, L, P, RR, mute } from '../kit/draw.js';
 import { STAMPS, WE, glowC } from './core-set.js';
@@ -146,9 +145,13 @@ export const WALLS2 = {
     },
   },
 };
-for (const k in WALLS2)
-  STAMPS[k] = Object.assign(
-    { cat: 'Walls & doors', w: 1, snap: 'half', wall: 1, sh: 'rect', noGen: 1, nv: 3 },
-    WALLS2[k],
-  );
-STAMPS.ropefence.sh = 'none';
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  for (const k in WALLS2)
+    STAMPS[k] = Object.assign(
+      { cat: 'Walls & doors', w: 1, snap: 'half', wall: 1, sh: 'rect', noGen: 1, nv: 3 },
+      WALLS2[k],
+    );
+  STAMPS.ropefence.sh = 'none';
+}

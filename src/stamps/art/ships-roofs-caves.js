@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './battle-castle-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU, mulberry } from '../../terrain/art/texture-kit.js';
 import { C, INK, L, P, RR, mute, tracePts } from '../kit/draw.js';
@@ -46,28 +45,27 @@ export const foamRing = (g, rx, ry, sd, n) =>
     }
   });
 /* ship hull: bow points to −y, flat stern at +y. hw(y) gives the half-width of the deck at y. */
-export function hullHW(L, W) {
-  const yb = -L / 2,
-    yf = -L / 2 + L * 0.32,
-    ys = L / 2;
+export function hullHW(len, W) {
+  const yb = -len / 2,
+    yf = -len / 2 + len * 0.32;
   return (y) => {
     if (y < yf) {
       const t = (yf - y) / (yf - yb);
       return W * Math.sqrt(Math.max(0, 1 - t * t));
     }
-    if (y > L / 2 - L * 0.22) {
-      const t = (y - (L / 2 - L * 0.22)) / (L * 0.22);
+    if (y > len / 2 - len * 0.22) {
+      const t = (y - (len / 2 - len * 0.22)) / (len * 0.22);
       return W * (1 - 0.16 * t * t);
     }
     return W;
   };
 }
-export function hullPts(L, W, inset) {
-  const hw = hullHW(L, W),
+export function hullPts(len, W, inset) {
+  const hw = hullHW(len, W),
     pts = [],
     n = 40,
-    y0 = -L / 2 + inset * 1.6,
-    y1 = L / 2 - inset;
+    y0 = -len / 2 + inset * 1.6,
+    y1 = len / 2 - inset;
   for (let i = 0; i <= n; i++) {
     const y = y0 + ((y1 - y0) * i) / n;
     pts.push([Math.max(0, hw(y) - inset), y]);
@@ -103,7 +101,7 @@ export function shipHull(g, Ln, W, deckCol, burnt) {
     }
   });
 }
-export function mastAt(g, y, span, mode, sd) {
+export function mastAt(g, y, span, mode) {
   fixed(() => {
     if (mode !== 'broken') {
       for (const s of [-1, 1]) {

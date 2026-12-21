@@ -1,7 +1,88 @@
-// Every stamp, ground and drawing-kit name moved from v63.
-// Import from here, never from the files beside it: this index loads them in the order v63 ran them,
-// which the stamp tables depend on (later files adjust stamps defined in earlier ones).
-import '../kit/tables.js';
+// Every stamp, ground and drawing-kit name, in one place.
+// Import from here, never from the files beside it: this index is what registers them. Each art file only declares
+// at load; its register() adds its stamps, walls and grounds to the shared tables. Later files adjust stamps defined in
+// earlier ones, so the order below is the one v63 ran them in.
+import { register as textureKit } from '../../terrain/art/texture-kit.js';
+import { register as groundsPathsWater } from '../../terrain/art/grounds-paths-water.js';
+import { register as transitions } from '../../terrain/art/transitions.js';
+import { register as draw } from '../kit/draw.js';
+import { register as coreSet } from './core-set.js';
+import { register as dungeonNature } from './dungeon-nature.js';
+import { register as furnitureTransport } from './furniture-transport.js';
+import { register as cabinTown } from './cabin-town.js';
+import { register as gravesCamp } from './graves-camp.js';
+import { register as wearDetails } from './wear-details.js';
+import { register as tableware } from './tableware.js';
+import { register as householdFishing } from './household-fishing.js';
+import { register as yardWaterside } from './yard-waterside.js';
+import { register as foliageFarm } from './foliage-farm.js';
+import { register as rocksPaths } from './rocks-paths.js';
+import { register as farmFences } from './farm-fences.js';
+import { register as brokenFences } from './broken-fences.js';
+import { register as battleCastle } from './battle-castle.js';
+import { register as castleWalls } from './castle-walls.js';
+import { register as shipsWater } from './ships-water.js';
+import { register as waterfallRoofs } from './waterfall-roofs.js';
+import { register as hutsVolcanic } from './huts-volcanic.js';
+import { register as sewersForest } from './sewers-forest.js';
+import { register as ruinsRidges } from './ruins-ridges.js';
+import { register as traps } from './traps.js';
+import { register as variants } from './variants.js';
+import { register as animated } from './animated.js';
+import { register as lairsPrison } from './lairs-prison.js';
+import { register as trapDevices } from './trap-devices.js';
+import { register as interiorsTown } from './interiors-town.js';
+import { register as curiosMills } from './curios-mills.js';
+import { register as workshopsGraves } from './workshops-graves.js';
+import { register as coldMines } from './cold-mines.js';
+import { register as flamesEffects } from './flames-effects.js';
+import { register as animatedScenery } from './animated-scenery.js';
+import { register as windStamps } from './wind-stamps.js';
+import { register as stairsDoors } from './stairs-doors.js';
+import { register as shelters } from './shelters.js';
+import { register as graveyard } from './graveyard.js';
+
+for (const register of [
+  textureKit,
+  groundsPathsWater,
+  transitions,
+  draw,
+  coreSet,
+  dungeonNature,
+  furnitureTransport,
+  cabinTown,
+  gravesCamp,
+  wearDetails,
+  tableware,
+  householdFishing,
+  yardWaterside,
+  foliageFarm,
+  rocksPaths,
+  farmFences,
+  brokenFences,
+  battleCastle,
+  castleWalls,
+  shipsWater,
+  waterfallRoofs,
+  hutsVolcanic,
+  sewersForest,
+  ruinsRidges,
+  traps,
+  variants,
+  animated,
+  lairsPrison,
+  trapDevices,
+  interiorsTown,
+  curiosMills,
+  workshopsGraves,
+  coldMines,
+  flamesEffects,
+  animatedScenery,
+  windStamps,
+  stairsDoors,
+  shelters,
+  graveyard,
+]) register();
 export {
   CELL,
   PAINTS,
@@ -25,7 +106,7 @@ export {
   wrap,
 } from '../../terrain/art/texture-kit.js';
 export { TERRAIN } from '../../terrain/art/grounds.js';
-export { caustics, crackNet, dirtGen, ripples } from '../../terrain/art/grounds-2.js';
+export { caustics, crackNet, dirtGen, ripples } from '../../terrain/art/grounds-paths-water.js';
 export { TEX, TEX_MAKE, blobMask, overlayTex, rocksTex, tex, tuftsTex } from '../../terrain/art/transitions.js';
 export {
   C,
@@ -41,6 +122,8 @@ export {
   WOOD_D,
   ampFor,
   bareCrown,
+  book,
+  candle,
   dfm,
   doorFrame,
   doorLeaf,
@@ -66,8 +149,8 @@ export { STAMPS, WALLS, WE, glowC, hx, jTicks, rockShape, wBody } from './core-s
 export { BLANKETS, PLANK, RUGS, fixed } from './cabin-town.js';
 export { BOARD, DARK, MUD, ROPE, blob, boards, bootPrint, leaf, twig } from './wear-details.js';
 export { PAL_BIRCH, STRAW, blades, crow, taper } from './foliage-farm.js';
-export { WALLS3 } from './foliage-farm-3.js';
-export { WALLS2 } from './foliage-farm-4.js';
+export { WALLS3 } from './farm-fences.js';
+export { WALLS2 } from './broken-fences.js';
 export {
   BTEAM,
   CHAR,
@@ -85,7 +168,7 @@ export {
   bSoot,
   bSword,
 } from './battle-castle.js';
-export { BONE, BONE_D, WALLS4, bBone } from './battle-castle-2.js';
+export { BONE, BONE_D, WALLS4, bBone } from './castle-walls.js';
 export {
   CANVAS,
   HULL_D,
@@ -120,9 +203,7 @@ export {
   TREES,
   TREE_EXTRA,
   WALL_EXTRA,
-  book,
-  candle,
-} from './traps-2.js';
+} from './variants.js';
 export {
   ANIM_STILL,
   FLAMES,
@@ -161,8 +242,8 @@ export {
   web41,
 } from './lairs-dungeon.js';
 export { BARW, keg41, mug41 } from './interiors-town.js';
-export { MILL_HUB, MILL_L, arm41, millArms41, millBody41, wheel41 } from './interiors-town-2.js';
-export { cactus41 } from './interiors-town-3.js';
+export { MILL_HUB, MILL_L, arm41, millArms41, millBody41, wheel41 } from './curios-mills.js';
+export { cactus41 } from './workshops-graves.js';
 export {
   ARC,
   BUB,
@@ -198,7 +279,7 @@ export {
   sailsFrame,
   wheelFrame,
   wormFrame,
-} from './flames-effects-2.js';
+} from './animated-scenery.js';
 export {
   W53BAN,
   W53FLAG,
@@ -220,7 +301,7 @@ export {
   w53VanePath,
   w53Wash,
 } from './wind-objects.js';
-export { W53 } from './wind-objects-2.js';
+export { W53 } from './wind-stamps.js';
 export {
   DDOOR,
   chestInside47,
@@ -257,7 +338,7 @@ export {
   shelterGeo,
   shelterWalls,
   tentRoof,
-} from './stairs-doors-2.js';
+} from './shelters.js';
 export {
   BUILT,
   FAMS,

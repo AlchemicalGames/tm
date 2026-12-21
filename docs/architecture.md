@@ -4,7 +4,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 **Read only the section for the job.** When a change moves a job to another file, update its section in the same commit
 (a unit test checks that every path named here exists). Paths are under `src/` unless they start with `tests/` or `tools/`.
 
-**Contents:** [Pages](#pages) · [Layers](#layers-and-moved-code) · [Map document](#map-document) · [Stamps and ground](#stamps-and-ground) ·
+**Contents:** [Pages](#pages) · [Layers](#layers-and-old-code) · [Map document](#map-document) · [Stamps and ground](#stamps-and-ground) ·
 [Drawing](#drawing-a-level) · [Table screen](#the-table-screen-tiles-and-frames) · [Preparing](#preparing-the-map-before-play) ·
 [Editor](#map-editor) · [Session](#table-session-doors-rooms-levels) · [Rooms, sight and paths](#rooms-sight-and-paths) · [Fog and sight](#fog-sight-and-light) ·
 [Tokens](#tokens-and-movement) · [Game state](#game-state-hp-conditions-turns) · [Combat](#combat-and-turns) · [TV](#tv) · [Remote play](#remote-play) ·
@@ -36,7 +36,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   can cut that shared code into one more download for both. Load a page's parts through one lazy file (`apps/tv/parts.js`). Run the
   budgets test after adding an import to anything the TV loads; `tests/unit/tm1341.test.mjs` fails if DM-only code reaches the TV.
 
-## Layers and moved code
+## Layers and old code
 
 - `tools/layers.mjs` says which folder may import from which; lint enforces it. Plug-ins reach each other only through `index.js`,
   and the table only through the capabilities in `plugins/table-api.js`:
@@ -56,8 +56,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 - The other way round, a plug-in offers the table something with `provide({ name: fn })` and the table calls `offered.name?.()`
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
-- **Moved code** (`stamps/art/`, `stamps/kit/`, `terrain/art/`) came from the old single-file app.
-  Its files run in the order `stamps/art/index.js` lists; importing one directly changes the load order. The editor and the DM table have no v63 left: its
+- **Stamp and ground art** (`stamps/art/`, `stamps/kit/`, `terrain/art/`) came from the old single-file app; everything else imports it through
+  `stamps/art/index.js`. Nothing is left in load order: an art file's top level only declares, and its `register()` adds its stamps, walls
+  and grounds to the shared tables; the index calls them in v63's order. The editor and the DM table have no v63 left: their
   own parts are in `apps/table/dm/` (the Creatures panel, the toolbar menus, the host for remote screens), which only `start.js` loads or
   hands in (`useCreatures`, `useBarMenus`), so a player's page never reaches them. The old `vs` object is gone: the camera is `cam`
   (`viewer/view.js`), the screen state `scr` (`apps/table/screen/state.js`), the sound `snd` (`apps/table/sound/mixer.js`), the rooms `board.rooms`.
@@ -77,7 +78,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `stamps/registry.js` (one entry per stamp: art and facts; `getStamp`, `stampsWithFlag`), `terrain/registry.js` (`getTerrain`,
   `groundsBlend`), `stamps/map-catalog.js` (what the map loader needs). Art: `stamps/art/`, `stamps/kit/`, `terrain/art/`.
 - **Tests:** `tests/unit/registry.test.mjs`, `tests/e2e/pictures.test.mjs` (golden pictures of every stamp and ground).
-- **Watch for:** later art files adjust earlier tables, so order matters. The art's `mulberry` is a separate number stream from
+- **Watch for:** later art files adjust earlier tables, so the order of the `register()` calls in `stamps/art/index.js` matters; a new
+  art file adds its `register` there. Top-level code in an art file runs before any table is filled: put anything that reads or fills
+  a table in `register()`. The art's `mulberry` is a separate number stream from
   `seededRandom`: swapping it changes every picture.
 
 ## Drawing a level

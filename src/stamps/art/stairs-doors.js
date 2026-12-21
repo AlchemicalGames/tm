@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './wind-objects-2.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
 import { C, GOLD, L, P, RR, WOOD, doorFrame, doorLeaf } from '../kit/draw.js';
@@ -193,7 +192,7 @@ export function cutSteps47(g, v) {
     const N = 5,
       H = 1.9,
       d = H / N;
-    for (let s of [-1, 1])
+    for (const s of [-1, 1])
       P(
         g,
         [
@@ -422,71 +421,6 @@ export function loftLadder47(g, v) {
     }
   });
 }
-for (const [k, d] of Object.entries({
-  pathsteps: {
-    name: 'Stone path steps (outdoor)',
-    w: 1.6,
-    h: 2.4,
-    vn: ['Mossy fieldstone', 'Weathered sandstone', 'Dark slate'],
-    f: pathSteps47,
-  },
-  logsteps: {
-    name: 'Log & earth trail steps',
-    w: 1.5,
-    h: 2.4,
-    vn: ['Fresh timber', 'Old & mossy', 'Birch logs'],
-    f: logSteps47,
-  },
-  cutsteps: { name: 'Rock-cut steps', w: 1.3, h: 2, vn: ['Grey rock', 'Red sandstone', 'Dark basalt'], f: cutSteps47 },
-  grandstairs: {
-    name: 'Grand staircase',
-    w: 2,
-    h: 2,
-    vn: ['White marble', 'Grey stone, red runner', 'Dark stone'],
-    f: grandStairs47,
-  },
-  woodstairs: {
-    name: 'Wooden staircase',
-    w: 1,
-    h: 2,
-    vn: ['Light pine', 'Dark oak', 'Old & broken tread'],
-    f: woodStairs47,
-  },
-  ropeladder: {
-    name: 'Rope ladder',
-    w: 0.9,
-    h: 1.6,
-    vn: ['Hemp', 'Tarred rope', 'Frayed, a rung missing'],
-    f: ropeLadder47,
-  },
-  ironrungs: {
-    name: 'Iron rungs (shaft)',
-    w: 1,
-    h: 1,
-    vn: ['Stone shaft', 'Brick well', 'Rusty rungs'],
-    f: ironRungs47,
-  },
-  loftladder: {
-    name: 'Leaning ladder (tall)',
-    w: 1,
-    h: 2.2,
-    vn: ['Pine', 'Dark wood', 'Old, a rung missing'],
-    f: loftLadder47,
-  },
-}))
-  STAMPS[k] = {
-    name: d.name,
-    cat: 'Dungeon',
-    w: d.w,
-    h: d.h,
-    sh: 'none',
-    nv: 3,
-    vn: d.vn,
-    noGen: 1,
-    draw(g) {
-      d.f(g, artVars.VAR);
-    },
-  };
 /* opened chests (the viewer swaps these in when a chest is clicked open) */
 export function chestInside47(g, x0, y0, w, h, v) {
   RR(g, x0, y0, w, h, 0.03, '#1e1108', '#120a04', 0.012);
@@ -516,55 +450,6 @@ export function chestInside47(g, x0, y0, w, h, v) {
     );
   if (v === 1) C(g, cx, cy, 0.055, '#e8e8f0', '#5a5a70', 0.01);
 }
-STAMPS['chest~open'] = {
-  name: 'Chest (open)',
-  cat: '',
-  w: 1,
-  h: 1,
-  sh: 'rect',
-  nv: 5,
-  noGen: 1,
-  draw(g) {
-    fixed(() => {
-      const v = artVars.VAR % 5,
-        wood = ['#7a4720', '#5e3a1c', '#7a4720', '#6a3a1a', '#5a4a3a'][v];
-      RR(g, -0.42, -0.3, 0.84, 0.6, 0.05, wood, '#2a1708', 0.05);
-      chestInside47(g, -0.35, -0.24, 0.7, 0.48, v);
-      g.fillStyle = GOLD;
-      g.fillRect(-0.28, 0.2, 0.07, 0.1);
-      g.fillRect(0.21, 0.2, 0.07, 0.1);
-      RR(g, -0.42, -0.5, 0.84, 0.18, 0.04, sh47(wood, -0.12), '#2a1708', 0.03);
-      g.fillStyle = GOLD;
-      g.fillRect(-0.28, -0.5, 0.07, 0.18);
-      g.fillRect(0.21, -0.5, 0.07, 0.18);
-      RR(g, -0.06, -0.36, 0.12, 0.06, 0.02, '#e2c25a', '#5a4312', 0.015);
-    });
-  },
-};
-STAMPS['trunk~open'] = {
-  name: 'Travel trunk (open)',
-  cat: '',
-  w: 1.2,
-  h: 0.7,
-  sh: 'rect',
-  nv: 4,
-  noGen: 1,
-  draw(g) {
-    fixed(() => {
-      const v = artVars.VAR % 4,
-        c = ['#6b4524', '#3d5a32', '#2f4a6b', '#7a3a24'][v];
-      RR(g, -0.58, -0.2, 1.16, 0.52, 0.05, c, '#1e1208', 0.04);
-      RR(g, -0.5, -0.14, 1, 0.4, 0.03, '#2a1a10', '#120a04', 0.01);
-      RR(g, -0.42, -0.1, 0.42, 0.3, 0.04, ['#c8b89a', '#8a3a3a', '#5a6a8a', '#d8ccb0'][v], 'rgba(30,20,10,.6)', 0.01);
-      L(g, -0.42, 0.02, 0, 0.02, 'rgba(0,0,0,.2)', 0.01); // folded cloth
-      RR(g, 0.06, -0.08, 0.3, 0.14, 0.02, '#7a5a3a', '#2a1a0c', 0.01);
-      C(g, 0.3, 0.16, 0.05, '#e0bc4a', '#7a5a12', 0.01);
-      C(g, 0.2, 0.18, 0.04, '#e0bc4a', '#7a5a12', 0.01);
-      RR(g, -0.58, -0.42, 1.16, 0.2, 0.04, sh47(c, -0.15), '#1e1208', 0.03);
-      for (const x of [-0.4, 0.32]) RR(g, x, -0.42, 0.08, 0.2, 0.01, '#c9a33a', '#5a4312', 0.01);
-    });
-  },
-};
 /* ---------- v42: waterfall without the flat top slab, animated (falling streaks, churning foam, spray) ---------- */
 export function wfallRocks42(g, v) {
   const wd = WFS[v % 3];
@@ -650,35 +535,18 @@ export function wfallFrame(g, v, t, sd) {
     spr41('wfall42r' + v, 2.6, 1.4, (gg) => wfallRocks42(gg, v)),
   );
 }
-Object.assign(STAMPS.waterfall, {
-  anim: 1,
-  under: 1,
-  stay: 1,
-  sh: 'none',
-  noOutline: true,
-  af: wfallFrame,
-  vn: ['Medium', 'Wide', 'Narrow'],
-  draw(g) {
-    wfallFrame(g, artVars.VAR, ANIM_STILL, 0);
-  },
-});
 /* ---------- v24: double doors, 2 cells wide: wooden, castle gate, dungeon stone, iron ---------- */
-export const DDOOR = [
-  { fr: '#5a3a1e', fs: '#24150a', f: WOOD, s: '#2f1c0c' },
-  { fr: '#77716a', fs: '#22201d', f: '#6e4826', s: '#22140a' },
-  { fr: '#5f5b55', fs: '#1c1b19', f: '#8d887d', s: '#2a2825' },
-  { fr: '#4a4640', fs: '#1c1b19', f: '#4a4e55', s: '#141518' },
-];
-export function ddLeaf(g, v, hx, hy, len, ang) {
-  const P = DDOOR[v];
+export let DDOOR;
+export function ddLeaf(g, v, hingeX, hy, len, ang) {
+  const pal = DDOOR[v];
   if (v === 0 || v === 3) {
-    doorLeaf(g, hx, hy, len, ang, P.f, P.s, v === 3 ? 1 : 0);
+    doorLeaf(g, hingeX, hy, len, ang, pal.f, pal.s, v === 3 ? 1 : 0);
     return;
   }
   g.save();
-  g.translate(hx, hy);
+  g.translate(hingeX, hy);
   g.rotate(ang);
-  RR(g, 0, -0.09, len, 0.18, 0.02, P.f, P.s, 0.045);
+  RR(g, 0, -0.09, len, 0.18, 0.02, pal.f, pal.s, 0.045);
   if (v === 1) {
     for (let x = len / 5; x < len - 0.04; x += len / 5) L(g, x, -0.075, x, 0.075, 'rgba(30,16,6,.55)', 0.018);
     for (const x of [0.16, len - 0.18]) {
@@ -694,9 +562,9 @@ export function ddLeaf(g, v, hx, hy, len, ang) {
   g.restore();
 }
 export function ddFrame(g, v) {
-  const P = DDOOR[v];
-  doorFrame(g, 1, P.fr, P.fs);
-  if (v === 1 || v === 2) for (const k of [-1, 1]) RR(g, k > 0 ? 0.86 : -1.1, -0.2, 0.24, 0.4, 0.03, P.fr, P.fs, 0.04);
+  const pal = DDOOR[v];
+  doorFrame(g, 1, pal.fr, pal.fs);
+  if (v === 1 || v === 2) for (const k of [-1, 1]) RR(g, k > 0 ? 0.86 : -1.1, -0.2, 0.24, 0.4, 0.03, pal.fr, pal.fs, 0.04);
 }
 export function ddDraw(g, v, ang, closed) {
   v = (v || 0) % DDOOR.length;
@@ -741,22 +609,158 @@ export function tokenDisc(g, col, ring, ch) {
   g.fillText(ch, 0, 3);
   g.restore();
 }
-STAMPS.token = {
-  name: 'Monster / NPC token (DM only)',
-  cat: 'Dungeon',
-  dm: 1,
-  legacy: 1,
-  w: 1,
-  h: 1,
-  sh: 'none',
-  noOutline: 1,
-  noGen: 1,
-  nv: 2,
-  vn: ['Monster', 'NPC'],
-  draw(g) {
-    fixed(() => {
-      if (artVars.VAR % 2) tokenDisc(g, '#3d6fb0', '#dbe8ff', 'N');
-      else tokenDisc(g, '#a8352b', '#ffd9cf', 'M');
-    });
-  },
-};
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  for (const [k, d] of Object.entries({
+    pathsteps: {
+      name: 'Stone path steps (outdoor)',
+      w: 1.6,
+      h: 2.4,
+      vn: ['Mossy fieldstone', 'Weathered sandstone', 'Dark slate'],
+      f: pathSteps47,
+    },
+    logsteps: {
+      name: 'Log & earth trail steps',
+      w: 1.5,
+      h: 2.4,
+      vn: ['Fresh timber', 'Old & mossy', 'Birch logs'],
+      f: logSteps47,
+    },
+    cutsteps: { name: 'Rock-cut steps', w: 1.3, h: 2, vn: ['Grey rock', 'Red sandstone', 'Dark basalt'], f: cutSteps47 },
+    grandstairs: {
+      name: 'Grand staircase',
+      w: 2,
+      h: 2,
+      vn: ['White marble', 'Grey stone, red runner', 'Dark stone'],
+      f: grandStairs47,
+    },
+    woodstairs: {
+      name: 'Wooden staircase',
+      w: 1,
+      h: 2,
+      vn: ['Light pine', 'Dark oak', 'Old & broken tread'],
+      f: woodStairs47,
+    },
+    ropeladder: {
+      name: 'Rope ladder',
+      w: 0.9,
+      h: 1.6,
+      vn: ['Hemp', 'Tarred rope', 'Frayed, a rung missing'],
+      f: ropeLadder47,
+    },
+    ironrungs: {
+      name: 'Iron rungs (shaft)',
+      w: 1,
+      h: 1,
+      vn: ['Stone shaft', 'Brick well', 'Rusty rungs'],
+      f: ironRungs47,
+    },
+    loftladder: {
+      name: 'Leaning ladder (tall)',
+      w: 1,
+      h: 2.2,
+      vn: ['Pine', 'Dark wood', 'Old, a rung missing'],
+      f: loftLadder47,
+    },
+  }))
+    STAMPS[k] = {
+      name: d.name,
+      cat: 'Dungeon',
+      w: d.w,
+      h: d.h,
+      sh: 'none',
+      nv: 3,
+      vn: d.vn,
+      noGen: 1,
+      draw(g) {
+        d.f(g, artVars.VAR);
+      },
+    };
+  STAMPS['chest~open'] = {
+    name: 'Chest (open)',
+    cat: '',
+    w: 1,
+    h: 1,
+    sh: 'rect',
+    nv: 5,
+    noGen: 1,
+    draw(g) {
+      fixed(() => {
+        const v = artVars.VAR % 5,
+          wood = ['#7a4720', '#5e3a1c', '#7a4720', '#6a3a1a', '#5a4a3a'][v];
+        RR(g, -0.42, -0.3, 0.84, 0.6, 0.05, wood, '#2a1708', 0.05);
+        chestInside47(g, -0.35, -0.24, 0.7, 0.48, v);
+        g.fillStyle = GOLD;
+        g.fillRect(-0.28, 0.2, 0.07, 0.1);
+        g.fillRect(0.21, 0.2, 0.07, 0.1);
+        RR(g, -0.42, -0.5, 0.84, 0.18, 0.04, sh47(wood, -0.12), '#2a1708', 0.03);
+        g.fillStyle = GOLD;
+        g.fillRect(-0.28, -0.5, 0.07, 0.18);
+        g.fillRect(0.21, -0.5, 0.07, 0.18);
+        RR(g, -0.06, -0.36, 0.12, 0.06, 0.02, '#e2c25a', '#5a4312', 0.015);
+      });
+    },
+  };
+  STAMPS['trunk~open'] = {
+    name: 'Travel trunk (open)',
+    cat: '',
+    w: 1.2,
+    h: 0.7,
+    sh: 'rect',
+    nv: 4,
+    noGen: 1,
+    draw(g) {
+      fixed(() => {
+        const v = artVars.VAR % 4,
+          c = ['#6b4524', '#3d5a32', '#2f4a6b', '#7a3a24'][v];
+        RR(g, -0.58, -0.2, 1.16, 0.52, 0.05, c, '#1e1208', 0.04);
+        RR(g, -0.5, -0.14, 1, 0.4, 0.03, '#2a1a10', '#120a04', 0.01);
+        RR(g, -0.42, -0.1, 0.42, 0.3, 0.04, ['#c8b89a', '#8a3a3a', '#5a6a8a', '#d8ccb0'][v], 'rgba(30,20,10,.6)', 0.01);
+        L(g, -0.42, 0.02, 0, 0.02, 'rgba(0,0,0,.2)', 0.01); // folded cloth
+        RR(g, 0.06, -0.08, 0.3, 0.14, 0.02, '#7a5a3a', '#2a1a0c', 0.01);
+        C(g, 0.3, 0.16, 0.05, '#e0bc4a', '#7a5a12', 0.01);
+        C(g, 0.2, 0.18, 0.04, '#e0bc4a', '#7a5a12', 0.01);
+        RR(g, -0.58, -0.42, 1.16, 0.2, 0.04, sh47(c, -0.15), '#1e1208', 0.03);
+        for (const x of [-0.4, 0.32]) RR(g, x, -0.42, 0.08, 0.2, 0.01, '#c9a33a', '#5a4312', 0.01);
+      });
+    },
+  };
+  Object.assign(STAMPS.waterfall, {
+    anim: 1,
+    under: 1,
+    stay: 1,
+    sh: 'none',
+    noOutline: true,
+    af: wfallFrame,
+    vn: ['Medium', 'Wide', 'Narrow'],
+    draw(g) {
+      wfallFrame(g, artVars.VAR, ANIM_STILL, 0);
+    },
+  });
+  DDOOR = [
+    { fr: '#5a3a1e', fs: '#24150a', f: WOOD, s: '#2f1c0c' },
+    { fr: '#77716a', fs: '#22201d', f: '#6e4826', s: '#22140a' },
+    { fr: '#5f5b55', fs: '#1c1b19', f: '#8d887d', s: '#2a2825' },
+    { fr: '#4a4640', fs: '#1c1b19', f: '#4a4e55', s: '#141518' },
+  ];
+  STAMPS.token = {
+    name: 'Monster / NPC token (DM only)',
+    cat: 'Dungeon',
+    dm: 1,
+    legacy: 1,
+    w: 1,
+    h: 1,
+    sh: 'none',
+    noOutline: 1,
+    noGen: 1,
+    nv: 2,
+    vn: ['Monster', 'NPC'],
+    draw(g) {
+      fixed(() => {
+        if (artVars.VAR % 2) tokenDisc(g, '#3d6fb0', '#dbe8ff', 'N');
+        else tokenDisc(g, '#a8352b', '#ffd9cf', 'M');
+      });
+    },
+  };
+}

@@ -1,8 +1,7 @@
-// Stamp art: separate flame and light stamps, animated effects and animated objects.
+// Stamp art: animated rivers, spray, bubbles, portals, fog, glowing life, mill sails and wheels.
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './flames-effects.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
 import { C, RR } from '../kit/draw.js';
@@ -11,7 +10,7 @@ import { blob } from './wear-details.js';
 import { fxPuff } from './traps.js';
 import { ANIM_STILL, WIND } from './animated.js';
 import { ST41, V41_KEYS, blit41, spr41 } from './lairs-dungeon.js';
-import { millArms41, millBody41 } from './interiors-town-2.js';
+import { millArms41, millBody41 } from './curios-mills.js';
 import { BUB, PORT, RIVER, bubbleFrame, fade41, halo41, mistFrame, riverFrame, sprayFrame } from './flames-effects.js';
 import { hash2 } from '../kit/tables.js';
 
@@ -106,7 +105,7 @@ export function portalFrame(g, v, t, sd) {
   }
   halo41(g, 0, 0, 1.05, P.c, 0.3 + 0.05 * Math.sin(t / 500), 1);
   const rot = t / 1400;
-  let gr = g.createRadialGradient(0, 0, 0, 0, 0, 0.8);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 0.8);
   gr.addColorStop(0, 'rgba(6,2,12,.95)');
   gr.addColorStop(0.35, `rgba(${P.c},.6)`);
   gr.addColorStop(1, `rgba(${P.c},0)`);
@@ -250,146 +249,6 @@ export function wormFrame(g, v, t, sd) {
     }
   }
 }
-ST41({
-  river: {
-    name: 'River current (animated)',
-    cat: 'Ships & water',
-    w: 4,
-    h: 2,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    under: 1,
-    fxs: 'Water',
-    nv: 4,
-    vn: RIVER.map((r) => r.n),
-    af: riverFrame,
-    draw(g) {
-      riverFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  rivermist: {
-    name: 'River mist (animated)',
-    cat: 'Ships & water',
-    w: 4,
-    h: 2,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Water',
-    nv: 1,
-    vn: ['Thin mist drifting over water'],
-    af: mistFrame,
-    draw(g) {
-      mistFrame(g, 0, ANIM_STILL, 0);
-    },
-  },
-  wfspray: {
-    name: 'Waterfall spray (animated)',
-    cat: 'Ships & water',
-    w: 2,
-    h: 2.2,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Water',
-    nv: 3,
-    vn: ['For waterfall 1 (medium)', 'For waterfall 2 (wide)', 'For waterfall 3 (narrow)'],
-    af: sprayFrame,
-    draw(g) {
-      sprayFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  bubbles: {
-    name: 'Bubbling pool (animated)',
-    cat: 'Rocks & caves',
-    w: 1.5,
-    h: 1.5,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Bubbling pools',
-    nv: 4,
-    vn: BUB.map((b) => b.n),
-    light: { r: 1.8, c: '255,140,50', cv: ['255,140,50', '160,200,90', '190,130,255', '0,0,0'], off: [1, 3] },
-    af: bubbleFrame,
-    draw(g) {
-      bubbleFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  portalfx: {
-    name: 'Swirling portal & runes (animated)',
-    cat: 'Dungeon',
-    w: 2,
-    h: 2,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fx: 'magic',
-    fxs: 'Magic & glow',
-    nv: PORT.length,
-    vn: PORT.map((p) => p.n),
-    light: {
-      r: 3,
-      c: '180,120,255',
-      cv: ['180,120,255', '110,160,255', '120,255,140', '255,110,60', '255,210,120', '140,220,255'],
-    },
-    af: portalFrame,
-    draw(g) {
-      portalFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  groundfog: {
-    name: 'Creeping ground fog (animated)',
-    cat: 'Clutter & details',
-    w: 4,
-    h: 3,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Smoke, steam & fog',
-    nv: 3,
-    vn: FOG41.map((f) => f.n),
-    af: fogFrame,
-    draw(g) {
-      fogFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  glowmush: {
-    name: 'Glowing mushrooms (animated)',
-    cat: 'Rocks & caves',
-    w: 1,
-    h: 1,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Magic & glow',
-    nv: 4,
-    vn: MUSH.map((m) => m.n + ' glow'),
-    light: { r: 2, c: '110,230,190', cv: MUSH.map((m) => m.g) },
-    af: mushFrame,
-    draw(g) {
-      mushFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-  glowworms: {
-    name: 'Cave glow-worms (animated)',
-    cat: 'Rocks & caves',
-    w: 2,
-    h: 2,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    fxs: 'Magic & glow',
-    nv: 3,
-    vn: WORM.map((w) => w.n),
-    light: { r: 2.2, c: '120,220,255', cv: WORM.map((w) => w.c), rv: [2.4, 1.6, 1.6] },
-    af: wormFrame,
-    draw(g) {
-      wormFrame(g, artVars.VAR, ANIM_STILL, 0);
-    },
-  },
-});
 /* ===== Animated objects (Objects tool → "Animated objects") ===== */
 export const MILLA = [
   { n: 'Tower mill, cloth sails', k: 0, v: 0, sp: 5200 },
@@ -516,63 +375,207 @@ export function antFrame(g, v, t, sd) {
     ant(x + Math.sin(t / 90 + i) * 0.004, y, a + Math.sin(t / 120 + i * 3) * 0.15, A.c);
   }
 }
-ST41({
-  windmillsails: {
-    name: 'Windmill (animated sails)',
-    cat: 'Buildings & town',
-    top: 1,
-    aobj: 1,
-    w: 5,
-    h: 5,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    nv: MILLA.length,
-    vn: MILLA.map((m) => m.n),
-    af: sailsFrame,
-    draw(g) {
-      sailsFrame(g, artVars.VAR, ANIM_STILL, 0);
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  ST41({
+    river: {
+      name: 'River current (animated)',
+      cat: 'Ships & water',
+      w: 4,
+      h: 2,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      under: 1,
+      fxs: 'Water',
+      nv: 4,
+      vn: RIVER.map((r) => r.n),
+      af: riverFrame,
+      draw(g) {
+        riverFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
     },
-  },
-  waterwheelanim: {
-    name: 'Water wheel (animated)',
-    cat: 'Buildings & town',
-    aobj: 1,
-    w: 1.4,
-    h: 3,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    nv: 2,
-    vn: ['Wooden wheel', 'Mossy wheel'],
-    af: wheelFrame,
-    draw(g) {
-      wheelFrame(g, artVars.VAR, ANIM_STILL, 0);
+    rivermist: {
+      name: 'River mist (animated)',
+      cat: 'Ships & water',
+      w: 4,
+      h: 2,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Water',
+      nv: 1,
+      vn: ['Thin mist drifting over water'],
+      af: mistFrame,
+      draw(g) {
+        mistFrame(g, 0, ANIM_STILL, 0);
+      },
     },
-  },
-  anthill: {
-    name: 'Ant hill (animated)',
-    cat: 'Trees & plants',
-    aobj: 1,
-    w: 1.5,
-    h: 1.5,
-    sh: 'none',
-    noOutline: true,
-    anim: 1,
-    nv: 3,
-    vn: ANTS.map((a) => a.n),
-    af: antFrame,
-    draw(g) {
-      antFrame(g, artVars.VAR, ANIM_STILL, 0);
+    wfspray: {
+      name: 'Waterfall spray (animated)',
+      cat: 'Ships & water',
+      w: 2,
+      h: 2.2,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Water',
+      nv: 3,
+      vn: ['For waterfall 1 (medium)', 'For waterfall 2 (wide)', 'For waterfall 3 (narrow)'],
+      af: sprayFrame,
+      draw(g) {
+        sprayFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
     },
-  },
-});
-for (const k of V41_KEYS) {
-  const d = STAMPS[k];
-  if (d.decal) {
-    d.noOutline = 1;
-    d.sh = 'none';
-    d.noGen = 1;
+    bubbles: {
+      name: 'Bubbling pool (animated)',
+      cat: 'Rocks & caves',
+      w: 1.5,
+      h: 1.5,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Bubbling pools',
+      nv: 4,
+      vn: BUB.map((b) => b.n),
+      light: { r: 1.8, c: '255,140,50', cv: ['255,140,50', '160,200,90', '190,130,255', '0,0,0'], off: [1, 3] },
+      af: bubbleFrame,
+      draw(g) {
+        bubbleFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    portalfx: {
+      name: 'Swirling portal & runes (animated)',
+      cat: 'Dungeon',
+      w: 2,
+      h: 2,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fx: 'magic',
+      fxs: 'Magic & glow',
+      nv: PORT.length,
+      vn: PORT.map((p) => p.n),
+      light: {
+        r: 3,
+        c: '180,120,255',
+        cv: ['180,120,255', '110,160,255', '120,255,140', '255,110,60', '255,210,120', '140,220,255'],
+      },
+      af: portalFrame,
+      draw(g) {
+        portalFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    groundfog: {
+      name: 'Creeping ground fog (animated)',
+      cat: 'Clutter & details',
+      w: 4,
+      h: 3,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Smoke, steam & fog',
+      nv: 3,
+      vn: FOG41.map((f) => f.n),
+      af: fogFrame,
+      draw(g) {
+        fogFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    glowmush: {
+      name: 'Glowing mushrooms (animated)',
+      cat: 'Rocks & caves',
+      w: 1,
+      h: 1,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Magic & glow',
+      nv: 4,
+      vn: MUSH.map((m) => m.n + ' glow'),
+      light: { r: 2, c: '110,230,190', cv: MUSH.map((m) => m.g) },
+      af: mushFrame,
+      draw(g) {
+        mushFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    glowworms: {
+      name: 'Cave glow-worms (animated)',
+      cat: 'Rocks & caves',
+      w: 2,
+      h: 2,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      fxs: 'Magic & glow',
+      nv: 3,
+      vn: WORM.map((w) => w.n),
+      light: { r: 2.2, c: '120,220,255', cv: WORM.map((w) => w.c), rv: [2.4, 1.6, 1.6] },
+      af: wormFrame,
+      draw(g) {
+        wormFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+  });
+  ST41({
+    windmillsails: {
+      name: 'Windmill (animated sails)',
+      cat: 'Buildings & town',
+      top: 1,
+      aobj: 1,
+      w: 5,
+      h: 5,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      nv: MILLA.length,
+      vn: MILLA.map((m) => m.n),
+      af: sailsFrame,
+      draw(g) {
+        sailsFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    waterwheelanim: {
+      name: 'Water wheel (animated)',
+      cat: 'Buildings & town',
+      aobj: 1,
+      w: 1.4,
+      h: 3,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      nv: 2,
+      vn: ['Wooden wheel', 'Mossy wheel'],
+      af: wheelFrame,
+      draw(g) {
+        wheelFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+    anthill: {
+      name: 'Ant hill (animated)',
+      cat: 'Trees & plants',
+      aobj: 1,
+      w: 1.5,
+      h: 1.5,
+      sh: 'none',
+      noOutline: true,
+      anim: 1,
+      nv: 3,
+      vn: ANTS.map((a) => a.n),
+      af: antFrame,
+      draw(g) {
+        antFrame(g, artVars.VAR, ANIM_STILL, 0);
+      },
+    },
+  });
+  for (const k of V41_KEYS) {
+    const d = STAMPS[k];
+    if (d.decal) {
+      d.noOutline = 1;
+      d.sh = 'none';
+      d.noGen = 1;
+    }
+    d.nv = d.nv || 3;
   }
-  d.nv = d.nv || 3;
 }

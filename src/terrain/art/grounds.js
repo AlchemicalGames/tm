@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import './texture-kit.js'; // load order: this file's code runs after the one before it, as in v63
 import { TAU, TINK, gridTiles, hatchClusters, scratches, speckle, ticks, wrap } from './texture-kit.js';
 
 export const TERRAIN = {

@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import '../kit/draw.js'; // load order: this file's code runs after the one before it, as in v63
 import { artVars } from '../kit/art-vars.js';
 import { TAU } from '../../terrain/art/texture-kit.js';
 import {
@@ -446,11 +445,6 @@ export function rockShape(g, cx, cy, r, seed, col) {
   );
 }
 export const hx = (i, s) => hash2(i * 7 + 3 + artVars.VAR * 101, s * 13 + 1);
-// Walls are drawn slightly longer than one cell so corners and T-junctions close up.
-/* Joined walls: when JL>0 the sprite is drawn at exactly JL cells (node to node) with no overhang and no ink across the ends,
-   so neighbouring segments and the corner pieces drawn by drawWallNet() read as one continuous wall. Patterns use a whole
-   number of blocks per segment, so they carry on across a straight run. */
-artVars.JL = 0;
 export const WE = (def) => (artVars.JL ? artVars.JL / 2 + 0.012 : def);
 export function wBody(g, e, h, f, s, lw) {
   if (artVars.JL) {
@@ -617,119 +611,128 @@ export const WALLS = {
     },
   },
 };
-for (const k in WALLS)
-  STAMPS[k] = Object.assign({ cat: 'Walls & doors', w: 1, snap: 'half', wall: 1, sh: 'rect' }, WALLS[k]);
-STAMPS.palisade.sh = STAMPS.hedge.sh = 'none';
-STAMPS.cliff = Object.assign({}, STAMPS.wall, {
-  name: 'Cliff edge',
-  h: 0.7,
-  sh: 'none',
-  draw(g) {
-    // segments overlap their neighbours and are only inked along the top and foot, so a run of cliff reads as one continuous face
-    const N = 10,
-      x0 = -0.64,
-      dx = 1.28 / N,
-      yt = (i) => -0.29 + Math.sin(i * 1.9) * 0.02,
-      yb = (i) => 0.27 + Math.sin(i * 2.7) * 0.04 + Math.sin(i * 1.3) * 0.025,
-      top = [],
-      bot = [];
-    for (let i = 0; i <= N; i++) {
-      top.push([x0 + i * dx, yt(i)]);
-      bot.push([x0 + i * dx, yb(i)]);
-    }
-    tracePts(
-      g,
-      [...top, ...bot.slice().reverse()].map(([x, y]) => dfm(x, y)),
-      true,
-    );
-    g.fillStyle = '#8f88a2';
-    g.fill();
-    g.save();
-    g.clip();
-    const gr = g.createLinearGradient(0, -0.3, 0, 0.35);
-    gr.addColorStop(0, 'rgba(255,255,255,.15)');
-    gr.addColorStop(1, 'rgba(40,25,70,.35)');
-    g.fillStyle = gr;
-    g.fillRect(-0.7, -0.4, 1.4, 0.8);
-    for (let i = 0; i < N; i++) {
-      const x = x0 + (i + 0.5) * dx;
-      L(g, x, yt(i) + 0.04, x + 0.015, yb(i) - 0.03, 'rgba(74,34,22,.55)', 0.018);
-      if (i % 2) L(g, x + dx * 0.35, yt(i) + 0.12, x + dx * 0.35, yb(i) - 0.08, 'rgba(74,34,22,.35)', 0.012);
-    }
-    g.restore();
-    L(g, x0, yt(0), x0 + 1.28, yt(N), '#e9e4f0', 0.07);
-    tracePts(
-      g,
-      top.map(([x, y]) => dfm(x, y)),
-      false,
-    );
-    g.strokeStyle = INK;
-    g.lineWidth = 0.045;
-    g.stroke();
-    tracePts(
-      g,
-      bot.map(([x, y]) => dfm(x, y)),
-      false,
-    );
-    g.strokeStyle = INK;
-    g.lineWidth = 0.045;
-    g.stroke();
-  },
-});
-Object.assign(STAMPS, {
-  fallencolumn: {
-    name: 'Fallen column',
-    cat: 'Rocks & caves',
-    w: 2,
-    h: 0.6,
-    nat: 1,
-    sh: 'rect',
+
+/** Adds what this file sets up at start (stamps, tables, defaults). stamps/art/index.js calls it once, in v63's order. */
+export function register() {
+  // Walls are drawn slightly longer than one cell so corners and T-junctions close up.
+  /* Joined walls: when JL>0 the sprite is drawn at exactly JL cells (node to node) with no overhang and no ink across the ends,
+     so neighbouring segments and the corner pieces drawn by drawWallNet() read as one continuous wall. Patterns use a whole
+     number of blocks per segment, so they carry on across a straight run. */
+  artVars.JL = 0;
+  for (const k in WALLS)
+    STAMPS[k] = Object.assign({ cat: 'Walls & doors', w: 1, snap: 'half', wall: 1, sh: 'rect' }, WALLS[k]);
+  STAMPS.palisade.sh = STAMPS.hedge.sh = 'none';
+  STAMPS.cliff = Object.assign({}, STAMPS.wall, {
+    name: 'Cliff edge',
+    h: 0.7,
+    sh: 'none',
     draw(g) {
-      RR(g, -0.95, -0.26, 1.9, 0.52, 0.1, '#e4dfd6', '#3a2216', 0.04);
-      for (const x of [-0.45, 0.1, 0.6]) L(g, x, -0.25, x, 0.25, 'rgba(74,34,22,.6)', 0.02);
-      for (const y of [-0.12, 0, 0.12]) L(g, -0.9, y, 0.9, y, 'rgba(74,34,22,.22)', 0.015);
-      C(g, -0.95, 0, 0.24, '#d6d0c5', '#3a2216', 0.035);
-    },
-  },
-  brokencolumn: {
-    name: 'Broken column',
-    cat: 'Rocks & caves',
-    w: 1,
-    h: 1,
-    draw(g) {
-      RR(g, -0.42, -0.42, 0.84, 0.84, 0.05, '#cfc8bb', '#3a2216', 0.04);
-      C(g, 0, 0, 0.3, '#e4dfd6', '#3a2216', 0.035);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU;
-        L(
-          g,
-          Math.cos(a) * 0.12,
-          Math.sin(a) * 0.12,
-          Math.cos(a) * 0.28,
-          Math.sin(a) * 0.28,
-          'rgba(74,34,22,.4)',
-          0.015,
-        );
+      // segments overlap their neighbours and are only inked along the top and foot, so a run of cliff reads as one continuous face
+      const N = 10,
+        x0 = -0.64,
+        dx = 1.28 / N,
+        yt = (i) => -0.29 + Math.sin(i * 1.9) * 0.02,
+        yb = (i) => 0.27 + Math.sin(i * 2.7) * 0.04 + Math.sin(i * 1.3) * 0.025,
+        top = [],
+        bot = [];
+      for (let i = 0; i <= N; i++) {
+        top.push([x0 + i * dx, yt(i)]);
+        bot.push([x0 + i * dx, yb(i)]);
       }
-    },
-  },
-  ruinblocks: {
-    name: 'Ruin blocks',
-    cat: 'Rocks & caves',
-    w: 2,
-    h: 1,
-    nat: 1,
-    draw(g) {
+      tracePts(
+        g,
+        [...top, ...bot.slice().reverse()].map(([x, y]) => dfm(x, y)),
+        true,
+      );
+      g.fillStyle = '#8f88a2';
+      g.fill();
       g.save();
-      g.rotate(-0.12);
-      RR(g, -0.95, -0.3, 0.8, 0.55, 0.06, '#e4dfd6', '#3a2216', 0.04);
+      g.clip();
+      const gr = g.createLinearGradient(0, -0.3, 0, 0.35);
+      gr.addColorStop(0, 'rgba(255,255,255,.15)');
+      gr.addColorStop(1, 'rgba(40,25,70,.35)');
+      g.fillStyle = gr;
+      g.fillRect(-0.7, -0.4, 1.4, 0.8);
+      for (let i = 0; i < N; i++) {
+        const x = x0 + (i + 0.5) * dx;
+        L(g, x, yt(i) + 0.04, x + 0.015, yb(i) - 0.03, 'rgba(74,34,22,.55)', 0.018);
+        if (i % 2) L(g, x + dx * 0.35, yt(i) + 0.12, x + dx * 0.35, yb(i) - 0.08, 'rgba(74,34,22,.35)', 0.012);
+      }
       g.restore();
-      g.save();
-      g.rotate(0.2);
-      RR(g, -0.05, -0.4, 0.75, 0.5, 0.06, '#d9d3c8', '#3a2216', 0.04);
-      g.restore();
-      rockShape(g, 0.75, 0.3, 0.12, 130, '#d0c9bc');
-      rockShape(g, -0.2, 0.35, 0.08, 131, '#d0c9bc');
+      L(g, x0, yt(0), x0 + 1.28, yt(N), '#e9e4f0', 0.07);
+      tracePts(
+        g,
+        top.map(([x, y]) => dfm(x, y)),
+        false,
+      );
+      g.strokeStyle = INK;
+      g.lineWidth = 0.045;
+      g.stroke();
+      tracePts(
+        g,
+        bot.map(([x, y]) => dfm(x, y)),
+        false,
+      );
+      g.strokeStyle = INK;
+      g.lineWidth = 0.045;
+      g.stroke();
     },
-  },
-});
+  });
+  Object.assign(STAMPS, {
+    fallencolumn: {
+      name: 'Fallen column',
+      cat: 'Rocks & caves',
+      w: 2,
+      h: 0.6,
+      nat: 1,
+      sh: 'rect',
+      draw(g) {
+        RR(g, -0.95, -0.26, 1.9, 0.52, 0.1, '#e4dfd6', '#3a2216', 0.04);
+        for (const x of [-0.45, 0.1, 0.6]) L(g, x, -0.25, x, 0.25, 'rgba(74,34,22,.6)', 0.02);
+        for (const y of [-0.12, 0, 0.12]) L(g, -0.9, y, 0.9, y, 'rgba(74,34,22,.22)', 0.015);
+        C(g, -0.95, 0, 0.24, '#d6d0c5', '#3a2216', 0.035);
+      },
+    },
+    brokencolumn: {
+      name: 'Broken column',
+      cat: 'Rocks & caves',
+      w: 1,
+      h: 1,
+      draw(g) {
+        RR(g, -0.42, -0.42, 0.84, 0.84, 0.05, '#cfc8bb', '#3a2216', 0.04);
+        C(g, 0, 0, 0.3, '#e4dfd6', '#3a2216', 0.035);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          L(
+            g,
+            Math.cos(a) * 0.12,
+            Math.sin(a) * 0.12,
+            Math.cos(a) * 0.28,
+            Math.sin(a) * 0.28,
+            'rgba(74,34,22,.4)',
+            0.015,
+          );
+        }
+      },
+    },
+    ruinblocks: {
+      name: 'Ruin blocks',
+      cat: 'Rocks & caves',
+      w: 2,
+      h: 1,
+      nat: 1,
+      draw(g) {
+        g.save();
+        g.rotate(-0.12);
+        RR(g, -0.95, -0.3, 0.8, 0.55, 0.06, '#e4dfd6', '#3a2216', 0.04);
+        g.restore();
+        g.save();
+        g.rotate(0.2);
+        RR(g, -0.05, -0.4, 0.75, 0.5, 0.06, '#d9d3c8', '#3a2216', 0.04);
+        g.restore();
+        rockShape(g, 0.75, 0.3, 0.12, 130, '#d0c9bc');
+        rockShape(g, -0.2, 0.35, 0.08, 131, '#d0c9bc');
+      },
+    },
+  });
+}

@@ -2,7 +2,6 @@
 //
 // Moved from the frozen v63 app (the code is v63's own, reformatted; see tm1 notes "How the art was moved").
 // Change behaviour here only on purpose: tests compare every picture with v63.
-import '../art/graveyard.js'; // load order: runs after the art files (v63's, then TM1's graveyard stamps)
 
 /* ---------- Lighting & mood overlays ---------- */
 export const MOODS = {
