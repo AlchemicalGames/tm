@@ -290,7 +290,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   class features…), `plugins/dnd/icons-class.js` (classes and subclasses, lazy). Slot files carry `icon`; `tools/pick-icons.mjs`
   fills them from names (run with the maps repo folder to include the books file). Condition glyphs are `ui/effect-icons.js`.
   An attack's icon from its name is `rules/attack-icon.js` (body parts never a sword; `iconsFor` gives `i` from the first set and
-  `ic` from the late one), a carried item's is `rules/gear-icon.js`; the Items tab and the Armoury use both. The coin on the
+  `ic` from the late one), a carried item's is `gearIcon` in `plugins/dnd/icons-gear.js` (with the gear drawings, loaded only where items show); the Items tab and the Armoury use both. The coin on the
   Resources header (`#dnCoin`) opens the same Coin Pouch as the Items tab.
 - **Messages:** up `act`, `cat`; down `prompt`, `oa`, `cat`.
 - **Tests:** `tests/unit/actions.test.mjs`, `tests/unit/tm1380.test.mjs` (every icon key exists), `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`,

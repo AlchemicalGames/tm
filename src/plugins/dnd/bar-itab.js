@@ -12,7 +12,6 @@ import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 import { attackIcon } from '../../rules/attack-icon.js';
-import { gearIcon } from '../../rules/gear-icon.js';
 
 // the slot blocks load with the slots (a player's first download stays small); the tab redraws when they arrive
 let BK = null;
@@ -62,13 +61,17 @@ const mech = (r) => !!r.s && !!BK && BK.statusOf(r.s) !== 'note';
 
 const COIN = ICONS.coin; // the stack of coins (icons-more's coin is a single one)
 let moreP = null;
-const moreIcons = () => (moreP ||= import('./icons-more.js').then((m) => {
+let gearIcon = null; // item name → icon key (icons-gear.js, loaded with the late icons)
+const moreIcons = () => (moreP ||= Promise.all([import('./icons-more.js'), import('./icons-gear.js')]).then(([m, g]) => {
   for (const k in m.ICONS2) if (!ICONS[k]) ICONS[k] = m.ICONS2[k];
+  for (const k in g.GEAR_ICONS) if (!ICONS[k]) ICONS[k] = g.GEAR_ICONS[k];
+  gearIcon = g.gearIcon;
   BAR.redraw();
 }).catch(() => {}));
 /** The tab's slots (the + is added by the bar). */
 export function itemsHTML(A) {
   const rows = itemRows(A);
+  if (!gearIcon && rows.length) moreIcons(); // the item icons come with the late set
   const pc = A.kind === 'pc' && !!A.c;
   return rows.map((r, i) => {
     if (pc && (r.coin || COMMON_RE.test(String(r.raw || r.n).trim()))) return ''; // on the common row below
@@ -128,7 +131,7 @@ function iconOf(A, r) {
   if (r.kind === 'armour') return armourIcon(r.a && r.a[1]);
   if (r.kind === 'shield') return 'shield';
   if (POTION.test(n)) return 'potion';
-  return gearIcon(n) || (r.s && r.s.icon) || 'use';
+  return (gearIcon && gearIcon(n)) || (r.s && r.s.icon) || 'use';
 }
 /** the ▲ ▼ on an item: one more or one fewer (the player and the DM); at 0 it's gone. */
 export function stepItem(A, i, d) {

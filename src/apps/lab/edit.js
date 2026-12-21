@@ -13,6 +13,7 @@ import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
 import { ICONS2, kindColour } from '../../plugins/dnd/icons-more.js';
+import { GEAR_ICONS } from '../../plugins/dnd/icons-gear.js';
 import { R } from '../../engine/anim/engine.js';
 import MAIN from '../../rules/slots/main.slots.json' with { type: 'json' };
 import MON from '../../rules/slots/monster.slots.json';
@@ -199,7 +200,7 @@ export async function startEdit(lab, { custom = false } = {}) {
     del.disabled = pub.has(id);
     status.textContent = custom ? (pub.has(id) ? 'The app’s own slot: a change makes a custom copy of it.' : book.has(id) ? 'One of your custom abilities.' : 'A new custom ability (not saved yet).') : pub.has(id) ? (book.has(id) ? 'Your change to the app’s own slot (saved in your library).' : 'The app’s own slot: a change is saved as yours in your library.') : book.has(id) ? 'A slot in your library.' : 'A new slot (not saved yet).';
     checks(cur.draft);
-    formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: { ...ICONS, ...ICONS2 }, kindColour, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
+    formBox.replaceChildren(slotForm(cur.draft, { recipes: Object.keys(R).filter((k) => !/^(end|rend)\./.test(k)).sort(), icons: { ...ICONS, ...ICONS2, ...GEAR_ICONS }, kindColour, onChange: changed, onPlayRecipe: (n) => lab.playRecipe(n) }));
     counts();
   }
   function resetCur() {

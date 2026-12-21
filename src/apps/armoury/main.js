@@ -18,6 +18,7 @@ import { createStore } from '../../library/store.js';
 import { installAskWhere } from '../shared/ask-where.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
 import { ICONS2 } from '../../plugins/dnd/icons-more.js';
+import { GEAR_ICONS, gearIcon } from '../../plugins/dnd/icons-gear.js';
 import { DAMAGE_TYPES, CONDITIONS, BLOCKS } from '../../rules/blocks/index.js';
 import { TABS, TYPES, RARITIES, SOURCES, ARMOUR_BASE, tabOf, priceText, checkEntry, compile, fileText, readFile, copyOf, slugOf, isYours, guessPrice } from '../../rules/armoury.js';
 import { armourIcon } from '../../rules/gear.js';
@@ -25,7 +26,6 @@ import SRD from '../../rules/slots/armoury.srd.json';
 import WEAPONS from '../../rules/slots/weapons.slots.json';
 import ITEMS from '../../rules/slots/items.slots.json';
 import { attackIcon } from '../../rules/attack-icon.js';
-import { gearIcon } from '../../rules/gear-icon.js';
 
 const PATH = 'armoury/armoury.json';
 const BOOKS = 'armoury/books.armoury.json';
@@ -108,8 +108,8 @@ function rebuild() {
 }
 rebuild();
 
-const iconOf = (name) => ICONS2[name] || ICONS[name] || ICONS.use || ICONS.spell;
-const ICON_NAMES = [...new Set([...Object.keys(ICONS2), ...Object.keys(ICONS)])].sort();
+const iconOf = (name) => GEAR_ICONS[name] || ICONS2[name] || ICONS[name] || ICONS.use || ICONS.spell;
+const ICON_NAMES = [...new Set([...Object.keys(GEAR_ICONS), ...Object.keys(ICONS2), ...Object.keys(ICONS)])].sort();
 const sel = (options, value, attrs = {}) => {
   const s = el('select', { attrs });
   for (const o of options) {

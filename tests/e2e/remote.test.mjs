@@ -48,7 +48,9 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.35.1 (on purpose, the DM's call): 567 → 570 (measured 567.1 on CI): sound left v63 (0.35 KB more before gzip). Moving
 // code out of v63 reshuffles the minifier's short names across whole files, which swings gzip by about ±0.5 KB; this covers
 // the moves left until the player runs no v63 (TM1.35.2–TM1.35.4).
-const PLAYER_KB = 570;
+// TM1.38.1 (on purpose, Hugh: raise budgets ahead, never ask): 570 → 590 (measured ~570.6 on CI) for the new icons and
+// the attack-icon picker, with room for what comes next.
+const PLAYER_KB = 590;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

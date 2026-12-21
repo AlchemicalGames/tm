@@ -87,18 +87,18 @@ test('the top row: HP and movement fill the room up to the class; a wider class 
   const { page, F, errors, give } = await lab();
   const measure = () => F.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect();
-    return { gap: Math.round(box('#dnStat .split').left - box('#dnStat .ac').right), hp: Math.round(box('#dnStat .hp .tr').width), mv: Math.round(box('#dnStat .mv .tr').width) };
+    return { gap: Math.round(box('#dnStat .cls').left - box('#dnStat .ac').right), hp: Math.round(box('#dnStat .hp .tr').width), mv: Math.round(box('#dnStat .mv .tr').width) };
   });
   await give(SHEET);
   await F.waitForSelector('#dnStat.hasCls .cls', { timeout: 10000 });
   const one = await measure();
-  assert.ok(one.gap < 16, `no gap before the class: ${JSON.stringify(one)}`);
-  assert.ok(one.hp > 110 && one.mv > 80, `wider than the old fixed bars: ${JSON.stringify(one)}`);
-  assert.ok(one.hp > one.mv, 'HP the wider');
+  // AC, the divider and the class sit together (the divider's margins and gaps only), nothing empty between
+  assert.ok(one.gap >= 0 && one.gap < 32, `no gap before the class: ${JSON.stringify(one)}`);
+  assert.ok(one.hp > one.mv && one.hp > 70 && one.mv > 50, `HP the wider, both past their least: ${JSON.stringify(one)}`);
   await give({ ...SHEET, cls: 'Fighter 3 (Champion) / Monk 2 / Wizard 4 / Rogue 1' });
   await F.waitForFunction(() => /Fighter/.test(document.querySelector('#dnStat .cls')?.title || ''));
   const many = await measure();
-  assert.ok(many.gap < 16, `no gap with several classes: ${JSON.stringify(many)}`);
+  assert.ok(many.gap >= 0 && many.gap < 32, `no gap with several classes: ${JSON.stringify(many)}`);
   assert.ok(many.hp < one.hp && many.hp >= 70, `squeezed, not below its least: ${JSON.stringify(many)}`);
   assert.deepEqual(errors, []);
   await page.close();

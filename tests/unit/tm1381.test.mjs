@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { attackIcon, iconsFor, naturalIcon, weaponIcon } from '../../src/rules/attack-icon.js';
-import { gearIcon } from '../../src/rules/gear-icon.js';
 import { ICONS } from '../../src/plugins/dnd/icons.js';
 import { ICONS2 } from '../../src/plugins/dnd/icons-more.js';
+import { GEAR_ICONS, gearIcon } from '../../src/plugins/dnd/icons-gear.js';
 import { cleanCharacter, levelUp } from '../../src/rules/character.js';
 import { validate } from '../../src/net/schema.js';
 import { characterSlots } from '../../src/rules/actions.js';
@@ -61,7 +61,7 @@ test('carried gear: ammunition, light and the common kit by name', () => {
 });
 
 test('every icon the pickers can name exists', () => {
-  const all = { ...ICONS, ...ICONS2 };
+  const all = { ...ICONS, ...ICONS2, ...GEAR_ICONS };
   const names = ['Claws', 'Bite', 'Gore', 'Tail', 'Tentacle', 'Sting', 'Slam', 'Fist', 'Dagger', 'Greataxe', 'Handaxe', 'Mace', 'Warhammer', 'Glaive', 'Trident',
     'Spear', 'Staff', 'Sling', 'Whip', 'Crossbow', 'Longbow', 'Longsword'];
   for (const n of names) assert.ok(all[attackIcon(n)], n);
