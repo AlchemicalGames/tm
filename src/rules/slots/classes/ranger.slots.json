@@ -165,7 +165,7 @@
    "sub": "",
    "lvl": 10,
    "when": "passive",
-   "icon": "hidden",
+   "icon": "hide",
    "does": "Spend 1 minute camouflaging: +10 to Stealth while you stay still."
   },
   {

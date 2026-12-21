@@ -65,7 +65,7 @@
    "sub": "",
    "lvl": 2,
    "when": "bonus",
-   "icon": "dodge",
+   "icon": "ki",
    "does": "1 ki: take the Dodge action.",
    "key": "patient",
    "always": [
@@ -218,7 +218,7 @@
    "sub": "",
    "lvl": 2,
    "when": "passive",
-   "icon": "star",
+   "icon": "ki",
    "does": "{lvl} ki points, back on a short rest. Ki save DC: 8 + proficiency + Wisdom.",
    "aka": [
     "Ki Points"
@@ -275,7 +275,7 @@
    "sub": "",
    "lvl": 6,
    "when": "passive",
-   "icon": "fist",
+   "icon": "ki",
    "does": "Your unarmed strikes count as magical."
   },
   {
@@ -367,7 +367,7 @@
    "sub": "",
    "lvl": 18,
    "when": "action",
-   "icon": "hidden",
+   "icon": "hide",
    "does": "4 ki: invisible for 1 minute, with resistance to all damage but force.",
    "always": [
     {

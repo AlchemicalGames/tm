@@ -3,6 +3,7 @@ import { mod, signed } from '../../../core/ability.js';
 import { emit } from '../../../plugins/host.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { monBase, monOf } from '../../../rules/monster-list.js';
+import { effectIconSvg, iconKey } from '../../../ui/effect-icons.js';
 import { esc } from '../../../ui/html.js';
 import { V } from '../../../viewer/board.js';
 import { pageRole } from '../../../viewer/frame.js';
@@ -38,7 +39,7 @@ export function monCardHtml(m, t, pin) {
       ? esc(t.nm) + ' <small>(' + esc(m.n) + ')</small>'
       : esc(t.nm || m.n);
   const hp = t.hpMax > 0 ? '<b>' + t.hp + '</b> / ' + t.hpMax : hpWords(m),
-    cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => CONDMAP[c][1]);
+    cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => (effectIconSvg(iconKey(c), CONDMAP[c][3], 12) || '') + esc(CONDMAP[c][1]));
   const ln = (k, v, c) =>
     v ? '<div class="mcL' + (c ? ' ' + c : '') + '"><b>' + k + '</b> ' + esc(v) + '</div>' : '';
   return (
@@ -52,7 +53,7 @@ export function monCardHtml(m, t, pin) {
     ', ' +
     esc(m.a) +
     '</div>' +
-    (cs.length ? '<div class="mcNow">' + cs.map(esc).join(' \u00b7 ') + '</div>' : '') +
+    (cs.length ? '<div class="mcNow">' + cs.join(' \u00b7 ') + '</div>' : '') +
     '<div class="mcTop"><span><b>AC</b> ' +
     esc(m.ac) +
     '</span><span><b>HP</b> ' +
@@ -207,7 +208,7 @@ if (pageRole() === 'dm') {
 .monSheetP .sideB{background:#f4ead2;border-radius:0 0 12px 12px;padding:0}.monSheetP #monCard{position:relative!important;left:auto!important;top:auto!important;width:auto;max-height:none;box-shadow:none;border:0;border-radius:0;zoom:1}.monSheetP #monCard .mcX{display:none}
 #monCard h3{margin:0;font:700 17px Cinzel,Georgia,serif;color:#7a1a10;padding-right:22px}#monCard h3 small{font:600 12px var(--font-body),system-ui,sans-serif;color:#6a5040}
 #monCard .mcSub{font-style:italic;color:#5a4636;margin:1px 0 6px}
-#monCard .mcNow{display:inline-block;background:#7a1a10;color:#fff3e0;border-radius:6px;padding:1px 7px;margin:0 0 6px;font-weight:600;font-size:11.5px}
+#monCard .mcNow{display:inline-block;background:#7a1a10;color:#fff3e0;border-radius:6px;padding:1px 7px;margin:0 0 6px;font-weight:600;font-size:11.5px}.mcNow svg{vertical-align:-2px;margin-right:3px}
 #monCard .mcTop{display:flex;flex-wrap:wrap;gap:4px 12px;border-top:2px solid #9a2a1a;border-bottom:2px solid #9a2a1a;padding:5px 0;margin-bottom:6px}
 #monCard .mcAb{width:100%;border-collapse:collapse;text-align:center;margin:2px 0 6px}#monCard .mcAb th{color:#7a1a10;font-size:11px}#monCard .mcAb td{font-size:12px;padding:1px 0}#monCard .mcAb small{color:#6a5040}
 #monCard .mcL{margin:1px 0}#monCard .mcL b,#monCard .mcTop b{color:#7a1a10}

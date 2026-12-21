@@ -33,6 +33,8 @@ test('round trip: the old class code and the class slots give the bar the same, 
   // deliberate: Stunning Strike is offered after a melee hit (a rider), not an Action-tab slot; Cunning Action's
   // three choices come from the actions file (a choose block); Patient Defense puts Dodge's marker on itself
   const FIX = { patient: { self: 'dodging' } };
+  // deliberate (the Icon update): class features take their own icons (Second Wind, Ki, Bardic Inspiration…)
+  const NEW_ICON = new Set(['secondwind', 'rest', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'hide']);
   for (const k of KEYS) for (const L of [1, 5, 11, 17]) {
     const c = pc(k, L);
     const why = `${k} ${L}`;
@@ -52,7 +54,7 @@ test('round trip: the old class code and the class slots give the bar the same, 
         assert.deepEqual(t.choose.map(([n, r]) => [n, r.dash || r.dis || r.chk]), [['Dash', 1], ['Disengage', 1], ['Hide', 'stealth']]);
         continue;
       }
-      for (const key of Object.keys(o)) assert.deepEqual(t[key], o[key], `${why}: ${o.id}.${key}`);
+      for (const key of Object.keys(o)) if (!(key === 'i' && NEW_ICON.has(t[key]))) assert.deepEqual(t[key], o[key], `${why}: ${o.id}.${key}`);
       for (const [key, v] of Object.entries(FIX[o.id] || {})) assert.deepEqual(t[key], v, `${why}: ${o.id}.${key} (fix)`);
     }
     // the old slots keep their order on each tab

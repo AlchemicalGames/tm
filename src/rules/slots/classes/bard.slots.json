@@ -15,7 +15,7 @@
    "sub": "",
    "lvl": 1,
    "when": "bonus",
-   "icon": "star",
+   "icon": "inspire",
    "does": "A creature within 60 ft that can hear you gets a d{die} to add to one roll in the next 10 minutes.",
    "key": "binsp",
    "aim": "ally",
@@ -67,7 +67,7 @@
    "sub": "",
    "lvl": 2,
    "when": "passive",
-   "icon": "heal",
+   "icon": "rest",
    "does": "During a short rest, allies who spend Hit Dice regain an extra d{song} HP.",
    "scale": {
     "song": "6@2,8@9,10@13,12@17"
@@ -83,7 +83,7 @@
    "sub": "",
    "lvl": 5,
    "when": "passive",
-   "icon": "star",
+   "icon": "inspire",
    "does": "Bardic Inspiration comes back on a short rest too."
   },
   {

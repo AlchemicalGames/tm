@@ -15,7 +15,7 @@
    "sub": "",
    "lvl": 1,
    "when": "bonus",
-   "icon": "heal",
+   "icon": "secondwind",
    "does": "Regain 1d10 + your fighter level HP. Once per short rest.",
    "key": "secondwind",
    "ann": true,

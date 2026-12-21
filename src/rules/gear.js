@@ -13,6 +13,8 @@ export const ARMOUR = [
   [/\bbreastplate\b/i, 'medium', 14, 2, 0, 0], [/\bhalf plate\b/i, 'medium', 15, 2, 0, 1],
   [/\bring mail\b/i, 'heavy', 14, 0, 0, 1], [/\bchain mail\b/i, 'heavy', 16, 0, 13, 1], [/\bsplint\b/i, 'heavy', 17, 0, 15, 1], [/\bplate\b/i, 'heavy', 18, 0, 15, 1],
 ];
+/** The slot icon for armour of a weight ('light' | 'medium' | 'heavy'; unknown stays the plain light-armour icon). */
+export const armourIcon = (kind) => (kind === 'medium' || kind === 'heavy' ? 'armour-' + kind : 'armour');
 const SHIELD = /\bshield\b/i;
 const WEAPON = /\b(club|dagger|greatclub|handaxe|javelin|light hammer|mace|quarterstaff|sickle|spear|crossbow|dart|shortbow|sling|battleaxe|flail|glaive|greataxe|greatsword|halberd|lance|longsword|maul|morningstar|pike|rapier|scimitar|shortsword|trident|war pick|warhammer|whip|blowgun|longbow|net|staff|sword|axe|bow|hammer)\b/i;
 

@@ -2,8 +2,7 @@
  "numbered": [
   "src/engine/anim/prims-1.js",
   "src/engine/anim/prims-2.js",
-  "src/engine/anim/prims-3.js",
-  "src/plugins/dnd/icons-2.js"
+  "src/engine/anim/prims-3.js"
  ],
  "cycles": [
   [

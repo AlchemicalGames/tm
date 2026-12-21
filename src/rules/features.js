@@ -40,6 +40,13 @@ const SUB = /^\|\s*([^•|]+?)\s*•\s*([A-Za-z]{2,6}(?:\s*\d+)?)?\s*$/;
 const BOILER = /^(hit points|proficiencies|ability score (improvement|increase)|languages|skills|feat|additional .* spells|spellcasting|pact magic|expanded spell list|psionic spells|eldritch invocations|pact boon|maneuvers|metamagic|size|speed|creature type|age|alignment|ability scores?)$/;
 const ABILITY_WORD = /^(strength|dexterity|constitution|intelligence|wisdom|charisma)$/i;
 
+// the slot icons a feature earns by its name (the same names tools/pick-icons.mjs gives the slot files)
+const FEATURE_ICONS = [['secondwind', /second wind/], ['rest', /short rest|long rest|song of rest/], ['smite', /smite/], ['sneak', /sneak attack|cunning action/],
+  ['ki', /\bki\b|patient defen/], ['wildshape', /wild ?shape/], ['inspire', /inspiration/], ['bless', /channel divinity|turn undead/],
+  ['metamagic', /metamagic|font of magic|sorcery point/], ['pact', /pact magic|pact boon|eldritch blast/], ['mark', /concentrat/], ['ritual', /\britual/]];
+/** A feature's slot icon by its name, or '' (the caller keeps its own). */
+export const featureIcon = (n) => (FEATURE_ICONS.find(([, re]) => re.test(String(n || '').toLowerCase())) || [''])[0];
+
 /** When a feature's text says it's used: 'a' | 'b' | 'r' | '' (and onHit / onMiss / onDamaged / onFall hints). */
 export function whenOf(text) {
   const t = String(text || '');

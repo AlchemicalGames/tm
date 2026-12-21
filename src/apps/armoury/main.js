@@ -17,9 +17,10 @@ import { saveBlob } from '../../library/files.js';
 import { createStore } from '../../library/store.js';
 import { installAskWhere } from '../shared/ask-where.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
-import { ICONS2 } from '../../plugins/dnd/icons-2.js';
+import { ICONS2 } from '../../plugins/dnd/icons-more.js';
 import { DAMAGE_TYPES, CONDITIONS, BLOCKS } from '../../rules/blocks/index.js';
 import { TABS, TYPES, RARITIES, SOURCES, ARMOUR_BASE, tabOf, priceText, checkEntry, compile, fileText, readFile, copyOf, slugOf, isYours, guessPrice } from '../../rules/armoury.js';
+import { armourIcon } from '../../rules/gear.js';
 import SRD from '../../rules/slots/armoury.srd.json';
 import WEAPONS from '../../rules/slots/weapons.slots.json';
 import ITEMS from '../../rules/slots/items.slots.json';
@@ -204,7 +205,7 @@ function drawList() {
     const headRow = g !== last && !S.q ? [el('p', { class: 'arGrp', text: (last = g) })] : [];
     const r = el('div', { class: 'arRow' + (S.cur === e.id ? ' on' : ''), attrs: { role: 'listitem', tabindex: '0', title: e.does || '' }, data: { id: e.id } });
     const i = el('i');
-    i.innerHTML = iconOf(e.icon || (e.type === 'weapon' ? 'sword' : e.type === 'armour' ? 'armour' : e.type === 'shield' ? 'shield' : e.type === 'consumable' ? 'potion' : 'use'));
+    i.innerHTML = iconOf((e.icon !== 'armour' && e.icon) || (e.type === 'weapon' ? 'sword' : e.type === 'armour' ? armourIcon((ARMOUR_BASE[e.base] || [])[1]) : e.type === 'shield' ? 'shield' : e.type === 'consumable' ? 'potion' : 'use'));
     r.append(i, el('span', { class: 'n' }, [e.name, el('small', { text: lineOf(e) })]), el('small', { text: [priceText(e), e.src !== 'SRD' ? (isYours(e) ? 'yours' : e.src) : '', e.text ? 'text only' : ''].filter(Boolean).join(' · ') }));
     r.onclick = () => pick(e.id);
     r.onkeydown = (ev) => ev.key === 'Enter' && pick(e.id);
@@ -408,7 +409,7 @@ function drawPreview() {
   }
   const tile = el('div', { class: 'arTile', attrs: { title: 'On the Action bar (Items tab)' } });
   const i = el('i');
-  i.innerHTML = iconOf((s && s.icon) || 'use');
+  i.innerHTML = iconOf(e.type === 'armour' && (!s || !s.icon || s.icon === 'armour') ? armourIcon((ARMOUR_BASE[e.base] || [])[1]) : (s && s.icon) || 'use');
   tile.append(i, el('span', { text: e.name || 'New item' }));
   if (e.charges && +e.charges.n) tile.append(el('b', { text: `${e.charges.n}/${e.charges.n}` }));
   const lines = [];

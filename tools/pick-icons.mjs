@@ -1,21 +1,24 @@
 // TM1.9.0: an icon for every slot, picked from its name, its damage type and its effect blocks (Fire Bolt → fire,
 // Shield → shield, Misty Step → teleport, Tail → tail). It fills only slots with no icon, or with one of the old plain
-// ones a monster action got when the slots were made (sword, burst, abil, bite, bow), so an icon the DM picked in the Lab stays.
-// Usage: node tools/pick-icons.mjs [maps repo folder]   (with the folder it also fills slots/books.slots.json)
-import { readFile, writeFile } from 'node:fs/promises';
+// ones a monster action got when the slots were made (sword, burst, abil, bite, bow), or with the generic icon its kind
+// gets anyway (spell, burst, abil, use: a name that matches an icon now replaces it), so an icon the DM picked in the Lab stays.
+// Usage: node tools/pick-icons.mjs [maps repo folder]   (with the folder it also fills slots/books.slots.json). The class,
+// weapon, item and common-action files keep their layout: only an icon a name earns outright (OWN) is changed there.
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { walk } from '../src/rules/blocks/index.js';
 
 // [icon, name pattern]: the first that matches wins
 const BY_NAME = [
-  ['dagger', /dagger|knife|sneak attack|shiv/],
+  ['dagger', /dagger|knife|shiv/],
   ['axe', /\baxe|handaxe|battleaxe|greataxe|cleaver/],
   ['hammer', /hammer|maul|\bmace\b|\bclub|greatclub|flail|morningstar|war pick/],
   ['spear', /spear|javelin|\bpike\b|trident|lance|glaive|halberd|harpoon/],
   ['staff', /quarterstaff|\bstaff\b|shillelagh/],
   ['sling', /\bsling\b/],
   ['whip', /\bwhip\b|lash/],
+  ['crossbow', /crossbow/],
   ['bow', /\bbow\b|longbow|shortbow|crossbow|\barrow|\bdart\b|blowgun|spine|volley|hail of thorns|ensnaring strike/],
   ['claw', /claw|talon|\brake\b|scratch/],
   ['bite', /bite|fang|jaws|beak|peck|gnaw/],
@@ -27,6 +30,25 @@ const BY_NAME = [
   ['web', /\bweb\b/],
   ['slam', /slam|\bfist|punch|unarmed|hoove?s|stomp|trample|crush|pummel|headbutt|smash|kick/],
   ['sword', /sword|scimitar|rapier|\bblade|scythe|sickle|katana|longsword|shortsword|greatsword|cutlass/],
+  // class features, spells and items with their own icon (before the broader groups below)
+  ['secondwind', /second wind/],
+  ['deathsave', /death sav/],
+  ['bandage', /healer.s kit|stabili[sz]e|spare the dying/],
+  ['rest', /short rest|long rest|\brest\b/],
+  ['wand', /\bwand\b|\brod\b|arcane focus|spellcasting focus|\borb\b/],
+  ['smite', /smite/],
+  ['sneak', /sneak attack|cunning action/],
+  ['ki', /\bki\b|patient defen/],
+  ['wildshape', /wild ?shape/],
+  ['inspire', /inspiration/],
+  ['metamagic', /metamagic|quickened spell|twinned spell|careful spell|distant spell|empowered spell|extended spell|heightened spell|subtle spell|font of magic|sorcery point/],
+  ['pact', /eldritch blast|pact magic|pact boon/],
+  ['counter', /counterspell|dispel magic/],
+  ['missile', /magic missile/],
+  ['detect', /detect magic|detect evil|detect poison|identify/],
+  ['haste', /\bhaste\b/],
+  ['silence', /\bsilence\b/],
+  ['ritual', /\britual/],
   ['heal', /\bheal|cure wounds|healing|restoration|revivify|raise dead|resurrection|\baid\b|regenerat|spare the dying|lay on hands|second wind|goodberry|mass heal|life transference|prayer of healing/],
   ['mirror', /mirror image|blink|duplicate|project image/],
   ['mask', /invisib|disguise|illus|\bimage\b|seeming|mislead|hallucinatory|veil|nondetection|pass without trace|minor illusion|programmed illusion|phantasm(?!al killer)|alter self|hide|stealth|camouflage|shadow/],
@@ -79,9 +101,18 @@ const BY_KIND = { spell: 'spell', ability: 'abil', feat: 'star', trait: 'book', 
 /** The plain icons every monster action started with: a better pick may replace these. */
 export const PLAIN = new Set(['sword', 'burst', 'abil', 'bite', 'bow']);
 
+/** The icons a name earns outright: in this repo's own slot files they replace an older pick (the Lab edits only the
+ * books file, so no icon the DM picked is there). */
+export const OWN = new Set(['crossbow', 'secondwind', 'deathsave', 'bandage', 'rest', 'wand', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'counter', 'missile', 'detect', 'haste', 'silence', 'ritual']);
+/** The generic icons a slot gets from its kind or shape alone: a better match may replace these. */
+const GENERIC = new Set(['spell', 'burst', 'abil', 'use']);
+
+// the name without its note in brackets ("Leadership (Recharges after a short rest)")
+const nameOf = (s) => String(s.name || '').toLowerCase().replace(/\s*\(.*$/, '');
+
 /** The icon for one slot. */
 export function pickIcon(s) {
-  const name = String(s.name || '').toLowerCase();
+  const name = nameOf(s);
   const blocks = walk(s).map(({ block }) => block);
   // a weapon or a natural attack goes by its name first (a Bite with poison damage is still a bite)
   const nameHit = BY_NAME.find(([, re]) => re.test(name));
@@ -94,16 +125,20 @@ export function pickIcon(s) {
   if (cond) return BY_COND[cond.cond];
   const blk = blocks.find((b) => BY_BLOCK[b.b]);
   if (blk) return BY_BLOCK[blk.b];
+  return plainIcon(s);
+}
+/** The icon a slot gets from its shape and kind alone. */
+function plainIcon(s) {
   if (s.area && s.area.sh) return 'burst';
   if (s.roll && s.roll.attack) return s.kind === 'spell' ? 'bolt' : s.roll.attack === 'r' ? 'bow' : 'sword';
   return BY_KIND[s.kind] || 'abil';
 }
 
-/** Fill the icons of a slot file's slots in place; returns how many changed. */
-export function fillIcons(slots) {
+/** Fill the icons of a slot file's slots in place (`own`: one of this repo's files); returns how many changed. */
+export function fillIcons(slots, own = false) {
   let n = 0;
   for (const s of slots) {
-    if (s.icon && !(s.for === 'monster' && PLAIN.has(s.icon))) continue;
+    if (s.icon && !(s.for === 'monster' && PLAIN.has(s.icon)) && !(GENERIC.has(s.icon) && s.icon === plainIcon(s) && BY_NAME.some(([, re]) => re.test(nameOf(s)))) && !(own && OWN.has(pickIcon(s)) && !OWN.has(s.icon))) continue;
     const ic = pickIcon(s);
     if (ic !== s.icon) {
       s.icon = ic;
@@ -114,12 +149,32 @@ export function fillIcons(slots) {
 }
 
 const write = (head, slots) => JSON.stringify({ ...head, slots }, null, 0).replace(/\{"id":/g, '\n{"id":') + '\n';
-async function fillFile(path) {
+async function fillFile(path, own) {
   const j = JSON.parse(await readFile(path, 'utf8'));
-  const n = fillIcons(j.slots);
+  const n = fillIcons(j.slots, own);
   const { slots, ...head } = j;
   await writeFile(path, write(head, slots));
   return [n, slots.length];
+}
+
+/** In a hand-laid-out slot file: swap in the icons a name earns outright, editing only those "icon" values. */
+async function upgradeFile(path) {
+  let text = await readFile(path, 'utf8');
+  const j = JSON.parse(text);
+  let n = 0;
+  for (const s of j.slots) {
+    const p = s.icon ? pickIcon(s) : '';
+    if (!p || !OWN.has(p) || OWN.has(s.icon)) continue;
+    const at = text.indexOf(JSON.stringify(s.id));
+    const re = /"icon": ?"[^"]*"/g;
+    re.lastIndex = Math.max(0, at);
+    const m = re.exec(text);
+    if (at < 0 || !m) continue;
+    text = text.slice(0, m.index) + m[0].replace(/"[^"]*"$/, JSON.stringify(p)) + text.slice(m.index + m[0].length);
+    n++;
+  }
+  await writeFile(path, text);
+  return [n, j.slots.length];
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -127,7 +182,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const files = ['main', 'monster'].map((f) => join(here, 'src/rules/slots', f + '.slots.json'));
   if (process.argv[2]) files.push(join(process.argv[2], 'slots', 'books.slots.json'));
   for (const f of files) {
-    const [n, all] = await fillFile(f);
+    const [n, all] = await fillFile(f, !f.includes('books.slots'));
     console.log(`${f.replace(/\\/g, '/').split('/').pop()}: ${n} icons picked (${all} slots)`);
+  }
+  const dir = join(here, 'src/rules/slots');
+  const laid = [...(await readdir(join(dir, 'classes'))).map((f) => join(dir, 'classes', f)), ...['weapons', 'items', 'actions'].map((f) => join(dir, f + '.slots.json'))];
+  for (const f of laid) {
+    const [n, all] = await upgradeFile(f);
+    if (n) console.log(`${f.replace(/\\/g, '/').split('/').pop()}: ${n} icons upgraded (${all} slots)`);
   }
 }

@@ -15,7 +15,7 @@
    "sub": "",
    "lvl": 2,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "{lvl} sorcery points, back on a long rest.",
    "aka": [
     "Sorcery Points"
@@ -60,7 +60,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "1 sorcery point: Choose up to your Charisma modifier creatures: they succeed on the spell’s save.",
    "opt": "meta",
    "aka": [
@@ -82,7 +82,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "1 sorcery point: Double the spell’s range (touch becomes 30 ft).",
    "opt": "meta",
    "aka": [
@@ -104,7 +104,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "1 sorcery point: Reroll up to your Charisma modifier damage dice (you can use it with another Metamagic).",
    "opt": "meta",
    "aka": [
@@ -126,7 +126,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "1 sorcery point: Double a duration of 1 minute or more (up to 24 hours).",
    "opt": "meta",
    "aka": [
@@ -148,7 +148,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "3 sorcery points: One target has disadvantage on its first save against the spell.",
    "opt": "meta",
    "aka": [
@@ -170,7 +170,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "2 sorcery points: A spell that takes an action takes a bonus action.",
    "opt": "meta",
    "aka": [
@@ -192,7 +192,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "1 sorcery point: No verbal or somatic parts.",
    "opt": "meta",
    "aka": [
@@ -214,7 +214,7 @@
    "sub": "",
    "lvl": 3,
    "when": "passive",
-   "icon": "star",
+   "icon": "metamagic",
    "does": "Spell level in sorcery points: A spell that targets one creature (and not only you) targets a second one; costs the spell’s level (1 for a cantrip).",
    "opt": "meta",
    "aka": [

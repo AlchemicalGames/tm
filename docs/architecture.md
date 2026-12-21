@@ -284,9 +284,14 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `plugins/dnd/action-bar.js` (the bar), `plugins/dnd/bar-state.js` (`B`, `BAR`, `DM`: shared state), `plugins/dnd/bar-flow.js` (`use`: what a click does), `plugins/dnd/aim.js` (targets),
   `plugins/dnd/bar-more.js` (areas and the rest), `plugins/dnd/bar-mon.js` (monsters), `plugins/dnd/bar-itab.js` and `plugins/dnd/bar-items.js` (items), `plugins/dnd/bar-add.js` (the + menus),
-  `plugins/dnd/reactions.js`; the slots shown come from `rules/actions.js` and `rules/monsters.js`.
+  `plugins/dnd/reactions.js`; the slots shown come from `rules/actions.js` and `rules/monsters.js`. The class section on the
+  top row is `plugins/dnd/bar-class.js` (lazy) with `rules/class-levels.js` and `plugins/dnd/icons-class.js`.
+- **Icons:** `plugins/dnd/icons.js` (first download), `plugins/dnd/icons-more.js` (lazy: weapons, damage types, armour weights,
+  class features…), `plugins/dnd/icons-class.js` (classes and subclasses, lazy). Slot files carry `icon`; `tools/pick-icons.mjs`
+  fills them from names (run with the maps repo folder to include the books file). Condition glyphs are `ui/effect-icons.js`.
 - **Messages:** up `act`, `cat`; down `prompt`, `oa`, `cat`.
-- **Tests:** `tests/unit/actions.test.mjs`, `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`, `tests/e2e/tm190.test.mjs`.
+- **Tests:** `tests/unit/actions.test.mjs`, `tests/unit/tm1380.test.mjs` (every icon key exists), `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`,
+  `tests/e2e/tm190.test.mjs`, `tests/e2e/tm1380.test.mjs`.
 - **Watch for:** DM-only parts load through `setDmApi`, so a player never downloads them. An item only counts down when it is a consumable.
 
 ## Hits, damage, saves and conditions

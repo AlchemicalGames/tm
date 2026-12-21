@@ -15,7 +15,7 @@
    "sub": "",
    "lvl": 2,
    "when": "action",
-   "icon": "paw",
+   "icon": "wildshape",
    "does": "Turn into a beast you have seen.",
    "key": "wild",
    "nomech": "dm",

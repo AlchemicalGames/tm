@@ -400,6 +400,7 @@ function draw(A = actor()) {
     return;
   }
   stat.innerHTML = statHTML(A);
+  stat.classList.toggle('hasCls', !!stat.querySelector('.cls'));
   resources(A);
   // a downed character's bar is their death saves, not their slots
   if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 'i') {
@@ -503,7 +504,15 @@ function statHTML(A) {
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
   // prone — standing up costs half the creature's speed
   const up = (A.t.cond || []).includes('prone') ? `<button type="button" class="stand" title="Stand up: costs half your speed (${Math.floor(A.spd / 2)} ft)">Stand up (${Math.floor(A.spd / 2)} ft)</button>` : '';
-  return who + hpPart + mv + up + ac;
+  return who + hpPart + mv + up + ac + classPart(A);
+}
+// the class section (bar-class.js), loaded with the first character that has a class
+let CLS = null;
+function classPart(A) {
+  if (A.kind !== 'pc' || !A.c || !A.c.cls) return '';
+  if (CLS) return CLS.classHTML(A.c);
+  import('./bar-class.js').then((m) => ((CLS = m), BAR.redraw())).catch(() => {});
+  return '';
 }
 
 // ---- the Resources column: slots (blue), class counters (gold), limited uses (red); a monster's slots, recharges,

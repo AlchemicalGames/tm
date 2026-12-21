@@ -9,7 +9,7 @@
 import { byName } from '../../rules/lookup.js';
 import { game, board, camera, net, ui as tableUi, library } from '../table-api.js';
 import { ICONS } from './icons.js';
-import { ICONS2, iconHtml, FILE_KIND } from './icons-2.js';
+import { ICONS2, iconHtml, FILE_KIND } from './icons-more.js';
 import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
 import './action-bar.js';

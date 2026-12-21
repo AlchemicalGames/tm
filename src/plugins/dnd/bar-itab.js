@@ -7,7 +7,7 @@
 import { ui } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
-import { itemsOf, startSet } from '../../rules/gear.js';
+import { itemsOf, startSet, armourIcon } from '../../rules/gear.js';
 import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
@@ -37,7 +37,7 @@ export function itemRows(A) {
     const q = Math.max(0, (+g.q || 1) * ((s && s.per) || 1));
     const have = out.find((x) => x.key === key);
     if (have) (have.q += q), (have.added = have.added || g.added);
-    else out.push({ key, n: s ? s.name : g.n, raw: g.n, s, q, kind: g.kind, added: g.added });
+    else out.push({ key, n: s ? s.name : g.n, raw: g.n, s, q, kind: g.kind, a: g.a, added: g.added });
   }
   // counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); TM1.12.0's used-up counts (sh.iu) still
   // count for items nobody has set by hand. At 0 an item is gone.
@@ -58,9 +58,9 @@ export function markOf(A, r) {
 }
 const mech = (r) => !!r.s && !!BK && BK.statusOf(r.s) !== 'note';
 
-const COIN = ICONS.coin; // the stack of coins (icons-2's coin is a single one)
+const COIN = ICONS.coin; // the stack of coins (icons-more's coin is a single one)
 let moreP = null;
-const moreIcons = () => (moreP ||= import('./icons-2.js').then((m) => {
+const moreIcons = () => (moreP ||= import('./icons-more.js').then((m) => {
   for (const k in m.ICONS2) if (!ICONS[k]) ICONS[k] = m.ICONS2[k];
   BAR.redraw();
 }).catch(() => {}));
@@ -121,11 +121,12 @@ function iconOf(A, r) {
   const n = String(r.raw || r.n).toLowerCase();
   if (r.kind === 'weapon') {
     const w = ((A.aslots && A.aslots.a) || []).find((t) => t && (t.atk || t.k === 'atk') && n.includes(String(t.n).toLowerCase().replace(/^off-hand /, '')));
-    return (w && (w.ic || w.i)) || (/bow|crossbow/.test(n) ? 'bow' : /dagger/.test(n) ? 'dagger' : /axe/.test(n) ? 'axe' : /hammer|mace|club/.test(n) ? 'hammer' : /spear|pike|javelin|trident|lance/.test(n) ? 'spear' : /staff/.test(n) ? 'staff' : 'sword');
+    return (w && (w.ic || w.i)) || (/crossbow/.test(n) ? 'crossbow' : /bow/.test(n) ? 'bow' : /dagger/.test(n) ? 'dagger' : /axe/.test(n) ? 'axe' : /hammer|mace|club/.test(n) ? 'hammer' : /spear|pike|javelin|trident|lance/.test(n) ? 'spear' : /staff/.test(n) ? 'staff' : 'sword');
   }
-  if (r.kind === 'armour') return 'armour';
+  if (r.kind === 'armour') return armourIcon(r.a && r.a[1]);
   if (r.kind === 'shield') return 'shield';
-  if (/\b(arrows?|bolts?|needles?)\b/.test(n)) return 'bow';
+  if (/\bbolts?\b/.test(n)) return 'crossbow';
+  if (/\b(arrows?|needles?)\b/.test(n)) return 'bow';
   if (/\bbullets?\b/.test(n)) return 'sling';
   if (/\b(torch|lantern|candle|lamp)\b/.test(n)) return 'light';
   if (POTION.test(n)) return 'potion';

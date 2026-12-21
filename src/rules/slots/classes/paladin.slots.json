@@ -68,7 +68,7 @@
    "sub": "",
    "lvl": 2,
    "when": "rider",
-   "icon": "sun",
+   "icon": "smite",
    "does": "After a melee weapon hit, spend a spell slot: +2d8 radiant, +1d8 for each slot level above 1st (most 5d8), +1d8 against undead or fiends.",
    "key": "smite",
    "anim": {
@@ -275,7 +275,7 @@
    "sub": "",
    "lvl": 11,
    "when": "passive",
-   "icon": "sun",
+   "icon": "smite",
    "does": "Every melee weapon hit deals an extra 1d8 radiant.",
    "hit": [
     {

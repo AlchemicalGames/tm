@@ -12,7 +12,7 @@ import { rulesOf } from '../../rules/blocks/read.js';
 import { checkAll } from '../../rules/blocks/index.js';
 import { slug } from '../../rules/slot-apply.js';
 import { ICONS } from '../../plugins/dnd/icons.js';
-import { ICONS2, kindColour } from '../../plugins/dnd/icons-2.js';
+import { ICONS2, kindColour } from '../../plugins/dnd/icons-more.js';
 import { R } from '../../engine/anim/engine.js';
 import MAIN from '../../rules/slots/main.slots.json' with { type: 'json' };
 import MON from '../../rules/slots/monster.slots.json';

@@ -13,6 +13,7 @@ import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
 import { characterSlots, resourcesOf } from '../../rules/actions.js';
 import { esc } from '../../ui/html.js';
+import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
 const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const SV = (d, w = 15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -135,7 +136,7 @@ ${st.hp <= 0 ? death() : ''}`;
     const chips = (t.cond || []).filter((k) => M[k] && k !== 'dead').map((k) => {
       const end = t.cdu && t.cdu[k];
       const left = end && now ? Math.max(1, Math.ceil((end - now) / 6)) : 0;
-      return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(M[k][1])}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}"><i></i>${esc(M[k][1])}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}">×</button></span>`;
+      return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(M[k][1])}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}">${effectIconSvg(iconKey(k), M[k][3], 12) || '<i></i>'}${esc(M[k][1])}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}">×</button></span>`;
     }).join('');
     const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => !(t.cond || []).includes(x[0]) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>`;
     const I2 = o.insp ? o.insp() : null;
@@ -270,6 +271,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     }
     const tb = e.target.closest('[data-tab]');
     if (tb) {
+      e.stopPropagation(); // the DM's Rules panel has data-tab buttons of its own: its click would swap the sheet out
       ui.tab = tb.dataset.tab;
       draw();
       root.scrollTop = 0;

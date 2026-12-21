@@ -4,7 +4,7 @@
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
 import { mod, parseDamage } from './character.js';
-import { sheetFeatures, norm, whenOf } from './features.js';
+import { sheetFeatures, norm, whenOf, featureIcon } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { CLS } from './blocks/cls.js';
 import { fxAgainst, registerFx } from './blocks/fx.js';
@@ -311,7 +311,7 @@ function passive(a, opts) {
   const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) : null;
   return !(row && row.slot && /^(action|bonus|reaction)$/.test(row.slot.when || ''));
 }
-const traitIcon = (t) => (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
+const traitIcon = (t) => featureIcon(t.n) || (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 
 // a slot for something the sheet names that the app doesn't know by name (TM1.14.0: maneuvers are book slots)
 function sheetSlot(a, c, opts = {}) {
@@ -319,7 +319,7 @@ function sheetSlot(a, c, opts = {}) {
   const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) || null : null;
   const ab = (k) => mod((c.ab && c.ab[k]) || 10);
   const t = {
-    id: 'x:' + a.id, i: a.i || 'star', k: 'abil', n: a.n, m: '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
+    id: 'x:' + a.id, i: a.i || featureIcon(a.n) || 'star', k: 'abil', n: a.n, m: '', pdf: a.txt, fromSheet: 1, cost: a.cost || (a.use ? { [a.use]: 1 } : null),
     r: [...(a.cost && a.cost.sup ? [['Costs', '1 superiority die']] : []), ...(a.die && !a.cost ? [['Rolls', 'd' + a.die]] : [])], ann: 1,
   };
   if (a.free) t.free = 1;
