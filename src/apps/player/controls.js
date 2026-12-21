@@ -218,7 +218,7 @@ export function rpPointer() {
         x = Math.max(0, Math.min(mapScene.cols * CELL, p.x)),
         y = Math.max(0, Math.min(mapScene.rows * CELL, p.y)),
         to = snapTok(x, y, t.sz);
-      RPS.drag = { id: t.id, from: P.t0, to, path: pbFor(t, P.t0, to) };
+      RPS.drag = { id: t.id, from: P.t0, to, path: pbFor(t, P.t0, to), mine: 1 }; // mine: drawn in this screen's theme
       scr.LIVE = { ...(scr.LIVE || {}), drag: RPS.drag };
       const now = performance.now();
       if (now - RPS.dragAt > 90) {

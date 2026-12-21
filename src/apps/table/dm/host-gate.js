@@ -5,6 +5,7 @@
 // are turned away without asking. A browser let in comes back without asking (a dropped connection, a reload) until
 // End session or New link. Remove never blocks.
 import { prefs } from '../prefs.js';
+import { nameOnlyOn, setNameOnly } from './join-options.js';
 import { github } from '../files.js';
 import { dock } from '../../../plugins/play/index.js';
 import { blip } from '../../../plugins/play/sound.js';
@@ -203,7 +204,19 @@ export function gateUI(box, code, onChange) {
   ck.onchange = () => setAsk(ck.checked);
   lab.append(ck, ' Ask before letting players in');
   lab.title = 'A new player waits until you press Let in; people you let in come back without asking until End session or New link';
-  part.append(lab);
+  const lab2 = document.createElement('label');
+  lab2.className = 'rsAsk';
+  const ck2 = document.createElement('input');
+  ck2.type = 'checkbox';
+  ck2.id = 'rsNameChk';
+  ck2.checked = nameOnlyOn();
+  ck2.onchange = () => {
+    setNameOnly(ck2.checked);
+    onChange(true); // the join screens waiting now show or hide "Just a name"
+  };
+  lab2.append(ck2, ' Let players join with just a name');
+  lab2.title = 'Players without a D&D Beyond sheet can join with a name only';
+  part.append(lab, lab2);
   for (const w of GATE.wait.values()) {
     const row = document.createElement('div');
     row.className = 'rsP rsWait';

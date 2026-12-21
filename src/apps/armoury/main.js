@@ -24,6 +24,8 @@ import { armourIcon } from '../../rules/gear.js';
 import SRD from '../../rules/slots/armoury.srd.json';
 import WEAPONS from '../../rules/slots/weapons.slots.json';
 import ITEMS from '../../rules/slots/items.slots.json';
+import { attackIcon } from '../../rules/attack-icon.js';
+import { gearIcon } from '../../rules/gear-icon.js';
 
 const PATH = 'armoury/armoury.json';
 const BOOKS = 'armoury/books.armoury.json';
@@ -205,7 +207,7 @@ function drawList() {
     const headRow = g !== last && !S.q ? [el('p', { class: 'arGrp', text: (last = g) })] : [];
     const r = el('div', { class: 'arRow' + (S.cur === e.id ? ' on' : ''), attrs: { role: 'listitem', tabindex: '0', title: e.does || '' }, data: { id: e.id } });
     const i = el('i');
-    i.innerHTML = iconOf((e.icon !== 'armour' && e.icon) || (e.type === 'weapon' ? 'sword' : e.type === 'armour' ? armourIcon((ARMOUR_BASE[e.base] || [])[1]) : e.type === 'shield' ? 'shield' : e.type === 'consumable' ? 'potion' : 'use'));
+    i.innerHTML = iconOf((e.icon !== 'armour' && e.icon) || (e.type === 'weapon' ? attackIcon(e.name) : e.type === 'armour' ? armourIcon((ARMOUR_BASE[e.base] || [])[1]) : e.type === 'shield' ? 'shield' : /potion|elixir|philter/i.test(e.name) ? 'potion' : gearIcon(e.name) || (e.type === 'consumable' ? 'potion' : 'use')));
     r.append(i, el('span', { class: 'n' }, [e.name, el('small', { text: lineOf(e) })]), el('small', { text: [priceText(e), e.src !== 'SRD' ? (isYours(e) ? 'yours' : e.src) : '', e.text ? 'text only' : ''].filter(Boolean).join(' · ') }));
     r.onclick = () => pick(e.id);
     r.onkeydown = (ev) => ev.key === 'Enter' && pick(e.id);

@@ -63,7 +63,7 @@ const BOOKS = {
   'slots/books-features.slots.json': { file: 'books-features', slots: [{ id: 'book.test-feat', name: 'Test Feat', src: 'TEST', kind: 'feat', group: 'Feat', from: 'Test', for: 'feature', when: 'action', cost: '-', does: 'Made up.' }] },
 };
 test('with the book spells and the book features in the library, a player’s book spell comes with its rules', async () => {
-  const dm = await R.newPage('dm', { init: "localStorage.setItem('tm1:remote-ask', '0');" });
+  const dm = await R.newPage('dm', { init: "localStorage.setItem('tm1:remote-ask', '0'); localStorage.setItem('tm1:remote-nameonly', '1');" });
   await dm.goto(R.server.url + 'table.html');
   await dm.waitForSelector('body[data-table="ready"]');
   await run(dm, `Object.assign(T.files.github, {

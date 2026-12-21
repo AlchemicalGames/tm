@@ -17,7 +17,7 @@ import { game, board, net, ui, library } from '../table-api.js';
 import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
-import { acNow, unequippedWeapons } from '../../rules/gear.js';
+import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { acMods, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
@@ -75,7 +75,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.hidden = true;
   el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
 <div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
-<div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span></div><div class="ls" id="dnResL"></div></div>`;
+<div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span><button type="button" class="coinB" id="dnCoin" hidden></button></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
   B.el = el;
   for (const id of ['dnTip', 'dnRefund', 'dnActAs']) {
@@ -549,6 +549,15 @@ function resRows(A) {
 }
 function resources(A) {
   const list = B.el.querySelector('#dnResL');
+  // the coin pouch, also on the Items tab (characters only: monsters carry no purse here)
+  const cb = B.el.querySelector('#dnCoin');
+  cb.hidden = !A || A.kind !== 'pc';
+  if (!cb.hidden) {
+    const w = coinsOf(A.c, A.st && A.st.sh);
+    const say = ['pp', 'gp', 'ep', 'sp', 'cp'].filter((k) => w[k]).map((k) => w[k] + ' ' + k).join(' ') || 'none';
+    cb.title = `Coins: ${say}${say === 'none' ? '' : ` (≈ ${coinTotalGp(w)} gp)`}`;
+    if (!cb.firstChild) cb.innerHTML = ICONS.coin;
+  }
   const rows = resRows(A);
   // no 'N left' total by Resources; the pips show it
   if (!rows.length) {
@@ -634,6 +643,7 @@ function onClick(e) {
     draw();
     return;
   }
+  if (e.target.closest('#dnCoin')) return void import('./coin-pouch.js').then((m) => m.openPouch(actor())).catch(() => ui.toast('The coin pouch couldn’t open.', true));
   const mr = e.target.closest('.moreRows');
   if (mr) return void scrollRows(mr.classList.contains('up') ? 0 : 1);
   const it = e.target.closest('.aslot[data-it]');

@@ -45,7 +45,7 @@ export const BAR_CSS = `
 #dnSlots .aslot .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
 #dnSlots .aslot .mm{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px #000a}
 #dnSlots .aslot.cant,#dnSlots .aslot.noslot{opacity:.35}#dnSlots .aslot.off{opacity:.5;filter:saturate(.5)}
-#dnSlots .aslot.newf::after{content:'NEW';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);font:700 6.5px var(--font-body),system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
+#dnSlots .aslot.newf::after{content:'NEW';position:absolute;top:3px;right:3px;font:700 6.5px var(--font-body),system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
 #dnSlots.dim .aslot{opacity:.32;filter:saturate(.3)}
 /* TM1.0.2 (item 9): what a slot costs — the resource's orb (TM1.0.6: top-left, off the name); a spell slot's shows its level */
 #dnSlots .aslot .corb{position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;font:700 7.5px/11px var(--font-body),system-ui,sans-serif;text-align:center;color:#0d1a2e;font-style:normal;background:radial-gradient(circle at 35% 30%,#d9e9ff,#5aa9ff 55%,#2a5fa8);box-shadow:0 0 4px #5aa9ff88}
@@ -137,6 +137,6 @@ body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hu
 #dnSlots .aslot .qa{position:absolute;right:1px;width:12px;height:12px;display:none;align-items:center;justify-content:center;border-radius:3px;background:#2d3340;color:#e8e2d0;font:700 8px/1 system-ui,sans-serif;font-style:normal}#dnSlots .aslot .qa.up{top:2px}#dnSlots .aslot .qa.dn{bottom:2px}#dnSlots .aslot:hover .qa{display:flex}#dnSlots .aslot .qa:hover{background:#4a5263}/* TM1.25.2 (E14): on the Action bar the theme colour is for icons, lines and outlines, never words: the footprints, the
    AC shield, the heart before HP, the fire before Resources, the little m. (E15) The red theme's HP bar is green. */
 #dnStat .mv svg,#dnStat .ac svg{stroke:var(--accent)}#dnStat .hpI,#dnRes .hd svg{width:11px;height:11px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
-#dnRes .hd{text-transform:none;letter-spacing:.02em;font-size:10.5px}#dnRes .hd span{display:flex;align-items:center;gap:5px}
-[data-theme=red] #dnStat .hp i.h{background:linear-gradient(90deg,#2e7d3a,#5fd07a)}
+#dnRes .hd{text-transform:none;letter-spacing:.02em;font-size:10.5px}#dnRes .coinB{all:unset;box-sizing:border-box;width:16px;height:16px;display:grid;place-items:center;border-radius:4px;color:#ffd84a;cursor:pointer}#dnRes .coinB:hover,#dnRes .coinB:focus-visible{background:#ffd84a22}#dnRes .coinB svg{width:13px;height:13px;stroke:currentColor}#dnRes .coinB[hidden]{display:none}#dnRes .hd span{display:flex;align-items:center;gap:5px}
+
 `;

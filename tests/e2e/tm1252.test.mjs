@@ -132,8 +132,8 @@ test('a player: the same shell, one at a time (+ menus close the Sheet), Rules c
   seen.push(await one(page, 'player settings', { id: 'hudSet', title: 'Settings' }));
   // the theme colours are one row of small squares
   const sw = await page.$$eval('#hudSet .thRow [data-th]', (L) => L.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.top), getComputedStyle(b).borderRadius]; }));
-  assert.equal(sw.length, 9);
-  assert.ok(sw.every(([w, top, rad]) => w <= 26 && top === sw[0][1] && rad === '5px'), `nine small squares in a row: ${JSON.stringify(sw)}`);
+  assert.equal(sw.length, 8); // changed on purpose in TM1.38.1: red and blue out, brown in
+  assert.ok(sw.every(([w, top, rad]) => w <= 26 && top === sw[0][1] && rad === '5px'), `eight small squares in a row: ${JSON.stringify(sw)}`);
   await page.click('#hudBtns [data-p="log"]');
   seen.push(await one(page, 'player log', { id: 'plLog', title: 'Game log' }));
   await page.keyboard.press('Escape');

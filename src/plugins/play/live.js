@@ -1,7 +1,7 @@
 // @ts-check
 // The play plug-in's live part: everything that runs once remote play starts (Remote screens ticked on the DM
 // table; a player joined), fetched then, so in-person play downloads none of it. Index.js holds the always-loaded hooks.
-import { game, board, camera, clock } from '../table-api.js';
+import { game, board, camera, clock, net } from '../table-api.js';
 import { PL, DM_WHO, active, colourOf, myId, myToken, patternOf, stage, diePat } from './state.js';
 import { PLAY_CSS } from './style.js';
 import { buildClock, showClock } from './clock-ui.js';
@@ -62,7 +62,8 @@ function tick() {
     if (!PL.dmDice) PL.dmDice = import('./dm-dice.js').then((m) => m.dmDiceLoad());
     setTrayColour(DM_WHO.col, diePat(DM_WHO));
   } else setTrayColour(colourOf(myToken()), diePat({ id: myId(), pat: patternOf(myToken()) }));
-  if (PL.role === 'player' && myToken()) setTheme(((myToken() || {}).lk || {}).th || 'gold'); // their theme colour
+  // their theme colour: the one picked on this screen first (the table's copy on the token catches up a moment later)
+  if (PL.role === 'player' && myToken()) setTheme((net.RPS && net.RPS.th) || ((myToken() || {}).lk || {}).th || 'gold');
   syncSide();
   showClock();
   if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);

@@ -17,7 +17,7 @@ before(async () => {
 });
 after(async () => R?.stop());
 
-const BROWSER = "localStorage.setItem('tm1:store', '\"browser\"'); localStorage.setItem('tm1:remote-ask', '0');";
+const BROWSER = "localStorage.setItem('tm1:store', '\"browser\"'); localStorage.setItem('tm1:remote-ask', '0'); localStorage.setItem('tm1:remote-nameonly', '1');";
 async function home(page) {
   await page.goto(R.server.url);
   await page.waitForSelector('body[data-ready="start"]');

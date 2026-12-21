@@ -7,18 +7,22 @@ import { CLASS_ICONS, classIconSvg, isClassIcon } from '../../src/ui/class-icons
 import { cleanCharacter, cleanLook } from '../../src/rules/character.js';
 import { validate } from '../../src/net/schema.js';
 
-test('nine theme colours, gold the default; a theme sets the gold values and readable text on its buttons', () => {
-  assert.equal(THEMES.length, 9);
+// changed on purpose in TM1.38.1: red and blue went (attacks, HP and spells wear them), brown came
+test('eight theme colours, gold the default; a theme sets the gold values and readable text on its buttons', () => {
+  assert.equal(THEMES.length, 8);
+  assert.ok(!isTheme('red') && !isTheme('blue') && isTheme('brown'));
   assert.equal(THEMES[0][0], 'gold');
   assert.deepEqual(themeVars('gold'), {}, 'gold is the stylesheet’s own');
   assert.deepEqual(themeVars('nope'), {});
-  const blue = themeVars('blue');
-  assert.equal(blue['--accent'], '#5aa2f0');
-  assert.match(blue['--gold2'], /^#[0-9a-f]{6}$/);
-  assert.equal(blue['--accent-ink'], '#1a1306', 'dark text on a light colour');
+  const teal = themeVars('teal');
+  assert.equal(teal['--accent'], '#36bfae');
+  assert.match(teal['--gold2'], /^#[0-9a-f]{6}$/);
+  assert.equal(teal['--accent-ink'], '#1a1306', 'dark text on a light colour');
+  assert.equal(themeVars('brown')['--accent'], '#b0835a');
+  assert.match(themeVars('brown')['--accent-ink'], /^#(1a1306|ffffff)$/);
   assert.equal(themeVars('purple')['--accent-ink'], '#1a1306');
   assert.ok(isTheme('teal') && !isTheme('pink'));
-  assert.equal((themeSwatches('red').match(/class="on"/g) || []).length, 1);
+  assert.equal((themeSwatches('rose').match(/class="on"/g) || []).length, 1);
 });
 
 test('twelve class icons, one per class', () => {

@@ -11,6 +11,8 @@ import { itemsOf, startSet, armourIcon } from '../../rules/gear.js';
 import { runItem, recoverAmmo } from './bar-items.js';
 import { spend, log, patch } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
+import { attackIcon } from '../../rules/attack-icon.js';
+import { gearIcon } from '../../rules/gear-icon.js';
 
 // the slot blocks load with the slots (a player's first download stays small); the tab redraws when they arrive
 let BK = null;
@@ -121,17 +123,12 @@ function iconOf(A, r) {
   const n = String(r.raw || r.n).toLowerCase();
   if (r.kind === 'weapon') {
     const w = ((A.aslots && A.aslots.a) || []).find((t) => t && (t.atk || t.k === 'atk') && n.includes(String(t.n).toLowerCase().replace(/^off-hand /, '')));
-    return (w && (w.ic || w.i)) || (/crossbow/.test(n) ? 'crossbow' : /bow/.test(n) ? 'bow' : /dagger/.test(n) ? 'dagger' : /axe/.test(n) ? 'axe' : /hammer|mace|club/.test(n) ? 'hammer' : /spear|pike|javelin|trident|lance/.test(n) ? 'spear' : /staff/.test(n) ? 'staff' : 'sword');
+    return (w && (w.ic || w.i)) || attackIcon(n);
   }
   if (r.kind === 'armour') return armourIcon(r.a && r.a[1]);
   if (r.kind === 'shield') return 'shield';
-  if (/\bbolts?\b/.test(n)) return 'crossbow';
-  if (/\b(arrows?|needles?)\b/.test(n)) return 'bow';
-  if (/\bbullets?\b/.test(n)) return 'sling';
-  if (/\b(torch|lantern|candle|lamp)\b/.test(n)) return 'light';
   if (POTION.test(n)) return 'potion';
-  if (/\b(tools?|kit|supplies|thieves)\b/.test(n)) return 'tool';
-  return (r.s && r.s.icon) || 'use';
+  return gearIcon(n) || (r.s && r.s.icon) || 'use';
 }
 /** the ▲ ▼ on an item: one more or one fewer (the player and the DM); at 0 it's gone. */
 export function stepItem(A, i, d) {

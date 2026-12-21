@@ -226,7 +226,12 @@ export function rpPatterns() {
   };
   box.append(up);
 }
-export function rpRoster(list, taken, camp) {
+export function rpRoster(list, taken, camp, nameOk = RPS.nameOk) {
+  RPS.nameOk = !!nameOk;
+  // "Just a name" only when the DM allows it (Screen settings)
+  const nm = document.querySelector('#rpWho [data-who="name"]');
+  if (nm) nm.hidden = !RPS.nameOk;
+  if (!RPS.nameOk && RPS.who === 'name') rpWho('');
   if (taken) rpColours(taken);
   const h = document.querySelector('#rpCard h1');
   if (h && camp && camp.nm) {

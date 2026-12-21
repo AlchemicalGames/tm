@@ -39,6 +39,7 @@ export const RPS = {
   dropped: false, // the connection dropped while playing, until the DM table welcomes them back
   lobby: false,
   claim: null,
+  nameOk: false, // the DM lets players join with just a name
   roster: []
 };
 export const RP_DMV = 3;

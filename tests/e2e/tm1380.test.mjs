@@ -81,8 +81,7 @@ test('the top row: one class with its subclass, several classes highest first, n
   const multi = await F.evaluate(() => { const c = document.querySelector('#dnStat .cls'); return { text: c.textContent.replace(/\s+/g, ' ').trim(), tip: c.title, icons: c.querySelectorAll('svg').length, first: c.querySelector('svg').innerHTML }; });
   assert.deepEqual([multi.text, multi.tip, multi.icons], ['3 / 2', 'Fighter 3 (Champion) / Monk 2', 2]);
   assert.ok(!multi.first.includes(DRAWN.fighter), 'the Champion icon, not the plain fighter one');
-  const widths = await F.evaluate(() => [...document.querySelectorAll('#dnStat .hp .tr, #dnStat .mv .tr')].map((e) => e.offsetWidth));
-  assert.deepEqual(widths, [110, 80], 'the HP and movement bars are fixed and shorter');
+  // changed on purpose in TM1.38.1: the HP and movement bars fill the row (tm1381 checks them)
   await give({ ...SHEET, cls: 'Wizard 5 (Abjurer)' });
   await F.waitForFunction(() => /Abjurer/.test(document.querySelector('#dnStat .cls')?.textContent || ''));
   assert.equal(await F.evaluate(() => document.querySelector('#dnStat .cls').textContent.replace(/\s+/g, ' ').trim()), '5 Abjurer');

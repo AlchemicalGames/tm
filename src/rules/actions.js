@@ -11,6 +11,7 @@ import { fxAgainst, registerFx } from './blocks/fx.js';
 import { characterHas } from './combat/features.js';
 import { barAction } from './blocks/act-read.js';
 import ACTIONS_FILE from './slots/actions.slots.json' with { type: 'json' };
+import { iconsFor } from './attack-icon.js';
 
 /** Slot kinds and the colour of their icon: attacks red, spells blue, class abilities orange, interactions green,
  *  combat moves yellow. */
@@ -113,7 +114,7 @@ function weaponSlot(w, i, c) {
   const ranged = r.ranged && !thrown;
   const d = parseDamage(w.dmg);
   return {
-    id: 'w' + i, i: ranged ? 'bow' : /unarmed|fist/i.test(w.n) ? 'fist' : 'sword', k: 'atk', n: w.n,
+    id: 'w' + i, ...iconsFor(w.n, ranged), k: 'atk', n: w.n,
     m: `${ranged ? 'Ranged' : 'Melee'} weapon attack · ${r.lng ? `${r.rng} ft (${r.lng} ft at disadvantage)` : `reach ${r.rng} ft`}${w.notes ? ' · ' + w.notes : ''}`,
     r: [['To hit', w.hit === null ? '—' : (w.hit >= 0 ? '+' : '') + w.hit], ['Damage', w.dmg || '—']],
     f: attacksPerAction(c) > 1 ? `Extra Attack: ${attacksPerAction(c)} attacks per Action` : '',

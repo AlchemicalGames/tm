@@ -72,8 +72,9 @@ html.pl .dnSheet .gi input[type=checkbox]:hover{border-color:var(--accent)}
 `;
 
 /** The theme colours a player (or the DM) can pick: key, name, colour. Gold is the default. */
-export const THEMES = [['gold', 'Gold', '#e3ad45'], ['amber', 'Amber', '#e8893a'], ['rose', 'Rose', '#e47fa6'], ['red', 'Red', '#e05a4f'],
-  ['purple', 'Purple', '#a98af0'], ['blue', 'Blue', '#5aa2f0'], ['teal', 'Teal', '#36bfae'], ['green', 'Green', '#6cc46a'], ['silver', 'Silver', '#b8c2cc']];
+// no red or blue: attacks, HP and spells already wear those, so a theme in them got lost (a saved one becomes gold)
+export const THEMES = [['gold', 'Gold', '#e3ad45'], ['amber', 'Amber', '#e8893a'], ['brown', 'Brown', '#b0835a'], ['rose', 'Rose', '#e47fa6'],
+  ['purple', 'Purple', '#a98af0'], ['teal', 'Teal', '#36bfae'], ['green', 'Green', '#6cc46a'], ['silver', 'Silver', '#b8c2cc']];
 export const isTheme = (k) => THEMES.some(([t]) => t === k);
 /** a theme's colour for things drawn in it (pings); '' for gold, which keeps the old gold. */
 export const themeHex = (k) => (k && k !== 'gold' && (THEMES.find(([t]) => t === k) || [])[2]) || '';
@@ -95,14 +96,14 @@ const KEYS = ['--accent', '--gold2', '--accent-ink', '--goldBg', '--hov'];
 /** Recolour an element (the whole screen by default) for a theme key; gold or an unknown key puts the stylesheet's back. */
 export function setTheme(key, el = document.documentElement) {
   const v = themeVars(key);
-  el.dataset.theme = isTheme(key) ? key : 'gold'; // the red theme's HP bar is green
+  el.dataset.theme = isTheme(key) ? key : 'gold';
   for (const k of KEYS) if (v[k]) el.style.setProperty(k, v[k]);
   else el.style.removeProperty(k);
 }
 
 /** The swatches as HTML (data-th on each button) for pages that build their HTML as text (the Sheet). */
 export const themeSwatches = (current) => THEMES.map(([k, name, c]) => `<button type="button" data-th="${k}" role="radio" aria-checked="${k === (current || 'gold')}" aria-label="${name}" title="${name}" class="${k === (current || 'gold') ? 'on' : ''}" style="background:${c}"></button>`).join('');
-/** The nine swatches as buttons (class thRow), the one picked ringed; pick(key) is called on a click. */
+/** The eight swatches as buttons (class thRow), the one picked ringed; pick(key) is called on a click. */
 export function themeRow(current, pick) {
   const box = document.createElement('div');
   box.className = 'thRow';

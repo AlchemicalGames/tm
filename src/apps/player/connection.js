@@ -65,6 +65,7 @@ export function rpJoinSend(c) {
       ver: APP_VERSION,
       proto: PROTOCOL,
       ...(RPS.claim ? { claim: RPS.claim } : {}),
+      ...(!RPS.claim && RPS.who === 'ddb' ? { ddb: 1 } : {}), // the DM may let only D&D Beyond characters in
       ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}),
       ...(RPS.pat && RPS.pat !== 'plain' && RPS.pat !== 'pic' && !RPS.claim ? { pat: RPS.pat } : {})
     });

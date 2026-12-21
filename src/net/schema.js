@@ -100,7 +100,7 @@ export const DOWN = {
   dmhello: shape(),
   // remote players only
   welcome: shape({ ver: str(40) }, { tok: nul(id), name: str(64), proto: int(0, 1000) }),
-  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour), camp: (v) => obj(v) && str(60)(v.nm) && str(24)(v.ic || '') }), // the campaign's name and icon (never its description)
+  roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour), nameOk: (v) => typeof v === 'boolean', camp: (v) => obj(v) && str(60)(v.nm) && str(24)(v.ic || '') }), // the campaign's name and icon (never its description)
   msg: shape({ m: str(300) }),
   wait: shape(), // waiting for the DM to let you in (nothing about the game comes until then)
   end: shape({ why: str(20) }),
@@ -142,7 +142,7 @@ export const UP = {
   noop: shape(),
   // remote players
   join: shape({ pid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), ver: str(40) },
-    { name: str(200), pic: nul(picture(180000)), claim: id, bid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
+    { name: str(200), pic: nul(picture(180000)), claim: id, ddb: int(1, 1), bid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
   roster: shape({}, { ver: str(40) }),
   hb: shape(),
   need: shape(),

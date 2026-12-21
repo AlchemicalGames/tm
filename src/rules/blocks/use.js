@@ -4,6 +4,7 @@
 // resource block's pool, reaction triggers, and the items a character carries. Loads with the slot files, never in a
 // player's first download. Pure functions; rules help, the DM decides.
 import { mod } from '../../core/ability.js';
+import { iconsFor } from '../attack-icon.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
@@ -84,7 +85,7 @@ export function weaponSlotOf(s, c, name = '') {
   const { hit, dmg, dice } = weaponAttack(s, c, magic);
   const b = weaponBits(s, name);
   return {
-    id: '+:' + s.id, ic: s.icon, i: b.ranged ? 'bow' : 'sword', k: 'atk', n: name || s.name, m: s.does || '',
+    id: '+:' + s.id, ...iconsFor(name || s.name, b.ranged, s.icon), k: 'atk', n: name || s.name, m: s.does || '',
     r: [['To hit', sign(hit) || '+0'], ['Damage', dmg], ...(b.props ? [['Properties', b.props]] : [])],
     aim: 'foe', hit, dmg, atk: 1, dice, ...b, tab: 'a',
   };

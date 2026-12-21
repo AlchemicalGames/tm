@@ -35,7 +35,8 @@ test('where the private notes sit beside this repo, the newest plan or notes is 
 test('a ping carries the pinger’s theme colour (gold keeps the old gold)', () => {
   assert.equal(themeHex('gold'), '');
   assert.equal(themeHex(''), '');
-  assert.equal(themeHex('blue'), '#5aa2f0');
+  assert.equal(themeHex('teal'), '#36bfae');
+  assert.equal(themeHex('blue'), '', 'blue is no longer a theme');
   assert.equal(validate('down', { t: 'ping', x: 1, y: 2, c: '#5aa2f0' }), true);
   assert.equal(validate('down', { t: 'ping', x: 1, y: 2, c: 'red' }), false, 'only a #rrggbb colour');
 });

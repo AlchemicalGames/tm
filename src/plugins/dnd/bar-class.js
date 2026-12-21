@@ -6,9 +6,10 @@ import { classLevels } from '../../rules/class-levels.js';
 import { classIcon } from './icons-class.js';
 import { esc } from '../../ui/html.js';
 
-// the HP and movement bars keep a fixed, shorter width when the section is there (the 2026-12-14 mockup)
-const CSS = `#dnStat.hasCls .hp,#dnStat.hasCls .mv{flex:none}#dnStat.hasCls .hp .tr{flex:none;width:110px}#dnStat.hasCls .mv .tr{flex:none;width:80px}
-#dnStat .cls{flex:none;margin-left:auto;display:flex;align-items:center;gap:5px;color:var(--hi);font-weight:600;white-space:nowrap;min-width:0}
+// the HP and movement bars fill the row up to the section (HP 3 parts to movement's 2); a wider section (several
+// classes) squeezes them down to their least, then cuts the names short
+const CSS = `#dnStat.hasCls .hp{flex:3 1 0}#dnStat.hasCls .mv{flex:2 1 0}#dnStat.hasCls .hp .tr{min-width:70px}#dnStat.hasCls .mv .tr{min-width:50px}#dnStat.hasCls .hp,#dnStat.hasCls .mv{min-width:auto}
+#dnStat .cls{flex:0 1 auto;overflow:hidden;margin-left:10px;display:flex;align-items:center;gap:5px;color:var(--hi);font-weight:600;white-space:nowrap;min-width:0}
 #dnStat .cls svg{width:15px;height:15px;flex:none}#dnStat .cls .nm{color:var(--text);font-weight:400;overflow:hidden;text-overflow:ellipsis;max-width:140px}#dnStat .cls .sl{color:var(--muted);font-weight:400}`;
 let styled = false;
 

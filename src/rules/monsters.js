@@ -8,6 +8,7 @@ import { saveRider, hitFx } from './mon-fx.js';
 import { DMG_TYPES } from './targeting.js';
 import { monsterSlotId, applyMonsterSlot } from './slot-apply.js';
 import { reachOfMonster } from './effects.js';
+import { iconsFor } from './attack-icon.js';
 
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, once: 1, twice: 2 };
 const ABIL_I = { strength: 0, dexterity: 1, constitution: 2, intelligence: 3, wisdom: 4, charisma: 5 };
@@ -203,7 +204,7 @@ function actionSlot(n, text, prefix = 'm:') {
   const dmg = parts.length ? partsText(parts) : '';
   const on = hit === null ? [] : hitFx(text); // TM1.10.1 (S4)
   return {
-    id: prefix + n, i: area ? 'burst' : hit === null ? (rider ? 'burst' : 'abil') : r.ranged ? 'bow' : /bite|claw|tusk|horn|talon|sting/i.test(n) ? 'bite' : 'sword',
+    id: prefix + n, ...(area ? { i: 'burst' } : hit === null ? { i: rider ? 'burst' : 'abil' } : iconsFor(n, r.ranged)),
     k: hit === null ? 'abil' : 'atk', n, m: text,
     r: hit === null ? [...(area ? [['Area', `${area.ft}-ft ${area.sh}`]] : []), ...(rider ? [['Save', `DC ${rider.dc} ${rider.a.toUpperCase()}`]] : [])] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
     aim: area ? 'area' : hit === null ? (rider ? 'foe' : '') : 'foe', area, rng: area ? 0 : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider, ...(parts.alts && parts.alts.length ? { alts: parts.alts } : {}), ...(on.length ? { on } : {}),

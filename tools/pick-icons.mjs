@@ -11,10 +11,19 @@ import { walk } from '../src/rules/blocks/index.js';
 
 // [icon, name pattern]: the first that matches wins
 const BY_NAME = [
+  ['sting', /^infestation$/],
+  ['prec', /^true strike$/],
+  ['force', /^catapult$/],
+  ['speak', /^comprehend languages/],
+  ['necrotic', /^wither and bloom$/],
   ['dagger', /dagger|knife|shiv/],
-  ['axe', /\baxe|handaxe|battleaxe|greataxe|cleaver/],
-  ['hammer', /hammer|maul|\bmace\b|\bclub|greatclub|flail|morningstar|war pick/],
-  ['spear', /spear|javelin|\bpike\b|trident|lance|glaive|halberd|harpoon/],
+  ['battleaxe', /battleaxe|greataxe/],
+  ['axe', /\baxe|handaxe|cleaver/],
+  ['mace', /\bmace\b|flail|morningstar/],
+  ['hammer', /hammer|maul|\bclub|greatclub|war pick/],
+  ['polearm', /glaive|halberd|\bpike\b/],
+  ['trident', /trident/],
+  ['spear', /spear|javelin|lance|harpoon/],
   ['staff', /quarterstaff|\bstaff\b|shillelagh/],
   ['sling', /\bsling\b/],
   ['whip', /\bwhip\b|lash/],
@@ -103,7 +112,7 @@ export const PLAIN = new Set(['sword', 'burst', 'abil', 'bite', 'bow']);
 
 /** The icons a name earns outright: in this repo's own slot files they replace an older pick (the Lab edits only the
  * books file, so no icon the DM picked is there). */
-export const OWN = new Set(['crossbow', 'secondwind', 'deathsave', 'bandage', 'rest', 'wand', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'counter', 'missile', 'detect', 'haste', 'silence', 'ritual']);
+export const OWN = new Set(['crossbow', 'secondwind', 'deathsave', 'bandage', 'rest', 'wand', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'counter', 'missile', 'detect', 'haste', 'silence', 'ritual', 'battleaxe', 'mace', 'polearm', 'trident']);
 /** The generic icons a slot gets from its kind or shape alone: a better match may replace these. */
 const GENERIC = new Set(['spell', 'burst', 'abil', 'use']);
 

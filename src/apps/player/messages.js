@@ -34,7 +34,7 @@ export function rpRecv(m) {
       rpStat('Waiting for the DM to let you in\u2026');
       return;
     case 'roster':
-      if (RPS.lobby) rpRoster(m.list, m.taken, m.camp);
+      if (RPS.lobby) rpRoster(m.list, m.taken, m.camp, m.nameOk === true);
       return;
     case 'welcome':
       if (RPS.dropped) toast('Back at the table. The map shows what the DM has; anything you did as the connection dropped may not have happened.', true);
@@ -42,7 +42,9 @@ export function rpRecv(m) {
       RPS.joined = true;
       RPS.lobby = false;
       RPS.tok = typeof m.tok === 'string' ? m.tok : null;
-      if (!RPS.claim && lookMsg()) rpSend(lookMsg()); // their token look and theme colour (join-look.js)
+      // their token look and theme colour (join-look.js); taking a saved character, only the theme they picked here
+      if (!RPS.claim && lookMsg()) rpSend(lookMsg());
+      else if (RPS.claim && (RPS.th || (RPS.look && RPS.look.th))) rpSend({ t: 'look', th: RPS.th || RPS.look.th });
       if (typeof m.name === 'string' && m.name) {
         RPS.name = m.name;
         try {

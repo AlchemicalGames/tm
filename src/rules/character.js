@@ -317,7 +317,7 @@ export function liveForToken(t, c, keep = null) {
   };
 }
 /**
- * TM1.18.0 (C1): a level-up. The sheet comes from the new PDF; the items added at the table, coins, equipped gear,
+ * A level-up. The sheet comes from the new PDF; the items added at the table, coins (unless the PDF's changed), equipped gear,
  * items used and slots added from the + catalogue stay; everything else is fresh (full HP at the new max, every slot,
  * hit die and use back, no conditions). Returns the character to keep (its id, colour and dice pattern are the old one's).
  */
@@ -325,7 +325,9 @@ export function levelUp(old, fresh, now = Date.now()) {
   const s = sheetState(old.live && old.live.sh);
   const keep = {};
   for (const k of ['gx', 'eq', 'iu', 'ax', 'qn']) if (s[k] !== undefined) keep[k] = s[k];
-  keep.coins = s.coins || old.coins;
+  // the new PDF's coins when they changed on D&D Beyond since the last one; else the coins as the table left them
+  const same = (x, y) => COINS.every((k) => ((x && x[k]) || 0) === ((y && y[k]) || 0));
+  keep.coins = fresh.coins && !same(fresh.coins, old.coins) ? fresh.coins : s.coins || old.coins;
   return cleanCharacter({ ...fresh, id: old.id, pc: old.pc || fresh.pc, pd: old.pd || fresh.pd, lk: old.lk || fresh.lk, at: now, live: { hp: fresh.hp, thp: 0, cond: [], sh: keep, at: now } });
 }
 

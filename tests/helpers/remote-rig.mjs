@@ -53,7 +53,7 @@ export async function startRig() {
   }
   // TM1.20.0: "Ask before letting players in" is on by default; tests that aren't about it let everyone in ({ ask: true } keeps it)
   async function host({ ask = false, init = '' } = {}) {
-    const dm = await newPage('dm', { init: (ask ? '' : "localStorage.setItem('tm1:remote-ask', '0');") + init });
+    const dm = await newPage('dm', { init: "localStorage.setItem('tm1:remote-nameonly', '1');" + (ask ? '' : "localStorage.setItem('tm1:remote-ask', '0');") + init });
     await dm.goto(server.url + 'table.html');
     await dm.waitForSelector('body[data-table="ready"]');
     await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);

@@ -43,7 +43,8 @@ test('TM1.18.0 (A): a token’s state into its character and back (slots, coins,
 });
 
 test('TM1.18.0 (C1): a level-up overwrite keeps items, coins, equipped gear, used items and added slots; the rest is fresh', () => {
-  const old = cleanCharacter({ ...base, id: 'c-old1', pc: '#336699', live: { hp: 3, thp: 4, cond: ['poisoned'], sh: { sl: { 1: 4, 2: 2 }, hd: 5, rs: { x1: 1 }, ds: [2, 1], gx: ['Rope'], eq: [1], iu: { 'ammo.arrow': 4 }, ax: ['spell.shield'], qn: { 'n:rope': 2 }, coins: { gp: 99 } }, at: 1 } });
+  // changed on purpose in TM1.38.1: the table's coins stay only while the PDF's coins are the same as last time
+  const old = cleanCharacter({ ...base, id: 'c-old1', pc: '#336699', coins: { gp: 1 }, live: { hp: 3, thp: 4, cond: ['poisoned'], sh: { sl: { 1: 4, 2: 2 }, hd: 5, rs: { x1: 1 }, ds: [2, 1], gx: ['Rope'], eq: [1], iu: { 'ammo.arrow': 4 }, ax: ['spell.shield'], qn: { 'n:rope': 2 }, coins: { gp: 99 } }, at: 1 } });
   const L6 = cleanCharacter({ ...base, cls: 'Ranger 6', lvl: 6, hp: 52, coins: { gp: 1 } });
   const c = levelUp(old, L6, 1000);
   assert.deepEqual([c.id, c.pc, c.lvl, c.hp], ['c-old1', '#336699', 6, 52]);
@@ -51,7 +52,9 @@ test('TM1.18.0 (C1): a level-up overwrite keeps items, coins, equipped gear, use
   assert.deepEqual([c.live.sh.sl, c.live.sh.hd, c.live.sh.rs, c.live.sh.ds], [{}, 0, {}, [0, 0]], 'slots, hit dice, uses and death saves back');
   assert.deepEqual([c.live.sh.gx, c.live.sh.eq, c.live.sh.iu, c.live.sh.ax, c.live.sh.qn, c.live.sh.coins.gp], [['Rope'], [1], { 'ammo.arrow': 4 }, ['spell.shield'], { 'n:rope': 2 }, 99], 'items and added features kept');
   const noLive = levelUp(cleanCharacter({ ...base, id: 'c-old2', coins: { gp: 5 } }), L6);
-  assert.equal(noLive.live.sh.coins.gp, 5, 'never played at the table: the old sheet’s coins');
+  assert.equal(noLive.live.sh.coins.gp, 1, 'the coins changed on D&D Beyond: the new sheet’s');
+  const same = levelUp(cleanCharacter({ ...base, id: 'c-old3', coins: { gp: 1 } }), L6);
+  assert.equal(same.live.sh.coins.gp, 1, 'never played at the table, same coins: the sheet’s');
 });
 
 test('TM1.18.0 (G): D&D Beyond’s curly apostrophe matches the rules data; Move Hunter’s Mark once the marked creature is down', () => {

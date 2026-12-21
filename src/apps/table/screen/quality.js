@@ -17,7 +17,7 @@ import { tvSend } from './tv-link.js';
 import { addPing, drawMeasure } from './marks.js';
 import { toast } from './toast.js';
 import { drawTpl, tokById, tokPlayers } from './spell-areas.js';
-import { myMeasureCol } from './over.js';
+import { myMeasureCol, themedScreen } from './over.js';
 import { TV, dmStill, scr } from './state.js';
 /* ======================================================================
    v56 — performance round 2 (2026-11-30, after the measured review):
@@ -133,7 +133,7 @@ export const tableOver = {
         const over = P && Array.isArray(P.over) && P.over.length > 1 ? P.over : null; // beyond its speed, in red
         const txt = P && typeof P.txt === 'string' ? P.txt.slice(0, 70) : null;
         // a player's token's path in their theme colour
-        drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], scr.ROLE !== 'tv' && t.k === 'p' ? themeHex(t.lk && t.lk.th) || '#ffd66e' : myMeasureCol(),
+        drawMeasure(g, s, P && Array.isArray(P.pts) && P.pts.length > 1 ? P.pts : [L.drag.from, L.drag.to], L.drag.mine ? myMeasureCol() : themedScreen() && t.k === 'p' ? themeHex(t.lk && t.lk.th) || '#ffd66e' : myMeasureCol(),
           false, txt, over ? { label: false, endAt: 'start' } : null);
         if (over) drawMeasure(g, s, over, '#ff6a50', false, txt, { endAt: 'end' });
       }

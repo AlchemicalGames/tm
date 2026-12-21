@@ -57,7 +57,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 #rpCard #rpPats{display:flex;flex-wrap:wrap;gap:6px}#rpCard #rpPats button{width:44px;height:44px;padding:4px;border-radius:8px;display:grid;place-items:center}#rpCard #rpPats button.on{border-color:var(--gold2);background:var(--goldBg);box-shadow:0 0 0 1px var(--gold2)}#rpCard #rpPats svg{display:block}#rpCard #rpPats .rpPicUp{display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden;max-width:100%}#rpCard #rpPats .rpPicUp small{font-size:8.5px;line-height:1}
 #rpCard .rpStep{color:var(--gold2);font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 8px}#rpLook .rpStep{margin-top:18px}
 #rpWho{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}#rpCard .rpWhoB{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:9px 12px}
-#rpCard .rpWhoB small{font-size:12.5px;color:var(--muted)}#rpCard .rpWhoB[aria-checked="true"]{border-color:var(--gold2);background:var(--goldBg);box-shadow:0 0 0 1px var(--gold2)}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}
+#rpCard .rpWhoB small{font-size:12.5px;color:var(--muted)}#rpCard .rpWhoB[aria-checked="true"]{border-color:var(--gold2);background:var(--goldBg);box-shadow:0 0 0 1px var(--gold2)}#rpCard .rpWhoB:disabled{opacity:.45;cursor:default}#rpCard .rpWhoB[hidden]{display:none}
 #rpNameBox{margin-top:10px}
 #rpChars .rpChN{display:flex;flex-direction:column}#rpChars .rpChN small{font-weight:400;color:var(--muted);font-size:12.5px}
 #rpChars .rpAv{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;box-shadow:0 0 0 2px #e8f5d8,0 0 0 3.5px #14110c}#rpChars .rpAv img{width:100%;height:100%;object-fit:cover}
@@ -70,7 +70,7 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
 <div id="rpWho" role="radiogroup" aria-label="Your character">
 <button type="button" class="rpWhoB" data-who="ddb" role="radio" aria-checked="false"><b>D&amp;D Beyond character</b><small>Bring your stats, attacks and spells</small></button>
 <button type="button" class="rpWhoB" data-who="saved" role="radio" aria-checked="false"><b>A character from before</b><small id="rpSavedSub">One the DM has saved</small></button>
-<button type="button" class="rpWhoB" data-who="name" role="radio" aria-checked="false"><b>Just a name</b><small>No stats: add your own modifiers to your rolls</small></button>
+<button type="button" class="rpWhoB" data-who="name" role="radio" aria-checked="false" hidden><b>Just a name</b><small>No stats: add your own modifiers to your rolls</small></button>
 </div>
 <div id="rpWhoDdb" hidden></div>
 <div id="rpChars" hidden><div class="rpChL"></div><p class="hint">Picking one joins straight away, with its own colour and dice.</p></div>
@@ -185,6 +185,7 @@ export function rpEnd(why) {
     removed: 'The DM removed you from the table.',
     away: 'The DM didn\u2019t let you in.', // Join again asks again
     newlink: 'The DM made a new link for this session. Ask them for it.',
+    nameonly: 'The DM wants a D&D Beyond character. Join again with yours, or ask the DM to let players join with just a name.',
     version: 'The DM is using a newer (or older) version of the app. Reload to update.'
   };
   rpStat(T[why] || T.ended, why === 'version');

@@ -93,7 +93,7 @@ const run = (page, body, arg) => page.evaluate(async ([source, a]) => {
 async function newPage(name, problems, { viewport = { width: 1280, height: 800 }, device = null } = {}) {
   const context = await browser.newContext({ ...(device || { viewport }), bypassCSP: true });
   // TM1.20.0: these tests aren't about the join gate (tm1200.test.mjs is): the DM lets everyone in
-  await context.addInitScript(peerInit + DOWNLOADS_INIT + (name === 'dm' ? "localStorage.setItem('tm1:remote-ask', '0');" : ''));
+  await context.addInitScript(peerInit + DOWNLOADS_INIT + (name === 'dm' ? "localStorage.setItem('tm1:remote-ask', '0'); localStorage.setItem('tm1:remote-nameonly', '1');" : ''));
   const page = await context.newPage();
   page.on('pageerror', (error) => problems.push(`${name}: ${error}`));
   page.on('console', (message) => { if (message.type() === 'error' && !IGNORED.test(message.text())) problems.push(`${name}: ${message.text()}`); });

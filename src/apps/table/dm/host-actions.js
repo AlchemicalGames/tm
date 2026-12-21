@@ -108,7 +108,8 @@ setInterval(() => {
     draw();
   }
 }, 5000);
-export function rsSyncUI() {
+export function rsSyncUI(roster = false) {
+  if (roster === true) rsRosterAll(); // a join setting changed: the join screens waiting get it now
   const ck = $('rsChk');
   if (!ck) return;
   ck.checked = RS.on;

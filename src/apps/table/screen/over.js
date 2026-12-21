@@ -24,8 +24,10 @@ const nothing = () => {};
  */
 const NONE = { quietTpl: nothing, tokens: nothing, after: nothing, marks: nothing, hovers: nothing };
 
+/** The DM's and players' screens (html.pl), not the TV: a player's page runs as ROLE 'tv' too, so ROLE can't tell. */
+export const themedScreen = () => document.documentElement.classList.contains('pl');
 /** A measure line in the theme colour of whoever measures (yellow for gold, and on the TV). */
-export const myMeasureCol = () => (scr.ROLE === 'tv' ? '' : themeHex(document.documentElement.dataset.theme)) || '#ffd66e';
+export const myMeasureCol = () => (themedScreen() ? themeHex(document.documentElement.dataset.theme) : '') || '#ffd66e';
 
 /** The board's marks, spell areas, rulers and pings, in world space at scale s. */
 export function drawTable(g, s, table = NONE) {
@@ -42,7 +44,8 @@ export function drawTable(g, s, table = NONE) {
   if (live) drawTpl(g, s, live, true, false);
   table.tokens(g, s, L, live, tpls);
   if (L.ruler) drawMeasure(g, s, rulerPts(L.ruler), myMeasureCol());
-  for (const R of PRUL.values()) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, /^#[0-9a-f]{6}$/i.test(R.c || '') ? R.c : '#9fd27a'); // players' rulers
+  // players' rulers in their theme colours: a player's own in theirs, one with no colour (gold) in gold
+  for (const [k, R] of PRUL) if (R.lv === mapScene.cur && R.pts) drawMeasure(g, s, R.pts, k === 'me' ? myMeasureCol() : /^#[0-9a-f]{6}$/i.test(R.c || '') ? R.c : '#ffd66e');
   if (L.fxd) {
     const T = V.tpls.find((q) => q.id === L.fxd.id);
     if (T && T.lv === mapScene.cur && tplVisible(T)) drawMeasure(g, s, [L.fxd.from, L.fxd.to], fxCol(T), true);

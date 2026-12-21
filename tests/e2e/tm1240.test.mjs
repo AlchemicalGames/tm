@@ -16,7 +16,7 @@ before(async () => {
 });
 after(async () => R?.stop());
 
-const BROWSER = "localStorage.setItem('tm1:store', '\"browser\"'); localStorage.setItem('tm1:remote-ask', '0');";
+const BROWSER = "localStorage.setItem('tm1:store', '\"browser\"'); localStorage.setItem('tm1:remote-ask', '0'); localStorage.setItem('tm1:remote-nameonly', '1');";
 async function open(name, url, viewport = { width: 1600, height: 900 }) {
   const p = await R.newPage(name, { viewport, init: BROWSER });
   const errors = [];

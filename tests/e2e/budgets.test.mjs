@@ -27,7 +27,9 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url));
 // stylesheet's named colours (the TV keeps IBM Plex Sans; the DM and player screens now use Segoe UI and skip it).
 // TM1.25.3 (on purpose): the TV 428 → 430 (measured 428.5): theme-coloured measure lines, the shared play look's new
 // rules and the table page's Screen settings button and Controls tab (the TV shares the table's page and drawing).
-const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 630, 'tv.html': 430 };
+// TM1.38.1 (on purpose): the table 630 → 750 (Hugh: raise the DM table's budget freely, never ask again): the join setting,
+// the coin on the Resources header, the attack and item icon pickers, and room for what comes next.
+const BUDGET = { 'index.html': 16, 'editor.html': 310, 'table.html': 750, 'tv.html': 430 };
 
 let server;
 let browser;

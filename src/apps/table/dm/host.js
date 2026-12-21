@@ -2,6 +2,7 @@
 // Players join from play.html; the DM table is the only authority. One message schema, a snapshot then patches,
 // playerView() per player.
 import { prefs } from '../prefs.js';
+import { nameOnlyOn } from './join-options.js';
 import { game } from '../game-link.js';
 import { rsAct, rsCamp, rsLvState, rsRosterAll, rsSyncUI } from './host-actions.js';
 const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // Joins the DM let in
@@ -372,6 +373,13 @@ export async function rsJoin(ctx, d) {
   const pic = await rsPic(d.pic);
   if (!RS.on || !ctx.c.open) {
     ctx.pl = null;
+    return;
+  }
+  // a name alone, while the DM wants a D&D Beyond or saved character: turned away with the reason
+  if (!nameOnlyOn() && typeof d.claim !== 'string' && !d.ddb && !RS.pl.has(pid)) {
+    ctx.pl = null;
+    try { ctx.c.send({ t: 'end', why: 'nameonly' }); } catch { /* closed or gone: nothing to do */ }
+    setTimeout(() => { try { ctx.c.close(); } catch { /* closed or gone: nothing to do */ } }, 400);
     return;
   }
   const sub = typeof d.claim === 'string' ? (rsRosterList().find((q) => q.id === d.claim) || {}).nm || '' : ''; // Ask before letting them in
@@ -759,10 +767,11 @@ export function rsRoster(ctx, d) {
   RS.lob.add(ctx);
   const L = rsRosterList(),
     taken = rsTaken(null),
-    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.sub || '') + ':' + (q.pic ? q.pic.length : 0)).join('|') + '#' + taken.join(',');
+    nameOk = nameOnlyOn(),
+    sig = L.map((q) => q.id + ':' + q.nm + ':' + (q.sub || '') + ':' + (q.pic ? q.pic.length : 0)).join('|') + '#' + taken.join(',') + (nameOk ? '#n' : '');
   if (ctx.rsig === sig && !d) return;
   ctx.rsig = sig;
   try {
-    ctx.c.send({ t: 'roster', list: L, taken, ...rsCamp() });
+    ctx.c.send({ t: 'roster', list: L, taken, nameOk, ...rsCamp() });
   } catch { /* closed or gone: nothing to do */ }
 }

@@ -230,7 +230,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Remote play
 
 - **Owner:** DM side `apps/table/dm/host.js` (connection, joining, what each player is sent), `host-actions.js` (the remote panel, players
-  on other levels, a player's requests) and `host-gate.js` (asking to join); player side is its own app, `apps/player/`
+  on other levels, a player's requests) and `host-gate.js` (asking to join; its panel part also holds *Let players join with just a name*, kept by `join-options.js`, off by default: the `roster` message's `nameOk` hides the choice and `host.js` turns a name-only `join` away with `end` `nameonly`); player side is its own app, `apps/player/`
   (`start.js`; `parts.js` wires the rest, layered with no import rings: `state.js` (`RPS`, `rpSend`), `status.js`, `modes.js` (toolbar modes, spell
   areas), `sounds.js`, `controls.js` (view, pointer), `connection.js` (join, reconnect), `join-card.js`, `join-look.js`, `page.js`, `messages.js`,
   `initiative.js`). It uses the table's screen code from `apps/table/table.js` and loads no v63. `apps/table/net-link.js` is where
@@ -289,9 +289,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Icons:** `plugins/dnd/icons.js` (first download), `plugins/dnd/icons-more.js` (lazy: weapons, damage types, armour weights,
   class features…), `plugins/dnd/icons-class.js` (classes and subclasses, lazy). Slot files carry `icon`; `tools/pick-icons.mjs`
   fills them from names (run with the maps repo folder to include the books file). Condition glyphs are `ui/effect-icons.js`.
+  An attack's icon from its name is `rules/attack-icon.js` (body parts never a sword; `iconsFor` gives `i` from the first set and
+  `ic` from the late one), a carried item's is `rules/gear-icon.js`; the Items tab and the Armoury use both. The coin on the
+  Resources header (`#dnCoin`) opens the same Coin Pouch as the Items tab.
 - **Messages:** up `act`, `cat`; down `prompt`, `oa`, `cat`.
 - **Tests:** `tests/unit/actions.test.mjs`, `tests/unit/tm1380.test.mjs` (every icon key exists), `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`,
-  `tests/e2e/tm190.test.mjs`, `tests/e2e/tm1380.test.mjs`.
+  `tests/e2e/tm190.test.mjs`, `tests/e2e/tm1380.test.mjs`, `tests/unit/tm1381.test.mjs`, `tests/e2e/tm1381.test.mjs`.
 - **Watch for:** DM-only parts load through `setDmApi`, so a player never downloads them. An item only counts down when it is a consumable.
 
 ## Hits, damage, saves and conditions
