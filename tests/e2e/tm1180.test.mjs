@@ -16,7 +16,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const T = window.tmTableNow.table;
   const t = T.tokById(id);
   const r = T.view.getBoundingClientRect();
-  return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+  return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
 }, tokId);
 const confirmText = (dm) => dm.evaluate(() => document.querySelector('#dnConfirm .plConfirm')?.textContent || '');
 const lastDamage = (dm, re) => run(dm, `const e = T.fx.play.PL.log.filter((x) => x.kind === "roll" && new RegExp(arg).test(JSON.stringify(x.text))).pop(); return e ? e.roll.dice : null`, re);

@@ -101,7 +101,7 @@ test('the effects\' keys reach their plug-ins: W wildlife, N wind, Shift+3 force
   await app.settled();
   const read = () => page.evaluate(() => {
     const F = window.tmTableNow.fx;
-    return { wl: F.wildlife.WL.on, wind: F.wind.WD.on, lvl: F.wind.WD.lvl, lock: F.wind.WD.lock, wx: F.weather.WX.on, amb: window.tmTableNow.table.vs.SND.amb.on };
+    return { wl: F.wildlife.WL.on, wind: F.wind.WD.on, lvl: F.wind.WD.lvl, lock: F.wind.WD.lock, wx: F.weather.WX.on, amb: window.tmTableNow.table.snd.SND.amb.on };
   });
   const start = await read();
   await page.mouse.move(400, 400);
@@ -120,7 +120,7 @@ test('the effects\' keys reach their plug-ins: W wildlife, N wind, Shift+3 force
   await page.keyboard.press('k');
   assert.equal((await read()).lock, false);
   // B: sounds are off until a click turns them on, so B says so and leaves the ambience setting alone
-  const sfx = await page.evaluate(() => window.tmTableNow.table.vs.SFX_ON);
+  const sfx = await page.evaluate(() => window.tmTableNow.table.snd.SFX_ON);
   await page.keyboard.press('b');
   const end = await read();
   if (sfx) assert.equal(end.amb, !start.amb);

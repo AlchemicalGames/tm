@@ -51,16 +51,16 @@ One short section per feature: who owns it, the main functions, the messages it 
   | `library` | monsters, spells, saving, the DM's library |
   | `clock`, `sound` | the game clock; sound |
 
-  The contract (what each reads and may change) is at the top of that file; `apps/table/plugin-capabilities.js` builds them from `vs`, read-only
+  The contract (what each reads and may change) is at the top of that file; `apps/table/plugin-capabilities.js` builds them from the owners (`cam`, `scr`, `snd`, `board`), read-only
   where the contract says so. To lend something new, add it to both; `npm run types` compares them.
 - The other way round, a plug-in offers the table something with `provide({ name: fn })` and the table calls `offered.name?.()`
   (`plugins/host.js`; the list is at its top: `sessionSave`, `mapGate`, `actAs`, `npcSheet`, `fxClock`).
 - `plugins/` is type-checked with `tsconfig.plugins.json`, less strictly than `rules/combat/` and `game/`; each file starts with `// @ts-check`.
-- **Moved code** (`v63/` folders, `apps/table/remote/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
-  Its files run in the order their `index.js` lists; importing one directly changes the load order. The table's own v63 is down to the DM's
-  Creatures panel and toolbar menus (`apps/table/v63/`), loaded on first use through `apps/table/dm-lazy.js` (filled by `start.js`).
-  The old `vs` fields now live with their owners (`scr`, `cam`, `snd`, `board.rooms`); `apps/table/vs.js` still offers them as `vs` to the
-  player's files, the plug-in capabilities and the tests (adapter until TM1.36.0).
+- **Moved code** (`apps/editor/v63/`, `stamps/art/`, `stamps/kit/`, `terrain/art/`, `engine/scene/`) came from the old single-file app.
+  Its files run in the order their `index.js` lists; importing one directly changes the load order. The DM table has no v63 left: its
+  own parts are in `apps/table/dm/` (the Creatures panel, the toolbar menus, the host for remote screens), which only `start.js` loads or
+  hands in (`useCreatures`, `useBarMenus`), so a player's page never reaches them. The old `vs` object is gone: the camera is `cam`
+  (`viewer/view.js`), the screen state `scr` (`apps/table/screen/state.js`), the sound `snd` (`apps/table/sound/mixer.js`), the rooms `board.rooms`.
 - **Shared helpers, one of each:** `esc` (`ui/html.js`), `mod` and `signed` (`core/ability.js`, passed on by `rules/character.js`),
   `rollDie` and `seededRandom` (`core/random.js`), rolls (`rules/dice.js`), hit dice (`rules/hit-dice.js`), name look-ups (`rules/lookup.js`).
 - **Tests:** `tests/unit/lint-layers.test.mjs`, `tests/unit/tm1270.test.mjs`, `tests/unit/tm1300.test.mjs`, `tests/e2e/tm1300.test.mjs`, `npm run health`.
@@ -100,7 +100,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What every table screen draws over the map
   (`drawOver` in `apps/table/screen/over.js`: scars, blood, spell areas, rulers, pings, door and link tags; the DM table hands in its tokens,
   hover badges and DM marks through hooks from `apps/table/screen/over-frame.js` and `quality.js`) and the few table parts the
-  viewer calls are handed in through the adapter `viewer/link.js` (`linkTable`, in `apps/table/start.js`).
+  viewer calls are handed in by each app: `useOverlay` (`viewer/draw-frame.js`: the edge, the over-the-map drawing, traps done) and
+  `onBoard` (`viewer/tiles.js`: saved, view moved).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
 - **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
   the test browser with `tm1:layers` and `tm1:tileWorker` set to `'1'`.
@@ -213,12 +214,12 @@ One short section per feature: who owns it, the main functions, the messages it 
   What it is sent: `apps/table/tv-feed.js` (`forTv`, on the DM table) with `net/tv-view.js`; on the TV, `apps/table/tv-scene.js` (patches, found things).
 - **Messages:** `hello` up, `map`, `snap` and `patch` down, plus the small ones: `docs/scene-contract.md`.
 - **Tests:** `tests/e2e/table.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1330.test.mjs`, `tests/unit/tm1341.test.mjs` (no DM-only code on the TV).
-- **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. Where something is hidden its map has a stand-in. The menus' code for the party, the token
-  menu and spells lives in those two v63 files too. A remote player's page follows with the same `apps/table/screen/` code.
+- **Watch for:** in person the TV shows only the map, grid and nature: no tokens, dice, sound or initiative. Where something is hidden its map has a stand-in. A remote player's page follows with the same `apps/table/screen/` code.
 
 ## Remote play
 
-- **Owner:** DM side `apps/table/remote/host.js`, `host-2.js` beside it and `host-gate.js` (asking to join); player side is its own app, `apps/player/`
+- **Owner:** DM side `apps/table/dm/host.js` (connection, joining, what each player is sent), `host-actions.js` (the remote panel, players
+  on other levels, a player's requests) and `host-gate.js` (asking to join); player side is its own app, `apps/player/`
   (`start.js`; `parts.js` wires the rest, layered with no import rings: `state.js` (`RPS`, `rpSend`), `status.js`, `modes.js` (toolbar modes, spell
   areas), `sounds.js`, `controls.js` (view, pointer), `connection.js` (join, reconnect), `join-card.js`, `join-look.js`, `page.js`, `messages.js`,
   `initiative.js`). It uses the table's screen code from `apps/table/table.js` and loads no v63. `apps/table/net-link.js` is where
@@ -294,7 +295,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Monsters and NPCs
 
 - **Owner:** `rules/monster-list.js` (the table's list: finding a monster by name or for a token), `rules/srd/load-monsters.js` (reads the list and adds the book monsters, for the table, the Bestiary and the Rules page),
-  `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/monsters/` (`srd.js` the list on the table and silhouettes, `card.js` the stat card, `menu.js` linking a token, `pictures.js` the DM's own pictures), `apps/table/v63/creatures.js` (Add Creatures), `rules/monsters.js`
+  `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/monsters/` (`srd.js` the list on the table and silhouettes, `card.js` the stat card, `menu.js` linking a token, `pictures.js` the DM's own pictures), `apps/table/dm/creatures.js` (Add Creatures), `rules/monsters.js`
   and `rules/mon-fx.js` (stat block text → slots), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
 - **Tests:** `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.
@@ -346,7 +347,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Look, menus and tooltips
 
 - **Owner:** `ui/play-look.js` (DM table and players), `ui/page-look.js` and `ui/page-bar.js` (the other pages), `ui/side-panel.js` (`sidePanel`, `sideWrap`: the one right-hand menu),
-  `ui/tip.js` (tooltips from `title`, "Name (Key)"), `ui/ui-scale.js`, `ui/icons.js`, `ui/effect-icons.js`, `ui/float-win.js`; the DM's bar is `apps/table/screen/toolbar.js` and `apps/table/v63/bar-menus.js`.
+  `ui/tip.js` (tooltips from `title`, "Name (Key)"), `ui/ui-scale.js`, `ui/icons.js`, `ui/effect-icons.js`, `ui/float-win.js`; the DM's bar is `apps/table/screen/toolbar.js` and `apps/table/dm/bar-menus.js`.
 - **Tests:** `tests/e2e/tm1250.test.mjs`, `tests/e2e/tm1252.test.mjs`, `tests/unit/tm104.test.mjs`.
 - **Watch for:** text going into markup passes through `esc`. Sizes scale with `--ui`. `backdrop-filter` only on the home, Armoury, Bestiary and Rules pages.
 

@@ -1,6 +1,6 @@
 // What every table screen (the DM table, the TV, a player's page) shares about this screen: its role, what is being
-// dragged or measured live, the hovers that draw a badge, the tool in hand, and the link to the TV window. The v63 code
-// still reads these as `vs` fields (an adapter in ../vs.js).
+// dragged or measured live, the hovers that draw a badge, the tool in hand, and the link to the TV window. The
+// Speed test also counts here: maskN (sight masks redrawn) and netRx (updates a player's page received), unset until counted.
 import { V } from '../../../viewer/board.js';
 
 /** This screen's working state. ROLE: 'dm' or 'tv' (a player's page runs as 'tv' too). */

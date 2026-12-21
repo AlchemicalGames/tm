@@ -23,15 +23,15 @@ after(async () => {
 test('sound, traps and hidden things on the DM table and a player’s page', async () => {
   const { dm, link } = await R.host({ init: "localStorage.setItem('tm1:dtag', '0');" });
   // the door-tag setting is read as the table starts
-  assert.deepEqual(await run(dm, 'return [t.vs.DTAG, document.getElementById("dtagChk").checked]'), [false, false]);
+  assert.deepEqual(await run(dm, 'return [t.scr.DTAG, document.getElementById("dtagChk").checked]'), [false, false]);
 
   // the Sound panel: one row per kind; a tick there and All sounds reach the same settings the plug-ins read
   await run(dm, 't.showSndPanel(true)');
   assert.equal(await run(dm, 'return document.querySelectorAll("#sndBody .srow").length'), ROWS);
   await run(dm, 'const box = document.querySelector("#sndBody input[type=checkbox][data-k=doors]"); box.checked = false; box.onchange()');
-  assert.deepEqual(await run(dm, 'return [t.vs.SND.doors.on, T.lent.sound.levels === t.vs.SND]'), [false, true]);
+  assert.deepEqual(await run(dm, 'return [t.snd.SND.doors.on, T.lent.sound.levels === t.snd.SND]'), [false, true]);
   await run(dm, 't.setSound(false)');
-  assert.deepEqual(await run(dm, 'return [t.vs.SFX_ON, T.lent.sound.on, document.querySelector("#sndBody input[data-k=master]").checked]'), [false, false, false]);
+  assert.deepEqual(await run(dm, 'return [t.snd.SFX_ON, T.lent.sound.on, document.querySelector("#sndBody input[data-k=master]").checked]'), [false, false, false]);
   await run(dm, 't.setSound(true); t.showSndPanel(false)');
   assert.equal(await run(dm, 'return document.getElementById("sndPanel").hidden'), true);
 
@@ -40,16 +40,16 @@ test('sound, traps and hidden things on the DM table and a player’s page', asy
   assert.equal(trap, 'trap');
   await run(dm, 't.springTrap(arg)', TRAP);
   assert.ok(await run(dm, 'return V.anims.some((a) => a.i === arg)', TRAP), 'the trap goes off');
-  assert.ok(await run(dm, 'return !!(t.vs.SFX_CTX && t.vs.SND_BUS.traps)'), 'its sound went to the traps channel');
+  assert.ok(await run(dm, 'return !!(t.snd.SFX_CTX && t.snd.SND_BUS.traps)'), 'its sound went to the traps channel');
   assert.ok(await until(() => run(dm, 'return !V.anims.some((a) => a.i === arg) && V.sprung.has(arg)', TRAP)), 'the trap has gone off and stays sprung');
-  await run(dm, 't.vs.changedAt = 0');
+  await run(dm, 't.scr.changedAt = 0');
   await run(dm, 't.springTrap(arg)', TRAP);
-  assert.deepEqual(await run(dm, 'return [V.sprung.has(arg), t.vs.changedAt > 0, document.getElementById("toast").textContent.includes("re-armed")]', TRAP), [false, true, true]);
+  assert.deepEqual(await run(dm, 'return [V.sprung.has(arg), t.scr.changedAt > 0, document.getElementById("toast").textContent.includes("re-armed")]', TRAP), [false, true, true]);
 
   // a hidden object found: the players can see it, with a sparkle; again hides it
   await run(dm, 't.toggleHid(arg)', HIDDEN_BARREL);
   assert.equal(await run(dm, 'return V.found.has(arg)', HIDDEN_BARREL), true);
-  assert.ok(await run(dm, 'return !!t.vs.SND_BUS.reveal'), 'the reveal chime');
+  assert.ok(await run(dm, 'return !!t.snd.SND_BUS.reveal'), 'the reveal chime');
   await run(dm, 't.toggleHid(arg)', HIDDEN_BARREL);
   assert.equal(await run(dm, 'return V.found.has(arg)', HIDDEN_BARREL), false);
 
@@ -57,7 +57,7 @@ test('sound, traps and hidden things on the DM table and a player’s page', asy
   const { page } = await R.join('Aria', link);
   await run(page, 't.showSndPanel(true)');
   assert.equal(await run(page, 'return document.querySelectorAll("#sndBody .srow").length'), ROWS);
-  assert.deepEqual(await run(page, 'return [T.lent.sound.on, T.lent.sound.levels === t.vs.SND, typeof T.lent.sound.sfxKit]'), [true, true, 'function']);
+  assert.deepEqual(await run(page, 'return [T.lent.sound.on, T.lent.sound.levels === t.snd.SND, typeof T.lent.sound.sfxKit]'), [true, true, 'function']);
   await run(page, 't.showSndPanel(false)');
 
   assert.deepEqual(R.problems, []);

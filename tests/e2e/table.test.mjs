@@ -35,9 +35,9 @@ after(async () => {
 /** Page position of a map position given in grid squares. */
 async function at(page, x, y) {
   return page.evaluate(async ([cx, cy]) => {
-    const { vs } = (await window.tmTable).table;
+    const { cam } = (await window.tmTable).table;
     const box = document.getElementById('view').getBoundingClientRect();
-    return [box.left + vs.panX + cx * 60 * vs.zoom, box.top + vs.panY + cy * 60 * vs.zoom];
+    return [box.left + cam.panX + cx * 60 * cam.zoom, box.top + cam.panY + cy * 60 * cam.zoom];
   }, [x, y]);
 }
 const viewer = (page, expression) => page.evaluate(async (code) => {
@@ -108,7 +108,7 @@ test('the editor\'s Play opens the map on the table; the table\'s Edit takes it 
   await tableSettled(page);
   assert.equal(await viewer(page, 'V.loaded'), true);
   assert.equal(await page.textContent('#mapName'), 'Map');
-  assert.equal(await viewer(page, 'T.vs.libId'), null);
+  assert.equal(await viewer(page, 'T.scr.libId'), null);
   assert.equal(await page.evaluate(() => sessionStorage.getItem('tm1:handoff')), null, 'the hand-over is read once');
   // the table opened the editor's map: the Party start room is lit and the doors are counted
   assert.match(await page.evaluate(() => window.__toasts.join(' | ')), /3 doors · 2 dark rooms · 2 hidden trap triggers/);
@@ -183,7 +183,7 @@ test('the map library opens maps on the table with the editor\'s settings', asyn
   await page.click('#libCard >> text=Table test');
   await page.waitForFunction(() => window.tmTableNow && window.tmTableNow.table.V.loaded);
   assert.equal(await page.textContent('#mapName'), 'Table test');
-  assert.equal(await viewer(page, 'T.vs.libId'), 'table-test-abc123');
+  assert.equal(await viewer(page, 'T.scr.libId'), 'table-test-abc123');
   assert.deepEqual(problems, []);
   await context.close();
 });
@@ -202,7 +202,7 @@ test('the players\' screen: its own page, follows the DM table, never shows DM-o
   assert.ok(tv.url().endsWith('/tm/tv.html'), 'the TV is its own page, not a copy written into a blank window');
   await tv.waitForFunction(() => window.tmTableNow && window.tmTableNow.table.V.loaded, null, { timeout: 30000 });
   await tableSettled(tv);
-  assert.equal(await viewer(tv, 'T.vs.ROLE'), 'tv');
+  assert.equal(await viewer(tv, 'T.scr.ROLE'), 'tv');
   assert.equal(await viewer(page, 'V.screens'), 'two', 'opening the TV window makes this screen the DM\'s own');
   assert.equal(await page.textContent('#tvStat'), 'TV window connected');
   // a door opened on the table opens on the TV
@@ -338,24 +338,24 @@ test('speed (TM0.4.1): animals move only when they can be seen, by size as the v
   await tableSettled(page);
   const result = await page.evaluate(() => {
     const T = window.tmTableNow.table;
-    const { vs } = T;
+    const { cam } = T;
     const kinds = {
       overhead: { k: 'bird', sp: 'sparrow', st: 'pass' }, cloud: { k: 'cloud', L: 'c' }, bigfish: { k: 'bigfish' },
       deer: { k: 'deer' }, chicken: { k: 'chicken' }, crow: { k: 'bird', sp: 'crow', st: 'idle' },
       sparrow: { k: 'bird', sp: 'sparrow', st: 'idle' }, fish: { k: 'fish' }, crab: { k: 'crab' }, butterfly: { k: 'butterfly' },
     };
-    const zoom0 = vs.zoom;
+    const zoom0 = cam.zoom;
     const moving = (cellPx) => {
-      vs.zoom = cellPx / 60;
+      cam.zoom = cellPx / 60;
       const view = T.viewRect();
       const active = window.tmTableNow.fx.wildlife.wlActiveTest();
       const centre = { x: view.x + view.w / 2, y: view.y + view.h / 2 };
       return Object.keys(kinds).filter((name) => active({ ...kinds[name], ...centre }));
     };
     const out = { far: moving(12), mid: moving(30), near: moving(60) };
-    vs.zoom = 0.5;
+    cam.zoom = 0.5;
     out.offScreen = Object.keys(kinds).filter((name) => window.tmTableNow.fx.wildlife.wlActiveTest()({ ...kinds[name], x: -5000, y: -5000 }));
-    vs.zoom = zoom0;
+    cam.zoom = zoom0;
     return out;
   });
   assert.deepEqual(result.far, ['overhead', 'cloud', 'bigfish'], 'zoomed right out: only overhead birds, clouds and big fish');

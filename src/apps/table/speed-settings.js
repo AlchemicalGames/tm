@@ -1,22 +1,10 @@
-// Settings → Speed on the DM table: the Speed test, the benchmark and "Prepare the map before play". DM only, so it
-// loads apart from start.js, which the TV and players' pages share (their download budgets). The test and benchmark
-// code itself loads only when clicked.
-import { prepareOn, setPrepare } from '../../core/prepare.js';
+// Settings → Speed on the DM table: the Speed test and the benchmark. start.js loads this the first time one of them
+// is used (the table's download budget); the test and benchmark code itself loads only when clicked. The "Prepare
+// the map before play" tick box is start.js's own.
 
 export function speedSettings({ table, files, $, parts, camera, version }) {
   speedTestButton({ table, files, $, parts, camera });
   $('benchRun').onclick = () => import('./speed-test.js').then((m) => m.benchStart({ table, files, $, parts, camera, version }));
-  prepareBox($);
-}
-
-/** The setting's tick box, under Smoother motion. It counts from the next map or level opened. */
-function prepareBox($) {
-  const after = $('fps60Chk') && $('fps60Chk').closest('label');
-  if (!after || $('prepChk')) return;
-  after.insertAdjacentHTML('afterend', '<label class="check" title="When a map or level opens, draw all of it first (a loading bar shows the steps), then the zoom steps around it while the camera is still. Play is smoother; opening takes longer. Off: parts are drawn as they come into view."><input type="checkbox" id="prepChk"> Prepare the map before play</label>');
-  const box = $('prepChk');
-  box.checked = prepareOn();
-  box.onchange = () => setPrepare(box.checked);
 }
 
 /** Settings → Speed → "Speed test" (speed-test.js loads when it is clicked). The list offers Redcliff when the

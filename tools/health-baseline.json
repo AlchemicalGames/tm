@@ -1,7 +1,6 @@
 {
  "numbered": [
   "src/apps/editor/v63/trap-preview-2.js",
-  "src/apps/table/remote/host-2.js",
   "src/engine/anim/prims-1.js",
   "src/engine/anim/prims-2.js",
   "src/engine/anim/prims-3.js",
@@ -52,8 +51,8 @@
    "src/apps/editor/v63/walls.js"
   ],
   [
-   "src/apps/table/remote/host-2.js",
-   "src/apps/table/remote/host.js"
+   "src/apps/table/dm/host-actions.js",
+   "src/apps/table/dm/host.js"
   ],
   [
    "src/apps/table/screen/keys.js",

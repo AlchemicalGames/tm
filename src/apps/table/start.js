@@ -16,9 +16,8 @@ import { TABLE_CSS } from './style.js';
 import { setTheme, themeRow } from '../../ui/play-look.js';
 import { TABLE_HTML } from './template.js';
 import { PREP } from '../../viewer/prep-hook.js';
+import { prepareOn, setPrepare } from '../../core/prepare.js';
 import { capabilities } from './plugin-capabilities.js';
-import { dmLazy } from './dm-lazy.js';
-import * as dmV63 from './v63/index.js';
 
 /** Start the DM table. Resolves to the page's modules, for tests and the console. */
 export async function startTable() {
@@ -60,18 +59,20 @@ export async function startTable() {
   addEventListener('resize', uiRow);
   addEventListener('tm1:ui', uiRow);
   uiRow();
-  // the DM table's own panels still in v63 load on first use; a player's page has no way to them
-  Object.assign(dmLazy, dmV63);
   const [table, files, scene] = await Promise.all([import('./table.js'), import('./files.js'), import('../../engine/scene/index.js')]);
   const { session } = table;
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
-  (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });
+  table.useOverlay({ edge: table.edgeMask, over: table.drawOver, trapsDone: table.finishTraps });
+  table.onBoard({ saved: table.saveSession, viewMoved: table.tvView });
   table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
+  // the DM's own panels (dm/): the Creatures panel and the toolbar's menus load on first use; a player's page has no way to them
+  table.useCreatures(() => import('./dm/creatures.js'));
+  table.useBarMenus(() => import('./dm/bar-menus.js'));
   // HP, conditions and turns change in one place, on the DM table only (game-coordinator.js)
   const { linkGame } = await import('./game-link.js');
   const game = linkGame((await import('./game-coordinator.js')).createCoordinator({ tokens: () => table.V.tokens, combat: table.CB, tokensChanged: table.tokChanged, turnsChanged: table.cbShow }));
   // remote screens: the DM table hosts them
-  const remote = await import('./remote/host-index.js');
+  const remote = await import('./dm/host-index.js');
   // the effects plug-ins (wind, weather, wildlife, animated stamps, ambience) start once the table has loaded,
   // with the capabilities the table lends them (plugin-capabilities.js), before the map opens: where v63 loaded them
   const plugins = await import('../../plugins/index.js');
@@ -80,8 +81,8 @@ export async function startTable() {
     speedRun: (onTick) => import('./speed-test.js').then((t) => t.runSpeedTest({ table, parts, camera }, { onTick }).then((s) => ({ s, html: t.resultHTML(s, table.V.name || 'This map') }))),
     github: lab ? lab.readOnly(files.github) : files.github, campaign: prefs.campaignId } });
   plugins.startPlugins(lent, role, plugins.START_ORDER);
-  const { vs, V, $ } = table;
-  files.setCurrentMap(() => (V.loaded ? { name: V.name, id: vs.libId, text: V.raw } : null));
+  const { scr, V, $ } = table;
+  files.setCurrentMap(() => (V.loaded ? { name: V.name, id: scr.libId, text: V.raw } : null));
   // Options → "Show frame rate (debug)" (setting tm1:fpsShow, shared with the TV and the editor)
   // a second line, the slowest frame of the last 2 s split into its parts (frame-parts.js)
   const meter = createFpsMeter({ limit: frame.getMaxFps, extra: () => [[table.LAY.single ? 'one canvas' : 'layers', farm.farmStats().on ? 'tile worker' : '', camera.camMoving() ? 'camera moving' : ''].filter(Boolean).join(' · '), parts.fpLine()].filter(Boolean).join('\n') });
@@ -114,8 +115,15 @@ export async function startTable() {
     parts.FP.interval = 1000 / frame.getMaxFps();
   };
   dmTheme(prefs.prefs);
-  // Settings → Speed on the DM table (the TV and players share this file, so it loads apart)
-  if (!lab) import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION }));
+  // Settings → Speed: the tick box is here; the Speed test and the benchmark load their code at first use (the table's
+  // download budget), then the click or focus that asked goes on to them
+  if (!lab) {
+    prepareBox($);
+    let speed;
+    const load = () => speed || (speed = import('./speed-settings.js').then((m) => m.speedSettings({ table, files, $, parts, camera, version: APP_VERSION })));
+    for (const id of ['speedRun', 'benchRun']) $(id).onclick = () => load().then(() => $(id).click());
+    $('speedMap').onfocus = () => load().then(() => $('speedMap').onfocus());
+  }
   // preparing the map before play (prepare.js) loads the first time a map opens with it on
   PREP.load = () => import('../../viewer/prepare.js').then((m) => m.install({ table, camera, role }));
   globalThis.addEventListener('storage', (event) => {
@@ -130,16 +138,16 @@ export async function startTable() {
   });
 
   // the order v63 started in
-  if (vs.ROLE === 'dm') table.mpicLoad();
-  if (vs.ROLE === 'dm') table.srdLoad(); // the TV and players fetch it when a monster is first drawn (monIcon)
+  if (scr.ROLE === 'dm') table.mpicLoad();
+  if (scr.ROLE === 'dm') table.srdLoad(); // the TV and players fetch it when a monster is first drawn (monIcon)
   table.syncBtns();
   table.syncGridUI();
-  const handoff = vs.ROLE === 'dm' ? files.takeHandoff() : null;
-  const fresh = vs.ROLE === 'dm' && !handoff && takeFresh('table');
+  const handoff = scr.ROLE === 'dm' ? files.takeHandoff() : null;
+  const fresh = scr.ROLE === 'dm' && !handoff && takeFresh('table');
   if (lab) await lab.start(table, scene, link);
   else if (handoff) {
     table.restore(true);
-    if (table.openMap(handoff.text, handoff.name)) vs.libId = handoff.id || null;
+    if (table.openMap(handoff.text, handoff.name)) scr.libId = handoff.id || null;
     else {
       $('startCard').hidden = false;
       $('startOpen').focus();
@@ -153,7 +161,7 @@ export async function startTable() {
     $('startCard').hidden = false;
     $('startOpen').focus();
   }
-  if (vs.ROLE === 'dm') {
+  if (scr.ROLE === 'dm') {
     // hold ? to see every button's key; a tap still opens Controls
     installKeyHints({
       tap: () => table.showHelp($('helpCard').hidden),
@@ -179,4 +187,14 @@ function dmTheme(prefs) {
   const now = prefs.getItem('theme') || 'gold';
   setTheme(now);
   if (box) box.replaceChildren(themeRow(now, (k) => (setTheme(k), prefs.setItem('theme', k))));
+}
+
+/** The setting's tick box, under Smoother motion. It counts from the next map or level opened. */
+function prepareBox($) {
+  const after = $('fps60Chk') && $('fps60Chk').closest('label');
+  if (!after || $('prepChk')) return;
+  after.insertAdjacentHTML('afterend', '<label class="check" title="When a map or level opens, draw all of it first (a loading bar shows the steps), then the zoom steps around it while the camera is still. Play is smoother; opening takes longer. Off: parts are drawn as they come into view."><input type="checkbox" id="prepChk"> Prepare the map before play</label>');
+  const box = $('prepChk');
+  box.checked = prepareOn();
+  box.onchange = () => setPrepare(box.checked);
 }

@@ -25,7 +25,7 @@ test('quick wheel zooms and a pan straight after move the last picture; it is dr
   const { context, page, problems, app } = await openTable(browser, server.url);
   await app.open();
   await app.settled();
-  const start = await page.evaluate(() => ({ zoom: window.tmTableNow.table.vs.zoom, drawn: window.tmTableNow.camera.CAM.lz }));
+  const start = await page.evaluate(() => ({ zoom: window.tmTableNow.table.cam.zoom, drawn: window.tmTableNow.camera.CAM.lz }));
   assert.equal(start.drawn, start.zoom, 'the screen was drawn exactly at the camera');
   // four wheel steps 30 ms apart, then a drag pan straight away (scripted in the page, at real speed)
   const during = await page.evaluate(() => new Promise((done) => {
@@ -39,7 +39,7 @@ test('quick wheel zooms and a pan straight after move the last picture; it is dr
       else if (step === 4) pointer('pointerdown', 0);
       else if (step < 14) pointer('pointermove', (step - 4) * 15);
       else { pointer('pointerup', 150); return done(seen); }
-      seen.push({ moving: camera.camMoving(), drawnAt: camera.CAM.lz, zoom: table.vs.zoom });
+      seen.push({ moving: camera.camMoving(), drawnAt: camera.CAM.lz, zoom: table.cam.zoom });
       step++;
       setTimeout(tick, 30);
     };
@@ -50,7 +50,7 @@ test('quick wheel zooms and a pan straight after move the last picture; it is dr
   assert.ok(during.at(-1).zoom > start.zoom * 1.5, 'zoomed in');
   await page.waitForTimeout(700);
   await app.settled();
-  const rest = await page.evaluate(() => ({ moving: window.tmTableNow.camera.camMoving(), drawn: window.tmTableNow.camera.CAM.lz, zoom: window.tmTableNow.table.vs.zoom }));
+  const rest = await page.evaluate(() => ({ moving: window.tmTableNow.camera.camMoving(), drawn: window.tmTableNow.camera.CAM.lz, zoom: window.tmTableNow.table.cam.zoom }));
   assert.equal(rest.moving, false);
   assert.equal(rest.drawn, rest.zoom, 'drawn exactly at the new camera once it rests');
   assert.deepEqual(problems, []);

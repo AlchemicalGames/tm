@@ -39,9 +39,9 @@ test('in person: the TV is just the map (no tokens, no initiative bar, no dice o
   const tokenArea = () => tv.page.evaluate(() => {
     const { table } = window.tmTableNow;
     const c = table.screenPicture();
-    const { vs } = table;
-    const x = Math.round(vs.panX + 390 * vs.zoom) * devicePixelRatio;
-    const y = Math.round(vs.panY + 630 * vs.zoom) * devicePixelRatio;
+    const { cam } = table;
+    const x = Math.round(cam.panX + 390 * cam.zoom) * devicePixelRatio;
+    const y = Math.round(cam.panY + 630 * cam.zoom) * devicePixelRatio;
     const d = c.getContext('2d').getImageData(x - 20, y - 20, 40, 40).data;
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum += d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7;

@@ -1,6 +1,6 @@
 // What the party can see on the level on the board right now: what the filters in src/net/ (player-view.js, tv-view.js)
 // leave in for the players' pages and the in-person TV. Runs on the DM table only.
-import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, tplOrigin, vs } from './table.js';
+import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, scr, tplOrigin } from './table.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
 
@@ -42,7 +42,7 @@ export function seenNow(S) {
     g: here(G.g, (q) => cellSeen(q[1], q[2])),
   };
   const scars = (S.scars || []).filter((M) => M.lv === level && M.cells.some(([x, y]) => cellSeen(x, y)));
-  return { level, tokensSeen, tplsSeen, bloodied, looks, gore, scars, deathSaves: !!vs.showDs };
+  return { level, tokensSeen, tplsSeen, bloodied, looks, gore, scars, deathSaves: !!scr.showDs };
 }
 
 /** What is being dragged, measured or aimed (message `live`), without what the party can't see. */

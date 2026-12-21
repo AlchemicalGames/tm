@@ -9,49 +9,54 @@ import { problemsIn } from '../../tools/health.mjs';
 
 const NAMES = ['board', 'camera', 'clock', 'game', 'library', 'net', 'sound', 'ui'];
 function lend() {
-  const vs = { panX: 10, panY: 20, zoom: 2, ROLE: 'dm', RG: { nR: 3 }, DRAG: null, vTool: 'ruler', libId: 'm1', SFX_ON: true, SND: {}, SFX_CTX: null, VFT: 4 };
+  const cam = { panX: 10, panY: 20, zoom: 2 };
+  const scr = { ROLE: 'dm', DRAG: null, vTool: 'ruler', libId: 'm1' };
+  const snd = { SFX_ON: true, SND: {}, SFX_CTX: null };
+  const board = { rooms: { nR: 3 } };
   let drawn = 0;
-  const table = { vs, MONSTERS: { data: null, names: null }, view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }, draw: () => drawn++ };
+  const table = { cam, scr, snd, board, MONSTERS: { data: null, names: null }, view: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }, draw: () => drawn++ };
   const caps = capabilities({ table, link: { RS: { on: true } }, game: { dispatch: (c) => c.type }, remote: null, page: { prefs: {}, uiScale: {}, github: {}, campaign: () => 'c1', frameBeat: () => 17, speedRun: () => {} } });
-  return { vs, caps, table, drawn: () => drawn };
+  return { cam, scr, snd, caps, table, drawn: () => drawn };
 }
 
 test('eight capabilities; what they read follows the table', () => {
-  const { vs, caps, table } = lend();
+  const { cam, scr, snd, caps, table } = lend();
   assert.deepEqual(Object.keys(caps).sort(), NAMES);
   assert.deepEqual([caps.camera.panX, caps.camera.zoom, caps.ui.tool, caps.board.rooms.nR, caps.library.mapId, caps.net.role], [10, 2, 'ruler', 3, 'm1', 'dm']);
-  Object.assign(vs, { panX: 11, vTool: null, DRAG: { id: 't1' }, SFX_ON: false });
+  cam.panX = 11;
+  Object.assign(scr, { vTool: null, DRAG: { id: 't1' } });
+  snd.SFX_ON = false;
   table.MONSTERS.data = { m: {} };
   assert.deepEqual([caps.camera.panX, caps.ui.tool, caps.library.srd, caps.board.drag, caps.sound.on], [11, null, { m: {} }, { id: 't1' }, false]);
   assert.equal(caps.game.dispatch({ type: 'nextTurn' }), 'nextTurn');
 });
 
 test('what may only be read can’t be written', () => {
-  const { vs, caps } = lend();
+  const { cam, caps } = lend();
   for (const [cap, field] of [['camera', 'panX'], ['camera', 'zoom'], ['board', 'rooms'], ['board', 'drag'], ['net', 'role'], ['ui', 'tool'], ['library', 'srd'], ['library', 'mapId'], ['sound', 'on']]) {
     assert.throws(() => (caps[cap][field] = 1), TypeError, `${cap}.${field}`);
   }
-  assert.equal(vs.panX, 10);
+  assert.equal(cam.panX, 10);
 });
 
 test('the changes a plug-in may make reach the table', () => {
-  const { vs, caps, drawn } = lend();
+  const { cam, scr, caps, drawn } = lend();
   caps.camera.centreOn({ x: 100, y: 50 });
-  assert.deepEqual([vs.panX, vs.panY, drawn()], [200, 200, 1], 'the point is in the middle of the view');
+  assert.deepEqual([cam.panX, cam.panY, drawn()], [200, 200, 1], 'the point is in the middle of the view');
   caps.camera.countMask();
   caps.camera.countMask();
   caps.clock.set(90);
   caps.game.ringTurn('t1');
   caps.ui.showDeathSaves(true);
   caps.library.markSaved();
-  assert.deepEqual([vs.maskN, vs.clockS, vs.turnRing, vs.showDs], [2, 90, 't1', true]);
-  assert.ok(Date.now() - vs.savedAt < 5000);
+  assert.deepEqual([scr.maskN, scr.clockS, scr.turnRing, scr.showDs], [2, 90, 't1', true]);
+  assert.ok(Date.now() - scr.savedAt < 5000);
   caps.clock.set(undefined);
-  assert.equal(vs.clockS, undefined, 'no clock in person');
+  assert.equal(scr.clockS, undefined, 'no clock in person');
 });
 
 test('the TV and a player’s page: no coordinator, no remote host', () => {
-  const caps = capabilities({ table: { vs: {} }, link: {}, game: null, remote: null, page: {} });
+  const caps = capabilities({ table: { cam: {}, scr: {}, snd: {}, board: {} }, link: {}, game: null, remote: null, page: {} });
   assert.deepEqual([caps.game.dispatch, caps.net.rsTo, caps.ui.rpMode], [null, undefined, undefined]);
 });
 

@@ -63,7 +63,7 @@ test('the DM toolbar: the Map menu, combat and save on the bar, Settings in four
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => /Where should your things be saved/.test((document.getElementById('libModal') || {}).textContent || ''), null, { timeout: 15000 });
   await page.evaluate(() => [...document.querySelectorAll('#libModal button')].find((b) => b.textContent === 'Not now').click());
-  assert.ok(await until(() => page.evaluate(async () => !!(await window.tmTable).table.vs.savedAt)), 'saved in this browser');
+  assert.ok(await until(() => page.evaluate(async () => !!(await window.tmTable).table.scr.savedAt)), 'saved in this browser');
   // the Tokens panel's Save / Load and combat rows are out of sight
   await barClick(page, '#tokBtn');
   assert.equal(await page.isVisible('#tokPanel button:text("Save game")'), false);

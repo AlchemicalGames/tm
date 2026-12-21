@@ -38,9 +38,9 @@ export function tableApp(page) {
     /** The viewer's state (STATE_EXPR), with v63's names passed in. */
     state: () => page.evaluate(async (expression) => {
       const { table, scene } = await window.tmTable;
-      const { vs } = table;
+      const { cam, scr, board } = table;
       const read = new Function('state', 'V', 'RG', 'fogRev', 'gridLook', 'zoom', 'panX', 'panY', 'RULER', 'vTool', 'PARTY', 'CB', 'tokById', 'return ' + expression);
-      return read(scene.mapScene, table.V, vs.RG, scene.sceneVars.fogRev, scene.sceneVars.gridLook, vs.zoom, vs.panX, vs.panY, vs.RULER, vs.vTool, vs.PARTY, table.CB, table.tokById);
+      return read(scene.mapScene, table.V, board.rooms, scene.sceneVars.fogRev, scene.sceneVars.gridLook, cam.zoom, cam.panX, cam.panY, scr.RULER, scr.vTool, scr.PARTY, table.CB, table.tokById);
     }, STATE_EXPR),
     /** Run an expression with the moved viewer code's names in scope (v63's names), as v63's eval hook does. */
     call: (expression) => page.evaluate(async (source) => {
@@ -49,9 +49,9 @@ export function tableApp(page) {
       return new Function('state', ...names, source)(scene.mapScene, ...names.map((name) => table[name]));
     }, expression),
     camera: () => page.evaluate(async () => {
-      const { vs } = (await window.tmTable).table;
+      const { cam } = (await window.tmTable).table;
       const box = document.getElementById('view').getBoundingClientRect();
-      return { left: box.left, top: box.top, zoom: vs.zoom, panX: vs.panX, panY: vs.panY };
+      return { left: box.left, top: box.top, zoom: cam.zoom, panX: cam.panX, panY: cam.panY };
     }),
     settled: () => tableSettled(page),
   };

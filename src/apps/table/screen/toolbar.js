@@ -13,10 +13,10 @@ import { savedText } from '../../../library/backup.js';
 import { pageHref } from '../../boot.js';
 import { toast } from './toast.js';
 import { scr } from './state.js';
-import { dmLazy } from '../dm-lazy.js';
-if (scr.ROLE === 'dm') {
+/** The DM table's start hands in its toolbar menus (dm/bar-menus.js); they load at the first key or click. A player's page never does. */
+export function useBarMenus(loader) {
   let menus;
-  const load = () => menus || (menus = dmLazy.barMenus().then((m) => m.start($, wake)));
+  const load = () => menus || (menus = loader().then((m) => m.start($, wake)));
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, load, { capture: true, once: true });
   for (const b of document.querySelectorAll('#bar .mapM>button')) b.onclick = () => load().then(() => b.click());
 }

@@ -1,12 +1,9 @@
-// Remote screens on the DM table: the host side. Players join from play.html; the DM table is the only authority.
-//
-// Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
-// hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
-import './host.js'; // load order: this file's code runs after the one before it, as in v63
+// Remote screens on the DM table, what players do: the remote panel, handing out tokens, players on other levels, and
+// a player's requests (moving, doors, chests, items, travel, spell areas), each checked here before it is applied.
 import { lvNum } from '../../shared/links.js';
 import { campaignId, prefs } from '../prefs.js';
 import { themeHex } from '../../../ui/play-look.js';
-// TM1.20.0 (A): the join gate loads when a player first joins or the remote panel shows (not on the table's first load)
+// The join gate loads when a player first joins or the remote panel shows (not on the table's first load)
 const forgetLetIn = () => prefs.setItem('remote-ok', '{}');
 addEventListener('tm1:endsession', forgetLetIn); // dnd's End session (dm-live.js)
 import { linkRemote } from '../net-link.js';
@@ -75,7 +72,8 @@ import {
   vLvGet,
   vLvPut,
   viewRect,
-  vs,
+  scr,
+  board,
 } from '../table.js';
 import { levelCells, touchFog } from '../../../engine/level-scene.js';
 import { isLink, isSolidCell, mapScene, sceneVars } from '../../../engine/scene/index.js';
@@ -91,10 +89,10 @@ export function rsRosterAll() {
   }
 }
 setInterval(() => {
-  if (vs.ROLE === 'dm' && RS.on && RS.lob.size) rsRosterAll();
+  if (scr.ROLE === 'dm' && RS.on && RS.lob.size) rsRosterAll();
 }, 2000);
 setInterval(() => {
-  if (vs.ROLE !== 'dm' || !RS.on) return;
+  if (scr.ROLE !== 'dm' || !RS.on) return;
   const now = Date.now();
   let ch = false;
   for (const p of RS.pl.values()) {
@@ -118,7 +116,7 @@ export function rsSyncUI() {
   if (!RS.on) return;
   $('rsLink').value = rsLink();
   $('rsStat').textContent = RS.stat || 'Works while this window stays open.';
-  if (RS.on) import('./host-gate.js').then((m) => m.gateUI($('rsBox'), RS.code, rsSyncUI)); // TM1.20.0 (A): Ask before letting players in, who's waiting, Blocked (n)
+  if (RS.on) import('./host-gate.js').then((m) => m.gateUI($('rsBox'), RS.code, rsSyncUI)); // Ask before letting players in, who's waiting, Blocked (n)
   const L = $('rsList');
   L.textContent = '';
   const ps = [...RS.pl.values()].filter((p) => p.on || (p.tok && tokById(p.tok)));
@@ -144,7 +142,7 @@ export function rsSyncUI() {
       if (!confirmTwice(rm, 'Click again to remove')) return;
       rsRemove(p);
     };
-    // TM1.0.6 (N11): hand a joined player a party token (an in-person character, or the one they had before)
+    // Hand a joined player a party token (an in-person character, or the one they had before)
     const free = V.loaded && p.on ? V.tokens.filter((t) => t.k === 'p' && t.id !== p.tok && !rsOwned(t.id, p)) : [];
     if (free.length) {
       const sel = mkEl('select', 'sm');
@@ -157,7 +155,7 @@ export function rsSyncUI() {
     L.appendChild(row);
   }
 }
-/** TM1.0.6 (N11): the DM gives a player a party token; their own empty one (no character) goes. */
+/** The DM gives a player a party token; their own empty one (no character) goes. */
 export function rsGive(p, id) {
   const t = tokById(id);
   if (!t || t.k !== 'p') return;
@@ -182,7 +180,7 @@ export function rsGive(p, id) {
   draw();
   toast(p.name + ' now plays ' + (t.nm || 'that token') + '.');
 }
-// TM1.21.0 (B): code: just the join code (players paste it into Join a table on the home page)
+// Code: just the join code (players paste it into Join a table on the home page)
 export function rsCopy(code) {
   const v = code === true ? RS.code : rsLink(),
     ok = () => toast(code === true ? 'Code copied. Players paste it into Join a table on the home page.' : 'Link copied. Send it to your players.');
@@ -192,14 +190,14 @@ export function rsCopy(code) {
       try {
         document.execCommand('copy');
         ok();
-      } catch (e) {}
+      } catch { /* closed or gone: nothing to do */ }
     });
   else {
     $('rsLink').select();
     try {
       document.execCommand('copy');
       ok();
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
   }
 }
 export function rsBootDm() {
@@ -215,7 +213,7 @@ export function rsBootDm() {
     }
   };
   $('rsCopy').onclick = () => rsCopy();
-  if ($('rsCode')) $('rsCode').onclick = () => rsCopy(true); // TM1.21.0 (B)
+  if ($('rsCode')) $('rsCode').onclick = () => rsCopy(true);
   $('rsLink').onfocus = (e) => e.target.select();
   $('rsBring').onclick = () => {
     if (!V.loaded) return;
@@ -232,7 +230,7 @@ export function rsBootDm() {
   $('rsNew').onclick = () => {
     if (!confirmTwice($('rsNew'), 'Click again: everyone is disconnected')) return;
     rsStop('newlink');
-    forgetLetIn(); // TM1.20.0 (A): everyone asks again with the new link
+    forgetLetIn(); // Everyone asks again with the new link
     rsStart(true);
     toast('New link made. Everyone was disconnected; send them the new link.');
   };
@@ -240,7 +238,7 @@ export function rsBootDm() {
   if (sv.on && sv.code) rsStart(false);
   else rsSyncUI();
 }
-/* ---------- v61: other levels. A remote player can be on a different level from the DM. To answer questions about
+/* ---------- Other levels. A remote player can be on a different level from the DM. To answer questions about
    that level (what can the players there see, which room do the stairs arrive in) the DM window briefly swaps that
    level in, works it out and swaps its own level back, all in one go with nothing drawn in between. ---------- */
 export let RS_CUR = null;
@@ -258,7 +256,7 @@ export function rsWith(n, fn, save) {
     F0 = sceneVars.fogRev,
     FV = sceneVars.fogVer,
     TV0 = sceneVars.terrVer,
-    RG0 = vs.RG;
+    RG0 = board.rooms;
   for (const k of K) S0[k] = mapScene[k];
   for (const k of VK) V0[k] = V[k];
   try {
@@ -282,7 +280,7 @@ export function rsWith(n, fn, save) {
     V.open = new Set();
     V.seen = new Set();
     V.entered = new Set();
-    V.manual = new Set([...vs.RG.outside, ...startRegions()]);
+    V.manual = new Set([...board.rooms.outside, ...startRegions()]);
     const L = V.lvs && V.lvs[n];
     if (L) vLvPut(L);
     computeVisible();
@@ -299,7 +297,7 @@ export function rsWith(n, fn, save) {
     sceneVars.fogRev = F0;
     sceneVars.fogVer = FV;
     sceneVars.terrVer = TV0;
-    vs.RG = RG0;
+    board.rooms = RG0;
     for (const k of VK) V[k] = V0[k];
     if (fc) touchFog();
   }
@@ -385,7 +383,7 @@ export function rsAct(p, d) {
     p.pingAt = now;
     const x = Math.max(0, Math.min(mapScene.cols * CELL, +d.x)),
       y = Math.max(0, Math.min(mapScene.rows * CELL, +d.y));
-    const c = themeHex(t && t.lk && t.lk.th); // TM1.25.2 (F19): in the player's theme colour
+    const c = themeHex(t && t.lk && t.lk.th); // In the player's theme colour
     const m = { t: 'ping', x, y, ...(c ? { c } : {}) };
     if (L === mapScene.cur) {
       addPing(x, y, c);
@@ -403,7 +401,7 @@ export function rsAct(p, d) {
           Math.max(0, Math.min(mapScene.cols * CELL, +q[0] || 0)),
           Math.max(0, Math.min(mapScene.rows * CELL, +q[1] || 0)),
         ]);
-    const c = themeHex(t && t.lk && t.lk.th); // TM1.25.3: in the player's theme colour
+    const c = themeHex(t && t.lk && t.lk.th); // In the player's theme colour
     if (pts) PRUL.set(t.id, { pts, lv: L, ...(c ? { c } : {}) });
     else PRUL.delete(t.id);
     const m = { t: 'prul', k: t.id, pts, lv: L, ...(c ? { c } : {}) };
@@ -520,7 +518,7 @@ export function rsSpell(p, t, T) {
   let x = +T.x,
     y = +T.y;
   const ang = isFinite(+T.ang) ? +T.ang : 0;
-  const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // TM1.10.1 (S12): self cube
+  const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // Self cube
   if (atTok) {
     x = t.x;
     y = t.y;
@@ -573,10 +571,10 @@ export function rsSpell(p, t, T) {
   tokChanged();
   if (!$('tplPanel').hidden) renderTplPanel();
 }
-// v61 sounds for remote screens: the animals' calls happen in the DM window, so they're passed on (players play them themselves)
+// Sounds for remote screens: the animals' calls happen in the DM window, so they're passed on (players play them themselves)
 export const RS_WLS = {};
 export function rsWls(k, c, n) {
-  if (vs.ROLE === 'dm' && k && c && rsOn()) {
+  if (scr.ROLE === 'dm' && k && c && rsOn()) {
     const now = performance.now();
     if (now - (RS_WLS[k] || 0) < 900) return;
     RS_WLS[k] = now;
@@ -586,7 +584,7 @@ export function rsWls(k, c, n) {
 // was a wrapper round wlSnd (no monkey-patching): wlSnd calls it through net-link.js
 linkRemote({ rs: RS, rsOn, rsFwd, rsSyncUI, rsRosterAll, rsWls });
 
-// TM1.22.0 (C): "Joining: The Lost Mine": the hosted campaign's name and icon (its description may hold secrets: never sent)
+// "Joining: The Lost Mine": the hosted campaign's name and icon (its description may hold secrets: never sent)
 export function rsCamp() {
   try {
     const c = campaignId() && JSON.parse(prefs.getItem('campaign-nm') || 'null');

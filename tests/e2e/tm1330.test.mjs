@@ -97,7 +97,7 @@ test('the TV: a trap that goes off, a found door and barrel take their places; a
   // the TV's rooms are the DM's: the door found is a door in them, and can open
   await dm.app.call(`toggleDoor(${SECRET_DOOR})`);
   assert.ok(await until(() => tvSay(tv, 'return V.open.has(arg)', SECRET_DOOR)));
-  const rooms = 'return t.vs.RG.regions ? t.vs.RG.regions.length : t.vs.RG.n';
+  const rooms = 'return t.board.rooms.regions ? t.board.rooms.regions.length : t.board.rooms.n';
   assert.deepEqual(await tvSay(tv, rooms), await run(dm.page, rooms));
   // a window opened now starts with all of it
   const second = await openTable(R.browser, R.server.url, { page: 'tv', context: dm.context });

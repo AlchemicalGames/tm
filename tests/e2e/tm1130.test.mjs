@@ -63,7 +63,7 @@ test('TM1.13.0: the Lab’s class and level picker; rage, a rider, Metamagic and
     const T = window.tmTableNow.table;
     const t = T.tokById('O');
     const r = T.view.getBoundingClientRect();
-    return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+    return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
   });
   await page.mouse.click(box.x + ox, box.y + oy);
   await F.waitForFunction((hp) => window.tmTableNow.table.tokById('O').hp < hp, orc, { timeout: 15000 });

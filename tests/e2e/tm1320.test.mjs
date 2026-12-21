@@ -40,9 +40,9 @@ test('a door opens: the room behind it is seen, and the path goes through', asyn
   await app.settled();
   const seen = await page.evaluate(() => {
     const { table: t } = window.tmTableNow;
-    const { V, vs } = t;
+    const { V, board } = t;
     const lit = (r) => V.vis[r] === 1;
-    const [i, beside] = [...vs.RG.doors].find(([k, rs]) => !V.open.has(k) && !t.secretHid(k) && rs.some(lit) && rs.some((r) => !lit(r)));
+    const [i, beside] = [...board.rooms.doors].find(([k, rs]) => !V.open.has(k) && !t.secretHid(k) && rs.some(lit) && rs.some((r) => !lit(r)));
     const dark = beside.filter((r) => !lit(r));
     const visBefore = V.vis;
     t.toggleDoor(i);

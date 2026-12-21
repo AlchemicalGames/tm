@@ -145,7 +145,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
   const x0 = r.left + r.width / 2;
   const y0 = r.top + r.height / 2;
   const { VC, SCR } = table;
-  const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0, masks: (table.vs && table.vs.maskN) || 0, updates: (table.vs && table.vs.netRx) || 0 });
+  const counts = () => ({ tiles: VC.made || 0, full: SCR.full || 0, margins: SCR.mv || 0, masks: table.scr.maskN || 0, updates: table.scr.netRx || 0 });
   const samples = []; // tiles, memory and DM updates every 10 ms
   const heap = () => (performance.memory && performance.memory.usedJSHeapSize) || 0;
   const before = counts();
@@ -156,7 +156,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
   let moving = false;
   let lastWheel = -1e9;
   const watch = setInterval(() => {
-    samples.push({ at: performance.now(), tiles: VC.made || 0, heap: heap(), net: (table.vs && table.vs.netRx) || 0 });
+    samples.push({ at: performance.now(), tiles: VC.made || 0, heap: heap(), net: table.scr.netRx || 0 });
     const now = camera.camMoving() || table.panning();
     if (moving && !now) rests.push({ at: performance.now(), zoom: performance.now() - lastWheel < 1200 });
     moving = now;
@@ -238,8 +238,8 @@ export function benchStart({ table, files, $, parts, camera, version }) {
   const play = {
     fx: () => {
       const r = document.getElementById('view').getBoundingClientRect();
-      const { vs } = table;
-      const pt = [(r.width / 2 - vs.panX) / vs.zoom / 60, (r.height / 2 - vs.panY) / vs.zoom / 60];
+      const { cam } = table;
+      const pt = [(r.width / 2 - cam.panX) / cam.zoom / 60, (r.height / 2 - cam.panY) / cam.zoom / 60];
       return import('../../plugins/play/index.js').then((p) => p.benchArea(pt)).catch(() => {});
     },
     dice: () => {

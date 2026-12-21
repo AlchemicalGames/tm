@@ -1,15 +1,25 @@
 // One frame of the screen, back to front: the still picture, the swaying crowns and animated stamps, traps going off,
-// the effects plug-ins' layers, then what the table draws over the map (link.js).
+// the effects plug-ins' layers, then what the screen draws over the map (handed in with useOverlay).
 import { ask, drawLayer, emit } from '../plugins/host.js';
 import { floorClip, mapScene, sceneVars, trapFX, trapKind, trapShake } from '../engine/scene/index.js';
 import { V } from './board.js';
 import { camCanHold, camMoving } from './camera.js';
 import { requestRender as draw } from './frame.js';
 import { fpEnd, fpMark, fpStart } from './frame-parts.js';
-import { table } from './link.js';
 import { SCR, scrDraw, scrHeld, tilePut, tileSig } from './still.js';
 import { VC, rebuildAll, screenMissing, useTiles } from './tiles.js';
 import { cam, layG, layGround, layS, laySlow, panning, vDpr, vg, view, viewRect } from './view.js';
+
+/**
+ * What the screen draws over the map, handed in by each app (the viewer imports no app): edge(g, s, dpr, shx, shy) the
+ * dark edge round the map · over(g, s, dpr, fp, shx, shy, now) scars, blood, spell areas, tokens, rulers, marks ·
+ * trapsDone() traps finished going off.
+ */
+const OVER = {};
+/** The app hands in its over-the-map parts (any it leaves out do nothing). */
+export function useOverlay(parts) {
+  Object.assign(OVER, parts);
+}
 
 const ONE_OV = ['ov']; // marks "the overview only" in draw without making an array each frame
 /** How long a frame takes to draw, smoothed (ms). */
@@ -193,7 +203,7 @@ export function drawFrame(fp) {
       vg.restore();
     }
     vg.setTransform(1, 0, 0, 1, 0, 0);
-    if (fin) setTimeout(table.trapsDone, 30);
+    if (fin) setTimeout(() => OVER.trapsDone?.(), 30);
     if (V.anims.some((a) => !a.done)) draw();
   }
   // the effects plug-ins' layers, back to front (weather's sky, wind on water, wildlife, wind and weather in the air)
@@ -202,9 +212,9 @@ export function drawFrame(fp) {
     drawLayer(layer, vg, s, dpr, shx, shy, now);
     if (fp) fpMark(layer);
   }
-  table.edge(vg, s, dpr, shx, shy);
+  OVER.edge?.(vg, s, dpr, shx, shy);
   emit('frameEnd');
-  table.over(vg, s, dpr, fp, shx, shy, now);
+  OVER.over?.(vg, s, dpr, fp, shx, shy, now);
 }
 draw();
 // the screen as one picture (the three canvases laid together), for tests and the console

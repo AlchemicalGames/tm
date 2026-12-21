@@ -1,4 +1,4 @@
-// TM1.20.0 (A): the join gate's rules, as pure functions (the DM table's remote/host-gate.js uses them).
+// TM1.20.0 (A): the join gate's rules, as pure functions (the DM table's dm/host-gate.js uses them).
 export const BLOCK_AFTER = 3; // the third Turn away blocks that browser
 
 /** One more Turn away for this browser: { counts (a new object), n, block (true on the third) }. */

@@ -42,11 +42,11 @@ test('tokens, the ruler and spell areas on the DM table and a player’s page', 
 
   // the ruler: two points measured, then cleared
   assert.deepEqual(await run(dm, `${SPOT} t.rulerDown(at); t.rulerUp({ x: at.x + 2 * C, y: at.y }, true);
-    const r = t.vs.RULER; const out = [r.pts.length, r.done]; t.clearRuler(); return [...out, t.vs.RULER]`), [2, true, null]);
+    const r = t.scr.RULER; const out = [r.pts.length, r.done]; t.clearRuler(); return [...out, t.scr.RULER]`), [2, true, null]);
 
   // a Fireball leaves marks on the ground; fire over grease lights it
   const cast = await run(dm, `${SPOT}
-    const cast = (nm, sh, ft, dmg, fx) => { t.vs.TPLC = { nm, sh, ft, w: 5, dmg, ang: 0, ...(fx ? { fx } : {}) }; t.tplDown(at); t.tplUp(); return V.tpls[V.tpls.length - 1]; };
+    const cast = (nm, sh, ft, dmg, fx) => { t.scr.TPLC = { nm, sh, ft, w: 5, dmg, ang: 0, ...(fx ? { fx } : {}) }; t.tplDown(at); t.tplUp(); return V.tpls[V.tpls.length - 1]; };
     const fb = cast('Fireball', 'sphere', 20, 'fire');
     const marked = V.scars.some((s) => s.id === fb.id) && t.CASTN.has(fb.id);
     const gr = cast('Grease', 'square', 10, 'other', 'grease');
@@ -56,7 +56,7 @@ test('tokens, the ruler and spell areas on the DM table and a player’s page', 
   assert.equal(cast.marked, true, 'the Fireball left marks');
   assert.ok(cast.picked, 'a spell is under the pointer');
   assert.deepEqual([cast.greased, cast.lit], [true, true], 'the grease caught fire');
-  assert.equal(await run(dm, 't.clearScars(); return V.scars.length + (t.vs.HOVT === null ? 0 : 1)'), 0);
+  assert.equal(await run(dm, 't.clearScars(); return V.scars.length + (t.scr.HOVT === null ? 0 : 1)'), 0);
 
   // a player's page finds their own token and draws the party
   const { page, tok } = await R.join('Aria', link);

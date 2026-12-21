@@ -3,7 +3,7 @@
 // drop. Every action is a request; the DM table checks it and applies it, and the page shows what the DM table sends back.
 import { RP_DMV } from './state.js';
 import { RPS, rpSend } from './state.js';
-import { $, draw, FX, PRUL, toast, tokById, V, viewRect, vs } from '../table/table.js';
+import { $, draw, FX, PRUL, toast, tokById, scr, V, viewRect } from '../table/table.js';
 import { fxSnap } from '../table/screen/spell-cast.js';
 import { mkEl, SHAPES, SPELLS } from '../table/tokens/kinds.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -12,7 +12,7 @@ import { CELL } from '../../stamps/art/index.js';
 export function rpMode(m) {
   RPS.mode = m;
   RPS.aim = null;
-  if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
+  if (scr.LIVE) scr.LIVE = { ...scr.LIVE, tpl: null };
   PRUL.delete('me');
   document.body.classList.toggle('rpAim', m === 'spell' || m === 'ping' || m === 'ruler');
   // no Spell panel: the spell comes from the Action bar and its area follows the mouse (Esc or a
@@ -151,7 +151,7 @@ export function rpCastNow() {
     T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null }
   });
   RPS.aim = null;
-  if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
+  if (scr.LIVE) scr.LIVE = { ...scr.LIVE, tpl: null };
   rpMode('move');
 }
 /**stop casting (the Cancel spell button, a right-click, Esc); rpMode drops the aimed area. */
@@ -173,7 +173,7 @@ export function rpCastBar() {
   c.onclick = () => rpCastNow();
   x.onclick = () => {
     RPS.aim = null;
-    if (vs.LIVE) vs.LIVE = { ...vs.LIVE, tpl: null };
+    if (scr.LIVE) scr.LIVE = { ...scr.LIVE, tpl: null };
     rpSpellCancel();
     draw();
   };
@@ -212,7 +212,7 @@ export function rpAimAt(p, first) {
     T.x = q[0];
     T.y = q[1];
   }
-  vs.LIVE = { ...(vs.LIVE || {}), tpl: T };
+  scr.LIVE = { ...(scr.LIVE || {}), tpl: T };
   draw();
   return true;
 }

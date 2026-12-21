@@ -11,8 +11,8 @@ import { siteScripts } from '../../tools/build.mjs';
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const PLAYER = new URL('../../src/apps/player/', import.meta.url);
 
-/** The DM table's own parts: its start, its host for remote screens, the game coordinator, the Lab, Settings → Speed and what it sends the TV. */
-const DM_ONLY = /^src\/apps\/table\/(start|game-coordinator|lab-mode|lab-party|speed-settings|tv-feed|seen-by-players)\.js$|^src\/apps\/table\/remote\//;
+/** The DM table's own parts: its start, dm/ (its host for remote screens, the Creatures panel, the toolbar menus), the game coordinator, the Lab, Settings → Speed and what it sends the TV. */
+const DM_ONLY = /^src\/apps\/table\/(start|game-coordinator|lab-mode|lab-party|speed-settings|tv-feed|seen-by-players)\.js$|^src\/apps\/table\/dm\//;
 
 async function playerInputs() {
   const { metafile } = await build({
@@ -35,11 +35,11 @@ test('no DM-only module reaches a player’s page, now or later', async () => {
   assert.deepEqual(inputs.filter((file) => /\/v63\//.test(file)), [], 'v63 in the player’s page');
 });
 
-test('the player’s files import no v63, no remote host and not the DM table’s start; the adapter is gone', () => {
+test('the player’s files import no v63, nothing in dm/ and not the DM table’s start; the adapter is gone', () => {
   const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
   for (const name of readdirSync(PLAYER).filter((f) => f.endsWith('.js'))) {
     for (const spec of importsOf(readFileSync(new URL(name, PLAYER), 'utf8'))) {
-      assert.ok(!/v63|\/remote\//.test(spec), `player/${name} imports ${spec}`);
+      assert.ok(!/v63|\/dm\//.test(spec), `player/${name} imports ${spec}`);
       assert.ok(!/table\/start\.js/.test(spec), `player/${name} starts the DM table`);
     }
   }

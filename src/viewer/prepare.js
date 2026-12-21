@@ -230,7 +230,7 @@ async function pictures(live) {
 
 /** The table's sounds are made, not files: the noise and echo they are made from, once the sound is running. */
 function sounds() {
-  const A = T.vs.SFX_CTX;
+  const A = T.snd.SFX_CTX;
   if (!A) return;
   try {
     T.noiseBuf(A);
@@ -246,7 +246,7 @@ const scratch = () => {
   c.width = c.height = 1;
   return c.getContext('2d');
 };
-const scale = () => T.vs.zoom * T.vDpr();
+const scale = () => T.cam.zoom * T.vDpr();
 
 /** The whose-turn glow ring for every token size on the level, at this zoom (as apps/table/tokens/draw.js draws it). */
 function glows() {

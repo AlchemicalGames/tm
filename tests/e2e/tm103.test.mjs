@@ -53,9 +53,9 @@ const stats = (a) => ({ worst: Math.max(...a), avg: a.reduce((x, y) => x + y, 0)
 test('pans and pan stops stay within budget, and nothing is redrawn for the tree crowns while the camera moves', async () => {
   const { context, page, problems } = await forest();
   const r = await page.evaluate(async () => {
-    const T = window.tmTableNow, W = T.fx.wind, vs = T.table.vs;
+    const T = window.tmTableNow, W = T.fx.wind, cam = T.table.cam;
     // one step first: the first move after opening a map starts the camera hold (camera.js)
-    vs.panX += 2;
+    cam.panX += 2;
     T.table.viewChanged();
     T.table.drawNow();
     const SLY0 = W.SLY.t;
@@ -108,19 +108,19 @@ test('about N trees sway on screen at every zoom (N = 30, within 30%), and the t
 test('trees hold their pose while this screen\'s camera moves and ease back into the wind when it rests', async () => {
   const { context, page, problems } = await forest();
   const r = await page.evaluate(async () => {
-    const T = window.tmTableNow, W = T.fx.wind, vs = T.table.vs, CELL = T.art.CELL;
+    const T = window.tmTableNow, W = T.fx.wind, cam = T.table.cam, CELL = T.art.CELL;
     const live = W.windVars.SWC.live.filter((X) => !W.windVars.SWC.rest.has(X));
     // a slow drag for 400 ms: the wind clock goes on, the crowns keep the pose they had
-    const x0 = vs.panX, t0 = performance.now();
+    const x0 = cam.panX, t0 = performance.now();
     while (performance.now() - t0 < 400) {
-      vs.panX = x0 + (performance.now() - t0) * 0.5;
+      cam.panX = x0 + (performance.now() - t0) * 0.5;
       T.table.viewChanged();
       T.table.drawNow();
       await new Promise((d) => setTimeout(d, 16));
     }
     const heldPoses = new Map(live.map((X) => [X, X.hp && { ...X.hp }]));
     const heldWhile = W.SLY.held;
-    vs.panT = 0; // the camera rests
+    cam.panT = 0; // the camera rests
     const later = [];
     for (let i = 0; i < 14; i++) {
       T.table.drawNow();
@@ -144,16 +144,16 @@ test('trees hold their pose while this screen\'s camera moves and ease back into
 test('the still picture after a pan is the same as one drawn exactly', async () => {
   const { context, page, problems } = await forest();
   const r = await page.evaluate(async () => {
-    const T = window.tmTableNow.table, vs = T.vs, SCR = T.SCR;
+    const T = window.tmTableNow.table, cam = T.cam, SCR = T.SCR;
     const reused0 = SCR.reused || 0;
-    const x0 = vs.panX, y0 = vs.panY;
+    const x0 = cam.panX, y0 = cam.panY;
     for (let i = 0; i < 40; i++) {
-      vs.panX = x0 + i * 13;
-      vs.panY = y0 - i * 7;
+      cam.panX = x0 + i * 13;
+      cam.panY = y0 - i * 7;
       T.viewChanged();
       T.drawNow();
     }
-    vs.panT = 0;
+    cam.panT = 0;
     T.drawNow();
     const reused = (SCR.reused || 0) > reused0;
     const read = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -164,7 +164,7 @@ test('the still picture after a pan is the same as one drawn exactly', async () 
     const b = read(SCR.c);
     let n = 0, most = 0;
     for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d) { n++; most = Math.max(most, d); } }
-    return { reused, n, most, whole: Number.isInteger(vs.panX * T.vDpr()) };
+    return { reused, n, most, whole: Number.isInteger(cam.panX * T.vDpr()) };
   });
   assert.equal(r.whole, true, 'the camera sits on whole device pixels');
   assert.equal(r.reused, true, 'the slid picture was used at the stop');

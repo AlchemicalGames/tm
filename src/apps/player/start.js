@@ -53,7 +53,8 @@ export async function startPlayer() {
   link.linkRemote({ rp: { code: joinCode() } });
   const [table, scene] = await Promise.all([import('../table/table.js'), import('../../engine/scene/index.js')]);
   // the viewer (src/viewer/) draws the map; these are the table's parts it calls
-  (await import('../../viewer/link.js')).linkTable({ saved: table.saveSession, viewMoved: table.tvView, trapsDone: table.finishTraps, edge: table.edgeMask, over: table.drawOver });
+  table.useOverlay({ edge: table.edgeMask, over: table.drawOver, trapsDone: table.finishTraps });
+  table.onBoard({ saved: table.saveSession, viewMoved: table.tvView });
   table.usePaths(await import('../../rules/space/path.js')); // the way a dragged token goes
   const remote = await import('./parts.js');
   // the effects plug-ins start once the table has loaded, before the map opens; a player's scenery loads later

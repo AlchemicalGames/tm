@@ -73,7 +73,7 @@ test('with the book spells and the book features in the library, a player’s bo
     saveDoc: async () => {} });`, BOOKS);
   await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);
   await tableSettled(dm);
-  await run(dm, 'V.hideUi = false; clearTimeout(t.vs.idleT); document.body.classList.remove("idle")');
+  await run(dm, 'V.hideUi = false; clearTimeout(t.scr.idleT); document.body.classList.remove("idle")');
   await barClick(dm, '#tvBtn');
   await dm.check('#rsChk');
   assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');

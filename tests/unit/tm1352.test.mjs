@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const TABLE = new URL('../../src/apps/table/', import.meta.url);
+// v63 on the table is gone since TM1.36.0: these checks hold for whatever is left (nothing)
+const oldV63 = () => (existsSync(new URL('v63/', TABLE)) ? readdirSync(new URL('v63/', TABLE)) : []);
 const read = (url) => readFileSync(url, 'utf8');
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 const MOVED = [
@@ -26,7 +28,7 @@ test('the token and spell-area modules import no v63 and no remote host', () => 
 
 test('v63 has no token files left and nothing loads them', () => {
   for (const name of OLD) assert.ok(!existsSync(new URL('v63/' + name, TABLE)), `v63/${name}`);
-  for (const name of readdirSync(new URL('v63/', TABLE))) {
+  for (const name of oldV63()) {
     for (const spec of importsOf(read(new URL('v63/' + name, TABLE)))) assert.ok(!OLD.includes(spec.replace('./', '')), `v63/${name} imports ${spec}`);
   }
 });
@@ -42,5 +44,5 @@ test('the screen link is filled where its functions live', () => {
 test('the token and spell-area state lives on the screen state, not set as vs fields', () => {
   const state = read(new URL('screen/state.js', TABLE));
   for (const k of ['hoverTok', 'RULER', 'TPLC', 'TPLP', 'HOVT', 'FXD', 'castN', 'SCAR_ON', 'tokSeq', 'turnRing', 'showDs', 'ptr', 'vTool', 'PLACE']) assert.match(state, new RegExp(`\\b${k}:`), k);
-  for (const name of readdirSync(new URL('v63/', TABLE))) assert.doesNotMatch(read(new URL('v63/' + name, TABLE)), /^vs\.(hoverTok|RULER|TPLC|TPLP|HOVT|FXD|castN|SCAR_ON|tokSeq|ptr|vTool|PLACE) = /m, `v63/${name}`);
+  for (const name of oldV63()) assert.doesNotMatch(read(new URL('v63/' + name, TABLE)), /^vs\.(hoverTok|RULER|TPLC|TPLP|HOVT|FXD|castN|SCAR_ON|tokSeq|ptr|vTool|PLACE) = /m, `v63/${name}`);
 });

@@ -116,7 +116,7 @@ test('items 2–5: traps on for the DM, no banner; the map name heads the Map me
 test('items 7, 8: while panning a night map the weather’s sky slides with the map (each quarter as bright as at rest)', async () => {
   const { context, page, problems } = await forestAt('night');
   const r = await page.evaluate(async () => {
-    const N = window.tmTableNow, T = N.table, vs = T.vs, W = N.fx.weather;
+    const N = window.tmTableNow, T = N.table, cam = T.cam, W = N.fx.weather;
     N.scene.sceneVars.ANIM_ON = true;
     Object.assign(W.WX, { on: true, lock: true, tg: 'rain' });
     for (const k in W.WX.c) W.WX.c[k] = 0;
@@ -124,10 +124,10 @@ test('items 7, 8: while panning a night map the weather’s sky slides with the 
     W.WX.wet = 1;
     await window.__phase('zoom', 1.6);
     await window.__settle();
-    const x0 = vs.panX, y0 = vs.panY, out = [];
+    const x0 = cam.panX, y0 = cam.panY, out = [];
     for (let i = 1; i <= 30; i++) {
-      vs.panX = x0 - i * 6;
-      vs.panY = y0 - i * 3;
+      cam.panX = x0 - i * 6;
+      cam.panY = y0 - i * 3;
       T.viewChanged();
       T.drawNow();
       await new Promise((d) => setTimeout(d, 16));
@@ -138,7 +138,7 @@ test('items 7, 8: while panning a night map the weather’s sky slides with the 
   assert.equal(r, 3);
   const moving = await quads(page);
   await page.evaluate(async () => {
-    window.tmTableNow.table.vs.panT = 0;
+    window.tmTableNow.table.cam.panT = 0;
     await new Promise((d) => setTimeout(d, 400));
     window.tmTableNow.table.drawNow();
   });
@@ -186,11 +186,11 @@ test('items 11, 9, 12, 13: rain falls straight down; a flapping tent takes the n
     const map = JSON.parse(text);
     map.mood = { type: md, strength: 1 };
     await T.openMap(JSON.stringify(map), 'x.json');
-    T.vs.zoom = 3;
-    T.vs.panX = 640 - 1470 * 3;
-    T.vs.panY = 400 - 390 * 3;
+    T.cam.zoom = 3;
+    T.cam.panX = 640 - 1470 * 3;
+    T.cam.panY = 400 - 390 * 3;
     T.viewChanged();
-    T.vs.panT = 0;
+    T.cam.panT = 0;
     for (let i = 0; i < 30; i++) {
       T.drawNow();
       await new Promise((d) => setTimeout(d, 60));
@@ -310,7 +310,7 @@ test('items 23, 24: acting as a goblin, a click on the target keeps "Acting as";
   await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin 1", mon: "goblin", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); await t.srdLoad();', tok);
   const at = (id) => dm.evaluate((x) => {
     const T = window.tmTableNow.table, t = T.tokById(x), r = T.view.getBoundingClientRect();
-    return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+    return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
   }, id);
   const acting = async () => /Acting as: Goblin 1/.test((await dm.textContent('#dnActAs').catch(() => '')) || '');
   for (let i = 0; i < 3 && !(await acting()); i++) { // setup: act as the goblin (a busy test machine can miss the first click)

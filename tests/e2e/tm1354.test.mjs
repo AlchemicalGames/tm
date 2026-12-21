@@ -26,8 +26,8 @@ test('doors, zoom, keys, panels and the TV link on the DM table and a player’s
   const { page } = await R.join('Aria', link);
 
   // each screen knows its role
-  assert.equal(await run(dm, 'return t.vs.ROLE'), 'dm');
-  assert.equal(await run(page, 'return t.vs.ROLE'), 'tv');
+  assert.equal(await run(dm, 'return t.scr.ROLE'), 'dm');
+  assert.equal(await run(page, 'return t.scr.ROLE'), 'tv');
   assert.equal(await run(page, 'return t.VKEY'), 'remote-player');
 
   // a door the DM opens opens on the player's page too
@@ -36,20 +36,20 @@ test('doors, zoom, keys, panels and the TV link on the DM table and a player’s
   assert.ok(await until(() => run(page, 'return V.open.has(arg)', door)), 'the player sees it open');
 
   // zoom and fit on both screens
-  const zoom = await run(dm, 'const z = t.vs.zoom; t.setZoom(z * 1.25); const after = t.vs.zoom; t.fit(true); return { grew: after > z, fit: t.vs.zoom > 0 }');
+  const zoom = await run(dm, 'const z = t.cam.zoom; t.setZoom(z * 1.25); const after = t.cam.zoom; t.fit(true); return { grew: after > z, fit: t.cam.zoom > 0 }');
   assert.deepEqual(zoom, { grew: true, fit: true });
-  assert.equal(await run(page, 'const z = t.vs.zoom; t.setZoom(z / 1.25); return t.vs.zoom < z'), true);
+  assert.equal(await run(page, 'const z = t.cam.zoom; t.setZoom(z / 1.25); return t.cam.zoom < z'), true);
 
   // the tool keys on the DM table: M takes the ruler, Escape puts it down
   await run(dm, 'document.activeElement?.blur()');
   await dm.keyboard.press('m');
-  assert.equal(await run(dm, 'return t.vs.vTool'), 'ruler');
+  assert.equal(await run(dm, 'return t.scr.vTool'), 'ruler');
   await dm.keyboard.press('Escape');
   await dm.keyboard.press('Escape');
-  assert.equal(await run(dm, 'return t.vs.vTool'), null);
+  assert.equal(await run(dm, 'return t.scr.vTool'), null);
 
   // the token menu opens and closes
-  const menu = await run(dm, 'const me = V.tokens.find((q) => q.k === "p"); t.showTokMenu(me, 200, 200); const open = !document.getElementById("tokMenu").hidden && t.vs.menuTok === me; t.hideTokMenu(); return { open, shut: document.getElementById("tokMenu").hidden }');
+  const menu = await run(dm, 'const me = V.tokens.find((q) => q.k === "p"); t.showTokMenu(me, 200, 200); const open = !document.getElementById("tokMenu").hidden && t.scr.menuTok === me; t.hideTokMenu(); return { open, shut: document.getElementById("tokMenu").hidden }');
   assert.deepEqual(menu, { open: true, shut: true });
 
   // the Creatures panel and the toolbar's menus load on first use on the DM table
@@ -61,7 +61,7 @@ test('doors, zoom, keys, panels and the TV link on the DM table and a player’s
 
   // the spell areas panel draws its rows
   await barClick(dm, '#tplBtn');
-  assert.ok(await until(() => run(dm, 'return document.querySelectorAll("#tplPanel .row").length > 0 && t.vs.vTool === "tpl"')), 'the Spell areas panel');
+  assert.ok(await until(() => run(dm, 'return document.querySelectorAll("#tplPanel .row").length > 0 && t.scr.vTool === "tpl"')), 'the Spell areas panel');
 
   // the session is saved with the door open
   assert.equal(await run(dm, 't.saveSession(); return t.sessObj().open.includes(arg)', door), true);

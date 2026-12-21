@@ -24,7 +24,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const T = window.tmTableNow.table;
   const t = T.tokById(id);
   const r = T.view.getBoundingClientRect();
-  return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+  return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
 }, tokId);
 async function fight(dm, page, tok, extra = '') {
   await run(dm, `const me = t.tokById(arg); V.tokens = V.tokens.filter((x) => x.id !== 'g1'); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);

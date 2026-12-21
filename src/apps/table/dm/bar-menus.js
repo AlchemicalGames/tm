@@ -1,10 +1,10 @@
 
-// TM1.0.8.1: the DM bar's five menus (Map, View, Game, Tools, Screen) and one side window at a time. Loaded by
-// bar-104.js on the DM's screen only.
+// The DM bar's five menus (Map, View, Game, Tools, Screen) and one side window at a time. The DM table's start hands it
+// to screen/toolbar.js, which loads it at the first key or click.
 
 /** Wire it up: $ and wake come from the table (no imports, so this file stays a small leaf of its own). */
 export function start($, wake) {
-  // TM1.0.8.1: the bar is five menus (Map, View, Game, Tools, Screen); one open at a time, and a group's button is lit
+  // the bar is five menus (Map, View, Game, Tools, Screen); one open at a time, and a group's button is lit
   // while anything inside it is on (the grid, the ruler, an open panel…)
   const MENUS = [...document.querySelectorAll('#bar .mapM')].map((box) => ({ box, btn: box.querySelector(':scope>button'), menu: box.querySelector('[role="menu"]') }));
   function showMenu(m, on) {
@@ -41,8 +41,8 @@ export function start($, wake) {
     }
   }, true);
 
-  /* ---------- TM1.0.8.1: one side window at a time ---------- */
-  // TM1.25.2 (A): the table's own panels go inside the one right-hand shell (ui/side-panel.js sideWrap): one width,
+  /* ---------- one side window at a time ---------- */
+  // the table's own panels go inside the one right-hand shell (ui/side-panel.js sideWrap): one width,
   // background and header (icon, title, ×) for all, one open at a time whatever opened it, and the buttons that opened
   // one lit while it's open (the corner's Rules and Settings too, and so the DM options menu).
   const SIDE_CSS = 'body.hudOn #helpCard .keys{grid-template-columns:1fr;gap:3px}body.hudOn #helpCard .keys kbd{margin-top:8px}#helpCard h2:first-of-type{margin-top:0}';
@@ -55,7 +55,7 @@ export function start($, wake) {
     tokPanel: ['', 'token', ['tokBtn']],
     tplPanel: ['Spell areas', 'aoe', []], // its button is the spell-area tool's switch, lit while placing
     tvPanel: ['Screen settings', 'tv', ['tvBtn', 'screenMenuBtn']],
-    gridPanel: ['Settings', 'gear', ['gridSetBtn', corner('set')]], // gridSetBtn: out of sight since TM1.25.3, still lit (v63's tests)
+    gridPanel: ['Settings', 'gear', ['gridSetBtn', corner('set')]], // gridSetBtn: out of sight, still lit (the browser tests check it)
     sndPanel: ['Settings', 'gear', ['sndBtn', corner('set')]],
     helpCard: ['Controls', 'help', ['helpBtn']],
   };

@@ -20,7 +20,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const T = window.tmTableNow.table;
   const t = T.tokById(id);
   const r = T.view.getBoundingClientRect();
-  return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+  return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
 }, tokId);
 const tabs = (page) => page.evaluate(() => [...document.querySelectorAll('#dnBar .tab:not([hidden])')].map((b) => (b.classList.contains('on') ? 'on ' : '') + (b.classList.contains('used') ? 'used' : '')).map((s) => s.trim()));
 
@@ -176,7 +176,7 @@ test('TM1.0: footprints — a blood flag after a big hit, prints everyone sees t
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Aria', link);
   await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Ogre", mon: "ogre", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 80, y: me.y, hp: 59, hpMax: 59 }); t.tokChanged()', tok);
-  assert.ok(await until(() => run(dm, 'return t.vs.clockS !== undefined')), 'the game clock runs in remote play');
+  assert.ok(await until(() => run(dm, 'return t.scr.clockS !== undefined')), 'the game clock runs in remote play');
   await run(dm, 't.tokSetHp(t.tokById("g1"), 45)'); // 14 damage in one hit
   assert.ok(await until(() => run(dm, 'return !!(t.tokById("g1").ff && t.tokById("g1").ff.k === 0)')), 'a blood flag');
   await run(dm, 'const g = t.tokById("g1"); const a = [g.x, g.y]; g.x += 200; t.goreMove(g, [a, [g.x, g.y]]); t.tokChanged()');

@@ -47,7 +47,7 @@ export const SND_DEF = () => {
 /**
  * This screen's sound state. SFX_ON: all sounds (S); SFX_CTX: the audio context, made on first use; SND: the settings;
  * SND_BUS / SND_MASTER: the gains; NOISE_BUF, BROWN_BUF, VERB_IR: buffers made once; LVL_WET: the echo of the level on
- * screen (more underground). The moved code still reads these as `vs` fields (an adapter in ../vs.js).
+ * screen (more underground).
  */
 export const snd = {
   SFX_ON: true,

@@ -10,7 +10,7 @@ import { wantFrame } from '../../../viewer/still.js';
 
 export let PR = null;
 export let prP = null;
-export const prCtx = () => ({ V, vs: scr, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown });
+export const prCtx = () => ({ V, scr, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown });
 export function prints(fn) {
   if (PR) return fn(PR);
   if (!prP) prP = import('../prints.js').then((m) => (PR = m)).then(() => wantFrame(16));

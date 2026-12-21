@@ -298,9 +298,9 @@ test('TM0.9.1: a player\'s own ruler is drawn once; with a mouse the spell area 
   const box = await page.locator('#view').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40);
   await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60);
-  assert.ok(await until(() => run(page, 'return !!(T.table.vs.LIVE && T.table.vs.LIVE.tpl && T.table.vs.LIVE.tpl.nm === "Fireball")')), 'the area follows the mouse before any click');
+  assert.ok(await until(() => run(page, 'return !!(T.table.scr.LIVE && T.table.scr.LIVE.tpl && T.table.scr.LIVE.tpl.nm === "Fireball")')), 'the area follows the mouse before any click');
   await page.mouse.click(box.x + box.width / 2 + 20, box.y + box.height / 2 - 60, { button: 'right' });
-  assert.ok(await until(() => run(page, 'return L.RPS.mode === "move" && !(T.table.vs.LIVE && T.table.vs.LIVE.tpl)')), 'a right-click cancels');
+  assert.ok(await until(() => run(page, 'return L.RPS.mode === "move" && !(T.table.scr.LIVE && T.table.scr.LIVE.tpl)')), 'a right-click cancels');
   await pickFireball(page);
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);
   await page.mouse.click(box.x + box.width / 2 + 10, box.y + box.height / 2 - 30);

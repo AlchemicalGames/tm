@@ -26,7 +26,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   const T = window.tmTableNow.table;
   const t = T.tokById(id);
   const r = T.view.getBoundingClientRect();
-  return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+  return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
 }, tokId);
 const names = (page) => page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot, #dnSlots .chip')].map((t) => t.getAttribute('aria-label')));
 // a goblin next to the player, combat on, the player's turn
@@ -141,9 +141,9 @@ test('TM1.0.1 A5/A6/A3: the turn ring on the right token (not on the TV); "Brakk
   const other = await R.join('Wren', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   await fight(dm, page, tok);
-  assert.ok(await until(() => run(dm, 'return t.vs.turnRing === arg', tok)), 'the DM’s map rings Brakk');
-  assert.ok(await until(() => run(page, 'return t.vs.turnRing === arg', tok)), 'so does Brakk’s');
-  assert.ok(await until(() => run(other.page, 'return t.vs.turnRing === arg', tok)), 'and Wren’s');
+  assert.ok(await until(() => run(dm, 'return t.scr.turnRing === arg', tok)), 'the DM’s map rings Brakk');
+  assert.ok(await until(() => run(page, 'return t.scr.turnRing === arg', tok)), 'so does Brakk’s');
+  assert.ok(await until(() => run(other.page, 'return t.scr.turnRing === arg', tok)), 'and Wren’s');
   // (the in-person TV never runs the play plug-in, so it never sets the turn ring: tokens/draw.js tvPlain() draws no tokens there)
   // Dash: announced on every remote screen and the DM's
   await page.click('#dnSlots .aslot[aria-label="Dash"]');

@@ -7,7 +7,7 @@ const REPO = new URL('../../', import.meta.url);
 const VIEWER = new URL('src/viewer/', REPO);
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 
-test('the viewer imports nothing from the apps (v63 included): the table hands its parts in through link.js', () => {
+test('the viewer imports nothing from the apps (v63 included): each app hands its parts in (useOverlay, onBoard)', () => {
   for (const file of readdirSync(VIEWER).filter((name) => name.endsWith('.js'))) {
     for (const spec of importsOf(readFileSync(new URL(file, VIEWER), 'utf8')))
       assert.ok(!/(^|\/)apps\/|v63/.test(spec), `${file} imports ${spec}`);
@@ -21,8 +21,6 @@ test('the screen code left v63: its old files are gone and nothing imports them'
     assert.ok(!existsSync(new URL(`src/apps/table/${gone}.js`, REPO)), `apps/table/${gone}.js is still there`);
 });
 
-test('the camera and the rooms have one home: the old vs fields reach them only through the adapter', () => {
-  const text = readFileSync(new URL('src/apps/table/vs.js', REPO), 'utf8');
-  assert.ok(text.includes('// Adapter:') && text.includes('Remove in TM1.36.0.'));
+test('the camera has one home', () => {
   assert.match(readFileSync(new URL('src/viewer/view.js', REPO), 'utf8'), /^export const cam = \{/m);
 });

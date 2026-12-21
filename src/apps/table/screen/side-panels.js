@@ -14,14 +14,18 @@ import { loadPartyText, readSavedParty } from '../tokens/party.js';
 import { setTool, showPanel } from './tools.js';
 import { toast } from './toast.js';
 import { TV, scr } from './state.js';
-import { dmLazy } from '../dm-lazy.js';
 import { screenLink } from '../screen-link.js';
 
 readSavedParty();
 let CRE = null;
+let creatures = null; // the Creatures panel's loader (dm/creatures.js), handed in by the DM table's start
+/** The DM table's start hands in the Creatures panel; it loads the first time the panel opens. A player's page has none. */
+export function useCreatures(loader) {
+  creatures = loader;
+}
 export function renderTokPanel() {
   if (CRE) return CRE.render();
-  dmLazy.creatures().then((m) => {
+  creatures?.().then((m) => {
     CRE = m;
     if (!$('tokPanel').hidden) m.render();
   });

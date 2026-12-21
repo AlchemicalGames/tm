@@ -31,7 +31,7 @@ export const EFFECTS_STATE = `JSON.stringify({wind:[WD.lvl,WD.e,WD.frc,WD.gid,WD
 
 /** The same start in both: sounds off, the view placed, every effect reset, wind and weather forced, wildlife rebuilt. */
 export function effectsSetup(cfg, v63) {
-  const view = v63 ? 'SFX_ON=false,panX=40,panY=40' : 'vs.SFX_ON=false,vs.panX=40,vs.panY=40';
+  const view = v63 ? 'SFX_ON=false,panX=40,panY=40' : 'snd.SFX_ON=false,cam.panX=40,cam.panY=40';
   return `(window.__seed(${cfg.seed}),${view},viewChanged(),WL.sig='',WD.last=0,WX.last=0,WP.length=WS.length=WR.length=0,
     WXP.length=WXI.length=WXS.length=WXH.length=WXSt.length=0,Object.keys(WX.c).forEach(k=>WX.c[k]=0),WX.wet=0,WX.snow=0,WX.fl=-1,WX.nfl=0,WX.pw=0,WX.since=0,WXM.a=null,WXM.t=0,${v63 ? 'WXT=null' : 'weatherVars.WXT=null'},
     WIND.s=0,WIND.a=0,WD.prevE=-1,WD.e=0,WD.lvl=0,WD.gid=0,windForce(${cfg.wind}),wxForce('${cfg.wx}'),window.__seed(${cfg.seed + 1}),

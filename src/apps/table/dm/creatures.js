@@ -1,8 +1,7 @@
-// TM1.0.5 (item 14, the review's mockup 9): the Creatures panel. A Party | Monsters & NPCs switch; the monster search list
-// (CR · AC · HP); size letters T S M L H G as chips; Hidden and Roll HP as icon toggles; the count on the button ("Place 3
-// goblins"); and the creatures on this level with their HP bars. Loaded the first time the panel opens (tv-2.js), so the
-// table's first download doesn't grow. What it places and how is v63's (numbered names, monPlaceItem, startPlace).
-import '../table.js'; // load order: the table's screen code first, also when this file is what loads it
+// The DM's Creatures panel: a Party | Monsters & NPCs switch; the monster search list (CR · AC · HP); size letters
+// T S M L H G as chips; Hidden and Roll HP as icon toggles; the count on the button ("Place 3 goblins"); and the
+// creatures on this level with their HP bars. The DM table's start hands it to screen/side-panels.js, which loads it the
+// first time the panel opens, so the table's first download doesn't grow and a player's page never has it.
 import { offered } from '../../../plugins/host.js';
 import { scr } from '../screen/state.js';
 import { $ } from '../../../viewer/view.js';
@@ -33,11 +32,11 @@ export function render() {
   P.textContent = '';
   gameRow(P);
   cbPanelRow(P);
-  // TM1.0.4: Save / Load game and Start combat are on the toolbar now; their rows stay here out of sight (same words)
+  // Save / Load game and Start combat are on the toolbar now; their rows stay here out of sight (same words)
   const moved = mkEl('div', 'moved');
   moved.append(...P.childNodes);
   P.append(moved);
-  // TM1.17.0 (D): Game → Add Creatures (monsters and NPCs' stat blocks) and Game → Load Party are separate windows
+  // Game → Add Creatures (monsters and NPCs' stat blocks) and Game → Load Party are separate windows
   const tab = S.tab || 'mon';
   P.setAttribute('aria-label', tab === 'party' ? 'Load Party' : 'Add Creatures');
   const party = mkEl('div', 'ctParty');
@@ -132,7 +131,7 @@ function partySection(P) {
   P.append(br);
   const fr = mkEl('div', 'row'),
     nw = mkEl('button', 'sm', 'New party'),
-    ld = mkEl('button', 'sm', 'Load party file…'); // TM1.18.0 (D5): Save party file is gone (Save session keeps the party)
+    ld = mkEl('button', 'sm', 'Load party file…'); // Save party file is gone (Save session keeps the party)
   nw.onclick = () => {
     if (scr.PARTY.members.length && !confirmTwice(nw, 'Click again: start an empty party')) return;
     V.tokens = V.tokens.filter((t) => t.k !== 'p');
@@ -176,7 +175,7 @@ function monSection(P) {
   cnt.style.width = '56px';
   cnt.title = 'How many';
   cnt.setAttribute('aria-label', 'How many');
-  sr.append(mn, cnt); // TM1.21.0 (G): Browse is the Bestiary tab now
+  sr.append(mn, cnt); // Browse is the Bestiary tab now
   P.append(sr);
   const res = mkEl('div', 'ctRes');
   P.append(res);
@@ -234,12 +233,12 @@ function monSection(P) {
   kr.append(ks, chips, hpI, hid, roll);
   P.append(kr);
   const info = mkEl('p', 'hint mInfo');
-  info.hidden = true; // TM1.25.3 (Hugh): the one-line summary is in the stat preview at the bottom now
+  info.hidden = true; // the one-line summary is in the stat preview at the bottom now
   P.append(info);
   const pr = mkEl('div', 'row'),
     pb = mkEl('button', 'primary sm');
   pb.id = 'ctPlace';
-  // TM1.21.0 (G): the creatures on this level, and Remove them all beside Place (an icon button, asks once)
+  // the creatures on this level, and Remove them all beside Place (an icon button, asks once)
   const here = V.tokens.filter((t) => t.lv === mapScene.cur && t.k !== 'p');
   const cl = mkEl('button', 'sm ic ctClear');
   cl.innerHTML = iconSvg('trash', 16);
@@ -319,7 +318,7 @@ function monSection(P) {
     S.hp = hp || '';
     startPlace(names.map((nm) => monPlaceItem({ k: ks.value, nm, sz: SZN[S.sz] || 1, hide: !!S.hid, hp }, base)), n > 1 ? n + ' × ' + base : base);
   };
-  // TM1.21.0 (G): two tabs: On the board (every monster and NPC here) and Bestiary (the monster picker, in the panel);
+  // two tabs: On the board (every monster and NPC here) and Bestiary (the monster picker, in the panel);
   // the panel opens on Bestiary when there are none here
   if (!S.ctab) S.ctab = here.length ? 'board' : 'best';
   const tabs = mkEl('div', 'ctTabs');
@@ -338,8 +337,8 @@ function monSection(P) {
     tabs.append(b);
   }
   P.append(tabs);
-  P.classList.toggle('ctBestOn', S.ctab === 'best'); // TM1.25.1
-  // TM1.25.3 (Hugh): the picked creature's short stat block under the list (the Bestiary's pick, or a creature on the board)
+  P.classList.toggle('ctBestOn', S.ctab === 'best'); 
+  // the picked creature's short stat block under the list (the Bestiary's pick, or a creature on the board)
   const pv = mkEl('div', 'ctPv');
   pv.setAttribute('aria-label', 'Stat preview');
   preview = (m, t) => {
@@ -368,7 +367,7 @@ function monSection(P) {
 }
 const plural = (w) => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /f$/.test(w) ? w.slice(0, -1) + 'ves' : w + 's');
 
-// TM1.21.0 (G): one monster or NPC on the board: its picture, name, HP, hidden or seen, Act as, its sheet, remove
+// one monster or NPC on the board: its picture, name, HP, hidden or seen, Act as, its sheet, remove
 function boardRow(t) {
   const r = mkEl('div', 'mem ctBoard');
   r.dataset.id = t.id;
@@ -435,7 +434,7 @@ function bestiaryBox(onPick) {
   st.textContent = `.ctTabs{display:flex;gap:4px;margin:12px 0 8px;border-bottom:1px solid var(--line)}.ctTab{display:inline-flex;align-items:center;gap:5px;border:0!important;border-bottom:2px solid transparent!important;border-radius:6px 6px 0 0!important;background:transparent!important;color:var(--muted);padding:5px 10px!important;font-size:12.5px}
 .ctTab.on{color:var(--gold2);border-bottom-color:var(--accent)!important}.ctTab:hover{color:var(--text)}
 .ctBest{height:min(460px,calc(100vh - 380px));min-height:260px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-/* TM1.25.1: on the Bestiary tab the list runs to the bottom of the panel; rows 30% shorter; the filters in two lines */
+/* on the Bestiary tab the list runs to the bottom of the panel; rows 30% shorter; the filters in two lines */
 #tokPanel.ctBestOn:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 80px);box-sizing:border-box}#tokPanel.ctBestOn>*{flex:none}#tokPanel.ctBestOn>.ctBest{flex:1 1 auto;height:auto}
 .ctBest .mlR{grid-template-columns:20px minmax(80px,1fr) 32px 62px 26px 30px;gap:5px;padding:1px 8px;font-size:12px}.ctBest .mlR svg{width:20px;height:20px}.ctBest .mlH{padding:3px 8px}
 .ctBest .mlF{gap:4px;padding:6px 8px;font-size:11.5px}.ctBest .mlF input,.ctBest .mlF select{padding:2px 4px;height:24px;box-sizing:border-box}.ctBest .mlF input[type=search]{min-width:90px;flex:1 1 120px;order:-2}
@@ -444,7 +443,7 @@ function bestiaryBox(onPick) {
 .ctBoard{display:flex;align-items:center;gap:5px}.ctBoard .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctBoard .st{margin-left:0!important}
 .ctBoard .ic{width:26px;height:24px;padding:0!important;display:inline-grid;place-items:center}.ctBoard .ic.on{border-color:var(--accent);color:var(--gold2)}
 .ctBoard .dot.pic{background-size:cover;background-position:center}
-/* TM1.25.3 (Hugh): a smaller top (Hidden and Roll HP on the size row), the stat preview at the bottom */
+/* a smaller top (Hidden and Roll HP on the size row), the stat preview at the bottom */
 #tokPanel .ctOpts{flex-wrap:nowrap;gap:4px;align-items:center}#tokPanel .ctOpts select{width:auto;min-width:0;flex:0 1 82px}#tokPanel .ctOpts input[type=number]{width:50px!important;flex:none}
 #tokPanel .ctSz{display:inline-flex;gap:2px}#tokPanel .ctSz .chip{min-width:0;width:20px;padding:0;height:26px;font-size:11px}#tokPanel .ctOpts .ic{width:28px;height:26px;padding:0;flex:none;display:inline-grid;place-items:center}
 #tokPanel .ctTabs{margin:8px 0 6px}#tokPanel>.row{margin:4px 0}

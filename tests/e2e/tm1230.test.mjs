@@ -119,10 +119,10 @@ test('TM1.23.0 (C): the Map menu has the campaign (or No campaign) and the save 
   await dm.waitForSelector('body[data-table="ready"]');
   await run(dm, 'return t.openMap(arg, "table-test.json")', TEST_MAP_TEXT);
   await tableSettled(dm);
-  await run(dm, 'V.hideUi = false; clearTimeout(t.vs.idleT); document.body.classList.remove("idle")');
+  await run(dm, 'V.hideUi = false; clearTimeout(t.scr.idleT); document.body.classList.remove("idle")');
   assert.equal(await dm.evaluate(() => document.getElementById('campLbl').closest('#mapMenu') !== null && document.getElementById('savedLbl').closest('#mapMenu') !== null), true, 'both in the Map menu');
   assert.ok(await until(() => dm.evaluate(() => /No campaign/.test(document.getElementById('campLbl').textContent))), 'No campaign');
-  await run(dm, 't.vs.changedAt = Date.now() + 5000');
+  await run(dm, 't.scr.changedAt = Date.now() + 5000');
   assert.ok(await until(() => dm.evaluate(() => document.getElementById('mapMenuBtn').classList.contains('dirty'))), 'the gold dot');
   await barClick(dm, '#openBtn');
   await dm.keyboard.press('Escape');

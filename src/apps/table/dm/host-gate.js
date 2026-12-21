@@ -1,4 +1,4 @@
-// TM1.20.0 (A): players ask to join and the DM lets them in. With "Ask before letting players in" on (the default), a
+// Players ask to join and the DM lets them in. With "Ask before letting players in" on (the default), a
 // new browser that joins waits ("Waiting for the DM to let you in…") and nothing about the game is sent to it until
 // the DM presses Let in on its card. Turn away ends its connection; after the third Turn away its browser ID goes on
 // the blocklist (settings/blocked-players.json in the library, wherever things are saved), and later requests from it

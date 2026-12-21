@@ -1,6 +1,5 @@
-// TM1.0: footprints and ground statuses in remote play (tm1/feature-plan-after-0.7.md), fetched by v63/monsters-2.js the
-// first time it's needed. Hand-written helper: it imports nothing from v63/ and gets what it uses in `c` (the table's V,
-// vs, mapScene, CELL…).
+// Footprints and ground statuses in remote play, fetched the first time they are needed (screen/gore.js). It
+// imports nothing and gets what it uses in `c` (the table's V, scr, mapScene, CELL…).
 /* Two kinds of print (tm1/feature-plan-after-0.7.md).
    Flag prints: a creature carries at most one flag (t.ff = { k, u: clock seconds it lasts until }) and leaves prints of
    it on other ground: blood (10+ damage in one hit, 20+ in a turn, or becoming bloodied: 3 turns), someone else's blood
@@ -9,8 +8,8 @@
    damp earth or a ploughed field presses prints into it (5 turns). Flag prints fade 2/3 → 1/3 → gone over 3 turns,
    imprints lose 20% a turn. Prints are [level, x, y, angle, kind, side, seed, size, flag (-1 = imprint), born, ground]. */
 // the table's names, handed over with every call (`c`)
-let V, vs, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown;
-const use = (c) => ({ V, vs, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown } = c);
+let V, scr, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown;
+const use = (c) => ({ V, scr, mapScene, CELL, SOLID, TAU, mulberry, tplCells, goreKind, GORE_WET, isSolidCell, goreShown } = c);
 export const FLAG = { blood: 0, oil: 1, mud: 2, snow: 3, sludge: 4, ash: 5, water: 6, leaves: 7 };
 export const FLAG_COL = ['110,10,7', '34,30,24', '96,66,38', '246,249,255', '58,74,42', '74,74,74', '70,110,150', '86,118,44'];
 const FLAG_TURNS = [3, 2, 2, 1, 2, 1, 1, 1];
@@ -23,23 +22,23 @@ export function goreFlag(c, t, k, turns) {
   flag(t, k, turns);
 }
 function flag(t, k, turns) {
-  if (!t || vs.clockS === undefined) return;
+  if (!t || scr.clockS === undefined) return;
   const kk = typeof k === 'number' ? k : FLAG[k];
   if (kk === undefined) return;
-  t.ff = { k: kk, u: vs.clockS + 6 * (turns === undefined ? FLAG_TURNS[kk] : turns) };
+  t.ff = { k: kk, u: scr.clockS + 6 * (turns === undefined ? FLAG_TURNS[kk] : turns) };
 }
 /** Damage landed (TM1.0): a blood flag after 10+ in one hit, 20+ in one turn, or on becoming bloodied. */
 export function goreHit(c, t, dmg, before) {
   use(c);
-  if (!t || !(dmg > 0) || vs.clockS === undefined || goreKind(t) < 0) return;
-  const turn = Math.floor(vs.clockS / 6);
+  if (!t || !(dmg > 0) || scr.clockS === undefined || goreKind(t) < 0) return;
+  const turn = Math.floor(scr.clockS / 6);
   t.tdm = t.tdm && t.tdm.t === turn ? { t: turn, n: t.tdm.n + dmg } : { t: turn, n: dmg };
   const bloodied = t.hpMax > 0 && before > t.hpMax / 2 && before - dmg <= t.hpMax / 2;
   if (dmg >= 10 || t.tdm.n >= 20 || bloodied) flag(t, 'blood');
 }
 function flagNow(t) {
-  if (!t.ff || vs.clockS === undefined) return -1;
-  if (vs.clockS > t.ff.u) {
+  if (!t.ff || scr.clockS === undefined) return -1;
+  if (scr.clockS > t.ff.u) {
     delete t.ff;
     return -1;
   }
@@ -73,7 +72,7 @@ export function printsTm1(c, t, pts) {
     step = CELL * 0.4 * sz,
     off = CELL * 0.09 * sz,
     F = V.gore.f,
-    now = vs.clockS,
+    now = scr.clockS,
     splats = new Set(V.gore.s.filter((q) => q[0] === t.lv).map((q) => q[1] + ',' + q[2]));
   let side = Math.random() < 0.5 ? 0 : 1,
     carry = step * 0.6,
@@ -164,9 +163,9 @@ export function drawGround(c, g) {
 /** TM1.0: prints whose time is up go (flag prints after 3 turns, imprints after 5). True when any went. */
 export function goreFade(c) {
   use(c);
-  if (vs.clockS === undefined || !V.gore) return false;
+  if (scr.clockS === undefined || !V.gore) return false;
   const F = V.gore.f,
-    now = vs.clockS,
+    now = scr.clockS,
     n = F.length;
   V.gore.f = F.filter((q) => q.length < 10 || now - q[9] < (q[8] === -1 ? 30 : 18));
   if (V.gore.f.length > 6000) V.gore.f.splice(0, V.gore.f.length - 6000);

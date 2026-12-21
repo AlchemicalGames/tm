@@ -11,13 +11,19 @@ import { CHESTS, CLICK, OPENABLE, V, WINDOWS, bldAt, board, isTree, maskType, ro
 import { CAM, camHold, camMoving, camReset } from './camera.js';
 import { softFill } from './fog-soft.js';
 import { requestRender as draw } from './frame.js';
-import { table } from './link.js';
 import { PREP, prepHook } from './prep-hook.js';
 import { drawBuildingRoof } from './roof-draw.js';
 import { computeVisible, doorLit, doorShown, inStamp, roofPath, shelterObj, shown } from './roofs.js';
 import { farmTile, farmWarm } from './tile-farm.js';
 import { $, PAN_REST, cam, devPx, runSliced, vDpr, view, viewRect, wantK } from './view.js';
 import { changedAreas, touches } from './what-changed.js';
+
+/** What the app hears from the board (the viewer imports no app): saved() the board changed (a door, a room lit), keep the session · viewMoved() the camera moved (the TV follows). */
+const ON = {};
+/** The app hands in what it does when the board changes (any it leaves out do nothing). */
+export function onBoard(parts) {
+  Object.assign(ON, parts);
+}
 
 export const TS = 512;
 export const TILE_MAX = 72;
@@ -598,7 +604,7 @@ export function refreshState(fade, was) {
   if (!V.loaded) return;
   computeVisible();
   if (VC.ov) refreshFrames(fade, was);
-  table.saved();
+  ON.saved?.();
   draw();
 }
 export function refreshFrames(fade, was) {
@@ -650,7 +656,7 @@ export function viewChanged() {
     cam.panRestT = setTimeout(draw, PAN_REST + 20);
   } else cam.panT = 0;
   cam.panZ = cam.zoom;
-  table.viewMoved();
+  ON.viewMoved?.();
   draw();
   clearTimeout(cam.zoomT);
   if (VC.ov) {

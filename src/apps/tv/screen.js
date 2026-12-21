@@ -1,9 +1,9 @@
-// The TV page's own parts: what the viewer calls (linkTable), opening the map the DM window sends, the page's keys and
+// The TV page's own parts: what the viewer calls (useOverlay), opening the map the DM window sends, the page's keys and
 // mouse, and the bits of the viewer that preparing the map before play reads.
 import { mapScene } from '../../engine/scene/index.js';
 import { board, V } from '../../viewer/board.js';
 import { draw } from '../../viewer/frame.js';
-import { linkTable } from '../../viewer/link.js';
+import { useOverlay } from '../../viewer/draw-frame.js';
 import { refreshFrames, viewChanged } from '../../viewer/tiles.js';
 import { cam, quality, view } from '../../viewer/view.js';
 import { followWith, tvBoot, tvOnTv, tvResized } from '../table/screen/follow.js';
@@ -27,7 +27,7 @@ export function startScreen(prefs) {
     // the defaults
   }
   V.gore = { s: [], f: [] };
-  linkTable({ saved: nothing, viewMoved: nothing, trapsDone, edge: edgeMask, over: drawOver });
+  useOverlay({ edge: edgeMask, over: drawOver, trapsDone });
   followWith({ open: (raw, name) => openMap(raw, name, null) });
   startTvLink({ onTv: tvOnTv });
   // the door tags follow the DM's setting (Settings → Look) as it changes
@@ -86,7 +86,7 @@ export function prepParts({ view: v, board: b, tiles }) {
     KMAX: v.KMAX, PICS: null, PIMG: null, picImg: () => null, TILE_MAX: tiles.TILE_MAX, TS: tiles.TS, V: b.V, VC: tiles.VC,
     farmIt: tiles.farmIt, newTile: tiles.newTile, noiseBuf: nothing, verbIR: nothing, panning: v.panning, pathGrid: nothing,
     schedule: tiles.schedule, stepTile: tiles.stepTile, tileFor: tiles.tileFor, useTiles: tiles.useTiles, vDpr: v.vDpr,
-    viewRect: v.viewRect, vs: { SFX_CTX: null, get zoom() { return cam.zoom; } },
+    viewRect: v.viewRect, cam, snd: { SFX_CTX: null },
   };
 }
 
@@ -95,7 +95,9 @@ export const sceneForTests = { mapScene };
 
 /** For the browser tests and the console: the names the DM table's page has for the same things. */
 export const forTests = () => ({
-  vs: { get panX() { return cam.panX; }, get panY() { return cam.panY; }, get zoom() { return cam.zoom; }, get ROLE() { return scr.ROLE; }, get RG() { return board.rooms; } },
+  cam,
+  scr,
+  board,
   tvPlain: () => true,
   dmOn,
   TV,

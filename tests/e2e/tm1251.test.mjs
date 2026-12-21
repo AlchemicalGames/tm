@@ -31,7 +31,7 @@ test('the DM: Roofs apart from Dark rooms, no Tools menu, ping stays put, tools 
   assert.equal(await run(dm, 'return V.roofs'), true, 'Shift+D puts them back');
   assert.equal(await dm.isVisible('#toolMenuBtn'), false, 'no Tools menu on the bar');
   // two quick pings on one spot don't move the camera
-  const cam = () => run(dm, 'return [Math.round(t.vs.panX), Math.round(t.vs.panY)]');
+  const cam = () => run(dm, 'return [Math.round(t.cam.panX), Math.round(t.cam.panY)]');
   const was = await cam();
   await run(dm, 't.setTool("ping")');
   const box = await dm.locator('#view').boundingBox();
@@ -40,19 +40,19 @@ test('the DM: Roofs apart from Dark rooms, no Tools menu, ping stays put, tools 
   assert.deepEqual(await cam(), was, 'the view stayed where it was');
   // a right-click stops pinging
   await dm.mouse.click(box.x + 260, box.y + 260, { button: 'right' });
-  assert.equal(await run(dm, 'return t.vs.vTool'), null, 'right-click stopped Ping');
+  assert.equal(await run(dm, 'return t.scr.vTool'), null, 'right-click stopped Ping');
   // Measure from the Tools sidebar is lit there; closing the sidebar stops it
   await dm.click('#hudBtns [data-p="tools"]');
   await dm.click('#hudTools .tl[data-k="measure"]');
-  assert.equal(await run(dm, 'return t.vs.vTool'), 'ruler');
+  assert.equal(await run(dm, 'return t.scr.vTool'), 'ruler');
   assert.ok(await until(() => dm.isVisible('#hudTools .tl[data-k="measure"].on')), 'Measure is lit');
   await dm.click('#hudBtns [data-p="tools"]');
-  assert.equal(await run(dm, 'return t.vs.vTool'), null, 'closing Tools stopped Measure');
+  assert.equal(await run(dm, 'return t.scr.vTool'), null, 'closing Tools stopped Measure');
   // closing the Spell areas panel stops placing them
   await run(dm, 't.setTool("tpl")');
   assert.equal(await dm.isVisible('#tplPanel'), true);
   await run(dm, 'document.getElementById("tplPanel").hidden = true');
-  assert.ok(await until(() => run(dm, 'return t.vs.vTool === null')), 'closing Spell areas stopped them');
+  assert.ok(await until(() => run(dm, 'return t.scr.vTool === null')), 'closing Spell areas stopped them');
   // the DM's Settings button opens the table's Settings, with the table switches that were in Tools
   await dm.click('#hudBtns [data-p="set"]');
   assert.ok(await until(() => dm.isVisible('#gridPanel #dmTable')), 'Settings → Look → Table');

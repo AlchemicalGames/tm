@@ -69,7 +69,7 @@ test('only the frame scheduler may ask the browser for a frame', async () => {
 });
 
 test('plug-ins (TM0.6) never import the table, and reach each other only through index.js', async () => {
-  assert.equal((await importProblems('plugins/wind', '../../apps/table/v63/index.js')).length, 1);
+  assert.equal((await importProblems('plugins/wind', '../../apps/table/table.js')).length, 1);
   assert.equal((await importProblems('plugins/wind', '../../apps/table/session.js')).length, 1);
   assert.equal((await importProblems('plugins/wind', '../wildlife/populations.js')).length, 1);
   assert.equal((await importProblems('plugins/wind', '../wildlife/index.js')).length, 0);

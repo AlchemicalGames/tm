@@ -5,7 +5,7 @@ import { rpMode, rpPop } from './modes.js';
 import { rpAimAt, rpCastBar, rpCastNow, rpSpellCancel, spellAtTok } from './modes.js';
 import { RPS, rpSend } from './state.js';
 import { showSndPanel } from '../table/sound/panel.js';
-import { $, chestAt, doorAt, draw, linkAt, linkTarget, PRUL, setZoom, snapPan, toast, tokById, toWorldPt, V, view, viewChanged, vs } from '../table/table.js';
+import { $, cam, chestAt, doorAt, draw, linkAt, linkTarget, PRUL, scr, setZoom, snapPan, toast, tokById, toWorldPt, V, view, viewChanged } from '../table/table.js';
 import { mkEl } from '../table/tokens/kinds.js';
 import { pbFor } from '../table/combat/paths.js';
 import { snapC } from '../table/tokens/ruler.js';
@@ -27,12 +27,12 @@ export function rpCentre(first) {
   }
   const cw = view.clientWidth,
     ch = view.clientHeight;
-  if (first) vs.zoom = Math.max(0.2, Math.min(2.5, Math.min(cw, ch) / (11 * CELL)));
-  vs.panX = cw / 2 - t.x * vs.zoom;
-  vs.panY = ch / 2 - t.y * vs.zoom;
-  const c = CELL * vs.zoom;
-  vs.panX = Math.round(vs.panX / c) * c;
-  vs.panY = Math.round(vs.panY / c) * c;
+  if (first) cam.zoom = Math.max(0.2, Math.min(2.5, Math.min(cw, ch) / (11 * CELL)));
+  cam.panX = cw / 2 - t.x * cam.zoom;
+  cam.panY = ch / 2 - t.y * cam.zoom;
+  const c = CELL * cam.zoom;
+  cam.panX = Math.round(cam.panX / c) * c;
+  cam.panY = Math.round(cam.panY / c) * c;
   RPS.centered = true;
   viewChanged();
 }
@@ -47,18 +47,18 @@ export function rpGlide(r) {
   const c = CELL * z1;
   x1 = Math.round(x1 / c) * c;
   y1 = Math.round(y1 / c) * c;
-  const z0 = vs.zoom,
-    x0 = vs.panX,
-    y0 = vs.panY,
+  const z0 = cam.zoom,
+    x0 = cam.panX,
+    y0 = cam.panY,
     t0 = performance.now(),
     D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
   cancelFrame(RPS.gl);
   const step = () => {
     const t = D ? Math.min(1, (performance.now() - t0) / D) : 1,
       k = 1 - (1 - t) ** 3;
-    vs.zoom = z0 + (z1 - z0) * k;
-    vs.panX = x0 + (x1 - x0) * k;
-    vs.panY = y0 + (y1 - y0) * k;
+    cam.zoom = z0 + (z1 - z0) * k;
+    cam.panX = x0 + (x1 - x0) * k;
+    cam.panY = y0 + (y1 - y0) * k;
     viewChanged();
     if (t < 1) RPS.gl = nextFrame(step);
   };
@@ -70,8 +70,8 @@ export function rpPointer() {
     hold = 0;
   const setHover = (p) => {
     if (RPS.mode !== 'move') {
-      if (vs.hoverDoor >= 0 || vs.hoverChest >= 0 || vs.hoverLink >= 0) {
-        vs.hoverDoor = vs.hoverChest = vs.hoverLink = -1;
+      if (scr.hoverDoor >= 0 || scr.hoverChest >= 0 || scr.hoverLink >= 0) {
+        scr.hoverDoor = scr.hoverChest = scr.hoverLink = -1;
         draw();
       }
       return;
@@ -82,11 +82,11 @@ export function rpPointer() {
       hl = t || h >= 0 ? -1 : linkAt(p),
       hlt = hl >= 0 ? linkTarget(mapScene.objects[hl], p) : undefined,
       hc = t || h >= 0 || hl >= 0 ? -1 : chestAt(p);
-    if (h !== vs.hoverDoor || hl !== vs.hoverLink || hlt !== vs.hoverLinkT || hc !== vs.hoverChest) {
-      vs.hoverDoor = h;
-      vs.hoverLink = hl;
-      vs.hoverLinkT = hlt;
-      vs.hoverChest = hc;
+    if (h !== scr.hoverDoor || hl !== scr.hoverLink || hlt !== scr.hoverLinkT || hc !== scr.hoverChest) {
+      scr.hoverDoor = h;
+      scr.hoverLink = hl;
+      scr.hoverLinkT = hlt;
+      scr.hoverChest = hc;
       draw();
     }
     view.classList.toggle('door', mine || h >= 0 || hl >= 0 || hc >= 0);
@@ -111,11 +111,11 @@ export function rpPointer() {
     if (pts.size === 2) {
       if (RPS.ptr && RPS.ptr.tok) {
         RPS.drag = null;
-        if (vs.LIVE) vs.LIVE = { ...vs.LIVE, drag: null };
+        if (scr.LIVE) scr.LIVE = { ...scr.LIVE, drag: null };
       }
       RPS.ptr = null;
       const [a, b] = [...pts.values()];
-      pinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: vs.zoom };
+      pinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: cam.zoom };
       return;
     }
     if (pts.size > 2) return;
@@ -141,15 +141,15 @@ export function rpPointer() {
       id: e.pointerId,
       sx: p.sx,
       sy: p.sy,
-      px: vs.panX,
-      py: vs.panY,
+      px: cam.panX,
+      py: cam.panY,
       moved: false,
       tok: mine,
       t0: mine ? [mine.x, mine.y] : null,
       alt: e.altKey,
       mode: RPS.mode
     });
-    cancelFrame(vs.snapAnim);
+    cancelFrame(scr.snapAnim);
     cancelFrame(RPS.gl);
     if (P.mode === 'spell') {
       {
@@ -219,7 +219,7 @@ export function rpPointer() {
         y = Math.max(0, Math.min(mapScene.rows * CELL, p.y)),
         to = snapTok(x, y, t.sz);
       RPS.drag = { id: t.id, from: P.t0, to, path: pbFor(t, P.t0, to) };
-      vs.LIVE = { ...(vs.LIVE || {}), drag: RPS.drag };
+      scr.LIVE = { ...(scr.LIVE || {}), drag: RPS.drag };
       const now = performance.now();
       if (now - RPS.dragAt > 90) {
         RPS.dragAt = now;
@@ -228,8 +228,8 @@ export function rpPointer() {
       draw();
       return;
     }
-    vs.panX = P.px + dx;
-    vs.panY = P.py + dy;
+    cam.panX = P.px + dx;
+    cam.panY = P.py + dy;
     viewChanged();
   });
   const up = (e) => {
@@ -266,7 +266,7 @@ export function rpPointer() {
     if (P.tok) {
       const D = RPS.drag;
       RPS.drag = null;
-      if (vs.LIVE) vs.LIVE = { ...vs.LIVE, drag: null };
+      if (scr.LIVE) scr.LIVE = { ...scr.LIVE, drag: null };
       if (P.moved && D && !cancel) {
         const t = P.tok;
         rpSend({ t: 'move', id: t.id, x: D.to[0], y: D.to[1] });
@@ -290,8 +290,8 @@ export function rpPointer() {
   view.addEventListener('pointerup', up);
   view.addEventListener('pointercancel', up);
   view.addEventListener('pointerleave', () => {
-    if (vs.hoverDoor >= 0 || vs.hoverChest >= 0 || vs.hoverLink >= 0) {
-      vs.hoverDoor = vs.hoverChest = vs.hoverLink = -1;
+    if (scr.hoverDoor >= 0 || scr.hoverChest >= 0 || scr.hoverLink >= 0) {
+      scr.hoverDoor = scr.hoverChest = scr.hoverLink = -1;
       view.classList.remove('door');
       draw();
     }
@@ -329,11 +329,11 @@ export function rpPointer() {
     const w = view.clientWidth,
       h = view.clientHeight;
     if (V.loaded && (w !== vw || h !== vh)) {
-      vs.panX += (w - vw) / 2;
-      vs.panY += (h - vh) / 2;
-      const c = CELL * vs.zoom;
-      vs.panX = Math.round(vs.panX / c) * c;
-      vs.panY = Math.round(vs.panY / c) * c;
+      cam.panX += (w - vw) / 2;
+      cam.panY += (h - vh) / 2;
+      const c = CELL * cam.zoom;
+      cam.panX = Math.round(cam.panX / c) * c;
+      cam.panY = Math.round(cam.panY / c) * c;
       viewChanged();
     }
     vw = w;
@@ -344,7 +344,7 @@ export function rpPointer() {
     (e) => {
       if (!V.loaded) return;
       const p = toWorldPt(e);
-      setZoom(vs.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.sx, p.sy);
+      setZoom(cam.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.sx, p.sy);
     },
     { passive: false },
   );

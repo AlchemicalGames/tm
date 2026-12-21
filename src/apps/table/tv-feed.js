@@ -4,7 +4,7 @@
 import { linkRemote } from './net-link.js';
 import { liveSeen, seenNow } from './seen-by-players.js';
 import { currentMap } from './session.js';
-import { rsDisg } from './remote/host.js';
+import { rsDisg } from './dm/host.js';
 import { SDOOR, TV, V } from './table.js';
 import { levelCells } from '../../engine/level-scene.js';
 import { isTrap, mapScene } from '../../engine/scene/index.js';

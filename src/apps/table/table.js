@@ -11,11 +11,11 @@ export { computeVisible, doorLit, doorShown, inShelter, inShutShelter, inStamp, 
 export { millPeek, setPeek } from '../../viewer/tiles.js';
 export { KMAX, mk, panning, viewRect, vScr, vScratch, wantK } from '../../viewer/view.js';
 export { baseSteps, buildBase, buildDark, busy, chestNat, chestObj, chestOpenNow, doorObj, inRect, maskObj, neededTiles, newTile, objR, OV_CAP, pump, rebuildAll, refreshFrames, refreshState, schedule, screenMissing, stepTile, TB, tCan, TILE_MAX, tileFor, tRect, TS, tXf, useTiles, VC, viewChanged, winInside, winOpenObj } from '../../viewer/tiles.js';
-export { drawFrame, drawNow, LAY, screenPicture } from '../../viewer/draw-frame.js';
-export { buildFrame, farmIt, redoSome } from '../../viewer/tiles.js';
+export { drawFrame, drawNow, LAY, screenPicture, useOverlay } from '../../viewer/draw-frame.js';
+export { buildFrame, farmIt, onBoard, redoSome } from '../../viewer/tiles.js';
 export { draw } from '../../viewer/frame.js';
 export { hoverBadge } from './screen/over-frame.js';
-export { AMB_KINDS, SND_DEF, SND_KINDS, lvlWet, noiseBuf, sfxCtx, sndApply, sndBus, sndGain, sndWave, sndWaveAt, verbIR } from './sound/mixer.js';
+export { AMB_KINDS, SND_DEF, SND_KINDS, lvlWet, noiseBuf, sfxCtx, snd, sndApply, sndBus, sndGain, sndWave, sndWaveAt, verbIR } from './sound/mixer.js';
 export { sfxKit, sfxKitTo } from './sound/kit.js';
 export { doorSfx, pingSfx, sparkleSfx, spellSfx, trapSfx, travelSfx } from './sound/effects.js';
 export { SND_TEST, ambRefresh, setSound, showSndPanel, sndBuild, sndLoad, sndRow, sndSync } from './sound/panel.js';
@@ -47,7 +47,8 @@ export { PKEY, loadPartyText, numbered, partyTok, placeAt, placeParty, saveFileO
 export { becomeTv, liveSend, openTvWindow, setLock, setScreens, tvOnDm, tvPush, tvPushNow, tvSnap, tvSyncAll, tvView } from './screen/tv-window.js';
 export { tvRecv, tvSend } from './screen/tv-link.js';
 export { tvApply, tvBoot, tvFitRect, tvLevel, tvOnTv, tvOpenMap, tvPut, tvSize } from './screen/follow.js';
-export { confirmTwice, renderTokPanel, syncTvUI, szSelect } from './screen/side-panels.js';
+export { confirmTwice, renderTokPanel, syncTvUI, szSelect, useCreatures } from './screen/side-panels.js';
+export { useBarMenus } from './screen/toolbar.js';
 export { hideTokMenu, showTokMenu } from './tokens/menu.js';
 export { renderTplPanel } from './screen/spell-panel.js';
 export { CB, cbAv, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbNext, cbPanelRow, cbPub, cbRecv, cbRemote, cbRender, cbRestore, cbShow, cbStart, cbStartNow, cbSync, cbVis } from './combat/turns.js';
@@ -63,7 +64,6 @@ export { MPIC_KEY, monPicDrop, monPicFile, monPicPick, mpSend, mpicLoad, mpicSav
 export { monMenu } from './monsters/menu.js';
 export { FLAG, goreAsh, goreFade, goreFlag, goreHit, goreMove, goreReset, goreSplat } from './screen/gore-marks.js';
 export { MONSTERS, monBase, monFind, monKeyOf, monOf } from '../../rules/monster-list.js';
-export { vs } from './vs.js';
 export { paintTerrainG } from '../../engine/tile-base.js';
 export { drawOver, shelterHover } from './screen/over-frame.js';
 export { frameTime } from '../../viewer/draw-frame.js';
@@ -75,7 +75,7 @@ export { DTAG_DOOR, DTAG_WIN, doorTagSeen, linkShown, lkOk, vDoorTags, vLinkTags
 export { resetExplore, startRegions } from './screen/explore.js';
 export { toast } from './screen/toast.js';
 export { DMG, DMGC, FX, drawTpl, feetInfo, fxCells, fxCol, fxCostMap, fxHides, fxName, fxOf, fxSeed, measureTxt, tokById, tokPlayers, tplCells, tplIn, tplOrigin, tplShade, tplVisible } from './screen/spell-areas.js';
-export { TV, dmOn, dmStill } from './screen/state.js';
+export { TV, dmOn, dmStill, scr } from './screen/state.js';
 export { SCARC, drawScars, ownMap, scarBox, scarLive, scarOwns, scarStatic, tplQuiet } from './screen/scars.js';
 export { FXC, FXSTATIC, fr, fxBlob, fxEach, fxFlame, fxLeaf, fxRoot, fxStalk, fxThorns, fxWallPath, fxWallPts, scarJag, sh42 } from './screen/spell-art.js';
 export { FXLIVE, drawSpellFx, fxStatic } from './screen/spell-live.js';

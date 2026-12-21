@@ -60,7 +60,7 @@ export async function startRig() {
     await tableSettled(dm);
     // TM1.0.1: the DM table hides its toolbar after 2.5 s without the mouse moving (V.hideUi, on by default); on a busy
     // runner opening the map can take longer, and then the map takes the click. Tests keep the toolbar up.
-    await run(dm, 'V.hideUi = false; clearTimeout(t.vs.idleT); document.body.classList.remove("idle")');
+    await run(dm, 'V.hideUi = false; clearTimeout(t.scr.idleT); document.body.classList.remove("idle")');
     await barClick(dm, '#tvBtn');
     await dm.check('#rsChk');
     assert.ok(await until(() => run(dm, 'return !!(L.RS.peer && L.RS.peer.open)')), 'the table is reachable');

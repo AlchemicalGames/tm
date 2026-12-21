@@ -12,7 +12,7 @@ import { emit } from '../../plugins/host.js';
 import { RP } from '../table/net-link.js';
 import { sfxCtx } from '../table/sound/mixer.js';
 import { ambRefresh, showSndPanel } from '../table/sound/panel.js';
-import { $, setZoom, toggleFull, view, vs } from '../table/table.js';
+import { $, cam, setZoom, toggleFull, view } from '../table/table.js';
 import { mkEl } from '../table/tokens/kinds.js';
 // (dragging their token, doors and chests within reach, ruler, ping, pinch and wheel zoom).
 export function rpUI() {
@@ -115,8 +115,8 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
       showSndPanel($('sndPanel').hidden);
       sfxCtx();
     }),
-    b('rpZo', '\u2212', 'Zoom out', () => setZoom(vs.zoom / 1.25)),
-    b('rpZi', '+', 'Zoom in', () => setZoom(vs.zoom * 1.25)),
+    b('rpZo', '\u2212', 'Zoom out', () => setZoom(cam.zoom / 1.25)),
+    b('rpZi', '+', 'Zoom in', () => setZoom(cam.zoom * 1.25)),
     b('rpFs', '\u26f6', 'Full screen', toggleFull),
   );
   document.body.appendChild(bar);

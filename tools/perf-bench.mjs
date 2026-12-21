@@ -10,20 +10,20 @@ import { resolve } from 'node:path';
 
 export const BENCH = String.raw`
 window.__phase = async (kind, arg) => {
-  const T = window.tmTableNow.table, vs = T.vs;
+  const T = window.tmTableNow.table, cam = T.cam;
   const ctx = document.getElementById('layGround').getContext('2d');
   const flush = () => { try { ctx.getImageData(0, 0, 1, 1); } catch {} };
   const time = (fn) => { const t0 = performance.now(); fn(); flush(); return performance.now() - t0; };
   const out = [];
   if (kind === 'idle') for (let i = 0; i < 20; i++) out.push(time(() => T.drawNow()));
   else if (kind === 'pan') {
-    const x0 = vs.panX, y0 = vs.panY;
-    for (let i = 0; i < 150; i++) out.push(time(() => { vs.panX = Math.round(x0 + Math.sin(i / 150 * Math.PI * 2) * 900); vs.panY = Math.round(y0 + Math.sin(i / 75 * Math.PI) * 200); T.viewChanged(); T.drawNow(); }));
+    const x0 = cam.panX, y0 = cam.panY;
+    for (let i = 0; i < 150; i++) out.push(time(() => { cam.panX = Math.round(x0 + Math.sin(i / 150 * Math.PI * 2) * 900); cam.panY = Math.round(y0 + Math.sin(i / 75 * Math.PI) * 200); T.viewChanged(); T.drawNow(); }));
     window.__mv = T.SCR.mv;
-  } else if (kind === 'stop') { vs.panT = 0; out.push(time(() => T.drawNow())); for (let i = 0; i < 5; i++) out.push(time(() => T.drawNow())); }
+  } else if (kind === 'stop') { cam.panT = 0; out.push(time(() => T.drawNow())); for (let i = 0; i < 5; i++) out.push(time(() => T.drawNow())); }
   else if (kind === 'zoom') { // a wheel step: zoom about the middle, frames while held, then the exact frame after rest
     const v = document.getElementById('view'); const cx = v.clientWidth / 2, cy = v.clientHeight / 2;
-    const f = arg || 1.25; const z = vs.zoom * f; vs.panX = cx - (cx - vs.panX) * f; vs.panY = cy - (cy - vs.panY) * f; vs.zoom = z;
+    const f = arg || 1.25; const z = cam.zoom * f; cam.panX = cx - (cx - cam.panX) * f; cam.panY = cy - (cy - cam.panY) * f; cam.zoom = z;
     out.push(time(() => { T.viewChanged(); T.drawNow(); }));
     for (let i = 0; i < 5; i++) out.push(time(() => T.drawNow()));
   }
@@ -62,7 +62,7 @@ export async function bench({ dist, mapsDir, maps, opt = {} }) {
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
-      const row = { map: m, canvas: await page.evaluate(() => { const v = document.getElementById('view'); return v.width + 'x' + v.height + ' z' + window.tmTableNow.table.vs.zoom.toFixed(2) + ' single=' + window.tmTableNow.table.LAY.single; }) };
+      const row = { map: m, canvas: await page.evaluate(() => { const v = document.getElementById('view'); return v.width + 'x' + v.height + ' z' + window.tmTableNow.table.cam.zoom.toFixed(2) + ' single=' + window.tmTableNow.table.LAY.single; }) };
       for (const [ph, arg] of [['idle'], ['pan'], ['stop'], ['zoom', 1.25], ['zoom', 0.8]]) {
         if (ph === 'zoom') await page.evaluate(() => window.__settle());
         await cdp.send('Profiler.start');

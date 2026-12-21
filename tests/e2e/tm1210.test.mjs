@@ -28,7 +28,7 @@ test('TM1.21.0 (A): a pan after changing level slides the new level, never the o
   await run(page, 'return t.openMap(arg, "levels.json")', LEVELS);
   assert.ok(await until(() => run(page, 'return V.loaded && !!t.VC.ov')), 'the map is up');
   // a pan as dragging makes it: the camera moves a little each frame (the table slides its margin picture meanwhile)
-  const pan = (dx) => run(page, 'for (let i = 0; i < 6; i++) { t.vs.panX += arg / 6; t.viewChanged(); await new Promise((r) => setTimeout(r, 30)); }', dx);
+  const pan = (dx) => run(page, 'for (let i = 0; i < 6; i++) { t.cam.panX += arg / 6; t.viewChanged(); await new Promise((r) => setTimeout(r, 30)); }', dx);
   await run(page, 'V.hideUi = false');
   await pan(60);
   const was = await run(page, 'return { kb: t.SCR.kb || "", n: t.VC.ovN || 0 }');

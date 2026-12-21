@@ -1,11 +1,10 @@
-// Remote screens on the DM table: the host side. Players join from play.html; the DM table is the only authority.
-//
-// Moved from the frozen v63 viewer by a script (tm1/port/tm0.5-port-tool.txt): the code is v63's own, reformatted, with the
-// hand patches listed there (one message schema, snapshot then patches, playerView(), the TM1 map model). See tm1/tm0.5-notes.md.
+// Remote screens on the DM table, the host side: the connection, joining, what each player is sent and the roster.
+// Players join from play.html; the DM table is the only authority. One message schema, a snapshot then patches,
+// playerView() per player.
 import { prefs } from '../prefs.js';
 import { game } from '../game-link.js';
-import { rsAct, rsCamp, rsLvState, rsRosterAll, rsSyncUI } from './host-2.js';
-const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // TM1.20.0: joins the DM let in
+import { rsAct, rsCamp, rsLvState, rsRosterAll, rsSyncUI } from './host-actions.js';
+const LET_IN = new WeakSet(), letIn = (d) => (LET_IN.add(d), d); // Joins the DM let in
 import { currentMap } from '../session.js';
 import {
   CLICK,
@@ -30,7 +29,7 @@ import {
   tvSend,
   tvSnap,
   viewRect,
-  vs,
+  scr,
 } from '../table.js';
 import { liveSeen, seenNow } from '../seen-by-players.js';
 import { seedFromText } from '../../../core/random.js';
@@ -79,7 +78,7 @@ export function rsSave() {
     const toks = {};
     for (const [pid, p] of RS.pl) if (p.tok) toks[pid] = { tok: p.tok, name: p.name, who: p.who || '' };
     prefs.setItem(RS_KEY, JSON.stringify(RS.on ? { on: true, code: RS.code, toks } : { on: false }));
-  } catch (e) {}
+  } catch { /* closed or gone: nothing to do */ }
 }
 /* ----- DM side ----- */
 export async function rsStart(fresh) {
@@ -122,7 +121,7 @@ export function rsPeer() {
   if (!RS.on) return;
   try {
     if (RS.peer) RS.peer.destroy();
-  } catch (e) {}
+  } catch { /* closed or gone: nothing to do */ }
   RS.stat = 'Starting\u2026';
   rsSyncUI();
   let P;
@@ -144,7 +143,7 @@ export function rsPeer() {
     if (RS.peer !== P || !RS.on) {
       try {
         c.close();
-      } catch (e) {}
+      } catch { /* closed or gone: nothing to do */ }
       return;
     }
     rsConn(c);
@@ -157,7 +156,7 @@ export function rsPeer() {
       if (RS.peer === P && RS.on && P.disconnected && !P.destroyed)
         try {
           P.reconnect();
-        } catch (e) {}
+        } catch { /* closed or gone: nothing to do */ }
     }, 3000);
   });
   P.on('error', (e) => {
@@ -186,7 +185,7 @@ export function rsStop(why) {
       setTimeout(() => {
         try {
           c.close();
-        } catch (e) {}
+        } catch { /* closed or gone: nothing to do */ }
       }, 400);
     }
   RS.on = false;
@@ -196,7 +195,7 @@ export function rsStop(why) {
   setTimeout(() => {
     try {
       P && P.destroy();
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
   }, 500);
   RS.pl = new Map();
   RS.away = new Set();
@@ -216,7 +215,7 @@ export function rsTo(p, m) {
   if (c && c.open)
     try {
       c.send(m);
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
 }
 export function rsPush(p, st) {
   if (!st) return;
@@ -265,7 +264,7 @@ export function rsConn(c) {
     RS.lob.delete(ctx);
     try {
       c.close();
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
   };
   setTimeout(chk, 20000);
 }
@@ -306,7 +305,7 @@ export function rsData(ctx, d) {
     return;
   }
   if (d.cid && !game.first(p.pid + ':' + d.cid)) return; // delivered twice
-  // TM0.8: rolls go to the play plug-in (it also notes doors and spells for the game clock and the log)
+  // Rolls go to the play plug-in (it also notes doors and spells for the game clock and the log)
   if (ask('remoteUp', p, d)) return;
   if (d.t === 'move' || d.t === 'drag') {
     const t = tokById(p.tok);
@@ -314,16 +313,16 @@ export function rsData(ctx, d) {
     const x = Math.max(0, Math.min(mapScene.cols * CELL, +d.x)),
       y = Math.max(0, Math.min(mapScene.rows * CELL, +d.y));
     if (d.t === 'drag') {
-      if (vs.ptr && vs.ptr.mode === 'tok') return;
+      if (scr.ptr && scr.ptr.mode === 'tok') return;
       const to = snapTok(x, y, t.sz),
         from = [t.x, t.y];
-      vs.DRAG = { id: t.id, from, to, path: pbFor(t, from, to) };
+      scr.DRAG = { id: t.id, from, to, path: pbFor(t, from, to) };
       liveSend();
       draw();
       return;
     }
-    if (vs.DRAG && vs.DRAG.id === t.id) {
-      vs.DRAG = null;
+    if (scr.DRAG && scr.DRAG.id === t.id) {
+      scr.DRAG = null;
       liveSend();
     }
     const f0 = [t.x, t.y],
@@ -336,7 +335,7 @@ export function rsData(ctx, d) {
         try {
           const r = pbFind(t, f0, [sx, sy]);
           pp = r && r.pts;
-        } catch (e) {}
+        } catch { /* closed or gone: nothing to do */ }
       goreMove(t, pp || [f0, [sx, sy]]);
     }
     tokChanged();
@@ -354,17 +353,18 @@ export async function rsJoin(ctx, d) {
   if (!/^[a-z0-9]{12,40}$/.test(pid)) {
     try {
       ctx.c.close();
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
     return;
   }
   if (String(d.ver) !== APP_VERSION) {
-    try { ctx.c.send({ t: 'end', why: 'version' }); } catch (e) {}
-    setTimeout(() => { try { ctx.c.close(); } catch (e) {} }, 400);
+    try { ctx.c.send({ t: 'end', why: 'version' }); } catch { /* closed or gone: nothing to do */ }
+    setTimeout(() => { try { ctx.c.close(); } catch { /* closed or gone: nothing to do */ } }, 400);
     return;
   }
   ctx.pl = { pending: 1 }; // ignore anything else until the join is done
   const name =
     String(d.name || '')
+      // eslint-disable-next-line no-control-regex -- strips control and invisible characters from a joining player's name
       .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '')
       .replace(/\s+/g, ' ')
       .trim()
@@ -374,7 +374,7 @@ export async function rsJoin(ctx, d) {
     ctx.pl = null;
     return;
   }
-  const sub = typeof d.claim === 'string' ? (rsRosterList().find((q) => q.id === d.claim) || {}).nm || '' : ''; // TM1.20.0 (A): ask before letting them in
+  const sub = typeof d.claim === 'string' ? (rsRosterList().find((q) => q.id === d.claim) || {}).nm || '' : ''; // Ask before letting them in
   if (!LET_IN.has(d) && !(await (await import('./host-gate.js')).gate(ctx, d, { code: RS.code, known: RS.pl.has(pid), name, sub, go: () => rsJoin(ctx, letIn(d)), onChange: rsSyncUI }))) return; // not a field a player could send
   let p = RS.pl.get(pid);
   let back = !!p;
@@ -384,19 +384,19 @@ export async function rsJoin(ctx, d) {
       p.conn = null;
       try {
         o.close();
-      } catch (e) {}
+      } catch { /* closed or gone: nothing to do */ }
     }
-    if (!p.tok || !V.loaded || !tokById(p.tok)) p.name = name; // TM1.0.6: their character's name stays
+    if (!p.tok || !V.loaded || !tokById(p.tok)) p.name = name; // Their character's name stays
   } else {
     p = { pid, name, tok: null, conn: null, on: false, last: 0, pic: null, mapSig: '', tx: createSender() };
     RS.pl.set(pid, p);
-    // TM1.0.6 (N11): the same name from another browser or device takes back the token (and character) they had
+    // The same name from another browser or device takes back the token (and character) they had
     const nm = name.toLowerCase();
     const old = typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q !== p && (!q.on || RS.away.has(q.tok)) && q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
     if (old) {
       const oc = old.conn; // a screen that went quiet (a phone asleep) is replaced by this one
       old.conn = null;
-      if (oc) setTimeout(() => { try { oc.close(); } catch (e) {} }, 0);
+      if (oc) setTimeout(() => { try { oc.close(); } catch { /* closed or gone: nothing to do */ } }, 0);
       p.tok = old.tok;
       p.name = old.name;
       if (old.pc) p.pc = old.pc;
@@ -410,11 +410,11 @@ export async function rsJoin(ctx, d) {
   p.on = true;
   p.last = Date.now();
   p.pic = pic;
-  if (isPlayerColour(d.col)) p.pc = d.col; // TM0.8: the colour they picked (rsEnsure settles clashes)
-  if (isDicePattern(d.pat)) p.pd = d.pat; // TM0.8.2: and their dice pattern
+  if (isPlayerColour(d.col)) p.pc = d.col; // The colour they picked (rsEnsure settles clashes)
+  if (isDicePattern(d.pat)) p.pd = d.pat; // And their dice pattern
   p.mapSig = '';
   ctx.pl = p;
-  const ct = !back && typeof d.claim === 'string' && V.loaded ? tokById(d.claim) : null; // v62: a character picked from the saved game
+  const ct = !back && typeof d.claim === 'string' && V.loaded ? tokById(d.claim) : null; // A character picked from the saved game
   if (ct && ct.k === 'p' && !rsOwned(ct.id, p)) {
     for (const q of RS.pl.values())
       if (q !== p && q.tok === ct.id) {
@@ -424,7 +424,7 @@ export async function rsJoin(ctx, d) {
     p.tok = ct.id;
     p.name = ct.nm || name;
     p.pic = PICS.get(ct.id) || pic;
-  } else if (!back && typeof d.claim === 'string' && V.loaded) ask('remoteClaim', p, d.claim); // TM0.9: a saved character (dnd plug-in)
+  } else if (!back && typeof d.claim === 'string' && V.loaded) ask('remoteClaim', p, d.claim); // A saved character (dnd plug-in)
   rsWelcome(p);
   if (p.tok) RS.away.delete(p.tok);
   rsSave();
@@ -459,7 +459,7 @@ export function rsEnsure(p) {
     tokChanged();
   }
   rsColour(p, t);
-  emit('remoteToken', p, t); // TM0.9: the player's saved character goes with their token (dnd plug-in)
+  emit('remoteToken', p, t); // The player's saved character goes with their token (dnd plug-in)
   if (p.pic) {
     if (PICS.get(t.id) !== p.pic) {
       picSet(t.id, p.pic);
@@ -472,7 +472,7 @@ export function rsEnsure(p) {
   }
   return t;
 }
-// TM0.8: no two connected players share a colour. A saved character keeps its own (t.pc); a new one gets the colour the
+// No two connected players share a colour. A saved character keeps its own (t.pc); a new one gets the colour the
 // player picked, or the first free one.
 export function rsTaken(skip) {
   const out = [];
@@ -530,7 +530,7 @@ export function rsWelcome(p) {
   p.tx = createSender();
   rsPush(p, rsLvState(rsLvOf(p), tvSnap()));
   rsTo(p, { t: 'goto', r: TV.view || viewRect(), lv: mapScene.cur });
-  emit('remoteWelcome', (m) => rsTo(p, m), p); // TM0.8: the game log so far (play plug-in)
+  emit('remoteWelcome', (m) => rsTo(p, m), p); // The game log so far (play plug-in)
 }
 export function rsMapsOut() {
   const F = rsMap();
@@ -616,9 +616,9 @@ export function rsFwd(m) {
     case 'wx':
     case 'wxf':
     case 'nomap':
-    case 'roll': // TM0.8: rolls shown to the players (secret DM rolls are never sent) and the players' game log
+    case 'roll': // Rolls shown to the players (secret DM rolls are never sent) and the players' game log
     case 'log':
-    case 'reveal': // TM1.0.1: a DM roll he chose to show, verdicts, hits, announcements, animations, dice pictures
+    case 'reveal': // A DM roll he chose to show, verdicts, hits, announcements, animations, dice pictures
     case 'verdict':
     case 'hit':
     case 'ann':
@@ -717,14 +717,13 @@ export function rsDisg(o, d) {
 export function rsState(S) {
   return playerView(S, { ...seenNow(S), index: (RS.fm && RS.fm.idx[mapScene.cur]) || new Map() });
 }
-// v63's monster/blood wrapper folded in
 export function rsRemove(p) {
   rsTo(p, { t: 'end', why: 'removed' });
   const c = p.conn;
   setTimeout(() => {
     try {
       c && c.close();
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
   }, 400);
   RS.pl.delete(p.pid);
   RS.away.delete(p.tok);
@@ -736,7 +735,7 @@ export function rsRemove(p) {
   rsRosterAll();
   toast(p.name + ' removed from the table.');
 }
-// v62: the characters a joining player can pick: party tokens on the map that no connected player is playing
+// The characters a joining player can pick: party tokens on the map that no connected player is playing
 export function rsOwned(id, skip) {
   for (const q of RS.pl.values()) if (q !== skip && q.on && q.tok === id) return true;
   return false;
@@ -746,14 +745,14 @@ export function rsRosterList() {
   return V.tokens
     .filter((t) => t.k === 'p' && !rsOwned(t.id))
     .map((t) => ({ id: t.id, nm: String(t.nm || '').slice(0, 32), col: t.col || null, pic: PICS.get(t.id) || null }))
-    .concat(ask('rosterMore') || []) // TM0.9: saved characters not on this map yet (dnd plug-in)
+    .concat(ask('rosterMore') || []) // Saved characters not on this map yet (dnd plug-in)
     .slice(0, 40);
 }
 export function rsRoster(ctx, d) {
   if (d && d.ver !== undefined && String(d.ver) !== APP_VERSION) {
     try {
       ctx.c.send({ t: 'end', why: 'version' });
-    } catch (e) {}
+    } catch { /* closed or gone: nothing to do */ }
     return;
   }
   ctx.lob = ctx.lob || Date.now();
@@ -765,5 +764,5 @@ export function rsRoster(ctx, d) {
   ctx.rsig = sig;
   try {
     ctx.c.send({ t: 'roster', list: L, taken, ...rsCamp() });
-  } catch (e) {}
+  } catch { /* closed or gone: nothing to do */ }
 }

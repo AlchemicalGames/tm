@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const TABLE = new URL('../../src/apps/table/', import.meta.url);
+// v63 on the table is gone since TM1.36.0: these checks hold for whatever is left (nothing)
+const oldV63 = () => (existsSync(new URL('v63/', TABLE)) ? readdirSync(new URL('v63/', TABLE)) : []);
 const read = (url) => readFileSync(url, 'utf8');
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 const MOVED = [
@@ -21,12 +23,12 @@ test('the sound, trap and hidden-thing modules import no v63 and no remote host'
 
 test('v63 has no sound files left and nothing loads them', () => {
   for (const name of ['sound.js', 'sound-2.js', 'sound-3.js']) assert.ok(!existsSync(new URL('v63/' + name, TABLE)), `v63/${name}`);
-  for (const name of readdirSync(new URL('v63/', TABLE))) {
+  for (const name of oldV63()) {
     for (const spec of importsOf(read(new URL('v63/' + name, TABLE)))) assert.ok(!/^\.\/sound/.test(spec), `v63/${name} imports ${spec}`);
   }
 });
 
-test('the screen link is filled by the map session; the sound state reaches the old vs fields through one adapter', () => {
+test('the screen link is filled by the map session; the old vs adapter is gone', () => {
   assert.match(read(new URL('screen/map-session.js', TABLE)), /Object\.assign\(screenLink, \{ saveOpts, saveSession, showGridPanel, wake, toggleDoor[ ,\w]*\}\)/);
-  assert.match(read(new URL('vs.js', TABLE)), /^\/\/ Adapter: [\s\S]*Object\.keys\(snd\)/);
+  assert.ok(!existsSync(new URL('vs.js', TABLE)), 'vs.js');
 });

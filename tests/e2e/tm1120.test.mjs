@@ -60,7 +60,7 @@ async function onScreen(page, id) {
     const T = window.tmTableNow.table;
     const t = T.tokById(k);
     const r = T.view.getBoundingClientRect();
-    return [r.left + t.x * T.vs.zoom + T.vs.panX, r.top + t.y * T.vs.zoom + T.vs.panY];
+    return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
   }, id);
   return [box.x + x, box.y + y];
 }

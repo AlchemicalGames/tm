@@ -12,14 +12,14 @@ import { RP } from '../table/net-link.js';
 import { cbRender } from '../table/combat/turns.js';
 import { PICS, picSet } from '../table/tokens/pictures.js';
 import { pingSfx, sparkleSfx, trapSfx } from '../table/sound/effects.js';
-import { $, draw, openMap, PRUL, toast, tokById, TV, tvOnTv, V, viewChanged, viewRect, vs } from '../table/table.js';
+import { $, draw, openMap, PRUL, toast, tokById, TV, tvOnTv, V, cam, scr, viewChanged, viewRect } from '../table/table.js';
 import { APP_VERSION } from '../../core/version.js';
 import { otherVersion } from '../../net/patch.js';
 import { mapScene, trapKind } from '../../engine/scene/index.js';
 
 export function rpRecv(m) {
   if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
-  vs.netRx = (vs.netRx || 0) + 1; // the Speed test notes frames an update arrived in
+  scr.netRx = (scr.netRx || 0) + 1; // the Speed test notes frames an update arrived in
   if ((m.t === 'welcome' && String(m.ver) !== APP_VERSION) || otherVersion(m)) {
     rpEnd('version');
     return;
@@ -147,7 +147,7 @@ export function rpMap(m) {
   if (typeof m.raw !== 'string') return;
   if (m.raw === RPS.raw && V.loaded && TV.mapId === m.id) return;
   const same = V.loaded && TV.mapId === m.id,
-    keep = same ? { zoom: vs.zoom, panX: vs.panX, panY: vs.panY } : null; // same map, something revealed: keep the view
+    keep = same ? { zoom: cam.zoom, panX: cam.panX, panY: cam.panY } : null; // same map, something revealed: keep the view
   TV.mapId = m.id;
   TV.sig = '';
   TV.openSig = '';
@@ -156,9 +156,9 @@ export function rpMap(m) {
   if (!openMap(m.raw, m.name, { lvl: Number.isInteger(m.lvl) ? m.lvl : 0, tokens: same ? V.tokens : [] })) return;
   $('mapName').hidden = true;
   if (keep) {
-    vs.zoom = keep.zoom;
-    vs.panX = keep.panX;
-    vs.panY = keep.panY;
+    cam.zoom = keep.zoom;
+    cam.panX = keep.panX;
+    cam.panY = keep.panY;
     viewChanged();
   } else RPS.centered = false;
   $('rpCard').hidden = true;

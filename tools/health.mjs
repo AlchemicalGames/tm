@@ -41,7 +41,7 @@ const STATE_WRITES = [
   /\bObject\.assign\(\s*((?:game\.)?CB)\s*,\s*\{\s*(\w+)/g,
 ];
 const NOT_TOKENS = {
-  'src/apps/table/v63/creatures.js': ['S'], // the Add Creatures form
+  'src/apps/table/dm/creatures.js': ['S'], // the Add Creatures form
   'src/apps/table/monsters/srd.js': ['d'], // what the form is about to place
   'src/apps/table/tokens/draw.js': ['OPTS'], // drawing options
   'src/plugins/dnd/dm.js': ['patch'], // a player's change to their sheet, on its way to the command

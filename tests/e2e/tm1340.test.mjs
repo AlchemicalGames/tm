@@ -49,16 +49,16 @@ test('the DM table: the viewer draws the map, the camera has one home, and the t
   await app.settled();
   const camera = await page.evaluate(() => {
     const { table } = window.tmTableNow;
-    const { vs, cam } = table;
-    const was = { x: vs.panX, z: cam.zoom };
-    vs.panX = 123;
+    const { cam, board } = table;
+    const was = { x: cam.panX, z: cam.zoom };
+    cam.panX = 123;
     cam.zoom = 0.75;
-    const seen = { camX: cam.panX, vsZoom: vs.zoom, rooms: vs.RG === table.board.rooms && !!vs.RG };
-    vs.panX = was.x;
+    const seen = { camX: cam.panX, zoom: cam.zoom, rooms: board.rooms === table.board.rooms && !!board.rooms };
+    cam.panX = was.x;
     cam.zoom = was.z;
     return seen;
   });
-  assert.deepEqual(camera, { camX: 123, vsZoom: 0.75, rooms: true });
+  assert.deepEqual(camera, { camX: 123, zoom: 0.75, rooms: true });
   const first = await picture(page);
   assert.ok(first.lit > 20, `the map is on screen (${first.lit} points lit)`);
   await ping(page);

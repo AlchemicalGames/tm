@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const TABLE = new URL('../../src/apps/table/', import.meta.url);
+// v63 on the table is gone since TM1.36.0: these checks hold for whatever is left (nothing)
+const oldV63 = () => (existsSync(new URL('v63/', TABLE)) ? readdirSync(new URL('v63/', TABLE)) : []);
 const read = (url) => readFileSync(url, 'utf8');
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 const MOVED = [
@@ -26,7 +28,7 @@ test('the combat, HP and monster modules import no v63 and no remote host', () =
 test('v63 has no combat, game or monster files left, and the combat adapter is gone', () => {
   for (const name of OLD) assert.ok(!existsSync(new URL('v63/' + name, TABLE)), `v63/${name}`);
   assert.ok(!existsSync(new URL('combat-link.js', TABLE)));
-  const all = [...readdirSync(new URL('v63/', TABLE)).map((f) => 'v63/' + f), ...readdirSync(new URL('tokens/', TABLE)).map((f) => 'tokens/' + f)];
+  const all = [...oldV63().map((f) => 'v63/' + f), ...readdirSync(new URL('tokens/', TABLE)).map((f) => 'tokens/' + f)];
   for (const name of all) {
     const text = read(new URL(name, TABLE));
     assert.doesNotMatch(text, /combatLink|combat-link/, name);
@@ -45,5 +47,5 @@ test('the screen link is filled where its functions live', () => {
 test('the party, the open token menu and the map’s library id live on the screen state, not set as vs fields', () => {
   const state = read(new URL('screen/state.js', TABLE));
   for (const k of ['menuTok', 'PARTY', 'libId']) assert.match(state, new RegExp(`\\b${k}:`), k);
-  for (const name of readdirSync(new URL('v63/', TABLE))) assert.doesNotMatch(read(new URL('v63/' + name, TABLE)), /^vs\.(menuTok|PARTY|libId|MPIC) = /m, `v63/${name}`);
+  for (const name of oldV63()) assert.doesNotMatch(read(new URL('v63/' + name, TABLE)), /^vs\.(menuTok|PARTY|libId|MPIC) = /m, `v63/${name}`);
 });
