@@ -159,11 +159,11 @@ export function spellSlot(s, srd, c, opts = {}) {
     id: 's:' + s.n, ic: (own || aslot || 0).icon, i: area ? 'burst' : info.heal ? 'heal' : info.atk ? 'bolt' : 'spell', k: 'spell', n: s.n, lv: s.lvl || 0, tab,
     m: `${s.lvl ? ordinal(s.lvl) + '-level spell' : 'Cantrip'} · ${info.range || '—'}${info.conc ? ' · concentration' : ''}${info.book && info.book !== 'SRD' ? ' · ' + info.book : ''}`,
     r: [
-      ...(info.atk ? [['Spell attack', sc ? (sc.atk >= 0 ? '+' : '') + sc.atk : '—']] : []),
+      ...(info.atk && info.atk !== 'w' ? [['Spell attack', sc ? (sc.atk >= 0 ? '+' : '') + sc.atk : '—']] : []),
       ...detailRows(info),
     ],
     f: srd ? String(srd.text || '').slice(0, 220) + (String(srd.text || '').length > 220 ? '…' : '') : info.does,
-    aim: info.aim, rng: info.rng || 5, area, save: info.save, spellAtk: info.atk ? 1 : 0, conc: info.conc,
+    aim: info.aim, rng: info.rng || 5, area, save: info.save, spellAtk: info.atk && info.atk !== 'w' ? 1 : 0, conc: info.conc,
     cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',

@@ -38,7 +38,7 @@ function apply(by, t, tgt, list) {
       }
     } else if (b.b === 'ongoing') {
       const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
-      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'forcedMove' && b.ft > 0 && api.push) api.push(by, tgt, Math.round(b.ft / 5), b.dir === 'toward');
     else if (BLOCKS[b.b]) notes.push(BLOCKS[b.b].say(b));
@@ -65,7 +65,7 @@ export function released(t) {
   ESC.delete(t.id);
 }
 
-// ---- damage each turn: a card for the DM when its turn comes (prev: whose turn just ended)
+// ---- damage each turn, or when it moves: a card for the DM when its turn comes (prev: whose turn just ended)
 export function onTurn(t, prev) {
   for (const tok of board.V.tokens) {
     if (!tok.og || !tok.og.length) continue;
@@ -76,6 +76,12 @@ export function onTurn(t, prev) {
       if (due) card(tok, o);
     }
   }
+}
+const CARDS = new WeakMap(); // what waits for a move → its card, so a second step doesn't ask twice
+/** A token moved: damage that waits for that (Booming Blade; Mental Prison also when it is pushed). */
+export function onMoved(t, was) {
+  if (!t || !was || !t.og || (t.cond || []).includes('dead')) return;
+  for (const o of t.og) if (o.w === 'when it moves' && (!o.c || (t.cond || []).includes(o.c)) && (o.fm || !t.forced) && !(CARDS.get(o) || {}).isConnected) CARDS.set(o, card(t, o));
 }
 function card(tok, o) {
   const by = game.tokById(o.by);
@@ -93,6 +99,7 @@ function card(tok, o) {
     }
     if (k.dataset.k !== 'roll') return;
     if (o.once) tok.og = (tok.og || []).filter((x) => x !== o);
+    if (o.once && o.c && o.w === 'when it moves') api.setCond(tok, o.c, 0, null); // it moved: that was what held it
     const dice = diceList(o.dice) || [];
     if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n }));
     const live = await loadLive();
@@ -100,6 +107,7 @@ function card(tok, o) {
     if (r && r.total > 0) api.damage(tok, r.total, { who: whoOf(o.by), label: o.n });
   });
   dock(el);
+  return el;
 }
 {
   const st = document.createElement('style');

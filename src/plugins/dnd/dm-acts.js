@@ -11,13 +11,13 @@ import { loadLive, fx, dock } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { repeatAt, riderAt } from '../../rules/upcast.js';
-import { chosen } from '../../rules/blocks/choice.js';
+import { againInfo, chosen } from '../../rules/blocks/choice.js';
 import { mod } from '../../rules/character.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
 import { escapeDc } from './dm-riders.js';
-import { landStart, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, tempEach, areaHolds } from './dm-land.js';
+import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
@@ -99,17 +99,21 @@ const monLevel = (m) => {
 };
 /** dm-spells.js, set by dm-play.js */
 export const SP = {};
-export function castFor(me, d) {
+export function castFor(me, d0) {
+  let d = d0;
   const t = slotFor(me, d.sp, d.aslot);
   const again = !!d.on;
-  const I = chosen((t && t.info) || {}, (d.n || 0) - 1);
+  const I = (again ? againInfo : chosen)((t && t.info) || {}, (d.n || 0) - 1);
   const tgt = d.to ? game.tokById(d.to) : null;
   const tgts = (d.tgts || []).map((id) => game.tokById(id)).filter(Boolean);
   const c = charOf(me);
   const sp = String(d.sp || '');
   log(me, [[me.nm || 'Someone', 1], [again ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
+  // the use that ends the spell (Holy Weapon's burst) ends what it left behind first
+  const last = again && I.again && I.again.ends;
+  if (last && me.ccSp === sp) api.setCond(me, 'concentrating', 0, null);
   // a concentration spell gets an id its effects carry; a second one ends the first
-  const cc = again ? (me.ccSp === sp && me.ccId) || '' : (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
+  const cc = last ? '' : again ? (me.ccSp === sp && me.ccId) || '' : (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
   const tag = (x, c) => cc && api.concTag && api.concTag(x, c, cc);
   const areas = d.tpl ? [d.tpl, ...(d.tpls || [])] : [];
   if (cc) for (const T0 of board.V.tpls) if (areas.includes(T0.id)) T0.cc = cc;
@@ -121,6 +125,12 @@ export function castFor(me, d) {
   if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
   const dc = (c && c.sc && c.sc.dc) || t.dc || 0;
   let targets = tgt ? [tgt] : tgts;
+  // every enemy near the spot saves (Illusory Dragon as it appears)
+  if (I.foes && !again) {
+    const at = Number.isFinite(d.x) && Number.isFinite(d.y) ? d : tgt || me;
+    d = { ...d, x: at.x, y: at.y };
+    targets = board.V.tokens.filter((x) => x.lv === me.lv && (x.k === 'p') !== (me.k === 'p') && !(x.cond || []).includes('dead') && gapFt({ x: at.x, y: at.y, sz: 1 }, x, CELL) <= I.foes);
+  }
   // a harmful spell ends its caster's own Sanctuary
   const endsSanct = () => (me.cond || []).includes('sanct') && (I.dmg || I.save) && targets.some((x) => x.id !== me.id && (x.k === 'p') !== (me.k === 'p')) && api.setCond(me, 'sanct', 0, null);
   if (d.tpl) {
@@ -130,7 +140,7 @@ export function castFor(me, d) {
         board.goreAsh(T);
         game.tokChanged();
       }
-      if (Number.isFinite(T.x)) areaFx(T, me, areas.length > 1 ? targets.filter((x) => inTpl(T.id).includes(x)) : targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
+      if (Number.isFinite(T.x)) areaFx(T, me, areas.length > 1 ? targets.filter((x) => inTpl(T.id).includes(x)) : targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: I.own ? null : t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
     }
   }
   const selfCast = !targets.length && !d.tpl && t.aim === '';
@@ -138,8 +148,9 @@ export function castFor(me, d) {
   endsSanct();
   const dur = DUR(I.dur);
   const slot = d.slot || t.lv;
-  const cast = { me, sp, I, dc, slot, dur, cc, sid: d.sid || '' };
-  if (again) againUsed(me, sp);
+  const lvl = (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me);
+  const cast = { me, sp, I, dc, slot, dur, cc, sid: d.sid || '', lvl };
+  if (again) againUsed(me, sp, last);
   else if (I.again) againFrom(cast, (d.n || 0) - 1);
   const blocksFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // summons, forms, compulsions, zones
   const pushed = I.land && (I.land.fail || []).find((b) => b.b === 'forcedMove' && b.dir !== 'toward'); // Thunderwave
@@ -173,7 +184,7 @@ export function castFor(me, d) {
   else if (I.buff && !I.save && !again) for (const x of targets) {
     if (I.buff === 'marked' || I.buff === 'hexed') x.mkBy = { ...(x.mkBy || {}), [I.buff]: me.id }; // its own field (mk is a monster's picture key on players' screens)
     if (I.buff === 'sanct') x.sanDc = dc; // not among the fields players get
-    api.setCond(x, I.buff, 1, me, dur || 60);
+    if (api.setCond(x, I.buff, 1, me, dur || 60)) keepSave(x, I.buff, cast);
     tag(x, I.buff);
     if (I.temp && I.temp.turns && c && c.sc && c.ab) tempEach(x, I.buff, Math.max(1, mod(c.ab[String(c.sc.ab || 'wis').toLowerCase()] || 10)), me); // Heroism
   }
@@ -186,7 +197,7 @@ export function castFor(me, d) {
   // its other lasting effects: on the caster (an area that is also an attack), or the targets
   if (!T1 && own.length) for (const x of d.tpl || I.save ? [me] : targets) putMarks(x, own, cast);
   // conditions with no save: Invisibility, Power Word Stun/Kill; Sleep and Color Spray work through a pool of hit points
-  if (I.cond && !I.save && !I.atk && !T1) noSave(me, t, I, targets, slot, tag);
+  if (I.cond && !I.save && !I.atk && !T1) noSave(cast, t, targets, tag);
   // an attack spell's other effects, and a save of its own, wait for the DM to call the attack a hit
   if (I.atk && !I.save && !selfCast && targets.length) HIT.set(me.id, { at: Date.now(), go: (hit) => hitLands(targets[0], cast, hit) });
   // Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast
@@ -201,11 +212,11 @@ export function castFor(me, d) {
     // cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
     const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {};
-    const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me)) : null);
+    const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, lvl) : null);
     const pushSq = pushed ? Math.round(pushed.ft / 5) : 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
     const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), till: I.ctill || '', half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
-      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
+      spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
       tpls: /instant/i.test(I.dur || '') || (I.again && I.dmg) ? areas : [] }); // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), go: (hit) => {
@@ -227,7 +238,8 @@ export function smite(me, d) {
   const c = charOf(me);
   smiteLands(tgt, { me, sp: String(d.sp), I: t.info, dc: (c && c.sc && c.sc.dc) || t.dc || 0, slot: d.slot || t.lv, dur: DUR(t.info.dur), cc: (me.ccSp === d.sp && me.ccId) || '', sid: d.sid || '' });
 }
-async function noSave(me, t, I, targets, slot, tag = /** @type {(x: any, c: string) => void} */ (() => {})) {
+async function noSave(cast, t, targets, tag) {
+  const { me, I, slot } = cast;
   const n = t.n.toLowerCase();
   if (n === 'sleep' || n === 'color spray') {
     const live = await loadLive();
@@ -253,7 +265,10 @@ async function noSave(me, t, I, targets, slot, tag = /** @type {(x: any, c: stri
       else game.tokSetHp(x, 0);
       continue;
     }
-    if (api.setCond(x, I.cond, 1, me, I.cdur || DUR(I.dur) || 0, I.ctill || '')) tag(x, I.cond);
+    if (api.setCond(x, I.cond, 1, me, I.cdur || DUR(I.dur) || 0, I.ctill || '')) {
+      tag(x, I.cond);
+      keepSave(x, I.cond, cast);
+    }
   }
 }
 
@@ -262,7 +277,7 @@ export function placeTpl(caster, S) {
   const N = { id: game.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: board.DMGC && board.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
   if (S.fx && board.FX && board.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
-  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = caster.sz || 1; // from the edge of its space
+  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = S.o || caster.sz || 1; // from the edge of its space
   if (caster.lv === mapScene.cur && sound.fxSound) {
     sound.fxSound(N);
     board.fxFire(N);

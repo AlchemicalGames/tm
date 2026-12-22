@@ -11,7 +11,7 @@ import { game, board, ui, library } from '../table-api.js';
 import { PL, loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, edgeOf, feetBetween, supDie, KINDS } from '../../rules/actions.js';
 import { parseDamage, slotsLeft, mod, SKILLS } from '../../rules/character.js';
-import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
+import { scaledDamage, scaledHeal, stepAt, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { fxDamage, fxSpent, fits } from '../../rules/blocks/fx.js';
@@ -117,6 +117,7 @@ export function use(A, t, tab, slot = 0) {
   }
   // Metamagic first (a sorcerer with options and points left), then the spell as changed
   if (t.k === 'spell' && A.kind === 'pc' && !t.meta && CLS.read && CLS.read.metas(A.c).length) return more((m) => m.metamagic(A, t, tab, slot) || use(A, { ...t, meta: 'none' }, tab, slot));
+  if (t.k === 'spell' && t.info && t.info.atk === 'w') return more((m) => m.withWeapon(A, t, tab)); // Booming Blade: with a weapon you hold
   if (t.recover) return more((m) => m.recover(A, t, tab));
   if (t.flex) return more((m) => m.flexible(A, t, tab));
   if (t.chk2) return showNext(A, `${esc(t.n)}:`, [[cap(t.chk), true, () => act(A, { ...t, chk2: '' }, tab, null)], [cap(t.chk2), false, () => act(A, { ...t, chk: t.chk2, chk2: '' }, tab, null)]]);
@@ -142,7 +143,7 @@ export function use(A, t, tab, slot = 0) {
     BAR.redraw();
     const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // Cause Fear's extra creatures
     startAim({ // (Help: an ally, or an enemy to distract)
-      from: (t.swFrom && game.tokById(t.swFrom)) || (t.pxFrom && { ...A.t, sz: 1, ...t.pxFrom }) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      from: (t.swFrom && game.tokById(t.swFrom)) || (t.pxFrom && { ...A.t, sz: 1, x: t.pxFrom.x, y: t.pxFrom.y }) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => aimEdge(A, target, t, ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
@@ -222,6 +223,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     if (tgt && (tgt.cond || []).includes('distracted')) cond(A, tgt, 'distracted', 0); // Distracting Strike's advantage is used up
     for (const c of fxSpent(tgt, t)) cond(A, tgt, c, 0); // Guiding Bolt's too
     const r = await roll(A, req);
+    if (t.spw) cast(A, t.spw, tgt); // the spell this weapon attack is part of
     if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot || (t.again ? t.lv : 0) }); // a Spiritual Weapon's later attacks cast nothing
     if (r) waitVerdict(A, t, tgt, r, { ...extra, ...(tog ? { tog: { ...tog, dice: tog.dice ? parseDamage(tog.dice).dice : null } } : {}) });
     // Flurry of Blows: the second unarmed strike follows once this one is settled
@@ -465,13 +467,13 @@ function riders(t) {
   B.smite = null;
   return { smiteSpell: s };
 }
-// Spiritual Weapon adds the spellcasting modifier; Agonizing Blast adds Charisma to each Eldritch
+// a spell whose damage adds the spellcasting modifier (Spiritual Weapon, Magic Stone); Agonizing Blast adds Charisma to each Eldritch
 // Blast beam (when the sheet has the invocation)
 export function spellRider(A, t) {
   const c = A && A.c;
   if (!c || !c.ab) return 0;
   const m = (k) => mod(c.ab[k] || 10);
-  if (/^spiritual weapon/i.test(t.n) && c.sc) return m(String(c.sc.ab || 'wis').toLowerCase());
+  if (t.info && t.info.dmg && t.info.dmg.mod && c.sc) return m(String(c.sc.ab || 'wis').toLowerCase());
   if (/^eldritch blast$/i.test(t.n) && characterHas(c, 'agonizing-blast')) return m('cha');
   return 0;
 }
@@ -553,6 +555,21 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   if (R && tgt && R.mark) cond(A, tgt, R.mark, 1, R.mark === 'goaded' ? { gd: A.t.id } : null);
   if (R && R.note) logUse(A, `${R.n}: ${R.note}`.slice(0, 80));
   hitEffects(A, t, tgt); // grappled, restrained, damage each turn…
+  if (t.spw && tgt) await withSpell(A, t, tgt, crit);
+}
+/** A weapon attack made with a cantrip hit: the cantrip's own damage, and what goes on to a creature next to it (Green-Flame Blade). */
+async function withSpell(A, t, tgt, crit) {
+  const I = t.spw.info;
+  const lvl = A.c ? A.c.lvl || 1 : t.spw.clvl || 1;
+  if (I.dmg) {
+    const d = scaledDamage(I, 0, lvl);
+    if (d.dice.length) await roll(A, { dice: crit ? d.dice.concat(d.dice) : d.dice, bonus: [], label: `${t.spw.n}: ${crit ? 'critical ' : ''}damage (${d.type})`, to: tgt.id, pend: 1, src: 's' });
+  }
+  const L = I.leap;
+  if (!L) return;
+  const m = L.mod && A.c && A.c.sc && A.c.ab ? mod(A.c.ab[String(A.c.sc.ab || 'wis').toLowerCase()] || 10) : 0;
+  const dice = L.by ? Array(stepAt(L.by, lvl)).fill(L.dice).flat() : L.dice;
+  more((x) => x.leap(A, t.spw, tgt, { dice, bonus: L.bonus + m, type: L.type, ft: L.ft }));
 }
 // what a hit does besides its damage, once the DM has called it: his table does it (a player's page names the slot)
 function hitEffects(A, t, tgt) {

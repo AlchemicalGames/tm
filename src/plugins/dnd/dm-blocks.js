@@ -196,7 +196,7 @@ const DO = {
   zone({ b, me, sp, T, dc, d }) {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
-    if (b.near) T.znN = b.near; // ending a turn this near counts too (Flaming Sphere)
+    if (b.near) T.znN = b.near; // being this near counts too (Flaming Sphere, Prismatic Wall)
     if (b.difficult) T.dif = difOf(b); // the zone's own ground and sight
     if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (screen/spell-areas.js fxHides)
     game.tokChanged();
@@ -302,6 +302,8 @@ const wider = (cells, ft) => {
   }
   return out;
 };
+/** Where a zone does its work: its squares, and those near it when it says so. */
+const zoneCells = (T) => (T.znN ? wider(cellsOf(T), T.znN) : cellsOf(T));
 const inside = (t, cells) => squaresOf(t, CELL).some((k) => cells.has(k));
 const stamp = () => (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
 /** Run a zone's list (enter / start / end) on a creature. */
@@ -312,6 +314,8 @@ async function zoneRun(T, t, when) {
   if (!list || !list.length) return;
   const by = game.tokById(T.own);
   if (z.foes && by && (by.k === 'p') === (t.k === 'p')) return; // only creatures hostile to its caster
+  // (Prismatic Wall's light does nothing more to a creature it has blinded)
+  if (list.every((b) => b.b === 'save' && (b.fail || []).length && b.fail.every((x) => x.b === 'condition' && (t.cond || []).includes(x.cond)))) return;
   t.zst = t.zst || {};
   const k = T.id + when;
   if (t.zst[k] === stamp()) return; // once a turn
@@ -337,8 +341,9 @@ async function zoneRun(T, t, when) {
 export function onTurn(t, prev) {
   for (const T of board.V.tpls || []) {
     if (!T.zn) continue;
-    if (prev && prev.lv === T.lv && inside(prev, T.znN ? wider(cellsOf(T), T.znN) : cellsOf(T))) zoneRun(T, prev, 'end');
-    if (t && t.lv === T.lv && inside(t, cellsOf(T))) zoneRun(T, t, 'start');
+    const cells = zoneCells(T);
+    if (prev && prev.lv === T.lv && inside(prev, cells)) zoneRun(T, prev, 'end');
+    if (t && t.lv === T.lv && inside(t, cells)) zoneRun(T, t, 'start');
   }
   if (t && t.cmp) {
     const C = t.cmp;
@@ -353,10 +358,10 @@ export function onMoved(t, was) {
   if (!t || !was) return;
   for (const T of board.V.tpls || []) {
     if (T.lv !== t.lv || (!T.dif && !T.zn)) continue;
-    const cells = cellsOf(T);
-    if (T.zn && inside(t, cells) && !inside({ ...t, x: was.x, y: was.y }, cells)) zoneRun(T, t, 'enter');
+    const near = zoneCells(T);
+    if (T.zn && inside(t, near) && !inside({ ...t, x: was.x, y: was.y }, near)) zoneRun(T, t, 'enter');
     if (!T.dif) continue;
-    const n = crossed(was, t, cells);
+    const n = crossed(was, t, cellsOf(T));
     if (!n) continue;
     const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // Plant Growth and Wall of Thorns cost 4 ft per foot
     if (t.sh) {

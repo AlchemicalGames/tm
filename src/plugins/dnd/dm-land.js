@@ -5,13 +5,17 @@
 // (Heroism), and which spells their caster can use again without a slot. castFor (dm-acts.js) decides when; the DM
 // can undo any of it from the token menu.
 import { game, board } from '../table-api.js';
-import { PL, loadLive } from '../play/index.js';
+import { PL, loadLive, dock } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { gapFt, squaresOf } from '../../rules/effects.js';
 import { repeatAt, upAfter } from '../../rules/upcast.js';
+import { stepAt } from '../../rules/targeting.js';
+import { diceList, diceText } from '../../rules/blocks/dice.js';
+import { ABILITY_NAMES } from '../../rules/character.js';
+import { esc } from '../../ui/html.js';
 import { onFail as rider } from './dm-riders.js';
 
-/** @type {any} dm-play.js: setCond, startSave, concTag, healTok, log */
+/** @type {any} dm-play.js: setCond, startSave, concTag, healTok, log, repeatSave */
 let api = {};
 export const landStart = (a) => (api = a);
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -19,7 +23,7 @@ const now = () => (PL.clock ? PL.clock.s : 0);
 const dead = (t) => (t.cond || []).includes('dead');
 const sameSide = (a, b) => (a.k === 'p') === (b.k === 'p');
 /** The cast these things belong to: who, what, its DC and slot, how long it lasts, whose concentration (an id) holds it.
- *  @typedef {{ me: any, sp: string, I: any, dc: number, slot: number, dur: number, cc: string, sid?: string }} Cast */
+ *  @typedef {{ me: any, sp: string, I: any, dc: number, slot: number, dur: number, cc: string, sid?: string, lvl?: number }} Cast */
 
 /** Put lasting effects (`marks` of the spell's rules) on a creature, each knowing whose it is. */
 export function putMarks(x, marks, { me, dur, cc }) {
@@ -29,10 +33,14 @@ export function putMarks(x, marks, { me, dur, cc }) {
     if (api.setCond(who, m.c, 1, me, m.dur || dur || 0, m.till || '')) api.concTag(who, m.c, cc);
   }
 }
-/** Damage each turn, pushes and pulls (blocks), with the dice a higher slot adds. */
-export function landBlocks(x, blocks, { me, sp, I, slot }) {
+/** A condition or marker that stays until a save its spell names, with no save before it (Power Word Stun, Irresistible Dance). */
+export function keepSave(x, c, { me, sp, I, dc, cc }) {
+  if (I.rep && I.rep.a) x.rsv = { ...I.rep, c, dc, why: `${me.nm || 'Someone'}: ${sp}`.slice(0, 70), from: me.id, spell: 1, ...(cc ? { cc } : {}) };
+}
+/** Damage each turn, pushes and pulls (blocks), with the dice a higher slot or the caster's level adds. */
+export function landBlocks(x, blocks, { me, sp, I, slot, lvl }) {
   const up = upAfter(I, slot);
-  const L = list(blocks).map((b) => (b.b === 'ongoing' && up.length ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
+  const L = list(blocks).map((b) => (b.n ? { ...b, dice: diceText(Array(stepAt(b.n, lvl)).fill(diceList(b.dice) || []).flat()) } : b)).map((b) => (b.b === 'ongoing' && up.length ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
   if (L.length) rider(me, { n: sp }, x, { fx: L });
 }
 const nearTo = (x, ft) => board.V.tokens.filter((o) => o.lv === x.lv && !dead(o) && (o.id === x.id || gapFt(x, o, CELL) <= ft));
@@ -44,7 +52,7 @@ export function hitLands(x, cast, hit = true) {
     putMarks(x, I.marks && I.marks.hit, cast);
     if (I.cond && !I.save && api.setCond(x, I.cond, 1, me, I.cdur || dur, I.ctill || '')) {
       api.concTag(x, I.cond, cc);
-      if (I.rep && I.rep.a) x.rsv = { ...I.rep, c: I.cond, dc, why: `${me.nm || 'Someone'}: ${sp}`.slice(0, 70), from: me.id };
+      keepSave(x, I.cond, cast);
     }
     landBlocks(x, I.land && I.land.hit, cast);
     game.tokChanged();
@@ -109,13 +117,13 @@ export function againFrom({ me, sp, I, slot, dur, cc }, pk) {
   me.agn = { ...(me.agn || {}), [keyOf(sp)]: { l: slot, end: now() + (dur || 60), ...(A.n ? { n: A.n + (A.up || 0) * Math.max(0, slot - (I.lvl || 0)) } : {}), ...(pk >= 0 ? { pk } : {}), ...(cc ? { cc } : {}) } };
   game.tokChanged();
 }
-/** It was used again: one time fewer, when they're counted. */
-export function againUsed(me, sp) {
+/** It was used again: one time fewer, when they're counted; none after the `last`. */
+export function againUsed(me, sp, last = 0) {
   const k = keyOf(sp);
   const a = me.agn && me.agn[k];
-  if (!a || !a.n) return;
+  if (!a || (!a.n && !last)) return;
   const { [k]: _, ...rest } = me.agn;
-  me.agn = a.n > 1 ? { ...rest, [k]: { ...a, n: a.n - 1 } } : rest;
+  me.agn = a.n > 1 && !last ? { ...rest, [k]: { ...a, n: a.n - 1 } } : rest;
   game.tokChanged();
 }
 /** What a caster's lost concentration takes with it, besides its conditions and areas. */
@@ -127,9 +135,30 @@ export function concOver(id) {
   }
 }
 
+// ---- a save the creature makes with its action (Irresistible Dance): the DM is asked as its turn starts
+let asked = null;
+function actionSave(t) {
+  if (asked) asked.remove();
+  asked = null;
+  const R = t.rsv;
+  if (R.c && !(t.cond || []).includes(R.c)) return void delete t.rsv;
+  const el = document.createElement('div');
+  el.className = 'round dnRd dnAct';
+  el.innerHTML = `<h4>${esc(t.nm || 'It')}: ${ABILITY_NAMES[R.a] || ''} save?</h4><div class="sub">${esc(R.why)}. It can use its action to try to end it.</div><div class="row"><button class="primary" data-k="roll" title="It uses its action: ask for the save">Use its action</button><button data-k="skip" title="Not this turn">Not now</button></div>`;
+  el.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-k]');
+    if (!k) return;
+    el.remove();
+    if (k.dataset.k === 'roll') api.repeatSave(t, 'its action');
+  });
+  asked = el;
+  dock(el);
+}
+
 // ---- temporary hit points at the start of each turn, while the spell's marker is on
 export const tempEach = (x, c, n, me) => (x.tht = { c, n, by: me.id });
 export function onTurn(t) {
+  if (t && t.rsv && t.rsv.when === 'action') actionSave(t);
   if (!t || !t.tht) return;
   if (!(t.cond || []).includes(t.tht.c)) return void delete t.tht;
   api.healTok(t, t.tht.n, game.tokById(t.tht.by) || t, { kind: 'temp' });

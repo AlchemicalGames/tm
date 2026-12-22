@@ -277,7 +277,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - A **slot** is anything the bar can show (spell, attack, feature, item, monster action), as data in `rules/slots/`. What it does is a list of **blocks**.
 - **Owner:** `rules/slots.js` (`slotSet`), `rules/blocks/index.js` (`BLOCKS`, `checkAll`, `statusOf`), `rules/blocks/read.js` (`rulesOf`: blocks → what the table works from),
-  `rules/blocks/fx.js` (lasting effects), `rules/blocks/choice.js` (what a caster picks), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (class features),
+  `rules/blocks/fx.js` (lasting effects), `rules/blocks/choice.js` (what a caster picks, what a spell used again does), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (class features),
   `rules/srd/load.js` (loads each file when first needed), `rules/targeting.js` (aim, area, range), `rules/upcast.js`.
 - **One source per thing:** the slot files say what everything is and does (edited by hand or in the Lab; nothing generates them, except the book monsters' slots from their stat
   blocks). `rules/srd/spells-data.js` and `rules/srd/library-data.js` (packed) hold only the SRD's words; `loadSpells` puts a spell's words and its slot together.
@@ -311,7 +311,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration),
   `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
-  `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again), `plugins/dnd/dm-riders.js` (monster riders), `plugins/dnd/dm-spells.js`
+  `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again, saves made with an action), `plugins/dnd/dm-riders.js` (monster riders, damage each turn or when a creature moves), `plugins/dnd/dm-spells.js`
   (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes

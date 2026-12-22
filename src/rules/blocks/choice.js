@@ -25,7 +25,20 @@ export function chosen(info, i) {
   const out = { ...info, pk: i };
   delete out.pick;
   if (o.type) for (const k of ['dmg', 'onHit', 'smite']) if (out[k] && !out[k].type) out[k] = { ...out[k], type: o.type };
+  if (o.type && out.dmg && out.dmg.more) out.dmg = { ...out.dmg, more: out.dmg.more.map((p) => (p.type ? p : { ...p, type: o.type })) };
   for (const k of ['cond', 'cdur', 'ctill', 'rep']) if (o[k]) out[k] = o[k];
   if (o.marks) out.marks = { ...out.marks, [o.in]: [...list(out.marks && out.marks[o.in]), ...o.marks] };
   return out;
+}
+
+/** The spell's rules when it is used again: option `i` of the cast still counts; blocks of the use's own replace what the cast did. */
+export function againInfo(info, i) {
+  const use = info && info.again && info.again.use;
+  if (!use) return chosen(info, i);
+  const again = { ...info.again };
+  delete again.use;
+  const out = { ...info, save: '', half: false, atk: '', dmg: null, cond: '', area: null, buff: '', onHit: null, up: null, again, own: 1, ...use }; // (own: not the cast's animation)
+  if (use.area) out.rng = 0; // anywhere: it starts from what the cast left (a sword, a dragon)
+  for (const k of ['marks', 'land', 'rep', 'also', 'cdur', 'ctill', 'sub', 'sure', 'foes']) if (!(k in use)) delete out[k];
+  return chosen(out, i);
 }

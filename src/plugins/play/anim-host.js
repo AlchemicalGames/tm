@@ -82,7 +82,12 @@ function frame() {
   view.style.translate = sx || sy ? `${sx.toFixed(1)}px ${sy.toFixed(1)}px` : '';
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cv.width, cv.height);
-  paint(null, dpr);
+  try {
+    paint(null, dpr);
+  } catch (e) { // a creature that left this screen in the middle of its effect: that effect stops, later ones still play
+    console.warn('animation', e);
+    clearAll();
+  }
   if (busy()) setTimeout(frame, camera.frameBeat());
   else stop();
 }

@@ -23,7 +23,7 @@ import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, place
 import { areaMarks, concOver, putMarks, onTurn as landTurn, tick as landTick } from './dm-land.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
-import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js';
+import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { characterHas } from '../../rules/combat/features.js';
@@ -52,7 +52,7 @@ export function dmPlayStart() {
   startBar('dm', { rules: () => RULES.rows });
   setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
-  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
+  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
@@ -63,7 +63,7 @@ export function dmPlayStart() {
   // the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, log, damage, placeTpl });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
-  hooks.moved.push(spellsMoved);
+  hooks.moved.push(spellsMoved, ridersMoved);
   hooks.moved.push(() => areaMarks());
   setInterval(spellsTick, 1000);
   loadSpells().then((s) => setSrd(s)).catch(() => {});
@@ -138,7 +138,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   if (fe && !game.CONDMAP[c]) game.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
   const dur = dur0 || (on && fe && fe.dur) || (on && c === 'goaded' ? ONE_TURN : 0);
   if (!t || !game.CONDMAP[c]) return false;
-  const immune = on && by !== null && by !== t ? cantHave(factsOf(t), c, monOf(by)) : '';
+  const immune = on && by !== null && by !== t ? cantHave(factsOf(t), c, monOf(by)) || (fe && fe.not && cantHave(factsOf(t), fe.not, monOf(by))) : '';
   if (immune) {
     log(t, [[t.nm || 'Someone', 1], [` is ${immune}`], [' (the token menu can still add it)']], t.k !== 'p');
     return false;

@@ -98,7 +98,9 @@ export const FIXED = new Set(['Heal', 'Moonbeam', 'Aid', 'Color Spray', 'Sleep',
   // the blocks every spell uses: using it again, choices, a mark after the hit, summons that take a minute (tests/unit/tm1393.test.mjs)
   'Acid Arrow', 'Animate Dead', 'Arcane Sword', 'Conjure Minor Elementals', 'Create Undead', 'Detect Thoughts', 'Dispel Evil and Good', 'Divine Favor',
   'Enlarge/Reduce', 'Faithful Hound', 'Find Steed', 'Fire Storm', 'Guiding Bolt', 'Heroism', "Hunter's Mark", 'Planar Ally', 'Prismatic Spray', 'Silence',
-  'Spirit Guardians', 'Thunderwave', 'Vicious Mockery']);
+  'Spirit Guardians', 'Thunderwave', 'Vicious Mockery',
+  // what a save doesn't change, areas that grow, a dance that isn't a gift (tests/unit/tm1394.test.mjs)
+  'Antimagic Field', 'Create or Destroy Water', 'Creation', 'Feeblemind', 'Fog Cloud', 'Heat Metal', 'Irresistible Dance', 'Spiritual Weapon']);
 /** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */
 // TM1.10.1 stage B: riders the stat-block text can't give (swallowing, attaching, at-0 lists, notes for the DM)
 const STAGE_B = new Set(['balor/m:Longsword', 'bearded-devil/m:Beard', 'bearded-devil/m:Glaive', 'behir/m:Swallow', 

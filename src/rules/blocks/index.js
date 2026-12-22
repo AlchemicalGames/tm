@@ -20,7 +20,7 @@ const DMG = [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('type', 'd
 
 /** Every block: { label, group, acts, fields, say(b) → a short line for hover cards and DM notes }. */
 export const BLOCKS = {
-  damage: { label: 'Damage', group: 'Damage', acts: true, fields: [...DMG, f('self', 'bool', 'On yourself'), f('give', 'int', 'The target heals × the damage')], say: (b) => dmg(b) },
+  damage: { label: 'Damage', group: 'Damage', acts: true, fields: [...DMG, f('mod', 'bool', '+ spellcasting modifier'), f('n', 'text', 'How many dice, by character level (0@1,1@5,2@11)'), f('near', 'int', 'On another creature within ft of the target'), f('self', 'bool', 'On yourself'), f('give', 'int', 'The target heals × the damage')], say: (b) => dmg(b) + (b.mod ? ' + mod' : '') },
   'damage.rider': { label: 'Extra damage on your hits', group: 'Damage', acts: true, fields: [f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('what', 'text', 'Only on (weapon…)'), f('n', 'text', 'How many dice, by slot level (1@3,2@5)'), f('hit', 'bool', 'And that much to hit')], say: (b) => `+${dmg(b)} on each hit` },
   smite: { label: 'Smite (next hit)', group: 'Damage', acts: true, fields: [f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail')], say: (b) => `next hit +${dmg(b)}` },
   alt: { label: 'Damage instead, when…', group: 'Damage', acts: true, fields: [f('i', 'int', 'Replaces part'), f('when', 'text', 'When'), ...DMG], say: (b) => `${dmg(b)} ${b.when || ''}`.trim() },
@@ -47,7 +47,7 @@ export const BLOCKS = {
   end: { label: 'End an effect', group: 'Conditions', acts: false, fields: [f('what', 'text', 'Ends (condition, spell, curse…)')], say: (b) => `ends ${b.what || 'an effect'}` },
   // TM1.12.0: the lasting effect: a marker (`look`, a token condition key) on the target or yourself, what it does while
   // it's on (`has`: advantage, bonus, defence, AC, reroll blocks; rules/blocks/fx.js), how long and what ends it
-  buff: { label: 'Lasting effect', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Marker'), f('n', 'text', 'Name'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('ends', 'pick', 'Ends', { of: ['', 'start of your next turn', 'end of your turn', 'when used', 'no attack or damage'] }), f('lost', 'pick', 'Lost while', { of: ['', 'incapacitated', 'incapacitated or speed 0'] }), f('has', 'blocks', 'While it lasts')], say: (b) => b.n || b.look },
+  buff: { label: 'Lasting effect', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Marker'), f('n', 'text', 'Name'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('ends', 'pick', 'Ends', { of: ['', 'start of your next turn', 'end of your turn', 'when used', 'no attack or damage'] }), f('lost', 'pick', 'Lost while', { of: ['', 'incapacitated', 'incapacitated or speed 0'] }), f('not', 'cond', 'Not on a creature immune to'), f('has', 'blocks', 'While it lasts')], say: (b) => b.n || b.look },
   defence: { label: 'Resistance / immunity', group: 'Defence', acts: true, fields: [f('kind', 'pick', 'Kind', { of: ['resistance', 'immunity', 'vulnerability'] }), f('type', 'dtype', 'Damage type'), f('cond', 'cond', 'Condition immunity'), f('but', 'text', 'Unless (silvered…)')], say: (b) => `${b.kind || 'resistance'}: ${b.type || b.cond || ''}` },
   damageReduce: { label: 'Reduce damage', group: 'Defence', acts: false, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Flat'), f('half', 'bool', 'Halve')], say: (b) => (b.half ? 'halve the damage' : `reduce damage by ${dmg(b)}`) },
   ac: { label: 'Armour class', group: 'Defence', acts: true, fields: [f('bonus', 'int', '+ AC'), f('set', 'text', 'Set to (13 + DEX)'), f('min', 'int', 'At least')], say: (b) => (b.set ? `AC ${b.set}` : `+${b.bonus || 0} AC`) },
@@ -56,7 +56,7 @@ export const BLOCKS = {
   forcedMove: { label: 'Push / pull', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('dir', 'pick', 'Direction', { of: ['away', 'toward'] }), f('prone', 'bool', 'Then prone')], say: (b) => `${b.dir === 'toward' ? 'pull' : 'push'} ${b.ft || 0} ft` },
   teleport: { label: 'Teleport', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('who', 'pick', 'Who', { of: ['self', 'target', 'swap'] }), f('see', 'bool', 'Must see the spot')], say: (b) => `teleport ${b.ft || 0} ft` },
   selfMove: { label: 'Move without provoking', group: 'Movement', acts: false, fields: [f('ft', 'int', 'Feet'), f('toward', 'bool', 'Toward the target')], say: (b) => `move ${b.ft || 0} ft` },
-  zone: { label: 'Lasting area', group: 'Areas', acts: true, fields: [f('enter', 'blocks', 'On entering'), f('start', 'blocks', 'Starting a turn in it'), f('end', 'blocks', 'Ending a turn in it'), f('difficult', 'bool', 'Difficult terrain'), f('cost', 'int', 'Each foot costs (ft)'), f('obscures', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] }), f('moves', 'bool', 'Moves with its creature'), f('foes', 'bool', 'Only creatures hostile to you'), f('near', 'int', 'Ending a turn within ft of it counts')], say: () => 'lasting area' }, // TM1.9.0: acts (dm-blocks.js)
+  zone: { label: 'Lasting area', group: 'Areas', acts: true, fields: [f('enter', 'blocks', 'On entering'), f('start', 'blocks', 'Starting a turn in it'), f('end', 'blocks', 'Ending a turn in it'), f('difficult', 'bool', 'Difficult terrain'), f('cost', 'int', 'Each foot costs (ft)'), f('obscures', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] }), f('moves', 'bool', 'Moves with its creature'), f('foes', 'bool', 'Only creatures hostile to you'), f('near', 'int', 'Being within ft of it counts')], say: () => 'lasting area' }, // TM1.9.0: acts (dm-blocks.js)
   wall: { label: 'Wall', group: 'Areas', acts: false, fields: [f('hp', 'int', 'HP per section'), f('ac', 'int', 'AC'), f('blocks', 'pick', 'Blocks', { of: ['', 'sight', 'movement', 'both'] })], say: () => 'wall' },
   light: { label: 'Light / darkness / obscurement', group: 'Areas', acts: false, fields: [f('bright', 'int', 'Bright ft'), f('dim', 'int', 'Dim ft'), f('dark', 'bool', 'Magical darkness'), f('obscure', 'pick', 'Obscures', { of: ['', 'light', 'heavy'] })], say: (b) => (b.dark ? 'magical darkness' : `light ${b.bright || 0}/${b.dim || 0} ft`) },
   terrain: { label: 'Terrain / objects', group: 'Areas', acts: true, fields: [f('what', 'text', 'What it makes or breaks'), f('difficult', 'bool', 'Difficult terrain'), f('cost', 'int', 'Each foot costs (ft)')], say: (b) => (b.what || 'reshapes the ground') + (b.difficult ? ' (difficult)' : '') }, // TM1.9.0: acts (dm-blocks.js)
@@ -73,7 +73,7 @@ export const BLOCKS = {
   revive: { label: 'Revive / drop to 1', group: 'Creatures', acts: false, fields: [f('how', 'pick', 'How', { of: ['drop to 1', 'stabilise', 'return to life'] })], say: (b) => b.how || 'revive' },
   compel: { label: 'Compel', group: 'Creatures', acts: true, fields: [f('what', 'text', 'Does what'), f('control', 'bool', 'The caster controls it'), f('dur', 'seconds', 'Lasts')], say: (b) => b.what || 'compelled' }, // TM1.9.0: acts (dm-blocks.js)
   // TM1.10.1 (S4): the monster bar works it out (dm-riders.js): the DM rolls it at that turn, or ends it
-  ongoing: { label: 'Damage each turn', group: 'Damage', acts: false, fields: [...DMG, f('when', 'pick', 'When', { of: ['start of its turn', 'end of its turn', "start of the attacker's turn"] }), f('while', 'cond', 'While it is'), f('once', 'bool', 'Only once'), f('ends', 'text', 'Ends on')], say: (b) => `${dmg(b)} ${b.once ? b.when || 'later' : 'each turn'}${b.ends ? ' until ' + b.ends : ''}` },
+  ongoing: { label: 'Damage each turn', group: 'Damage', acts: false, fields: [...DMG, f('n', 'text', 'How many dice, by character level (1@1,2@5)'), f('when', 'pick', 'When', { of: ['start of its turn', 'end of its turn', "start of the attacker's turn", 'when it moves'] }), f('forced', 'bool', 'Being moved counts too'), f('while', 'cond', 'While it is'), f('once', 'bool', 'Only once'), f('ends', 'text', 'Ends on')], say: (b) => `${dmg(b)} ${b.once ? b.when || 'later' : 'each turn'}${b.ends ? ' until ' + b.ends : ''}` },
   retaliate: { label: 'Hurts whoever hits it', group: 'Damage', acts: false, fields: DMG, say: (b) => `${dmg(b)} to attackers` },
   mark: { label: 'Mark a target', group: 'Conditions', acts: false, fields: [f('moves', 'bool', 'Move it when the target drops')], say: () => 'marks a target' },
   // TM1.12.0: acts (rules/blocks/use.js): spends from a pool (ki, a feature's own uses: `max` and `per` make one, by level
@@ -86,12 +86,14 @@ export const BLOCKS = {
   // TM1.12.0: a choice made before an attack (versatile two hands, throw, −5 / +10)
   toggle: { label: 'Choice before the attack', group: 'Damage', acts: true, fields: [f('label', 'text', 'Button'), f('hit', 'int', '± to hit'), f('dice', 'dice', 'Damage dice instead'), f('bonus', 'int', '± damage'), f('thrown', 'bool', 'Thrown (uses the long range)')], say: (b) => b.label || 'a choice' },
   // TM1.12.0: a weapon attack (rules/blocks/use.js weaponOf): ability, dice, properties, range, ammunition, crits
-  attack: { label: 'Weapon attack', group: 'Damage', acts: true, fields: [f('kind', 'pick', 'Kind', { of: ['melee', 'ranged'] }), f('ab', 'pick', 'Ability', { of: ['', 'str', 'dex', 'finesse', 'spell'] }), f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Flat damage'), f('type', 'dtype', 'Type'), f('magic', 'int', '+ magic'), f('props', 'text', 'Properties'), f('rng', 'int', 'Range ft'), f('lng', 'int', 'Long range ft'), f('reach', 'int', 'Reach ft'), f('ammo', 'text', 'Ammunition'), f('crit', 'int', 'Crits on'), f('extra', 'bool', 'Extra Attack counts'), f('offhand', 'bool', 'Off-hand'), f('noprof', 'bool', 'Not proficient')], say: (b) => `${b.kind || 'melee'} ${dmg(b)}${b.props ? ' (' + b.props + ')' : ''}` },
+  attack: { label: 'Weapon attack', group: 'Damage', acts: true, fields: [f('kind', 'pick', 'Kind', { of: ['melee', 'ranged'] }), f('ab', 'pick', 'Ability', { of: ['', 'str', 'dex', 'finesse', 'spell'] }), f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Flat damage'), f('type', 'dtype', 'Type'), f('magic', 'int', '+ magic'), f('props', 'text', 'Properties'), f('rng', 'int', 'Range ft'), f('lng', 'int', 'Long range ft'), f('reach', 'int', 'Reach ft'), f('ammo', 'text', 'Ammunition'), f('crit', 'int', 'Crits on'), f('n', 'text', 'How many dice, by slot level (2@2,3@3)'), f('extra', 'bool', 'Extra Attack counts'), f('offhand', 'bool', 'Off-hand'), f('noprof', 'bool', 'Not proficient')], say: (b) => `${b.kind || 'melee'} ${dmg(b)}${b.props ? ' (' + b.props + ')' : ''}` },
   grant: { label: 'Give another slot', group: 'Slots', acts: true, fields: [f('slot', 'text', 'Slot id'), f('n', 'int', 'Uses')], say: (b) => `gives ${b.slot || 'a slot'}` },
   invoke: { label: 'Use other slots', group: 'Slots', acts: true, fields: [f('slots', 'text', 'Slot ids (a, b or c)'), f('n', 'int', 'Times')], say: (b) => `uses ${b.slots || ''}${b.n > 1 ? ' ×' + b.n : ''}` },
   choose: { label: 'Choose one', group: 'Slots', acts: true, fields: [f('of', 'text', 'Options (damage types, conditions, slot ids, or "items")'), f('with', 'blocks', 'What each option does (in the same order)'), f('each', 'bool', 'A die picks for each creature'), f('say', 'text', 'Asks')], say: (b) => `choose: ${b.of || ''}` },
-  // a spell its caster uses again while it lasts, with no slot: an attack, a bolt, a heal (only: the cast itself doesn't)
-  again: { label: 'Use it again while it lasts', group: 'Slots', acts: true, fields: [f('when', 'pick', 'Costs', { of: ['action', 'bonus', 'free'] }), f('say', 'text', 'Button'), f('only', 'bool', 'Not on the cast itself'), f('aim', 'pick', 'At', { of: ['', 'foe', 'ally', 'any', 'area'] }), f('n', 'int', 'How many times'), f('up', 'int', '+ times per slot level')], say: (b) => `again as ${b.when === 'bonus' ? 'a bonus action' : b.when === 'free' ? 'no action' : 'an action'}` },
+  // a spell its caster uses again while it lasts, with no slot: an attack, a bolt, a heal (only: the cast itself doesn't). With
+  // blocks of its own it does those instead of what the cast did (Holy Weapon's burst, a dragon's breath); an attack block in
+  // `hit` is a weapon in the caster's hand (Shadow Blade)
+  again: { label: 'Use it again while it lasts', group: 'Slots', acts: true, fields: [f('when', 'pick', 'Costs', { of: ['action', 'bonus', 'free'] }), f('say', 'text', 'Button'), f('only', 'bool', 'Not on the cast itself'), f('aim', 'pick', 'At', { of: ['', 'foe', 'ally', 'any', 'area'] }), f('n', 'int', 'How many times'), f('up', 'int', '+ times per slot level'), f('ends', 'bool', 'Ends the spell'), f('save', 'ability', 'Its own save'), f('half', 'bool', 'Half damage on a save'), f('sh', 'pick', 'Its own area', { of: ['', 'sphere', 'cone', 'cube', 'line', 'emanation'] }), f('ft', 'int', 'Area ft'), f('from', 'pick', 'Area from', { of: ['', 'self', 'point'] }), f('hit', 'blocks', 'On its hit'), f('fail', 'blocks', 'On a failed save')], say: (b) => `again as ${b.when === 'bonus' ? 'a bonus action' : b.when === 'free' ? 'no action' : 'an action'}` },
   item: { label: 'Use an item', group: 'Slots', acts: true, fields: [f('potion', 'bool', 'Drink a potion')], say: (b) => (b.potion ? 'drink a potion' : 'use an item') },
   note: { label: 'Note for the DM', group: 'Notes', acts: false, fields: [f('say', 'text', 'Note'), f('tell', 'bool', 'Tell the DM')], say: (b) => b.say || 'tell the DM' },
 };
@@ -154,7 +156,8 @@ function spellReads(b, path) {
   const inside = at !== top; // in a nested save, a repeat or a choice
   if (/\.with$/.test(at)) return ['condition', 'buff', 'save', 'note'].includes(b.b);
   if (b.b === 'save') return !inside && top !== 'fail';
-  if (b.b === 'save.repeat') return top !== 'always' || inside;
+  if (b.b === 'attack') return at === 'always.hit'; // the weapon a spell puts in its caster's hand
+  if (b.b === 'save.repeat') return top !== 'always' || inside || !!b.a; // (with no save before it, it names its own)
   if (b.b === 'ongoing' || b.b === 'forcedMove') return !inside && top !== 'always';
   if (b.b === 'choose') return !inside && !!choiceOf(b);
   if (ON_CAST.includes(b.b)) return top === 'always' || /fail$/.test(at);
@@ -168,6 +171,7 @@ export const notesOf = (slot) => walk(slot).filter(({ block, path }) => !(slot &
 /** Problems with a slot's blocks (warnings, never blocks a save). */
 export function checkBlocks(slot) {
   const out = [];
+  const own = walk(slot).map(({ block }) => block.b === 'buff' && block.look).filter(Boolean); // its own markers can be named like conditions
   for (const { block: b, path } of walk(slot)) {
     const def = BLOCKS[b.b];
     if (!def) {
@@ -179,7 +183,7 @@ export function checkBlocks(slot) {
       if (v === undefined || v === '' || v === null) continue;
       if (fl.kind === 'dice' && v !== 'sup' && diceList(String(v).replace(/^-/, '')) === null) out.push(`${path}.${fl.k}: "${v}" isn't dice (like 2d6)`);
       if (fl.kind === 'dtype' && v !== '?' && String(v).split(/\s*,\s*/).some((x) => !DAMAGE_TYPES.includes(x))) out.push(`${path}.${fl.k}: unknown damage type "${v}"`);
-      if (fl.kind === 'cond' && [].concat(v).some((x) => !CONDITIONS.includes(x))) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
+      if (fl.kind === 'cond' && [].concat(v).some((x) => !CONDITIONS.includes(x) && !own.includes(x))) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
       if (fl.kind === 'ability' && !ABILITIES.includes(v)) out.push(`${path}.${fl.k}: unknown ability "${v}"`);
       if (fl.kind === 'int' && typeof v !== 'number' && !(fl.scaled && /^((\d+@\d+,?)+|str|dex|con|int|wis|cha)$/.test(String(v)))) out.push(`${path}.${fl.k}: should be a number`);
       if (fl.kind === 'pick' && !fl.of.includes(v) && !(fl.scaled && String(v).split(',').every((x) => fl.of.includes(x.split('@')[0])))) out.push(`${path}.${fl.k}: "${v}" isn't one of ${fl.of.filter(Boolean).join(', ')}`);

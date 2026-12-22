@@ -77,7 +77,6 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
     me.hmT = targets[0].id;
     me.hmL = slot || 2;
     api.setCond(targets[0], 'heated', 1, me, 60);
-    return { always: true }; // the damage lands whatever the save (the save is for holding on)
   }
   if (k === 'toll the dead' && targets[0]) {
     const hurt = targets[0].hpMax > 0 && targets[0].hp < targets[0].hpMax;

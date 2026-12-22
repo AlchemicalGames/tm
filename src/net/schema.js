@@ -152,7 +152,7 @@ export const UP = {
   ping: shape({ x: num(-1e7, 1e7), y: num(-1e7, 1e7) }),
   ruler: shape({ pts: nul(arr(40, point)) }),
   spell: shape({ T: (T) => obj(T) && shape({ sh: str(20) },
-    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)), o: isNum })(T) }),
+    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)), o: isNum, at: str(24) })(T) }),
   spellDel: shape({ id }),
   init: shape({ v: num(-100, 1000) }),
   endturn: shape(),
@@ -163,7 +163,7 @@ export const UP = {
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)
-  chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt }),
+  chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt, gave: arr(4, (k) => ['a', 'b', 'r', 'x'].includes(k)) }),
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"

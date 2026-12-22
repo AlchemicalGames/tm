@@ -520,9 +520,11 @@ export function rsSpell(p, t, T) {
     y = +T.y;
   const ang = isFinite(+T.ang) ? +T.ang : 0;
   const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // Self cube
+  // from a movable effect of their own on this level (the dragon a player's Illusory Dragon made), not from their token
+  const at = atTok && T.sh !== 'emanation' && T.at ? V.tpls.find((q) => q.id === T.at && q.own === t.id && q.lv === t.lv && q.pm !== undefined) : null;
   if (atTok) {
-    x = t.x;
-    y = t.y;
+    x = (at || t).x;
+    y = (at || t).y;
   } else {
     if (!isFinite(x) || !isFinite(y)) return;
     x = Math.max(0, Math.min(mapScene.cols * CELL, x));
@@ -562,7 +564,7 @@ export function rsSpell(p, t, T) {
   };
   if (fx) N.fx = fx;
   if (T.sh === 'emanation') N.tok = t.id;
-  else if (atTok) N.o = Math.max(1, Math.min(4, t.sz || 1)); // starts at the edge of the caster's space
+  else if (atTok) N.o = at ? 1 : Math.max(1, Math.min(4, t.sz || 1)); // starts at the edge of the caster's space
   if (t.lv === mapScene.cur) {
     fxSound(N);
     fxFire(N);

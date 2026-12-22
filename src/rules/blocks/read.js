@@ -54,19 +54,30 @@ function moreRules(s, main) {
   }
   if (Object.keys(marks).length) out.marks = marks;
   const again = list(s.always).find((x) => x && x.b === 'again');
-  if (again) {
-    out.again = { ...again };
-    delete out.again.b;
-  }
+  if (again) out.again = againRules(s, again);
   if (s.roll && s.roll.later) out.later = 1;
   if (s.roll && s.roll.willing) out.willing = 1;
+  if (s.roll && s.roll.foes) out.foes = s.roll.foes; // every enemy within this many feet of the spot saves
   return out;
+}
+/** Using a spell again: when and how often; `use`, the rules of what it does then when that isn't what the cast did; `wpn`,
+ *  the weapon it is (an attack block). */
+const AGAIN_USE = ['save', 'half', 'atk', 'dmg', 'cond', 'cdur', 'ctill', 'also', 'rep', 'marks', 'land', 'area'];
+function againRules(s, again) {
+  const { save, half, sh, ft, from, hit, fail, ...when } = again;
+  delete when.b;
+  const wpn = list(hit).find((x) => x && x.b === 'attack');
+  if (wpn) return { ...when, wpn: { ...wpn } };
+  if (!list(hit).length && !list(fail).length) return when;
+  const R = spellRules({ ...s, roll: { ...(save ? { save, half: !!half } : { attack: (s.roll || {}).attack }) }, hit, fail, save: [], always: [], area: sh ? { sh, ft, w: 5, from: from || 'self' } : undefined });
+  return { ...when, use: Object.fromEntries(AGAIN_USE.filter((k) => k in R).map((k) => [k, R[k]])) };
 }
 
 /** The rules a spell slot gives (the fields rules/slots.js SPELL_RULES and SPELL_AREA). */
 function spellRules(s) {
   const R = s.roll || {};
-  const dmg = first(s, 'damage');
+  const leap = blocksOf(s).find((x) => x && x.b === 'damage' && x.near); // on another creature beside the target (Green-Flame Blade)
+  const dmg = blocksOf(s).find((x) => x && x.b === 'damage' && !x.near) || null;
   const heal = first(s, 'heal');
   const temp = first(s, 'tempHP');
   const cond = first(s, 'condition');
@@ -77,7 +88,8 @@ function spellRules(s) {
   const crit = first(s, 'crit');
   const smite = first(s, 'smite') || first(s, 'rider'); // TM1.12.0: the rider block is the upgraded smite
   const sc = s.scale || {};
-  const more = others(s, 'damage', dmg);
+  const more = others(s, 'damage', dmg).filter((x) => !x.near);
+  const rep = repOf(s.fail) || repOf(s.hit) || repOf(s.always);
   const also = others(s, 'condition', cond).filter((x) => !x.self && x.cond !== cond.cond).map((x) => x.cond);
   const pool = (b) => ({ dice: dice(b), bonus: b.bonus || 0, mod: b.mod ? 1 : 0, ...(b.pool ? { pool: 1 } : {}) });
   return {
@@ -89,14 +101,16 @@ function spellRules(s) {
     rng: (s.range && s.range.ft) || 0,
     save: R.save || '',
     atk: R.attack || '',
-    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
+    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...grows(dmg), ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
+    ...(dmg && R.save && list(s.always).includes(dmg) ? { sure: 1 } : {}), // the save doesn't change the damage (Feeblemind)
+    ...(leap ? { leap: { ...part(leap), ...grows(leap), ft: leap.near } } : {}),
     heal: heal ? pool(heal) : null,
     temp: temp ? { ...pool(temp), ...(temp.turns ? { turns: 1 } : {}) } : null,
     cond: cond ? cond.cond : '',
     ...((cond || buff || {}).dur ? { cdur: (cond || buff).dur } : {}),
     ...((cond || buff || {}).till ? { ctill: (cond || buff).till } : {}),
     ...(also.length ? { also } : {}),
-    ...(repOf(s.fail) || repOf(s.hit) ? { rep: repOf(s.fail) || repOf(s.hit) } : {}),
+    ...(rep ? { rep } : {}),
     ...moreRules(s, buff ? buff.look : ''),
     up: sc.slot ? JSON.parse(JSON.stringify(sc.slot)) : null,
     scale: sc.cantrip ? 'c' : '',
@@ -111,6 +125,8 @@ function spellRules(s) {
   };
 }
 
+/** What makes damage grow by itself: the spellcasting modifier, more dice at higher character levels. */
+const grows = (b) => ({ ...(b.mod ? { mod: 1 } : {}), ...(b.n ? { by: b.n } : {}) });
 const part = (b) => ({ dice: dice(b), bonus: b.bonus || 0, type: b.type || '' });
 /** "2d8 + 8 bludgeoning + 1d6 fire", as monster stat blocks write it. */
 export function damageSay(parts) {

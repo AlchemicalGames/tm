@@ -10,8 +10,9 @@ import { game, board, camera, net, ui, library } from '../table-api.js';
 import { KINDS, resourcesOf } from '../../rules/actions.js';
 import { slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
-import { betterEscape, sizeWarning } from '../../rules/effects.js';
+import { areaAt, stepAt, scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
+import { diceText } from '../../rules/blocks/dice.js';
+import { betterEscape, gapFt, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
@@ -49,7 +50,10 @@ export function chooseSlot(A, t, levels, then) {
     const d = I.dmg ? scaledDamage(I, L, A.c ? A.c.lvl : 1) : null;
     const h = I.heal ? scaledHeal(I, L, A.c) : null;
     const n = targetsAt(I, L);
-    return d ? `${d.dice.length}d${d.dice[0] || ''}${d.darts > 1 ? ` ×${d.darts}` : ''}` : h ? `heals ${h.dice.length}d${h.dice[0] || ''}` : n > 1 ? `${n} targets` : '';
+    if (I.up && I.up.area) return `${areaAt(I, L)} ft`;
+    const w = I.again && I.again.wpn;
+    if (w && w.n) return `${stepAt(w.n, L)}${w.dice.replace(/^1/, '')}`;
+    return d ? `${diceText(d.dice).replace(/\+/g, ' + ')}${d.darts > 1 ? ` ×${d.darts}` : ''}` : h ? `heals ${h.dice.length}d${h.dice[0] || ''}` : n > 1 ? `${n} targets` : '';
   };
   showNext(A, `${esc(t.n)}: cast with which slot?`, levels.slice(0, 5).map((L, i) => [`${ORD[L]}${what(L) ? ` (${what(L)})` : ''}`, i === 0, () => then(L)]).concat([['Cancel', false, () => {}]]));
 }
@@ -60,7 +64,7 @@ export function placeArea(A, t, tab, slot, placed = []) {
   const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
   const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
   const preset = presetOf(t.n, B.presets); // Black Tentacles keeps its art
-  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
+  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft + ((t.info && t.info.area && areaAt(t.info, slot) - t.info.area.ft) || 0), w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
   // several areas in one cast (Meteor Swarm's four): placed one after another, then one roll and one save for all of them
   const all = (t.info && t.info.area && !PL.lab && t.info.area.n) || 1;
   const put = [...placed];
@@ -70,9 +74,9 @@ export function placeArea(A, t, tab, slot, placed = []) {
     showNext(A, `${esc(t.n)}: ${put.length} of ${all} placed`, [['Place the next', true, () => placeArea(A, t, tab, slot, put)], ['Cast', false, () => afterArea(A, t, tab, slot, put)]]);
   };
   if (B.role === 'dm') {
-    startArea({ from: A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',
+    startArea({ from: t.pxFrom ? { ...A.t, sz: 1, x: t.pxFrom.x, y: t.pxFrom.y } : A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',
       pick: (p) => {
-        const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang }) : null;
+        const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang, ...(t.pxFrom ? { o: 1 } : {}) }) : null;
         if (T) done(T.id);
         nextQueued(); // Multiattack's attacks after Frightful Presence
       }, cancel: () => {
@@ -81,7 +85,7 @@ export function placeArea(A, t, tab, slot, placed = []) {
       } });
     return;
   }
-  net.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self };
+  net.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self, ...(t.pxFrom ? { at: t.pxFrom } : {}) }; // (from the dragon, not from you)
   const mine = new Set(board.V.tpls.filter((T) => T.own === net.RPS.tok).map((T) => T.id));
   ui.rpMode('spell');
   // on a phone the spell panel folds to a small bar while aiming, so the map is free to tap (a tap
@@ -172,6 +176,30 @@ function afterArea(A, t, tab, slot, areas) {
       }
     }], ['Done', false, () => {}]]);
   }
+}
+
+// ---- a cantrip that is an attack with a weapon you hold (Booming Blade, Green-Flame Blade)
+export function withWeapon(A, t, tab) {
+  const L = (A.aslots.a || []).filter((w) => w.k === 'atk' && w.hit !== undefined && w.hit !== null && !w.ranged && !w.spellAtk && !w.unarmed && !w.unarmedStrike && !w.flurry && w.aim);
+  const go = (w) => use(A, { ...w, id: t.id, n: `${t.n} (${w.n})`, rng: w.lng ? 5 : w.rng, lng: 0, tog: (w.tog || []).filter((g) => !g.thrown), atk: 0, chainAtk: 0, cost: null, spw: t }, tab);
+  if (!L.length) return ui.toast(`${t.n} needs a melee weapon in hand.`, true);
+  if (L.length === 1 || PL.lab) return go(L[0]);
+  showNext(A, `${esc(t.n)}: with which weapon?`, [...L.slice(0, 6).map((w, i) => [esc(w.n), i === 0, () => go(w)]), ['Cancel', false, () => {}]]);
+}
+/** What jumps from the creature hit to another one near it: the caster picks which (nobody near: nothing). */
+export function leap(A, t, first, d) {
+  if (!d.dice.length && !(d.bonus > 0)) return;
+  if (PL.lab || !board.V.tokens.some((o) => o !== first && o !== A.t && o.lv === first.lv && !(o.cond || []).includes('dead') && gapFt(first, o, CELL) <= d.ft)) return;
+  startAim({ from: first, aslot: { n: `${t.n}: another creature`, aim: 'foe', rng: d.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: (x) => x !== first && (A.kind === 'pc' ? x.k !== 'p' : x.k === 'p'), label: () => '',
+    pick: async (p) => {
+      if (!d.dice.length) {
+        if (DM.flatHit) DM.flatHit(A, t, p.t, d.bonus);
+        else log(A, { ...t, n: `${t.n}: ${d.bonus} ${d.type} damage (the DM applies it)` }, p.t);
+        return;
+      }
+      const r = await roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: 'Spell mod' }] : [], label: `${t.n} → ${nm(p.t)}: damage (${d.type})`.slice(0, 80), to: p.t.id, pend: 1, src: 's' });
+      if (r) B.pend.set(r.id, { A, t, tgt: p.t, r, kind: 'dmg' });
+    }, cancel: () => {} });
 }
 
 // ---- several targets (item 19 step 3)

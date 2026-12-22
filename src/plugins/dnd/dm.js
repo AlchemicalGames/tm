@@ -376,11 +376,12 @@ export function applySheet(t, sh) {
 }
 // two people spending at once (the DM acting for a player who is also clicking): for a few seconds after the DM's own
 // change, a counter only ever goes up from the player's side, so neither spend is lost
-function mergeSh(t, sh) {
+// (`gave`: the counters that player gave back on purpose, by Action Surge or a refund)
+function mergeSh(t, sh, gave = []) {
   if (!t.dmAt || Date.now() - t.dmAt > 8000) return sh;
   const cur = sheetState(t.sh);
   const out = sheetState(sh);
-  for (const k of ['a', 'b', 'r', 'x', 'ps', 'ft', 'dsh']) out[k] = Math.max(out[k] || 0, cur[k] || 0);
+  for (const k of ['a', 'b', 'r', 'x', 'ps', 'ft', 'dsh']) if (!gave.includes(k)) out[k] = Math.max(out[k] || 0, cur[k] || 0);
   for (const L in cur.sl) out.sl[L] = Math.max(out.sl[L] || 0, cur.sl[L]);
   for (const k in cur.rs) out.rs[k] = Math.max(out.rs[k] || 0, cur.rs[k]);
   if (cur.coins) out.coins = cur.coins; // coins the DM just moved win
@@ -463,7 +464,7 @@ export function fromPlayer(p, d) {
     const patch = {};
     if (d.hp !== undefined) patch.hp = d.hp;
     if (d.thp !== undefined) patch.thp = d.thp;
-    if (d.sh) patch.sh = mergeSh(t, d.sh);
+    if (d.sh) patch.sh = mergeSh(t, d.sh, d.gave);
     if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
       // damage counts what temporary HP soaked up too
       const diff = patch.hp + (patch.thp !== undefined ? patch.thp : t.thp || 0) - t.hp - (t.thp || 0);

@@ -148,7 +148,7 @@ export function rpCastNow() {
   if (!T) return;
   rpSend({
     t: 'spell',
-    T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null }
+    T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null, ...(RPS.spell && RPS.spell.at ? { at: RPS.spell.at.id } : {}) }
   });
   RPS.aim = null;
   if (scr.LIVE) scr.LIVE = { ...scr.LIVE, tpl: null };
@@ -187,13 +187,14 @@ export function rpAimAt(p, first) {
     return false;
   }
   const S = RPS.spell;
+  const o = S.at || t; // it starts at the caster, or at what they made (Illusory Dragon's breath)
   const atTok = S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation' || !!S.self; // a self-origin cube (Thunderwave) starts at the caster
   let T = RPS.aim;
   if (first || !T) {
-    T = { id: 'aim', lv: mapScene.cur, sh: S.sh, x: t.x, y: t.y, ang: 0, ft: S.ft, w: S.w || 5, dmg: S.dmg, nm: S.nm };
+    T = { id: 'aim', lv: mapScene.cur, sh: S.sh, x: o.x, y: o.y, ang: 0, ft: S.ft, w: S.w || 5, dmg: S.dmg, nm: S.nm };
     if (S.fx) T.fx = S.fx;
     if (S.sh === 'emanation') T.tok = t.id;
-    else if (atTok) T.o = t.sz || 1; // from the edge of its space
+    else if (atTok) T.o = S.at ? 1 : t.sz || 1; // from the edge of its space
     if (!atTok) {
       const q = fxSnap(T, p);
       T.x = q[0];
@@ -202,7 +203,7 @@ export function rpAimAt(p, first) {
     RPS.aim = T;
   }
   if (atTok) {
-    if (S.sh !== 'emanation') T.ang = Math.atan2(p.y - t.y, p.x - t.x);
+    if (S.sh !== 'emanation') T.ang = Math.atan2(p.y - o.y, p.x - o.x);
   } else if (S.sh === 'cube' && !first && !S.self) {
     const dx = p.x - T.x,
       dy = p.y - T.y;

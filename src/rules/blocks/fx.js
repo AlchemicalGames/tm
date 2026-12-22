@@ -41,8 +41,8 @@ export function registerFx(slots) {
   const out = [];
   const go = (L, s, k) => {
     for (const b of buffsOf(s, k, L))
-      if (list(b.has).length || b.ends || b.lost || b.n) {
-        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '' });
+      if (list(b.has).length || b.ends || b.lost || b.n || b.not) {
+        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '', ...(b.not ? { not: b.not } : {}) });
         out.push(b.look);
       }
     for (const b of list(L)) {

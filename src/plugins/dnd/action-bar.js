@@ -23,7 +23,8 @@ import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX, fxSpeed } from '../../rules/blocks/fx.js';
-import { chosen } from '../../rules/blocks/choice.js';
+import { againInfo } from '../../rules/blocks/choice.js';
+import { dmgSay, stepAt } from '../../rules/targeting.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
@@ -90,6 +91,15 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   const menu = document.getElementById('dnRefund');
   el.addEventListener('click', onClick);
   el.addEventListener('contextmenu', onRight);
+  // a redraw between press and release would replace the button under the mouse, and the click would be lost
+  el.addEventListener('pointerdown', () => { pressed = true; });
+  for (const k of ['pointerup', 'pointercancel', 'blur']) {
+    addEventListener(k, (e) => {
+      if (!pressed || (k === 'blur' && e.target !== window)) return; // the whole window, not a button losing focus
+      pressed = false;
+      setTimeout(draw, 0); // after the click
+    }, true);
+  }
   addEventListener('click', (e) => { // opening the Sheet (where the traits are now) puts the new-trait dot out
     const A = e.target.closest && e.target.closest('#hudBtns [data-p="sheet"]') && actor();
     if (A) (markSeen(A, (A.aslots.t || []).map((t) => t.n)), (lastSig = ''), draw());
@@ -164,7 +174,7 @@ function pcActor(t, c, stIn, F) {
   spd = exhaustedSpeed(t, spd);
   spd = fxSpeed(t, spd);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
 function monActor(t, F) {
   const m = t.mon && library.srd && library.srd.m[t.mon];
@@ -178,7 +188,7 @@ function monActor(t, F) {
 /* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
    attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
    save for holding on). Both are copies of the spell's own aslot, at the slot it was cast with, costing no slot. */
-function summoned(t, aslots) {
+function summoned(t, aslots, c = null) {
   const all = [].concat(...Object.values(aslots).filter(Array.isArray));
   const find = (re) => all.find((x) => x.k === 'spell' && re.test(String(x.n)));
   const add = [];
@@ -195,10 +205,16 @@ function summoned(t, aslots) {
     if (!T) continue;
     const G = T.info.again;
     const px = (board.V.tpls || []).find((q) => q.own === t.id && q.nm === T.n && q.lv === t.lv && q.pm !== undefined); // from the hand, the sword, the hound
-    const info = { ...chosen(T.info, on.pk ?? -1), multi: null };
+    const info = { ...againInfo(T.info, on.pk ?? -1), multi: null };
     const tab = G.when === 'bonus' ? 'b' : 'a';
-    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, multi: null, again: 1, meta: 'none',
-      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
+    // a weapon in the caster's hand (Shadow Blade): a weapon like any other, its dice by the slot
+    if (G.wpn) {
+      if (B.aslots && B.aslots.weaponSlot) out.a = [{ ...B.aslots.weaponSlot({ id: 'again:' + key, name: T.n, icon: 'sword', does: T.m || '', hit: [{ ...G.wpn, ...(G.wpn.n ? { dice: stepAt(G.wpn.n, on.l || T.lv) + G.wpn.dice.replace(/^\d*/, '') } : {}) }] }, c, T.n), id: 'again:' + key, lbl: `${T.n}: ${G.say || 'attack'}`, mg: 1 }, ...(out.a || [])];
+      continue;
+    }
+    const own = G.use ? { area: info.area, save: info.save, spellAtk: info.atk ? 1 : 0, dmgText: info.dmg ? dmgSay(info.dmg) : '' } : {};
+    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: null, again: 1, meta: 'none',
+      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
   }
   return out;
 }
@@ -384,8 +400,9 @@ function actAsLabel(A) {
 }
 
 let lastSig = '';
+let pressed = false; // a mouse button or finger is down on the bar
 function draw(A = actor()) {
-  if (!B.el) return;
+  if (!B.el || pressed) return;
   if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), ui.showDeathSaves(B.house.ds === 1); // the DM's D&D rules (death saves shown?)
   const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
   if (sig === lastSig) return;
@@ -763,7 +780,8 @@ function patch(A, fn) {
   } else {
     // from the state as it is now: this actor may be from before an earlier spend of the same click (or before a roll),
     // and its old counts would undo that spend
-    const sh = sheetState(liveSheet(A));
+    const was = sheetState(liveSheet(A));
+    const sh = sheetState(was);
     fn(sh);
     A.st.sh = sh;
     if (B.role === 'dm') {
@@ -771,7 +789,8 @@ function patch(A, fn) {
     } else {
       const cur = B.sheetOf();
       if (cur && cur.st) cur.st.sh = sh; // shown at once; the DM's answer follows
-      B.toDm({ t: 'chset', sh });
+      const gave = ['a', 'b', 'r', 'x'].filter((k) => sh[k] < was[k]); // given back on purpose (Action Surge, a refund)
+      B.toDm({ t: 'chset', sh, ...(gave.length ? { gave } : {}) });
     }
   }
   lastSig = '';

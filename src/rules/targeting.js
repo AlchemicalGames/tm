@@ -5,6 +5,7 @@
 // by the DM’s table from the private maps repo, never shipped with the app), the table's own spell-area presets (by name),
 // and the SRD 5.1 text. Pure functions; nothing here blocks anything (rules help, never enforce).
 import { parseDamage, mod } from './character.js';
+import { diceText } from './blocks/dice.js';
 
 export const DMG_TYPES = 'acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder';
 const TYPE_RE = new RegExp('(' + DMG_TYPES + ')', 'i');
@@ -280,13 +281,22 @@ function condAfter(text, save) {
 const condFromRow = (effect) => COND_WORDS.find((w) => new RegExp('\\b' + w + '\\b', 'i').test(effect || '')) || '';
 
 /** A spell's damage as words: "2d8 bludgeoning + 4d6 cold" (every part, TM1.10.1). */
-export const dmgSay = (d) => [d, ...(d.more || [])].map((p, i) => `${(!i && d.n) || p.dice.length}d${p.dice[0]}${p.bonus ? ' + ' + p.bonus : ''} ${p.type}`).join(' + ');
+export const dmgSay = (d) => [d, ...(d.more || [])].map((p) => `${diceText(p.dice).replace(/\+/g, ' + ')}${p.bonus ? ` + ${p.bonus}` : ''}${p.mod ? ' + mod' : ''} ${p.type}${p.by ? ' (more at higher levels)' : ''}`).join(' + ');
+/** The step a level has reached in "1@3,2@5,3@7" (1 when there are no steps). */
+export function stepAt(steps, level) {
+  let n = 1;
+  for (const [, k, at] of String(steps || '').matchAll(/(\d+)@(\d+)/g)) if ((level || 1) >= +at) n = +k;
+  return n;
+}
+/** How far a spell's area reaches cast at `slot` (Fog Cloud: 20 ft more a level). */
+export const areaAt = (info, slot) => (info.area ? info.area.ft + ((info.up && info.up.area) || 0) * Math.max(0, (slot || info.lvl) - info.lvl) : 0);
 /** The dice a spell rolls for damage cast at `slot` by a character of `level`: { dice, bonus, type, darts }. */
 export function scaledDamage(info, slot, level) {
   if (!info.dmg) return null;
   let dice = info.dmg.dice.slice();
   let darts = info.multi && info.multi.again ? info.multi.n : 1;
   if (info.scale === 'c' && info.n.toLowerCase() !== 'eldritch blast') dice = Array(cantripTier(level)).fill(0).flatMap(() => info.dmg.dice);
+  if (info.dmg.by) dice = Array(stepAt(info.dmg.by, level)).fill(info.dmg.dice).flat();
   const above = Math.max(0, (slot || info.lvl) - info.lvl);
   dice = dice.concat(upDice(info, slot));
   if (info.up && info.up.per === 'darts') darts += above;
@@ -341,10 +351,11 @@ export function missingFields(aslot) {
 export function detailRows(info) {
   if (!info) return [];
   const A = info.area;
-  const where = info.aim === 'area' && A ? `${A.ft}-ft ${A.wall ? 'wall' : A.sh}${A.from === 'self' ? ' from you' : ''}${info.rng ? ` · range ${info.rng} ft` : ''}`
+  const where = info.aim === 'area' && A ? `${A.ft}-ft ${A.wall ? 'wall' : A.sh}${info.up && info.up.area ? ` (+${info.up.area} ft a slot level)` : ''}${A.from === 'self' ? ' from you' : ''}${info.rng ? ` · range ${info.rng} ft` : ''}`
     : info.aim === '' ? 'Self' : info.aim === 'point' ? `A point within ${info.rng} ft` : `${info.multi ? `Up to ${info.multi.n}${info.multi.again ? ' (same one again allowed)' : ''}` : 'One'} ${info.aim === 'ally' ? 'ally' : info.aim === 'any' ? 'creature' : 'enemy'} within ${info.rng} ft`;
-  const roll = info.atk ? `${info.atk === 'm' ? 'Melee' : 'Ranged'} spell attack` : info.save ? `${info.save.toUpperCase()} save${info.half ? ' (half on a success)' : ''}` : info.dmg ? 'Hits automatically' : 'No roll';
-  const eff = [info.dmg ? dmgSay(info.dmg) : '',
+  const roll = info.atk === 'w' ? 'Your melee weapon’s attack' : info.atk ? `${info.atk === 'm' ? 'Melee' : 'Ranged'} spell attack` : info.save ? `${info.save.toUpperCase()} save${info.sure && info.dmg ? ' (the damage lands either way)' : info.half ? ' (half on a success)' : ''}` : info.dmg ? 'Hits automatically' : 'No roll';
+  const wpn = info.again && info.again.wpn;
+  const eff = [info.dmg ? dmgSay(info.dmg).trim() : '', wpn ? `a weapon: ${wpn.dice} ${wpn.type}${wpn.props ? ` (${wpn.props})` : ''}` : '',
     info.heal ? `heals ${info.heal.dice.length ? `${info.heal.dice.length}d${info.heal.dice[0]}` : ''}${info.heal.bonus ? (info.heal.dice.length ? ' + ' : '') + info.heal.bonus : ''}${info.heal.mod ? ' + mod' : ''}` : '',
     info.temp ? 'temporary HP' : '', info.cond ? [info.cond, ...(info.also || [])].join(' and ') : ''].filter(Boolean).join(', ');
   return [['Target', where], ['Roll', roll], ...(eff ? [['Effect', eff]] : []), ['Time', String(info.time || '—')], ['Lasts', `${info.dur || 'Instantaneous'}${info.conc ? ' (concentration)' : ''}`]];
