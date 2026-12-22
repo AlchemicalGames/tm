@@ -70,6 +70,7 @@ export function weaponBits(s, name = '') {
   const out = { wid: s.id, props, light: /\blight\b/.test(props), ranged, rng: ranged || thrown ? a.rng || 5 : a.reach || 5, lng: ranged || thrown ? a.lng || 0 : 0, ic: s.icon };
   if (a.ammo) out.ammo = a.ammo;
   if (a.crit) out.critOn = a.crit;
+  if (s.rarity) out.mg = 1; // an Armoury weapon with a rarity is a magic one, also without a +N
   const tg = toggles(s);
   if (tg.length) out.tog = tg;
   // a rider on the slot's own hit (more dice of another type, a push): rolled after the weapon's damage

@@ -32,8 +32,8 @@ test('features: by class level, by name in the sheet, by trait', () => {
 test('readers: damage types, defences, saves, skills, Legendary Resistance, armour', () => {
   assert.equal(damageTypeIn('3 Fire Longsword: damage'), 'fire');
   assert.equal(damageTypeIn('Longsword: damage'), '');
-  assert.deepEqual(monsterDefences({ re: 'cold; bludgeoning, piercing, and slashing from nonmagical attacks', im: 'poison' }), { res: ['cold', 'bludgeoning', 'piercing', 'slashing'], imm: ['poison'], vul: [] });
-  assert.deepEqual(monsterDefences({ re: 'damage from nonmagical weapons' }).res, ['bludgeoning', 'piercing', 'slashing']);
+  assert.deepEqual(monsterDefences({ re: 'cold; bludgeoning, piercing, and slashing from nonmagical attacks', im: 'poison' }), { res: ['cold'], imm: ['poison'], vul: [], when: [{ kind: 'res', types: ['bludgeoning', 'piercing', 'slashing'], from: 'nonmagical' }] });
+  assert.deepEqual(monsterDefences({ re: 'damage from nonmagical weapons' }).when[0].types, ['bludgeoning', 'piercing', 'slashing']);
   assert.deepEqual(characterDefences({ def: 'Resistances: Fire, Cold\nImmunities: Poison; Vulnerabilities: Thunder' }), { res: ['fire', 'cold'], imm: ['poison'], vul: ['thunder'] });
   assert.equal(monsterSave({ sv: 'Dex +5, Con +9', ab: [10, 14, 10, 10, 10, 10] }, 'dex'), 5);
   assert.equal(monsterSave({ ab: [10, 14, 9, 10, 10, 10] }, 'con'), -1);
@@ -56,7 +56,7 @@ test('facts: conditions and spent uses change them', () => {
   assert.equal(facts(dragon, {}, { [id]: 2 }).legendary.left, 1);
   assert.equal(facts(dragon, {}, { [id]: 9 }).legendary.left, 0);
   assert.deepEqual(facts(null, { cond: ['ward1280.fire'] }).defences, { res: ['fire'], imm: ['psychic'], vul: [] });
-  assert.deepEqual(creatureFacts({}), { defences: { res: [], imm: [], vul: [] }, evasion: false, magicResistance: false, legendary: null, helpless: false });
+  assert.deepEqual(creatureFacts({}), { defences: { res: [], imm: [], vul: [] }, immune: [], warded: false, evasion: false, magicResistance: false, legendary: null, helpless: false });
 });
 
 test('damage: each type by its own defence, halves rounded down one step at a time', () => {
@@ -125,16 +125,22 @@ test('every SRD monster and the test characters: the same numbers and words as t
     const used = { [(legendaryResistance(monster) || { id: 'x' }).id]: 1 };
     const f = creatureFacts({ token, character, monster, used });
     const name = `${monster ? monster.n : '—'} / ${character ? character.cls : '—'} / ${cond}`;
-    assert.deepEqual(f.defences, old.defOf(token, character, monster), name);
+    // the old code read "from nonmagical attacks" as always: the types are the same, the condition is in `when` (TM1.39.2, on purpose)
+    const flat = (k) => [...new Set([...f.defences[k], ...(f.defences.when || []).filter((c) => c.kind === k).flatMap((c) => c.types)])].sort();
+    const was = old.defOf(token, character, monster);
+    for (const k of ['res', 'imm', 'vul']) assert.deepEqual(flat(k), [...new Set(was[k])].sort(), name + k);
+    // where the two differ on purpose: a clause for spells or magic weapons, resistance with vulnerability
+    if ((f.defences.when || []).some((c) => c.from !== 'nonmagical' || c.if) || was.res.some((x) => was.vul.includes(x))) continue;
+    const plain = ({ why, w, ...o }) => ({ ...o, say: (why ?? w).replace(/ \(nonmagical[^)]*\)/g, '').replace(/ \(in dim light or darkness\)/g, '') });
     assert.equal(f.evasion, old.hasEvasion(token, character, monster), name);
     assert.equal(f.magicResistance, old.magicResistant(character, monster), name);
     assert.deepEqual(f.legendary, old.legendary(monster, used), name);
     for (const type of TYPES) {
-      assert.deepEqual(suggestDamage(type, f), old.suggestDmg(type, token, character, monster), name + type);
+      assert.deepEqual(plain(suggestDamage(type, f)), plain(old.suggestDmg(type, token, character, monster)), name + type);
       for (const a of ['dex', 'con']) for (const half of [true, false]) for (const always of [true, false]) for (const passed of [true, false]) {
         const whole = { a, half, always, type, dmgTotal: 27 };
         const split = { ...whole, parts: [{ type: 'piercing', n: 15 }, { type, n: 7 }, { type: 'fire', n: 1 }] };
-        for (const round of [whole, split]) assert.deepEqual(saveDamage(round, f, passed), old.rowDamage(round, token, character, monster, passed), name);
+        for (const round of [whole, split]) assert.deepEqual(plain(saveDamage(round, f, passed)), plain(old.rowDamage(round, token, character, monster, passed)), name);
       }
     }
     for (const natural of [null, 1, 10, 20]) for (const total of [5, 15, 25]) for (const ac of [null, 0, 15]) for (const close of [true, false]) {

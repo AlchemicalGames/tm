@@ -31,7 +31,7 @@ test('the DM’s table and a player’s page lend what the contract says; a plug
   // the clock and the turn ring reach the table through the contract, on both screens
   assert.ok(await until(() => run(dm, 'return t.scr.clockS !== undefined')), 'the game clock runs');
   assert.ok(await until(() => run(page, 'return t.scr.clockS !== undefined')), 'and on the player’s page');
-  await run(dm, 't.cbStart(); t.cbInit(arg, 20); T.game.dispatch({ type: "beginTurns" })', tok);
+  await run(dm, 't.cbStart(); t.cbInit(arg, 40); T.game.dispatch({ type: "beginTurns" })', tok);
   assert.ok(await until(() => run(dm, 'return t.scr.turnRing === arg', tok)), 'the ring is round whose turn it is');
   assert.ok(await until(() => run(page, 'return t.scr.turnRing === arg', tok)), 'and on the player’s page');
 

@@ -31,7 +31,7 @@ test('S10: Branding Smite with a 3rd-level slot: 3d6 radiant on its own roll aft
   const { page, tok } = await R.join('Brakk', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', PAL);
   assert.ok(await until(() => page.isVisible('#dnBar')));
-  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 60, hpMax: 60 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 60, hpMax: 60 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   // the smite, armed with a 3rd-level slot (the picker says 3d6)

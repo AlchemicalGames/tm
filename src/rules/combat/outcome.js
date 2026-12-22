@@ -6,32 +6,65 @@
  * @typedef {import('./facts.js').Facts} Facts
  * @typedef {import('./read.js').Defences} Defences
  * @typedef {{ type: string, n: number }} Part damage of one type
+ * @typedef {{ magic?: boolean, spell?: boolean, metals?: string[] }} Source what the damage comes from: a magic weapon or attack, a spell,
+ *   a silvered or adamantine weapon. Nothing known: a nonmagical attack
  * @typedef {{ v: 'crit' | 'hit' | 'miss', why: string }} Verdict
  */
 
 // ---- damage
+/** What a clause counts against, in words. @param {import('./read.js').Clause} clause */
+const against = ({ from, but }) => (from === 'spell' ? 'spells' : from === 'magic' ? 'magic weapons' : `nonmagical${but ? `, not ${but.join(' or ')}` : ''}`);
+/** A creature's defences for the DM's card: the plain types, then each clause with its condition. @param {Defences} defences @param {'res' | 'imm' | 'vul'} kind */
+export const defenceWords = (defences, kind) =>
+  [...new Set([...defences[kind], ...(defences.when || []).filter((c) => c.kind === kind).map((c) => `${c.types.join('/') || 'damage'} (${against(c)}${c.if ? ', ' + c.if : ''})`)])].join(', ');
 /**
- * How a creature takes one damage type: ×0, ×½, ×1 or ×2, and why. Immunity beats resistance beats vulnerability.
+ * Does a clause's "from nonmagical attacks that aren't silvered" fit what the damage comes from?
+ * @param {import('./read.js').Clause} clause
+ * @param {string} type
+ * @param {Source} source
+ */
+function clauseFits(clause, type, source) {
+  if (clause.types.length && !clause.types.includes(type)) return false;
+  if (clause.from === 'spell') return !!source.spell;
+  const magic = !!(source.magic || source.spell);
+  if (clause.from === 'magic') return magic;
+  return !magic && !(clause.but || []).some((metal) => (source.metals || []).includes(metal));
+}
+/**
+ * How a creature takes one damage type: ×0, ×½, ×1 or ×2, and why. Immunity comes first; resistance and vulnerability to the
+ * same damage cancel out. A clause with an `if` only the DM can judge halves (and says so), but never doubles by itself.
  * @param {Defences} defences
  * @param {string | undefined} type
+ * @param {Source} [source]
  */
-export function defenceAgainst(defences, type) {
+export function defenceAgainst(defences, type, source = {}) {
   const ty = String(type || '').toLowerCase();
-  if (ty && defences.imm.includes(ty)) return { k: 0, w: `immune to ${ty}` };
-  if (ty && defences.res.includes(ty)) return { k: 0.5, w: `resists ${ty}` };
-  if (ty && defences.vul.includes(ty)) return { k: 2, w: `vulnerable to ${ty}` };
+  if (!ty) return { k: 1, w: '' };
+  /** @param {'res' | 'imm' | 'vul'} kind @returns {string | null} what makes it so ('': always), or null */
+  const why = (kind) => {
+    if (defences[kind].includes(ty)) return '';
+    const clause = (defences.when || []).find((c) => c.kind === kind && clauseFits(c, ty, source));
+    return clause ? ` (${clause.if ? clause.if : against(clause)})` : null;
+  };
+  const [imm, res, vul] = [why('imm'), why('res'), why('vul')];
+  if (imm !== null) return { k: 0, w: `immune to ${ty}${imm}` };
+  if (vul && /wielded/.test(vul)) return { k: res === null ? 1 : 0.5, w: `vulnerable to ${ty} if${vul.replace(/[()]/g, '')}: your call` };
+  if (res !== null && vul !== null) return { k: 1, w: `resists ${ty} and is vulnerable to it: they cancel out` };
+  if (res !== null) return { k: 0.5, w: `resists ${ty}${res}` };
+  if (vul !== null) return { k: 2, w: `vulnerable to ${ty}${vul}` };
   return { k: 1, w: '' };
 }
 /**
  * Damage by type after the creature's defences: the total, and each reason.
  * @param {Part[]} parts
  * @param {Defences} defences
+ * @param {Source} [source]
  */
-export function applyDefences(parts, defences) {
+export function applyDefences(parts, defences, source = {}) {
   let n = 0;
   const why = [];
   for (const part of parts) {
-    const d = defenceAgainst(defences, part.type);
+    const d = defenceAgainst(defences, part.type, source);
     if (d.w && part.n) why.push(d.w);
     n += Math.floor(part.n * d.k);
   }
@@ -64,11 +97,12 @@ export const chosenDamage = (total, choice) => Math.floor(total * CHOICES[choice
  * The button to suggest for damage of this type.
  * @param {string} type
  * @param {Facts | null} facts
+ * @param {Source} [source]
  * @returns {{ v: keyof typeof CHOICES, why: string }}
  */
-export function suggestDamage(type, facts) {
+export function suggestDamage(type, facts, source = {}) {
   if (!facts || !type) return { v: 'apply', why: '' };
-  const d = defenceAgainst(facts.defences, type);
+  const d = defenceAgainst(facts.defences, type, source);
   return { v: d.k === 0 ? 'none' : d.k === 0.5 ? 'half' : d.k === 2 ? 'double' : 'apply', why: d.w || type };
 }
 /**
@@ -83,13 +117,15 @@ export function afterReactions(total, { reduce = 0, halve = false }) {
 
 // ---- attacks
 /**
- * Does an attack hit? `natural`: the d20; `close`: the attacker is within 5 ft.
- * @param {{ natural: number | null, total: number, ac: number | null, close?: boolean, facts?: Facts | null }} attack
+ * Does an attack hit? `natural`: the d20; `close`: the attacker is within 5 ft; `critOn`: the lowest d20 that is a critical
+ * hit. Only a natural 20 hits whatever the AC: a 19 has to reach it.
+ * @param {{ natural: number | null, total: number, ac: number | null, close?: boolean, facts?: Facts | null, critOn?: number }} attack
  * @returns {Verdict}
  */
-export function attackOutcome({ natural, total, ac, close = false, facts = null }) {
+export function attackOutcome({ natural, total, ac, close = false, facts = null, critOn = 20 }) {
   if (natural === 20) return { v: 'crit', why: 'a natural 20' };
   if (natural === 1) return { v: 'miss', why: 'a natural 1' };
+  if (natural !== null && natural >= critOn && (!ac || total >= ac)) return { v: 'crit', why: `a natural ${natural} (critical on ${critOn}–20)` };
   if (!ac) return { v: 'hit', why: 'no AC known' };
   if (total >= ac && close && facts && facts.helpless) return { v: 'crit', why: `${total} hits AC ${ac}; paralyzed or unconscious within 5 ft` };
   return { v: total >= ac ? 'hit' : 'miss', why: `${total} against AC ${ac}` };
@@ -102,11 +138,11 @@ export function attackOutcome({ natural, total, ac, close = false, facts = null 
 export const shieldWouldStop = (total, ac) => !!ac && total < ac + 5;
 /**
  * The verdict once Shield is up (its +5 already in `ac`).
- * @param {{ natural: number | null, total: number, ac: number | null }} attack
+ * @param {{ natural: number | null, total: number, ac: number | null, critOn?: number }} attack
  * @returns {Verdict}
  */
-export const withShield = ({ natural, total, ac }) =>
-  ({ v: natural === 20 ? 'crit' : ac !== null && total >= ac ? 'hit' : 'miss', why: `${total} against AC ${ac} · +5 AC (Shield)` });
+export const withShield = ({ natural, total, ac, critOn = 20 }) =>
+  ({ v: natural === 20 ? 'crit' : natural === 1 || ac === null || total < ac ? 'miss' : natural !== null && natural >= critOn ? 'crit' : 'hit', why: `${total} against AC ${ac} · +5 AC (Shield)` });
 
 // ---- saving throws
 /**
@@ -136,7 +172,7 @@ export const saveAdvantage = (facts, spell) => (spell && facts.magicResistance ?
 /**
  * A save round's damage on one creature, and the words for the panel. half: half damage on a success; always: the save
  * doesn't change the damage (Heat Metal).
- * @param {{ a?: string, half?: boolean, always?: boolean, parts?: Part[] | null, type?: string, dmgTotal?: number | null }} round
+ * @param {{ a?: string, half?: boolean, always?: boolean, parts?: Part[] | null, type?: string, dmgTotal?: number | null, spell?: boolean, source?: Source }} round
  * @param {Facts} facts
  * @param {boolean} passed
  */
@@ -148,7 +184,7 @@ export function saveDamage(round, facts, passed) {
     why.push('Evasion');
   }
   const parts = round.parts && round.parts.length ? round.parts : [{ type: round.type || '', n: round.dmgTotal || 0 }];
-  const taken = applyDefences(parts.map((p) => ({ type: p.type, n: Math.floor(p.n * share) })), facts.defences);
+  const taken = applyDefences(parts.map((p) => ({ type: p.type, n: Math.floor(p.n * share) })), facts.defences, { ...round.source, ...(round.spell ? { spell: true } : {}) });
   return { n: taken.n, w: [...new Set([...why, ...taken.why])].join(', ') };
 }
 /**

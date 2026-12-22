@@ -59,7 +59,7 @@ test('S19: a turn that starts before the player’s HUD shows still opens the ba
   await run(page, 'L.rpSend({ t: "char", c: arg })', WIZ);
   // as on a slow join: the turn comes before the HUD (hud.js would put the class straight back, so hold it off)
   await page.evaluate(() => { const c = document.body.classList; window.__tg = c.toggle; c.toggle = (k, v) => (k === 'hudOn' ? false : window.__tg.call(c, k, v)); c.remove('hudOn'); });
-  await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
+  await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'his turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.evaluate(() => { delete document.body.classList.toggle; });

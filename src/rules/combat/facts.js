@@ -1,15 +1,15 @@
 // @ts-check
 // Everything the combat outcomes need to know about one creature, worked out from its character sheet, its stat block,
 // its token's conditions and lasting effects, and the uses it has spent. Outcomes take these facts, never the sheet.
-import { fxDef } from '../blocks/fx.js';
-import { characterHas, monsterHas } from './features.js';
-import { DAMAGE_TYPES, characterDefences, legendaryResistance, monsterDefences } from './read.js';
+import { fxDef, fxImmune } from '../blocks/fx.js';
+import { characterHas, monsterHas, wardedFrom } from './features.js';
+import { DAMAGE_TYPES, addClause, characterDefences, conditionImmunities, legendaryResistance, monsterDefences } from './read.js';
 
 /**
  * @typedef {import('./read.js').Defences} Defences
  * @typedef {{ id: string, max: number, left: number }} Uses
- * @typedef {{ defences: Defences, evasion: boolean, magicResistance: boolean, legendary: Uses | null, helpless: boolean }} Facts
- * evasion: it has it and can use it now; helpless: a hit from within 5 ft is a critical (paralyzed or unconscious).
+ * @typedef {{ defences: Defences, immune: string[], warded: boolean, evasion: boolean, magicResistance: boolean, legendary: Uses | null, helpless: boolean }} Facts
+ * immune: the conditions it can't have; warded: Protection from Evil and Good is on it; evasion: it has it and can use it now; helpless: a hit from within 5 ft is a critical (paralyzed or unconscious).
  */
 
 /** Evasion is lost while incapacitated. */
@@ -29,13 +29,27 @@ export function creatureFacts({ token = null, character = null, monster = null, 
   const defences = characterDefences(character, monsterDefences(monster));
   const effects = fxDef(token); // a Potion of Resistance, a worn item, the DM's own abilities
   for (const kind of /** @type {const} */ (['res', 'imm', 'vul'])) defences[kind].push(...effects[kind]);
+  for (const clause of effects.when || []) addClause(defences, clause);
   if (conditions.includes('petrified')) defences.res.push(...DAMAGE_TYPES);
   const legend = legendaryResistance(monster);
   return {
     defences,
+    immune: [...new Set([...conditionImmunities(monster, character), ...fxImmune(token), ...(conditions.includes('heroic') ? ['frightened'] : []), ...(conditions.includes('petrified') ? ['poisoned'] : [])])],
+    warded: conditions.includes('warded'),
     evasion: has('evasion') && !INCAPACITATED.some((c) => conditions.includes(c)),
     magicResistance: has('magic-resistance'),
     legendary: legend && { ...legend, left: Math.max(0, legend.max - (used[legend.id] || 0)) },
     helpless: HELPLESS.some((c) => conditions.includes(c)),
   };
+}
+/**
+ * Why a creature can't be given this condition ("immune to being charmed"), or ''.
+ * @param {Facts} facts
+ * @param {string} condition
+ * @param {import('./features.js').StatBlock | null} [by] the stat block of the creature causing it
+ */
+export function cantHave(facts, condition, by = null) {
+  if (facts.immune.includes(condition)) return condition === 'exhaustion' || condition === 'prone' ? `immune to ${condition === 'prone' ? 'being knocked prone' : condition}` : `immune to being ${condition}`;
+  if (facts.warded && ['charmed', 'frightened'].includes(condition) && wardedFrom(by)) return `protected from being ${condition} by it (Protection from Evil and Good)`;
+  return '';
 }

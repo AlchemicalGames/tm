@@ -686,6 +686,7 @@ function massive(t, past) {
  *  out of the players' log. */
 export function damage(t, dmg, roll) {
   const r = game.dispatch({ type: 'applyDamage', tokenId: t.id, amount: dmg, critical: !!(roll && /critical/i.test(roll.label || '')), death: game.deathOf(t) });
+  if (r.warded) log(t, [[t.nm || 'Someone', 1], [' would have dropped to 0: Death Ward keeps it at 1 HP']], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
   if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !game.tokPlayers(t) || !!t.hide);
   else if (r.rule === 'character') {
     if (r.failed) log(t, [[t.nm, 1], [` is hit while down: ${r.failed > 1 ? 'two failed death saves' : 'a failed death save'}${r.failures >= 3 ? ' (three failures)' : ''}`]]);

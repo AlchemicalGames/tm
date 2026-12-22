@@ -139,7 +139,7 @@ ${st.hp <= 0 ? death() : ''}`;
     if (!t || !M) return '';
     const now = o.now ? o.now() : 0;
     const chips = (t.cond || []).filter((k) => M[k] && k !== 'dead').map((k) => {
-      const end = t.cdu && t.cdu[k];
+      const end = !(t.cte && t.cte[k]) && t.cdu && t.cdu[k]; // (one that ends with a turn has no number)
       const left = end && now ? Math.max(1, Math.ceil((end - now) / 6)) : 0;
       return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(conditionName(t, k, M[k][1]))}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}">${effectIconSvg(iconKey(k), M[k][3], 12) || '<i></i>'}${esc(conditionName(t, k, M[k][1]))}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}"${k === 'exhaustion' ? ' title="One level less"' : ''}>×</button></span>`;
     }).join('');

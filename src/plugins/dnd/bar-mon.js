@@ -76,7 +76,7 @@ export function msSlot(A, t, tab) {
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
   const sid = DM.startSave({
-    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0,
+    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0, till: (rider && rider.ctill) || '',
     dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
     also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null,
   });

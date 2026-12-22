@@ -112,12 +112,14 @@ export function castFor(me, d) {
   }
   // a class ability with a save from a player's bar (Stunning Strike, a maneuver): the ability, DC and condition came with it
   if (!t && d.a && ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(d.a) && tgt) {
-    api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: game.CONDMAP[d.c] ? d.c : '', dur: 6, from: me.id });
+    api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: game.CONDMAP[d.c] ? d.c : '', dur: condDur(d.c, 6), from: me.id });
     return;
   }
   if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
   const dc = (c && c.sc && c.sc.dc) || t.dc || 0;
   let targets = tgt ? [tgt] : tgts;
+  // a harmful spell ends its caster's own Sanctuary
+  const endsSanct = () => (me.cond || []).includes('sanct') && (I.dmg || I.save) && targets.some((x) => x.id !== me.id && (x.k === 'p') !== (me.k === 'p')) && api.setCond(me, 'sanct', 0, null);
   if (d.tpl) {
     targets = inTpl(d.tpl).filter((x) => !(I.area && I.area.sh === 'emanation' && x.id === me.id));
     const T = board.V.tpls.find((q) => q.id === d.tpl);
@@ -128,6 +130,7 @@ export function castFor(me, d) {
     if (T && Number.isFinite(T.x)) areaFx(T, me, targets, { dmg: String(T.dmg || (I.dmg && I.dmg.type) || 'other').slice(0, 20), anim: t.anim, hold: !!I.dmg, rid: d.sid || d.tpl, sv: !!I.save && !I.atk });
   }
   if (!targets.length && t.aim === '') targets = [me];
+  endsSanct();
   const onFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // summons, forms, compulsions, zones
   const dur = DUR(I.dur);
   // back from the dead at 1 HP (Revivify, Raise Dead…), or stable at 0 (Spare the Dying): death saves cleared (item 22)
@@ -151,6 +154,7 @@ export function castFor(me, d) {
   // markers (Bless, Shield of Faith, Haste, Hunter's Mark…): on, for as long as the spell lasts; a mark knows whose it is
   if (I.buff && !I.save) for (const x of targets) {
     if (I.buff === 'marked' || I.buff === 'hexed') x.mkBy = { ...(x.mkBy || {}), [I.buff]: me.id }; // its own field (mk is a monster's picture key on players' screens)
+    if (I.buff === 'sanct') x.sanDc = dc; // not among the fields players get
     api.setCond(x, I.buff, 1, me, dur || 60);
     tag(x, I.buff);
   }
@@ -166,7 +170,7 @@ export function castFor(me, d) {
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me)) : null);
     const pushSq = PUSHES[sp.toLowerCase()] || 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), till: I.ctill || '', half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me))).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always, cc, onFail,
       tpl: d.tpl && /instant/i.test(I.dur || '') ? d.tpl : '' }); // an instant area goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
@@ -189,7 +193,7 @@ async function noSave(me, t, I, targets, slot, tag = /** @type {(x: any, c: stri
     for (const x of targets.filter((y) => y.id !== me.id && !(y.cond || []).includes(n === 'sleep' ? 'unconscious' : 'blinded')).sort((a, b) => (a.hp || 0) - (b.hp || 0))) {
       if ((x.hp || 0) > pool) break;
       pool -= x.hp || 0;
-      api.setCond(x, n === 'sleep' ? 'unconscious' : 'blinded', 1, me, n === 'sleep' ? 60 : 6);
+      api.setCond(x, n === 'sleep' ? 'unconscious' : 'blinded', 1, me, n === 'sleep' ? 60 : 6, n === 'sleep' ? '' : 'start of your next turn');
     }
     return;
   }
@@ -197,12 +201,14 @@ async function noSave(me, t, I, targets, slot, tag = /** @type {(x: any, c: stri
     if (n === 'power word stun' && (x.hp || 0) > 150) continue;
     if (n === 'power word kill' && (x.hp || 0) > 100) continue;
     if (I.cond === 'dead') {
-      if (x.k === 'p') api.setCond(x, 'unconscious', 1, me);
+      if ((x.cond || []).includes('dward')) { // Death Ward undoes an effect that kills outright
+        api.setCond(x, 'dward', 0, null);
+        log(x, [[x.nm || 'Someone', 1], [' is saved by Death Ward']], x.k !== 'p' && !game.tokPlayers(x));
+      } else if (x.k === 'p') api.setCond(x, 'unconscious', 1, me);
       else game.tokSetHp(x, 0);
       continue;
     }
-    api.setCond(x, I.cond, 1, me, DUR(I.dur) || 0);
-    tag(x, I.cond);
+    if (api.setCond(x, I.cond, 1, me, I.cdur || DUR(I.dur) || 0, I.ctill || '')) tag(x, I.cond);
   }
 }
 
@@ -272,7 +278,7 @@ export function areaAction(mon, aslot, tplId, sid) {
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
   if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid: sid || tplId, at0: R.at0 || '', tpl: tplId, repeat: R.rep || false });
+  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid: sid || tplId, at0: R.at0 || '', tpl: tplId, repeat: R.rep || false });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {
@@ -379,8 +385,9 @@ function settle(r) {
   if (!win) return;
   if (r.kind !== 'shove') ownFx(a, [d], { use: r.kind === 'escape' ? 'escape' : 'grapple' });
   if (r.kind === 'grapple') {
+    const was = d.gb;
     d.gb = a.id;
-    api.setCond(d, 'grappled', 1, a);
+    if (!api.setCond(d, 'grappled', 1, a)) d.gb = was; // it can't be grappled
   }
   if (r.kind === 'escape') {
     delete a.gb;

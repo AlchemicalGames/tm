@@ -35,6 +35,9 @@ export function cleanRequest(q) {
   if (q && Number.isInteger(q.rr) && q.rr >= 1 && q.rr <= 19) extra.rr = q.rr;
   if (q && Number.isInteger(q.rd) && q.rd >= 1 && q.rd <= 11) extra.rd = q.rd;
   if (q && Number.isInteger(q.mn) && q.mn >= 2 && q.mn <= 20) extra.mn = q.mn;
+  // an attack's lowest critical d20 (a Champion's 19), and what the damage comes from (combat/source.js): the DM's suggestion reads them
+  if (q && Number.isInteger(q.cr) && q.cr >= 2 && q.cr <= 19) extra.cr = q.cr;
+  if (q && typeof q.src === 'string' && /^[smva]{1,4}$/.test(q.src)) extra.src = q.src;
   // advantage and disadvantage need one d20 to double; TM1.25.3: or `aa` (the dice bar's Adv. / Dis. on a roll with no
   // d20): the whole set is rolled twice and the better (worse) total kept
   if (adv && !dice.includes(20) && q.aa && dice.length && dice.length <= MAX_DICE / 2) extra.aa = 1;

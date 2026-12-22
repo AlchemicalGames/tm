@@ -32,6 +32,7 @@ function spellRules(s) {
   const cond = first(s, 'condition');
   const buff = first(s, 'buff');
   const extra = first(s, 'damage.rider');
+  const crit = first(s, 'crit');
   const smite = first(s, 'smite') || first(s, 'rider'); // TM1.12.0: the rider block is the upgraded smite
   const sc = s.scale || {};
   const more = others(s, 'damage', dmg);
@@ -51,12 +52,15 @@ function spellRules(s) {
     temp: temp ? pool(temp) : null,
     cond: cond ? cond.cond : '',
     ...(cond && cond.dur ? { cdur: cond.dur } : {}),
+    ...(cond && cond.till ? { ctill: cond.till } : {}),
     ...(also.length ? { also } : {}),
     ...(repOf(s.fail) ? { rep: repOf(s.fail) } : {}),
     up: sc.slot ? JSON.parse(JSON.stringify(sc.slot)) : null,
     scale: sc.cantrip ? 'c' : '',
     half: !!R.half,
     buff: buff ? buff.look : '',
+    ...(crit && crit.range ? { critOn: crit.range } : {}),
+    ...(crit && crit.dice ? { critX: crit.dice } : {}),
     onHit: extra ? { dice: dice(extra), type: extra.type || '' } : null,
     smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
     area: s.area ? { ...s.area } : null,
@@ -83,6 +87,7 @@ function rider(sv) {
   const c = fail.find((x) => x.b === 'condition');
   const out = { dc: sv.dc, a: sv.a, cond: c ? c.cond : '', dmg: fail.filter((x) => x.b === 'damage').map(part), half: !!sv.half, dur: sv.dur || 0 };
   if (c && c.dur) out.cdur = c.dur;
+  if (c && c.till) out.ctill = c.till;
   const also = fail.filter((x) => x.b === 'condition' && x !== c).map((x) => x.cond);
   if (also.length) out.also = also;
   const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition');

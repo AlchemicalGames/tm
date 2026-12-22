@@ -58,7 +58,9 @@ for (const session of SESSIONS) {
         // TM1.19.0 (on purpose): a token that dies remembers how (dk, dkc) and a downed party member is marked (dn), for the players' pages
         const DEATH_KEYS = ['dk', 'dkc', 'dn'];
         const bare = (key, v) => (key === 'tokens' && Array.isArray(v) ? v.map((t) => (t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).filter(([k]) => !DEATH_KEYS.includes(k))) : t)) : v);
-        const want = (key) => words(key, cam(key, bare(key, expected[part][key])));
+        // TM1.39.2 (on purpose): monsters add their Dexterity to initiative (a goblin's +2); v63 rolled a bare d20. A saved game keeps its numbers
+        const dex = (key, v) => (session.name === 'combat, hit points and blood' && key === 'cb' && v && Array.isArray(v.ord) ? { ...v, ord: v.ord.map((e) => (Array.isArray(e) && /^Goblin/.test(e[0]) ? [e[0], e[1] + 2, ...e.slice(2)] : e)) } : v);
+        const want = (key) => dex(key, words(key, cam(key, bare(key, expected[part][key]))));
         const got = (key) => words(key, cam(key, bare(key, now[part][key])));
         const differing = Object.keys(expected[part]).filter((key) => JSON.stringify(want(key)) !== JSON.stringify(got(key)));
         assert.deepEqual(Object.fromEntries(differing.map((key) => [key, got(key)])), Object.fromEntries(differing.map((key) => [key, want(key)])),

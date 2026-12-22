@@ -27,7 +27,7 @@ const onScreen = (page, tokId) => page.evaluate((id) => {
   return [r.left + t.x * T.cam.zoom + T.cam.panX, r.top + t.y * T.cam.zoom + T.cam.panY];
 }, tokId);
 async function fight(dm, page, tok, extra = '') {
-  await run(dm, `const me = t.tokById(arg); V.tokens = V.tokens.filter((x) => x.id !== 'g1'); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+  await run(dm, `const me = t.tokById(arg); V.tokens = V.tokens.filter((x) => x.id !== 'g1'); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); ${extra} t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
   // under CI load the turn reached the player after the attack, and the bar's new-turn step hid the chip
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');

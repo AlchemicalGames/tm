@@ -246,6 +246,8 @@ export function reacts(c, kind) {
 /** the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
  *  [{ label, hit, bonus, what: 'heavy' | 'ranged' | '', title }]. */
 export const togglesOf = (c) => featuresOf(c).flatMap(({ s }) => [...list(s.always), ...list(s.hit)].filter((b) => b.b === 'toggle').map((b) => ({ label: b.label || '−5 / +10', hit: b.hit || 0, bonus: b.bonus || 0, what: b.what || '', title: s.name })));
+/** The lowest d20 that is a critical hit with a weapon (Improved Critical 19, Superior Critical 18), from the features' crit blocks. */
+export const critOn = (c) => Math.min(20, ...featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'crit' && b.range).map((b) => +b.range)));
 /** the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
 export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
 /** the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
@@ -265,4 +267,4 @@ export function recipe(id, c) {
 export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
-const READ = { oaStops, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+const READ = { oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

@@ -8,6 +8,7 @@ import { CONDITIONS } from './srd/conditions.js';
 import { fxOf } from './blocks/fx.js';
 import { conditionName, exhaustionLines } from './condition-rules.js';
 import { fxLines } from './effect-words.js';
+import { untilWords } from './turn-ends.js';
 
 export { fxLines, fxWords, sayHas } from './effect-words.js';
 
@@ -44,7 +45,7 @@ export const MARKER_WORDS = {
   heroic: 'Immune to being frightened, and gains temporary hit points each turn.',
   aided: 'Its hit point maximum is raised.',
   warded: 'Aberrations, celestials, elementals, fey, fiends and undead have disadvantage on attacks against it and can’t charm, frighten or possess it.',
-  sanct: 'Anyone attacking it or casting a harmful spell at it must make a Wisdom save or pick another target. Ends if it attacks or casts a harmful spell.',
+  sanct: 'Anyone attacking it or casting a harmful spell at it must make a Wisdom save or pick another target. Ends if it attacks or casts a harmful spell. An attacker’s Action bar asks for the save.',
   bark: 'AC can’t be lower than 16.',
   dward: 'The first time it would drop to 0 hit points, it drops to 1 instead.',
   bloodied: 'Below half its hit points.',
@@ -95,7 +96,8 @@ export function effectInfo(t, c, ctx = {}) {
   // how long, or what ends it
   let left = '';
   const until = t && t.cdu && t.cdu[c];
-  if (until) left = timeLeft(until - (ctx.now || 0), !!ctx.combat);
+  if (ctx.combat && t && t.cte && t.cte[c]) left = untilWords(t.cte[c], t, list(ctx.tokens).find((x) => x && x.id === t.cte[c].who));
+  else if (until) left = timeLeft(until - (ctx.now || 0), !!ctx.combat);
   const cc = t && t.cc && t.cc[c];
   if (cc) {
     const by = list(ctx.tokens).find((x) => x && x.ccId === cc);

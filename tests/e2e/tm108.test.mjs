@@ -34,7 +34,7 @@ test('TM1.0.8: Hold Person waits for the save, then plays once with its ending',
   const { page, tok } = await R.join('Wren', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', WIZ);
   assert.ok(await until(() => page.isVisible('#dnBar')));
-  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Foe', mon: 'orc', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 120, y: me.y, hp: 40, hpMax: 40 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Foe', mon: 'orc', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 120, y: me.y, hp: 40, hpMax: 40 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.click('#dnBar .tab[data-k="a"]');

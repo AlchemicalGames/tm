@@ -159,7 +159,7 @@ export const UP = {
   // a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
     { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
-      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
+      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)
@@ -167,7 +167,7 @@ export const UP = {
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit'].includes(v) },
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit', 'sanct'].includes(v) },
     { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // onhit: a slot's hit effects (txt: its id) // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
   // a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),

@@ -123,16 +123,24 @@ export function fxAc(t) {
   }
   return { v, why };
 }
-/** Resistances, immunities and vulnerabilities from a token's markers: { res, imm, vul } (damage types). */
+/** Resistances, immunities and vulnerabilities from a token's markers: { res, imm, vul } (damage types), and `when`: those that
+ *  only count against nonmagical attacks (`but` in the block). */
 export function fxDef(t) {
+  /** @type {import('../combat/read.js').Defences} */
   const out = { res: [], imm: [], vul: [] };
   for (const [m, e] of active(t)) for (const b of e.has) {
     if (!b || b.b !== 'defence' || !b.type) continue;
     const type = b.type === '?' ? String(m).split('.')[1] || '' : b.type;
-    if (type) (b.kind === 'immunity' ? out.imm : b.kind === 'vulnerability' ? out.vul : out.res).push(...String(type).split(/\s*,\s*/));
+    if (!type) continue;
+    const kind = b.kind === 'immunity' ? 'imm' : b.kind === 'vulnerability' ? 'vul' : 'res';
+    const types = String(type).split(/\s*,\s*/);
+    if (/magical/.test(b.but || '')) out.when = [...(out.when || []), { kind, types, from: 'nonmagical' }];
+    else out[kind].push(...types);
   }
   return out;
 }
+/** The conditions a token's markers make it immune to (one with a `but` is the DM's to judge). */
+export const fxImmune = (t) => active(t).flatMap(([, e]) => e.has.filter((b) => b && b.b === 'defence' && b.kind === 'immunity' && b.cond && !b.but).map((b) => b.cond));
 /** Extra damage from the attacker's markers for this attack: { bonus: [{ v, k }], dice: [{ n, k }], rd: reroll damage dice of this or less }. */
 export function fxDamage(attacker, aslot, ch = null) {
   const out = { bonus: [], dice: [], rd: 0 };

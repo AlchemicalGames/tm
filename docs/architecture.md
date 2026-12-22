@@ -200,11 +200,14 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **To change something:** `game.dispatch({ type, tokenId, … })` in a plug-in (`plugins/table-api.js`), `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
   `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setExhaustion`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
   `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
+- **One-turn conditions** end with a turn, not the clock: `cte` on the token (`{ who, at }` per condition), worked out in `rules/turn-ends.js`,
+  ended by `onTurn` in `plugins/dnd/dm-play.js`. `cdu` (the clock) stays as the fallback out of a fight. A slot's `till` says whose turn.
 - **Messages:** every request from a player carries an id (`cid`, `apps/player/state.js rpSend`); the host drops one it has seen (`game.first`).
 - **What conditions do:** `rules/condition-rules.js` (saves that fail without a roll, disadvantage on saves and checks, exhaustion's levels);
   `rollMods` (`rules/effects.js`) and `attackMods` (`rules/actions.js`) read it, `withMods` (`plugins/dnd/bar-flow.js`) counts every reason for
   advantage and disadvantage together. A save round's automatic failures are `row.auto` in `plugins/dnd/dm-play.js`.
-- **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`, `tests/unit/tm1391.test.mjs`, `tests/e2e/tm1391.test.mjs`.
+- **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`, `tests/unit/tm1391.test.mjs`, `tests/e2e/tm1391.test.mjs`,
+  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`.
 - **Watch for:** exhaustion's level is `exh` on the token (its marker is in `cond`); adding the condition again is one more level, and `exHp` is the
   maximum HP level 4 took off. A dead character's HP doesn't move until `dead` comes off. `npm run health` fails on a direct write to a token's `hp`, `hpMax`, `thp` or `cond`, or to `CB`. A new token's values go in its object
   literal. A party token with a sheet follows the character rule (unconscious at 0), anything else the creature rule (dead at 0). The `game` files load with
@@ -216,6 +219,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   `rules/finisher.js` (`finalBlow`).
 - **Messages:** down `live` carries the queue; up `init`, `endturn`.
 - **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`.
+- **Initiative:** monsters add their Dexterity (`mod` on the fighter); players' own rolls carry theirs.
 - **Watch for:** hidden monsters roll but stay out of the queue and off every player's screen until seen.
 
 ## TV
@@ -312,8 +316,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
   (`rules/combat/outcome.js`: hit, save, damage, concentration). The files above only gather facts and show or apply the outcome.
+- **Defences with a clause** ("from nonmagical attacks not made with silvered weapons") are in `defences.when`. They're asked about the attack's
+  source, the `src` letters on a roll (`rules/combat/source.js`). `cr` on a roll is the lowest d20 that is a critical.
+- **Condition immunities:** `cantHave` (`rules/combat/facts.js`), asked by `setCond` in `dm-play.js`; the token menu skips it.
 - **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
-- **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`.
+- **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`,
+  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`.
 - **Watch for:** a new feature that changes hits, saves or damage gets an ID in `features.js`; nothing else searches sheet or stat block text for it.
   Rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
 

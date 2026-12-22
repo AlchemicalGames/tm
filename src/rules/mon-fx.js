@@ -18,11 +18,13 @@ export function saveRider(text) {
   const now = after.split(/swallowed|at the start of each|every d+ (?:minutes|hours)|while (?:poisoned|swallowed)/i)[0];
   for (const d of now.matchAll(/(\d+)\s*\(([^)]*d[^)]*)\)\s*([a-z]+)?\s*damage/gi)) dmg.push({ ...parseDamage(d[2]), type: (d[3] || '').toLowerCase() });
   const dur = /for 1 minute/i.test(after) ? 60 : /for 1 hour/i.test(after) ? 3600 : /until the end of/i.test(after) ? 6 : 0;
+  const own = dur === 6 && /until the (end|start) of (?:its|the (?:creature|target)['’]s) next turn/i.exec(after);
+  const till = own && `${own[1].toLowerCase()} of its next turn`; // its own turn, not the monster's
   // TM1.0.6 (C3): a condition that only comes with 0 hit points (the giant spider's poison: stable, poisoned, paralyzed)
   const at0 = /reduces the target to 0 hit points/i.test(after) ? cond : '';
   const fx = fxIn(t.slice(m.index + m[0].length, m.index + m[0].length + 500));
   const also = /\bswallowed\b/i.test(after) && cond !== 'blinded' && /blinded/i.test(after) ? { also: ['blinded'] } : {}; // TM1.10.1 (S4)
-  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond: at0 ? '' : cond, ...also, dmg, half: /half as much/i.test(after), dur, ...(at0 ? { at0 } : {}), ...(fx.length ? { fx } : {}) };
+  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond: at0 ? '' : cond, ...also, dmg, half: /half as much/i.test(after), dur, ...(till ? { ctill: till } : {}), ...(at0 ? { at0 } : {}), ...(fx.length ? { fx } : {}) };
 }
 const dmgOf = (s) => {
   const m = /^(\d+d\d+)(?:\s*([+-])\s*(\d+))?$/.exec(String(s).trim());

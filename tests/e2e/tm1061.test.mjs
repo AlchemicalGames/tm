@@ -38,7 +38,7 @@ test('the top bars share one height and line; the initiative bar stays in the to
   level(g.explore, g.bar, 'DM: Exploring and toolbar');
   const p = await geo(page);
   level(p.explore, p.clock, 'player: Exploring and clock');
-  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+  await run(dm, `const me = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(() => run(dm, 'return t.CB.started')));
   for (const width of [1280, 1920]) {
     await dm.setViewportSize({ width, height: 900 });

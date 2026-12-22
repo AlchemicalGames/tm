@@ -249,7 +249,13 @@
    "lvl": 3,
    "when": "passive",
    "icon": "sword",
-   "does": "Your weapon attacks score a critical hit on a roll of 19 or 20."
+   "does": "Your weapon attacks score a critical hit on a roll of 19 or 20.",
+   "always": [
+    {
+     "b": "crit",
+     "range": 19
+    }
+   ]
   },
   {
    "id": "class.fighter.remarkable-athlete",
@@ -288,7 +294,13 @@
    "lvl": 15,
    "when": "passive",
    "icon": "sword",
-   "does": "Your weapon attacks score a critical hit on a roll of 18 to 20."
+   "does": "Your weapon attacks score a critical hit on a roll of 18 to 20.",
+   "always": [
+    {
+     "b": "crit",
+     "range": 18
+    }
+   ]
   },
   {
    "id": "class.fighter.survivor",

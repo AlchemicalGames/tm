@@ -6,9 +6,10 @@ import { classLevel } from '../character.js';
 
 /**
  * @typedef {'evasion' | 'magic-resistance' | 'legendary-resistance' | 'pack-tactics' | 'disciple-of-life' |
- *   'relentless-rage' | 'reliable-talent' | 'agonizing-blast' | 'two-weapon-fighting'} FeatureId
+ *   'relentless-rage' | 'reliable-talent' | 'agonizing-blast' | 'two-weapon-fighting' |
+ *   'magic-weapons' | 'ki-empowered-strikes'} FeatureId
  * @typedef {{ cls?: string, lvl?: number, feats?: string, notes?: string, def?: string }} Character
- * @typedef {{ ac?: string | number, re?: string, im?: string, vu?: string, sv?: string, sk?: string, ab?: number[],
+ * @typedef {{ ac?: string | number, re?: string, im?: string, vu?: string, ci?: string, t?: string, sv?: string, sk?: string, ab?: number[],
  *   tr?: [string, string][] }} StatBlock a monster's stat block: the SRD's, a book's or an NPC's (one shape)
  */
 
@@ -25,13 +26,19 @@ const LEVELS = {
   evasion: [['rogue', 7], ['monk', 7]],
   'relentless-rage': [['barbarian', 11]],
   'reliable-talent': [['rogue', 11]],
+  'ki-empowered-strikes': [['monk', 6]], // unarmed strikes count as magical
 };
+/** The creature types Protection from Evil and Good keeps off. */
+const WARDED_FROM = /\b(aberration|celestial|elemental|fey|fiend|undead)/i;
+/** Does Protection from Evil and Good work against this creature? @param {StatBlock | null | undefined} m */
+export const wardedFrom = (m) => WARDED_FROM.test((m && m.t) || '');
 /** @type {Partial<Record<FeatureId, RegExp>>} the name of a monster's trait */
 const TRAITS = {
   evasion: /^evasion/i,
   'magic-resistance': /^magic resistance/i,
   'legendary-resistance': /^legendary resistance/i,
   'pack-tactics': /^pack tactics/i,
+  'magic-weapons': /^(magic|hellish|angelic) weapons/i, // its weapon attacks are magical
 };
 
 /**

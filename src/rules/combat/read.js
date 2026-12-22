@@ -8,12 +8,18 @@ import { traitName } from './features.js';
 /**
  * @typedef {import('./features.js').Character} Character
  * @typedef {import('./features.js').StatBlock} StatBlock
- * @typedef {{ res: string[], imm: string[], vul: string[] }} Defences damage types it resists, is immune or vulnerable to
+ * @typedef {{ kind: 'res' | 'imm' | 'vul', types: string[], from: 'nonmagical' | 'magic' | 'spell', but?: string[], if?: string }} Clause a
+ *   defence with a condition: `from` nonmagical or magic attacks, or spells (no types: any damage); `but`: not from silvered or
+ *   adamantine weapons; `if`: words only the DM can judge
+ * @typedef {{ res: string[], imm: string[], vul: string[], when?: Clause[] }} Defences damage types it resists, is immune or vulnerable to
  */
 
 const TYPES = 'acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder';
 /** Every damage type. */
 export const DAMAGE_TYPES = TYPES.split('|');
+const WEAPON = ['bludgeoning', 'piercing', 'slashing'];
+/** Every condition a creature can be immune to. */
+const CONDITIONS = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
 const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const SKILL_ABILITY = { athletics: 'str', acrobatics: 'dex' };
 
@@ -27,14 +33,46 @@ export const damageTypeIn = (text) => ((new RegExp(TYPES, 'i').exec(text) || [''
 export const noDefences = () => ({ res: [], imm: [], vul: [] });
 
 /**
- * Add the types a text names to a list. "Nonmagical attacks" with no type yet means the three weapon types.
- * @param {string[]} list
+ * Add a defence with a condition.
+ * @param {Defences} out
+ * @param {Clause} clause
+ */
+export const addClause = (out, clause) => void (out.when = [...(out.when || []), clause]);
+/**
+ * Add the types a text names. "cold; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered":
+ * cold always, the weapon types only from such attacks ("nonmagical attacks" with no weapon type: all three).
+ * @param {Defences} out
+ * @param {'res' | 'imm' | 'vul'} kind
  * @param {string | undefined} text
  */
-function addTypes(list, text) {
-  for (const [type] of String(text || '').matchAll(new RegExp(TYPES, 'gi'))) list.push(type.toLowerCase());
-  if (/nonmagical/i.test(text || '') && !list.length) list.push('bludgeoning', 'piercing', 'slashing');
+function addTypes(out, kind, text) {
+  for (const part of String(text || '').split(';')) {
+    const types = [...part.matchAll(new RegExp(TYPES, 'gi'))].map(([type]) => type.toLowerCase());
+    if (/damage from spells/i.test(part)) {
+      addClause(out, { kind, types, from: 'spell' });
+      continue;
+    }
+    const from = /nonmagical/i.test(part) ? 'nonmagical' : /from magic/i.test(part) ? 'magic' : '';
+    out[kind].push(...types.filter((type) => !from || !WEAPON.includes(type)));
+    if (!from) continue;
+    const named = types.filter((type) => WEAPON.includes(type));
+    const but = ['silvered', 'adamantine'].filter((metal) => new RegExp(metal, 'i').test(part));
+    const only = /(wielded by good creatures|(?:while )?in dim light or darkness)/i.exec(part);
+    addClause(out, { kind, types: named.length ? named : [...WEAPON], from, ...(but.length ? { but } : {}), ...(only ? { if: only[1].toLowerCase() } : {}) });
+  }
 }
+/**
+ * The conditions a text names.
+ * @param {string | undefined} text
+ */
+const conditionsIn = (text) => CONDITIONS.filter((c) => new RegExp('\\b' + c, 'i').test(text || ''));
+/**
+ * The conditions a creature can't have, from its stat block and its sheet's Defenses box.
+ * @param {StatBlock | null | undefined} m
+ * @param {Character | null | undefined} c
+ */
+export const conditionImmunities = (m, c) =>
+  [...conditionsIn(m ? m.ci : ''), ...String((c && c.def) || '').split(/[;\n]/).filter((part) => /immun/i.test(part)).flatMap(conditionsIn)];
 /**
  * A stat block's defences, added to `out`.
  * @param {StatBlock | null | undefined} m
@@ -42,9 +80,9 @@ function addTypes(list, text) {
  */
 export function monsterDefences(m, out = noDefences()) {
   if (!m) return out;
-  addTypes(out.res, m.re);
-  addTypes(out.imm, m.im);
-  addTypes(out.vul, m.vu);
+  addTypes(out, 'res', m.re);
+  addTypes(out, 'imm', m.im);
+  addTypes(out, 'vul', m.vu);
   return out;
 }
 /**
@@ -54,9 +92,9 @@ export function monsterDefences(m, out = noDefences()) {
  */
 export function characterDefences(c, out = noDefences()) {
   for (const part of String((c && c.def) || '').split(/[;\n]/)) {
-    if (/resist/i.test(part)) addTypes(out.res, part);
-    if (/immun/i.test(part)) addTypes(out.imm, part);
-    if (/vulnerab/i.test(part)) addTypes(out.vul, part);
+    if (/resist/i.test(part)) addTypes(out, 'res', part);
+    if (/immun/i.test(part)) addTypes(out, 'imm', part);
+    if (/vulnerab/i.test(part)) addTypes(out, 'vul', part);
   }
   return out;
 }

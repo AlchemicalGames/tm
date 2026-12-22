@@ -8,8 +8,8 @@
 /**
  * @typedef {{ id: string, init: number, tb: number }} Entry
  * @typedef {{ on: boolean, started: boolean, round: number, ord: Entry[], pos: number, wait: Entry[], need: string[] }} Turns
- * @typedef {{ id: string, party: boolean, dead: boolean, here: boolean, seen: boolean }} Fighter a token as the queue sees it: `here` on
- *   the level being played (or with a player behind it), `seen` by the players
+ * @typedef {{ id: string, party: boolean, dead: boolean, here: boolean, seen: boolean, mod?: number }} Fighter a token as the queue sees it: `here` on
+ *   the level being played (or with a player behind it), `seen` by the players, `mod` what it adds to its roll (Dexterity)
  * @typedef {{ roll: () => number, tie: () => number }} Dice
  */
 
@@ -54,7 +54,7 @@ export function sync(q, fighters, dice) {
     if (tracked.has(f.id) || f.dead || !f.here) continue;
     if (f.party) next.need.push(f.id);
     else {
-      const e = { id: f.id, init: dice.roll(), tb: dice.tie() };
+      const e = { id: f.id, init: dice.roll() + (f.mod || 0), tb: dice.tie() };
       if (f.seen) next = insert(next, e);
       else next.wait.push(e);
     }

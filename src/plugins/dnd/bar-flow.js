@@ -15,7 +15,8 @@ import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '.
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { fxDamage } from '../../rules/blocks/fx.js';
-import { characterHas, monsterHas } from '../../rules/combat/features.js';
+import { characterHas, monsterHas, wardedFrom } from '../../rules/combat/features.js';
+import { sourceTag } from '../../rules/combat/source.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, nm, fxOf, ORD } from './bar-state.js';
@@ -58,15 +59,22 @@ export function withNear(t) {
 const spentSup = (A) => supDie(A.c, Math.max(0, ((A.st.sh.rs || {}).sup || 1) - 1)) || 8;
 // a spell attack with a range is a ranged attack (an enemy next to you gives disadvantage); a touch is melee
 const atkSlot = (t) => (t.spellAtk && t.ranged === undefined ? { ...t, ranged: (t.rng || 5) > 5 } : t);
+const statBlock = (A) => (A.kind === 'mon' && A.t.mon && library.srd && library.srd.m[A.t.mon]) || null;
+/** The lowest d20 that is a critical hit with this attack: the weapon's or spell's own, or a Champion's with any weapon. */
+const critOn = (A, t) => Math.min(t.critOn || (t.info && t.info.critOn) || 20, t.k === 'atk' && !t.spellAtk && A.kind === 'pc' && A.c && CLS.read ? CLS.read.critOn(A.c) : 20);
+/** What its damage comes from, for the target's defences: { src } for the roll, or nothing for a plain weapon. */
+function srcOf(A, t) {
+  const tag = sourceTag(t, monsterHas(statBlock(A), 'magic-weapons') || (A.t.cond || []).includes('sacredw') || (!!(t.unarmed || t.unarmedStrike || t.flurry) && A.kind === 'pc' && characterHas(A.c, 'ki-empowered-strikes')));
+  return tag ? { src: tag } : {};
+}
 // Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
 function packTactics(A, target) {
-  const m = A.kind === 'mon' && A.t.mon && library.srd && library.srd.m[A.t.mon];
-  if (!target || !monsterHas(m, 'pack-tactics')) return false;
+  if (!target || !monsterHas(statBlock(A), 'pack-tactics')) return false;
   const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
   return board.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
 }
 /** Every reason an attack has advantage or disadvantage before its lasting effects: conditions, range, Pack Tactics. */
-const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft);
+const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)) }, target, atkSlot(t), ft);
 /** What the aim's label says: those, and the lasting effects withMods will count (Faerie Fire, Heat Metal, Reckless…). */
 function aimEdge(A, target, t, ft) {
   const e = attackEdge(A, target, t, ft);
@@ -156,6 +164,8 @@ export async function act(A, t, tab, pick, extraIn = {}) {
   const tgt = pick && pick.t;
   const to = tgt ? { to: tgt.id } : {};
   const what = tgt ? `${t.n} vs ${nm(tgt)}` : t.n;
+  // Sanctuary: a Wisdom save before an attack or a harmful spell, or another target (bar-more.js asks)
+  if (tgt && !extra.sanct && (tgt.cond || []).includes('sanct') && isFoe(A)(tgt) && (t.contest || t.spellAtk || t.atk || t.save || (t.hit !== undefined && t.hit !== null) || (t.info && (t.info.save || t.info.dmg)))) return more((m) => m.sanctuary(A, t, tab, pick, extra));
   if (t.contest) return more((m) => m.contest(A, t, tab, tgt));
   // a check: Hide, Search
   if (t.chk) {
@@ -186,9 +196,9 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // an arrow, a bolt… (Ammo depletion)
     // the conditions as they are now: a second strike no longer has what the first used up. A reaction may not see its target.
     const feet = pick.ft ?? (Number.isFinite(tgt.x) ? feetBetween(A.t, tgt, CELL) : 5);
-    let req = { dice: [20], bonus, ...(pick.forced ? { adv: pick.adv } : { edge: attackEdge(A, tgt, t, feet) }), label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
+    let req = { dice: [20], bonus, ...(pick.forced ? { adv: pick.adv } : { edge: attackEdge(A, tgt, t, feet) }), label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx, ...srcOf(A, t), ...(critOn(A, t) < 20 ? { cr: critOn(A, t) } : {}) };
     req = withMods(A, req, 'atk', '', tgt, t);
-    for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; attacking reveals you
+    for (const c of ['helped', 'hidden', ...(isFoe(A)(tgt) ? ['sanct'] : [])]) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; attacking reveals you, and ends your own Sanctuary
     // Feinting Attack: advantage on this attack, and its die goes on the damage
     if ((A.t.cond || []).includes('feinting')) {
       cond(A, A.t, 'feinting', 0);
@@ -317,7 +327,7 @@ async function spell(A, t, tab, tgt, slot) {
 export async function darts(A, t, groups, d) {
   for (const g of groups) {
     const dice = Array(g.n).fill(0).flatMap(() => d.dice);
-    const r = await roll(A, { dice: dice.slice(0, 40), bonus: d.bonus ? [{ v: d.bonus * g.n, k: `${d.type || 'force'} (${g.n} dart${g.n > 1 ? 's' : ''})` }] : [], label: `${t.n} → ${nm(g.t)}: damage`, to: g.t.id, pend: 1, fx: fxOf(t) });
+    const r = await roll(A, { dice: dice.slice(0, 40), bonus: d.bonus ? [{ v: d.bonus * g.n, k: `${d.type || 'force'} (${g.n} dart${g.n > 1 ? 's' : ''})` }] : [], label: `${t.n} → ${nm(g.t)}: damage`, to: g.t.id, pend: 1, fx: fxOf(t), ...srcOf(A, t) });
     if (r && B.role === 'player') B.pend.set(r.id, { A, t, tgt: g.t, r, kind: 'dmg' });
   }
 }
@@ -473,13 +483,13 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   more.push(...fd.dice.map((x) => x.n));
   if (extra.tog && extra.tog.dice) dice = extra.tog.dice.slice(); // a toggle's damage dice (versatile, two hands)
   dice = dice.concat(more);
-  if (crit) dice = dice.concat(extra.tog && extra.tog.dice ? extra.tog.dice : d.dice, more, ...Array(t.critX || 0).fill(d.dice)); // the balor's three times
+  if (crit) dice = dice.concat(extra.tog && extra.tog.dice ? extra.tog.dice : d.dice, more, ...Array(t.critX || (t.info && t.info.critX) || 0).fill(d.dice)); // the balor's three times
   const bonus = t.offhand ? (t.offAb === undefined ? Math.min(0, d.bonus) : d.bonus - t.offAb) : d.bonus;
   // rage's bonus comes from its lasting effect (fd.bonus); a rider's own (Foe Slayer: Wisdom)
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(R && R.bonus ? [{ v: R.bonus, k: R.n.slice(0, 20) }] : []), ...fd.bonus, ...(extra.tog && extra.tog.bonus ? [{ v: extra.tog.bonus, k: extra.tog.label || 'Choice' }] : [])].slice(0, 6);
   if (dice.length) {
     const types = d.parts && d.parts.length > 1 ? ' (' + d.parts.map((p) => p.type).join(' + ') + ')' : '';
-    const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}${extra.tog && extra.tog.label ? ` (${extra.tog.label})` : ''}: ${crit ? 'critical ' : ''}damage${R && R.sup ? ' + ' + R.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...(fd.rd ? { rd: fd.rd } : {}) });
+    const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}${extra.tog && extra.tog.label ? ` (${extra.tog.label})` : ''}: ${crit ? 'critical ' : ''}damage${R && R.sup ? ' + ' + R.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t), ...(fd.rd ? { rd: fd.rd } : {}) });
     if (r) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
@@ -491,10 +501,10 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // a maneuver's save (Trip: Strength or prone), against the maneuver DC, which stays hidden from players
   // a smite spell's dice are their own roll, so the DM judges their type apart from the weapon's
   const sm = extra.smiteSpell;
-  if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
+  if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, src: 's' });
   if (sm && sm.push && tgt) push(A, tgt, Math.max(1, Math.round(sm.push / 5))); // a rider's push
   const wr = t.hitx; // the attack's own rider block (t.rider is a monster's save rider)
-  if (wr && wr.dice.length) await roll(A, { dice: crit ? wr.dice.concat(wr.dice) : wr.dice, bonus: [], label: `${t.n}: ${crit ? 'critical ' : ''}extra damage (${wr.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
+  if (wr && wr.dice.length) await roll(A, { dice: crit ? wr.dice.concat(wr.dice) : wr.dice, bonus: [], label: `${t.n}: ${crit ? 'critical ' : ''}extra damage (${wr.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t) });
   if (wr && wr.push && tgt) push(A, tgt, Math.max(1, Math.round(wr.push / 5)));
   if (wr && wr.save && tgt) saveFrom(A, t.n, tgt, wr.save, wr.dc || 0, wr.cond || ''); // Dagger of Venom: or poisoned
   if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
@@ -519,13 +529,13 @@ function hitEffects(A, t, tgt) {
 function sweep(A, t, first, die) {
   startAim({ from: first, aslot: { n: 'Sweeping Attack: a second creature', aim: 'foe', rng: 5, k: 'atk' }, colour: KINDS.atk.c, title: '', isFoe: isFoe(A),
     pick: async (p) => {
-      const r = await roll(A, { dice: [die], bonus: [], label: `Sweeping Attack → ${nm(p.t)}: damage`, to: p.t.id, pend: 1 });
+      const r = await roll(A, { dice: [die], bonus: [], label: `Sweeping Attack → ${nm(p.t)}: damage`, to: p.t.id, pend: 1, ...srcOf(A, t) });
       if (r) B.pend.set(r.id, { A, t, tgt: p.t, r, kind: 'dmg' });
     }, cancel: () => {} });
 }
 function saveFrom(A, sp, tgt, a, dc, c, man = '') {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'cast', sp, to: tgt.id, a, dc, c, ...(man ? { man } : {}) });
-  else if (DM.startSave) DM.startSave({ targets: [tgt.id], a, dc, why: `${A.t.nm || 'Someone'}: ${sp}`, cond: c, dur: 6, from: A.t.id });
+  else if (DM.startSave) DM.startSave({ targets: [tgt.id], a, dc, why: `${A.t.nm || 'Someone'}: ${sp}`, cond: c, dur: c === 'prone' ? 0 : 6, from: A.t.id });
 }
 
 // ---- things the DM table carries out
@@ -555,7 +565,7 @@ function give(A, tgt, t) {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tgt.id, c: t.give, on: 1, ...(t.die ? { n: t.die } : {}) });
   else if (DM.setCond) {
     if (t.die) tgt.bi = t.die;
-    DM.setCond(tgt, t.give, 1, A.t, t.give === 'inspired' ? 600 : 6);
+    DM.setCond(tgt, t.give, 1, A.t, t.give === 'inspired' ? 600 : t.give === 'helped' ? 6 : 0); // anything else: its own time (its lasting effect)
   }
 }
 function push(A, tgt, squares) {

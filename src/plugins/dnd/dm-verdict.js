@@ -21,13 +21,15 @@ import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
+import { characterHas, monsterHas } from '../../rules/combat/features.js';
+import { sourceOf } from '../../rules/combat/source.js';
 import { charOf, damage, log, hooks } from './dm.js';
 import { prompt as barPrompt } from './action-bar.js';
 import { B } from './bar-state.js';
 import { finalBlow } from '../../rules/finisher.js';
 import { conditionName } from '../../rules/condition-rules.js';
 import { damageTypeIn, heavyArmour } from '../../rules/combat/read.js';
-import { afterReactions, attackOutcome, chosenDamage, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
+import { afterReactions, attackOutcome, chosenDamage, defenceWords, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { askEndCombat } from './end-ask.js';
 import { esc } from '../../ui/html.js';
@@ -73,7 +75,7 @@ function cardHTML(t) {
   return `<div class="tc"><div class="top"><span class="nm">${esc(t.nm || 'Creature')}</span><span class="ac" title="${g ? esc(g.how) : 'Armour Class'}">AC <b>${ac ?? '?'}</b>${g && g.lower ? ' <i>(gear off)</i>' : ''}</span>` +
     `<span class="hp">HP <b>${t.hp ?? '?'}</b>/${t.hpMax ?? '?'}${t.thp ? ` <em>+${t.thp}</em>` : ''}</span></div>` +
     (conds.length ? `<div class="ln cond">${esc(conds.join(' · '))}</div>` : '') +
-    line('Resists', [...new Set(d.res)].join(', '), 'res') + line('Immune', [...new Set(d.imm)].join(', '), 'res') + line('Vulnerable', [...new Set(d.vul)].join(', '), 'weak') +
+    line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.join(', '), 'res') +
     line('Saves', saves) + '</div>';
 }
 const typeOf = (roll) => damageTypeIn((roll.bonus || []).map((b) => b.k).join(' ') + ' ' + roll.label);
@@ -82,10 +84,17 @@ export function suggestHit(roll, t) {
   // how close: measured on the map; with no attacker there, by the kind of attack (a touch spell is close)
   const from = roll.who && game.tokById(roll.who.id);
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
-  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t), close, facts: t ? factsOf(t) : null });
+  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20 });
 }
+/** What a damage roll comes from: the roll's own tag, or (from a stat card) the monster's Magic Weapons. */
+function sourceFor(roll) {
+  const from = roll.who && game.tokById(roll.who.id);
+  return { ...(from && from.k !== 'p' && monsterHas(monOf(from), 'magic-weapons') ? { magic: true } : {}), ...sourceOf(roll.src) };
+}
+const isMissiles = (roll) => /^magic missile\b/i.test(roll.label);
 /** The suggested way to apply damage: 'apply' | 'half' | 'none' | 'double'. */
-export const suggestDmg = (roll, t) => suggestDamage(typeOf(roll), t ? factsOf(t) : null);
+export const suggestDmg = (roll, t) =>
+  (t && isMissiles(roll) && (t.cond || []).includes('shielded') ? { v: /** @type {const} */ ('none'), why: 'Shield stops magic missiles' } : suggestDamage(typeOf(roll), t ? factsOf(t) : null, sourceFor(roll)));
 const isAttack = (roll) => !/damage/i.test(roll.label) && /attack|riposte|sentinel/i.test(roll.label) && roll.dice.includes(20);
 const isDamage = (roll) => /damage/i.test(roll.label) && roll.total > 0;
 const candidates = (from) => {
@@ -201,14 +210,18 @@ function verdict(roll, v, t) {
   const words = { hit: 'hit', crit: 'a critical hit', miss: 'a miss' }[v];
   log(from || { nm: roll.who.nm }, [[roll.who.nm, 1], [`: ${roll.label.replace(/\s*\(.*$/, '')} — `], [`the DM called it ${words}`, 1]], !!(from && from.k !== 'p' && !game.tokPlayers(from)));
   // an opportunity attack that hits stops the creature when a feature says so (Sentinel's slot)
-  if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && CLS.read && CLS.read.oaStops(charOf(from))) api.setCond(t, 'stopped', 1, from, 6);
+  if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && CLS.read && CLS.read.oaStops(charOf(from))) {
+    const { CB } = game;
+    const cur = CB && CB.started && CB.ord[CB.pos];
+    api.setCond(t, 'stopped', 1, from, 6, { who: cur ? cur.id : t.id, at: 'end' }); // for the rest of this turn
+  }
   // a monster's melee attack on a player missed: their reactions for that moment (Riposte, Tipsy Sway…)
   if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && !/r|t|s/.test(String(roll.fx || 'm')[0])) offerSlots(t, 'missed', from);
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') offerSlots(t, 'hit', from);
   // Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     const c = charOf(t);
-    if (!RX.has(roll.id) && hasShield(c)) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t)) ? { n: Math.min(9999, roll.total) } : {}, true);
+    if (!RX.has(roll.id) && hasShield(c) && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t)) ? { n: Math.min(9999, roll.total) } : {}, true);
   }
 }
 const playerOf = (t) => {
@@ -227,14 +240,15 @@ function early(roll, atk, t, from) {
   if (atk) {
     const ac = acOf(t);
     const nat = d20Of(roll);
-    // only when +5 AC could turn it into a miss (not a natural 20)
-    if (hasShield(c) && ac && nat !== 20 && roll.total >= ac && shieldWouldStop(roll.total, ac) && !(t.cond || []).includes('shielded')) {
+    // only when +5 AC could turn it into a miss (not a natural 20, and a natural 1 misses anyway)
+    if (hasShield(c) && ac && nat !== 20 && nat !== 1 && roll.total >= ac && shieldWouldStop(roll.total, ac) && !(t.cond || []).includes('shielded')) {
       if (offer(t, 'shield', from, { n: Math.min(9999, roll.total), rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait';
     }
     offerSlots(t, 'attacked', from); // Warding Flare, a luck point against the attacker…
   } else {
     const fxk = String(roll.fx || 'm')[0];
     const n = Math.min(9999, roll.total);
+    if (isMissiles(roll) && hasShield(c) && !(t.cond || []).includes('shielded') && offer(t, 'shield', from, { on: 'missiles', rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait';
     if (fxk !== 's' && offer(t, 'uncanny', from, { n, rid: String(roll.id).slice(0, 40) })) x.uncanny = 'wait';
     if (/r|t/.test(fxk) && offer(t, 'deflect', from, { n, rid: String(roll.id).slice(0, 40) })) x.deflect = 'wait';
   }
@@ -262,7 +276,8 @@ function reacted(roll, s, atk) {
   const t = game.tokById(x.tid);
   const who = (t && t.nm) || 'They';
   if (pending(x)) return { ...s, wait: `Waiting for ${who}: ${x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
-  if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t) }); // Shield's +5 is on now (acMods)
+  if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t), critOn: roll.cr || 20 }); // Shield's +5 is on now (acMods)
+  if (!atk && x.shield === 'yes') return { v: 'none', why: 'Shield stops magic missiles' };
   if (!atk && (x.uncanny === 'yes' || x.red > 0)) {
     const n = reducedBy(roll.id, roll.total);
     return { ...s, why: `${s.why ? s.why + ' · ' : ''}${x.red > 0 ? `−${x.red} (Deflect Missiles)` : ''}${x.red > 0 && x.uncanny === 'yes' ? ', ' : ''}${x.uncanny === 'yes' ? 'halved (Uncanny Dodge)' : ''}: ${n} damage` };

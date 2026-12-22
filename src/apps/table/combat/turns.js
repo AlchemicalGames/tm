@@ -2,6 +2,8 @@
 // top of every screen and the DM's initiative box.
 import { mapScene } from '../../../engine/scene/index.js';
 import { emit } from '../../../plugins/host.js';
+import { mod } from '../../../core/ability.js';
+import { monOf } from '../../../rules/monster-list.js';
 import { V } from '../../../viewer/board.js';
 import { nextFrame } from '../../../viewer/frame.js';
 import { $ } from '../../../viewer/view.js';
@@ -17,7 +19,7 @@ import { PICS, picKey } from '../tokens/pictures.js';
 
 
 /* combat & the initiative tracker. Start combat (Tokens panel): remote players are asked for their
-   initiative, party tokens at the table get a box on the DM screen, every monster/NPC rolls its own 1\u201320. Hidden
+   initiative, party tokens at the table get a box on the DM screen, every monster/NPC rolls its own 1\u201320 plus Dexterity. Hidden
    monsters roll but stay out of the queue (and off every players' screen) until they're seen. A queue of round
    token icons across the top of every screen: whoever's turn it is on the left, larger; End turn sends them to the
    far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. */
@@ -26,8 +28,13 @@ export const CB = { on: false, started: false, round: 1, ord: [], pos: 0, wait: 
 export const cbVis = (t) => t.lv === mapScene.cur && tokPlayers(t);
 export const cbRemote = (id) => RS && [...RS.pl.values()].find((p) => p.tok === id);
 export const cbDead = (t) => (t.cond || []).includes('dead');
+/** What a monster or NPC adds to its initiative: its stat block's Dexterity modifier. */
+const dexOf = (t) => {
+  const m = t.k !== 'p' && monOf(t);
+  return m && m.ab ? mod(m.ab[1] || 10) : 0;
+};
 const fighters = () =>
-  V.tokens.map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t) }));
+  V.tokens.map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t), mod: dexOf(t) }));
 export function cbStart() {
   if (!V.loaded) {
     toast('Open a map first.');

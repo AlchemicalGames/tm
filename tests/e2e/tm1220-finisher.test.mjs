@@ -38,7 +38,7 @@ test('TM1.22.0 (E): the hit that kills the last enemy plays the finisher on the 
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => page.isVisible('#dnBar')));
   // two goblins in the fight; one falls without an attack, so the player's hit kills the last one
-  await run(dm, `const me = t.tokById(arg); for (const [id, dy] of [['g1', 0], ['g2', 60]]) V.tokens.push({ id, k: 'm', nm: 'Foe', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y + dy, hp: 1, hpMax: 7 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+  await run(dm, `const me = t.tokById(arg); for (const [id, dy] of [['g1', 0], ['g2', 60]]) V.tokens.push({ id, k: 'm', nm: 'Foe', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: me.x + 60, y: me.y + dy, hp: 1, hpMax: 7 }); t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(async () => await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   // a death plays only for a creature this screen has drawn alive (TM1.19.0 deathSeen): let a frame draw the goblins first

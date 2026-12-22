@@ -17,7 +17,7 @@ function spellBlocks(R) {
   if (R.dmg) effects.push(dmgBlock(R.dmg), ...(R.dmg.more || []).map(dmgBlock)); // every damage type
   if (R.heal) effects.push(pool('heal', R.heal));
   if (R.temp) effects.push(pool('tempHP', R.temp));
-  if (R.cond) effects.push({ b: 'condition', cond: R.cond, ...(R.cdur ? { dur: R.cdur } : {}) }, ...(R.also || []).map((cond) => ({ b: 'condition', cond })));
+  if (R.cond) effects.push({ b: 'condition', cond: R.cond, ...(R.cdur ? { dur: R.cdur } : {}), ...(R.ctill ? { till: R.ctill } : {}) }, ...(R.also || []).map((cond) => ({ b: 'condition', cond })));
   if (R.buff) effects.push({ b: 'buff', look: R.buff });
   if (R.onHit) effects.push({ b: 'damage.rider', dice: diceText(R.onHit.dice), type: R.onHit.type || '' });
   if (R.rep) effects.push(repBlock(R.rep));
@@ -44,7 +44,7 @@ function spellBlocks(R) {
 
 function saveBlock(r) {
   const fail = [];
-  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}) });
+  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}), ...(r.ctill ? { till: r.ctill } : {}) });
   for (const c of r.also || []) fail.push({ b: 'condition', cond: c });
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
   for (const b of r.fx || []) fail.push(JSON.parse(JSON.stringify(b)));

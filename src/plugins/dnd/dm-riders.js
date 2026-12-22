@@ -30,8 +30,8 @@ function apply(by, t, tgt, list) {
   const notes = [];
   for (const b of list) {
     if (b.b === 'condition' && !b.self) {
-      api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0);
-      if (b.escape) {
+      const landed = api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0, b.till || '');
+      if (b.escape && landed) {
         ESC.set(tgt.id, b.escape);
         if (b.cond === 'grappled') tgt.gb = by.id;
         else tgt.gres = 1; // restrained until the grapple ends (or, with no grapple, until it escapes the web)

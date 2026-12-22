@@ -10,9 +10,9 @@ import { sheetState } from '../rules/sheet-state.js';
 
 /**
  * @typedef {{ id: string, k?: string, ch?: string, mon?: string | null, hp?: number, hpMax?: number, thp?: number, cond?: string[], sh?: any,
- *   cdu?: Record<string, number>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
+ *   cdu?: Record<string, number>, cte?: Record<string, import('../rules/turn-ends.js').TurnEnd>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
  * @typedef {'character' | 'creature'} Rule
- *   exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js).
+ *   cdu: when a condition ends on the clock, cte: with whose turn (rules/turn-ends.js); exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js).
  * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/tokens/death.js), for every screen
  * @typedef {{ fields: Partial<Creature>, info: Record<string, any> }} Outcome
  */
@@ -22,6 +22,8 @@ const has = (t, c) => (t.cond || []).includes(c);
 /** @param {Creature} t @param {string[]} gone */
 const without = (t, ...gone) => (t.cond || []).filter((c) => !gone.includes(c));
 
+/** A record without one key. @template V @param {Record<string, V>} record @param {string} key @returns {Record<string, V>} */
+const less = (record, key) => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
 /** Conditions with these added, each once. @param {string[]} cond @param {string[]} more */
 const plus = (cond, ...more) => [...cond, ...more.filter((c) => !cond.includes(c))];
 
@@ -79,9 +81,15 @@ export function setMaxHp(t, { hpMax, death }) {
  * Damage. Temporary HP goes first. A character's damage while down is a failed death save (two on a critical), and a
  * stable one starts its death saves again;
  * `past` is what was left after 0 HP (massive damage is the DM's call). The training dummy never falls: its damage adds up.
+ * Death Ward: the first time it would drop to 0 it stays at 1, and the ward is gone (`warded`).
  * @param {Creature} t @param {{ amount: number, critical?: boolean, death?: Death }} hit @returns {Outcome}
  */
 export function applyDamage(t, { amount, critical = false, death }) {
+  const up = Number(t.hp);
+  if (has(t, 'dward') && up > 0 && Number(t.hpMax) > 0 && amount >= up + (t.thp || 0)) {
+    const ward = removeCondition(t, { cond: 'dward' }).fields;
+    return { fields: { ...ward, hp: 1, ...(t.thp ? { thp: 0 } : {}) }, info: { rule: ruleOf(t), was: up, lost: up - 1, died: false, warded: true } };
+  }
   if (t.mon === 'dummy' && !(Number(t.hpMax) > 0)) {
     const counting = has(t, 'dmgtaken');
     const total = (counting ? t.dmgT || 0 : 0) + amount;
@@ -153,15 +161,16 @@ export function setExhaustion(t, { level, death = {} }) {
 
 /**
  * A condition or marker on. `until`: the game clock's second it ends at (left out: until removed, or as long as it
- * already had). Exhaustion on an exhausted creature is one more level; the unconscious fall prone.
- * @param {Creature} t @param {{ cond: string, until?: number }} add @returns {Outcome}
+ * already had); `turn`: the turn that ends it first, in a fight. Exhaustion on an exhausted creature is one more level; the unconscious fall prone.
+ * @param {Creature} t @param {{ cond: string, until?: number, turn?: import('../rules/turn-ends.js').TurnEnd }} add @returns {Outcome}
  */
-export function addCondition(t, { cond, until }) {
+export function addCondition(t, { cond, until, turn }) {
   const had = has(t, cond);
   const worse = cond === 'exhaustion' ? setExhaustion(t, { level: exhaustionOf(t) + 1 }) : null;
   const on = cond === 'unconscious' ? plus(t.cond || [], cond, 'prone') : [...(t.cond || []), cond];
   return {
-    fields: { ...(worse ? worse.fields : had ? {} : { cond: on }), ...(until !== undefined ? { cdu: { ...(t.cdu || {}), [cond]: until } } : {}) },
+    fields: { ...(worse ? worse.fields : had ? {} : { cond: on }), ...(until !== undefined ? { cdu: { ...(t.cdu || {}), [cond]: until } } : {}),
+      ...(turn ? { cte: { ...(t.cte || {}), [cond]: turn } } : until !== undefined && t.cte && t.cte[cond] ? { cte: less(t.cte, cond) } : {}) },
     info: worse ? worse.info : { had },
   };
 }
@@ -181,7 +190,8 @@ export function removeCondition(t, { cond }) {
     if (Number(t.hp) > 0) fields.dn = 0;
     else Object.assign(fields, { cond: plus(without(t, 'dead'), 'unconscious', 'prone'), dn: 1, sh: { ...sheetState(t.sh), ds: [0, 0] } });
   }
-  if (t.cdu && cond in t.cdu) fields.cdu = Object.fromEntries(Object.entries(t.cdu).filter(([c]) => c !== cond));
+  if (t.cdu && cond in t.cdu) fields.cdu = less(t.cdu, cond);
+  if (t.cte && cond in t.cte) fields.cte = less(t.cte, cond);
   return { fields, info };
 }
 

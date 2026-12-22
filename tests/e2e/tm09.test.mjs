@@ -91,7 +91,7 @@ test('turns: action, bonus, reaction and movement come back each turn; an enemy 
   assert.ok(await until(async () => (await party(dm))?.ch));
   const me = (await party(dm)).id;
   await run(dm, `const k = t.tokById(arg); V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 1', mon: 'goblin', sz: 1, col: null, cond: [], hide: false, lv: S.cur, x: k.x + ${CELL}, y: k.y, hp: 7, hpMax: 7 });
-    k.sh = { a: 1, b: 1, r: 0, ft: 0 }; t.tokChanged(); t.cbStart(); t.cbInit(arg, 20); t.cbStartNow(); return 1`, me);
+    k.sh = { a: 1, b: 1, r: 0, ft: 0 }; t.tokChanged(); t.cbStart(); t.cbInit(arg, 40); t.cbStartNow(); return 1`, me);
   assert.ok(await until(async () => { const p = await party(dm); return p.sh && p.sh.a === 0 && p.sh.b === 0; }), 'a new turn gives the action and bonus action back');
   // they move 2 squares on their turn: 10 ft of 25 used
   await run(dm, 'const k = t.tokById(arg); k.y += 2 * 60; t.tokChanged(); return 1', me);

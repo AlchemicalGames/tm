@@ -21,7 +21,7 @@ test('TM1.27.1: the marked creature falls to somebody else: Move Hunter’s Mark
   await run(dm, `const me = t.tokById(arg);
     V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin 3', mon: 'goblin', sz: 1, col: null, cond: ['marked'], mkBy: { marked: arg }, hide: false, lv: S.cur, x: me.x + 60, y: me.y, hp: 9, hpMax: 9 });
     me.cond = [...(me.cond || []), 'concentrating']; me.ccSp = "Hunter's Mark";
-    t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)`, tok);
+    t.tokChanged(); await t.srdLoad(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)`, tok);
   assert.ok(await until(() => run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)), 'the player’s turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   await page.click('#dnBar .tab[data-k="b"]');

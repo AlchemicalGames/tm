@@ -81,7 +81,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Aria', link);
   await run(page, 'L.rpSend({ t: "char", c: arg })', MONK);
-  await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: ["prone"], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
+  await run(dm, 'const me = t.tokById(arg); V.tokens.push({ id: "g1", k: "m", nm: "Goblin", mon: "goblin", sz: 1, col: null, cond: ["prone"], hide: false, lv: S.cur, x: me.x + 40, y: me.y, hp: 7, hpMax: 7 }); t.tokChanged(); t.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'her turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
   assert.ok(await until(async () => (await tabs(page))[0] === 'on'), 'the bar opens on Action on her turn');

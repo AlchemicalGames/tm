@@ -4,6 +4,7 @@
 // Blocks only suggest: the DM decides every result. Pure data and functions.
 import { diceList } from './dice.js';
 import { checkSlot } from '../slots.js';
+import { TILLS } from '../turn-ends.js';
 
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 export const CONDITIONS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'hidden', 'dead'];
@@ -37,9 +38,9 @@ export const BLOCKS = {
   // TM1.12.0: a bonus to a roll or to AC, with a filter (`what`: melee, ranged, str, finesse, spell, an ability or a skill)
   bonus: { label: 'Bonus', group: 'Rolls', acts: true, fields: [f('to', 'pick', 'To', { of: ['attack', 'damage', 'ac', 'save', 'check', 'initiative'] }), f('n', 'int', 'Flat (±, or by level 2@1,3@9, or an ability)', { scaled: true }), f('dice', 'dice', 'Die'), f('what', 'text', 'Only for (melee, ranged, str, finesse…)')], say: (b) => `${b.n ? (b.n > 0 ? '+' : '') + b.n : ''}${b.dice ? (b.n ? ' + ' : '+') + b.dice : ''} ${b.to === 'ac' ? 'AC' : 'to ' + (b.to || 'rolls')}${b.what ? ' (' + b.what + ')' : ''}` },
   minMax: { label: 'Maximise / minimum roll', group: 'Rolls', acts: false, fields: [f('max', 'bool', 'Maximise'), f('min', 'int', 'Treat lower as')], say: (b) => (b.max ? 'maximised dice' : `rolls below ${b.min} count as ${b.min}`) },
-  crit: { label: 'Critical hits', group: 'Rolls', acts: false, fields: [f('range', 'int', 'Crits on'), f('dice', 'int', 'Extra dice')], say: (b) => `crit on ${b.range || 20}+` },
-  // TM1.10.1 (S9): its own duration (6 = until the end of the next turn); none: the spell's, or until removed (prone: until it stands)
-  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('escape', 'int', 'Escape DC (grapple, web)')], say: (b) => b.cond + (b.escape ? ` (escape DC ${b.escape})` : '') }, // TM1.10.1 (S4): escape
+  crit: { label: 'Critical hits', group: 'Rolls', acts: true, fields: [f('range', 'int', 'Crits on'), f('dice', 'int', 'Extra dice')], say: (b) => `crit on ${b.range || 20}+` },
+  // TM1.10.1 (S9): its own duration (6 = one turn, until the end of the next turn of whoever caused it, or as `till` says); none: the spell's, or until removed (prone: until it stands)
+  condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('escape', 'int', 'Escape DC (grapple, web)')], say: (b) => b.cond + (b.escape ? ` (escape DC ${b.escape})` : '') }, // TM1.10.1 (S4): escape
   exhaustion: { label: 'Exhaustion', group: 'Conditions', acts: false, fields: [f('n', 'int', 'Levels (±)')], say: (b) => `${b.n >= 0 ? '+' : ''}${b.n} exhaustion` },
   end: { label: 'End an effect', group: 'Conditions', acts: false, fields: [f('what', 'text', 'Ends (condition, spell, curse…)')], say: (b) => `ends ${b.what || 'an effect'}` },
   // TM1.12.0: the lasting effect: a marker (`look`, a token condition key) on the target or yourself, what it does while

@@ -23,7 +23,7 @@ const lastDamage = (dm, re) => run(dm, `const e = T.fx.play.PL.log.filter((x) =>
 
 const actionBack = (page, tok) => run(page, 'const sh = t.tokById(arg).sh || {}; return !sh.a && !sh.x', tok);
 async function startTurn(dm, page, tok) {
-  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
+  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)', tok);
   assert.ok(await until(async () => (await run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok))), 'the player’s turn');
   assert.ok(await myTurn(page), 'the player’s page knows it is their turn');
 }

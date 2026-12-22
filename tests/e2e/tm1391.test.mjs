@@ -100,7 +100,7 @@ test('exhaustion: levels from the token menu reach the player’s bar; a poisone
 
   await setCond(dm, tok, 'poisoned');
   await setCond(dm, 'g1', 'outlined');
-  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', tok);
+  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)', tok);
   assert.ok(await until(() => run(dm, 'if (t.CB.started && t.CB.ord[t.CB.pos].id !== arg) t.cbNext(); return t.CB.started && t.CB.ord[t.CB.pos].id === arg', tok)));
   assert.ok(await myTurn(page));
   assert.ok(await until(async () => (await tokenOf(page, 'g1')).cond.includes('outlined') && (await tokenOf(page, tok)).cond.includes('poisoned')));

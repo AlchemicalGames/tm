@@ -375,7 +375,8 @@ export function attackMods(attacker, target, aslot, ft) {
   const plus = [];
   const minus = [];
   if (has(attacker, 'invisible')) plus.push('you are invisible');
-  if (attacker && attacker.pack) plus.push('Pack Tactics'); // TM1.0.6
+  if (attacker && attacker.pack) plus.push('Pack Tactics');
+  if (attacker && attacker.warded && has(target, 'warded')) minus.push('Protection from Evil and Good');
   if (has(attacker, 'poisoned')) minus.push('you are poisoned');
   if (has(attacker, 'blinded')) minus.push('you are blinded');
   if (has(attacker, 'prone')) minus.push('you are prone');

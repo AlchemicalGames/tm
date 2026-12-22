@@ -7,17 +7,36 @@
 // back (Arcane Recovery, Natural Recovery, Eldritch Master) and Flexible Casting.
 import { PL } from '../play/index.js';
 import { game, board, camera, net, ui, library } from '../table-api.js';
-import { resourcesOf } from '../../rules/actions.js';
+import { KINDS, resourcesOf } from '../../rules/actions.js';
 import { slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { betterEscape, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
-import { startArea } from './aim.js';
+import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
 import { roll, withMods, act, use, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
+
+/**
+ * The target is under Sanctuary: whoever goes for it makes a Wisdom save first (the DM's table asks for it and judges it), or
+ * picks another target. Nothing is stopped: the attack goes on when the player or the DM says so.
+ */
+export function sanctuary(A, t, tab, pick, extra) {
+  const go = () => act(A, t, tab, pick, { ...extra, sanct: 1 });
+  const other = ['Another target', false, () => startAim({ from: A.t, aslot: t, colour: KINDS[t.k].c, title: '', isFoe: (x) => x !== pick.t && (A.kind === 'pc') === (x.k !== 'p'), label: () => '',
+    pick: (p) => act(A, t, tab, p, { ...extra, label: '' }), cancel: () => {} })];
+  showNext(A, `<b>${esc(nm(pick.t))}</b> is under Sanctuary: a Wisdom save, or pick another target`, [
+    ['Roll the save', true, () => {
+      if (B.role === 'player') B.toDm({ t: 'act', k: 'sanct', to: pick.t.id });
+      else if (DM.sanctSave) DM.sanctSave(A.t, pick.t);
+      showNext(A, `Sanctuary: if the save succeeds, go on with ${esc(t.n)}`, [['It succeeded', true, go], other]);
+    }],
+    ['No save needed', false, go],
+    other,
+  ]);
+}
 
 const SKILL = { athletics: 'Athletics', acrobatics: 'Acrobatics' };
 const sid = () => 'c' + Math.random().toString(36).slice(2, 9);

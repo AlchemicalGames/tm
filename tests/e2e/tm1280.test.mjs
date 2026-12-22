@@ -59,14 +59,14 @@ test('a save round: Evasion, immunity and half damage land as they should, and t
 test('Legendary Resistance turns a fail into a success and is spent; the condition comes off', async () => {
   const { dm } = await table();
   for (const left of [3, 2]) {
-    const sid = await start(dm, { targets: ['tar'], a: 'wis', dc: 15, why: 'Hold', cond: 'paralyzed', spell: true });
+    const sid = await start(dm, { targets: ['tar'], a: 'wis', dc: 15, why: 'Hold', cond: 'stunned', spell: true }); // not paralyzed: a tarrasque is immune to that (TM1.39.2, on purpose)
     await save(dm, sid, 'tar', 4);
-    assert.ok(await run(dm, 'return t.tokById("tar").cond.includes("paralyzed")'), 'failed: paralyzed');
+    assert.ok(await run(dm, 'return t.tokById("tar").cond.includes("stunned")'), 'failed: stunned');
     const button = `#dnSaves [data-do="lr"][data-sid="${sid}"]`;
     assert.match(await dm.getAttribute(button, 'title'), new RegExp(`${left} of 3 left`));
     await dm.click(button);
     await dm.mouse.move(640, 5); // a button under the resting mouse loses its title to the tooltip
-    assert.equal(await run(dm, 'return t.tokById("tar").cond.includes("paralyzed")'), false, 'off again');
+    assert.equal(await run(dm, 'return t.tokById("tar").cond.includes("stunned")'), false, 'off again');
     assert.match(await dm.textContent('#dnSaves'), /saved \(legendary\)/);
   }
   assert.deepEqual(R.problems, []);

@@ -192,7 +192,7 @@ test('remote: turns, the game clock and its light, inspiration', async () => {
   assert.ok(await until(async () => (await PL(bran.page, 'return P.PL.ck && P.PL.ck.s')) === s0 + 6), 'players\' clocks follow');
   assert.ok(await until(() => PL(bran.page, 'return P.PL.log.some((e) => e.kind === "move" && /Aria/.test(e.text[0][0]))')), 'the move is in the log');
   // combat: players get banners; the one whose turn it is gets "Your turn"; each round is 6 s
-  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 20 : 5)', aria.tok);
+  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5)', aria.tok);
   assert.ok(await until(() => aria.page.evaluate(() => document.getElementById('plYour')?.classList.contains('show'))), 'Aria: "Your turn"');
   assert.ok(await until(() => bran.page.evaluate(() => [...document.querySelectorAll('.plBanner')].some((b) => /Round 1|Aria’s turn/.test(b.textContent)))), 'Bran: a banner');
   assert.equal(await bran.page.textContent('#cbBar .cbDeck'), 'You’re next');
