@@ -237,7 +237,15 @@
    "lvl": 20,
    "when": "passive",
    "icon": "star",
-   "does": "Regain 4 sorcery points on a short rest."
+   "does": "Regain 4 sorcery points on a short rest.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "sp",
+     "n": -4,
+     "on": "short"
+    }
+   ]
   },
   {
    "id": "class.sorcerer.draconic-resilience",
@@ -300,6 +308,12 @@
     {
      "b": "choose",
      "of": "acid,cold,fire,lightning,poison"
+    },
+    {
+     "b": "bonus",
+     "to": "damage",
+     "n": "cha",
+     "what": "ancestry"
     }
    ]
   },

@@ -408,7 +408,16 @@
    "lvl": 20,
    "when": "passive",
    "icon": "star",
-   "does": "With no ki left when you roll initiative, you regain 4."
+   "does": "With no ki left when you roll initiative, you regain 4.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "ki",
+     "n": -4,
+     "on": "initiative",
+     "empty": true
+    }
+   ]
   },
   {
    "id": "class.monk.open-hand-technique",

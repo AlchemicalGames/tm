@@ -412,7 +412,7 @@ export function rollRequest(c, what) {
       return { dice: dice.length ? dice : [4], bonus: dice.length ? b(d.bonus, d.type ? cap(d.type) : 'damage') : [], label: `${w.n}: ${what.crit ? 'critical ' : ''}damage` };
     }
     case 'hd':
-      return { dice: [c.hdie], bonus: b(mod(c.ab.con), 'Con'), label: 'Hit Die' };
+      return { dice: [what.d || c.hdie], bonus: b(mod(c.ab.con), 'Con'), label: 'Hit Die' };
     case 'death':
       return { dice: [20], bonus: [], label: 'Death saving throw' };
     default:
@@ -439,6 +439,39 @@ export function deathSave(ds, d20) {
   return { ds: [s, f], outcome: '' };
 }
 
+/** The character's hit dice, each class its own, the biggest first: [{ d: 10, n: 3, left: 2 }]. */
+export function hitDice(c, sh) {
+  const s = sheetState(sh);
+  const by = {};
+  for (const x of classesOf(c.cls, c.lvl)) by[HIT_DIE[x.k] || 0] = (by[HIT_DIE[x.k] || 0] || 0) + x.lvl;
+  const sizes = Object.keys(by).map(Number).sort((a, b) => b - a);
+  if (sizes.length < 2 || by[0] || sizes.reduce((n, d) => n + by[d], 0) !== c.hdn) return [{ d: c.hdie, n: c.hdn, left: Math.max(0, c.hdn - s.hd) }];
+  const hk = s.hk || {};
+  // dice spent before the sheet kept their sizes: taken from the biggest
+  let old = Math.max(0, s.hd - sizes.reduce((n, d) => n + (hk[d] || 0), 0));
+  return sizes.map((d) => {
+    const left = Math.max(0, by[d] - (hk[d] || 0));
+    const gone = Math.min(left, old);
+    old -= gone;
+    return { d, n: by[d], left: left - gone };
+  });
+}
+const spentBy = (L) => {
+  const hk = Object.fromEntries(L.filter((x) => x.left < x.n).map((x) => [x.d, x.n - x.left]));
+  return { hd: L.reduce((n, x) => n + x.n - x.left, 0), hk: L.length > 1 ? hk : undefined };
+};
+/** The sheet state after spending a hit die of size `d`. */
+export const spendHitDie = (c, sh, d) => sheetState({ ...sheetState(sh), ...spentBy(hitDice(c, sh).map((x) => (x.d === d && x.left ? { ...x, left: x.left - 1 } : x))) });
+// a long rest gives half of them back (at least one), the biggest first
+function hitDiceBack(c, s) {
+  let back = Math.max(1, Math.floor(c.hdn / 2));
+  return spentBy(hitDice(c, s).map((x) => {
+    const n = Math.min(back, x.n - x.left);
+    back -= n;
+    return { ...x, left: x.left + n };
+  }));
+}
+
 /**
  * A rest (2014). Short: pact magic slots come back. Long: HP to full, temporary HP gone, every slot back, death saves
  * cleared, and half the character's hit dice (at least one) back. Returns { hp, thp, sh }.
@@ -449,7 +482,7 @@ export function rest(c, { hp, thp, sh }, kind, shortIds = null) {
   // caller passes the counters a short rest gives back (rules/actions.js resourcesOf knows the ones read from the sheet)
   const shortOnes = new Set(shortIds || resourcesOfShort(c));
   if (kind === 'short') return { hp, thp, sh: { ...s, ps: 0, rs: Object.fromEntries(Object.entries(s.rs).filter(([k]) => !shortOnes.has(k))) } };
-  return { hp: c.hp, thp: 0, sh: { ...s, sl: {}, ps: 0, ds: [0, 0], rs: {}, hd: Math.max(0, s.hd - Math.max(1, Math.floor(c.hdn / 2))) } };
+  return { hp: c.hp, thp: 0, sh: { ...s, sl: {}, ps: 0, ds: [0, 0], rs: {}, ...hitDiceBack(c, s) } };
 }
 
 // the class counters a short rest gives back (rules/actions.js resourcesOf lists them all; kept apart so this file has

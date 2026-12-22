@@ -113,12 +113,12 @@ export const DOWN = {
   sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500), ar: arr(60, (e) => obj(e) && str(80)(e.id) && str(120)(e.name) && JSON.stringify(e).length < 4000) }), // ar — the Armoury entries of their own items // rules rows for their spells (the DM's private data)
   oa: shape({ id, nm: str(64) }),
   // roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
-  save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }),
+  save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }, { dis: flag }), // dis: with disadvantage (Heightened Spell)
   saveEnd: shape({ sid: str(24) }),
   // the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
   // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
-  verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(40), blk: flag }), // blk — a miss that plays as Blocked
+  verdict: shape({ rid: str(40), v: (v) => ['hit', 'crit', 'miss', 'apply', 'half', 'none', 'double', 'show', 'hide'].includes(v) }, { from: id, to: id, fx: str(40), blk: flag, full: flag }), // full — the target isn't hurt yet (Colossus Slayer). blk — a miss that plays as Blocked
   hit: shape({ to: id, n: int(-9999, 9999) }, { type: str(20), half: flag, by: str(64), mon: flag, heal: flag, temp: flag, rid: str(40), fin: flag }), // rid — shown once that roll's dice land; fin — the finisher (kills the last enemy)
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
   fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40), end: str(12), tvOnly: flag }), // kind 'fin' + end — the finisher, to the in-person TV only
@@ -159,7 +159,7 @@ export const UP = {
   // a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
     { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
-      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
+      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)

@@ -130,7 +130,24 @@
    "lvl": 11,
    "when": "passive",
    "icon": "star",
-   "does": "A d20 under 10 counts as 10 on checks with skills you are proficient in."
+   "does": "A d20 under 10 counts as 10 on checks with skills you are proficient in.",
+   "always": [
+    {
+     "b": "buff",
+     "look": "reliable",
+     "n": "Reliable Talent",
+     "self": true,
+     "wear": true,
+     "has": [
+      {
+       "b": "reroll",
+       "on": "d20",
+       "min": 10,
+       "what": "proficient"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.rogue.blindsense",

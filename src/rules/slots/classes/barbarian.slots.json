@@ -100,7 +100,8 @@
       {
        "b": "advantage",
        "on": "attacks by it",
-       "what": "str"
+       "what": "str",
+       "own": true
       },
       {
        "b": "advantage",
@@ -121,7 +122,24 @@
    "lvl": 2,
    "when": "passive",
    "icon": "eye",
-   "does": "Advantage on Dexterity saves against effects you can see (traps, spells), unless you are blinded, deafened or incapacitated."
+   "does": "Advantage on Dexterity saves against effects you can see (traps, spells), unless you are blinded, deafened or incapacitated.",
+   "always": [
+    {
+     "b": "buff",
+     "look": "dsense",
+     "n": "Danger Sense",
+     "self": true,
+     "wear": true,
+     "lost": "blinded, deafened or incapacitated",
+     "has": [
+      {
+       "b": "advantage",
+       "on": "saves",
+       "what": "dex"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.barbarian.extra-attack",
@@ -163,7 +181,22 @@
    "lvl": 7,
    "when": "passive",
    "icon": "eye",
-   "does": "Advantage on initiative; if surprised, you can still act on your first turn if you rage first."
+   "does": "Advantage on initiative; if surprised, you can still act on your first turn if you rage first.",
+   "always": [
+    {
+     "b": "buff",
+     "look": "feral",
+     "n": "Feral Instinct",
+     "self": true,
+     "wear": true,
+     "has": [
+      {
+       "b": "advantage",
+       "on": "initiative"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.barbarian.brutal-critical",
@@ -179,7 +212,13 @@
    "does": "Roll {brutal} more weapon damage die on a melee critical hit.",
    "scale": {
     "brutal": "1@9,2@13,3@17"
-   }
+   },
+   "always": [
+    {
+     "b": "crit",
+     "dice": "@brutal"
+    }
+   ]
   },
   {
    "id": "class.barbarian.relentless-rage",

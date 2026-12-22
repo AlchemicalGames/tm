@@ -10,6 +10,7 @@ import { PL, loadLive, whoOf } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { CLS } from '../../rules/blocks/cls.js';
 
 /** Spells whose failed save keeps a condition until a later save (end of each of the target's turns). */
 export const REPEAT = { 'hold person': 'paralyzed', 'hold monster': 'paralyzed' };
@@ -35,8 +36,13 @@ export function blocks(me, sp, d, targets, dc) {
   return (t) => BK().then((m) => m.onFail(me, sp, t, dc));
 }
 export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
-/** logUse: an ability used from a bar (Wild Shape). */
-export const used = (t, what) => /wild shape/i.test(what) && BK().then((m) => m.onCast(t, 'Wild Shape', {}, [t], 0));
+/** logUse: an ability used from a bar (Wild Shape, a feature with a summons). */
+export function used(t, what) {
+  if (/wild shape/i.test(what)) return void BK().then((m) => m.onCast(t, 'Wild Shape', {}, [t], 0));
+  // a feature that makes something (a cannon, a spirit, a tentacle)
+  const c = t.k === 'p' && CLS.read ? api.charOf(t) : null;
+  if (c && CLS.read.features(c).some(({ s }) => s.name === what && !s.roll && (s.always || []).some((b) => ['summon', 'proxy', 'transform'].includes(b.b)))) BK().then((m) => m.onCast(t, what, {}, [t], 0));
+}
 const now = () => (PL.clock ? PL.clock.s : 0);
 const key = (sp) => String(sp || '').toLowerCase().trim();
 const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));

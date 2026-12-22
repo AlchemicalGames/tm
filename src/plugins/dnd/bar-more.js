@@ -8,7 +8,7 @@
 import { PL } from '../play/index.js';
 import { game, board, camera, net, ui, library } from '../table-api.js';
 import { KINDS, resourcesOf } from '../../rules/actions.js';
-import { slotsLeft } from '../../rules/character.js';
+import { mod, slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { areaAt, stepAt, scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { diceText } from '../../rules/blocks/dice.js';
@@ -17,7 +17,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { roll, withMods, act, use, cast, heal, aid, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -156,6 +156,7 @@ function afterArea(A, t, tab, slot, areas) {
   const I = t.info || {};
   const id = sid();
   spend(BAR.actor() || A, t, tab, slot);
+  if (I.feat) selfEffects(A, t);
   if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
   else log(A, t, null, true);
@@ -164,7 +165,7 @@ function afterArea(A, t, tab, slot, areas) {
   if (I.later || I.rand || (I.again && I.again.only && !t.again)) return;
   if (I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid: id })], ['Done', false, () => {}]]);
+    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => {}]]);
   } else if (I.heal) {
     // Mass Cure Wounds: one roll heals up to six creatures in the area (the DM table picks the caster's side inside)
     const h = scaledHeal(I, slot, A.c);
@@ -236,7 +237,7 @@ export async function castMany(A, t, tab, picks, slot) {
   cast(A, t, null, { tgts, slot, sid: id });
   if (I.save && I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid: id })], ['Done', false, () => {}]]);
+    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => {}]]);
   }
 }
 
@@ -330,7 +331,8 @@ export function metamagic(A, t, tab, slot) {
   const left = sp ? sp.max - (A.st.sh.rs.sp || 0) : 0;
   const one = t.aim && t.aim !== 'area' && !t.area && !(t.info && t.info.multi);
   const I = t.info || {};
-  const fit = { careful: !!t.save, heightened: !!t.save, empowered: !!I.dmg, quickened: tab === 'a', twinned: one, distant: true, extended: true, subtle: true };
+  const saves = !!(t.save || I.save);
+  const fit = { careful: saves, heightened: saves, empowered: !!I.dmg, quickened: tab === 'a', twinned: one, distant: true, extended: /minute|hour/i.test(I.dur || ''), subtle: true };
   const opts = CLS.read.metas(A.c).map((m) => ({ ...m, cost: m.sp || Math.max(1, t.lv || 0) })).filter((m) => fit[m.k] && m.cost <= left);
   if (!opts.length) return false;
   showNext(A, `${esc(t.n)}: Metamagic?`, [['None', true, () => use(A, { ...t, meta: 'none' }, tab, slot)], ...opts.map((m) => [`${m.n.replace(/ Spell$/, '')} (${m.cost} SP)`, false, () => {
@@ -342,6 +344,13 @@ export function metamagic(A, t, tab, slot) {
     use(A, t2, m.k === 'quickened' ? 'b' : tab, slot);
   }])]);
   return true;
+}
+/** Empowered Spell, once the damage is rolled: the lowest dice again, up to the Charisma modifier; the new ones count. */
+export function empower(A, t, r) {
+  const most = Math.max(1, mod((A.c && A.c.ab && A.c.ab.cha) || 10));
+  const low = r.dice.map((d, i) => ({ d, v: r.res[i] })).filter((x) => x.v < (x.d + 1) / 2).sort((a, b) => a.v / a.d - b.v / b.d).slice(0, most);
+  if (!low.length || PL.lab) return;
+  showNext(A, `${esc(t.n)}: <b>${r.total}</b> damage. Empowered Spell?`, [[`Reroll ${low.map((x) => `${x.v} (d${x.d})`).join(', ')}`, true, () => roll(A, { dice: low.map((x) => x.d), bonus: [{ v: -low.reduce((n, x) => n + x.v, 0), k: 'the old dice' }], label: `${t.n}: Empowered Spell`.slice(0, 80), of: r.id })], ['Keep them', false, () => {}]], 'wait');
 }
 // ---- spent spell slots back (Arcane Recovery, Natural Recovery: levels adding up to the budget, none 6th or
 // higher; Eldritch Master: every Pact Magic slot)

@@ -265,7 +265,9 @@ export const plugin = {
       if (DN.role !== 'player') return null;
       const c = DN.sheet && DN.sheet.c;
       const v = c ? c.init : 0;
-      return loadLive().then((live) => live.playerRoll({ dice: [20], bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
+      const t = game.tokById(net.RPS.tok);
+      // what the character has going counts here too (Feral Instinct's advantage)
+      return Promise.all([loadLive(), import('../../rules/effects.js')]).then(([live, fx]) => live.playerRoll({ dice: [20], ...(t ? { adv: fx.initEdge(t, c) } : {}), bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
     },
     tvMessage: (m) => {
       if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd' || m.t === 'prompt' || m.t === 'contest')) {

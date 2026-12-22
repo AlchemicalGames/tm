@@ -8,6 +8,9 @@ import { board, library } from '../table-api.js';
 import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
 import { itemsOf } from '../../rules/gear.js';
+import { gapFt } from '../../rules/effects.js';
+import { CLS } from '../../rules/blocks/cls.js';
+import { CELL } from '../../stamps/art/index.js';
 
 export const ARM = { all: [], byId: new Map(), loaded: null };
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim().split(' ').filter(Boolean);
@@ -77,6 +80,25 @@ export function wearOf(c, t) {
   }
   return [...new Set(out)];
 }
+const OUT = ['unconscious', 'dead'];
+/** The markers of the class features that are always on: a character's own (Danger Sense), and the auras of the party near it (Aura of
+ *  Protection: the best one, while its paladin is conscious). */
+export function classWear(t, tokens, charOf) {
+  const best = new Map();
+  if (!CLS.read || !CLS.read.wears) return [];
+  for (const o of tokens) {
+    if (o.k !== 'p' || o.lv !== t.lv) continue;
+    const c = charOf(o);
+    if (!c || (o !== t && c.enemy)) continue;
+    for (const w of CLS.read.wears(c)) {
+      if (o !== t && (!w.aura || gapFt(o, t, CELL) > w.aura)) continue;
+      if (w.aura && ((o.cond || []).some((k) => OUT.includes(k)) || !(o.hp > 0))) continue;
+      const n = +w.c.split('.')[1] || 0;
+      if (!best.has(w.k) || n > (+best.get(w.k).split('.')[1] || 0)) best.set(w.k, w.c);
+    }
+  }
+  return [...best.values()];
+}
 /** Keep every token's t.wear in step with what it carries (every 2 s; only a change is sent). */
 export function startWear() {
   if (ARM.wearT) return;
@@ -85,7 +107,7 @@ export function startWear() {
     let changed = false;
     for (const t of board.V.tokens) {
       const c = t.k === 'p' && DM.charOf ? DM.charOf(t) : null;
-      const w = wearOf(c, t);
+      const w = [...wearOf(c, t), ...(t.k === 'p' && DM.charOf && !(c && c.enemy) ? classWear(t, board.V.tokens, DM.charOf) : [])];
       const was = Array.isArray(t.wear) ? t.wear : [];
       if (w.join() === was.join()) continue;
       if (w.length) t.wear = w;

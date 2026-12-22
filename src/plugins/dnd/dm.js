@@ -576,10 +576,12 @@ function onRest(kind) {
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
+    delete t.rrN; // Relentless Rage starts at DC 10 again
     // both rests clear every condition but these; a long rest takes off one level of exhaustion
     game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion') } });
     if (kind !== 'short' && exhaustionOf(t) && !(t.cond || []).includes('dead')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'exhaustion' });
     setCharHp(t, r.hp, r.thp);
+    if (kind === 'short') hooks.rested.forEach((fn) => fn(t));
     sendSheet(t);
   }
   game.tokChanged();
@@ -597,7 +599,7 @@ const queue = [];
 let lastTarget = '';
 // dm-play.js hears about rolls and landed damage through these. confirm (the DM decides a player's hit or
 // damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
-export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [] }; // moved(t, was) — a token moved; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [], rested: [] }; // moved(t, was) — a token moved; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

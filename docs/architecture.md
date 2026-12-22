@@ -277,7 +277,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - A **slot** is anything the bar can show (spell, attack, feature, item, monster action), as data in `rules/slots/`. What it does is a list of **blocks**.
 - **Owner:** `rules/slots.js` (`slotSet`), `rules/blocks/index.js` (`BLOCKS`, `checkAll`, `statusOf`), `rules/blocks/read.js` (`rulesOf`: blocks → what the table works from),
-  `rules/blocks/fx.js` (lasting effects), `rules/blocks/choice.js` (what a caster picks, what a spell used again does), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (class features),
+  `rules/blocks/fx.js` (lasting effects), `rules/blocks/choice.js` (what a caster picks, what a spell used again does), `rules/blocks/use.js` (weapons, items, pools), `rules/blocks/cls.js` with `rules/class-read.js` (who has which class or book feature, its pools, passives and bar slot) and `rules/class-act.js` (a feature's own attack, save or area: the same rules a spell's blocks give, `info.feat`), `rules/class-level.js` (values by level),
   `rules/srd/load.js` (loads each file when first needed), `rules/targeting.js` (aim, area, range), `rules/upcast.js`.
 - **One source per thing:** the slot files say what everything is and does (edited by hand or in the Lab; nothing generates them, except the book monsters' slots from their stat
   blocks). `rules/srd/spells-data.js` and `rules/srd/library-data.js` (packed) hold only the SRD's words; `loadSpells` puts a spell's words and its slot together.

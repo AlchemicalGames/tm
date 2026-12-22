@@ -10,7 +10,7 @@ export const FX = new Map();
 const list = (v) => (Array.isArray(v) ? v : []);
 const RESULTS = ['hit', 'crit', 'miss', 'fail', 'save', 'always', 'start', 'end'];
 
-const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster'];
+const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster', 'proficient'];
 /** Whether a block's `what` is something the rolls can be asked about (not a sentence for the DM). */
 export const knownWhat = (what) => String(what || '').toLowerCase().split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).every((x) => WHATS.includes(x) || !!SKILL_AB[x]);
 const PASSIVE = {
@@ -30,11 +30,15 @@ export const passive = (b) => !!(b && PASSIVE[b.b] && PASSIVE[b.b](b));
  */
 export function buffsOf(s, k, L = s[k]) {
   const own = list(L).filter((b) => b && b.b === 'buff' && b.look);
-  const loose = s.for === 'spell' ? list(L).filter(passive) : [];
+  const feat = (s.for === 'feature' || s.for === 'class') && !!s.roll && ((k === 'fail' && !!s.roll.save) || (k === 'hit' && !!s.roll.attack));
+  const loose = s.for === 'spell' || feat ? list(L).filter(passive) : [];
   if (!loose.length) return own;
   if (own.length) return [{ ...own[0], n: own[0].n || s.name, has: [...list(own[0].has), ...loose] }, ...own.slice(1)];
-  return [{ b: 'buff', look: String(s.name).toLowerCase().replace(/[^a-z]/g, '').slice(0, 16) + '_' + k[0], n: s.name, has: loose }];
+  return [{ b: 'buff', look: String(s.name).toLowerCase().replace(/[^a-z]/g, '').slice(0, 16) + '_' + k[0], n: s.name, has: loose, ...(feat ? { dur: (list(L).find((b) => b && b.b === 'condition' && b.dur) || {}).dur || 0 } : {}) }]; // (a feature has no duration of its own: its condition's)
 }
+
+// An ally's aura reaches characters whose page has no paladin's file: what it does is known everywhere.
+FX.set('aop', { n: 'Aura of Protection', ends: '', lost: '', dur: 0, has: [{ b: 'bonus', to: 'save', n: '?' }], by: '', cls: '' });
 
 /** Register every lasting effect (a buff block with a marker) in these slots. Returns the markers it found. */
 export function registerFx(slots) {
@@ -67,13 +71,14 @@ export function active(t) {
     const e = fxOf(c);
     if (!e) continue;
     if (e.lost && INCAP.some((x) => has(t, x))) continue;
+    if (/blinded/.test(e.lost) && (has(t, 'blinded') || has(t, 'deafened'))) continue; // Danger Sense
     if (e.lost === 'incapacitated or speed 0' && STILL.some((x) => has(t, x))) continue;
     out.push([c, e]);
   }
   return out;
 }
 
-export const SKILL_AB = { athletics: 'str', acrobatics: 'dex', 'sleight of hand': 'dex', stealth: 'dex', arcana: 'int', history: 'int', investigation: 'int', nature: 'int', religion: 'int', 'animal handling': 'wis', insight: 'wis', medicine: 'wis', perception: 'wis', survival: 'wis', deception: 'cha', intimidation: 'cha', performance: 'cha', persuasion: 'cha' };
+export const SKILL_AB = { athletics: 'str', acrobatics: 'dex', 'sleight of hand': 'dex', sleight: 'dex', animal: 'wis', stealth: 'dex', arcana: 'int', history: 'int', investigation: 'int', nature: 'int', religion: 'int', 'animal handling': 'wis', insight: 'wis', medicine: 'wis', perception: 'wis', survival: 'wis', deception: 'cha', intimidation: 'cha', performance: 'cha', persuasion: 'cha' };
 /** Whether a block's `what` filter fits this roll. ctx: { ab, skill, kind, aslot }. Empty fits everything. */
 export function fits(what, ctx = {}) {
   const w = String(what || '').toLowerCase().trim();
@@ -83,7 +88,7 @@ export function fits(what, ctx = {}) {
   return w.split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).some((x) =>
     x === ctx.ab || x === ctx.skill || (ctx.skill && SKILL_AB[ctx.skill] === x) || x === ctx.kind ||
     (a && x === 'melee' && !a.ranged && !a.spellAtk) || (a && x === 'ranged' && !!a.ranged) || (a && x === 'spell' && (a.k === 'spell' || !!a.spellAtk)) ||
-    (x === 'caster' && !!ctx.caster) || (a && x === 'weapon' && (a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry))) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.w !== undefined));
+    (x === 'caster' && !!ctx.caster) || (x === 'proficient' && !!ctx.prof) || (a && x === 'weapon' && (a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry))) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.ab !== 'dex' && (a.w !== undefined || !!(a.unarmedStrike || a.unarmed || a.flurry))));
 }
 // TM1.13.0: a bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for
 // the character `c` (a number stays as it is; without a character it counts 0)
@@ -105,22 +110,30 @@ const sidesOf = (d) => {
   return m ? { n: +m[3], times: Math.min(4, +(m[2] || 1)), sign: m[1] ? -1 : 1 } : null;
 };
 
+/** Is this a check with a skill the character is proficient in (its bonus is at least the ability's and the proficiency bonus)? */
+function proficient({ c, skill }) {
+  if (!c || !skill || !c.sk) return false;
+  const v = c.sk[{ 'sleight of hand': 'sleight', 'animal handling': 'animal' }[skill] || skill] || 0;
+  return v - mod((c.ab && c.ab[SKILL_AB[skill]]) || 10) >= (c.prof || 2);
+}
 /**
  * What a roller's markers do to a d20 roll: { adv: [why], dis: [why], bonus: [{ v, k }], dice: [{ n,
  * k, sign }], use: [markers used up by this roll], rr (reroll a d20 of this or less), mn (a d20 under it counts as it) }.
- * kind: 'atk' | 'save' | 'check' | 'init'; ctx: { ab, skill, aslot, target }. (Attacks against a creature: fxAgainst.)
+ * kind: 'atk' | 'save' | 'check' | 'init'; ctx: { ab, skill, aslot, target, c: the character, off: it isn't its turn }. (Attacks
+ * against a creature: fxAgainst.) An advantage with `own` counts only on its own turn (Reckless Attack).
  * `what: 'caster'`: only against the one who put the marker on (Bestow Curse).
  */
 export function fxRoll(roller, kind, ctx = {}) {
   const out = { adv: [], dis: [], bonus: [], dice: [], use: [], rr: 0, mn: 0 };
+  const known = proficient(ctx);
   for (const [m, e] of active(roller)) {
-    const c = { ...ctx, kind: KIND[kind], caster: !!ctx.target && !!roller.mkBy && roller.mkBy[m] === ctx.target.id };
+    const c = { prof: known, ...ctx, kind: KIND[kind], caster: !!ctx.target && !!roller.mkBy && roller.mkBy[m] === ctx.target.id };
     let used = false;
     for (const b of e.has) {
       if (!b) continue;
-      if (b.b === 'advantage' && b.on === ON[kind] && fits(b.what, c)) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
+      if (b.b === 'advantage' && b.on === ON[kind] && !(b.own && ctx.off) && fits(b.what, c)) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
       else if (b.b === 'bonus' && b.to === KIND[kind] && fits(b.what, c)) {
-        const n = amount(b.n, e, ctx.c);
+        const n = b.n === '?' ? +String(m).split('.')[1] || 0 : amount(b.n, e, ctx.c); // "aop.3": the number is in the marker
         if (n) out.bonus.push({ v: n, k: e.n });
         const d = sidesOf(b.dice);
         if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n, sign: d.sign * (b.n < 0 ? -1 : 1) });

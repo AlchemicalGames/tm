@@ -246,7 +246,8 @@
      "dice": "d8",
      "n": 1,
      "what": "weapon",
-     "once": "turn"
+     "once": "turn",
+     "need": "hurt"
     }
    ]
   },
@@ -267,7 +268,8 @@
     {
      "b": "trigger",
      "on": "attacked",
-     "ft": 5
+     "ft": 5,
+     "size": "large"
     },
     {
      "b": "attack",

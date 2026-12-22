@@ -22,10 +22,12 @@ import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
 import { pushEnd } from '../../rules/push.js';
-import { charOf, log, hooks } from './dm.js';
+import { charOf, damage, log, hooks } from './dm.js';
 import { B } from './bar-state.js';
 import { monsterSkill } from '../../rules/combat/read.js';
-import { monOf } from './creature-facts.js';
+import { factsOf, monOf } from './creature-facts.js';
+import { CLS } from '../../rules/blocks/cls.js';
+import { applyDefences } from '../../rules/combat/outcome.js';
 import { actAs } from './action-bar.js';
 import { reactAttack } from './reactions.js';
 import { oaShow, oaClear } from './drag-warn.js';
@@ -73,6 +75,10 @@ function slotFor(me, sp, given) {
   const name = String(sp || '').toLowerCase();
   if (c) {
     const s = c.spells.find((x) => x.n.replace(/^zzz_\s*/i, '').trim().toLowerCase() === name);
+    // a class or book feature the table carries out (its rules came with its blocks)
+    const T = !s && CLS.read ? CLS.read.bar(c) : null;
+    const f = T && [...T.a, ...T.b, ...T.r].find((x) => x.info && x.info.feat && x.n.toLowerCase() === name);
+    if (f) return f;
     const S = byName(srd, name);
     if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: library.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
   }
@@ -103,12 +109,13 @@ export function castFor(me, d0) {
   let d = d0;
   const t = slotFor(me, d.sp, d.aslot);
   const again = !!d.on;
-  const I = (again ? againInfo : chosen)((t && t.info) || {}, (d.n || 0) - 1);
+  const I = extended((again ? againInfo : chosen)((t && t.info) || {}, (d.n || 0) - 1), d.man);
+  const feat = !!I.feat;
   const tgt = d.to ? game.tokById(d.to) : null;
   const tgts = (d.tgts || []).map((id) => game.tokById(id)).filter(Boolean);
   const c = charOf(me);
   const sp = String(d.sp || '');
-  log(me, [[me.nm || 'Someone', 1], [again ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
+  log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
   // the use that ends the spell (Holy Weapon's burst) ends what it left behind first
   const last = again && I.again && I.again.ends;
   if (last && me.ccSp === sp) api.setCond(me, 'concentrating', 0, null);
@@ -123,7 +130,7 @@ export function castFor(me, d0) {
     return;
   }
   if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
-  const dc = (c && c.sc && c.sc.dc) || t.dc || 0;
+  const dc = (feat && t.dc) || (c && c.sc && c.sc.dc) || t.dc || 0;
   let targets = tgt ? [tgt] : tgts;
   // every enemy near the spot saves (Illusory Dragon as it appears)
   if (I.foes && !again) {
@@ -134,7 +141,7 @@ export function castFor(me, d0) {
   // a harmful spell ends its caster's own Sanctuary
   const endsSanct = () => (me.cond || []).includes('sanct') && (I.dmg || I.save) && targets.some((x) => x.id !== me.id && (x.k === 'p') !== (me.k === 'p')) && api.setCond(me, 'sanct', 0, null);
   if (d.tpl) {
-    targets = [...new Set(areas.flatMap(inTpl))].filter((x) => !(I.area && I.area.sh === 'emanation' && x.id === me.id)); // in two of its areas: hit once
+    targets = [...new Set(areas.flatMap(inTpl))].filter((x) => !(I.area && I.area.sh === 'emanation' && x.id === me.id) && !(I.side === 'foes' && (x.k === 'p') === (me.k === 'p'))); // in two of its areas: hit once
     for (const T of board.V.tpls.filter((q) => areas.includes(q.id))) {
       if (/fire/i.test(I.dmg ? I.dmg.type : '') && board.goreAsh) {
         board.goreAsh(T);
@@ -157,6 +164,8 @@ export function castFor(me, d0) {
   const onFail = (x) => {
     if (blocksFail) blocksFail(x);
     if (I.land && I.land.fail) landBlocks(x, I.land.fail.filter((b) => b !== pushed), cast);
+    if (I.kill && x.k === 'p') damage(x, (x.hp || 0) + (x.thp || 0), { who: { id: me.id, nm: me.nm || '' }, label: sp });
+    else if (I.kill) game.tokSetHp(x, 0); // Quivering Palm
   };
   // back from the dead at 1 HP (Revivify, Raise Dead…), or stable at 0 (Spare the Dying): death saves cleared (item 22)
   if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
@@ -213,9 +222,10 @@ export function castFor(me, d0) {
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
     const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {};
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, lvl) : null);
+    if (spec && !more.spec && !feat && c && CLS.read && CLS.read.spellPlus) spec.bonus = (spec.bonus || 0) + CLS.read.spellPlus(c, spec.type).reduce((s, x) => s + x.v, 0); // Elemental Affinity
     const pushSq = pushed ? Math.round(pushed.ft / 5) : 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur), till: I.ctill || '', half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: true, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), onSave: I.saved ? (x) => savedHurt(x, I.saved, me, sp) : null, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
       tpls: /instant/i.test(I.dur || '') || (I.again && I.dmg) ? areas : [] }); // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
@@ -229,6 +239,28 @@ export function castFor(me, d0) {
   // a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
   // its own where it lands
   if ((!I.save || selfCast || willing) && !I.atk && !d.tpl && !I.heal && !I.temp && t.anim && t.anim.use) ownFx(me, targets.length ? targets : [me], t.anim);
+}
+// Extended Spell: twice as long, a day at most
+const extended = (I, man) => (man !== 'extended' ? I : { ...I, dur: String(I.dur || '').replace(/(\d+)(?=\s*(hour|minute))/i, (n, x, u) => String(Math.min(/h/i.test(u) ? 24 : 1440, 2 * +n))), ...(I.cdur ? { cdur: Math.min(86400, 2 * I.cdur) } : {}) });
+/** Metamagic on a save. Careful: as many of the caster's own side as their Charisma modifier succeed by themselves (the weakest first);
+ *  Heightened: the strongest enemy has disadvantage. The DM's panel shows both, and he can let any of them roll. */
+function saveMeta(me, c, targets, man) {
+  if (man !== 'careful' && man !== 'heightened') return {};
+  const own = (x) => (x.k === 'p') === (me.k === 'p');
+  if (man === 'heightened') {
+    const foe = targets.filter((x) => !own(x)).sort((a, b) => (b.hpMax || 0) - (a.hpMax || 0))[0] || targets[0];
+    return foe ? { heavy: foe.id } : {};
+  }
+  const n = Math.max(1, mod((c && c.ab && c.ab.cha) || 10));
+  return { safe: targets.filter(own).sort((a, b) => (a.hp || 0) - (b.hp || 0)).slice(0, n).map((x) => x.id) };
+}
+// damage a creature takes when its save succeeds (Quivering Palm)
+async function savedHurt(x, parts, me, sp) {
+  const live = await loadLive();
+  const r = live.dm.dmRoll({ dice: parts.flatMap((p) => p.dice), bonus: [], label: `${sp}: on a success`.slice(0, 80), who: me.id, secret: true });
+  if (!r) return;
+  const n = r.total + parts.reduce((s, p) => s + p.bonus, 0);
+  damage(x, applyDefences([{ type: parts[0].type, n }], factsOf(x).defences).n, { who: { id: me.id, nm: me.nm || '' }, label: `${sp} (${parts[0].type})` });
 }
 /** An armed smite hit: d = { sp, to, slot, sid } (the creature it struck). Its save, bursts and what a failed save brings. */
 export function smite(me, d) {

@@ -20,11 +20,11 @@ const DMG = [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('type', 'd
 
 /** Every block: { label, group, acts, fields, say(b) → a short line for hover cards and DM notes }. */
 export const BLOCKS = {
-  damage: { label: 'Damage', group: 'Damage', acts: true, fields: [...DMG, f('mod', 'bool', '+ spellcasting modifier'), f('n', 'text', 'How many dice, by character level (0@1,1@5,2@11)'), f('near', 'int', 'On another creature within ft of the target'), f('self', 'bool', 'On yourself'), f('give', 'int', 'The target heals × the damage')], say: (b) => dmg(b) + (b.mod ? ' + mod' : '') },
+  damage: { label: 'Damage', group: 'Damage', acts: true, fields: [...DMG, f('mod', 'bool', '+ spellcasting modifier'), f('n', 'text', 'How many dice, by character level (0@1,1@5,2@11)'), f('near', 'int', 'On another creature within ft of the target'), f('self', 'bool', 'On yourself'), f('give', 'int', 'The target heals × the damage'), f('die', 'text', 'Die size from the slot’s scale (@die)'), f('lvl', 'int', '+ class level × this'), f('ab', 'ability', '+ this ability’s modifier')], say: (b) => dmg(b) + (b.mod ? ' + mod' : '') },
   'damage.rider': { label: 'Extra damage on your hits', group: 'Damage', acts: true, fields: [f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('what', 'text', 'Only on (weapon…)'), f('n', 'text', 'How many dice, by slot level (1@3,2@5)'), f('hit', 'bool', 'And that much to hit')], say: (b) => `+${dmg(b)} on each hit` },
   smite: { label: 'Smite (next hit)', group: 'Damage', acts: true, fields: [f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail')], say: (b) => `next hit +${dmg(b)}` },
   alt: { label: 'Damage instead, when…', group: 'Damage', acts: true, fields: [f('i', 'int', 'Replaces part'), f('when', 'text', 'When'), ...DMG], say: (b) => `${dmg(b)} ${b.when || ''}`.trim() },
-  heal: { label: 'Healing', group: 'Hit points', acts: true, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('mod', 'bool', '+ spellcasting modifier'), f('pool', 'bool', 'Shared pool'), f('lvl', 'int', '+ class level × this')], say: (b) => `heal ${dmg(b)}${b.mod ? ' + mod' : ''}` },
+  heal: { label: 'Healing', group: 'Hit points', acts: true, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('mod', 'bool', '+ spellcasting modifier'), f('pool', 'bool', 'Shared pool'), f('lvl', 'int', '+ class level × this'), f('ab', 'ability', '+ this ability’s modifier'), f('turns', 'bool', 'At the start of each of its turns'), f('half', 'bool', 'Only at half its hit points or fewer')], say: (b) => `heal ${dmg(b)}${b.mod ? ' + mod' : ''}` },
   tempHP: { label: 'Temporary hit points', group: 'Hit points', acts: true, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Bonus'), f('mod', 'bool', '+ spellcasting modifier'), f('turns', 'bool', 'Again at the start of each turn')], say: (b) => `${dmg(b)}${b.mod ? ' + mod' : ''} temp HP` },
   noHeal: { label: "Can't regain hit points", group: 'Hit points', acts: false, fields: [f('until', 'text', 'Until')], say: (b) => `can't regain HP${b.until ? ' until ' + b.until : ''}` },
   maxHP: { label: 'Hit point maximum', group: 'Hit points', acts: false, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Change'), f('until', 'text', 'Until')], say: (b) => `max HP ${b.bonus >= 0 ? '+' : ''}${b.bonus || ''}${b.dice ? ' ' + b.dice : ''}` },
@@ -32,22 +32,22 @@ export const BLOCKS = {
   'save.repeat': { label: 'Repeat the save', group: 'Rolls', acts: true, fields: [f('when', 'pick', 'When', { of: ['end of its turn', 'start of its turn', 'when damaged', 'as an action'] }), f('n', 'int', 'Successes to end it (and failures for…)'), f('then', 'cond', 'After that many failures'), f('a', 'ability', 'Ability (when no save came first)'), f('fail', 'blocks', 'On a failed repeat')], say: (b) => `save again ${b.when || 'at the end of its turns'}`.trim() }, // TM1.10.1 (S3): acts
   contest: { label: 'Contest', group: 'Rolls', acts: true, fields: [f('what', 'pick', 'Kind', { of: ['grapple', 'shove', 'escape', 'other'] }), f('skill', 'skill', 'Your skill'), f('vs', 'skill', 'Their skill')], say: (b) => `contest: ${b.what || b.skill || ''}` },
   check: { label: 'Ability check', group: 'Rolls', acts: true, fields: [f('skill', 'skill', 'Skill'), f('or', 'skill', 'Or')], say: (b) => `${b.skill}${b.or ? ' or ' + b.or : ''} check` },
-  advantage: { label: 'Advantage / disadvantage', group: 'Rolls', acts: true, fields: [f('dis', 'bool', 'Disadvantage'), f('on', 'pick', 'On', { of: ['attacks by it', 'attacks against it', 'saves', 'checks', 'initiative'] }), f('what', 'text', 'Which (ability, skill, vs…)')], say: (b) => `${b.dis ? 'disadvantage' : 'advantage'} on ${b.on || 'rolls'}` },
+  advantage: { label: 'Advantage / disadvantage', group: 'Rolls', acts: true, fields: [f('dis', 'bool', 'Disadvantage'), f('on', 'pick', 'On', { of: ['attacks by it', 'attacks against it', 'saves', 'checks', 'initiative'] }), f('what', 'text', 'Which (ability, skill, vs…)'), f('own', 'bool', 'Only on its own turn')], say: (b) => `${b.dis ? 'disadvantage' : 'advantage'} on ${b.on || 'rolls'}` },
   rollBonus: { label: 'Bonus to a roll', group: 'Rolls', acts: false, fields: [f('dice', 'dice', 'Die'), f('bonus', 'int', 'Flat'), f('on', 'text', 'Which roll')], say: (b) => `${dmg(b)} to ${b.on || 'a roll'}` },
   // TM1.12.0: rerolls act (rules/dice.js): a d20 or damage die showing `le` or less is rolled again once (the new one stays);
   // `min`: a d20 under it counts as it (Reliable Talent). `what`: which rolls (attack, save, check, melee, an ability…)
   reroll: { label: 'Reroll', group: 'Rolls', acts: true, fields: [f('on', 'pick', 'Dice', { of: ['d20', 'damage dice'] }), f('le', 'int', 'Reroll a roll of this or lower'), f('min', 'int', 'A d20 under this counts as this'), f('what', 'text', 'Which rolls (attack, save, check, melee…)')], say: (b) => (b.min ? `a d20 under ${b.min} counts as ${b.min}` : `reroll ${b.on === 'damage dice' ? 'damage dice' : 'a d20'} of ${b.le || 1} or less`) },
   // TM1.12.0: a bonus to a roll or to AC, with a filter (`what`: melee, ranged, str, finesse, spell, an ability or a skill)
-  bonus: { label: 'Bonus', group: 'Rolls', acts: true, fields: [f('to', 'pick', 'To', { of: ['attack', 'damage', 'ac', 'save', 'check', 'initiative'] }), f('n', 'int', 'Flat (±, or by level 2@1,3@9, or an ability)', { scaled: true }), f('dice', 'dice', 'Die'), f('what', 'text', 'Only for (melee, ranged, str, finesse…)')], say: (b) => `${b.n ? (b.n > 0 ? '+' : '') + b.n : ''}${b.dice ? (b.n ? ' + ' : '+') + b.dice : ''} ${b.to === 'ac' ? 'AC' : 'to ' + (b.to || 'rolls')}${b.what ? ' (' + b.what + ')' : ''}` },
+  bonus: { label: 'Bonus', group: 'Rolls', acts: true, fields: [f('to', 'pick', 'To', { of: ['attack', 'damage', 'ac', 'save', 'check', 'initiative'] }), f('n', 'int', 'Flat (±, or by level 2@1,3@9, or an ability; ? from the marker)', { scaled: true }), f('dice', 'dice', 'Die'), f('what', 'text', 'Only for (melee, ranged, str, finesse…)')], say: (b) => `${b.n ? (b.n > 0 ? '+' : '') + b.n : ''}${b.dice ? (b.n ? ' + ' : '+') + b.dice : ''} ${b.to === 'ac' ? 'AC' : 'to ' + (b.to || 'rolls')}${b.what ? ' (' + b.what + ')' : ''}` },
   minMax: { label: 'Maximise / minimum roll', group: 'Rolls', acts: false, fields: [f('max', 'bool', 'Maximise'), f('min', 'int', 'Treat lower as')], say: (b) => (b.max ? 'maximised dice' : `rolls below ${b.min} count as ${b.min}`) },
-  crit: { label: 'Critical hits', group: 'Rolls', acts: true, fields: [f('range', 'int', 'Crits on'), f('dice', 'int', 'Extra dice')], say: (b) => `crit on ${b.range || 20}+` },
+  crit: { label: 'Critical hits', group: 'Rolls', acts: true, fields: [f('range', 'int', 'Crits on'), f('dice', 'text', 'Extra weapon dice (or @scale)')], say: (b) => (b.dice && !b.range ? 'more dice on a critical hit' : `crit on ${b.range || 20}+`) },
   // TM1.10.1 (S9): its own duration (6 = one turn, until the end of the next turn of whoever caused it, or as `till` says); none: the spell's, or until removed (prone: until it stands)
   condition: { label: 'Condition', group: 'Conditions', acts: true, fields: [f('cond', 'cond', 'Condition'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('escape', 'int', 'Escape DC (grapple, web)')], say: (b) => b.cond + (b.escape ? ` (escape DC ${b.escape})` : '') }, // TM1.10.1 (S4): escape
   exhaustion: { label: 'Exhaustion', group: 'Conditions', acts: false, fields: [f('n', 'int', 'Levels (±)')], say: (b) => `${b.n >= 0 ? '+' : ''}${b.n} exhaustion` },
   end: { label: 'End an effect', group: 'Conditions', acts: false, fields: [f('what', 'text', 'Ends (condition, spell, curse…)')], say: (b) => `ends ${b.what || 'an effect'}` },
   // TM1.12.0: the lasting effect: a marker (`look`, a token condition key) on the target or yourself, what it does while
   // it's on (`has`: advantage, bonus, defence, AC, reroll blocks; rules/blocks/fx.js), how long and what ends it
-  buff: { label: 'Lasting effect', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Marker'), f('n', 'text', 'Name'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('ends', 'pick', 'Ends', { of: ['', 'start of your next turn', 'end of your turn', 'when used', 'no attack or damage'] }), f('lost', 'pick', 'Lost while', { of: ['', 'incapacitated', 'incapacitated or speed 0'] }), f('not', 'cond', 'Not on a creature immune to'), f('has', 'blocks', 'While it lasts')], say: (b) => b.n || b.look },
+  buff: { label: 'Lasting effect', group: 'Conditions', acts: true, fields: [f('look', 'text', 'Marker'), f('n', 'text', 'Name'), f('self', 'bool', 'On yourself'), f('dur', 'seconds', 'Lasts'), f('till', 'pick', 'One turn: until the', { of: ['', ...TILLS] }), f('ends', 'pick', 'Ends', { of: ['', 'start of your next turn', 'end of your turn', 'when used', 'no attack or damage'] }), f('lost', 'pick', 'Lost while', { of: ['', 'incapacitated', 'incapacitated or speed 0', 'blinded, deafened or incapacitated'] }), f('not', 'cond', 'Not on a creature immune to'), f('has', 'blocks', 'While it lasts'), f('wear', 'bool', 'Always on (a passive feature)'), f('aura', 'text', 'And on allies within ft (or @scale)'), f('ab', 'ability', 'Its ? is this modifier'), f('die', 'text', 'Its ? is this die (@scale)')], say: (b) => b.n || b.look },
   defence: { label: 'Resistance / immunity', group: 'Defence', acts: true, fields: [f('kind', 'pick', 'Kind', { of: ['resistance', 'immunity', 'vulnerability'] }), f('type', 'dtype', 'Damage type'), f('cond', 'cond', 'Condition immunity'), f('but', 'text', 'Unless (silvered…)')], say: (b) => `${b.kind || 'resistance'}: ${b.type || b.cond || ''}` },
   damageReduce: { label: 'Reduce damage', group: 'Defence', acts: false, fields: [f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Flat'), f('half', 'bool', 'Halve')], say: (b) => (b.half ? 'halve the damage' : `reduce damage by ${dmg(b)}`) },
   ac: { label: 'Armour class', group: 'Defence', acts: true, fields: [f('bonus', 'int', '+ AC'), f('set', 'text', 'Set to (13 + DEX)'), f('min', 'int', 'At least')], say: (b) => (b.set ? `AC ${b.set}` : `+${b.bonus || 0} AC`) },
@@ -78,11 +78,11 @@ export const BLOCKS = {
   mark: { label: 'Mark a target', group: 'Conditions', acts: false, fields: [f('moves', 'bool', 'Move it when the target drops')], say: () => 'marks a target' },
   // TM1.12.0: acts (rules/blocks/use.js): spends from a pool (ki, a feature's own uses: `max` and `per` make one, by level
   // with "2@1,3@3"), or, with `item`, one of the item itself from the character's gear (potions, ammunition)
-  resource: { label: 'Spend / restore a resource', group: 'Resources', acts: true, fields: [f('res', 'text', 'Resource'), f('n', 'int', 'Amount (±)'), f('max', 'text', 'Pool size (3, prof, cha, 2@1,3@5…)'), f('per', 'pick', 'Back on', { of: ['', 'short', 'long', 'dawn'], scaled: true }), f('label', 'text', 'Counter name'), f('red', 'bool', 'Shown as limited uses'), f('item', 'bool', 'Uses up the item')], say: (b) => (b.item ? 'uses up the item' : `${b.n >= 0 ? '+' : ''}${b.n || 0} ${b.res || ''}`.trim()) },
+  resource: { label: 'Spend / restore a resource', group: 'Resources', acts: true, fields: [f('res', 'text', 'Resource'), f('n', 'int', 'Amount (±)'), f('max', 'text', 'Pool size (3, prof, cha, 2@1,3@5…)'), f('per', 'pick', 'Back on', { of: ['', 'short', 'long', 'dawn'], scaled: true }), f('label', 'text', 'Counter name'), f('red', 'bool', 'Shown as limited uses'), f('item', 'bool', 'Uses up the item'), f('on', 'pick', 'Comes back', { of: ['', 'short', 'initiative'] }), f('empty', 'bool', 'Only when none is left')], say: (b) => (b.item ? 'uses up the item' : `${b.n >= 0 ? '+' : ''}${b.n || 0} ${b.res || ''}`.trim()) },
   // TM1.12.0: a reaction waiting for its moment (rules/blocks/use.js triggered)
-  trigger: { label: 'Reaction trigger', group: 'Slots', acts: true, fields: [f('on', 'pick', 'When', { of: ['leaves reach', 'enters reach', 'hit', 'missed', 'attacked', 'ally attacked', 'ranged hit', 'damaged', 'spell cast', 'kill', 'falls'] }), f('ft', 'int', 'Within ft')], say: (b) => `reaction: ${b.on || 'a trigger'}` },
+  trigger: { label: 'Reaction trigger', group: 'Slots', acts: true, fields: [f('on', 'pick', 'When', { of: ['leaves reach', 'enters reach', 'hit', 'missed', 'attacked', 'ally attacked', 'ranged hit', 'damaged', 'spell cast', 'kill', 'falls'] }), f('ft', 'int', 'Within ft'), f('size', 'pick', 'By a creature this big or bigger', { of: ['', 'large'] })], say: (b) => `reaction: ${b.on || 'a trigger'}` },
   // TM1.12.0: something added to an attack (`smite` upgraded): before the roll (+ to hit) or after a hit (a die, a save, a push)
-  rider: { label: 'Attack rider', group: 'Damage', acts: true, fields: [f('when', 'pick', 'When', { of: ['after a hit', 'before the roll'] }), f('hit', 'int', '+ to hit'), f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail'), f('push', 'int', 'Push ft'), f('n', 'text', 'How many dice (or @scale)'), f('what', 'text', 'Only on (weapon, melee, finesse, ranged…)'), f('once', 'pick', 'Once', { of: ['', 'turn'] }), f('mark', 'text', 'Marker left on the target')], say: (b) => [b.hit ? `+${b.hit} to hit` : '', b.dice ? `+${dmg(b)}` : '', b.save ? `${b.save.toUpperCase()} save${b.cond ? ' or ' + b.cond : ''}` : '', b.push ? `push ${b.push} ft` : ''].filter(Boolean).join(', ') || 'rider' },
+  rider: { label: 'Attack rider', group: 'Damage', acts: true, fields: [f('when', 'pick', 'When', { of: ['after a hit', 'before the roll'] }), f('hit', 'int', '+ to hit'), f('dice', 'dice', 'Dice'), f('type', 'dtype', 'Type'), f('save', 'ability', 'Save'), f('cond', 'cond', 'Condition on a fail'), f('push', 'int', 'Push ft'), f('n', 'text', 'How many dice (or @scale)'), f('what', 'text', 'Only on (weapon, melee, finesse, ranged…)'), f('once', 'pick', 'Once', { of: ['', 'turn'] }), f('mark', 'text', 'Marker left on the target'), f('own', 'bool', 'Its own roll (a critical hit doesn’t double it)'), f('need', 'pick', 'Only when', { of: ['', 'advantage or ally', 'hurt'] }), f('die', 'text', 'Die size (@scale)'), f('lvl', 'int', '+ class level × this')], say: (b) => [b.hit ? `+${b.hit} to hit` : '', b.dice ? `+${dmg(b)}` : '', b.save ? `${b.save.toUpperCase()} save${b.cond ? ' or ' + b.cond : ''}` : '', b.push ? `push ${b.push} ft` : ''].filter(Boolean).join(', ') || 'rider' },
   // TM1.12.0: a choice made before an attack (versatile two hands, throw, −5 / +10)
   toggle: { label: 'Choice before the attack', group: 'Damage', acts: true, fields: [f('label', 'text', 'Button'), f('hit', 'int', '± to hit'), f('dice', 'dice', 'Damage dice instead'), f('bonus', 'int', '± damage'), f('thrown', 'bool', 'Thrown (uses the long range)')], say: (b) => b.label || 'a choice' },
   // TM1.12.0: a weapon attack (rules/blocks/use.js weaponOf): ability, dice, properties, range, ammunition, crits
@@ -128,7 +128,7 @@ export function statusOf(s) {
   if (s.ni === true) return 'note';
   if (s.for === 'action') return 'full'; // the bar's standard actions: worked out by the table's own code
   const all = walk(s);
-  const acts = all.filter(({ block: b, path }) => BLOCKS[b.b] && b.b !== 'note' && (s.for === 'monster' ? monsterReads(b, path) : s.for === 'spell' ? spellReads(b, path) : BLOCKS[b.b].acts));
+  const acts = all.filter(({ block: b, path }) => BLOCKS[b.b] && b.b !== 'note' && readsBlock(s, b, path));
   const R = s.roll || {};
   const rolls = !!(R.attack || R.save);
   if (!acts.length) return rolls || (s.area && s.aim === 'area') ? 'part' : 'note';
@@ -164,9 +164,39 @@ function spellReads(b, path) {
   if (inside) return ['damage', 'condition', 'buff'].includes(b.b) || passive(b);
   return SPELL_READS.has(b.b) || passive(b);
 }
+// what the class reader does with a class or book feature's blocks (rules/class-read.js barOf, class-act.js)
+const ACTIONS_BY = /^(action\.[a-z]+|ally attack)$/;
+function featureReads(b, path, s) {
+  const [top, , ...rest] = path.split('.');
+  const R = s.roll || {};
+  const asks = !!(R.save && (s.only || s.aim === 'foe' || (s.aim === 'area' && s.area)));
+  const attack = /^[mr]$/.test(R.attack || '');
+  if (top === 'save') return asks && b.b === 'damage' && !rest.length;
+  if (top === 'hit' && ['rider', 'toggle', 'crit'].includes(b.b)) return !rest.length;
+  if (top === 'hit' && b.b === 'speed' && b.zero) return true; // Sentinel
+  if (top === 'fail' && b.b === 'kill') return asks && !b.below && !b.pool;
+  if (top === 'fail' || top === 'hit') return (top === 'fail' ? asks : attack) && spellReads(b, path);
+  if (top !== 'always') return false;
+  if (rest.includes('has')) return passive(b) || b.b === 'damage.rider';
+  if (rest.length) return false;
+  switch (b.b) {
+    case 'choose': return String(b.of || '').split(',').every((x) => /^(action\.|check:)/.test(x)) || list(s.always).some((x) => x.b === 'buff' && x.self);
+    case 'invoke': return ACTIONS_BY.test(b.slots || '');
+    case 'grant': return b.slot === 'action';
+    case 'condition': return !!b.self || !!s.roll;
+    case 'reroll': return !!b.cost && /attack|failed save/.test(b.what || 'attack');
+    case 'bonus': return b.to === 'damage' && b.what === 'ancestry';
+    case 'resource': return !!b.max || !!b.on || !['long', 'passive'].includes(s.when); // what a use costs, when the bar has it
+    case 'tempHP': return !b.dice || b.dice === 'sup';
+    default: return ['heal', 'buff', 'trigger', 'damageReduce', 'end', 'attack', 'toggle', 'crit', 'summon', 'proxy', 'transform'].includes(b.b);
+  }
+}
+const list = (v) => (Array.isArray(v) ? v : []);
+/** Does the table carry this block out, where the slot has it? */
+export const readsBlock = (s, b, path) => (s.for === 'monster' ? monsterReads(b, path) : s.for === 'spell' ? spellReads(b, path) : s.for === 'class' || s.for === 'feature' ? featureReads(b, path, s) : BLOCKS[b.b].acts);
 /** TM1.0.8.1: whether a slot is Not implemented — its own tickbox (`ni`) when set, else whether it's only a DM note. */
 export const notImplemented = (s) => !!s && (typeof s.ni === 'boolean' ? s.ni : statusOf(s) === 'note');
-export const notesOf = (slot) => walk(slot).filter(({ block, path }) => !(slot && slot.for === 'spell' ? block.b !== 'note' && spellReads(block, path) : BLOCKS[block.b] && BLOCKS[block.b].acts)).map(({ block }) => block);
+export const notesOf = (slot) => walk(slot).filter(({ block, path }) => !(slot && ['spell', 'class', 'feature'].includes(slot.for) ? block.b !== 'note' && readsBlock(slot, block, path) : BLOCKS[block.b] && BLOCKS[block.b].acts)).map(({ block }) => block);
 
 /** Problems with a slot's blocks (warnings, never blocks a save). */
 export function checkBlocks(slot) {
@@ -185,7 +215,7 @@ export function checkBlocks(slot) {
       if (fl.kind === 'dtype' && v !== '?' && String(v).split(/\s*,\s*/).some((x) => !DAMAGE_TYPES.includes(x))) out.push(`${path}.${fl.k}: unknown damage type "${v}"`);
       if (fl.kind === 'cond' && [].concat(v).some((x) => !CONDITIONS.includes(x) && !own.includes(x))) out.push(`${path}.${fl.k}: unknown condition "${v}"`);
       if (fl.kind === 'ability' && !ABILITIES.includes(v)) out.push(`${path}.${fl.k}: unknown ability "${v}"`);
-      if (fl.kind === 'int' && typeof v !== 'number' && !(fl.scaled && /^((\d+@\d+,?)+|str|dex|con|int|wis|cha)$/.test(String(v)))) out.push(`${path}.${fl.k}: should be a number`);
+      if (fl.kind === 'int' && typeof v !== 'number' && !(fl.scaled && /^((\d+@\d+,?)+|str|dex|con|int|wis|cha|\?)$/.test(String(v)))) out.push(`${path}.${fl.k}: should be a number`);
       if (fl.kind === 'pick' && !fl.of.includes(v) && !(fl.scaled && String(v).split(',').every((x) => fl.of.includes(x.split('@')[0])))) out.push(`${path}.${fl.k}: "${v}" isn't one of ${fl.of.filter(Boolean).join(', ')}`);
     }
   }

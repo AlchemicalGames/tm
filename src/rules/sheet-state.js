@@ -37,6 +37,13 @@ export function sheetState(s) {
     if (n) rs[k] = n;
   }
   const out = { a: o.a ? 1 : 0, b: o.b ? 1 : 0, r: o.r ? 1 : 0, ft: clampInt(o.ft, 0, 9999, 0), sl, ps: clampInt(o.ps, 0, 9, 0), ds, hd: clampInt(o.hd, 0, 20, 0), rs, x: clampInt(o.x, 0, 8, 0), dsh: clampInt(o.dsh, 0, 4, 0) };
+  // a multiclass character's hit dice spent, by size ({ 10: 2, 6: 1 }); Song of Rest's die had since the last rest
+  if (o.hk && typeof o.hk === 'object') {
+    const hk = {};
+    for (const d of [6, 8, 10, 12]) if (clampInt(o.hk[d], 0, 20, 0)) hk[d] = clampInt(o.hk[d], 0, 20, 0);
+    if (Object.keys(hk).length) out.hk = hk;
+  }
+  if (o.sg) out.sg = 1;
   // which of the character's items are equipped (indexes into its gear, then the added ones); unset =
   // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
   if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].slice(0, 100);

@@ -3,7 +3,7 @@
 // rules rows each player gets for their own spells and features. Never part of the app's data.
 import { board, library } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
-import { norm } from '../../rules/features.js';
+import { CLS } from '../../rules/blocks/cls.js';
 import { setBookSlots, loadSlots, setBookFeatures, setBookMonsterSlots } from '../../rules/srd/load.js';
 import { rowOf } from '../../rules/blocks/row.js';
 import { sendSheet } from './dm.js';
@@ -29,7 +29,7 @@ export async function loadRules() {
     const feats = await bookSlots(gh, 'books-features.slots.json');
     RULES.features = feats;
     const fp = setBookFeatures(feats);
-    if (fp) fp.then(() => BAR.redraw && BAR.redraw()).catch(() => {});
+    if (fp) await fp.then(() => BAR.redraw && BAR.redraw()).catch(() => {}); // the reader says who has which, before the sheets go out
     // the book monsters (the picker, the search, stat cards) and their actions as slots
     bookMonsters(gh).catch(() => {});
     if (feats) for (const s of feats.slots || []) {
@@ -73,11 +73,10 @@ export function rulesFor(c, t) {
     const r = M.get(s.n.replace(/^zzz_\s*/i, '').trim().toLowerCase());
     if (r && out.length < 80) out.push(r);
   }
-  // the book features their sheet names (name or another name), each carrying its slot
-  const T = ' ' + norm(`${(c && c.feats) || ''} ${(c && c.acts) || ''}`) + ' ';
+  // the book features they have (their sheet names it, or their subclass brings it), each carrying its slot
   const feats = (RULES.features && RULES.features.slots) || [];
-  if (c) for (const s of feats) {
-    if (out.length >= 80 || ![s.name, ...(s.aka || [])].some((n) => T.includes(' ' + norm(n) + ' '))) continue;
+  if (c && CLS.read) for (const s of CLS.read.booksOf(feats, c)) {
+    if (out.length >= 80) break;
     const row = rowOf(s);
     if (row && JSON.stringify(row).length < 1500) out.push(row);
   }

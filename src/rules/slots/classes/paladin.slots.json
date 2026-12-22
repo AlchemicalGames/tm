@@ -247,7 +247,24 @@
    "does": "You and allies within {aura} ft add your Charisma modifier to saving throws while you are conscious.",
    "scale": {
     "aura": "10@6,30@18"
-   }
+   },
+   "always": [
+    {
+     "b": "buff",
+     "look": "aop",
+     "n": "Aura of Protection",
+     "wear": true,
+     "aura": "@aura",
+     "ab": "cha",
+     "has": [
+      {
+       "b": "bonus",
+       "to": "save",
+       "n": "?"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.paladin.aura-of-courage",
@@ -263,7 +280,23 @@
    "does": "You and allies within {aura} ft can’t be frightened while you are conscious.",
    "scale": {
     "aura": "10@10,30@18"
-   }
+   },
+   "always": [
+    {
+     "b": "buff",
+     "look": "aocour",
+     "n": "Aura of Courage",
+     "wear": true,
+     "aura": "@aura",
+     "has": [
+      {
+       "b": "defence",
+       "kind": "immunity",
+       "cond": "frightened"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.paladin.improved-divine-smite",
@@ -419,7 +452,23 @@
    "does": "You and allies within {aura} ft can’t be charmed while you are conscious.",
    "scale": {
     "aura": "10@7,30@18"
-   }
+   },
+   "always": [
+    {
+     "b": "buff",
+     "look": "aodev",
+     "n": "Aura of Devotion",
+     "wear": true,
+     "aura": "@aura",
+     "has": [
+      {
+       "b": "defence",
+       "kind": "immunity",
+       "cond": "charmed"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.paladin.purity-of-spirit",

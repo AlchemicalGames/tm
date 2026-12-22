@@ -71,7 +71,17 @@
    "does": "During a short rest, allies who spend Hit Dice regain an extra d{song} HP.",
    "scale": {
     "song": "6@2,8@9,10@13,12@17"
-   }
+   },
+   "always": [
+    {
+     "b": "buff",
+     "look": "song",
+     "n": "Song of Rest",
+     "wear": true,
+     "aura": "1000",
+     "die": "@song"
+    }
+   ]
   },
   {
    "id": "class.bard.font-of-inspiration",
@@ -106,6 +116,28 @@
      "b": "note",
      "say": "Countercharm: advantage on saves against charm and fear nearby.",
      "tell": true
+    }
+   ]
+  },
+  {
+   "id": "class.bard.superior-inspiration",
+   "name": "Superior Inspiration",
+   "src": "SRD",
+   "for": "class",
+   "kind": "ability",
+   "cls": "bard",
+   "sub": "",
+   "lvl": 20,
+   "when": "passive",
+   "icon": "inspire",
+   "does": "When you roll initiative with no Bardic Inspiration left, you get one use back.",
+   "always": [
+    {
+     "b": "resource",
+     "res": "bi",
+     "n": -1,
+     "on": "initiative",
+     "empty": true
     }
    ]
   },

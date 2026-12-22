@@ -313,7 +313,16 @@
    "lvl": 18,
    "when": "passive",
    "icon": "heal",
-   "does": "At the start of each of your turns, with no more than half your HP and at least 1: regain 5 + Constitution modifier HP."
+   "does": "At the start of each of your turns, with no more than half your HP and at least 1: regain 5 + Constitution modifier HP.",
+   "always": [
+    {
+     "b": "heal",
+     "bonus": 5,
+     "ab": "con",
+     "turns": true,
+     "half": true
+    }
+   ]
   }
  ]
 }

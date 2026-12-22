@@ -54,14 +54,15 @@ export function dmPlayStart() {
   ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
-  hooks.addTo.push(addTo);
+  hooks.addTo.push(addTo, addToRound);
   hooks.roll.push(onRoll);
   hooks.landed.push(relentless);
   hooks.landed.push(afterDamage);
   hooks.turn.push(onTurn);
   hooks.welcome.push(resend);
+  hooks.rested.push((t) => comesBack(t, 'short'));
   // the spells with lasting mechanics (dm-spells.js)
-  spellsStart({ startSave, setCond, log, damage, placeTpl });
+  spellsStart({ startSave, setCond, log, damage, placeTpl, charOf });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
   hooks.moved.push(spellsMoved, ridersMoved);
   hooks.moved.push(() => areaMarks());
@@ -330,23 +331,25 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0 }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, onSave, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = game.tokById(tid);
     if (!t) continue;
     const p = playerOf(t);
-    const auto = autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
-    r.rows.push({ id: t.id, st: auto ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto });
-    if (p && !auto) net.rsTo(p, { t: 'save', sid: id, a, why: r.why });
+    const free = safe.includes(t.id) ? 'Careful Spell' : ''; // succeeds without a roll
+    const auto = free ? '' : autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
+    r.rows.push({ id: t.id, st: auto || free ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto, ...(free ? { safe: free } : {}) });
+    if (p && !auto && !free) net.rsTo(p, { t: 'save', sid: id, a, why: r.why, ...(heavy === t.id ? { dis: 1 } : {}) });
   }
   if (!r.rows.length) return null;
   R.set(id, r);
   // once the caller has its round (its animation waits for each result)
   setTimeout(() => {
     for (const row of r.rows) if (row.auto) autoFailed(r, row);
+      else if (row.safe) settleRow(r, row, 'saved');
     draw();
   }, 0);
   if (dmg && dmg.length) {
@@ -393,6 +396,7 @@ function onRoll(roll) {
   if (!r) return false;
   if (/damage/i.test(roll.label)) {
     r.dmgTotal = roll.total;
+    r.rid = roll.id;
     if (r.dparts) r.parts = splitParts(r.dparts, roll); // Flame Strike's fire and radiant judged apart
     if (r.auto && allIn(r.rows)) applyDamage(r); // the panel's own Roll damage lays it on as it lands
     else if (r.auto) r.pend = true; // once every save is in
@@ -405,6 +409,16 @@ function onRoll(roll) {
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
   settleRow(r, row, saveOutcome({ total: row.total }, r.dc));
+  draw();
+  return true;
+}
+/** A roll that changes the damage of a save round still open (Empowered Spell's rerolled dice). */
+function addToRound(of, roll) {
+  const r = [...R.values()].find((x) => x.rid === of);
+  if (!r) return false;
+  if (r.applied) return void ui.toast('That damage is already applied: the rerolled dice change nothing.', true), true;
+  r.dmgTotal = Math.max(0, r.dmgTotal + roll.total);
+  if (r.parts && r.parts.length) r.parts[0].n = Math.max(0, r.parts[0].n + roll.total);
   draw();
   return true;
 }
@@ -431,6 +445,7 @@ function settleRow(r, row, result) {
   // repeat save that succeeds ends it
   if (t && failed && r.marks) putMarks(t, r.marks, { me: game.tokById(r.from) || t, dur: r.markDur, cc: r.cc });
   if (t && failed && r.onFail) r.onFail(t); // Polymorph, Command…
+  if (t && saved && r.onSave) r.onSave(t);
   // `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
   // (with no condition, the save ends a compulsion or the other effects)
   const also = [...(r.also || []), ...(r.marks || []).map((m) => m.c)];
@@ -484,12 +499,13 @@ async function rollFor(r) {
     if (!t) continue;
     const v = saveBonus(t, r.a);
     // Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
-    const mo = rollMods(t, 'save', r.a);
+    const mo = rollMods(t, 'save', r.a, null, null, t.k === 'p' ? charOf(t) : null);
+    if (r.heavy === t.id) mo.dis.push('Heightened Spell');
     const dice = [20, ...mo.dice.map((d) => d.n)];
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
     const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell)], mo.dis);
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: v ? [{ v, k: 'Save' }] : [], label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: [...(v ? [{ v, k: 'Save' }] : []), ...(mo.bonus || [])].slice(0, 6), ...(mo.rr ? { rr: mo.rr } : {}), label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
   }
 }
 // the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
@@ -562,8 +578,9 @@ function rerollRow(r, id) {
 function rollAnyway(r, id) {
   const row = r.rows.find((x) => x.id === id);
   const t = game.tokById(id);
-  if (!row || !t || !row.auto || r.applied) return;
+  if (!row || !t || !(row.auto || row.safe) || r.applied) return;
   row.auto = '';
+  row.safe = '';
   reopen(r, row, t, 'roll anyway');
   draw();
 }
@@ -649,11 +666,11 @@ function draw() {
       // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
       const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? saveDamage(r, factsOf(t), pass === true) : null;
       const L = pass === false && t && t.k !== 'p' ? factsOf(t).legendary : null;
-      const any = row.auto && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="The rules fail this save for a creature that is ${row.auto}. Let it roll instead.">Roll anyway</button>` : '';
+      const any = (row.auto || row.safe) && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${row.safe ? `${row.safe}: this one succeeds without a roll. Let it roll instead.` : `The rules fail this save for a creature that is ${row.auto}. Let it roll instead.`}">Roll anyway</button>` : '';
       const ag = pass === false && !row.auto && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
       const lr = L && L.left ? `<button data-do="lr" data-sid="${r.sid}" data-id="${esc(row.id)}" title="Legendary Resistance: succeed instead (${L.left} of ${L.max} left today)">Succeed instead</button>` : '';
-      const got = D && (row.total !== null || row.auto || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
-      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.auto ? row.auto : row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${row.lr ? 'saved (legendary)' : pass ? 'saved' : 'failed'}</span>`}${row.imm ? `<span class="got">immune: not ${esc(row.imm)}</span>` : ''}${got}${lr}${ag}${any}</div>`;
+      const got = D && (row.total !== null || row.auto || row.safe || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
+      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.auto || row.safe ? row.auto || row.safe : row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${row.lr ? 'saved (legendary)' : pass ? 'saved' : 'failed'}</span>`}${row.imm ? `<span class="got">immune: not ${esc(row.imm)}</span>` : ''}${got}${lr}${ag}${any}</div>`;
     }).join('');
     const needDm = r.rows.some((x) => x.st === 'dm' && x.total === null);
     const own = r.spec && r.dmgTotal === null;
@@ -694,6 +711,7 @@ function endWithTurn(who, at) {
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
   if (!t) return void (lastTurn = ''); // the fight is over: what ends with a turn goes by the clock now
+  if (!lastTurn) for (const o of game.CB.ord || []) comesBack(game.tokById(o.id), 'initiative'); // the fight's first turn
   if (lastTurn && lastTurn !== t.id) endWithTurn(lastTurn, 'end');
   endWithTurn(t.id, 'start');
   // and any lasting effect that ends at the start of its next turn (blocks/fx.js), but not one that waits for someone else's
@@ -707,10 +725,30 @@ function onTurn(t) {
   lastTurn = t.id;
   spellsTurn(t, prev);
   landTurn(t); // Heroism's temporary hit points
+  const c = t.k === 'p' && CLS.read ? charOf(t) : null;
+  const up = c && CLS.read.turnHeal ? CLS.read.turnHeal(c) : null; // Survivor
+  if (up && t.hp > 0 && (!up.half || t.hp <= Math.floor((t.hpMax || 0) / 2))) healTok(t, up.v, t, { spell: up.n });
   ridersTurn(t, prev); // damage each turn from a monster's hit
   legendaryOffer(prev, B, actAs);
 }
 let lastTurn = '';
+/** Uses a feature gives back at a moment ('short' rest, 'initiative'): Sorcerous Restoration, Superior Inspiration. */
+export function comesBack(t, on) {
+  const c = t && t.k === 'p' && CLS.read && CLS.read.backOn ? charOf(t) : null;
+  if (!c) return;
+  const sh = sheetState(t.sh);
+  let any = '';
+  for (const b of CLS.read.backOn(c, on)) {
+    const p = resourcesOf(c).find((x) => x.id === b.res);
+    const used = sh.rs[b.res] || 0;
+    if (!p || !used || (b.empty && used < p.max)) continue;
+    sh.rs[b.res] = Math.max(0, used - b.back);
+    any = b.n;
+  }
+  if (!any) return;
+  applySheet(t, sh);
+  log(t, [[t.nm || 'Someone', 1], [`: ${any}`]]);
+}
 
 // once a second: durations run out on the game clock; new conditions pulse with a sound
 function tick() {

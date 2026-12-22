@@ -452,7 +452,8 @@
      "dice": "10d10",
      "type": "psychic",
      "what": "attack",
-     "note": "gone until the end of your next turn"
+     "note": "gone until the end of your next turn",
+     "own": true
     }
    ]
   }

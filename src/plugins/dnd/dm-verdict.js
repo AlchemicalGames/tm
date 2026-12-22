@@ -10,13 +10,13 @@
 // What the DM picks goes to the players: `verdict` (the roller's result plays out; everyone sees the hit land or the
 // miss fly past), and when damage lands `hit` (the hit player sees it, everyone else a floating number; monsters' HP
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
-import { game, board, camera, net, ui } from '../table-api.js';
+import { game, board, camera, net, ui, library } from '../table-api.js';
 import { PL, fx, loadReveal, dock } from '../play/index.js';
 import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
-import { acMods, acWith, gapFt } from '../../rules/effects.js';
+import { acMods, acWith, gapFt, sizeRank } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -182,7 +182,7 @@ export function addTo(of, roll) {
     // Lucky: the player rolled another d20 and takes the better one
     const better = d20Of(roll) > d20Of(box.roll) ? roll : null;
     if (better) box.roll = { ...box.roll, res: roll.res, dice: roll.dice, keep: roll.keep, drop: roll.drop, natural: roll.natural, total: roll.total };
-  } else box.extra += roll.natural;
+  } else box.extra += roll.total;
   draw(box);
   return true;
 }
@@ -199,7 +199,7 @@ function blocks(t) {
 }
 // ---- the verdict: to every screen (the roller's result plays out; the hit lands or the miss flies past)
 function sendVerdict(roll, v, t) {
-  const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}), ...(v === 'miss' && blocks(t) ? { blk: 1 } : {}) };
+  const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}), ...(v === 'miss' && blocks(t) ? { blk: 1 } : {}), ...(t && /^(hit|crit)$/.test(v) && t.hpMax > 0 && t.hp >= t.hpMax ? { full: 1 } : {}) };
   if (net.RS && net.RS.on) net.tvSend({ t: 'verdict', ...m });
   dispatchEvent(new CustomEvent('tm1:verdict', { detail: m })); // the DM's own Action bar (a monster's attack)
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));
@@ -300,6 +300,7 @@ export function offerSlots(t, on, other, extra = {}) {
   for (const x of CLS.read.reactsTo(c, on)) {
     if (x.halve || (x.reduce && on === 'ranged hit')) continue;
     if (x.cost && !canPayRes(t, c, x.cost)) continue;
+    if (x.trigSize === 'large' && other && sizeRank(other, library.srd) < 3) continue; // Giant Killer
     const kind = x.wpn ? 'strike' : x.reduce ? 'reduce' : 'slot';
     const d = (x.ownRide && x.ownRide.sup) || (x.reduce && x.reduce.sup) ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0;
     if (offer(t, kind, other, { ...extra, on, sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64), ...(d ? { d } : {}) }, true)) any = true;

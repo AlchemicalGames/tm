@@ -9,24 +9,16 @@ import { norm } from './features.js';
 import { registerFx } from './blocks/fx.js';
 import { actionRules } from './blocks/act-read.js';
 import { CLS } from './blocks/cls.js';
+import { atLevel } from './class-level.js';
+import { classLevels } from './class-levels.js';
+import { asksSave, featureActs } from './class-act.js';
 import ACTIONS from './slots/actions.slots.json' with { type: 'json' };
 
 const FILES = new Map(); // class key → its file
 const SLOT_BY_ID = new Map(); // every class slot by id, made when the files load (a click is then one look-up)
 const list = (v) => (Array.isArray(v) ? v : []);
 const TAB = { action: 'a', bonus: 'b', reaction: 'r', rider: 'a', free: 'a' };
-const num = (v) => (/^\d+\/\d+$/.test(String(v)) ? String(v).split('/').reduce((a, b) => a / b) : isNaN(+v) ? v : +v);
-/** A value by level: "2@1,3@9,4@16" → the last step at or under `L`; anything else as it is. */
-export function atLevel(spec, L) {
-  const s = String(spec ?? '');
-  if (!s.includes('@')) return num(s);
-  let out = '';
-  for (const part of s.split(',')) {
-    const [v, at] = part.split('@');
-    if (L >= +at) out = v;
-  }
-  return num(out);
-}
+export { atLevel };
 const ab = (c, k) => (k === 'strdex' ? Math.max(ab(c, 'str'), ab(c, 'dex')) : mod((c && c.ab && c.ab[k]) || 10));
 const dcOf = (c, k) => 8 + ((c && c.prof) || 2) + ab(c, k || 'wis');
 const sides = (dice) => {
@@ -65,6 +57,22 @@ const BOOKS = { slots: [] };
 const memo = new Map(); // a few characters' features (a party's turns take turns, so one remembered isn't enough)
 const sheetText = (c) => ' ' + norm(`${(c && c.feats) || ''} ${(c && c.acts) || ''}`) + ' ';
 const named = (s, T) => [s.name, ...list(s.aka)].some((n) => T.includes(' ' + norm(n) + ' '));
+// a subclass's own words, without what every subclass of its class is called ("Path of the Berserker" → berserker)
+const FILLER = /^(the|of|a|path|college|domain|circle|way|oath|school|archetype|bloodline|patron|tradition|origin|warrior|otherworldly|martial|roguish|ranger|primal|sacred|monastic|sorcerous)$/;
+const core = (text) => norm(text).split(' ').filter((w) => w && !FILLER.test(w));
+/** Is this the subclass typed in brackets in the class box ("Fighter 3 (Champion)")? `sub`: a book feature's own word for it. */
+const isSub = (typed, ...names) => {
+  const T = core(typed);
+  return T.length > 0 && names.some((n) => { const N = core(n); return N.length > 0 && N.every((w) => T.includes(w)); });
+};
+/** The subclass typed for each class: { fighter: 'Champion' }. */
+const subsOf = (c) => Object.fromEntries(classLevels(c && c.cls, c && c.lvl).filter((x) => x.sub).map((x) => [x.k, x.sub]));
+/** Has this character the book feature: named on their sheet, or their typed subclass brings it at their level? */
+function hasBook(s, c, T, subs, cl) {
+  if (named(s, T)) return true;
+  const k = s.sub && s.lvl && !s.opt && subs[s.cls] && cl.find((x) => x.k === s.cls);
+  return !!k && k.lvl >= s.lvl && s.sub.split(',').some((n) => isSub(subs[s.cls], n));
+}
 /** [{ s: slot, L: its class's level, k: class }] for every class feature this character has. */
 export function featuresOf(c) {
   const key = (c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}` : '') + '|' + BOOKS.slots.length;
@@ -72,22 +80,29 @@ export function featuresOf(c) {
   if (hit) return hit;
   const out = [];
   const T = sheetText(c);
+  const subs = subsOf(c);
   for (const { k, lvl: L } of classesOf(c && c.cls, c && c.lvl)) {
     const f = FILES.get(k);
     if (!f) continue;
-    const sub = T.includes(' ' + norm(f.subName) + ' ') || f.slots.some((s) => s.sub && s.lvl <= L && named(s, T));
+    const sub = T.includes(' ' + norm(f.subName) + ' ') || isSub(subs[k], f.subName) || f.slots.some((s) => s.sub && s.lvl <= L && named(s, T));
     for (const s of f.slots) if (s.lvl <= L && (!s.sub || sub) && (!s.opt || named(s, T))) out.push({ s, L, k });
   }
   // a book feature when the sheet names it, at its class's level (else the character's)
-  const cl = classesOf(c && c.cls, c && c.lvl);
+  const cl = classLevels(c && c.cls, c && c.lvl);
   for (const s of BOOKS.slots) {
-    if (s.base || !named(s, T)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
+    if (s.base || !hasBook(s, c, T, subs, cl)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
     const k = s.cls && cl.find((x) => x.k === s.cls);
     out.push({ s, L: k ? k.lvl : (c && c.lvl) || 1, k: s.cls || 'books' });
   }
   if (memo.size > 24) memo.clear();
   memo.set(key, out);
   return out;
+}
+
+/** Which of these book features the character has (the rows a player is sent with their sheet). */
+export function booksOf(slots, c) {
+  const [T, subs, cl] = [sheetText(c), subsOf(c), classLevels(c && c.cls, c && c.lvl)];
+  return list(slots).filter((s) => hasBook(s, c, T, subs, cl));
 }
 
 // ---- pools
@@ -97,9 +112,11 @@ function poolMax(v, c, L) {
   if (/^\d+\*level$/.test(s)) return +s.split('*')[0] * L;
   if (/^(str|dex|con|int|wis|cha)\+\d+$/.test(s)) return Math.max(1, ab(c, s.slice(0, 3)) + +s.slice(4));
   if (/^(str|dex|con|int|wis|cha)$/.test(s)) return Math.max(1, ab(c, s));
+  if (/^(\d+\*)?prof$/.test(s)) return (parseInt(s, 10) || 1) * ((c && c.prof) || 2);
   return +s || 0;
 }
-/** The class counters: [{ id, n, max, per, kind: 'g' | 'rd', dice: [] }] (a later one with the same id wins). */
+/** The class counters: [{ id, n, max, per, kind: 'g' | 'rd', dice: [] }] (the same counter from two classes, a cleric's
+ *  and a paladin's Channel Divinity: the bigger one, never both). */
 export function poolsOf(c) {
   const out = new Map();
   for (const { s, L } of featuresOf(c)) for (const b of list(s.always)) {
@@ -109,7 +126,7 @@ export function poolsOf(c) {
     // a pool of dice (superiority dice: d8 by level); a second source adds its own (Martial Adept: one d6)
     const dice = b.die ? Array(max).fill(+atLevel(b.die, L)) : [];
     if (was && b.die && was.dice.length) out.set(b.res, { ...was, max: was.max + max, dice: [...was.dice, ...dice].sort((x, y) => y - x) });
-    else out.set(b.res, { kind: b.red ? 'rd' : 'g', dice, id: b.res, n: b.label || s.name, max, per: String(atLevel(b.per, L)) });
+    else if (!was || max >= was.max) out.set(b.res, { kind: b.red ? 'rd' : 'g', dice, id: b.res, n: b.label || s.name, max, per: String(atLevel(b.per, L)) });
   }
   return [...out.values()];
 }
@@ -122,11 +139,12 @@ for (const sl of ACTIONS.slots) if (!ACTION_BY_ID.has(sl.id)) ACTION_BY_ID.set(s
 const actionSlot = (id) => ACTION_BY_ID.get(id) || null;
 function rideOf(r, s, L, c) {
   const n = String(r.n || '').startsWith('@') ? +atLevel(s.scale[r.n.slice(1)], L) : +(r.n || 0);
-  const d = sides(r.dice);
+  const d = r.die ? [+atLevel((s.scale || {})[String(r.die).slice(1)], L) || 4] : sides(r.dice);
   const dice = n && d.length ? Array(n).fill(d[0]) : d;
   const o = { n: s.name, dice, type: r.type || '', what: r.what || '' };
-  for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto', 'mark']) if (r[k]) o[k] = r[k];
-  if (r.bonus) o.bonus = ab(c, r.bonus);
+  for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto', 'mark', 'own']) if (r[k]) o[k] = r[k];
+  if (r.bonus) o.bonus = typeof r.bonus === 'number' ? r.bonus : ab(c, r.bonus);
+  if (r.lvl) o.bonus = (o.bonus || 0) + r.lvl * L;
   if (r.save) o.dc = dcOf(c, s.dcAb);
   if (r.dice === 'sup') o.sup = 1; // a superiority die (the bar rolls the next one left)
   if (r.when === 'before the roll') o.pre = 1; // added to the attack roll while the DM decides (Precision Attack)
@@ -188,6 +206,8 @@ export function barOf(s, L, c) {
         if (b.n > 1) o.flurry = b.n;
       } else if (actionSlot(b.slots)) Object.assign(o, actionRules(actionSlot(b.slots)));
     } else if (b.b === 'choose') {
+      const known = (x) => actionSlot(x) || x.startsWith('check:') || look;
+      if (!String(b.of).split(',').every(known)) continue; // a choice in words: the note says it
       o.choose = String(b.of).split(',').map((x) => {
         const a = actionSlot(x);
         if (a) return [a.name, actionRules(a)];
@@ -198,7 +218,7 @@ export function barOf(s, L, c) {
     } else if (b.b === 'note') {
       if (b.tell && !o.nomech) o.nomech = 'tell';
       if (b.dm && !o.nomech) o.nomech = 'dm';
-    } else if (b.b === 'trigger') o.trig = b.on;
+    } else if (b.b === 'trigger') Object.assign(o, { trig: b.on }, b.size ? { trigSize: b.size } : {});
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
       else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
@@ -211,6 +231,7 @@ export function barOf(s, L, c) {
   const own = list(s.hit).find((b) => b.b === 'rider' && b.auto && o.wpn);
   if (own) o.ownRide = rideOf(own, s, L, c);
   if (o.save && s.dcAb) o.dc = dcOf(c, s.dcAb);
+  Object.assign(o, featureActs(s, L, c)); // its attack, or its save and what follows
   if (rides.length) {
     o.ride = rides;
     if (rides[0].need === 'advantage or ally') o.sneak = rides[0].dice.length;
@@ -246,8 +267,34 @@ export function reacts(c, kind) {
 /** the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
  *  [{ label, hit, bonus, what: 'heavy' | 'ranged' | '', title }]. */
 export const togglesOf = (c) => featuresOf(c).flatMap(({ s }) => [...list(s.always), ...list(s.hit)].filter((b) => b.b === 'toggle').map((b) => ({ label: b.label || '−5 / +10', hit: b.hit || 0, bonus: b.bonus || 0, what: b.what || '', title: s.name })));
+/** How many more of the weapon's dice a melee critical hit rolls (Brutal Critical). */
+export const critDice = (c) => featuresOf(c).reduce((n, { s, L }) => Math.max(n, ...list(s.always).filter((b) => b.b === 'crit' && b.dice).map((b) => (String(b.dice).startsWith('@') ? +atLevel(s.scale[b.dice.slice(1)], L) : +b.dice) || 0)), 0);
 /** The lowest d20 that is a critical hit with a weapon (Improved Critical 19, Superior Critical 18), from the features' crit blocks. */
 export const critOn = (c) => Math.min(20, ...featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'crit' && b.range).map((b) => +b.range)));
+/** Always on, with no marker of its own (Danger Sense, Aura of Protection): [{ c: its marker, aura: feet or 0, all }]. The DM's
+ *  table keeps them on the token beside what its items do (armoury-dm.js); `aura`: on every ally that close too. */
+export const wears = (c) => featuresOf(c).flatMap(({ s, L }) => list(s.always).filter((b) => b.b === 'buff' && b.wear).map((b) => ({
+  c: b.look + (b.ab ? '.' + Math.max(1, ab(c, b.ab)) : b.die ? '.' + atLevel((s.scale || {})[String(b.die).slice(1)], L) : ''), k: b.look, n: b.n || s.name, aura: b.aura ? +atLevel((s.scale || {})[String(b.aura).slice(1)], L) || +b.aura || 0 : 0,
+})));
+/** What comes back at a moment ('short' rest, 'initiative'): [{ res, n, empty: only when none is left }]. */
+export const backOn = (c, on) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'resource' && b.n < 0 && b.on === on).map((b) => ({ n: s.name, res: b.res, back: -b.n, empty: !!b.empty })));
+/** Hit points it regains as its turn starts, when it has few enough left (Survivor): { n, v, half } or null. */
+export const turnHeal = (c) => {
+  for (const { s } of featuresOf(c)) for (const b of list(s.always)) if (b.b === 'heal' && b.turns) return { n: s.name, v: (b.bonus || 0) + (b.ab ? ab(c, b.ab) : 0), half: !!b.half };
+  return null;
+};
+// a dragon ancestor's damage type, from the sheet's words ("Dragon Ancestor: Red (Fire)")
+const DRAGONS = { black: 'acid', copper: 'acid', blue: 'lightning', bronze: 'lightning', brass: 'fire', gold: 'fire', red: 'fire', green: 'poison', silver: 'cold', white: 'cold' };
+export function ancestry(c) {
+  const at = /(?:dragon ancestor|draconic bloodline)([\s\S]{0,240})/gi;
+  for (const [, words] of `${(c && c.cls) || ''} ${(c && c.feats) || ''}`.matchAll(at)) {
+    const m = /\b(acid|cold|fire|lightning|poison)\b/i.exec(words) || /\b(black|copper|blue|bronze|brass|gold|red|green|silver|white)\b/i.exec(words);
+    if (m) return DRAGONS[m[1].toLowerCase()] || m[1].toLowerCase();
+  }
+  return '';
+}
+/** An ability's modifier added to a spell's damage of the ancestor's type (Elemental Affinity): [{ n, v }]. */
+export const spellPlus = (c, type) => (!type || ancestry(c) !== type ? [] : featuresOf(c)).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'bonus' && b.to === 'damage' && b.what === 'ancestry').map((b) => ({ n: s.name, v: ab(c, b.n) })));
 /** the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
 export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
 /** the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
@@ -267,4 +314,4 @@ export function recipe(id, c) {
 export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
-const READ = { oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+const READ = { critDice, wears, backOn, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

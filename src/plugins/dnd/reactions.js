@@ -27,7 +27,8 @@ export function savePrompt(m, sheet) {
   el.className = 'dnSaveP';
   const A = ABILITY_NAMES[m.a];
   const me = BAR.actor ? BAR.actor() : null;
-  const extra = me ? withMods(me, { dice: [20], bonus: [], label: '' }, 'save', m.a) : null;
+  const edge = m.dis ? { edge: { plus: [], minus: ['Heightened Spell'] } } : {};
+  const extra = me ? withMods(me, { dice: [20], bonus: [], label: '', ...edge }, 'save', m.a) : null;
   const notes = extra ? [extra.dice.length > 1 ? extra.label.replace(/^ \+ /, '') : '', extra.adv === 1 ? 'advantage' : extra.adv === -1 ? 'disadvantage' : ''].filter(Boolean) : [];
   el.innerHTML = `<h3>${esc(m.why)}</h3><p>Roll a <b>${A}</b> saving throw${notes.length ? ` <small>(${esc(notes.join(', '))})</small>` : ''}.</p><div class="row"><button type="button" class="primary" data-s="1">Roll</button>${me && (me.t.cond || []).includes('inspired') ? `<button type="button" data-s="2" title="Add your inspiration die">Roll + inspiration (d${me.t.bi || 6})</button>` : ''}<button type="button" data-s="0" title="An effect the game doesn’t know about means you don’t roll">Cancel</button></div>`;
   el.addEventListener('click', async (e) => {
@@ -42,7 +43,7 @@ export function savePrompt(m, sheet) {
     const c = sheet() && sheet().c;
     const v = c ? c.sv[m.a] || 0 : 0;
     let req = { dice: [20], bonus: v ? [{ v, k: 'Save' }] : [], label: `${A} save (${m.why})`.slice(0, 80), sid: m.sid };
-    if (me) req = withMods(me, req, 'save', m.a);
+    if (me) req = withMods(me, { ...req, ...edge }, 'save', m.a);
     if (b.dataset.s === '2' && me) {
       req.dice = [...req.dice, me.t.bi || 6];
       cond(me, me.t, 'inspired', 0);

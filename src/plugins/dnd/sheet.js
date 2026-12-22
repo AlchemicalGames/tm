@@ -4,15 +4,16 @@
 // asked for through `set` (a player's page sends them to the DM; the DM applies them straight away). Rules help, never
 // enforce: everything is a button the player can press or not, and every number can be changed.
 import { byName } from '../../rules/lookup.js';
-import { ABILITIES, ABILITY_NAMES, SKILLS, classKeyOf, deathSave, mod, rollRequest, sheetState, signed, slotsLeft } from '../../rules/character.js';
+import { ABILITIES, ABILITY_NAMES, SKILLS, classKeyOf, deathSave, hitDice, mod, rollRequest, sheetState, signed, slotsLeft, spendHitDie } from '../../rules/character.js';
 import { applyHp } from '../../rules/hit-points.js';
-import { fxRoll, SKILL_AB } from '../../rules/blocks/fx.js';
+import { rollMods } from '../../rules/effects.js';
+import { BAR } from './bar-state.js';
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
 import { characterSlots, edgeOf, resourcesOf } from '../../rules/actions.js';
-import { autoFails, conditionDis, conditionName } from '../../rules/condition-rules.js';
+import { conditionName } from '../../rules/condition-rules.js';
 import { esc } from '../../ui/html.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
@@ -40,29 +41,26 @@ export function mountSheet(root, o) {
   async function roll(what, extra = {}) {
     /** @type {any} */
     const req = { ...rollRequest(c, what), ...extra };
-    // Guidance on an ability check, Resistance on a save: a d4 added, then the marker is used up
     const t = o.tok && o.tok();
-    const use = t && (what.k === 'check' || what.k === 'skill' ? 'guided' : what.k === 'save' ? 'resisted' : '');
-    if (use && (t.cond || []).includes(use)) {
-      req.dice = [...req.dice, 4];
-      req.label = `${req.label} + ${use === 'guided' ? 'Guidance' : 'Resistance'}`.slice(0, 80);
-      if (o.setCond) o.setCond(use, false);
-    }
     // checks and saves are slots too (actions.slots.json): lasting effects change them as they change the bar's
-    // rolls (Help's advantage, then used up — TM1.10.1 S20; a potion's advantage on Strength checks; Reliable Talent…)
+    // rolls (Bless and Bane, Guidance and Help, then used up; Aura of Protection; Reliable Talent…)
     const kind = what.k === 'skill' ? 'check' : what.k;
     if (t && ['check', 'save', 'init'].includes(kind)) {
-      const f = fxRoll(t, kind, { ab: what.a || SKILL_AB[what.s] || '', skill: what.s || '' });
-      const ab = what.a || SKILL_AB[what.s] || '';
-      const edge = edgeOf(f.adv, [...f.dis, ...conditionDis(t, kind, ab)]);
+      const f = rollMods(t, kind, what.s || what.a || '', null, null, c);
+      const edge = edgeOf(f.adv, f.dis);
       if (edge.why.length) req.adv = edge.adv;
-      const fails = kind === 'save' && autoFails(t, ab);
-      if (fails) req.label = `${req.label} (fails: ${fails})`.slice(0, 80);
-      req.bonus = [...(req.bonus || []), ...f.bonus].slice(0, 6);
-      for (const d of f.dice) req.dice = [...req.dice, d.n];
+      req.bonus = [...(req.bonus || []), ...(f.bonus || [])].slice(0, 6);
+      for (const d of f.dice) {
+        req.dice = [...req.dice, d.n];
+        if (d.sign < 0) req.neg = [...(req.neg || []), req.dice.length - 1];
+        if (d.use && o.setCond) o.setCond(d.use, false);
+      }
+      const plus = f.dice.map((d) => d.k);
+      if (plus.length) req.label = `${req.label} + ${plus.join(', ')}`.slice(0, 80);
+      if (f.fail) req.label = `${req.label} (fails: ${f.fail})`.slice(0, 80);
       if (f.rr) req.rr = f.rr;
       if (f.mn) req.mn = f.mn;
-      if (o.setCond) for (const m of f.use) o.setCond(m, false);
+      if (o.setCond) for (const m of f.used || []) o.setCond(m, false);
     }
     if (!ui.adv && +document.body.dataset.nextAdv) ui.adv = +document.body.dataset.nextAdv; // set in Tools
     if (ui.adv && req.dice.includes(20) && (what.k !== 'dmg' && what.k !== 'hd' && what.k !== 'death')) {
@@ -74,7 +72,10 @@ export function mountSheet(root, o) {
       }
       draw();
     }
-    return o.roll(req);
+    const r = await o.roll(req);
+    // Bardic Inspiration on a check: added after the d20 is seen, from the bar's own chip
+    if (r && kind === 'check' && t && (t.cond || []).includes('inspired')) import('./bar-flow.js').then((m) => { const A = BAR.actor && BAR.actor(); if (A && A.t.id === t.id) m.inspireCheck(A, r, req.label); }).catch(() => {});
+    return r;
   }
   function setHp(amount) {
     const r = applyHp({ hp: st.hp, hpMax: st.hpMax, thp: st.thp || 0 }, amount);
@@ -124,10 +125,10 @@ ${o.edit || o.upload || o.save ? `<button class="ic" data-f="menu" title="Edit s
 <div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init)}</b><small>Init ${I.d20s}</small></div>
 <div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
-<span class="hd">Hit dice ${Math.max(0, c.hdn - s.hd)}/${c.hdn} d${c.hdie}</span></div>
+<span class="hd">Hit dice ${hitDice(c, s).map((x) => `${x.left}/${x.n} d${x.d}`).join(' · ')}</span></div>
 <div class="hpBar"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>
 <div class="hpRow"><input type="number" min="0" max="999" id="dnHpIn" placeholder="0" value="${esc(ui.hpIn)}" aria-label="Amount"><button class="ic dmg" data-hp="dmg" title="Take this much damage (temporary HP goes first)" aria-label="Damage">${I.minus}</button><button class="ic heal" data-hp="heal" title="Heal this much" aria-label="Heal">${I.plus}</button><button class="ic tmp" data-hp="temp" title="Set temporary hit points to this" aria-label="Temp HP">${I.shield}</button>
-<button class="ic" data-r="hd" title="Spend a Hit Die: roll it (plus Constitution) and heal that much" aria-label="Hit Die"${c.hdn - s.hd > 0 ? '' : ' disabled'}>${I.die}</button></div></div>
+${hitDice(c, s).map((x, i, L) => `<button class="ic" data-r="hd" data-d="${x.d}" title="Spend a Hit Die (d${x.d}): roll it (plus Constitution) and heal that much" aria-label="Hit Die${L.length > 1 ? ` d${x.d}` : ''}"${x.left > 0 ? '' : ' disabled'}>${L.length > 1 ? `<small>d${x.d}</small>` : I.die}</button>`).join('')}</div></div>
 ${res.length || slots.length ? `<div class="rsRow">${[...slots, ...res].join('')}</div>` : ''}
 ${st.hp <= 0 ? death() : ''}`;
   }
@@ -298,10 +299,13 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       if (d.r === 'crit') return roll({ k: 'dmg', i: +d.i, crit: true });
       if (d.r === 'atk' || d.r === 'dmg') return roll({ k: d.r, i: +d.i });
       if (d.r === 'hd') {
-        const r = await roll({ k: 'hd' });
+        // a bard's Song of Rest: its die goes on the first hit die since the last rest
+        const tk = o.tok && o.tok();
+        const song = !sh().sg && tk && (tk.wear || []).find((x) => /^song\.\d+$/.test(x));
+        const req = rollRequest(c, { k: 'hd', d: +d.d });
+        const r = await roll({ k: 'hd', d: +d.d }, song ? { dice: [...req.dice, +song.split('.')[1]], label: 'Hit Die + Song of Rest' } : {});
         if (r) {
-          const s = sheetState(st.sh);
-          s.hd = Math.min(c.hdn, s.hd + 1);
+          const s = { ...spendHitDie(c, st.sh, +d.d), ...(song ? { sg: 1 } : {}) };
           o.set({ hp: Math.min(st.hpMax, st.hp + Math.max(0, r.total)), sh: s });
         }
         return;

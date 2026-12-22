@@ -239,7 +239,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     const m = md ? Math.max(mod((c.ab && c.ab.str) || 10), mod((c.ab && c.ab.dex) || 10)) : mod((c.ab && c.ab.str) || 10);
     const hit = (c.prof || 2) + m;
     const dmg = md ? `1d${md}${m ? (m > 0 ? '+' : '') + m : ''} bludgeoning` : `${Math.max(1, 1 + m)} bludgeoning`;
-    ownUnarmed = { ...u, i: 'fist', hit, dmg, r: [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg]], atk: 1, dice: md ? [md] : [], ranged: false, unarmedStrike: 1 };
+    ownUnarmed = { ...u, i: 'fist', hit, dmg, r: [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg]], atk: 1, dice: md ? [md] : [], ranged: false, unarmedStrike: 1, ...(m > mod((c.ab && c.ab.str) || 10) ? { ab: 'dex' } : {}) };
     push('a', ownUnarmed);
   }
   const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
@@ -291,7 +291,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   }
   for (const t of moved.b) push('b', t);
   for (const t of ct.b) {
-    const m = (t.id === 'martial' || t.flurry) && unarmed ? { ...t, hit: unarmed.hit, dmg: unarmed.dmg, r: [['To hit', (unarmed.hit >= 0 ? '+' : '') + unarmed.hit], ['Damage', unarmed.dmg]] } : t;
+    const m = (t.id === 'martial' || t.flurry) && unarmed ? { ...t, ...(unarmed.ab ? { ab: unarmed.ab } : {}), hit: unarmed.hit, dmg: unarmed.dmg, r: [['To hit', (unarmed.hit >= 0 ? '+' : '') + unarmed.hit], ['Damage', unarmed.dmg]] } : t;
     push('b', fromPdf(armed(m)));
   }
   for (const t of extra.b) push('b', t);

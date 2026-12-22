@@ -18,10 +18,11 @@ export const smiteDice = (slot, fiendOrUndead) => Math.min(5, 1 + Math.max(1, sl
 
 /**
  * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
- * sign }], adv: [reasons], dis: [reasons], fail: the condition that fails this save without a roll }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
+ * sign }], adv: [reasons], dis: [reasons], fail: the condition that fails this save without a roll }. kind: 'atk' | 'save' | 'check' | 'init'; ab: the ability ('str', 'dex'…) or
+ * a skill; c: the character; off: it isn't its turn.
  */
-export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null) {
-  const out = { dice: [], adv: [], dis: conditionDis(roller, kind, ab) };
+export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null, off = false) {
+  const out = { dice: [], adv: [], dis: conditionDis(roller, kind, SAB[ab] || ab) };
   const fail = kind === 'save' && autoFails(roller, ab);
   if (fail) out.fail = fail;
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
@@ -39,7 +40,7 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
   out.bonus = out.bonus || [];
   if (kind === 'atk' && has(roller, 'empowered') && roller.ew && roller.ew.hit && fits(roller.ew.what, { aslot })) out.bonus.push({ v: roller.ew.hit, k: String(roller.ew.n).slice(0, 30) }); // Elemental Weapon
   // TM1.12.0: what the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
-  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c, target }); // TM1.13.0: c for bonuses by level
+  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c, target, off }); // TM1.13.0: c for bonuses by level
   out.adv.push(...f.adv);
   out.dis.push(...f.dis);
   out.bonus.push(...f.bonus);
@@ -61,6 +62,11 @@ export function acMods(t, footwork = 0) {
   const f = fxAc(t); // TM1.12.0: lasting effects' AC blocks
   if (f.v) (v += f.v, why.push(...f.why));
   return { v, why, ...(f.min ? { min: f.min } : {}) };
+}
+/** Advantage (1) or disadvantage (-1) on this creature's initiative, from its lasting effects and passive features. */
+export function initEdge(t, c = null) {
+  const m = rollMods(t, 'init', 'dex', null, null, c);
+  return m.adv.length && !m.dis.length ? 1 : m.dis.length && !m.adv.length ? -1 : 0;
 }
 /** An AC with those changes on it: never under a marker's own lowest (Barkskin's 16). */
 export const acWith = (ac, m) => Math.max(ac + m.v, m.min || 0);
