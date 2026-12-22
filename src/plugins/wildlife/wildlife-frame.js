@@ -3,6 +3,7 @@
 //
 // The code is v63's own. What the table lends it comes through ../table-api.js; what v63 ran as the page loaded runs in
 // load(), when the plug-in starts (src/plugins/host.js).
+import { animalsShown } from '../../core/animals.js';
 import { isSolidCell, mapScene, sceneVars } from '../../engine/scene/index.js';
 import { CELL, TAU, mulberry } from '../../stamps/art/index.js';
 import { animDelay } from '../animated/index.js';
@@ -343,6 +344,17 @@ export function tintCtx(ctx, tint) {
   TINTED.set(ctx, { tint, proxy });
   return proxy;
 }
+/**
+ * Can the party see this animal? Every screen draws only these, the DM's too, and only these are sent: none in fog or
+ * in a dark room (board.cellVisible), birds high overhead included. Birds on a roof need only the roof's cell
+ * uncovered by fog (the room under it may be dark); cloud shadows aren't animals and always show.
+ */
+export function wlSeen(c) {
+  if (c.L === 'c') return true;
+  if (c.st === 'roof') return !mapScene.fogOn || sceneVars.fogRev.has(Math.floor(c.x / CELL) + ',' + Math.floor(c.y / CELL));
+  if (!board.cellVisible(c.x, c.y)) return false;
+  return c.L === 'h' || !isSolidCell(Math.floor(c.x / CELL), Math.floor(c.y / CELL));
+}
 export function wlDraw(vg, s, dpr, shx, shy, list, now) {
   const v = camera.viewRect(),
     pad = CELL * 2,
@@ -355,13 +367,7 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
           (ta * Math.min(1, mapScene.mood.strength == null ? 1 : +mapScene.mood.strength)).toFixed(3),
         )
       : null;
-  const fogOK = (c) => !mapScene.fogOn || sceneVars.fogRev.has(Math.floor(c.x / CELL) + ',' + Math.floor(c.y / CELL));
-  const show = (c) =>
-      inV(c) &&
-      (c.L === 'h' ||
-        c.L === 'c' ||
-        (c.st === 'roof' && fogOK(c)) ||
-        (board.cellVisible(c.x, c.y) && !isSolidCell(Math.floor(c.x / CELL), Math.floor(c.y / CELL)))),
+  const show = (c) => inV(c) && wlSeen(c),
     px = s * CELL;
   const by = { w: [], s: [], g: [], a: [], f: [], h: [], c: [], r: [], p: [] };
   let n = 0;
@@ -421,7 +427,13 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
 }
 /* ---------- the frame hook ---------- */
 export function wlFrame(vg, s, dpr, shx, shy, now) {
-  if (net.role === 'tv') {
+  // The DM's window runs the animals; the TV and players' pages draw what it sends, so everyone sees the same ones.
+  // A player can hide them on their own screen (Settings → Animals).
+  if (net.role !== 'dm') {
+    if (net.role === 'player' && !animalsShown()) {
+      WL.rx.clear();
+      return;
+    }
     const sg = wlSig();
     if (WL.sig !== sg) {
       WL.sig = sg;
@@ -495,10 +507,11 @@ export function wlSendTv(now, force) {
   WL.tvAt = now;
   const v = camera.viewRect(),
     pad = CELL * 4;
-  const active = wlActiveTest(); // the TV gets only the animals that move
+  const active = wlActiveTest(); // the TV gets only the animals that move, and no screen gets any the party can't see
   const L = WL.list.filter(
     (c) =>
       active(c) &&
+      wlSeen(c) &&
       (net.rsOn() ||
         c.L === 'c' ||
         c.L === 'h' ||

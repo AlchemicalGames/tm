@@ -115,8 +115,8 @@ export const TABLE_HTML = `<canvas id="layGround" class="lay" aria-hidden="true"
   <div class="sl" style="grid-template-columns:78px 1fr"><label for="diagSel" title="How the ruler and moves count diagonal squares.">Diagonals</label><select id="diagSel" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="5">Every diagonal 5 ft (standard)</option><option value="alt">5 / 10 / 5 ft (variant)</option></select></div>
   </section>
   <section data-gs="world" hidden>
-  <h2>Wildlife <kbd>W</kbd></h2>
-  <label class="check" title="Animals and birds that live on the map, worked out from the map by itself."><input type="checkbox" id="wlChk" checked> Animals and birds</label>
+  <h2>Wildlife</h2>
+  <label class="check" title="Animals and birds that live on the map, worked out from the map by itself. Off: none on any screen. They only show where the players can see."><input type="checkbox" id="wlChk" checked> Animals and birds</label>
   <div class="sl" style="grid-template-columns:78px 1fr"><label for="wlAmt">How many</label><select id="wlAmt" style="background:var(--field);color:inherit;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit"><option value="0.5">A few</option><option value="1">Normal</option><option value="1.8">Lots</option></select></div>
   <h2 style="margin-top:12px">Wind <kbd>N</kbd></h2>
   <label class="check" title="Trees sway; strong winds blow leaves about and stir up the wildlife."><input type="checkbox" id="windChk" checked> Trees sway in the wind</label>

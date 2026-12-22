@@ -95,7 +95,8 @@ test('a moving token scares animals more than one standing still (the scaring li
   assert.deepEqual(result.later, [0.8]);
 });
 
-test('the effects\' keys reach their plug-ins: W wildlife, N wind, Shift+3 forces wind 3, K lock, Y weather, B ambience', async () => {
+// W no longer toggles wildlife: the switch is in Settings → World (tm1382 checks W does nothing)
+test('the effects\' keys reach their plug-ins: N wind, Shift+3 forces wind 3, K lock, Y weather, B ambience', async () => {
   const { context, page, app } = await openTable(browser, server.url);
   await app.open();
   await app.settled();
@@ -105,11 +106,9 @@ test('the effects\' keys reach their plug-ins: W wildlife, N wind, Shift+3 force
   });
   const start = await read();
   await page.mouse.move(400, 400);
-  await page.keyboard.press('w');
   await page.keyboard.press('n');
   await page.keyboard.press('y');
   const toggled = await read();
-  assert.equal(toggled.wl, !start.wl);
   assert.equal(toggled.wind, !start.wind);
   assert.equal(toggled.wx, !start.wx);
   await page.keyboard.press('n');

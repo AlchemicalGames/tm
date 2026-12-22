@@ -118,7 +118,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `viewer/prepare.js` (the bar, every tile of the level, zoom steps while still, the memory budget), reached through the adapter
   `viewer/prep-hook.js`; the setting is in `core/prepare.js`.
 - **Tests:** `tests/e2e/tm1261.test.mjs`, `tests/unit/tm1261.test.mjs`.
-- **Watch for:** off by default on touch screens and in automated browsers. Prepared tiles are the table's own tiles, never a second copy.
+- **Watch for:** on by default everywhere except automated browsers. Prepared tiles are the table's own tiles, never a second copy.
 
 ## Map editor
 
@@ -332,8 +332,11 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `plugins/wind/`, `plugins/weather/`, `plugins/wildlife/`, `plugins/ambience/`, `plugins/animated/`, run by `plugins/host.js` (the hooks and layers are listed at its top),
   added in `plugins/index.js`.
 - **Messages:** `wind`, `wx`, `wxf`, `wl`, `wls`.
-- **Tests:** `tests/e2e/effects.test.mjs` (golden, frame by frame), `tests/unit/plugins.test.mjs`, `tests/e2e/tm071.test.mjs`.
-- **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). Wind never stops while the camera moves. Which trees sway is fixed per tree and zoom
+- **Tests:** `tests/e2e/effects.test.mjs` (golden, frame by frame), `tests/unit/plugins.test.mjs`, `tests/e2e/tm071.test.mjs`,
+  `tests/e2e/tm1382.test.mjs` (wildlife on players' pages).
+- **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). Only the DM's window runs the animals; the TV and players draw
+  what it sends (`wl`). Every screen draws, and the DM sends, only animals the party can see (`wlSeen`: fog and dark rooms). A player's
+  Settings → Animals hides them on that screen only (`core/animals.js`); the DM's switch is Settings → World. Wind never stops while the camera moves. Which trees sway is fixed per tree and zoom
   (`plugins/wind/sway-pick.js`, drawn by `tree-crowns.js`), so the tiles can leave them out.
 
 ## Library and saving

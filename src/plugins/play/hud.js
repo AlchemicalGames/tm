@@ -8,6 +8,7 @@
 // Also the interface size step-down so the bottom row always fits (--ui), and the phone layout on narrow screens.
 import { game, board, camera, net, ui, sound } from '../table-api.js';
 import { prepareOn, setPrepare } from '../../core/prepare.js';
+import { animalsShown, setAnimalsShown } from '../../core/animals.js';
 import { PL, active, uiK } from './state.js';
 import { pluginModules } from '../host.js'; // A player's wind plug-in loads later (none yet: no wind)
 import { stage } from './state.js';
@@ -280,6 +281,12 @@ function toolsPanel(kind) {
             setPrepare(pp.dataset.prep === '1');
             return fpsSync(el);
           }
+          const an = e.target.closest('[data-anim]');
+          if (an) {
+            setAnimalsShown(an.dataset.anim === '1');
+            camera.draw();
+            return fpsSync(el);
+          }
           const fp = e.target.closest('[data-fps]');
           if (fp) {
             const chk = ui.$('fps60Chk');
@@ -312,6 +319,7 @@ function toolsPanel(kind) {
         (set && ui.uiScale ? '<div class="uiRow"><label for="hudUi">Size</label><input type="range" id="hudUi" min="70" max="250" step="5" aria-label="Interface size"><b id="hudUiV"></b><button type="button" id="hudUiAuto" title="Back to the size that fits this window">Auto</button></div>' : '') +
         (!set ? '' : '<div class="nxRow" title="How often your screen redraws the map. 30 is much lighter: try it if the map stutters or your device gets hot.">Motion<button type="button" data-fps="60">Smooth (60)</button><button type="button" data-fps="30">Lighter (30)</button></div>' +
           '<div class="nxRow" title="When a map or level opens, draw all of it first (a loading bar shows the steps). Smoother play; opening takes longer. Counts from the next map or level.">Prepare<button type="button" data-prep="1">On</button><button type="button" data-prep="0">Off</button></div>' +
+          '<div class="nxRow" title="Birds, fish and animals on the map. Off hides them on your screen only.">Animals<button type="button" data-anim="1">On</button><button type="button" data-anim="0">Off</button></div>' +
           // The same Picture quality choice as the DM's (Auto is lighter on 4K), and the Speed test
           '<div class="nxRow" title="Draw the map at fewer pixels and let the screen scale it up. Auto is much lighter on 4K screens.">Picture<button type="button" data-rq="auto">Auto</button><button type="button" data-rq="1">Full</button><button type="button" data-rq=".75">75%</button><button type="button" data-rq=".5">50%</button></div>' +
           '<div class="nxRow" title="A 20-second pan and zoom over this map that shows how long your frames take (the DM has the same test in Settings → Speed)">Speed<button type="button" id="hudSpeed">Speed test</button><span id="hudSpeedP"></span></div><div id="hudSpeedOut"></div>') +
@@ -337,6 +345,7 @@ function fpsSync(el) {
     v = chk && !chk.checked ? '30' : '60';
   for (const b of el.querySelectorAll('[data-fps]')) b.classList.toggle('on', b.dataset.fps === v);
   for (const b of el.querySelectorAll('[data-prep]')) b.classList.toggle('on', (b.dataset.prep === '1') === prepareOn());
+  for (const b of el.querySelectorAll('[data-anim]')) b.classList.toggle('on', (b.dataset.anim === '1') === animalsShown());
   const rq = ui.$('rqSel');
   for (const b of el.querySelectorAll('[data-rq]')) b.classList.toggle('on', !!rq && b.dataset.rq === rq.value);
 }

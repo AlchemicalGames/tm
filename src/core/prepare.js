@@ -1,6 +1,6 @@
 // "Prepare the map before play" (DM: Settings → Speed; a player's Settings → Prepare), kept as "tm1:prepare" in this
-// browser and shared by the DM window and the TV. On by default on desktops; off on touch screens (phones, tablets)
-// until it has been tried there, and in automated test browsers, which draw in software (their tests turn it on).
+// browser and shared by the DM window and the TV. On by default everywhere (a touch check wrongly turned it off on
+// desktops), except in automated test browsers, which draw in software (their tests turn it on).
 const KEY = 'tm1:prepare';
 
 export function prepareOn() {
@@ -12,8 +12,7 @@ export function prepareOn() {
   }
   if (set === '1' || set === '0') return set === '1';
   const nav = globalThis.navigator || {};
-  const touch = !!(globalThis.matchMedia && globalThis.matchMedia('(pointer: coarse)').matches);
-  return !nav.webdriver && !touch;
+  return !nav.webdriver;
 }
 
 export function setPrepare(on) {

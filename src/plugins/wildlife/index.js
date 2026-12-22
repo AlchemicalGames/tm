@@ -8,7 +8,7 @@ import * as part6 from './shelter.js';
 import { board } from '../table-api.js';
 import { WL, wlPick } from './wildlife.js';
 import { wlSnd } from './animal-art.js';
-import { wlFrame, wlRecv, wlToggle } from './wildlife-frame.js';
+import { wlFrame, wlRecv } from './wildlife-frame.js';
 import { wlStepOnly } from './shelter.js';
 
 export * from './wildlife.js';
@@ -37,7 +37,6 @@ export const plugin = {
     },
     tvMessage: (m) => m.t === 'wl' && (board.V.loaded && wlRecv(m), true),
     remoteMessage: (m) => m.t === 'wls' && (board.V.loaded && wlSnd(m.k, { x: +m.x, y: +m.y }, m.n), true),
-    key: (e, k) => (k === 'w' || k === 'W') && (wlToggle(), true),
     soundTest(kind) {
       if (kind !== 'wildlife') return false;
       WL.sndAt = {};
