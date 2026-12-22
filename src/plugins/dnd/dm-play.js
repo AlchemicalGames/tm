@@ -19,7 +19,8 @@ import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { usedWords } from './bar-words.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { areaMarks, concOver, putMarks, onTurn as landTurn, tick as landTick } from './dm-land.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
 import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, legendaryOffer } from './dm-riders.js';
@@ -42,14 +43,14 @@ let lastTok = null; // the token whose menu the DM opened last (the Sheet button
 let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
 
-export { castFor }; // for tests and the console
+export { castFor, smite, placeTpl }; // for tests and the console
 export const ridersNow = () => import('./dm-riders.js'); // for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
@@ -63,6 +64,7 @@ export function dmPlayStart() {
   spellsStart({ startSave, setCond, log, damage, placeTpl });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
   hooks.moved.push(spellsMoved);
+  hooks.moved.push(() => areaMarks());
   setInterval(spellsTick, 1000);
   loadSpells().then((s) => setSrd(s)).catch(() => {});
   hudPanel('sheet', {
@@ -207,8 +209,10 @@ function endConc(t, quiet = false) {
       setCond(x, c, 0, null);
     }
   }
+  concOver(id);
   const T = board.V.tpls;
   for (let i = T.length - 1; i >= 0; i--) if (T[i].cc === id) T.splice(i, 1);
+  areaMarks();
   if (!quiet) log(t, [[t.nm || 'Someone', 1], [` loses concentration: ${sp || 'the spell'} ends`]], hiddenFrom(t));
   game.tokChanged();
 }
@@ -263,7 +267,6 @@ export function fromPlayer(p, d) {
     if (!t || !(game.CONDMAP[d.c] || (/^[a-z]+\.[a-z]+$/.test(d.c || '') && fxOf(d.c)))) return;
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
-    if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
     setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // du — an item's own duration
     return;
   }
@@ -306,6 +309,7 @@ export function fromPlayer(p, d) {
     }
     return;
   }
+  if (d.k === 'smite') return smite(me, d);
   if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
 }
 // a player's attack the DM called a hit: the slot's other effects (burning, restrained…), read from the DM's own slots
@@ -326,10 +330,10 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpl = '', onFail = null, parts = null, also = null, endAlso = null }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0 }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpl, onFail, dparts: parts, also, endAlso, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
   for (const tid of targets) {
     const t = game.tokById(tid);
     if (!t) continue;
@@ -425,13 +429,17 @@ function settleRow(r, row, result) {
   }
   // Hold Person / Hold Monster — a failed save keeps a save for the end of each of its turns; the
   // repeat save that succeeds ends it
+  if (t && failed && r.marks) putMarks(t, r.marks, { me: game.tokById(r.from) || t, dur: r.markDur, cc: r.cc });
   if (t && failed && r.onFail) r.onFail(t); // Polymorph, Command…
   // `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
-  if (t && failed && r.repeat && r.cond && !row.imm) t.rsv = { c: r.cond, ...(r.also ? { also: r.also } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
-  if (t && saved && r.endOn) {
-    for (const c of [r.endOn, ...(r.endAlso || [])]) setCond(t, c, 0, null);
+  // (with no condition, the save ends a compulsion or the other effects)
+  const also = [...(r.also || []), ...(r.marks || []).map((m) => m.c)];
+  if (t && failed && r.repeat && !row.imm) t.rsv = { c: r.cond, ...(also.length ? { also } : {}), ...(r.cc ? { cc: r.cc } : {}), ...(r.spell ? { spell: 1 } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
+  if (t && result && r.endOn && !tally(t, saved) && saved) {
+    for (const c of [r.endOn, ...(r.endAlso || [])]) if (c !== '*') setCond(t, c, 0, null);
+    if (r.endOn === '*') delete t.cmp;
     delete t.rsv;
-    log(t, [[t.nm || 'Someone', 1], [` shakes it off: no longer ${game.CONDMAP[r.endOn] ? game.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !game.tokPlayers(t));
+    log(t, [[t.nm || 'Someone', 1], [r.endOn === '*' ? ' shakes it off' : ` shakes it off: no longer ${game.CONDMAP[r.endOn] ? game.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !game.tokPlayers(t));
   }
   // Thunderwave's push on a failed save, away from the caster (it stops at walls)
   const by = r.push && game.tokById(r.push.from);
@@ -443,6 +451,25 @@ function settleRow(r, row, result) {
     sendSheet(t);
     log(t, [[t.nm || 'Someone', 1], [' keeps going: Relentless Rage (1 HP)']]);
   }
+}
+/** A repeat that takes several (Flesh to Stone: three successes, or three failures and it is stone). True while it goes on, or once it is lost. */
+function tally(t, saved) {
+  const R = t.rsv;
+  if (!R || !R.n) return false;
+  const k = saved ? 'ok' : 'no';
+  R[k] = (R[k] || 0) + 1;
+  if (R[k] < R.n) {
+    log(t, [[t.nm || 'Someone', 1], [`: ${R.ok || 0} of ${R.n} successes, ${R.no || 0} of ${R.n} failures`]], t.k !== 'p');
+    return true;
+  }
+  if (saved) return false;
+  const by = game.tokById(R.from) || undefined;
+  if (R.then) {
+    if (R.c) setCond(t, R.c, 0, null);
+    if (setCond(t, R.then, 1, by)) concTag(t, R.then, R.cc);
+  }
+  delete t.rsv; // it stays as it is
+  return true;
 }
 const saveBonus = (t, a) => {
   if (t.k !== 'p') return monsterSave(monOf(t), a);
@@ -540,9 +567,11 @@ function rollAnyway(r, id) {
   reopen(r, row, t, 'roll anyway');
   draw();
 }
+/** What a failed save of this round puts on. */
+const putOn = (r) => [...(r.cond && !r.cond.startsWith('-') ? [r.cond, ...(r.also || [])] : []), ...(r.marks || []).filter((m) => !m.self).map((m) => m.c)];
 /** A settled save is open again: what the failure put on comes off, and its player (or the DM) rolls. */
 function reopen(r, row, t, why) {
-  if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
+  for (const c of putOn(r)) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
   const p = playerOf(t);
   row.total = null;
@@ -566,7 +595,7 @@ function useLegendary(r, id) {
   const t = game.tokById(id);
   if (!row || !t || row.lr || !spendLegendary(t)) return;
   row.lr = true;
-  if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) setCond(t, c, 0, null);
+  for (const c of putOn(r)) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
   log(t, [[t.nm || 'Someone', 1], [' uses Legendary Resistance: the save succeeds']], true);
   draw();
@@ -580,10 +609,10 @@ function closeRound(sid) {
   }
   R.delete(sid);
   // an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
-  const T = board.V.tpls;
-  const i = r.tpl ? T.findIndex((q) => q.id === r.tpl) : -1;
-  if (i >= 0 && ![...R.values()].some((o) => o.tpl === r.tpl)) {
-    T.splice(i, 1);
+  const over = r.tpls.filter((id) => ![...R.values()].some((o) => o.tpls.includes(id)));
+  if (over.length && board.V.tpls.some((q) => over.includes(q.id))) {
+    const T = board.V.tpls;
+    for (let i = T.length - 1; i >= 0; i--) if (over.includes(T[i].id)) T.splice(i, 1);
     game.tokChanged();
   }
   draw();
@@ -677,6 +706,7 @@ function onTurn(t) {
   const prev = lastTurn && lastTurn !== t.id ? game.tokById(lastTurn) : null;
   lastTurn = t.id;
   spellsTurn(t, prev);
+  landTurn(t); // Heroism's temporary hit points
   ridersTurn(t, prev); // damage each turn from a monster's hit
   legendaryOffer(prev, B, actAs);
 }
@@ -687,6 +717,7 @@ function tick() {
   const { V } = board;
   if (!V.loaded) return;
   const now = PL.clock ? PL.clock.s : 0;
+  landTick();
   // Mage Armor ends when armour is put on
   for (const t of V.tokens) {
     if (!(t.cond || []).includes('marmor')) continue;

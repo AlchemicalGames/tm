@@ -3,8 +3,9 @@
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
+import { diceList } from './blocks/dice.js';
 import { autoFails, conditionDis } from './condition-rules.js';
-import { fxRoll, fxAc, SKILL_AB as SAB } from './blocks/fx.js';
+import { fxRoll, fxAc, fits, fxOf, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 /** TM1.10.1 (S20): Dodge is lost while incapacitated or at speed 0. */
@@ -36,8 +37,9 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
   if (kind === 'atk' && has(roller, 'feinting')) out.adv.push('feint');
   if (kind === 'atk' && has(roller, 'goaded') && target && target.id !== roller.gd) out.dis.push('goaded'); // only against others than the goader
   out.bonus = out.bonus || [];
+  if (kind === 'atk' && has(roller, 'empowered') && roller.ew && roller.ew.hit && fits(roller.ew.what, { aslot })) out.bonus.push({ v: roller.ew.hit, k: String(roller.ew.n).slice(0, 30) }); // Elemental Weapon
   // TM1.12.0: what the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
-  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c }); // TM1.13.0: c for bonuses by level
+  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c, target }); // TM1.13.0: c for bonuses by level
   out.adv.push(...f.adv);
   out.dis.push(...f.dis);
   out.bonus.push(...f.bonus);
@@ -58,16 +60,23 @@ export function acMods(t, footwork = 0) {
   if (footwork) (v += footwork, why.push(`Evasive Footwork +${footwork}`));
   const f = fxAc(t); // TM1.12.0: lasting effects' AC blocks
   if (f.v) (v += f.v, why.push(...f.why));
-  return { v, why };
+  return { v, why, ...(f.min ? { min: f.min } : {}) };
 }
-/** Extra damage dice the attacker adds against this target: Hunter's Mark / Hex (1d6 when the target carries the caster's mark). */
-export function markDice(attacker, target) {
+/** An AC with those changes on it: never under a marker's own lowest (Barkskin's 16). */
+export const acWith = (ac, m) => Math.max(ac + m.v, m.min || 0);
+/** Extra damage dice the attacker adds against this target: Hunter's Mark (weapon attacks), Hex (any attack), a curse of its own
+ *  (a marker holding a damage.rider block). */
+export function markDice(attacker, target, aslot = null) {
   const out = [];
   if (!target || !attacker) return out;
   // { marked: casterId, hexed: casterId }; TM1.18.0 (G): mkBy (mk is the look key on a player's copy; old saves had mk)
   const by = target.mkBy || (target.mk && typeof target.mk === 'object' ? target.mk : {});
-  if (has(target, 'marked') && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
+  if (has(target, 'marked') && !(aslot && (aslot.k === 'spell' || aslot.spellAtk)) && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
   if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex' });
+  for (const c of target.cond || []) {
+    const e = by[c] === attacker.id && fxOf(c);
+    for (const b of (e && e.has) || []) if (b && b.b === 'damage.rider') out.push(...(diceList(b.dice) || []).map((n) => ({ n, k: e.n })));
+  }
   return out;
 }
 

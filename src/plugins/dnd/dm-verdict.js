@@ -16,7 +16,7 @@ import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
-import { acMods, gapFt } from '../../rules/effects.js';
+import { acMods, acWith, gapFt } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -56,11 +56,11 @@ export function verdictStart(fns) {
 export function acOf(t) {
   if (!t) return null;
   const c = charOf(t);
-  const plus = acMods(t).v; // Shield, Shield of Faith, Haste, Slow
-  if (c) return acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac + plus; // Mage Armor
+  const plus = acMods(t); // Shield, Shield of Faith, Haste, Slow, Barkskin
+  if (c) return acWith(acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac, plus); // Mage Armor
   const m = monOf(t);
   const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
-  return base === null ? null : base + plus;
+  return base === null ? null : acWith(base, plus);
 }
 function cardHTML(t) {
   if (!t) return '<div class="tc"><span class="nm">No target picked</span></div>';

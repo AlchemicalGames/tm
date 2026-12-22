@@ -16,7 +16,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { roll, withMods, act, use, cast, heal, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { roll, withMods, act, use, cast, heal, aid, cond, darts, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -56,12 +56,19 @@ export function chooseSlot(A, t, levels, then) {
 
 // ---- areas
 /** Place an area: the player's spell tool, or the DM's own placement; then its save, damage or healing. */
-export function placeArea(A, t, tab, slot) {
+export function placeArea(A, t, tab, slot, placed = []) {
   const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
   const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
   const preset = presetOf(t.n, B.presets); // Black Tentacles keeps its art
   const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft, w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
-  const done = (tplId) => afterArea(A, t, tab, slot, tplId);
+  // several areas in one cast (Meteor Swarm's four): placed one after another, then one roll and one save for all of them
+  const all = (t.info && t.info.area && !PL.lab && t.info.area.n) || 1;
+  const put = [...placed];
+  const done = (tplId) => {
+    put.push(tplId);
+    if (put.length >= all) return afterArea(A, t, tab, slot, put);
+    showNext(A, `${esc(t.n)}: ${put.length} of ${all} placed`, [['Place the next', true, () => placeArea(A, t, tab, slot, put)], ['Cast', false, () => afterArea(A, t, tab, slot, put)]]);
+  };
   if (B.role === 'dm') {
     startArea({ from: A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',
       pick: (p) => {
@@ -140,14 +147,17 @@ function guide(from, shape, rng) {
   if (gsvg.innerHTML !== html) gsvg.innerHTML = html;
 }
 // the area is down: spend, tell the DM table (the save for everyone inside), then damage or healing to roll
-function afterArea(A, t, tab, slot, tplId) {
+function afterArea(A, t, tab, slot, areas) {
+  const [tplId, ...tpls] = areas;
   const I = t.info || {};
   const id = sid();
   spend(BAR.actor() || A, t, tab, slot);
-  if (t.info) cast(A, t, null, { tpl: tplId, sid: id, slot });
+  if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
   else log(A, t, null, true);
   const lvl = A.c ? A.c.lvl || 1 : 1;
+  // (damage that comes later, as creatures enter or start their turns, or by a die for each, isn't rolled now)
+  if (I.later || I.rand || (I.again && I.again.only && !t.again)) return;
   if (I.dmg) {
     const d = scaledDamage(I, slot, lvl);
     showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid: id })], ['Done', false, () => {}]]);
@@ -193,8 +203,7 @@ export async function castMany(A, t, tab, picks, slot) {
     const each = h.pool ? Math.floor((r ? r.total : h.bonus) / tgts.length) : r ? r.total : h.bonus; // Mass Heal: the pool is shared
     for (const x of tgts) heal(A, x, each, { rid: r && r.id, spell: t.n });
   }
-  // Aid: +5 current and max HP each (+5 more for each slot level above 2nd)
-  if (/^aid$/i.test(t.n)) for (const x of tgts) heal(A, x, 5 + 5 * Math.max(0, (slot || 2) - 2), { max: 1 });
+  aid(A, t, tgts, slot);
   const id = sid();
   cast(A, t, null, { tgts, slot, sid: id });
   if (I.save && I.dmg) {

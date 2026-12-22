@@ -38,7 +38,7 @@ function apply(by, t, tgt, list) {
       }
     } else if (b.b === 'ongoing') {
       const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
-      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'forcedMove' && b.ft > 0 && api.push) api.push(by, tgt, Math.round(b.ft / 5), b.dir === 'toward');
     else if (BLOCKS[b.b]) notes.push(BLOCKS[b.b].say(b));
@@ -92,6 +92,7 @@ function card(tok, o) {
       return void game.tokChanged();
     }
     if (k.dataset.k !== 'roll') return;
+    if (o.once) tok.og = (tok.og || []).filter((x) => x !== o);
     const dice = diceList(o.dice) || [];
     if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n }));
     const live = await loadLive();

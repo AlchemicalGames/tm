@@ -54,7 +54,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.39.0 (raised ahead): 610 → 630 for the bar's item counting and hit effects, with room to spare.
 // TM1.39.1 (raised ahead): 630 → 650 for what the conditions and exhaustion do to a player's own rolls and speed.
 // TM1.39.2 (raised ahead): 650 → 670 for conditions that end with a turn, critical ranges and the Sanctuary question.
-const PLAYER_KB = 670;
+// TM1.39.3 (raised ahead): 670 → 700 for spell choices, using a spell again and smite saves.
+const PLAYER_KB = 700;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

@@ -18,11 +18,12 @@ import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
-import { acMods, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
+import { acMods, acWith, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
-import { FX } from '../../rules/blocks/fx.js';
+import { FX, fxSpeed } from '../../rules/blocks/fx.js';
+import { chosen } from '../../rules/blocks/choice.js';
 import { CELL } from '../../stamps/art/index.js';
 import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
@@ -155,12 +156,13 @@ function pcActor(t, c, stIn, F) {
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
   const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // Mage Armor
   const am = acMods(t);
-  const ac = ac0 ? { ...ac0, ac: ac0.ac + am.v, how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
+  const ac = ac0 ? { ...ac0, ac: acWith(ac0.ac, am), how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
   const dragging = board.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, library.srd)); // not when two sizes smaller
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
   spd = exhaustedSpeed(t, spd);
+  spd = fxSpeed(t, spd);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
   return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
@@ -170,8 +172,8 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(exhaustedSpeed(t, monSpeed(t, m)) / (inGuardians(t) ? 2 : 1)),
-    ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(fxSpeed(t, exhaustedSpeed(t, monSpeed(t, m))) / (inGuardians(t) ? 2 : 1)),
+    ac: acM ? { ac: acWith(acM, am), how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
    attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
@@ -186,8 +188,19 @@ function summoned(t, aslots) {
   const hot = t.hmT && game.tokById(t.hmT);
   const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
   if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
-  if (!add.length) return aslots;
-  return { ...aslots, b: [...add, ...(aslots.b || [])] };
+  const out = { ...aslots, b: [...add, ...(aslots.b || [])] };
+  // every other spell that can be used again while it lasts (its `again` block): a button beside the rest, costing no slot
+  for (const [key, on] of Object.entries(t.agn || {})) {
+    const T = all.find((x) => x.k === 'spell' && String(x.n).toLowerCase() === key && x.info && x.info.again);
+    if (!T) continue;
+    const G = T.info.again;
+    const px = (board.V.tpls || []).find((q) => q.own === t.id && q.nm === T.n && q.lv === t.lv && q.pm !== undefined); // from the hand, the sword, the hound
+    const info = { ...chosen(T.info, on.pk ?? -1), multi: null };
+    const tab = G.when === 'bonus' ? 'b' : 'a';
+    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, multi: null, again: 1, meta: 'none',
+      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
+  }
+  return out;
 }
 /** Is this creature inside an enemy's Spirit Guardians? */
 function inGuardians(t) {

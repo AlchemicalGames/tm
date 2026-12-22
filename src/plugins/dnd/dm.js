@@ -9,6 +9,7 @@ import { cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState,
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
+import { slipsAway } from '../../rules/blocks/fx.js';
 import { autoFails, conditionDis, exhaustedMax, exhaustionOf } from '../../rules/condition-rules.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -536,7 +537,7 @@ export function tick() {
     const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!game.tokPlayers || game.tokPlayers(t, was.x, was.y)); // seen where it was, in reach
     // a feature that stops a creature (Sentinel's slot) gets its opportunity attack even when it disengaged;
     // one with an 'enters reach' trigger (Polearm Master, Brace) is offered an attack when it comes into reach
-    const dis = (t.cond || []).includes('disengaged');
+    const dis = slipsAway(t);
     if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !t.forced && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {

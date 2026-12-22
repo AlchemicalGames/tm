@@ -14,7 +14,8 @@ import { parseDamage, slotsLeft, mod, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { fxDamage } from '../../rules/blocks/fx.js';
+import { fxDamage, fxSpent, fits } from '../../rules/blocks/fx.js';
+import { chosen } from '../../rules/blocks/choice.js';
 import { characterHas, monsterHas, wardedFrom } from '../../rules/combat/features.js';
 import { sourceTag } from '../../rules/combat/source.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -105,6 +106,15 @@ export function use(A, t, tab, slot = 0) {
   }
   // a class slot's choices (Cunning Action, Step of the Wind, Fast Hands…): an action's rules, or a marker
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o], i) => [n, i === 0, () => (o.pick ? use(A, { ...t, ...o, choose: null, cost: null }, tab) : act(A, { ...t, ...o, choose: null }, tab, null))]));
+  // a spell's own choice (which curse, which damage type), asked before anything is spent; the Lab takes the first
+  if (t.k === 'spell' && t.info && t.info.pick) {
+    const go = (i) => {
+      const info = chosen(t.info, i);
+      use(A, { ...t, info, ...(info.dmg && info.dmg.type && !t.info.dmg.type ? { dmgText: `${t.dmgText || ''} ${info.dmg.type}` } : {}) }, tab, slot);
+    };
+    if (PL.lab) return go(0);
+    return showNext(A, `${esc(t.n)}:`, [...t.info.pick.map((o, i) => [esc(cap(o.n)), i === 0, () => go(i)]), ['Cancel', false, () => {}]]);
+  }
   // Metamagic first (a sorcerer with options and points left), then the spell as changed
   if (t.k === 'spell' && A.kind === 'pc' && !t.meta && CLS.read && CLS.read.metas(A.c).length) return more((m) => m.metamagic(A, t, tab, slot) || use(A, { ...t, meta: 'none' }, tab, slot));
   if (t.recover) return more((m) => m.recover(A, t, tab));
@@ -117,7 +127,9 @@ export function use(A, t, tab, slot = 0) {
     if (levels.length > 1) return more((m) => m.chooseSlot(A, t, levels, (L) => use(A, t, tab, L)));
   }
   if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // which of its slots (bar-mon.js)
-  const at = slot || (t.cost && t.cost.slot) || 0;
+  const at = slot || (t.cost && t.cost.slot) || (t.again && t.lv) || 0; // used again: at the slot it was cast with
+  // a spell whose cast only makes it ready (Flame Blade, Crown of Stars): nothing to aim at yet
+  if (only(t) && t.aim !== 'point') return act(A, t, tab, null, { slot: at });
   if (t.aim === 'area') return more((m) => m.placeArea(A, t, tab, at));
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
   if (t.when === 'hit' || t.when === 'atk') {
@@ -130,7 +142,7 @@ export function use(A, t, tab, slot = 0) {
     BAR.redraw();
     const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // Cause Fear's extra creatures
     startAim({ // (Help: an ally, or an enemy to distract)
-      from: (t.swFrom && game.tokById(t.swFrom)) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      from: (t.swFrom && game.tokById(t.swFrom)) || (t.pxFrom && { ...A.t, sz: 1, ...t.pxFrom }) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => aimEdge(A, target, t, ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
@@ -140,7 +152,8 @@ export function use(A, t, tab, slot = 0) {
       pick: (p, all) => {
         B.armed = null;
         if (all && all.length > 1) return more((m) => m.castMany(A, t, tab, all, at));
-        act(A, t, tab, p, { slot: at });
+        if (only(t) && p.t) return act(A, t, tab, null, { slot: at, x: p.t.x + CELL, y: p.t.y }); // beside it: it attacks later
+        act(A, t, tab, p, { slot: at, ...(p.t ? {} : { x: p.x, y: p.y }) });
       },
       cancel: () => {
         B.armed = null;
@@ -151,6 +164,8 @@ export function use(A, t, tab, slot = 0) {
   }
   act(A, t, tab, null, { slot: at });
 }
+/** The cast itself does nothing but make it ready to use. */
+const only = (t) => !!(t.k === 'spell' && !t.again && t.info && t.info.again && t.info.again.only);
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 
 /** Start what's next in the queue (the next attack of a Multiattack, the next ray), or nothing. */
@@ -205,15 +220,16 @@ export async function act(A, t, tab, pick, extraIn = {}) {
       extra = { ...extra, die: (extra.die || 0) || supDie(A.c, Math.max(0, (A.st.sh.rs.sup || 1) - 1)) || 8 };
     }
     if (tgt && (tgt.cond || []).includes('distracted')) cond(A, tgt, 'distracted', 0); // Distracting Strike's advantage is used up
+    for (const c of fxSpent(tgt, t)) cond(A, tgt, c, 0); // Guiding Bolt's too
     const r = await roll(A, req);
-    if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot }); // a Spiritual Weapon's later attacks cast nothing
+    if (t.k === 'spell' && !t.noCast) cast(A, t, tgt, { slot: extra.slot || (t.again ? t.lv : 0) }); // a Spiritual Weapon's later attacks cast nothing
     if (r) waitVerdict(A, t, tgt, r, { ...extra, ...(tog ? { tog: { ...tog, dice: tog.dice ? parseDamage(tog.dice).dice : null } } : {}) });
     // Flurry of Blows: the second unarmed strike follows once this one is settled
     if (t.flurry === 2 && !extra.second) B.queue.unshift(() => act(A, { ...t, flurry: 1 }, tab, pick, { ...extra, free: 1, second: 1, label: `${t.n} (2nd strike) vs ${nm(tgt)}` }));
     return;
   }
   if (t.flurry && !tgt) return log(A, t, null, true);
-  if (t.k === 'spell') return spell(A, t, tab, tgt, extra.slot || 0);
+  if (t.k === 'spell') return spell(A, t, tab, tgt, extra.slot || 0, Number.isFinite(extra.x) ? { x: extra.x, y: extra.y } : {});
   // class abilities, maneuvers, features from the sheet and the rest
   if (t.loh || t.preserve) return more((m) => m.layOnHands(A, t, tab, tgt));
   if (t.potion && !t.pick) return more((m) => m.potion(A, t, tab));
@@ -276,35 +292,45 @@ export async function act(A, t, tab, pick, extraIn = {}) {
 }
 
 // ---- spells without an attack roll (item 19 steps 2, 3, 5, 6; item 22)
-async function spell(A, t, tab, tgt, slot) {
+async function spell(A, t, tab, tgt, slot, spot = {}) {
   const I = t.info || {};
   const lvl = A.c ? A.c.lvl || 1 : 1;
   spend(A, t, tab, slot);
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
   const at = slot || t.lv || 0;
+  if (only(t)) return cast(A, t, null, { slot: at, ...spot });
   if (I.smite) {
-    // a smite: armed now, its dice (upcast) go on the next weapon hit
-    B.smite = { ...scaledSmite(I, at), n: t.n, save: I.save };
+    // a smite: armed now, its dice (upcast) go on the next weapon hit; so does its save, on the creature struck
+    B.smite = { ...scaledSmite(I, at), n: t.n, t, at, asks: !!(I.save || I.sub), burst: !!(I.save && I.half) };
     cast(A, t, null, { slot: at });
     ui.toast(`${t.n} is ready: it goes on your next weapon hit.`, true);
     return;
   }
-  if (I.onHit) {
-    // Hex, Hunter's Mark, Divine Favor, Spirit Shroud…: added to the caster's hits while it lasts
-    if (tgt && (t.mark || I.buff === 'marked' || I.buff === 'hexed')) cond(A, tgt, t.mark || I.buff, 1);
-    else cond(A, A.t, 'empowered', 1, { ew: { n: t.n, dice: I.onHit.dice, type: I.onHit.type } });
-  }
+  // Hex, Hunter's Mark: on the target now (Divine Favor and the rest: the DM's table puts them on with the cast)
+  if (I.onHit && tgt && (t.mark || I.buff === 'marked' || I.buff === 'hexed')) cond(A, tgt, t.mark || I.buff, 1);
+  aid(A, t, [tgt || A.t], at);
   if (I.heal && (tgt || t.aim === '')) {
     const h = scaledHeal(I, at, A.c);
     const r = h.dice.length ? await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n} on ${nm(tgt || A.t)}: healing` }) : null;
     heal(A, tgt || A.t, r ? r.total : h.bonus, { rid: r && r.id, spell: t.n });
   }
-  if (I.temp) {
+  if (I.temp && !I.temp.turns) { // (Heroism's come at the start of each turn)
     const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? mod(A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) : 0;
     // read from the spell's "At Higher Levels" (False Life: +5 per slot level); Armor of Agathys by name
     const up = I.up && I.up.per === 'temp' ? Math.max(0, at - (I.up.from || t.lv || 1)) * I.up.add : /armor of agathys/i.test(t.n) ? Math.max(0, at - (t.lv || 1)) * 5 : 0;
     const r = I.temp.dice.length ? await roll(A, { dice: I.temp.dice, bonus: [{ v: I.temp.bonus + up, k: 'Temp HP' }], label: `${t.n}: temporary HP` }) : null;
     heal(A, tgt || A.t, r ? r.total : I.temp.bonus + m + up, { temp: 1, rid: r && r.id });
+  }
+  // the caster takes it and the target heals from it (Life Transference)
+  if (I.dmg && I.dmg.self && tgt) {
+    const d = scaledDamage(I, at, lvl);
+    const r = await roll(A, { dice: d.dice, bonus: [], label: `${t.n}: ${d.type || ''} damage to ${nm(A.t)}`, to: A.t.id, pend: 1, ...srcOf(A, t) });
+    if (r) {
+      if (B.role === 'player') B.pend.set(r.id, { A, t, tgt: A.t, r, kind: 'dmg' });
+      heal(A, tgt, r.total * (I.dmg.give || 1), { rid: r.id, spell: t.n });
+    }
+    cast(A, t, tgt, { slot: at, sid });
+    return;
   }
   // Magic Missile's darts (auto-hit): rolled now, sent to the DM to apply
   if (I.dmg && !I.atk && !I.save && tgt) {
@@ -313,7 +339,7 @@ async function spell(A, t, tab, tgt, slot) {
     cast(A, t, tgt, { slot: at, sid });
     return;
   }
-  cast(A, t, tgt, { slot: at, sid });
+  cast(A, t, tgt, { slot: at, sid, ...spot });
   // a one-target save spell with damage: Roll damage, tied to the save (half on a success where the spell says so)
   if (I.save && I.dmg && tgt) {
     const d = scaledDamage(I, at, lvl);
@@ -322,6 +348,10 @@ async function spell(A, t, tab, tgt, slot) {
     showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => roll(A, { dice: toll() ? d.dice.map(() => toll()) : d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${t.n}: damage`, sid })], ['Done', false, () => {}]]);
   }
   if (!I.heal && !I.temp && !I.dmg && !I.cond && !I.buff && !I.save && !tgt) log(A, t, null, true);
+}
+/** Aid: +5 current and maximum HP for each (+5 more for each slot level above 2nd). */
+export function aid(A, t, tgts, slot) {
+  if (/^aid$/i.test(t.n)) for (const x of tgts) heal(A, x, 5 + 5 * Math.max(0, (slot || 2) - 2), { max: 1 });
 }
 /** Several darts at one or more creatures: one damage roll per creature (each dart 1d4 + 1), waiting for the DM to apply. */
 export async function darts(A, t, groups, d) {
@@ -387,22 +417,22 @@ export function onVerdict(m) {
     nextQueued();
     return;
   }
-  const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders() })]];
+  const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(t) })]];
   // a monster's other damage, a choice (bar-mon.js, DM table only)
-  if (A.kind === 'mon' && t.alts && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders() }));
+  if (A.kind === 'mon' && t.alts && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders(t2) }));
   // riders offered on a hit: Sneak Attack, Divine Smite (item 13); maneuvers (a superiority die each)
   const ons = [];
   if (A.kind === 'pc') {
     // the class slots' riders (Sneak Attack, Divine Smite, Stunning Strike, Divine Strike…), each where it fits
     for (const y of A.aslots.a.filter((x) => x.ride && x.when === 'hit')) for (const R of y.ride) {
       if (R.pre || !rideFits(R, t) || (R.once && (B.once || {})[y.id] === B.turnKey) || !canPay(y, BAR.payInfo(A)).ok) continue;
-      const go = (more) => () => damage(A, t, tgt, d, crit, { ...extra, ...riders(), ride: { ...R, id: y.id, cost: y.cost, ...more } });
+      const go = (more) => () => damage(A, t, tgt, d, crit, { ...extra, ...riders(t), ride: { ...R, id: y.id, cost: y.cost, ...more } });
       // Sneak Attack says whether it applies; (N13) a smite at every slot level left
       if (R.perSlot) for (const L of [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.used < s.n && !s.pact).map((s) => s.lvl))].sort((a, b) => a - b)) ons.push([`Smite (${ORD[L]})`, go({ slot: L }), y]);
       else ons.push([R.need ? `Sneak Attack +${R.dice.length}d6${sneakWhy(A, tgt, P.r)}` : `${y.n}${R.label ? ': ' + R.label : R.sup ? ` +d${supDie(A.c, A.st.sh.rs.sup || 0) || 8}` : R.dice.length ? ` +${R.dice.length}d${R.dice[0]}` : ''}`, go(), y]);
     }
   }
-  showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${crit ? 'Critical hit!' : 'Hit!'}</b>${B.smite ? ` <i>+ ${esc(B.smite.n)}</i>` : ''}`, btns, '', ons.length ? ons : null, B.queued && ons.some((o) => o[2] === B.queued) ? ons.find((o) => o[2] === B.queued)[0] : null);
+  showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${crit ? 'Critical hit!' : 'Hit!'}</b>${B.smite && weaponHit(t) ? ` <i>+ ${esc(B.smite.n)}</i>` : ''}`, btns, '', ons.length ? ons : null, B.queued && ons.some((o) => o[2] === B.queued) ? ons.find((o) => o[2] === B.queued)[0] : null);
   B.queued = null;
 }
 // whether a rider fits this attack ('weapon', 'melee weapon', 'finesse,ranged', 'flurry', 'eldritch blast'…)
@@ -427,10 +457,11 @@ function sneakWhy(A, tgt, r) {
   const ally = tgt && board.V.tokens.find((o) => o !== A.t && o !== tgt && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, tgt, CELL) <= 5);
   return ally ? ` (applies: ${ally.nm || 'an ally'} is next to it)` : ' (no advantage or ally next to it: DM’s call)';
 }
-// an armed smite spell goes on this hit (once)
-function riders() {
+const weaponHit = (t) => t.k === 'atk' && !t.spellAtk;
+// an armed smite spell goes on this weapon hit (once)
+function riders(t) {
   const s = B.smite;
-  if (!s) return {};
+  if (!s || !weaponHit(t)) return {};
   B.smite = null;
   return { smiteSpell: s };
 }
@@ -477,8 +508,10 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // Improved Divine Smite — every melee weapon hit deals an extra 1d8 radiant (its class slot)
   if (A.kind === 'pc' && A.c && CLS.read) for (const x of CLS.read.autoRides(A.c)) if (rideFits(x, t)) more.push(...x.dice);
   // Hunter's Mark, Hex (on the target, from this attacker) and riders while they last (Spirit Shroud, Divine Favor…)
-  for (const m of markDice(A.t, tgt)) more.push(m.n);
-  if ((A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice) more.push(...A.t.ew.dice);
+  for (const m of markDice(A.t, tgt, t)) more.push(m.n);
+  // (dice with a type of their own are their own roll, below)
+  const ew = (A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice && fits(A.t.ew.what, { aslot: t, kind: 'attack' }) ? A.t.ew : null;
+  if (ew && !ew.type) more.push(...ew.dice);
   const fd = fxDamage(A.t, t, A.kind === 'pc' ? A.c : null); // lasting effects' damage bonuses and rerolls (blocks/fx.js)
   more.push(...fd.dice.map((x) => x.n));
   if (extra.tog && extra.tog.dice) dice = extra.tog.dice.slice(); // a toggle's damage dice (versatile, two hands)
@@ -501,13 +534,16 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // a maneuver's save (Trip: Strength or prone), against the maneuver DC, which stays hidden from players
   // a smite spell's dice are their own roll, so the DM judges their type apart from the weapon's
   const sm = extra.smiteSpell;
-  if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, src: 's' });
+  // its save goes to the DM first: a burst's dice (Hail of Thorns) are that save's damage
+  const smSid = sm && sm.asks && tgt ? smiteHit(A, sm, tgt) : '';
+  if (ew && ew.type && ew.dice.length) await roll(A, { dice: crit ? ew.dice.concat(ew.dice) : ew.dice, bonus: ew.hit ? [{ v: ew.hit, k: String(ew.n).slice(0, 30) }] : [], label: `${ew.n}: ${crit ? 'critical ' : ''}damage (${ew.type})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, src: 's' });
+  if (sm && sm.burst && smSid) await roll(A, { dice: sm.dice, bonus: [], label: `${sm.n}: damage`, sid: smSid });
+  else if (sm && sm.dice.length) await roll(A, { dice: crit ? sm.dice.concat(sm.dice) : sm.dice, bonus: [], label: `${sm.n}: ${crit ? 'critical ' : ''}damage (${sm.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, src: 's' });
   if (sm && sm.push && tgt) push(A, tgt, Math.max(1, Math.round(sm.push / 5))); // a rider's push
   const wr = t.hitx; // the attack's own rider block (t.rider is a monster's save rider)
   if (wr && wr.dice.length) await roll(A, { dice: crit ? wr.dice.concat(wr.dice) : wr.dice, bonus: [], label: `${t.n}: ${crit ? 'critical ' : ''}extra damage (${wr.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t) });
   if (wr && wr.push && tgt) push(A, tgt, Math.max(1, Math.round(wr.push / 5)));
   if (wr && wr.save && tgt) saveFrom(A, t.n, tgt, wr.save, wr.dc || 0, wr.cond || ''); // Dagger of Venom: or poisoned
-  if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
   // a monster's attack with a save in it (the wolf's bite: Strength save or prone)
   if (t.rider && B.role === 'dm') startSaveFor(A, t, tgt, t.rider.a, t.rider);
   // a class rider's save (Stunning Strike, Open Hand Technique), push or note
@@ -538,9 +574,19 @@ function saveFrom(A, sp, tgt, a, dc, c, man = '') {
   else if (DM.startSave) DM.startSave({ targets: [tgt.id], a, dc, why: `${A.t.nm || 'Someone'}: ${sp}`, cond: c, dur: c === 'prone' ? 0 : 6, from: A.t.id });
 }
 
+/** An armed smite struck: the DM's table asks for its save. Returns the id its damage is rolled with. */
+function smiteHit(A, sm, tgt) {
+  const sid = 'c' + Math.random().toString(36).slice(2, 9);
+  const d = { sp: sm.n, to: tgt.id, slot: sm.at || 0, sid };
+  if (B.role === 'player') B.toDm({ t: 'act', k: 'smite', ...d });
+  else if (DM.smite) DM.smite(A.t, { ...d, aslot: sm.t });
+  return sid;
+}
+
 // ---- things the DM table carries out
 export function cast(A, t, tgt, o = {}) {
-  const tg = o.tgts ? { tgts: o.tgts.map((x) => x.id) } : tgt ? { to: tgt.id } : {};
+  const pk = t.info && t.info.pk;
+  const tg = { ...(o.tgts ? { tgts: o.tgts.map((x) => x.id) } : tgt ? { to: tgt.id } : {}), ...(pk >= 0 ? { n: pk + 1 } : {}), ...(t.again ? { on: 1 } : {}), ...(o.tpls && o.tpls.length ? { tpls: o.tpls } : {}), ...(Number.isFinite(o.x) ? { x: o.x, y: o.y } : {}) };
   if (B.role === 'player') {
     B.toDm({ t: 'act', k: 'cast', sp: t.n, ...tg, ...(o.slot ? { slot: o.slot } : {}), ...(o.sid ? { sid: o.sid } : {}), ...(o.tpl ? { tpl: o.tpl } : {}) });
     return;
@@ -549,9 +595,8 @@ export function cast(A, t, tgt, o = {}) {
   else if (t.conc) cond(A, A.t, 'concentrating', 1);
 }
 export function cond(A, tok, c, on, more = null) {
-  if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tok.id, c, on: on ? 1 : 0, ...(more && more.ew ? { txt: more.ew.n, n: more.ew.dice[0] || 6, dc: more.ew.dice.length } : {}), ...(more && more.gd ? { to: more.gd } : {}), ...(more && more.dur ? { du: more.dur } : {}) });
+  if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tok.id, c, on: on ? 1 : 0, ...(more && more.gd ? { to: more.gd } : {}), ...(more && more.dur ? { du: more.dur } : {}) });
   else if (DM.setCond) {
-    if (more && more.ew) tok.ew = more.ew;
     if (more && more.gd) tok.gd = more.gd;
     DM.setCond(tok, c, on, A.t, (more && more.dur) || 0); // a lasting effect's own duration
   }

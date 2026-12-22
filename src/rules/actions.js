@@ -148,7 +148,8 @@ export function spellSlot(s, srd, c, opts = {}) {
   const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, (!!row && !own) || preset) : null;
   if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
   // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (TM1.10.1, S11: Prayer of Healing)
-  const works = info.heal || info.temp || (own && walksSummon(own)); // wards and glyphs work later, not on the cast
+  const summons = walksSummon(own || aslot || {}) && (own || /minute/i.test(info.time));
+  const works = info.heal || info.temp || summons; // wards and glyphs work later, not on the cast
   const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
   if (!tab) return null;
   const sc = c && c.sc;
@@ -166,7 +167,7 @@ export function spellSlot(s, srd, c, opts = {}) {
     cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
-    nomech: !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
+    nomech: !summons && !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
     ...(own && own.anim ? { anim: own.anim } : aslot && aslot.anim ? { anim: aslot.anim } : {}),
   };
 }
@@ -384,7 +385,7 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'frightened')) minus.push('you are frightened');
   if (has(target, 'invisible')) minus.push('target invisible');
   if (exhaustionOf(attacker) >= 3) minus.push('you are exhausted');
-  const fa = fxAgainst(target); // TM1.12.0: Dodge and other lasting effects (blocks/fx.js)
+  const fa = fxAgainst(target, aslot); // TM1.12.0: Dodge and other lasting effects (blocks/fx.js)
   plus.push(...fa.adv);
   minus.push(...fa.dis);
   if (has(attacker, 'hidden')) plus.push('you are hidden'); // TM1.10.1 (S20): unseen attacker

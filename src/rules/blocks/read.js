@@ -3,6 +3,8 @@
 // they always have, made here from those blocks. The DM still decides every result. Pure functions.
 import { diceList, diceText } from './dice.js';
 import { actionRules } from './act-read.js';
+import { choiceOf } from './choice.js';
+import { buffsOf } from './fx.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 /** Every block in a slot's result lists, in order: hit, fail, save, always. */
@@ -14,13 +16,51 @@ function others(s, b, one) {
   return L ? L.filter((x) => x && x.b === b && x !== one) : [];
 }
 const dice = (b) => diceList(b.dice) || [];
-/** TM1.10.1 (S3): a save.repeat block as the table reads it: { when: 'end' | 'start' | 'dmg' | 'action', dmg: [parts] }. */
+/** A save.repeat block as the table reads it: { when: 'end' | 'start' | 'dmg' | 'action', dmg: [parts] }; `n`: it takes that many
+ *  successes to end it, and as many failures bring `then` (Flesh to Stone); `a`: its ability, when no save came first. */
 const WHEN = { 'start of its turn': 'start', 'when damaged': 'dmg', 'as an action': 'action' };
 export function repOf(L) {
   const b = list(L).find((x) => x && x.b === 'save.repeat');
   if (!b) return null;
   const d = list(b.fail).filter((x) => x.b === 'damage').map(part);
-  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}) };
+  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 ? { n: b.n, then: b.then || '' } : {}), ...(b.a ? { a: b.a } : {}) };
+}
+const markOf = (b) => ({ c: b.look, ...(b.dur ? { dur: b.dur } : {}), ...(b.till ? { till: b.till } : {}), ...(b.self ? { self: 1 } : {}) });
+/** What a list of blocks does to a creature: { cond, cdur, ctill, marks, rep, dmg: [parts] } (only what it has). */
+function bits(L, s, k) {
+  const c = L.find((x) => x && x.b === 'condition');
+  const marks = buffsOf(s, k, L).map(markOf);
+  const dmg = L.filter((x) => x && x.b === 'damage').map(part);
+  const rep = repOf(L);
+  return { ...(c ? { cond: c.cond } : {}), ...(c && c.dur ? { cdur: c.dur } : {}), ...(c && c.till ? { ctill: c.till } : {}), ...(marks.length ? { marks } : {}), ...(rep ? { rep } : {}), ...(dmg.length ? { dmg } : {}) };
+}
+/** The rules only some spells have: more lasting effects, a choice, a save after the hit, using it again. */
+function moreRules(s, main) {
+  const out = {};
+  const marks = {};
+  for (const k of ['hit', 'fail', 'always']) {
+    const M = buffsOf(s, k).filter((b) => b.look !== main).map(markOf);
+    if (M.length) marks[k] = M;
+    const pick = list(s[k]).find((x) => x && x.b === 'choose');
+    const of = pick && choiceOf(pick);
+    if (of) {
+      const opts = of.map(({ n, block, ...o }) => ({ n, in: k, ...o, ...(!block ? {} : block.b === 'note' ? { twice: 1 } : block.b === 'save' ? { ...bits(list(block.fail), s, k), ...(block.half ? { half: 1 } : {}) } : bits([block], s, k)) }));
+      out[pick.each ? 'rand' : 'pick'] = opts;
+    }
+    const sv = k !== 'fail' && list(s[k]).find((x) => x && x.b === 'save');
+    if (sv) out.sub = { on: k, a: sv.a, ...(sv.half ? { half: 1 } : {}), ...(sv.others ? { others: 1 } : {}), ...bits(list(sv.fail), s, k) };
+    const land = k === 'always' ? [] : list(s[k]).filter((x) => x && (x.b === 'ongoing' || x.b === 'forcedMove'));
+    if (land.length) out.land = { ...out.land, [k]: land };
+  }
+  if (Object.keys(marks).length) out.marks = marks;
+  const again = list(s.always).find((x) => x && x.b === 'again');
+  if (again) {
+    out.again = { ...again };
+    delete out.again.b;
+  }
+  if (s.roll && s.roll.later) out.later = 1;
+  if (s.roll && s.roll.willing) out.willing = 1;
+  return out;
 }
 
 /** The rules a spell slot gives (the fields rules/slots.js SPELL_RULES and SPELL_AREA). */
@@ -30,7 +70,9 @@ function spellRules(s) {
   const heal = first(s, 'heal');
   const temp = first(s, 'tempHP');
   const cond = first(s, 'condition');
-  const buff = first(s, 'buff');
+  // the effect that is the spell itself (Bless, Slow): one that comes with a hit, or beside a condition, is among `marks`
+  const main = first(s, 'buff');
+  const buff = main && !(list(s.hit).includes(main) || (R.save && (cond || list(s.always).includes(main)))) ? main : null;
   const extra = first(s, 'damage.rider');
   const crit = first(s, 'crit');
   const smite = first(s, 'smite') || first(s, 'rider'); // TM1.12.0: the rider block is the upgraded smite
@@ -47,21 +89,22 @@ function spellRules(s) {
     rng: (s.range && s.range.ft) || 0,
     save: R.save || '',
     atk: R.attack || '',
-    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...(more.length ? { more: more.map(part) } : {}) } : null,
+    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
     heal: heal ? pool(heal) : null,
-    temp: temp ? pool(temp) : null,
+    temp: temp ? { ...pool(temp), ...(temp.turns ? { turns: 1 } : {}) } : null,
     cond: cond ? cond.cond : '',
-    ...(cond && cond.dur ? { cdur: cond.dur } : {}),
-    ...(cond && cond.till ? { ctill: cond.till } : {}),
+    ...((cond || buff || {}).dur ? { cdur: (cond || buff).dur } : {}),
+    ...((cond || buff || {}).till ? { ctill: (cond || buff).till } : {}),
     ...(also.length ? { also } : {}),
-    ...(repOf(s.fail) ? { rep: repOf(s.fail) } : {}),
+    ...(repOf(s.fail) || repOf(s.hit) ? { rep: repOf(s.fail) || repOf(s.hit) } : {}),
+    ...moreRules(s, buff ? buff.look : ''),
     up: sc.slot ? JSON.parse(JSON.stringify(sc.slot)) : null,
     scale: sc.cantrip ? 'c' : '',
     half: !!R.half,
     buff: buff ? buff.look : '',
     ...(crit && crit.range ? { critOn: crit.range } : {}),
     ...(crit && crit.dice ? { critX: crit.dice } : {}),
-    onHit: extra ? { dice: dice(extra), type: extra.type || '' } : null,
+    onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}) } : null,
     smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
     area: s.area ? { ...s.area } : null,
     ...('aim' in s ? { aim: s.aim || '' } : {}), // TM1.10.1 (S8): no aim in the slot keeps the one spellInfo works out (Produce Flame)

@@ -124,7 +124,7 @@ function spotsBy(t, n) {
 }
 
 const DO = {
-  summon({ b, me, sp }) {
+  summon({ b, me, sp, d }) {
     library.srdLoad().then(() => {
       const keys = choices(b, me);
       if (!keys.length) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
@@ -134,14 +134,14 @@ const DO = {
         if (k !== 'go') return;
         const key = el.querySelector('.w').value;
         const n = Math.max(1, Math.min(12, +el.querySelector('.n').value || 1));
-        summon(me, key, n, b, sp);
+        summon(me, key, n, b, sp, Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : null);
       });
     });
   },
-  proxy({ b, me, sp, T }) {
+  proxy({ b, me, sp, T, d, targets }) {
     if (/^spiritual weapon$/i.test(sp)) return; // its own token (dm-spells.js), as before
-    const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, x: me.x + CELL, y: me.y, ...(board.FX && board.FX[b.what] ? { fx: b.what } : {}) });
-    Object.assign(N, { own: me.id, pm: b.move || 0, pe: b.dur ? now() + b.dur : 0 });
+    const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, ...spotOf(d, targets, me), ...(board.FX && board.FX[b.what] ? { fx: b.what } : {}) });
+    Object.assign(N, { own: me.id, pm: b.move || 0, pe: b.dur ? now() + b.dur : 0, ...(me.ccSp === sp && me.ccId ? { cc: me.ccId } : {}) }); // it goes with its caster's concentration
     if (board.FX && board.FX[b.what] && !N.fx) N.fx = b.what;
     game.tokChanged();
     if (b.move) say(me, `: ${sp} can be moved up to ${b.move} ft (from their bar)`);
@@ -172,7 +172,7 @@ const DO = {
   },
   compel({ b, me, sp, targets }) {
     for (const t of targets.filter(Boolean)) {
-      t.cmp = { by: me.id, sp, what: b.what || '', end: b.dur ? now() + b.dur : 0, ctl: !!b.control, cmd: '' };
+      t.cmp = { by: me.id, sp, what: b.what || '', end: b.dur ? now() + b.dur : 0, ctl: !!b.control, cmd: '', ...(me.ccSp === sp && me.ccId ? { cc: me.ccId } : {}) };
       game.tokChanged();
       card(`<h4>${esc(t.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">${esc(t.nm || 'It')} ${esc(b.what || 'is compelled')}.${b.control ? ' You run its turns as the caster says.' : ''}</div>
 <div class="row"><input class="c" type="text" maxlength="160" placeholder="The command (only you${playerOf(me) ? ' and ' + esc(me.nm) : ''} see it)"></div>
@@ -196,24 +196,27 @@ const DO = {
   zone({ b, me, sp, T, dc, d }) {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
+    if (b.near) T.znN = b.near; // ending a turn this near counts too (Flaming Sphere)
     if (b.difficult) T.dif = difOf(b); // the zone's own ground and sight
     if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (screen/spell-areas.js fxHides)
     game.tokChanged();
   },
 };
 
+/** Where a movable effect appears: the spot picked, beside the creature picked, else beside the caster. */
+const spotOf = (d, targets, me) => (Number.isFinite(d.x) && Number.isFinite(d.y) ? { x: d.x, y: d.y } : { x: (targets[0] || me).x + CELL, y: (targets[0] || me).y });
 /** How many feet each foot of a difficult area costs: 2, or what the block says (Plant Growth: 4). */
 const difOf = (b) => (b.cost > 2 ? Math.min(8, b.cost) : 2);
 
 // ---- summons
-function summon(me, key, n, b, sp) {
+function summon(me, key, n, b, sp, spot = null) {
   const M = library.srd.m[key];
   const sz = SZN[M.z] || 1;
   const side = me.k === 'm' ? 'm' : 'n';
   const end = b.dur ? now() + b.dur : 0;
   const CB = game.CB;
   const at = CB && CB.started ? CB.ord.find((o) => o.id === me.id) : null;
-  spotsBy(me, n).forEach(([x, y], i) => {
+  (spot ? [[spot.x, spot.y], ...spotsBy(spot, n - 1)] : spotsBy(me, n)).forEach(([x, y], i) => {
     const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end };
     board.V.tokens.push(t);
     if (at && game.cbInsert) game.cbInsert({ id: t.id, init: at.init, tb: at.tb - 0.001 * (i + 1) }); // straight after the caster
@@ -289,6 +292,16 @@ function illusionCard(T, me, b) {
 
 // ---- turns, moves and time
 const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
+/** The squares of an area and those within `ft` of it. */
+const wider = (cells, ft) => {
+  const n = Math.round(ft / 5);
+  const out = new Set();
+  for (const k of cells) {
+    const [x, y] = k.split(',').map(Number);
+    for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) out.add(x + dx + ',' + (y + dy));
+  }
+  return out;
+};
 const inside = (t, cells) => squaresOf(t, CELL).some((k) => cells.has(k));
 const stamp = () => (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
 /** Run a zone's list (enter / start / end) on a creature. */
@@ -297,11 +310,12 @@ async function zoneRun(T, t, when) {
   const z = s && mine(s.always).find((b) => b.b === 'zone');
   const list = z && z[when];
   if (!list || !list.length) return;
+  const by = game.tokById(T.own);
+  if (z.foes && by && (by.k === 'p') === (t.k === 'p')) return; // only creatures hostile to its caster
   t.zst = t.zst || {};
   const k = T.id + when;
   if (t.zst[k] === stamp()) return; // once a turn
   t.zst[k] = stamp();
-  const by = game.tokById(T.own);
   const why = `${(by && by.nm) || 'Someone'}: ${T.zn}`.slice(0, 70);
   const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // cast higher, every turn's damage is too
   for (const b of list) {
@@ -323,7 +337,7 @@ async function zoneRun(T, t, when) {
 export function onTurn(t, prev) {
   for (const T of board.V.tpls || []) {
     if (!T.zn) continue;
-    if (prev && prev.lv === T.lv && inside(prev, cellsOf(T))) zoneRun(T, prev, 'end');
+    if (prev && prev.lv === T.lv && inside(prev, T.znN ? wider(cellsOf(T), T.znN) : cellsOf(T))) zoneRun(T, prev, 'end');
     if (t && t.lv === T.lv && inside(t, cellsOf(T))) zoneRun(T, t, 'start');
   }
   if (t && t.cmp) {

@@ -8,7 +8,7 @@ export const spellId = (n) => 'spell.' + slug(n);
 export const monsterSlotId = (m, t) => slug(m && m.n) + '/' + t.id;
 
 /** The spell rules a slot holds (what the SRD text says, for any caster). */
-export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite'];
+export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite', 'marks', 'pick', 'rand', 'sub', 'land', 'again', 'later', 'willing', 'critOn', 'critX', 'cdur', 'ctill', 'also', 'rep'];
 /** …and its area and aim, which the table's presets and the DM's book rows replace. */
 export const SPELL_AREA = ['area', 'aim'];
 /** A monster action's rules. */

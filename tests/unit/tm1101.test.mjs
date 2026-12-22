@@ -60,10 +60,11 @@ test('S3: repeat saves read from the slot (when, and what a failed repeat does),
 });
 
 test('S8: Produce Flame and Vampiric Touch ask for a target and roll their attack', () => {
-  for (const [n, ft, atk] of [['Produce Flame', 30, 'r'], ['Vampiric Touch', 5, 'm'], ['Flame Blade', 5, 'm']]) {
+  for (const [n, ft, atk] of [['Produce Flame', 30, 'r'], ['Vampiric Touch', 5, 'm']]) {
     const t = bar(n);
     assert.deepEqual([t.aim, t.rng, t.info.atk], ['foe', ft, atk], n);
   }
+  assert.deepEqual([bar('Flame Blade').aim, bar('Flame Blade').info.again.only], ['', true], 'the blade is evoked first: its attacks are used again');
 });
 
 test('S9: a condition block’s own duration; prone and instant conditions don’t time out by themselves', () => {

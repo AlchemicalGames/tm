@@ -10,20 +10,47 @@ export const FX = new Map();
 const list = (v) => (Array.isArray(v) ? v : []);
 const RESULTS = ['hit', 'crit', 'miss', 'fail', 'save', 'always', 'start', 'end'];
 
+const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster'];
+/** Whether a block's `what` is something the rolls can be asked about (not a sentence for the DM). */
+export const knownWhat = (what) => String(what || '').toLowerCase().split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).every((x) => WHATS.includes(x) || !!SKILL_AB[x]);
+const PASSIVE = {
+  advantage: (b) => !!b.on && knownWhat(b.what),
+  bonus: (b) => knownWhat(b.what),
+  defence: (b) => (b.cond ? !b.but : !!b.type && (!b.but || /magical/.test(b.but))),
+  ac: (b) => !!(b.bonus || b.min),
+  speed: (b) => !b.mode && !!(b.zero || b.times || b.add),
+  reroll: () => true,
+  disengage: () => true,
+};
+/** Whether this block does something for as long as it is on a creature. */
+export const passive = (b) => !!(b && PASSIVE[b.b] && PASSIVE[b.b](b));
+/**
+ * The lasting effects in one of a spell's result lists (`k`: hit, fail, always…). Passive blocks written straight in the
+ * list (Barkskin's AC, Holy Aura's advantage) belong to the list's own effect, or make one named after the spell.
+ */
+export function buffsOf(s, k, L = s[k]) {
+  const own = list(L).filter((b) => b && b.b === 'buff' && b.look);
+  const loose = s.for === 'spell' ? list(L).filter(passive) : [];
+  if (!loose.length) return own;
+  if (own.length) return [{ ...own[0], n: own[0].n || s.name, has: [...list(own[0].has), ...loose] }, ...own.slice(1)];
+  return [{ b: 'buff', look: String(s.name).toLowerCase().replace(/[^a-z]/g, '').slice(0, 16) + '_' + k[0], n: s.name, has: loose }];
+}
+
 /** Register every lasting effect (a buff block with a marker) in these slots. Returns the markers it found. */
 export function registerFx(slots) {
   const out = [];
-  const go = (L, s) => {
-    for (const b of list(L)) {
-      if (!b || typeof b !== 'object') continue;
-      if (b.b === 'buff' && b.look && (list(b.has).length || b.ends || b.lost || b.n)) {
+  const go = (L, s, k) => {
+    for (const b of buffsOf(s, k, L))
+      if (list(b.has).length || b.ends || b.lost || b.n) {
         FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '' });
         out.push(b.look);
       }
-      if (b.b === 'save') go(b.fail, s);
+    for (const b of list(L)) {
+      if (b && b.b === 'save') go(b.fail, s, k);
+      if (b && b.b === 'choose') go(b.with, s, k);
     }
   };
-  for (const s of slots || []) if (s && typeof s === 'object') for (const k of RESULTS) go(s[k], s);
+  for (const s of slots || []) if (s && typeof s === 'object') for (const k of RESULTS) go(s[k], s, k);
   return out;
 }
 
@@ -56,7 +83,7 @@ export function fits(what, ctx = {}) {
   return w.split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).some((x) =>
     x === ctx.ab || x === ctx.skill || (ctx.skill && SKILL_AB[ctx.skill] === x) || x === ctx.kind ||
     (a && x === 'melee' && !a.ranged && !a.spellAtk) || (a && x === 'ranged' && !!a.ranged) || (a && x === 'spell' && (a.k === 'spell' || !!a.spellAtk)) ||
-    (a && x === 'weapon' && a.w !== undefined) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.w !== undefined));
+    (x === 'caster' && !!ctx.caster) || (a && x === 'weapon' && (a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry))) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.w !== undefined));
 }
 // TM1.13.0: a bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for
 // the character `c` (a number stays as it is; without a character it counts 0)
@@ -81,12 +108,13 @@ const sidesOf = (d) => {
 /**
  * What a roller's markers do to a d20 roll: { adv: [why], dis: [why], bonus: [{ v, k }], dice: [{ n,
  * k, sign }], use: [markers used up by this roll], rr (reroll a d20 of this or less), mn (a d20 under it counts as it) }.
- * kind: 'atk' | 'save' | 'check' | 'init'; ctx: { ab, skill, aslot }. (Attacks against a creature: fxAgainst.)
+ * kind: 'atk' | 'save' | 'check' | 'init'; ctx: { ab, skill, aslot, target }. (Attacks against a creature: fxAgainst.)
+ * `what: 'caster'`: only against the one who put the marker on (Bestow Curse).
  */
 export function fxRoll(roller, kind, ctx = {}) {
   const out = { adv: [], dis: [], bonus: [], dice: [], use: [], rr: 0, mn: 0 };
-  const c = { ...ctx, kind: KIND[kind] };
   for (const [m, e] of active(roller)) {
+    const c = { ...ctx, kind: KIND[kind], caster: !!ctx.target && !!roller.mkBy && roller.mkBy[m] === ctx.target.id };
     let used = false;
     for (const b of e.has) {
       if (!b) continue;
@@ -107,21 +135,34 @@ export function fxRoll(roller, kind, ctx = {}) {
   }
   return out;
 }
-/** Advantage or disadvantage on attacks against this creature from its markers (Dodge): { adv: [why], dis: [why] }. */
-export function fxAgainst(target) {
+const against = (b, aslot) => !!b && b.b === 'advantage' && b.on === 'attacks against it' && (!b.what || !aslot || !knownWhat(b.what) || fits(b.what, { aslot, kind: 'attack' }));
+/** Advantage or disadvantage on attacks (with `aslot`) against this creature from its markers (Dodge): { adv: [why], dis: [why] }. */
+export function fxAgainst(target, aslot = null) {
   const out = { adv: [], dis: [] };
-  for (const [, e] of active(target)) for (const b of e.has) if (b && b.b === 'advantage' && b.on === 'attacks against it') (b.dis ? out.dis : out.adv).push(`target is ${e.n.toLowerCase()}`);
+  for (const [, e] of active(target)) for (const b of e.has) if (against(b, aslot)) (b.dis ? out.dis : out.adv).push(`target is ${e.n.toLowerCase()}`);
   return out;
 }
-/** AC from a token's markers: { v, why: ['Name +2'] }. */
+/** The markers on a creature that an attack against it uses up (Guiding Bolt). */
+export const fxSpent = (target, aslot = null) => active(target).filter(([, e]) => e.ends === 'when used' && e.has.some((b) => against(b, aslot))).map(([m]) => m);
+/** A creature's speed with its markers' speed blocks (one that grants a way of moving is the DM's). */
+export function fxSpeed(t, spd) {
+  let v = spd;
+  for (const [, e] of active(t)) for (const b of e.has) if (b && b.b === 'speed' && passive(b)) v = b.zero ? 0 : v * (b.times || 1) + (v ? b.add || 0 : 0);
+  return Math.max(0, Math.floor(v));
+}
+/** Whether it walks away without opportunity attacks: Disengage, or a lasting effect that says so. */
+export const slipsAway = (t) => has(t, 'disengaged') || active(t).some(([, e]) => e.has.some((b) => b && b.b === 'disengage'));
+/** AC from a token's markers: { v, why: ['Name +2'] }, and `min` when its AC can't be lower (Barkskin). */
 export function fxAc(t) {
   let v = 0;
+  let min = 0;
   const why = [];
   for (const [, e] of active(t)) for (const b of e.has) {
+    if (b && b.b === 'ac' && b.min) min = Math.max(min, b.min);
     const n = b && ((b.b === 'ac' && b.bonus) || (b.b === 'bonus' && b.to === 'ac' && b.n)) || 0;
     if (n) (v += n, why.push(`${e.n} ${n > 0 ? '+' : '−'}${Math.abs(n)}`));
   }
-  return { v, why };
+  return { v, why, ...(min ? { min } : {}) };
 }
 /** Resistances, immunities and vulnerabilities from a token's markers: { res, imm, vul } (damage types), and `when`: those that
  *  only count against nonmagical attacks (`but` in the block). */

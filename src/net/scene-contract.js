@@ -23,16 +23,16 @@ export const TOKEN = {
     bl ic mk dn dk dkc
     cc ccId ccSp cdu cte exh rsv gb mkBy sw wear dmgT dmgL`),
   // bl bloodied, ic/mk the icon and picture it shows, dn knocked down, dk/dkc how it died; then what its effects' pop-up says
-  own: words('sh spd insp bi ew gd hmT'),
+  own: words('sh spd insp bi ew gd hmT agn'),
   // hit points, the stat block, its sheet, what the DM table keeps for running it, and a disguised form's real numbers
   dm: words(`hp hpMax exHp thp mon ch npc pid foe dmAt tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
-    red shield uncanny deflect ax gx`), // ax, gx: actions and items the DM added to a monster or NPC
+    red shield uncanny deflect ax gx tht tz`), // ax, gx: actions and items the DM added to a monster or NPC
 };
 
 /** A spell area. */
 export const AREA = {
   everyone: words('id lv sh x y ang ft w dmg nm by own fx tok o pm obs'),
-  dm: words('dc sl zn dif pe ill cc'), // its save's DC, the slot it was cast with, that it is an illusion, whose concentration holds it
+  dm: words('dc sl zn znN dif pe ill cc mk mkA'), // its save's DC, the slot it was cast with, that it is an illusion, whose concentration holds it
 };
 
 /** Who a message may go to. A type that isn't here goes to nobody. */

@@ -96,7 +96,7 @@ test('riders that were dropped are written down (Acid Arrow, Chill Touch, Guidin
   assert.ok(aa.hit.some((b) => b.b === 'ongoing' && b.dice === '2d4' && b.type === 'acid'));
   assert.ok(aa.miss && aa.miss.length);
   assert.ok(S('spell.chill-touch').hit.some((b) => b.b === 'noHeal'));
-  assert.ok(S('spell.guiding-bolt').hit.some((b) => b.b === 'advantage' && b.on === 'attacks against it'));
+  assert.ok(S('spell.guiding-bolt').hit.some((b) => b.b === 'buff' && b.has.some((x) => x.b === 'advantage' && x.on === 'attacks against it')));
   assert.ok(S('spell.barkskin').always.some((b) => b.b === 'ac' && b.min === 16));
   assert.ok(S('spell.death-ward').always.some((b) => b.b === 'revive' && b.how === 'drop to 1'));
   assert.equal(R('spell.barkskin').buff, 'bark', 'the marker stays');

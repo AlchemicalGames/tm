@@ -31,7 +31,7 @@ let bk = null;
 const BK = () => import('./dm-blocks.js').then((m) => (bk || (m.start(api), (bk = m)), m));
 /** castFor: a spell's blocks; returns what its save round does with a failed save. */
 export function blocks(me, sp, d, targets, dc) {
-  BK().then((m) => m.onCast(me, sp, d, targets, dc));
+  if (!d.on) BK().then((m) => m.onCast(me, sp, d, targets, dc));
   return (t) => BK().then((m) => m.onFail(me, sp, t, dc));
 }
 export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
@@ -71,7 +71,8 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
     const N = api.placeTpl(me, { sh: 'emanation', ft: 15, nm: 'Spirit Guardians', dmg: 'radiant', x: me.x, y: me.y });
     Object.assign(N, { own: me.id, sl: slot || 3, dc: dc || 13 });
   }
-  if (k === 'spiritual weapon') summon(me, targets[0], slot || 2);
+  if (d.on) return {}; // used again: what it left on the map is there already
+  if (k === 'spiritual weapon') summon(me, targets[0], slot || 2, d);
   if (k === 'heat metal' && targets[0]) {
     me.hmT = targets[0].id;
     me.hmL = slot || 2;
@@ -90,8 +91,9 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
   if (REPEAT[k]) return { repeat: true };
   return {};
 }
-function summon(me, near, slot) {
-  const at = near || me;
+function summon(me, near, slot, d) {
+  const spot = !near && Number.isFinite(d.x) && Number.isFinite(d.y); // where the player clicked
+  const at = near || (spot ? { x: d.x - CELL, y: d.y } : me);
   const t = { id: game.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x: at.x + CELL, y: at.y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
   for (const o of board.V.tokens) if (o.sw === me.id) o.swEnd = 0; // a new one replaces the old one
   board.V.tokens.push(t);
@@ -118,8 +120,10 @@ export function onTurn(t, prev) {
 export function repeatSave(t, why) {
   const R = t.rsv;
   if (!R) return;
-  if (!(t.cond || []).includes(R.c)) return void delete t.rsv;
-  api.startSave({ targets: [t.id], a: R.a, dc: R.dc, why: `${R.why} (${why})`.slice(0, 70), from: R.from, endOn: R.c, endAlso: R.also || null, dmg: R.dmg || null });
+  // over with its condition, or (a compulsion) with the reminder it keeps
+  const holds = R.c ? (t.cond || []).includes(R.c) : !!t.cmp || (R.also || []).some((c) => (t.cond || []).includes(c));
+  if (!holds) return void delete t.rsv;
+  api.startSave({ targets: [t.id], a: R.a, dc: R.dc, why: `${R.why} (${why})`.slice(0, 70), from: R.from, endOn: R.c || '*', endAlso: R.also || null, dmg: R.dmg || null, spell: !!R.spell });
 }
 /** A token was moved (was: where from): entering an aura, and Spike Growth's thorns along the way. */
 export function onMoved(t, was) {

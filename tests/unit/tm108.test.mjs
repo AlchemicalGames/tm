@@ -36,8 +36,10 @@ test('every slot is effect blocks that name real blocks, with sound settings', (
 
 // TM1.12.0: blocks that act now through lasting effects and the bar (blocks/fx.js, use.js), not through a spell's rules
 const ACT112 = new Set(['advantage', 'defence', 'ac', 'reroll', 'resource', 'grant', 'invoke', 'choose', 'bonus', 'trigger', 'toggle', 'attack']);
+// spells whose blocks say more than the old rules bag could hold (used again, saves that take three, effects of their own)
+const NEWER = /"b":"again"|"later":|"willing":|"turns":|"what":"weapon"|"b":"save.repeat"[^}]*"n":|"has":\[/;
 test('blocks give back the rules they were made from (no note blocks)', () => {
-  for (const s of [...MAIN.slots, ...MON.slots]) {
+  for (const s of [...MAIN.slots.filter((x) => !NEWER.test(JSON.stringify(x))), ...MON.slots]) {
     const rules = rulesOf(s);
     if (!rules) continue;
     const plain = JSON.parse(JSON.stringify(s));
