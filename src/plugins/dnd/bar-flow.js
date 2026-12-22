@@ -78,7 +78,7 @@ export function use(A, t, tab, slot = 0) {
   // choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
   if (t.pick === 'action tab') return readyPick(A, t, tab);
   if (t.pick === 'items') return useObject(A, t, tab, (...a) => more((m) => m.potion(...a)));
-  if (t.itemId) return useItem(A, t, tab);
+  if (t.itemId) return useItem(A, t);
   if (t.inv === 'readied' && B.readied && B.readied.who === A.t.id) {
     const x = B.readied.t;
     B.readied = null;
@@ -110,8 +110,8 @@ export function use(A, t, tab, slot = 0) {
     B.armed = t;
     BAR.redraw();
     const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // Cause Fear's extra creatures
-    startAim({
-      from: (t.swFrom && game.tokById(t.swFrom)) || A.t, aslot: t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+    startAim({ // (Help: an ally, or an enemy to distract)
+      from: (t.swFrom && game.tokById(t.swFrom)) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
@@ -166,6 +166,7 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const thrown = !t.ammo && !!((pick && pick.tog && pick.tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5));
     if (A.kind === 'pc' && !extra.free && (t.ammo || thrown) && !ammo(A, t, thrown, true)) return;
     if (!extra.free) spend(A, t, tab, extra.slot);
+    if (t.onUse && !extra.free) t.onUse(); // a thrown flask is gone now, not when it was picked
     // a rider armed before the roll (+ to hit), a toggle picked while aiming (versatile, −5 / +10…)
     const tog = (pick && pick.tog) || null;
     const bonus = [{ v: atkV, k: t.spellAtk ? 'Spell attack' : 'to hit' }, ...(B.smite && B.smite.hit && t.k === 'atk' ? [{ v: B.smite.hit, k: String(B.smite.n).slice(0, 30) }] : []), ...(tog && tog.hit ? [{ v: tog.hit, k: tog.label || 'Choice' }] : [])];
@@ -227,7 +228,8 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     for (const x of t.selfs || []) cond(A, A.t, x, 1); // Empty Body: invisible too
     for (const x of t.cure || []) cond(A, A.t, x, 0); // Stillness of Mind
     if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n }); // Cutting Words, Divine Intervention…
-    if (t.give && tgt) give(A, tgt, t);
+    if (t.give === 'helped' && tgt && isFoe(A)(tgt)) cond(A, tgt, 'distracted', 1, { dur: 6 }); // Help against an enemy: the next attack on it has advantage
+    else if (t.give && tgt) give(A, tgt, t);
     if (t.mark && tgt) cond(A, tgt, t.mark, 1);
     if (t.turn) turnUndead(A, t);
     // a class slot's save (Intimidating Presence): its DC from its ability, hidden from players
@@ -357,7 +359,7 @@ export function onVerdict(m) {
   const crit = m.v === 'crit';
   const d = t.parts && t.parts.length ? { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts } : spellDice(A, t);
   if (!d.dice.length && !d.bonus && !t.rider) {
-    if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // a web: restrained, nothing to roll
+    hitEffects(A, t, tgt); // a web: restrained, nothing to roll
     hideNext();
     nextQueued();
     return;
@@ -481,6 +483,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   const wr = t.hitx; // the attack's own rider block (t.rider is a monster's save rider)
   if (wr && wr.dice.length) await roll(A, { dice: crit ? wr.dice.concat(wr.dice) : wr.dice, bonus: [], label: `${t.n}: ${crit ? 'critical ' : ''}extra damage (${wr.type || 'extra'})`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1 });
   if (wr && wr.push && tgt) push(A, tgt, Math.max(1, Math.round(wr.push / 5)));
+  if (wr && wr.save && tgt) saveFrom(A, t.n, tgt, wr.save, wr.dc || 0, wr.cond || ''); // Dagger of Venom: or poisoned
   if (extra.smiteSpell && extra.smiteSpell.save && tgt) saveFrom(A, extra.smiteSpell.n, tgt, extra.smiteSpell.save, A.c && A.c.sc ? A.c.sc.dc : 0, extra.smiteSpell.cond || '');
   // a monster's attack with a save in it (the wolf's bite: Strength save or prone)
   if (t.rider && B.role === 'dm') startSaveFor(A, t, tgt, t.rider.a, t.rider);
@@ -490,7 +493,14 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // a marker the rider leaves on the target (Goading Attack, Distracting Strike)
   if (R && tgt && R.mark) cond(A, tgt, R.mark, 1, R.mark === 'goaded' ? { gd: A.t.id } : null);
   if (R && R.note) logUse(A, `${R.n}: ${R.note}`.slice(0, 80));
-  if (t.on && B.role === 'dm' && DM.onHit) DM.onHit(A, t, tgt); // grappled, restrained, damage each turn…
+  hitEffects(A, t, tgt); // grappled, restrained, damage each turn…
+}
+// what a hit does besides its damage, once the DM has called it: his table does it (a player's page names the slot)
+function hitEffects(A, t, tgt) {
+  if (!t.on || !tgt) return;
+  if (B.role === 'player') {
+    if (t.wid) B.toDm({ t: 'act', k: 'onhit', to: tgt.id, sp: t.n.slice(0, 80), txt: t.wid });
+  } else if (DM.onHit) DM.onHit(A, t, tgt);
 }
 // Sweeping Attack: a second creature within 5 ft of the first takes the die (if the attack would hit it: the DM decides)
 function sweep(A, t, first, die) {

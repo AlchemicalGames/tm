@@ -8,12 +8,16 @@ import { ui } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
 import { DAMAGE_TYPES_SHORT } from '../../rules/blocks/fx.js';
 import { B } from './bar-state.js';
-import { itemRows } from './bar-itab.js';
+import { itemRows, itemCost } from './bar-itab.js';
 import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
-// using an item no longer counts it down (the player sets counts by hand on the Items tab)
+/** An item used from the bar: paid as the Items tab pays it, and one fewer of it left. */
+const useOne = (A, t, x) => {
+  const c = itemCost(A, t, x.s);
+  return runItem(A, c.t, c.tab, { ...x, key: x.s.id });
+};
 
 /** Use an object: which item? (the old healing-potion list while the slot files load) */
 export function useObject(A, t, tab, fallback) {
@@ -24,7 +28,7 @@ export function useObject(A, t, tab, fallback) {
   const mine = A.kind === 'pc' && A.c ? set.carried(itemsOf(A.c, sh), sh.iu).map((x) => (x.s && qn[x.s.id] !== undefined ? { ...x, q: qn[x.s.id] } : x)) : [];
   const any = B.role === 'dm' || !!PL.lab;
   const all = () => [...set.values()].filter((s) => s.for === 'item' && !s.bar).map((s) => ({ s, n: s.name, q: 0 }));
-  const btn = (x) => [`${esc(x.n)}${x.q ? ` <small>×${x.q}</small>` : ''}`, false, () => runItem(A, t, tab, x)];
+  const btn = (x) => [`${esc(x.n)}${x.q ? ` <small>×${x.q}</small>` : ''}`, false, () => useOne(A, t, x)];
   const other = ['Something else', false, () => {
     spend(A, t, tab);
     log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
@@ -36,34 +40,42 @@ export function useObject(A, t, tab, fallback) {
 }
 
 /** An item slot added to the bar from the + catalogue: use that item. */
-export function useItem(A, t, tab) {
+export function useItem(A, t) {
   const s = B.aslots && B.aslots.get(t.itemId);
-  if (s) runItem(A, t, tab, { s, n: s.name });
+  if (!s) return;
+  const sh = (A.st && A.st.sh) || {};
+  const mine = A.kind === 'pc' && A.c && B.aslots.carried ? B.aslots.carried(itemsOf(A.c, sh), sh.iu).find((x) => x.s === s) : null;
+  const q = sh.qn && sh.qn[s.id] !== undefined ? sh.qn[s.id] : mine ? mine.q : 1;
+  useOne(A, t, { s, n: s.name, q });
 }
-/** Drink, throw or use an item: its blocks, then one fewer left. */
+/**
+ * Drink, throw or use an item: its blocks, then one fewer left (a consumable: a potion, a flask…; any other item stays) or
+ * one charge spent. Counted when it happens, so a cancelled choice or aim keeps it.
+ */
 /** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number }} item */
 export async function runItem(A, t, tab, { s, n, key, q }) {
   const set = B.aslots;
   const L = [...list(s.hit), ...list(s.always)];
-  // an Armoury item with charges spends one (none left: it says so). Hugh (2026-12-12): a consumable (a
-  // potion, a flask…) counts down when used; any other item never does
   if (s.charges && A.kind === 'pc') {
     const used = (A.st.sh.rs && A.st.sh.rs[s.id]) || 0;
     if (used >= s.charges.n) return void ui.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
-    patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: used + 1 }));
   }
-  const consumable = s.type ? s.type === 'consumable' : L.some((b) => b && b.b === 'resource' && b.item); // Armoury type, or an SRD potion's own tag
-  if (consumable && key && A.kind === 'pc') patch(A, (sh) => (sh.qn = { ...(sh.qn || {}), [key]: Math.max(0, (+q || 1) - 1) }));
+  const count = () => {
+    if (A.kind !== 'pc') return;
+    if (s.charges) patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: ((sh.rs || {})[s.id] || 0) + 1 }));
+    else if (key && set.consumable(s)) patch(A, (sh) => (sh.qn = { ...(sh.qn || {}), [key]: Math.max(0, (+q || 1) - 1) }));
+  };
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
-    const w = { ...set.weaponSlot(s, A.c || {}, s.name), on: list(s.hit).filter((b) => b.b !== 'attack' && b.b !== 'note'), item: s.id };
+    const w = { ...set.weaponSlot(s, A.c || {}, s.name), item: s.id, onUse: count };
     return use(A, w, tab);
   }
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
-  if (ch) return showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d)]));
-  return apply(A, t, tab, s, n, L, '');
+  if (ch) return showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count)]));
+  return apply(A, t, tab, s, n, L, '', count);
 }
-async function apply(A, t, tab, s, n, L, pickd) {
+async function apply(A, t, tab, s, n, L, pickd, count) {
+  count();
   spend(A, t, tab);
   for (const b of L) {
     if (b.b === 'heal') {
@@ -135,7 +147,7 @@ export function recoverAmmo(A) {
     const qn = { ...(sh.qn || {}) };
     for (const [k, n] of back) qn[k] = (qn[k] || 0) + n;
     sh.qn = qn;
-    delete sh.as;
+    sh.as = {}; // empty, not left out: the DM table keeps what a change leaves out
   });
   ui.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
   logUse(A, total ? `recovered ${total} spent ammunition and thrown weapons` : 'searched for spent ammunition');

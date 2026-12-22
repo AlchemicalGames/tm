@@ -97,7 +97,7 @@ export function compile(e, slots = new Map()) {
   const meta = { arm: true, type: e.type, price: e.price, ...(e.guess ? { guess: true } : {}), ...(e.rarity ? { rarity: e.rarity } : {}), ...(e.text ? { text: true } : {}) };
   const own = { id: e.id, name: e.name, src: e.src || 'yours', ...(e.match ? { match: e.match } : {}), ...(e.does ? { does: e.does } : {}) };
   const ref = get(e.ref);
-  if (ref) return { ...ref, ...own, ...meta, icon: e.icon || ref.icon };
+  if (ref) return { ...ref, ...own, ...meta, ref: e.ref, icon: e.icon || ref.icon };
   const wearFx = list(e.wear).length ? [{ b: 'buff', look: 'wear.' + e.id.replace(/^[a-z]+\./, ''), n: e.name, self: true, has: list(e.wear) }] : [];
   if (e.type === 'weapon') {
     const base = get(e.base) || {};
@@ -105,8 +105,8 @@ export function compile(e, slots = new Map()) {
       ...(e.range && e.range.ft ? { rng: +e.range.ft, ...(e.range.long ? { lng: +e.range.long } : {}) } : {}) } : b));
     if (!hit.length) hit.push({ b: 'attack', kind: 'melee', ab: 'str', dice: '1d6', type: 'slashing', ...(e.bonus ? { magic: +e.bonus } : {}) });
     const r = e.rider || null;
-    if (e.extra && e.extra.dice) hit.push({ b: 'rider', when: 'after a hit', dice: e.extra.dice, type: e.extra.type || '', ...(r && r.save ? { save: r.save, cond: r.cond || '' } : {}), ...(r && r.push ? { push: +r.push } : {}) });
-    else if (r && (r.save || r.push)) hit.push({ b: 'rider', when: 'after a hit', ...(r.save ? { save: r.save, cond: r.cond || '' } : {}), ...(r.push ? { push: +r.push } : {}) });
+    if (e.extra && e.extra.dice) hit.push({ b: 'rider', when: 'after a hit', dice: e.extra.dice, type: e.extra.type || '', ...(r && r.save ? { save: r.save, dc: +r.dc || 0, cond: r.cond || '' } : {}), ...(r && r.push ? { push: +r.push } : {}) });
+    else if (r && (r.save || r.push)) hit.push({ b: 'rider', when: 'after a hit', ...(r.save ? { save: r.save, dc: +r.dc || 0, cond: r.cond || '' } : {}), ...(r.push ? { push: +r.push } : {}) });
     const words = [e.bonus ? `+${e.bonus} weapon` : '', e.extra && e.extra.dice ? `+${sayDice(e.extra)} on a hit` : ''].filter(Boolean).join(' · ');
     return { ...base, ...own, kind: 'attack', when: 'action', for: 'weapon', icon: e.icon || base.icon || 'sword', match: e.match || e.name, hit,
       does: e.does || [base.does, words].filter(Boolean).join(' · '), ...(wearFx.length ? { always: wearFx } : {}), ...(base.anim ? { anim: base.anim } : {}), ...meta };

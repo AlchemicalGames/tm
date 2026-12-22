@@ -28,6 +28,7 @@ export function actionRules(s) {
     else if (b.b === 'choose') out.pick = b.of;
     else if (b.b === 'invoke') out.inv = b.slots;
   }
+  if (out.pick) delete out.nomech; // it asks, then does what's picked (Ready, Use an object)
   // a contest that takes an attack's place (Grapple, Shove); the bonus-action Shove doesn't
   if (out.contest && out.contest !== 'escape') out.atk = s.replacesAttack ? 1 : 0;
   if (s.tableRule) Object.assign(out, { f: s.tableRule, ann: 1 }); // The DM's table rule (Shove as a bonus action)

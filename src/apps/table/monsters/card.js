@@ -203,7 +203,7 @@ if (pageRole() === 'dm') {
 {
   const st = document.createElement('style');
   st.textContent = `
-#monCard{position:fixed;z-index:30;width:340px;max-height:min(78vh,720px);overflow:auto;pointer-events:none;background:#f4ead2;color:#2a1d12;border:1px solid #8a6a3a;border-radius:10px;padding:12px 14px 10px;box-shadow:0 12px 34px rgba(0,0,0,.55);font:12.5px/1.42 var(--font-body),system-ui,sans-serif}
+#monCard{position:fixed;z-index:30;width:340px;max-height:min(calc(78vh / var(--ui,1)),720px);overflow:auto;pointer-events:none;background:#f4ead2;color:#2a1d12;border:1px solid #8a6a3a;border-radius:10px;padding:12px 14px 10px;box-shadow:0 12px 34px rgba(0,0,0,.55);font:12.5px/1.42 var(--font-body),system-ui,sans-serif}
 #monCard.pin{pointer-events:auto}
 .monSheetP .sideB{background:#f4ead2;border-radius:0 0 12px 12px;padding:0}.monSheetP #monCard{position:relative!important;left:auto!important;top:auto!important;width:auto;max-height:none;box-shadow:none;border:0;border-radius:0;zoom:1}.monSheetP #monCard .mcX{display:none}
 #monCard h3{margin:0;font:700 17px Cinzel,Georgia,serif;color:#7a1a10;padding-right:22px}#monCard h3 small{font:600 12px var(--font-body),system-ui,sans-serif;color:#6a5040}

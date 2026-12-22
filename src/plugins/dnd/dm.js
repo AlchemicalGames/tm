@@ -564,12 +564,13 @@ export function tick() {
   }
 }
 
+const shortCharges = (id) => { const s = B.aslots && B.aslots.get(id); return !!(s && s.charges && s.charges.per === 'short'); };
 /** The DM's short and long rests (play plug-in's clock): characters on the map get HP, slots and hit dice back. */
 function onRest(kind) {
   for (const t of board.V.tokens) {
     const c = t.k === 'p' && t.ch && CH.get(t.ch);
     if (!c) continue;
-    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k))]); // features' short-rest uses
+    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
     game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead') } }); // both rests clear every condition
     setCharHp(t, r.hp, r.thp);

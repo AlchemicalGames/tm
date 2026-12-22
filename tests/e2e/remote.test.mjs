@@ -51,7 +51,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.38.1 (on purpose, Hugh: raise budgets ahead, never ask): 570 → 590 (measured ~570.6 on CI) for the new icons and
 // the attack-icon picker, with room for what comes next.
 // TM1.38.2 (raised ahead, as above): 590 → 610 for the Animals setting on the player's Settings, with room to spare.
-const PLAYER_KB = 610;
+// TM1.39.0 (raised ahead): 610 → 630 for the bar's item counting and hit effects, with room to spare.
+const PLAYER_KB = 630;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

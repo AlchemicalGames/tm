@@ -294,8 +294,10 @@ One short section per feature: who owns it, the main functions, the messages it 
   Resources header (`#dnCoin`) opens the same Coin Pouch as the Items tab.
 - **Messages:** up `act`, `cat`; down `prompt`, `oa`, `cat`.
 - **Tests:** `tests/unit/actions.test.mjs`, `tests/unit/tm1380.test.mjs` (every icon key exists), `tests/e2e/tm10.test.mjs`, `tests/e2e/tm102.test.mjs`,
-  `tests/e2e/tm190.test.mjs`, `tests/e2e/tm1380.test.mjs`, `tests/unit/tm1381.test.mjs`, `tests/e2e/tm1381.test.mjs`.
-- **Watch for:** DM-only parts load through `setDmApi`, so a player never downloads them. An item only counts down when it is a consumable.
+  `tests/e2e/tm190.test.mjs`, `tests/e2e/tm1380.test.mjs`, `tests/unit/tm1381.test.mjs`, `tests/e2e/tm1381.test.mjs`, `tests/unit/tm1390.test.mjs`, `tests/e2e/tm1390.test.mjs`.
+- **Watch for:** DM-only parts load through `setDmApi`, so a player never downloads them. An item only counts down when it is a consumable (`isConsumable` in `rules/blocks/use.js`: the Armoury's type decides),
+  and only once it is really used (after the choice or the aim). `patch()` always starts from the live sheet state, never the actor's copy.
+  A player's hit effects (burning, restrained) go up as `act` / `onhit` with the slot's id; the DM table runs them (`dm-riders.js`).
 
 ## Hits, damage, saves and conditions
 

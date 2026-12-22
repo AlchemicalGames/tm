@@ -7,7 +7,7 @@
 
 import { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot } from './slot-apply.js';
 import { rulesOf } from './blocks/read.js';
-import { matchSlot, weaponBits, weaponSlotOf, carried, ammoLeft } from './blocks/use.js';
+import { matchSlot, weaponBits, weaponSlotOf, carried, ammoLeft, hitEffects, isConsumable } from './blocks/use.js';
 import { registerFx } from './blocks/fx.js';
 import { mod } from '../core/ability.js';
 
@@ -57,6 +57,8 @@ export function slotSet(...files) {
   /** The item slots a character carries, with how many are left. */
   out.carried = (gear, used) => carried(of('item'), gear, used);
   out.ammo = ammoLeft;
+  out.consumable = (s) => isConsumable(s, of('item'));
+  out.hitEffects = hitEffects;
   // a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
   out.apply = (info, s, fixedArea) => {
     const r = s && s.for ? rulesOf(s) : null;

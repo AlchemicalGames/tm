@@ -155,7 +155,7 @@ function build(s, mon, c) {
     return null;
   }
   // a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
-  if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a' };
+  if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a', ...(s.for === 'item' ? { itemId: s.id } : {}) }; // (a flask: used as an item, so it counts down)
   // an item with no attack goes on the bar as Use an object, picking that item
   if (s.for === 'item') return { ...base, id: '+:' + s.id, i: 'use', k: 'item', n: s.name, m: s.does || '', r: [], itemId: s.id, tab: 'a' };
   // a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is

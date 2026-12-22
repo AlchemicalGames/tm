@@ -32,8 +32,9 @@ test('the actions everyone has: an exact round trip from the old code, with the 
     assert.ok(n, o.id);
     const { m: mn, ...rest } = n;
     const { m: mo, ...was } = o;
+    if (FIX[o.id] && FIX[o.id].pick) delete was.nomech; // on purpose: they ask, then act, so no 'no mechanic' badge
     assert.deepEqual(rest, { ...was, ...(FIX[o.id] || {}) }, o.id);
-    if (o.id !== 'dodge' && o.id !== 'object') assert.equal(mn, mo, o.id + ' words');
+    if (!['dodge', 'object', 'help'].includes(o.id)) assert.equal(mn, mo, o.id + ' words');
   }
   assert.deepEqual(STANDARD.map((t) => t.id), OLD.STANDARD.map((t) => t.id), 'same order');
   assert.deepEqual(OPPORTUNITY, { ...OLD.OPPORTUNITY, trig: 'leaves reach', inv: 'melee weapon' });

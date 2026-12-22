@@ -110,9 +110,9 @@ function track() {
     seen.tpls.add(T.id);
     if (PL.tplSeen[T.id] == null) PL.tplSeen[T.id] = clock.s;
     if (!on) continue;
-    const by = T.tok ? tokById(T.tok) : null;
+    const by = tokById(T.tok || T.own); // (own: a placed area's caster; its cast is logged for everyone already, so this stays the DM's)
     const name = T.nm || 'a spell area';
-    addLog(entry({ kind: 'spell', who: by ? whoOf(by.id) : DM_WHO, text: [[by ? by.nm : 'DM', 1], [' cast '], [name, 1]], secret: !by || !playersSee(by) }));
+    addLog(entry({ kind: 'spell', who: by ? whoOf(by.id) : DM_WHO, text: [[by ? by.nm : 'DM', 1], [' cast '], [name, 1]], secret: !T.tok || !by || !playersSee(by) }));
   }
   // doors and windows opened
   const open = new Set(V.open);

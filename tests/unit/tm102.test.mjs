@@ -213,7 +213,7 @@ test('TM1.0.2 item 13: class features with real mechanics (Flurry rolls, Lay on 
   assert.equal(characterSlots(rogue, []).a.find((t) => t.id === 'sneak').sneak, 3);
   assert.ok(characterSlots(rogue, []).r.find((t) => t.id === 'uncanny').halve);
   // item 14: things the game leaves to the DM say so
-  assert.equal(characterSlots(null).a.find((t) => t.id === 'ready').nomech, 'tell');
+  assert.equal(characterSlots(null).a.find((t) => t.id === 'ready').nomech, undefined, 'Ready asks which action and does it (on purpose: it used to say it had no mechanic)');
   assert.deepEqual(characterSlots(null).a.find((t) => t.id === 'search').chk2, 'investigation');
 });
 

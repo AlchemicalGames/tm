@@ -30,8 +30,9 @@ export function sheetState(s) {
   }
   const ds = Array.isArray(o.ds) ? [clampInt(o.ds[0], 0, 3, 0), clampInt(o.ds[1], 0, 3, 0)] : [0, 0];
   const rs = {};
-  // more counters (features read from the sheet have ids like "f3k9"), up to 24
-  if (o.rs && typeof o.rs === 'object') for (const k of Object.keys(o.rs).slice(0, 24)) if (/^[a-z0-9]{1,8}$/.test(k)) {
+  // counters (features read from the sheet have ids like "f3k9"), up to 24, and the charges spent of up to 24 items
+  // (by their Armoury id: "arm.wand-of-magic-missiles")
+  if (o.rs && typeof o.rs === 'object') for (const re of [/^[a-z0-9]{1,8}$/, /^(arm|my)\.[a-z0-9-]{1,64}$/]) for (const k of Object.keys(o.rs).filter((x) => re.test(x)).slice(0, 24)) {
     const n = clampInt(o.rs[k], 0, 100, 0);
     if (n) rs[k] = n;
   }

@@ -277,7 +277,7 @@ function endAim() {
   endedAt = performance.now();
   document.body.classList.remove('dnAiming');
   if (svg) svg.innerHTML = '';
-  if (lbl) lbl.hidden = true;
+  if (lbl) (lbl.hidden = true), (lbl.innerHTML = ''); // an attack's "+5 to hit" isn't left for the area placed next
   if (ban) ban.hidden = true;
 }
 /** Back out: nothing is spent. */

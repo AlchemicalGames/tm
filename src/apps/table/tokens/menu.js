@@ -160,12 +160,15 @@ export function showTokMenu(t, cx, cy) {
   M.append(ar);
   emit('tokMenu', t, M); // inspiration (play plug-in, remote play)
   M.hidden = false;
+  M.style.maxHeight = '';
   const r = M.getBoundingClientRect(),
     W = innerWidth,
     H = innerHeight,
     z = parseFloat(getComputedStyle(M).zoom) || 1;
   M.style.left = Math.max(8, Math.min(W - r.width - 8, cx + 12)) / z + 'px';
-  M.style.top = Math.max(8, Math.min(H - r.height - 8, cy - 20)) / z + 'px';
+  const top = Math.max(8, Math.min(H - r.height - 8, cy - 20));
+  M.style.top = top / z + 'px';
+  M.style.maxHeight = (H - top - 8) / z + 'px'; // rows added late (Give item…) scroll instead of running off the screen
   wake();
   draw();
 }

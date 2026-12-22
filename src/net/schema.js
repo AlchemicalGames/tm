@@ -33,7 +33,7 @@ const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stri
 // the DM's D&D rules (Settings → Rules)
 const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && [undefined, 0, 1].includes(v.endq) && Object.keys(v).length <= 7; // ds (show death saves), ammo (ammo depletion); fin (Finisher Animations)
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
-const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 2000;
+const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 8000; // item counts and charges are kept by long item ids
 // a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
 const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k));
@@ -167,8 +167,8 @@ export const UP = {
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo'].includes(v) },
-    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit'].includes(v) },
+    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // onhit: a slot's hit effects (txt: its id) // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
   // a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
   // their token look (initials or a class icon) and theme colour, from the join card or the Sheet

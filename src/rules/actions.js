@@ -289,7 +289,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   }
   for (const t of moved.b) push('b', t);
   for (const t of ct.b) {
-    const m = t.id === 'martial' && unarmed ? { ...t, hit: unarmed.hit, dmg: unarmed.dmg, r: [['To hit', (unarmed.hit >= 0 ? '+' : '') + unarmed.hit], ['Damage', unarmed.dmg]] } : t;
+    const m = (t.id === 'martial' || t.flurry) && unarmed ? { ...t, hit: unarmed.hit, dmg: unarmed.dmg, r: [['To hit', (unarmed.hit >= 0 ? '+' : '') + unarmed.hit], ['Damage', unarmed.dmg]] } : t;
     push('b', fromPdf(armed(m)));
   }
   for (const t of extra.b) push('b', t);

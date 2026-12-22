@@ -12,10 +12,11 @@ import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { noHealFrom, rollMods } from '../../rules/effects.js';
-import { loadSpells } from '../../rules/srd/load.js';
+import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
+import { usedWords } from './bar-words.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { pulse } from './pulse.js';
@@ -193,7 +194,7 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
 }
 export function logUse(t, what, tgt, ic = '') {
   const hidden = t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide); // the party is always seen by the party
-  log(t, [[t.nm || 'Someone', 1], [' used '], [what], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
+  log(t, [[t.nm || 'Someone', 1], [' '], [usedWords(what)], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
   // an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
   const rec = String(ic).startsWith('@') ? ic.slice(1) : /shield|uncanny/i.test(what) ? '' : ANN[ic];
   if (!hidden && rec) ownFx(t, [tgt || t], { use: rec });
@@ -216,7 +217,8 @@ export function fromPlayer(p, d) {
   const tgt = d.to ? game.tokById(d.to) : null;
   if (d.k === 'cond') {
     const t = game.tokById(d.id);
-    if (!t || !game.CONDMAP[d.c]) return;
+    // (a lasting effect with a choice, "resp.fire", gets its name in setCond the first time)
+    if (!t || !(game.CONDMAP[d.c] || (/^[a-z]+\.[a-z]+$/.test(d.c || '') && fxOf(d.c)))) return;
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     if (d.c === 'empowered' && d.on && d.txt) t.ew = { n: d.txt, dice: Array(Math.max(1, Math.min(4, d.dc || 1))).fill([4, 6, 8, 10, 12].includes(d.n) ? d.n : 6), type: '' };
@@ -237,6 +239,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'prone' || d.c === 'push') return shoveDone(me, tgt, d.c);
     return push(me, tgt, Math.max(1, Math.min(6, d.n || 1)));
   }
+  if (d.k === 'onhit') return void playerHit(me, tgt, d); // what their hit does besides damage
   if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // Turn the Unholy by its name
   if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
@@ -261,6 +264,12 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
+}
+// a player's attack the DM called a hit: the slot's other effects (burning, restrained…), read from the DM's own slots
+async function playerHit(me, tgt, d) {
+  const set = await loadSlots(true);
+  const s = set.get(String(d.txt || ''));
+  if (s && tgt) onHit({ t: me }, { n: s.name, on: set.hitEffects(s) }, tgt);
 }
 // ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {

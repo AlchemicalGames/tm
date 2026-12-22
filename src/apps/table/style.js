@@ -109,7 +109,7 @@ button.x{width:26px;padding:3px 0!important}
 .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
 .sw.auto{position:relative}
 .sw.auto::after{content:'A';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
-.vpop{position:fixed;width:320px;max-height:calc(100vh - 16px);overflow:auto;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:8;box-shadow:0 14px 40px rgba(0,0,0,.55);zoom:var(--ui,1)}
+#tokMenu{z-index:18!important}.vpop{position:fixed;width:320px;max-height:calc((100vh - 16px) / var(--ui,1));overflow:auto;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:8;box-shadow:0 14px 40px rgba(0,0,0,.55);zoom:var(--ui,1)}
 .vpop .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:8px 0 5px}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chips button{padding:2px 8px;font-size:12px;border-radius:999px;border-color:var(--line)}

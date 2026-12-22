@@ -738,12 +738,19 @@ function inspOrb(A) {
 }
 // ---- spending: a player's own sheet state goes to the DM table; the DM acting for a player changes the token there (and
 // it goes to the player); a monster's stays here
+function liveSheet(A) {
+  const cur = B.role === 'dm' ? game.tokById(A.t.id) : (B.sheetOf() || {}).st;
+  return (cur && cur.sh) || A.st.sh;
+}
 function patch(A, fn) {
   if (A.kind === 'mon') {
     fn(A.st.sh);
   } else {
-    const sh = sheetState(A.st.sh);
+    // from the state as it is now: this actor may be from before an earlier spend of the same click (or before a roll),
+    // and its old counts would undo that spend
+    const sh = sheetState(liveSheet(A));
     fn(sh);
+    A.st.sh = sh;
     if (B.role === 'dm') {
       if (DM.applySheet) DM.applySheet(A.t, sh);
     } else {
@@ -772,12 +779,13 @@ function spend(A, t, tab, slot = 0) {
       }
     }
     if (t.cost) for (const k in t.cost) if (k !== 'slot') sh.rs[k] = (sh.rs[k] || 0) + t.cost[k];
-    if (!A.fighting || t.free) return;
-    if (t.surge) {
+    if (!A.fighting) return;
+    if (t.surge) { // before the free slots: Action Surge costs no action itself
       sh.a = 0; // Action Surge: one more action
       sh.x = 0;
       return;
     }
+    if (t.free) return;
     if (t.alsoB) sh.b = 1; // Commander's Strike: your bonus action too
     if (tab === 'l') return; // legendary actions use their own counter
     if (tab === 'a' && (t.atk || t.alsoB || t.chainAtk)) {

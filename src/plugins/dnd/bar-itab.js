@@ -57,6 +57,11 @@ export function markOf(A, r) {
   if (m === 'a' && fastHands(A)) m = 'b';
   return m;
 }
+/** How using this item is paid: the slot to spend (free or not) and its tab. Use an object, the + buttons and the Items tab agree. */
+export function itemCost(A, t, s) {
+  const m = markOf(A, { kind: 'item', s });
+  return { t: { ...t, free: m === 'f' ? 1 : 0 }, tab: m === 'b' ? 'b' : 'a' };
+}
 const mech = (r) => !!r.s && !!BK && BK.statusOf(r.s) !== 'note';
 
 const COIN = ICONS.coin; // the stack of coins (icons-more's coin is a single one)

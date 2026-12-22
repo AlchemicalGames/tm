@@ -4,6 +4,8 @@ export const shortName = (n) => String(n).replace('Opportunity attack', 'Opportu
   .replace(/^Cunning Action: /, '').replace(/^Nimble Escape: /, '').replace('Readied action', 'Readied').replace('Primeval Awareness', 'Awareness')
   .replace('Commander’s Strike', 'Commander').replace("Commander's Strike", 'Commander').replace('Precision Attack', 'Precision').replace('Second Wind', '2nd Wind')
   .replace('Action Surge', 'Surge').replace(/^Sentinel (strike|attack)$/i, 'Sentinel').replace('Deflect Missiles Attack', 'Deflect atk').replace('Deflect Missiles', 'Deflect');
+/** The log's words for something used: "used Dodge", but a text with its own verb stays ("grapples Goblin", "readied Dagger"). */
+export const usedWords = (what) => (/^[a-z]/.test(String(what)) ? String(what) : `used ${what}`);
 export const diceSummary = (dice) => {
   const n = {};
   for (const d of dice) n[d] = (n[d] || 0) + 1;

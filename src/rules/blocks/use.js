@@ -11,28 +11,51 @@ const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
 // plural to singular, loosely: "Torches" → torch, "Pouches" → pouch, "Arrows" → arrow (never "Handaxes" → handax)
 const one = (w) => (w.length > 4 && /(ch|sh|ss)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 const words = (n) => String(n || '').toLowerCase().replace(/\+\s*\d/g, ' ').replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map(one);
+// the numbers that tell items apart: "+2", "5th" (never "(20)" or "50 feet")
+const marks = (n) => [...String(n || '').matchAll(/\+\s*(\d)\b(?!d)|\b(\d)(?:st|nd|rd|th)\b/gi)].map((m) => (m[1] ? '+' + m[1] : m[2]));
 /** "+1" in a name ("Longsword +1", "+2 Shield") → 1. */
 export const magicOf = (n) => +((/\+\s*(\d)\b(?!d)/.exec(String(n || '')) || [])[1] || 0);
 
 /**
  * The slot a name means among these slots of one `for` (weapon, item): every word of the slot's name (or `match`) is in
- * it and none of its `not` words (TM1.17.0: the Hammer item never takes a Light Hammer); the longest wins.
+ * it and none of its `not` words (the Hammer item never takes a Light Hammer); the longest wins. A slot for another number
+ * ("+2", "5th level") than the name's is never it; between equals, the one with the name's own number, then one without any.
  */
 export function matchSlot(slots, name, kind = 'weapon') {
   const have = new Set(words(name));
+  const nums = marks(name);
   let best = null;
   let n = 0;
+  let fit = -1;
   for (const s of slots) {
     if (!s || s.for !== kind) continue;
     if (s.not && words(s.not).some((x) => have.has(x))) continue;
     const w = words((s.match || s.name));
-    if (w.length && w.length >= n && w.every((x) => have.has(x)) && !(best && w.length === n)) (best = s), (n = w.length);
+    if (!w.length || w.length < n || !w.every((x) => have.has(x))) continue;
+    const own = marks(s.name);
+    const same = own.some((x) => nums.includes(x));
+    if (own.length && nums.length && !same) continue;
+    const f = same ? 2 : own.length ? 0 : 1;
+    if (w.length > n || f > fit) (best = s), (n = w.length), (fit = f);
   }
   return best;
 }
 
 /** A slot's attack block (a weapon, unarmed strike, an improvised weapon, a flask). */
 export const attackOf = (s) => blocks(s).find((b) => b && b.b === 'attack') || null;
+/** What a hit with this slot does besides its damage (Alchemist's Fire burns, a Net restrains): the DM table carries it out. */
+export const hitEffects = (s) => list(s && s.hit).filter((b) => b && ['condition', 'ongoing', 'forcedMove'].includes(b.b));
+/** A weapon slot's magic bonus: its name's "+N", else its own (Defender is +3 without saying so). */
+export const slotMagic = (s, name = '') => magicOf(name) || +((attackOf(s) || {}).magic || 0);
+/**
+ * Whether using this item uses it up: only a consumable does. The Armoury's type decides, also for a basic item slot that
+ * an Armoury entry builds on (`ref`: Chalk is a consumable, a Healer's Kit isn't); without one, the slot's own tag.
+ */
+export function isConsumable(s, slots = []) {
+  let type = s && s.type;
+  if (!type) for (const x of slots) if (x && x.ref === s.id && x.type) { type = x.type; break; }
+  return type ? type === 'consumable' : blocks(s).some((b) => b && b.b === 'resource' && !!b.item);
+}
 const toggles = (s) => list(s && s.always).filter((b) => b && b.b === 'toggle').map((b) => ({ label: b.label || 'Choice', ...(b.hit ? { hit: b.hit } : {}), ...(b.dice ? { dice: b.dice } : {}), ...(b.bonus ? { bonus: b.bonus } : {}), ...(b.thrown ? { thrown: 1 } : {}) }));
 
 /**
@@ -53,11 +76,13 @@ export function weaponBits(s, name = '') {
   const rd = blocks(s).find((b) => b && b.b === 'rider' && b.when !== 'before the roll');
   if (rd) {
     const dice = [];
-    for (const [, n, d] of String(rd.dice || '').matchAll(/(d*)d(d+)/g)) for (let i = 0; i < (+n || 1); i++) dice.push(+d);
-    out.hitx = { n: s.name, dice, type: rd.type || '', push: rd.push || 0 };
+    for (const [, n, d] of String(rd.dice || '').matchAll(/(\d*)d(\d+)/g)) for (let i = 0; i < (+n || 1); i++) dice.push(+d);
+    out.hitx = { n: s.name, dice, type: rd.type || '', push: rd.push || 0, ...(rd.save ? { save: rd.save, dc: rd.dc || 0, cond: rd.cond || '' } : {}) };
   }
   if (s.anim && s.anim.use) out.anim = s.anim;
-  const m = magicOf(name);
+  const on = hitEffects(s);
+  if (on.length) out.on = on;
+  const m = slotMagic(s, name);
   if (m) out.magic = m;
   return out;
 }
@@ -81,7 +106,7 @@ export function weaponAttack(s, c, magic = 0) {
 
 /** A whole bar slot for a weapon or an attack slot with no sheet row (the + catalogue, the Lab, unarmed strike). */
 export function weaponSlotOf(s, c, name = '') {
-  const magic = magicOf(name);
+  const magic = slotMagic(s, name);
   const { hit, dmg, dice } = weaponAttack(s, c, magic);
   const b = weaponBits(s, name);
   return {
