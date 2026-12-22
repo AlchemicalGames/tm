@@ -19,6 +19,7 @@ import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, T
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { acMods, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
+import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
 import { FX } from '../../rules/blocks/fx.js';
@@ -159,6 +160,7 @@ function pcActor(t, c, stIn, F) {
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
+  spd = exhaustedSpeed(t, spd);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
   return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
 }
@@ -168,7 +170,7 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(monSpeed(t, m) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(exhaustedSpeed(t, monSpeed(t, m)) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acM + am.v, how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action

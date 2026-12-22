@@ -12,6 +12,7 @@ import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { noHealFrom, rollMods } from '../../rules/effects.js';
+import { autoFails, exhaustionOf } from '../../rules/condition-rules.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
@@ -52,8 +53,8 @@ export function dmPlayStart() {
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo);
   hooks.roll.push(onRoll);
-  hooks.damage.push(onDamage);
   hooks.landed.push(relentless);
+  hooks.landed.push(afterDamage);
   hooks.turn.push(onTurn);
   hooks.welcome.push(resend);
   // the spells with lasting mechanics (dm-spells.js)
@@ -119,7 +120,10 @@ export function setCond(t, c, on, by, dur0 = 0) {
   const until = dur || c === 'raging' ? (PL.clock ? PL.clock.s : 0) + (dur || 60) : undefined;
   const { had: has } = game.dispatch(on ? { type: 'addCondition', tokenId: t.id, cond: c, until } : { type: 'removeCondition', tokenId: t.id, cond: c });
   if (has === undefined) return; // the token is gone
-  if (on !== has) {
+  if (c === 'exhaustion') {
+    const level = exhaustionOf(t);
+    log(t, [[t.nm || 'Someone', 1], [level ? ` has exhaustion level ${level}` : ' is no longer exhausted']], !game.tokPlayers(t));
+  } else if (on !== has) {
     const name = game.CONDMAP[c][1];
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !game.tokPlayers(t));
   }
@@ -127,13 +131,19 @@ export function setCond(t, c, on, by, dur0 = 0) {
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
-  if (on && LOSES.includes(c) && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
+  dropConc(t);
   game.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
 }
 // ---- concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
 // Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
 // concentration spell ends the first.
 const LOSES = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
+/** A creature that can't concentrate any more stops: incapacitated or dead, however it came to that (a hit, the token menu,
+ *  a typed number). Knocked out of another shape it is itself again, and keeps the spell. */
+function dropConc(t) {
+  const cond = t.cond || [];
+  if (cond.includes('concentrating') && !t.tf && (LOSES.some((c) => cond.includes(c)) || (t.k !== 'p' && t.hpMax > 0 && t.hp <= 0))) setCond(t, 'concentrating', 0, null);
+}
 let ccN = 0;
 const hiddenFrom = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
 export function concStart(me, sp) {
@@ -186,7 +196,8 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } =
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
     if (s) amount += discipleOfLife(s.lvl);
   }
-  const { gained = 0, rule } = game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
+  const { gained = 0, rule, dead } = game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
+  if (dead) return void ui.toast(`${t.nm || 'They'} is dead: healing does nothing. A reviving spell brings them back, or take Dead off in the token menu.`, true);
   if (rule === 'character') sendSheet(t);
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
   log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
@@ -291,11 +302,17 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
     const t = game.tokById(tid);
     if (!t) continue;
     const p = playerOf(t);
-    r.rows.push({ id: t.id, st: p ? 'wait' : 'dm', total: null, nat: null });
-    if (p) net.rsTo(p, { t: 'save', sid: id, a, why: r.why });
+    const auto = autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
+    r.rows.push({ id: t.id, st: auto ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto });
+    if (p && !auto) net.rsTo(p, { t: 'save', sid: id, a, why: r.why });
   }
   if (!r.rows.length) return null;
   R.set(id, r);
+  // once the caller has its round (its animation waits for each result)
+  setTimeout(() => {
+    for (const row of r.rows) if (row.auto) autoFailed(r, row);
+    draw();
+  }, 0);
   if (dmg && dmg.length) {
     // a monster's rider damage: rolled once, secretly, now
     const dice = dmg.flatMap((d) => d.dice);
@@ -319,6 +336,11 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, dmg = null,
   }
   draw();
   return id;
+}
+function autoFailed(r, row) {
+  const t = game.tokById(row.id);
+  if (t) log(t, [[t.nm || 'Someone', 1], [` is ${row.auto} and fails the ${ABILITY_NAMES[r.a]} save`]], !game.tokPlayers(t) || t.k !== 'p');
+  settleRow(r, row, 'failed');
 }
 const diceText = (d) => {
   const n = {};
@@ -346,7 +368,12 @@ function onRoll(roll) {
   row.total = PL.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // in the Lab every save fails
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
-  const result = saveOutcome({ total: row.total }, r.dc);
+  settleRow(r, row, saveOutcome({ total: row.total }, r.dc));
+  draw();
+  return true;
+}
+/** A save's result is known: what comes with it (its condition, a push, the damage that waited for it). */
+function settleRow(r, row, result) {
   const failed = result === 'failed';
   const saved = result === 'saved';
   if (result) saveRolled(r.sid, row.id, saved); // its animation can play; any save's
@@ -381,8 +408,6 @@ function onRoll(roll) {
     sendSheet(t);
     log(t, [[t.nm || 'Someone', 1], [' keeps going: Relentless Rage (1 HP)']]);
   }
-  draw();
-  return true;
 }
 const saveBonus = (t, a) => {
   if (t.k !== 'p') return monsterSave(monOf(t), a);
@@ -467,15 +492,28 @@ function rerollRow(r, id) {
     applySheet(t, sh);
   }
   row.again = true;
+  reopen(r, row, t, `${why}: roll again`);
+  log(t, [[t.nm || 'Someone', 1], [` uses ${why} to roll the save again`]], true);
+  draw();
+}
+/** The DM lets a creature roll the save its condition fails for it. */
+function rollAnyway(r, id) {
+  const row = r.rows.find((x) => x.id === id);
+  const t = game.tokById(id);
+  if (!row || !t || !row.auto || r.applied) return;
+  row.auto = '';
+  reopen(r, row, t, 'roll anyway');
+  draw();
+}
+/** A settled save is open again: what the failure put on comes off, and its player (or the DM) rolls. */
+function reopen(r, row, t, why) {
   if (r.cond && !r.cond.startsWith('-')) for (const c of [r.cond, ...(r.also || [])]) if ((t.cond || []).includes(c)) setCond(t, c, 0, null);
   if (r.repeat) delete t.rsv;
   const p = playerOf(t);
   row.total = null;
   row.nat = null;
   row.st = p ? 'wait' : 'dm';
-  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why}: roll again)`.slice(0, 70) });
-  log(t, [[t.nm || 'Someone', 1], [` uses ${why} to roll the save again`]], true);
-  draw();
+  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why})`.slice(0, 70) });
 }
 // a raging barbarian (11+) drops to 0: a Constitution save, DC 10 (+5 each time until a rest), for 1 HP instead
 function relentless(t) {
@@ -531,6 +569,7 @@ function draw() {
       if (b.dataset.do === 'close') closeRound(r.sid);
       if (b.dataset.do === 'lr') useLegendary(r, b.dataset.id);
       if (b.dataset.do === 'again') rerollRow(r, b.dataset.id);
+      if (b.dataset.do === 'anyway') rollAnyway(r, b.dataset.id);
     });
     dock(panel);
   }
@@ -545,10 +584,11 @@ function draw() {
       // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
       const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? saveDamage(r, factsOf(t), pass === true) : null;
       const L = pass === false && t && t.k !== 'p' ? factsOf(t).legendary : null;
-      const ag = pass === false && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
+      const any = row.auto && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="The rules fail this save for a creature that is ${row.auto}. Let it roll instead.">Roll anyway</button>` : '';
+      const ag = pass === false && !row.auto && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
       const lr = L && L.left ? `<button data-do="lr" data-sid="${r.sid}" data-id="${esc(row.id)}" title="Legendary Resistance: succeed instead (${L.left} of ${L.max} left today)">Succeed instead</button>` : '';
-      const got = D && (row.total !== null || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
-      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${row.lr ? 'saved (legendary)' : pass ? 'saved' : 'failed'}</span>`}${got}${lr}${ag}</div>`;
+      const got = D && (row.total !== null || row.auto || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
+      return `<div class="sr"><span class="nm">${esc((t && t.nm) || 'Someone')}</span><span class="v">${row.auto ? row.auto : row.st === 'skip' ? 'didn’t roll' : row.total === null ? (row.st === 'wait' ? 'rolling…' : 'yours to roll') : row.total}</span>${pass === null ? '' : `<span class="${pass ? 'ok' : 'no'}">${row.lr ? 'saved (legendary)' : pass ? 'saved' : 'failed'}</span>`}${got}${lr}${ag}${any}</div>`;
     }).join('');
     const needDm = r.rows.some((x) => x.st === 'dm' && x.total === null);
     const own = r.spec && r.dmgTotal === null;
@@ -566,10 +606,13 @@ function draw() {
   }
 }
 
-// concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage
-function onDamage(t, dmg) {
-  if (dmg > 0 && t.rsv && t.rsv.when === 'dmg') repeatSave(t, 'damaged'); // Hideous Laughter, the Charms
-  if (!(dmg > 0) || !(t.cond || []).includes('concentrating')) return;
+// concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage; damage that
+// drops it ends the spell with no save, so this runs once the damage has landed
+function afterDamage(t, dmg) {
+  if (!(dmg > 0)) return;
+  dropConc(t);
+  if (t.rsv && t.rsv.when === 'dmg' && !(t.cond || []).includes('dead')) repeatSave(t, 'damaged'); // Hideous Laughter, the Charms
+  if (!(t.cond || []).includes('concentrating') || !(t.hp > 0 || !(t.hpMax > 0))) return;
   startSave({ targets: [t.id], a: 'con', dc: concentrationDC(dmg, concDC()), why: `${t.nm || 'Someone'}: concentration`, cond: '-concentrating' });
 }
 // the concentration save's lowest DC, from its slot (actions.slots.json)
@@ -618,11 +661,12 @@ function tick() {
       if (!cur.includes(c)) delete t.cdu[c];
       else if (now >= t.cdu[c]) {
         game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
+        if (c === 'exhaustion' && exhaustionOf(t)) continue; // one level less
         log(t, [[t.nm || 'Someone', 1], [` is no longer ${game.CONDMAP[c] ? game.CONDMAP[c][1].toLowerCase() : c}`], [' (time ran out)']], !game.tokPlayers(t));
       }
     }
-    // concentration gone another way (its time ran out, the DM's token menu, a monster at 0 HP)
-    if (t.ccId && t.k !== 'p' && t.hpMax > 0 && t.hp <= 0 && (t.cond || []).includes('concentrating')) setCond(t, 'concentrating', 0, null);
+    // concentration gone another way (its time ran out, the DM's token menu, hit points typed to 0)
+    if (t.ccId) dropConc(t);
     if (t.ccId && !(t.cond || []).includes('concentrating')) endConc(t);
     seen.set(t.id, (t.cond || []).slice());
   }

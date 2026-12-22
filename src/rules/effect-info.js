@@ -6,6 +6,7 @@
 
 import { CONDITIONS } from './srd/conditions.js';
 import { fxOf } from './blocks/fx.js';
+import { conditionName, exhaustionLines } from './condition-rules.js';
 import { fxLines } from './effect-words.js';
 
 export { fxLines, fxWords, sayHas } from './effect-words.js';
@@ -90,7 +91,7 @@ export function effectInfo(t, c, ctx = {}) {
     else if (sent && sent[1]) lines.push(...String(sent[1]).split('. ').filter(Boolean));
   }
   if (base === 'dmgtaken' && t) lines.unshift(`Damage taken: ${t.dmgT || 0} in all${t.dmgL ? ` (last hit ${t.dmgL})` : ''}.`);
-  if (base === 'exhaustion' && lines.length > 3) lines.splice(3); // the level table stays on the rules page
+  if (base === 'exhaustion') lines.splice(t ? 0 : 3, lines.length, ...exhaustionLines(t)); // what this level does; the table stays on the rules page
   // how long, or what ends it
   let left = '';
   const until = t && t.cdu && t.cdu[c];
@@ -111,5 +112,5 @@ export function effectInfo(t, c, ctx = {}) {
     const ends = (fe && fe.ends) || (sent && sent[2]) || '';
     left = ends ? `until ${ends}` : base === 'bloodied' ? 'until healed above half' : base === 'concentrating' ? 'until it stops concentrating' : 'until removed';
   }
-  return { key: c, n, col: (row && row[3]) || '#9fe0c0', ab: (row && row[2]) || n.slice(0, 2), lines, left };
+  return { key: c, n: conditionName(t, c, n), col: (row && row[3]) || '#9fe0c0', ab: (row && row[2]) || n.slice(0, 2), lines, left };
 }

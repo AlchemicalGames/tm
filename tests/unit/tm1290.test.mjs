@@ -39,11 +39,11 @@ test('a character: temporary HP first, unconscious at 0, failed death saves whil
   const [hit] = on(hero({ thp: 5 }), { type: 'applyDamage', amount: 8 });
   assert.deepEqual([hit.hp, hit.thp, hit.dn], [17, 0, 0]);
   const [down, r] = on(hero({ hp: 4 }), { type: 'applyDamage', amount: 10 });
-  assert.deepEqual([down.hp, down.cond, down.dn, r.past, r.failed, r.massive], [0, ['unconscious'], 1, 6, 0, false]);
+  assert.deepEqual([down.hp, down.cond, down.dn, r.past, r.failed, r.massive], [0, ['unconscious', 'prone'], 1, 6, 0, false]);
   const [one, f] = on(down, { type: 'applyDamage', amount: 3, critical: true });
   assert.deepEqual([one.sh.ds, f.failed, f.failures], [[0, 2], 2, 2]);
   const [up] = on(one, { type: 'applyHealing', amount: 1 });
-  assert.deepEqual([up.hp, up.cond, up.dn, up.sh.ds], [1, [], 0, [0, 0]]);
+  assert.deepEqual([up.hp, up.cond, up.dn, up.sh.ds], [1, ['prone'], 0, [0, 0]]);
   assert.equal(on(hero({ hp: 5 }), { type: 'applyDamage', amount: 25 })[1].massive, true, 'the DM is asked');
 });
 
@@ -70,7 +70,8 @@ test('conditions: on, off, their time left; unknown tokens and commands', () => 
   assert.throws(() => on(orc(), { type: 'explode' }), /No game command/);
 });
 
-// ---- the code before TM1.29.0, as it was (tokens changed in place)
+// ---- the code before TM1.29.0 (tokens changed in place), with the rules TM1.39.1 changed on purpose: the dead stay dead,
+// the unconscious are prone, stable ends with damage, a monster's temporary HP goes first
 const oldMonster = (t, hp) => {
   if (!(t.hpMax > 0)) return;
   const was = t.hp;
@@ -80,10 +81,10 @@ const oldMonster = (t, hp) => {
 };
 const oldCharacter = (t, hp, thp) => {
   const before = t.hp;
+  if (t.cond.includes('dead')) return;
   t.hp = Math.max(0, Math.min(t.hpMax || hp, Math.round(hp)));
   if (thp !== undefined) t.thp = Math.max(0, Math.round(thp));
-  t.cond = (t.cond || []).filter((c) => c !== 'dead');
-  if (t.hp <= 0 && !t.cond.includes('unconscious')) t.cond.push('unconscious');
+  if (t.hp <= 0 && !t.cond.includes('unconscious')) t.cond.push('unconscious', ...(t.cond.includes('prone') ? [] : ['prone']));
   t.dn = t.hp <= 0 ? 1 : 0;
   if (t.hp > 0 && before <= 0) {
     t.cond = t.cond.filter((c) => c !== 'unconscious');
@@ -91,16 +92,21 @@ const oldCharacter = (t, hp, thp) => {
   }
 };
 const oldDamage = (t, dmg, crit) => {
-  if (t.k !== 'p') return oldMonster(t, t.hp - dmg);
+  if (t.k !== 'p') {
+    const soaked = Math.min(t.thp, dmg);
+    t.thp -= soaked;
+    return oldMonster(t, t.hp - (dmg - soaked));
+  }
   const r = applyHp({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, -dmg);
   if (t.hp <= 0 && dmg > (t.thp || 0) && !t.cond.includes('dead')) {
     const s = sheetState(t.sh);
-    s.ds = [s.ds[0], Math.min(3, s.ds[1] + (crit ? 2 : 1))];
+    s.ds = s.ds[0] >= 3 ? [0, crit ? 2 : 1] : [s.ds[0], Math.min(3, s.ds[1] + (crit ? 2 : 1))];
     t.sh = s;
   }
   oldCharacter(t, r.hp, r.thp);
 };
 const oldHeal = (t, n, kind) => {
+  if (t.k === 'p' && t.cond.includes('dead')) return;
   const r = heal({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, n, kind);
   if (t.k !== 'p' && kind === 'temp') return void (t.thp = r.thp);
   if (kind === 'max') t.hpMax = r.hpMax;
@@ -128,7 +134,16 @@ test('HP: 4,000 random hits, heals and typed numbers give what the old code gave
         else oldMonster(old, amount);
       } else {
         now = on(now, { type: old.cond.includes(cond) ? 'removeCondition' : 'addCondition', cond })[0];
-        old.cond = old.cond.includes(cond) ? old.cond.filter((c) => c !== cond) : [...old.cond, cond];
+        const was = old.cond.includes(cond);
+        old.cond = was ? old.cond.filter((c) => c !== cond) : [...old.cond, cond];
+        if (!was && cond === 'unconscious' && !old.cond.includes('prone')) old.cond.push('prone');
+        if (was && cond === 'dead' && old.k === 'p') {
+          old.dn = old.hp > 0 ? 0 : 1;
+          if (!(old.hp > 0)) {
+            for (const c of ['unconscious', 'prone']) if (!old.cond.includes(c)) old.cond.push(c);
+            old.sh = { ...sheetState(old.sh), ds: [0, 0] };
+          }
+        }
       }
       assert.deepEqual(now, old, `game ${game}, step ${step}`);
     }

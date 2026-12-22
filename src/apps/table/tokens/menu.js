@@ -2,7 +2,8 @@
 import { game } from '../game-link.js';
 import { emit } from '../../../plugins/host.js';
 import { $, view } from '../../../viewer/view.js';
-import { hpMenu } from '../combat/hp.js';
+import { conditionName, exhaustionOf } from '../../../rules/condition-rules.js';
+import { deathOf, hpMenu } from '../combat/hp.js';
 import { monMenu } from '../monsters/menu.js';
 import { V } from '../../../viewer/board.js';
 import { draw } from '../../../viewer/frame.js';
@@ -112,16 +113,30 @@ export function showTokMenu(t, cx, cy) {
   }
   M.append(mkEl('div', 'lbl', 'Conditions'));
   const ch = mkEl('div', 'chips');
+  const level = (n) => {
+    game.dispatch({ type: 'setExhaustion', tokenId: t.id, level: n, death: deathOf(t) });
+    showTokMenu(t, cx, cy);
+  };
   CONDS.forEach(([k, l, , col]) => {
     const on = (t.cond || []).includes(k),
-      b = mkEl('button', on ? 'on' : '', l);
+      ex = k === 'exhaustion',
+      b = mkEl('button', on ? 'on' : '', conditionName(t, k, l));
     b.style.setProperty('--cc', col);
+    if (ex) b.title = on ? 'One more level (6 is death)' : 'Exhaustion, level 1';
     b.setAttribute('aria-pressed', on);
     b.onclick = () => {
+      if (ex) return level(exhaustionOf(t) + 1);
       game.dispatch({ type: on ? 'removeCondition' : 'addCondition', tokenId: t.id, cond: k });
       showTokMenu(t, cx, cy);
     };
     ch.append(b);
+    if (ex && on) {
+      const less = mkEl('button', 'exLess', '\u2212');
+      less.title = 'One level of exhaustion less';
+      less.setAttribute('aria-label', less.title);
+      less.onclick = () => level(exhaustionOf(t) - 1);
+      ch.append(less);
+    }
   });
   M.append(ch);
   const ar = mkEl('div', 'row');
@@ -140,8 +155,8 @@ export function showTokMenu(t, cx, cy) {
     const base = String(t.nm || '').replace(/\s+\d+$/, '') || KIND[t.k].name,
       nm = numbered(base, 1)[0],
       sp = freeSpots(t.x, t.y, 2, null),
-      c = { ...t, id: tokId(), nm, cond: [], pid: undefined, ...(t.hpMax > 0 ? { hp: t.hpMax } : {}) };
-    delete c.pid;
+      c = { ...t, id: tokId(), nm, cond: [], pid: undefined, ...(t.hpMax > 0 ? { hp: t.hpMax + (t.exHp || 0), hpMax: t.hpMax + (t.exHp || 0) } : {}) };
+    for (const field of ['pid', 'exh', 'exHp']) delete c[field];
     const q = sp.find((s) => Math.hypot(s[0] - t.x, s[1] - t.y) > 1) || sp[0];
     [c.x, c.y] = snapTok(q[0], q[1], c.sz);
     V.tokens.push(c);

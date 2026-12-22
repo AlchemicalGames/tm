@@ -9,6 +9,7 @@ import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
+import { exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
 import { setBookFeatures } from '../../rules/srd/load.js';
 import { BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
@@ -110,7 +111,7 @@ function lockMoves() {
     const t = game.tokAt(camera.toWorldPt(e));
     if (!t || t.id !== RPS.tok) return;
     const cond = t.cond || [];
-    const stuck = cond.find((c) => SPEED_ZERO.includes(c));
+    const stuck = cond.find((c) => SPEED_ZERO.includes(c)) || (exhaustionOf(t) >= 5 ? 'exhaustion' : '');
     const prone = cond.includes('prone');
     if (!stuck && !prone) return;
     e.stopImmediatePropagation();
@@ -128,8 +129,8 @@ function ask(t, stuck, prone) {
   }
   dock(el);
   const sh = DNs.sheet && DNs.sheet.c;
-  const spd = (sh && sh.speed) || t.spd || 30;
-  const name = stuck ? game.CONDMAP[stuck][1] : 'Prone';
+  const spd = exhaustedSpeed(t, (sh && sh.speed) || t.spd || 30);
+  const name = stuck === 'exhaustion' ? 'Exhausted' : stuck ? game.CONDMAP[stuck][1] : 'Prone';
   el.innerHTML = stuck
     ? `<h3>${name} — speed 0</h3><p>Your speed is 0 while you’re ${name.toLowerCase()}. Move anyway?</p><div class="row"><button type="button" class="primary" data-l="move">Move anyway</button><button type="button" data-l="no">Stay</button></div>`
     : `<h3>You’re prone</h3><p>Standing up costs half your speed (${Math.floor(spd / 2)} ft). Or crawl: every foot costs 2.</p><div class="row"><button type="button" class="primary" data-l="up">Get up</button><button type="button" data-l="move">Crawl / move anyway</button><button type="button" data-l="no">Cancel</button></div>`;

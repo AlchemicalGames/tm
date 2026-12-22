@@ -111,11 +111,13 @@ export const withShield = ({ natural, total, ac }) =>
 // ---- saving throws
 /**
  * A save's result: null while it isn't rolled, or when there is no DC (the DM decides).
- * @param {{ total: number | null, lr?: boolean }} row lr: a Legendary Resistance was spent on it
+ * @param {{ total: number | null, lr?: boolean, auto?: string }} row lr: a Legendary Resistance was spent on it; auto: the
+ *   condition that fails it without a roll (autoFails)
  * @param {number | null | undefined} dc
  * @returns {'saved' | 'failed' | 'legendary' | null}
  */
-export function saveOutcome({ total, lr = false }, dc) {
+export function saveOutcome({ total, lr = false, auto = '' }, dc) {
+  if (auto) return lr ? 'legendary' : 'failed';
   if (!dc || total === null) return null;
   return lr ? 'legendary' : total >= dc ? 'saved' : 'failed';
 }

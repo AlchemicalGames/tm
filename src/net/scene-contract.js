@@ -21,11 +21,11 @@ export const STATE = {
 export const TOKEN = {
   everyone: words(`id k nm sz col cond hide lv x y pic pc pd lk
     bl ic mk dn dk dkc
-    cc ccId ccSp cdu rsv gb mkBy sw wear dmgT dmgL`),
+    cc ccId ccSp cdu exh rsv gb mkBy sw wear dmgT dmgL`),
   // bl bloodied, ic/mk the icon and picture it shows, dn knocked down, dk/dkc how it died; then what its effects' pop-up says
   own: words('sh spd insp bi ew gd hmT'),
   // hit points, the stat block, its sheet, what the DM table keeps for running it, and a disguised form's real numbers
-  dm: words(`hp hpMax thp mon ch npc pid foe dmAt tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
+  dm: words(`hp hpMax exHp thp mon ch npc pid foe dmAt tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
     red shield uncanny deflect ax gx`), // ax, gx: actions and items the DM added to a monster or NPC
 };
 

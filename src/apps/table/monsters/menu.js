@@ -60,7 +60,7 @@ export function monMenu(M, t, cx, cy) {
       n = MONSTERS.data.m[k];
     t.mon = k;
     if (!(t.hpMax > 0) || (old && t.hpMax === old.hp)) {
-      game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: n.hp, hpMax: n.hp, cond: (t.cond || []).filter((c) => c !== 'dead') } });
+      game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: n.hp, hpMax: n.hp, ...(t.exHp ? { exHp: undefined } : {}), cond: (t.cond || []).filter((c) => c !== 'dead') } });
     }
     t.sz = SZN[n.z] || 1;
     const [x, y] = snapTok(t.x, t.y, t.sz);

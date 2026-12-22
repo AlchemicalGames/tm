@@ -4,6 +4,7 @@
 import { mapScene } from '../../../engine/scene/index.js';
 import { glowRing } from '../../../engine/glow.js';
 import { CELL, TAU } from '../../../stamps/art/index.js';
+import { exhaustionOf } from '../../../rules/condition-rules.js';
 import { drawClassIcon } from '../../../ui/class-icons.js';
 import { drawEffectIcon, iconKey } from '../../../ui/effect-icons.js';
 import { V } from '../../../viewer/board.js';
@@ -47,10 +48,11 @@ export function drawBadges(g, t, R, s, condMap, fade) {
     g.strokeStyle = col;
     g.lineWidth = Math.max(r * 0.16, 1 / s);
     g.stroke();
-    if (drawEffectIcon(g, iconKey(c), x, y + r * 0.02, r * 1.3, col)) continue;
+    const level = c === 'exhaustion' && exhaustionOf(t); // its number matters more than its glyph
+    if (!level && drawEffectIcon(g, iconKey(c), x, y + r * 0.02, r * 1.3, col)) continue;
     g.fillStyle = col;
     g.font = '700 ' + (r * 0.95).toFixed(2) + 'px "IBM Plex Sans",system-ui,sans-serif';
-    g.fillText(condMap[c][2], x, y + r * 0.06);
+    g.fillText(level ? 'E' + level : condMap[c][2], x, y + r * 0.06);
   }
 }
 /** The badge under world point p on token t at (tx, ty), or null. */

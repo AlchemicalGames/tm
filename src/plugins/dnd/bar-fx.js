@@ -5,6 +5,7 @@
 // (fx-pop.js, loaded the first time). Never HP or a DC: the popup only says what effect-info.js says.
 import { game, ui } from '../table-api.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
+import { conditionName } from '../../rules/condition-rules.js';
 import { esc } from '../../ui/html.js';
 
 const CSS = `#dnFx{position:fixed;left:calc(50% + 450px * var(--ui,1));bottom:calc((var(--hudB,108px) + 18px) * var(--ui,1));transform:translateX(-100%) scale(var(--ui,1));
@@ -57,13 +58,14 @@ export function fxRow(t, show = true) {
   }
   if (!el) make();
   tok = t;
-  const sig = t.id + '|' + cs.join(',');
+  const sig = t.id + '|' + cs.join(',') + (t.exh || '');
   if (el.dataset.sig !== sig) {
     if (el.dataset.sig && popP) popP.then((m) => m.hideFx());
     el.dataset.sig = sig;
     el.innerHTML =
       cs.map((c, i) => {
-        const [, n, ab, col] = map[c];
+        const [, name, ab, col] = map[c];
+        const n = conditionName(t, c, name);
         return `<button type="button" class="fx${i >= MAX ? ' x' : ''}" data-c="${esc(c)}" aria-label="${esc(n)}" style="border-color:${col};color:${col}">${effectIconSvg(iconKey(c), col, 17) || esc(ab)}</button>`;
       }).join('') + (cs.length > MAX ? `<button type="button" class="fx more" title="Show all effects">+${cs.length - MAX}</button>` : '');
   }

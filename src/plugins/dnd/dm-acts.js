@@ -16,6 +16,7 @@ import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../..
 import { escapeDc } from './dm-riders.js';
 import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
+import { conditionDis } from '../../rules/condition-rules.js';
 import { pushEnd } from '../../rules/push.js';
 import { charOf, log, hooks } from './dm.js';
 import { B } from './bar-state.js';
@@ -133,8 +134,11 @@ export function castFor(me, d) {
   if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
     for (const x of targets) {
       const up = !/spare/i.test(sp);
-      game.dispatch({ type: 'setStats', tokenId: x.id, stats: { cond: (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious')) } });
-      x.sh = { ...(x.sh || {}), ds: up ? [0, 0] : [3, 0] };
+      if (!up && x.k === 'p' && (x.cond || []).includes('dead')) {
+        ui.toast(`${x.nm || 'They'} is dead: ${sp} only helps the dying.`, true);
+        continue;
+      }
+      game.dispatch({ type: 'setStats', tokenId: x.id, stats: { cond: (x.cond || []).filter((k) => k !== 'dead' && (!up || k !== 'unconscious')), sh: { ...(x.sh || {}), ds: up ? [0, 0] : [3, 0] } } });
       if (up) {
         if (x.k === 'p') api.healTok(x, Math.max(1, 1 - (x.hp || 0)), me, { spell: sp });
         else game.tokSetHp(x, Math.max(1, x.hp || 0));
@@ -348,7 +352,7 @@ async function resist(r) {
   const sk = (k) => skOf(to, k);
   const k = kind === 'escape' || sk('athletics') >= sk('acrobatics') ? 'athletics' : 'acrobatics';
   const live = await loadLive();
-  live.dm.dmRoll({ dice: [20], bonus: sk(k) ? [{ v: sk(k), k: k === 'athletics' ? 'Athletics' : 'Acrobatics' }] : [], label: `${to.nm || 'Monster'} resists: ${k === 'athletics' ? 'Athletics' : 'Acrobatics'}`, who: to.id, sid: r.sid });
+  live.dm.dmRoll({ dice: [20], bonus: sk(k) ? [{ v: sk(k), k: k === 'athletics' ? 'Athletics' : 'Acrobatics' }] : [], ...(conditionDis(to, 'check').length ? { adv: -1 } : {}), label: `${to.nm || 'Monster'} resists: ${k === 'athletics' ? 'Athletics' : 'Acrobatics'}`, who: to.id, sid: r.sid });
 }
 function onRoll(roll) {
   const r = roll.sid && C.get(roll.sid);

@@ -198,11 +198,15 @@ One short section per feature: who owns it, the main functions, the messages it 
   state + result out). `apps/table/game-coordinator.js` runs them on the DM table only: it puts the changes on the live tokens and `CB` once, then
   tells saving, the network and the screen.
 - **To change something:** `game.dispatch({ type, tokenId, … })` in a plug-in (`plugins/table-api.js`), `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
-  `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
+  `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setExhaustion`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
   `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
 - **Messages:** every request from a player carries an id (`cid`, `apps/player/state.js rpSend`); the host drops one it has seen (`game.first`).
-- **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`.
-- **Watch for:** `npm run health` fails on a direct write to a token's `hp`, `hpMax`, `thp` or `cond`, or to `CB`. A new token's values go in its object
+- **What conditions do:** `rules/condition-rules.js` (saves that fail without a roll, disadvantage on saves and checks, exhaustion's levels);
+  `rollMods` (`rules/effects.js`) and `attackMods` (`rules/actions.js`) read it, `withMods` (`plugins/dnd/bar-flow.js`) counts every reason for
+  advantage and disadvantage together. A save round's automatic failures are `row.auto` in `plugins/dnd/dm-play.js`.
+- **Tests:** `tests/unit/tm1290.test.mjs`, `tests/e2e/tm1290.test.mjs`, `tests/unit/tm1391.test.mjs`, `tests/e2e/tm1391.test.mjs`.
+- **Watch for:** exhaustion's level is `exh` on the token (its marker is in `cond`); adding the condition again is one more level, and `exHp` is the
+  maximum HP level 4 took off. A dead character's HP doesn't move until `dead` comes off. `npm run health` fails on a direct write to a token's `hp`, `hpMax`, `thp` or `cond`, or to `CB`. A new token's values go in its object
   literal. A party token with a sheet follows the character rule (unconscious at 0), anything else the creature rule (dead at 0). The `game` files load with
   the DM table: importing `rules/character.js` there costs 11 KB (use `rules/sheet-state.js`).
 

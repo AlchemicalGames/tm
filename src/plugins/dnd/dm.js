@@ -9,6 +9,7 @@ import { cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState,
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { canReact } from '../../rules/effects.js';
+import { autoFails, conditionDis, exhaustedMax, exhaustionOf } from '../../rules/condition-rules.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -347,8 +348,9 @@ function syncToken(t, fresh) {
   let was = t.hpMax;
   t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
   if (fresh && bindNow(t, c)) was = -1; // it starts from its character's play state
-  const full = was !== -1 && (!(t.hp >= 0) || (fresh && !(was > 0)) || t.hp > c.hp);
-  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: c.hp, ...(full ? { hp: c.hp } : {}) } });
+  const max = exhaustedMax(t, c.hp);
+  const full = was !== -1 && (!(t.hp >= 0) || (fresh && !(was > 0)) || t.hp > max.hpMax);
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: max.hpMax, ...(max.exHp || t.exHp ? { exHp: max.exHp || undefined } : {}), ...(full ? { hp: max.hpMax } : {}) } });
   if (!t.pc && c.pc) t.pc = c.pc;
   if (!t.pd && c.pd) t.pd = c.pd;
   if (!t.lk && c.lk) t.lk = c.lk;
@@ -572,7 +574,9 @@ function onRest(kind) {
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
-    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead') } }); // both rests clear every condition
+    // both rests clear every condition but these; a long rest takes off one level of exhaustion
+    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion') } });
+    if (kind !== 'short' && exhaustionOf(t) && !(t.cond || []).includes('dead')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'exhaustion' });
     setCharHp(t, r.hp, r.thp);
     sendSheet(t);
   }
@@ -589,9 +593,9 @@ async function dmRoll(req) {
 let applyBar = null;
 const queue = [];
 let lastTarget = '';
-// dm-play.js hears about rolls and damage through these. confirm (the DM decides a player's hit or
+// dm-play.js hears about rolls and landed damage through these. confirm (the DM decides a player's hit or
 // damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
-export const hooks = { roll: [], damage: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [] }; // moved(t, was) — a token moved; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [] }; // moved(t, was) — a token moved; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;
@@ -681,10 +685,6 @@ function massive(t, past) {
 /** Damage to a token (src/game/creature.js has the rules), with what the log and the map say of it. Monsters' numbers stay
  *  out of the players' log. */
 export function damage(t, dmg, roll) {
-  for (const fn of hooks.damage) fn(t, dmg);
-  damageNow(t, dmg, roll);
-}
-function damageNow(t, dmg, roll) {
   const r = game.dispatch({ type: 'applyDamage', tokenId: t.id, amount: dmg, critical: !!(roll && /critical/i.test(roll.label || '')), death: game.deathOf(t) });
   if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !game.tokPlayers(t) || !!t.hide);
   else if (r.rule === 'character') {
@@ -731,14 +731,18 @@ export function decorateCard(C, m, t, pin) {
     }
     p.append(document.createElement('br'), bar);
   }
-  // ability checks (the ability table), saving throws and skills
+  // ability checks (the ability table), saving throws and skills, with what its conditions do to them
+  const withConds = (req, kind, a) => {
+    const fails = kind === 'save' && autoFails(t, a);
+    return { ...req, ...(conditionDis(t, kind, a).length ? { adv: -1 } : {}), ...(fails ? { label: `${req.label} (fails: ${fails})` } : {}) };
+  };
   const ABS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
   const NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
   C.querySelectorAll('.mcAb td').forEach((td, i) => {
     const a = ABS[i];
     const v = mod(m.ab[i]);
     td.title = `${NAMES[a]} check`;
-    td.onclick = () => roll({ dice: [20], bonus: v ? [{ v, k: a.replace(/^./, (x) => x.toUpperCase()) }] : [], label: `${NAMES[a]} check` });
+    td.onclick = () => roll(withConds({ dice: [20], bonus: v ? [{ v, k: a.replace(/^./, (x) => x.toUpperCase()) }] : [], label: `${NAMES[a]} check` }, 'check', a));
   });
   for (const line of C.querySelectorAll('.mcL')) {
     const head = (line.querySelector('b') || {}).textContent || '';
@@ -753,7 +757,8 @@ export function decorateCard(C, m, t, pin) {
       if (!s) return;
       const v = +s.dataset.v;
       const label = head === 'Saving throws' ? `${({ Str: 'Strength', Dex: 'Dexterity', Con: 'Constitution', Int: 'Intelligence', Wis: 'Wisdom', Cha: 'Charisma' })[s.dataset.n] || s.dataset.n} saving throw` : `${s.dataset.n} check`;
-      roll({ dice: [20], bonus: [{ v, k: head === 'Saving throws' ? 'Save' : s.dataset.n }], label });
+      const save = head === 'Saving throws';
+      roll(withConds({ dice: [20], bonus: [{ v, k: save ? 'Save' : s.dataset.n }], label }, save ? 'save' : 'check', save ? s.dataset.n.toLowerCase() : ''));
     };
   }
   const h = document.createElement('p');

@@ -153,7 +153,7 @@ function pickAt(t, p = null) {
       ui.toast(`${v.why} — click again to do it anyway.`, true);
       return;
     }
-    const res = { t, ft: v.ft, adv: v.adv, why: v.why2, power: !!(A.power && A.power.on), tog: togOf(A.toggles) };
+    const res = { t, ft: v.ft, adv: v.adv, forced: A.forced, why: v.why2, power: !!(A.power && A.power.on), tog: togOf(A.toggles) };
     // several targets — the same one again for darts, rays and beams
     if ((A.count || 1) > 1) {
       if (!A.again && A.picks.some((q) => q.t.id === t.id)) return ui.toast(`${t.nm || 'That creature'} is already picked.`, true);

@@ -12,6 +12,8 @@ import { traitName } from './features.js';
  */
 
 const TYPES = 'acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder';
+/** Every damage type. */
+export const DAMAGE_TYPES = TYPES.split('|');
 const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const SKILL_ABILITY = { athletics: 'str', acrobatics: 'dex' };
 

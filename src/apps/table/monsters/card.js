@@ -1,6 +1,7 @@
 // A monster's stat card: a quick look on hover (DM only), or pinned in the right sidebar.
 import { mod, signed } from '../../../core/ability.js';
 import { emit } from '../../../plugins/host.js';
+import { conditionName } from '../../../rules/condition-rules.js';
 import { hpWords } from '../../../rules/dummy.js';
 import { monBase, monOf } from '../../../rules/monster-list.js';
 import { effectIconSvg, iconKey } from '../../../ui/effect-icons.js';
@@ -39,7 +40,7 @@ export function monCardHtml(m, t, pin) {
       ? esc(t.nm) + ' <small>(' + esc(m.n) + ')</small>'
       : esc(t.nm || m.n);
   const hp = t.hpMax > 0 ? '<b>' + t.hp + '</b> / ' + t.hpMax : hpWords(m),
-    cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => (effectIconSvg(iconKey(c), CONDMAP[c][3], 12) || '') + esc(CONDMAP[c][1]));
+    cs = (t.cond || []).filter((c) => CONDMAP[c]).map((c) => (effectIconSvg(iconKey(c), CONDMAP[c][3], 12) || '') + esc(conditionName(t, c, CONDMAP[c][1])));
   const ln = (k, v, c) =>
     v ? '<div class="mcL' + (c ? ' ' + c : '') + '"><b>' + k + '</b> ' + esc(v) + '</div>' : '';
   return (

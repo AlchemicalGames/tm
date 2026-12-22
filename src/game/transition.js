@@ -22,6 +22,7 @@ const ON_CREATURE = {
   applyHealing: creature.applyHealing,
   addCondition: creature.addCondition,
   removeCondition: creature.removeCondition,
+  setExhaustion: creature.setExhaustion,
   setStats: creature.setStats,
 };
 /** @type {Record<string, (q: turns.Turns, command: any, dice: turns.Dice) => turns.Turns>} */

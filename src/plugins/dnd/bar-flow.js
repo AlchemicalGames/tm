@@ -9,7 +9,7 @@
 // a monster on its turn, so they can't drift.
 import { game, board, ui, library } from '../table-api.js';
 import { PL, loadLive, nudges } from '../play/index.js';
-import { resourcesOf, canPay, attackMods, supDie, KINDS } from '../../rules/actions.js';
+import { resourcesOf, canPay, attackMods, edgeOf, feetBetween, supDie, KINDS } from '../../rules/actions.js';
 import { parseDamage, slotsLeft, mod, SKILLS } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
@@ -30,8 +30,11 @@ export async function roll(A, req) {
   if (B.role === 'dm') return live.dm.dmRoll({ ...req, next: 1, who: A.t.id, label: A.kind === 'pc' ? `${req.label} (by DM)`.slice(0, 80) : req.label });
   return live.playerRoll(req);
 }
-/** Bless, Bane, Help, Faerie Fire, Rage on Strength, Dodge on Dexterity saves… on a d20 request (item 13). */
-export function withMods(A, req, kind, ab = '', target = null, aslot = null) {
+/** Bless, Bane, Help, Faerie Fire, Rage on Strength, Dodge on Dexterity saves… on a d20 request (item 13). `edge`: an
+ *  attack's own reasons for advantage and disadvantage (attackEdge), counted together with these; an `adv` already in
+ *  the request was picked by hand and stays.
+ *  @returns {any} the request to roll */
+export function withMods(A, { edge = null, ...req }, kind, ab = '', target = null, aslot = null) {
   const m = rollMods(A.t, kind, ab, target, aslot, A.c);
   const dice = req.dice.slice();
   const neg = [];
@@ -39,8 +42,8 @@ export function withMods(A, req, kind, ab = '', target = null, aslot = null) {
     dice.push(d.n);
     if (d.sign < 0) neg.push(dice.length - 1);
   }
-  const adv = req.adv === 1 || req.adv === -1 ? req.adv : m.adv.length && !m.dis.length ? 1 : m.dis.length && !m.adv.length ? -1 : 0;
-  const tags = m.dice.map((d) => d.k).concat(m.adv.length ? [] : []);
+  const adv = req.adv || edgeOf([...(edge ? edge.plus : []), ...m.adv], [...(edge ? edge.minus : []), ...m.dis]).adv;
+  const tags = m.dice.map((d) => d.k);
   for (const d of m.dice) if (d.use) cond(A, A.t, d.use, 0); // Guidance / Resistance are used up by this roll
   for (const u of m.used || []) cond(A, A.t, u, 0); // a lasting effect that ends when used (Help)
   return { ...req, dice, ...(neg.length ? { neg } : {}), bonus: [...(req.bonus || []), ...m.bonus].slice(0, 6), adv, label: tags.length ? `${req.label} + ${tags.join(', ')}`.slice(0, 80) : req.label, ...(m.rr ? { rr: m.rr } : {}), ...(m.mn ? { mn: m.mn } : {}) };
@@ -61,6 +64,14 @@ function packTactics(A, target) {
   if (!target || !monsterHas(m, 'pack-tactics')) return false;
   const out = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
   return board.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
+}
+/** Every reason an attack has advantage or disadvantage before its lasting effects: conditions, range, Pack Tactics. */
+const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft);
+/** What the aim's label says: those, and the lasting effects withMods will count (Faerie Fire, Heat Metal, Reckless…). */
+function aimEdge(A, target, t, ft) {
+  const e = attackEdge(A, target, t, ft);
+  const m = rollMods(A.t, 'atk', '', target, t, A.c);
+  return { ...edgeOf([...e.plus, ...m.adv], [...e.minus, ...m.dis]), crit: e.crit };
 }
 // Reliable Talent (rogue 11+) on a skill the character is proficient in
 function reliable(A, k) {
@@ -113,7 +124,7 @@ export function use(A, t, tab, slot = 0) {
     startAim({ // (Help: an ally, or an enemy to distract)
       from: (t.swFrom && game.tokById(t.swFrom)) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
       // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
-      mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target) }, target, atkSlot(t), ft) : null,
+      mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => aimEdge(A, target, t, ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
       // the weapon's choices (two hands, throw), remembered per weapon
       toggles: t.tog && t.tog.length ? t.tog.map((g) => ({ ...g, on: !!(B.tog && B.tog[t.n + ':' + g.label]) })) : null,
@@ -173,7 +184,9 @@ export async function act(A, t, tab, pick, extraIn = {}) {
     const label = (extra.label || `${t.n} ${t.spellAtk ? 'spell attack' : 'attack'} vs ${nm(tgt)}`).slice(0, 80);
     const fx = (tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5) ? 't' : fxOf(t);
     if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // an arrow, a bolt… (Ammo depletion)
-    let req = { dice: [20], bonus, adv: (pick && pick.adv) || 0, label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
+    // the conditions as they are now: a second strike no longer has what the first used up. A reaction may not see its target.
+    const feet = pick.ft ?? (Number.isFinite(tgt.x) ? feetBetween(A.t, tgt, CELL) : 5);
+    let req = { dice: [20], bonus, ...(pick.forced ? { adv: pick.adv } : { edge: attackEdge(A, tgt, t, feet) }), label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx };
     req = withMods(A, req, 'atk', '', tgt, t);
     for (const c of ['helped', 'hidden']) if ((A.t.cond || []).includes(c)) cond(A, A.t, c, 0); // Help is used up; attacking reveals you
     // Feinting Attack: advantage on this attack, and its die goes on the damage

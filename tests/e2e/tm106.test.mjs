@@ -73,9 +73,9 @@ test('A3, N1, section 7: a dropped player’s save goes to the DM; a downed play
   // N1: at 0 HP the bar shows the death save
   await run(dm, 'const D = await T.fx.dnd.loadDm(); const b = t.tokById(arg); D.setCharHp(b, 0); b.cond = [...new Set([...(b.cond || []), "unconscious"])]; t.tokChanged(); D.sendSheet(b);', tok);
   assert.ok(await until(() => page.isVisible('.aslots.down .dsRoll')), 'Roll death save on their bar');
-  // A3: a save waits for them, they drop, and the DM gets it ("yours to roll")
+  // A3: a save waits for them (Wisdom: the unconscious fail a Dexterity save with no pop-up), they drop, and the DM gets it ("yours to roll")
   assert.ok(await until(() => run(dm, 'return !!T.fx.dnd.dmPlayNow()')), 'the DM’s play part has started'); // (a slow runner: it loads lazily)
-  await run(dm, 'const m = await T.fx.dnd.dmPlayNow(); m.startSave({ targets: [arg], a: "dex", dc: 13, why: "Test: a save" })', tok);
+  await run(dm, 'const m = await T.fx.dnd.dmPlayNow(); m.startSave({ targets: [arg], a: "wis", dc: 13, why: "Test: a save" })', tok);
   assert.ok(await until(() => page.isVisible('.dnSaveP')), 'their save pop-up');
   await page.context().close();
   assert.ok(await until(() => run(dm, 'const m = await T.fx.dnd.dmPlayNow(); return m.saveRounds().some((r) => r.rows.some((x) => x.id === arg && x.st === "dm"))', tok), 40000), 'the DM rolls it now (once the link closes or goes quiet)');

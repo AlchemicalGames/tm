@@ -23,6 +23,10 @@ export const setMonHp = (t, hp) => game.dispatch({ type: 'setHp', tokenId: t.id,
 export function tokSetHp0(t, hp) {
   if (setMonHp(t, hp).died) toast(t.nm + ' is dead.');
 }
+/** Damage or healing from the token menu: temporary HP goes first. */
+export function tokChange(t, by) {
+  hpShow(t, by < 0 ? game.dispatch({ type: 'applyDamage', tokenId: t.id, amount: -by, death: deathOf(t) }) : setMonHp(t, t.hp + by));
+}
 export function hpMenu(M, t, cx, cy) {
   M.append(mkEl('div', 'lbl', 'Hit points \u00b7 only you see these'));
   const r1 = mkEl('div', 'row hpRow'),
@@ -66,6 +70,11 @@ export function hpMenu(M, t, cx, cy) {
     bar.append(f);
     r1.append(bar);
   }
+  if (t.thp > 0) {
+    const tmp = mkEl('span', 'hpTmp', '+' + t.thp);
+    tmp.title = 'Temporary hit points: damage takes these first';
+    r1.append(tmp);
+  }
   M.append(r1);
   if (!(t.hpMax > 0)) {
     M.append(mkEl('p', 'hint', 'Type the max HP to track damage.'));
@@ -84,7 +93,7 @@ export function hpMenu(M, t, cx, cy) {
     if (!v) return;
     const n = Math.abs(parseInt(v.replace(/^[+-]/, ''), 10));
     if (!isFinite(n)) return;
-    tokSetHp(t, t.hp + (v[0] === '+' ? n : -n));
+    tokChange(t, v[0] === '+' ? n : -n);
     screenLink.showTokMenu(t, cx, cy);
   };
   dm.onkeydown = (ev) => {
@@ -97,7 +106,7 @@ export function hpMenu(M, t, cx, cy) {
     const b = mkEl('button', 'sm' + (d < 0 ? ' hpDmg' : ' hpHeal'), lab);
     b.title = d < 0 ? 'Damage ' + -d : 'Heal ' + d;
     b.onclick = () => {
-      tokSetHp(t, t.hp + d);
+      tokChange(t, d);
       screenLink.showTokMenu(t, cx, cy);
     };
     return b;
@@ -160,7 +169,7 @@ export function tokWound(g, R) {
   const st = document.createElement('style');
   st.textContent = `#tokMenu .hpRow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#tokMenu .hpRow input{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--field);color:#fff}
 #tokMenu .hpBar{flex:1;min-width:50px;height:8px;border-radius:4px;background:#14110c;overflow:hidden;display:inline-block}#tokMenu .hpBar i{display:block;height:100%}
-#tokMenu .hpDmg{color:#ffb4a8}#tokMenu .hpHeal{color:#b8f0a8}`;
+#tokMenu .hpDmg{color:#ffb4a8}#tokMenu .hpHeal{color:#b8f0a8}#tokMenu .hpTmp{color:#8fc7ff}`;
   document.head.appendChild(st);
 }
 // damage of 5+ (10+ = big) leaves blood on the monster's square

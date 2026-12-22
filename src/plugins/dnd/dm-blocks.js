@@ -248,6 +248,7 @@ function revert(t, why) {
   const F = t.tf;
   if (!F) return;
   const over = Math.max(0, -(t.hp || 0));
+  const fell = (t.cond || []).includes('unconscious'); // the shape was knocked out, not its owner
   delete t.tf;
   t.mon = F.mon || undefined;
   if (!t.mon) delete t.mon;
@@ -258,7 +259,7 @@ function revert(t, why) {
     setCharHp(t, own);
     t.sh = { ...(t.sh || {}), ax: F.ax || [] };
   }
-  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious') } });
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious' && !(c === 'prone' && fell)) } });
   say(t, ` changes back to their own form${why ? ' (' + why + ')' : ''}`);
   game.tokChanged();
 }

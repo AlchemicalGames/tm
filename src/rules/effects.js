@@ -3,6 +3,7 @@
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
+import { autoFails, conditionDis } from './condition-rules.js';
 import { fxRoll, fxAc, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
@@ -16,10 +17,12 @@ export const smiteDice = (slot, fiendOrUndead) => Math.min(5, 1 + Math.max(1, sl
 
 /**
  * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
- * sign }], adv: [reasons], dis: [reasons] }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
+ * sign }], adv: [reasons], dis: [reasons], fail: the condition that fails this save without a roll }. kind: 'atk' | 'save' | 'check'; ab: the ability ('str', 'dex'…).
  */
 export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null) {
-  const out = { dice: [], adv: [], dis: [] };
+  const out = { dice: [], adv: [], dis: conditionDis(roller, kind, ab) };
+  const fail = kind === 'save' && autoFails(roller, ab);
+  if (fail) out.fail = fail;
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
   if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
   // TM1.0.5 (item 17): Guidance (a d4 on one ability check) and Resistance (a d4 on one save), used up by that roll

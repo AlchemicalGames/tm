@@ -25,6 +25,7 @@ import { charOf, damage, log, hooks } from './dm.js';
 import { prompt as barPrompt } from './action-bar.js';
 import { B } from './bar-state.js';
 import { finalBlow } from '../../rules/finisher.js';
+import { conditionName } from '../../rules/condition-rules.js';
 import { damageTypeIn, heavyArmour } from '../../rules/combat/read.js';
 import { afterReactions, attackOutcome, chosenDamage, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
 import { factsOf, monOf } from './creature-facts.js';
@@ -64,7 +65,7 @@ function cardHTML(t) {
   const ac = acOf(t);
   const c = charOf(t);
   const d = factsOf(t).defences;
-  const conds = (t.cond || []).filter((x) => game.CONDMAP[x] && x !== 'dead').map((x) => game.CONDMAP[x][1]);
+  const conds = (t.cond || []).filter((x) => game.CONDMAP[x] && x !== 'dead').map((x) => conditionName(t, x, game.CONDMAP[x][1]));
   const m = monOf(t);
   const saves = m ? m.sv || '' : c ? Object.entries(c.sv || {}).map(([k, v]) => `${k.toUpperCase()} ${v >= 0 ? '+' : ''}${v}`).join(' ') : '';
   const line = (k, v, cls = '') => (v ? `<div class="ln ${cls}"><b>${k}</b> ${esc(v)}</div>` : '');

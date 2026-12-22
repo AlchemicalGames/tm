@@ -11,7 +11,8 @@ import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
 import { acNow, itemsOf } from '../../rules/gear.js';
-import { characterSlots, resourcesOf } from '../../rules/actions.js';
+import { characterSlots, edgeOf, resourcesOf } from '../../rules/actions.js';
+import { autoFails, conditionDis, conditionName } from '../../rules/condition-rules.js';
 import { esc } from '../../ui/html.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
@@ -52,7 +53,11 @@ export function mountSheet(root, o) {
     const kind = what.k === 'skill' ? 'check' : what.k;
     if (t && ['check', 'save', 'init'].includes(kind)) {
       const f = fxRoll(t, kind, { ab: what.a || SKILL_AB[what.s] || '', skill: what.s || '' });
-      if (f.adv.length || f.dis.length) req.adv = f.adv.length && !f.dis.length ? 1 : f.dis.length && !f.adv.length ? -1 : 0;
+      const ab = what.a || SKILL_AB[what.s] || '';
+      const edge = edgeOf(f.adv, [...f.dis, ...conditionDis(t, kind, ab)]);
+      if (edge.why.length) req.adv = edge.adv;
+      const fails = kind === 'save' && autoFails(t, ab);
+      if (fails) req.label = `${req.label} (fails: ${fails})`.slice(0, 80);
       req.bonus = [...(req.bonus || []), ...f.bonus].slice(0, 6);
       for (const d of f.dice) req.dice = [...req.dice, d.n];
       if (f.rr) req.rr = f.rr;
@@ -136,9 +141,9 @@ ${st.hp <= 0 ? death() : ''}`;
     const chips = (t.cond || []).filter((k) => M[k] && k !== 'dead').map((k) => {
       const end = t.cdu && t.cdu[k];
       const left = end && now ? Math.max(1, Math.ceil((end - now) / 6)) : 0;
-      return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(M[k][1])}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}">${effectIconSvg(iconKey(k), M[k][3], 12) || '<i></i>'}${esc(M[k][1])}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}">×</button></span>`;
+      return `<span class="cnd" style="--c:${esc(M[k][3])}" title="${esc(conditionName(t, k, M[k][1]))}${left ? ` — ${left} turn${left === 1 ? '' : 's'} left` : ''}">${effectIconSvg(iconKey(k), M[k][3], 12) || '<i></i>'}${esc(conditionName(t, k, M[k][1]))}${left ? `<em>${left}</em>` : ''}<button data-cnd="${esc(k)}" aria-label="Remove ${esc(M[k][1])}"${k === 'exhaustion' ? ' title="One level less"' : ''}>×</button></span>`;
     }).join('');
-    const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => !(t.cond || []).includes(x[0]) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>`;
+    const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => (x[0] === 'exhaustion' || !(t.cond || []).includes(x[0])) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}${(t.cond || []).includes(x[0]) ? ' (one more level)' : ''}</option>`).join('')}</select>`;
     const I2 = o.insp ? o.insp() : null;
     const insp = I2 ? `<button class="insp${I2.armed ? ' on' : ''}" data-insp="1" ${I2.has ? '' : 'disabled'} title="${I2.has ? (I2.armed ? 'Inspiration will be spent on your next d20 (advantage). Click to keep it.' : I2.dm ? 'Inspiration: click to take it back' : 'Spend inspiration: your next d20 rolls with advantage') : I2.dm ? 'Give inspiration' : 'No inspiration (the DM gives it)'}">★ Inspiration</button>` : '';
     return `<h4>Conditions</h4><div class="cndRow">${chips || '<span class="note" style="margin:0 6px 0 0">None now.</span>'}${add}</div>${insp ? '' : ''}`;
@@ -435,7 +440,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     if (!root.isConnected) return clearInterval(watch);
     const t = o.tok && o.tok();
     const I2 = o.insp ? o.insp() : null;
-    const sig = t ? (t.cond || []).join(',') + '|' + JSON.stringify(t.cdu || {}) + '|' + (I2 ? +I2.has + '' + +I2.armed : '') + '|' + Math.floor((o.now ? o.now() : 0) / 6) : '';
+    const sig = t ? (t.cond || []).join(',') + (t.exh || '') + '|' + JSON.stringify(t.cdu || {}) + '|' + (I2 ? +I2.has + '' + +I2.armed : '') + '|' + Math.floor((o.now ? o.now() : 0) / 6) : '';
     if (sig !== csig && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-cadd]'))) {
       const first = !csig;
       csig = sig;

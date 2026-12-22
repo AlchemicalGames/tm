@@ -2,6 +2,8 @@
 // terrain counted) in the usual yellow, the rest in red. Only a hint: the move is never stopped (rules help, never enforce).
 // Hand-written helper for the moved viewer code: it imports nothing from v63/ and takes what it needs as arguments.
 
+import { exhaustedSpeed } from '../../rules/condition-rules.js';
+
 /** The walking speed in feet: a party character's (t.spd, set by the dnd plug-in) or an SRD monster's ("30 ft., fly 60 ft."). */
 export function speedOf(t, srd) {
   if (t && t.spd > 0) return t.spd;
@@ -12,7 +14,7 @@ export function speedOf(t, srd) {
 
 /** Feet still to move this turn: the speed, less what a party character has moved on their own turn in combat. */
 export function movementLeft(t, srd, combat) {
-  const sp = speedOf(t, srd);
+  const sp = exhaustedSpeed(t, speedOf(t, srd));
   if (!sp) return 0;
   const mine = combat && combat.on && combat.started && combat.ord[combat.pos] && combat.ord[combat.pos].id === t.id;
   const used = mine && t.sh ? +t.sh.ft || 0 : 0;

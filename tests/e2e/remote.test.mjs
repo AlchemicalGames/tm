@@ -52,7 +52,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // the attack-icon picker, with room for what comes next.
 // TM1.38.2 (raised ahead, as above): 590 → 610 for the Animals setting on the player's Settings, with room to spare.
 // TM1.39.0 (raised ahead): 610 → 630 for the bar's item counting and hit effects, with room to spare.
-const PLAYER_KB = 630;
+// TM1.39.1 (raised ahead): 630 → 650 for what the conditions and exhaustion do to a player's own rolls and speed.
+const PLAYER_KB = 650;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

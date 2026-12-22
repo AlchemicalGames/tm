@@ -6,6 +6,7 @@
 // changes during play (HP, temporary HP, slots spent, death saves, hit dice spent, this turn's action/bonus/reaction)
 // lives on the party token in the game (`sheetState`), not in the character.
 
+import { exhaustedMax, exhaustionOf } from './condition-rules.js';
 import { joinBoxes } from './features.js';
 import { mod, signed } from '../core/ability.js';
 import { COINS, clampInt, cleanCoins, clip, newTurn, sheetState } from './sheet-state.js';
@@ -294,11 +295,12 @@ export function cleanLive(l) {
   return {
     hp: clampInt(l.hp, 0, 999, 0), thp: clampInt(l.thp, 0, 999, 0),
     cond: Array.isArray(l.cond) ? [...new Set(l.cond.filter((k) => LIVE_CONDS.includes(k)))] : [],
+    ...(Array.isArray(l.cond) && l.cond.includes('exhaustion') ? { exh: exhaustionOf(l) } : {}),
     sh, at: clampInt(l.at, 0, 1e13, 0),
   };
 }
 /** TM1.18.0 (A): what a token carries over: { hp, thp, cond, sh } (not yet stamped with a time). */
-export const liveOfToken = (t) => cleanLive({ hp: t.hp, thp: t.thp || 0, cond: t.cond || [], sh: t.sh });
+export const liveOfToken = (t) => cleanLive({ hp: t.hp, thp: t.thp || 0, cond: t.cond || [], exh: t.exh, sh: t.sh });
 /** TM1.18.0 (A): the same play state? (the time it was taken doesn't count) */
 export const sameLive = (a, b) => !!a && !!b && JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
 /**
@@ -310,8 +312,10 @@ export function liveForToken(t, c, keep = null) {
   const L = c && c.live;
   if (!L) return null;
   const turn = keep ? sheetState(keep) : {};
+  const max = exhaustedMax(L, c.hp);
   return {
-    hpMax: c.hp, hp: Math.min(c.hp, L.hp), thp: L.thp,
+    hpMax: max.hpMax, hp: Math.min(max.hpMax, L.hp), thp: L.thp,
+    ...(L.exh || t.exh ? { exh: L.exh } : {}), ...(max.exHp || t.exHp ? { exHp: max.exHp || undefined } : {}),
     cond: [...(t.cond || []).filter((k) => !LIVE_CONDS.includes(k)), ...L.cond],
     sh: sheetState({ ...L.sh, ...Object.fromEntries(TURN_KEYS.map((k) => [k, turn[k] || 0])) }),
   };
@@ -431,7 +435,7 @@ export function deathSave(ds, d20) {
   s = Math.min(3, s);
   f = Math.min(3, f);
   if (f >= 3) return { ds: [s, 3], outcome: 'dead' };
-  if (s >= 3) return { ds: [3, f], outcome: 'stable' };
+  if (s >= 3) return { ds: [3, 0], outcome: 'stable' }; // stable: both counts start over
   return { ds: [s, f], outcome: '' };
 }
 

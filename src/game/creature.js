@@ -2,7 +2,9 @@
 // One creature's hit points and conditions: what each change does to it. Pure: every function takes the creature as it
 // is and gives back only the fields to set (undefined = take the field away); nothing here writes to a token.
 //
-// Two rules at 0 HP: a `character` falls unconscious and makes death saves; any other `creature` dies.
+// Two rules at 0 HP: a `character` falls unconscious (and prone) and makes death saves; any other `creature` dies. A dead
+// character stays dead: its hit points don't move until `dead` is taken off (a reviving spell, or the DM).
+import { exhaustedMax, exhaustionOf } from '../rules/condition-rules.js';
 import { applyHp, heal } from '../rules/hit-points.js';
 import { sheetState } from '../rules/sheet-state.js';
 
@@ -10,6 +12,7 @@ import { sheetState } from '../rules/sheet-state.js';
  * @typedef {{ id: string, k?: string, ch?: string, mon?: string | null, hp?: number, hpMax?: number, thp?: number, cond?: string[], sh?: any,
  *   cdu?: Record<string, number>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
  * @typedef {'character' | 'creature'} Rule
+ *   exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js).
  * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/tokens/death.js), for every screen
  * @typedef {{ fields: Partial<Creature>, info: Record<string, any> }} Outcome
  */
@@ -18,6 +21,9 @@ import { sheetState } from '../rules/sheet-state.js';
 const has = (t, c) => (t.cond || []).includes(c);
 /** @param {Creature} t @param {string[]} gone */
 const without = (t, ...gone) => (t.cond || []).filter((c) => !gone.includes(c));
+
+/** Conditions with these added, each once. @param {string[]} cond @param {string[]} more */
+const plus = (cond, ...more) => [...cond, ...more.filter((c) => !cond.includes(c))];
 
 /** Which rule a token follows when the caller doesn't say: a party token with a character sheet is a character. @param {Creature} t @returns {Rule} */
 export const ruleOf = (t) => (t.k === 'p' && t.ch ? 'character' : 'creature');
@@ -30,10 +36,12 @@ export const ruleOf = (t) => (t.k === 'p' && t.ch ? 'character' : 'creature');
 export function setHp(t, { hp, thp, rule = ruleOf(t), death = {} }) {
   const was = t.hp;
   if (rule === 'character') {
+    if (has(t, 'dead')) return { fields: {}, info: { rule, was, dead: true } };
     const now = Math.max(0, Math.min(t.hpMax || hp, Math.round(hp)));
     const up = now > 0 && was !== undefined && was <= 0;
-    const cond = up ? without(t, 'dead', 'unconscious') : without(t, 'dead');
-    if (now <= 0 && !cond.includes('unconscious')) cond.push('unconscious');
+    const awake = up ? without(t, 'unconscious') : t.cond || [];
+    // falling drops it prone; one already down that the DM set upright stays as it is
+    const cond = now > 0 || has(t, 'unconscious') ? awake : plus(awake, 'unconscious', 'prone');
     return {
       fields: {
         hp: now, cond, dn: now <= 0 ? 1 : 0, // dn: knocked down, for every screen (players get no HP)
@@ -59,15 +67,17 @@ export function setHp(t, { hp, thp, rule = ruleOf(t), death = {} }) {
  * @param {Creature} t @param {{ hpMax: number, death?: Death }} to @returns {Outcome}
  */
 export function setMaxHp(t, { hpMax, death }) {
-  if (!(hpMax > 0)) return { fields: { hp: undefined, hpMax: undefined, cond: without(t, 'dead') }, info: {} };
+  const typed = t.exHp ? { exHp: undefined } : {}; // the number typed is the one it has now, exhausted or not
+  if (!(hpMax > 0)) return { fields: { hp: undefined, hpMax: undefined, cond: without(t, 'dead'), ...typed }, info: {} };
   const full = !(Number(t.hpMax) > 0) || Number(t.hp) >= Number(t.hpMax);
   const sized = { ...t, hpMax, hp: full ? hpMax : Math.min(Number(t.hp), hpMax) };
   const out = setHp(sized, { hp: sized.hp, rule: 'creature', death });
-  return { fields: { hpMax, ...out.fields }, info: out.info };
+  return { fields: { hpMax, ...typed, ...out.fields }, info: out.info };
 }
 
 /**
- * Damage. A character's temporary HP goes first, and damage while down is a failed death save (two on a critical);
+ * Damage. Temporary HP goes first. A character's damage while down is a failed death save (two on a critical), and a
+ * stable one starts its death saves again;
  * `past` is what was left after 0 HP (massive damage is the DM's call). The training dummy never falls: its damage adds up.
  * @param {Creature} t @param {{ amount: number, critical?: boolean, death?: Death }} hit @returns {Outcome}
  */
@@ -78,16 +88,21 @@ export function applyDamage(t, { amount, critical = false, death }) {
     return { fields: { dmgT: total, dmgL: amount, ...(counting ? {} : { cond: [...(t.cond || []), 'dmgtaken'] }) }, info: { rule: 'dummy', total } };
   }
   const rule = ruleOf(t);
-  if (rule === 'creature') return setHp(t, { hp: Number(t.hp) - amount, rule, death });
+  if (rule === 'creature') {
+    const soaked = Number(t.hpMax) > 0 ? Math.min(t.thp || 0, amount) : 0;
+    const out = setHp(t, { hp: Number(t.hp) - (amount - soaked), rule, death });
+    return { fields: { ...(soaked ? { thp: (t.thp || 0) - soaked } : {}), ...out.fields }, info: out.info };
+  }
+  if (has(t, 'dead')) return setHp(t, { hp: 0, rule });
   const was = Number(t.hp);
   const thp = t.thp || 0;
   const left = applyHp({ hp: was, hpMax: Number(t.hpMax), thp }, -amount);
   const past = Math.max(0, amount - thp - Math.max(0, was || 0));
-  const failed = was <= 0 && amount > thp && !has(t, 'dead') ? (critical ? 2 : 1) : 0;
+  const failed = was <= 0 && amount > thp ? (critical ? 2 : 1) : 0;
   let sh = t.sh;
   if (failed) {
     sh = sheetState(t.sh);
-    sh.ds = [sh.ds[0], Math.min(3, sh.ds[1] + failed)];
+    sh.ds = sh.ds[0] >= 3 ? [0, failed] : [sh.ds[0], Math.min(3, sh.ds[1] + failed)];
   }
   const out = setHp({ ...t, sh }, { hp: left.hp, thp: left.thp, rule });
   return {
@@ -103,6 +118,7 @@ export function applyDamage(t, { amount, critical = false, death }) {
  */
 export function applyHealing(t, { amount, kind = 'heal' }) {
   const rule = ruleOf(t);
+  if (rule === 'character' && has(t, 'dead')) return { fields: {}, info: { rule, gained: 0, dead: true } };
   const r = heal({ hp: Number(t.hp), hpMax: rule === 'character' ? Number(t.hpMax) : t.hpMax || Number(t.hp) + amount, thp: t.thp || 0 }, amount, kind);
   const info = { rule, gained: r.gained };
   if (rule === 'creature' && kind === 'temp') return { fields: { thp: r.thp }, info };
@@ -112,28 +128,64 @@ export function applyHealing(t, { amount, kind = 'heal' }) {
 }
 
 /**
+ * Exhaustion set to a level (0: none). Level 4 halves the maximum hit points until it drops again, level 6 is death.
+ * @param {Creature} t @param {{ level: number, death?: Death }} to @returns {Outcome}
+ */
+export function setExhaustion(t, { level, death = {} }) {
+  const was = exhaustionOf(t);
+  const now = Math.max(0, Math.min(6, Math.round(level) || 0));
+  /** @type {Partial<Creature>} */
+  const fields = { exh: now || undefined };
+  let cond = now ? plus(t.cond || [], 'exhaustion') : without(t, 'exhaustion');
+  if (Number(t.hpMax) > 0 && was >= 4 !== now >= 4) {
+    const max = exhaustedMax({ cond, exh: now }, Number(t.hpMax) + (t.exHp || 0));
+    Object.assign(fields, { hpMax: max.hpMax, exHp: max.exHp || undefined, hp: Math.min(Number(t.hp), max.hpMax) });
+  }
+  if (now === 6 && !cond.includes('dead')) {
+    cond = [...cond, 'dead'];
+    Object.assign(fields, ruleOf(t) === 'character' ? { dn: 1 } : death);
+  } else if (was === 6 && now < 6 && Number(t.hp) > 0) { // the DM went one too far
+    cond = cond.filter((c) => c !== 'dead');
+    if (ruleOf(t) === 'character') fields.dn = 0;
+  }
+  return { fields: { ...fields, cond }, info: { had: was > 0, level: now } };
+}
+
+/**
  * A condition or marker on. `until`: the game clock's second it ends at (left out: until removed, or as long as it
- * already had).
+ * already had). Exhaustion on an exhausted creature is one more level; the unconscious fall prone.
  * @param {Creature} t @param {{ cond: string, until?: number }} add @returns {Outcome}
  */
 export function addCondition(t, { cond, until }) {
   const had = has(t, cond);
+  const worse = cond === 'exhaustion' ? setExhaustion(t, { level: exhaustionOf(t) + 1 }) : null;
+  const on = cond === 'unconscious' ? plus(t.cond || [], cond, 'prone') : [...(t.cond || []), cond];
   return {
-    fields: { ...(had ? {} : { cond: [...(t.cond || []), cond] }), ...(until !== undefined ? { cdu: { ...(t.cdu || {}), [cond]: until } } : {}) },
-    info: { had },
+    fields: { ...(worse ? worse.fields : had ? {} : { cond: on }), ...(until !== undefined ? { cdu: { ...(t.cdu || {}), [cond]: until } } : {}) },
+    info: worse ? worse.info : { had },
   };
 }
 
-/** A condition or marker off, with the time it had left. @param {Creature} t @param {{ cond: string }} off @returns {Outcome} */
+/**
+ * A condition or marker off, with the time it had left. Exhaustion goes down one level. A character the DM says isn't
+ * dead after all is down at 0 HP, with its death saves to make.
+ * @param {Creature} t @param {{ cond: string }} off @returns {Outcome}
+ */
 export function removeCondition(t, { cond }) {
   const had = has(t, cond);
   /** @type {Partial<Creature>} */
-  const fields = had ? { cond: without(t, cond) } : {};
+  let fields = had ? { cond: without(t, cond) } : {};
+  let info = { had };
+  if (had && cond === 'exhaustion') ({ fields, info } = /** @type {any} */ (setExhaustion(t, { level: exhaustionOf(t) - 1 })));
+  if (had && cond === 'dead' && ruleOf(t) === 'character') {
+    if (Number(t.hp) > 0) fields.dn = 0;
+    else Object.assign(fields, { cond: plus(without(t, 'dead'), 'unconscious', 'prone'), dn: 1, sh: { ...sheetState(t.sh), ds: [0, 0] } });
+  }
   if (t.cdu && cond in t.cdu) fields.cdu = Object.fromEntries(Object.entries(t.cdu).filter(([c]) => c !== cond));
-  return { fields, info: { had } };
+  return { fields, info };
 }
 
-const STATS = ['hp', 'hpMax', 'thp', 'cond', 'sh'];
+const STATS = ['hp', 'hpMax', 'thp', 'cond', 'sh', 'exh', 'exHp'];
 /**
  * What it has, replaced as given with no rule run: a stat block linked to it, another shape taken, a character's saved
  * play state, a rest. Only the fields given change.

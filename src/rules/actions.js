@@ -9,6 +9,7 @@ import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from '.
 import { CLS } from './blocks/cls.js';
 import { fxAgainst, registerFx } from './blocks/fx.js';
 import { characterHas } from './combat/features.js';
+import { exhaustionOf } from './condition-rules.js';
 import { barAction } from './blocks/act-read.js';
 import ACTIONS_FILE from './slots/actions.slots.json' with { type: 'json' };
 import { iconsFor } from './attack-icon.js';
@@ -360,8 +361,14 @@ export function feetBetween(a, b, cell) {
 }
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
+/** Advantage (1), disadvantage (-1) or neither from every reason there is, and the reasons to show: any of each cancel out. */
+export function edgeOf(plus, minus) {
+  const adv = plus.length && !minus.length ? 1 : minus.length && !plus.length ? -1 : 0;
+  return { adv, why: adv === 1 ? plus : adv === -1 ? minus : plus.length ? [...plus, ...minus] : [] };
+}
 /**
- * Advantage or disadvantage on an attack from the 2014 conditions and range: { adv: 1 | -1 | 0, why: [...], crit }.
+ * Advantage or disadvantage on an attack from the 2014 conditions and range: { adv: 1 | -1 | 0, why: [...], crit, plus,
+ * minus } (plus, minus: every reason for each).
  * `ft` is the distance, `slot` the attack (ranged, rng, lng).
  */
 export function attackMods(attacker, target, aslot, ft) {
@@ -375,6 +382,7 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'restrained')) minus.push('you are restrained');
   if (has(attacker, 'frightened')) minus.push('you are frightened');
   if (has(target, 'invisible')) minus.push('target invisible');
+  if (exhaustionOf(attacker) >= 3) minus.push('you are exhausted');
   const fa = fxAgainst(target); // TM1.12.0: Dodge and other lasting effects (blocks/fx.js)
   plus.push(...fa.adv);
   minus.push(...fa.dis);
@@ -386,10 +394,8 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(target, 'prone')) (ft <= 5 ? plus : minus).push(ft <= 5 ? 'target prone' : 'target prone (ranged)');
   if (aslot && aslot.lng && ft > aslot.rng && ft <= aslot.lng) minus.push('long range');
   if (aslot && aslot.ranged && attacker && attacker.near) minus.push('enemy within 5 ft');
-  const adv = plus.length && !minus.length ? 1 : minus.length && !plus.length ? -1 : 0;
   const crit = ft <= 5 && (has(target, 'paralyzed') || has(target, 'unconscious'));
-  const why = adv === 1 ? plus : adv === -1 ? minus : plus.length ? [...plus, ...minus] : [];
-  return { adv, why, crit };
+  return { ...edgeOf(plus, minus), crit, plus, minus };
 }
 
 

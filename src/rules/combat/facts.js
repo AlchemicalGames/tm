@@ -3,7 +3,7 @@
 // its token's conditions and lasting effects, and the uses it has spent. Outcomes take these facts, never the sheet.
 import { fxDef } from '../blocks/fx.js';
 import { characterHas, monsterHas } from './features.js';
-import { characterDefences, legendaryResistance, monsterDefences } from './read.js';
+import { DAMAGE_TYPES, characterDefences, legendaryResistance, monsterDefences } from './read.js';
 
 /**
  * @typedef {import('./read.js').Defences} Defences
@@ -29,6 +29,7 @@ export function creatureFacts({ token = null, character = null, monster = null, 
   const defences = characterDefences(character, monsterDefences(monster));
   const effects = fxDef(token); // a Potion of Resistance, a worn item, the DM's own abilities
   for (const kind of /** @type {const} */ (['res', 'imm', 'vul'])) defences[kind].push(...effects[kind]);
+  if (conditions.includes('petrified')) defences.res.push(...DAMAGE_TYPES);
   const legend = legendaryResistance(monster);
   return {
     defences,
