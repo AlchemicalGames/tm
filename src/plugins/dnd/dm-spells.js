@@ -35,6 +35,7 @@ export function blocks(me, sp, d, targets, dc) {
   if (!d.on) BK().then((m) => m.onCast(me, sp, d, targets, dc));
   return (t) => BK().then((m) => m.onFail(me, sp, t, dc));
 }
+export const compel = (...x) => BK().then((m) => m.compelled(...x));
 export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
 /** logUse: an ability used from a bar (Wild Shape, a feature with a summons). */
 export function used(t, what) {

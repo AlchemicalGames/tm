@@ -311,7 +311,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration),
   `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
-  `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again, saves made with an action), `plugins/dnd/dm-riders.js` (monster riders, damage each turn or when a creature moves), `plugins/dnd/dm-spells.js`
+  `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again, saves made with an action), `plugins/dnd/dm-riders.js` (monster riders, what a grapple holds and its escape DC, damage each turn or when a creature moves, an action's notes), `plugins/dnd/dm-regen.js` (Regeneration, Undead Fortitude), `plugins/dnd/dm-spells.js`
   (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
@@ -329,9 +329,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `rules/monster-list.js` (the table's list: finding a monster by name or for a token), `rules/srd/load-monsters.js` (reads the list and adds the book monsters, for the table, the Bestiary and the Rules page),
   `rules/srd/monsters-data.js` (SRD data, packed), `apps/table/monsters/` (`srd.js` the list on the table and silhouettes, `card.js` the stat card, `menu.js` linking a token, `pictures.js` the DM's own pictures), `apps/table/dm/creatures.js` (Add Creatures), `rules/monsters.js`
-  and `rules/mon-fx.js` (stat block text → slots), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
+  and `rules/mon-fx.js` (stat block text → slots), `rules/mon-refs.js` (actions that are another action, traits the table acts on), `rules/npc-make.js` with `plugins/dnd/npc-add.js` (quick NPCs), `rules/dummy.js`, `ui/mon-list.js`, `ui/stat-block.js` (the short block),
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
-- **Tests:** `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.
+- **What a slot can say:** another of its actions (`invoke` → `refs`, asked by `pickOne` in `plugins/dnd/bar-mon.js`), a save the DM picks or rays rolled at random (`choose` with `with`, `each` and `n` → `picks`, `rays`),
+  a condition that ends with the grapple (`escape` → `held`), someone it controls (`compel`), and `note`s, which go to the DM's log and a toast when the action is used.
+- **Book monsters' slots** are made by `tools/make-book-monsters.mjs <library>` from their stat blocks; what the reader can't make of the words is put right in the library's hand.slots.json (in its monsters folder).
+- **Tests:** `tests/unit/tm1397.test.mjs`, `tests/e2e/tm1397.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.
 - **Watch for:** monster HP stays on the DM's screen; players get "bloodied" and damage numbers. Book monsters never enter this repo.
 
 ## Effects on screen

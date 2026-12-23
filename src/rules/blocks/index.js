@@ -90,7 +90,7 @@ export const BLOCKS = {
   attack: { label: 'Weapon attack', group: 'Damage', acts: true, fields: [f('kind', 'pick', 'Kind', { of: ['melee', 'ranged'] }), f('ab', 'pick', 'Ability', { of: ['', 'str', 'dex', 'finesse', 'spell'] }), f('dice', 'dice', 'Dice'), f('bonus', 'int', 'Flat damage'), f('type', 'dtype', 'Type'), f('magic', 'int', '+ magic'), f('props', 'text', 'Properties'), f('rng', 'int', 'Range ft'), f('lng', 'int', 'Long range ft'), f('reach', 'int', 'Reach ft'), f('ammo', 'text', 'Ammunition'), f('crit', 'int', 'Crits on'), f('n', 'text', 'How many dice, by slot level (2@2,3@3)'), f('extra', 'bool', 'Extra Attack counts'), f('offhand', 'bool', 'Off-hand'), f('noprof', 'bool', 'Not proficient'), f('hit', 'int', 'Its own bonus to hit')], say: (b) => `${b.kind || 'melee'} ${dmg(b)}${b.props ? ' (' + b.props + ')' : ''}` },
   grant: { label: 'Give another slot', group: 'Slots', acts: true, fields: [f('slot', 'text', 'Slot id'), f('n', 'int', 'Uses')], say: (b) => `gives ${b.slot || 'a slot'}` },
   invoke: { label: 'Use other slots', group: 'Slots', acts: true, fields: [f('slots', 'text', 'Slot ids (a, b or c)'), f('n', 'int', 'Times')], say: (b) => `uses ${b.slots || ''}${b.n > 1 ? ' ×' + b.n : ''}` },
-  choose: { label: 'Choose one', group: 'Slots', acts: true, fields: [f('of', 'text', 'Options (damage types, conditions, slot ids, or "items")'), f('with', 'blocks', 'What each option does (in the same order)'), f('each', 'bool', 'A die picks for each creature'), f('say', 'text', 'Asks')], say: (b) => `choose: ${b.of || ''}` },
+  choose: { label: 'Choose one', group: 'Slots', acts: true, fields: [f('of', 'text', 'Options (damage types, conditions, slot ids, or "items")'), f('with', 'blocks', 'What each option does (in the same order)'), f('each', 'bool', 'A die picks for each creature'), f('n', 'int', 'How many are rolled (a monster’s rays)'), f('say', 'text', 'Asks')], say: (b) => `choose: ${b.of || ''}` },
   // a spell its caster uses again while it lasts, with no slot: an attack, a bolt, a heal (only: the cast itself doesn't). With
   // blocks of its own it does those instead of what the cast did (Holy Weapon's burst, a dragon's breath); an attack block in
   // `hit` is a weapon in the caster's hand (Shadow Blade)
@@ -141,9 +141,9 @@ export function statusOf(s) {
   return 'full';
 }
 // what the DM's monster bar reads (blocks/read.js monsterRules): damage and other damage, a save and what it does on a
-// fail; conditions on a hit or a fail (escape DCs), damage each turn, a push or pull, critical dice
-const MONSTER_READS = new Set(['damage', 'alt', 'save', 'save.repeat', 'ongoing', 'forcedMove', 'crit']);
-const monsterReads = (b, path) => MONSTER_READS.has(b.b) || (b.b === 'condition' && /(^|\.)(fail|hit)\./.test(path) && !b.self);
+// fail; conditions (escape DCs), damage each turn, a push or pull, critical dice, a compulsion; other actions it uses, a choice of saves
+const MONSTER_READS = new Set(['damage', 'alt', 'save', 'save.repeat', 'ongoing', 'forcedMove', 'crit', 'compel']);
+const monsterReads = (b, path) => MONSTER_READS.has(b.b) || (b.b === 'condition' && !b.self) || (/^always\.\d+$/.test(path) && ((b.b === 'invoke' && !!b.slots) || (b.b === 'choose' && list(b.with).length > 1)));
 // what the table does with a spell's blocks, and where it looks for them (blocks/read.js spellRules, dm-land.js, dm-blocks.js): a block
 // anywhere else is a note, whatever `acts` says
 const LANDS = ['hit', 'fail', 'always'];

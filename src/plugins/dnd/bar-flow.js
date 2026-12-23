@@ -105,6 +105,7 @@ function choosing(A, t, then) {
 /** A slot was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
 export function use(A, t, tab, slot = 0) {
   hideNext();
+  if ((t.refs || t.picks) && DM.pickOne) return DM.pickOne(A, t, tab); // one of its other actions, a ray, a roar (bar-mon.js)
   // a choice first: Step of the Wind (Dash or Disengage), Search (Perception or Investigation)
   // Cunning Action — one slot, three choices
   // choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
@@ -286,6 +287,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     else if (t.rider && tgt && B.role === 'dm' && !(t.parts && t.parts.length)) startSaveFor(A, t, tgt, t.rider.a, t.rider);
     // its damage rolls straight away (the DM's verdict as usual); its rider's save comes with the damage
     if (t.parts && t.parts.length && tgt && B.role === 'dm' && !t.save) damage(A, t, tgt, { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts }, false);
+    else if (t.on && tgt && A.kind === 'mon') hitEffects(A, t, tgt); // nothing to roll: engulfed, flung, reeled in
     // a save from a feature (Stunning Strike, Telekinetic): the sheet's DC (or 8 + proficiency + Wisdom for ki) goes
     // to the DM table, hidden from players
     if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb || 'wis']) || 10) / 2) - 5, c: t.cond || '' }); // dcAb
@@ -296,6 +298,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     }
     // a monster's area or save action without a target picked (a legendary Wing Attack: everyone around it)
     log(A, t, tgt, true);
+    if (A.kind === 'mon' && B.queue.length && !(t.parts && t.parts.length)) nextQueued(); // the next part of a Multiattack, the next ray
   }
 }
 
@@ -563,7 +566,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // rage's bonus comes from its lasting effect (fd.bonus); a rider's own (Foe Slayer: Wisdom)
   const parts = [...(bonus ? [{ v: bonus, k: d.type ? cap(d.type) : 'damage' }] : []), ...(R && R.bonus ? [{ v: R.bonus, k: R.n.slice(0, 20) }] : []), ...(d.plus || []), ...fd.bonus, ...(extra.tog && extra.tog.bonus ? [{ v: extra.tog.bonus, k: extra.tog.label || 'Choice' }] : [])].slice(0, 6);
   if (dice.length) {
-    const types = d.parts && d.parts.length > 1 ? ' (' + d.parts.map((p) => p.type).join(' + ') + ')' : '';
+    const types = d.parts && d.parts.length > 1 ? ' (' + d.parts.map((p) => p.type).join(' + ') + ')' : d.type && !bonus ? ` (${d.type})` : ''; // (a bonus says the type)
     const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}${extra.tog && extra.tog.label ? ` (${extra.tog.label})` : ''}: ${crit ? 'critical ' : ''}damage${R && R.sup ? ' + ' + R.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t), ...(fd.rd ? { rd: fd.rd } : {}), ...(neg.length ? { neg } : {}) });
     if (r) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
@@ -697,7 +700,10 @@ export function log(A, t, tgt, noRoll = false) {
 }
 // a monster's save (bar-mon.js startSaveFor, the DM table only)
 export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);
-export const spend = (A, t, tab, slot) => BAR.spend(A, t, tab, slot);
+export function spend(A, t, tab, slot) {
+  if (t.notes && DM.noteUse) DM.noteUse(A, t); // what its slot tells the DM
+  return BAR.spend(A, t, tab, slot);
+}
 export const patch = (A, fn) => BAR.patch(A, fn);
 
 // ---- the follow-up chip above the bar: "waiting on the DM", then Roll damage (and maneuvers) after his verdict

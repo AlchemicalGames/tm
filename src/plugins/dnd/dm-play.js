@@ -22,9 +22,10 @@ import { monsterSlots, monsterResources } from '../../rules/monsters.js';
 import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
 import { areaMarks, concOver, putMarks, onTurn as landTurn, tick as landTick } from './dm-land.js';
 import { pulse } from './pulse.js';
-import { multiattack, altButtons, msSlot, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
-import { ridersStart, onHit, onFail, flatHit, released, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
-import { spellsStart, repeatSave, onCast, AURAS, blocks, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
+import { multiattack, altButtons, msSlot, pickOne, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
+import { regenStart, onTurn as regenTurn, onLanded as regenLanded } from './dm-regen.js';
+import { ridersStart, onHit, onFail, flatHit, noteUse, released, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
+import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { characterHas } from '../../rules/combat/features.js';
 import { monsterSave } from '../../rules/combat/read.js';
@@ -50,14 +51,15 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
-  ridersStart({ setCond, push, damage, log });
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted }); // monsters' bars: the DM table only
+  ridersStart({ setCond, push, damage, log, compel });
+  regenStart({ startSave, healTok, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound);
   hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
-  hooks.landed.push(relentless);
+  hooks.landed.push(relentless, regenLanded);
   hooks.landed.push(afterDamage);
   hooks.turn.push(onTurn);
   hooks.welcome.push(resend);
@@ -158,6 +160,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   }
   if (c === 'invisible') delete t.ivb; // (whoever put it on says whether it ends with an attack)
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
+  if (!on && has && t.cmp && t.cmp.c === c) delete t.cmp; // controlled only while charmed
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
   if (c === 'concentrating' && !on && has) endConc(t);
@@ -269,7 +272,7 @@ export function logUse(t, what, tgt, ic = '') {
 }
 // the plain actions' animations, by their icon (Shield and Uncanny Dodge share Dodge's icon)
 const ANN = { dash: 'dash', dis: 'disengage', dodge: 'dodgeup', hide: 'hide', help: 'help', search: 'search', use: 'useobject', ready: 'ready' };
-/** an action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
+/** An action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
   const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
   if (net.RS && net.RS.on) net.tvSend({ t: 'ann', ...m });
@@ -351,7 +354,7 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null) }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
     spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, onSave, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
@@ -481,11 +484,13 @@ function settleRow(r, row, result) {
   const by = r.push && game.tokById(r.push.from);
   if (t && by && failed && t.id !== by.id) push(by, t, r.push.sq);
   if (r.pend && allIn(r.rows)) applyDamage(r); // the held damage lands with the last save
-  // Relentless Rage — a success means 1 hit point instead of 0
+  // Relentless Rage, a zombie's Undead Fortitude: a success means 1 hit point instead of 0
   if (t && r.up1 && saved && (t.hp || 0) <= 0) {
-    setCharHp(t, 1, t.thp || 0);
-    sendSheet(t);
-    log(t, [[t.nm || 'Someone', 1], [' keeps going: Relentless Rage (1 HP)']]);
+    if (t.k === 'p') {
+      setCharHp(t, 1, t.thp || 0);
+      sendSheet(t);
+    } else game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hp: 1, cond: (t.cond || []).filter((c) => c !== 'dead') } });
+    log(t, [[t.nm || 'Someone', 1], [` keeps going: ${r.up1} (1 HP)`]], hiddenFrom(t));
   }
 }
 /** A repeat that takes several (Flesh to Stone: three successes, or three failures and it is stone). True while it goes on, or once it is lost. */
@@ -560,7 +565,7 @@ function applyDamage(r) {
     if (!t || row.st === 'skip') continue;
     const D = saveDamage(r, factsOf(t), passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
     row.got = D.n;
-    if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why });
+    if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why, types: r.parts && r.parts.length ? r.parts.map((p) => p.type) : [r.type] });
     if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, game.tokById(r.from) || undefined, r.dur || 3600); // a list (poisoned and paralyzed)
   }
   r.applied = true;
@@ -625,7 +630,7 @@ function relentless(t) {
   if (!characterHas(c, 'relentless-rage')) return;
   const n = t.rrN || 0;
   t.rrN = n + 1;
-  startSave({ targets: [t.id], a: 'con', dc: relentlessDC(n), why: `${t.nm || 'Someone'}: Relentless Rage`, up1: true });
+  startSave({ targets: [t.id], a: 'con', dc: relentlessDC(n), why: `${t.nm || 'Someone'}: Relentless Rage`, up1: 'Relentless Rage' });
 }
 // Legendary Resistance — the DM turns a failed save into a success (the condition comes off again)
 function useLegendary(r, id) {
@@ -749,6 +754,7 @@ function onTurn(t) {
   const c = t.k === 'p' && CLS.read ? charOf(t) : null;
   const up = c && CLS.read.turnHeal ? CLS.read.turnHeal(c) : null; // Survivor
   if (up && t.hp > 0 && (!up.half || t.hp <= Math.floor((t.hpMax || 0) / 2))) healTok(t, up.v, t, { spell: up.n });
+  regenTurn(t);
   ridersTurn(t, prev); // damage each turn from a monster's hit
   legendaryOffer(prev, B, actAs);
 }

@@ -56,11 +56,11 @@ test('S13: melee-or-ranged weapons, single ranges, flat damage, alternatives, th
   assert.equal(byId('bat/m:Bite').dmgSay, undefined, 'no "0dundefined"');
   assert.equal(slot('Druid', 'Quarterstaff').alts.length, 2, 'two hands, or shillelagh');
   assert.equal(slot('Oni', 'Glaive').alts[0].when, 'in Small or Medium form');
-  assert.deepEqual(slot('Adult Brass Dragon', 'Breath Weapons (Recharge 5–6)').area, { sh: 'line', ft: 60, w: 5, from: 'self' });
+  assert.deepEqual(slot('Adult Brass Dragon', 'Fire Breath').area, { sh: 'line', ft: 60, w: 5, from: 'self' });
   const sleep = slot('Adult Brass Dragon', 'Sleep Breath');
   assert.equal(sleep.area.sh, 'cone');
   assert.equal(sleep.rider.cond, 'unconscious');
-  assert.deepEqual(sleep.cost, slot('Adult Brass Dragon', 'Breath Weapons (Recharge 5–6)').cost, 'both breaths share the recharge');
+  assert.deepEqual(sleep.cost, slot('Adult Brass Dragon', 'Fire Breath').cost, 'both breaths share the recharge');
   assert.deepEqual(monsterArea('The behir exhales a line of lightning that is 20 ft. long and 5 ft. wide.'), { sh: 'line', ft: 20, w: 5, from: 'self' });
   assert.equal(damageParts('Hit: 10 (2d6 + 3) fire damage. It ignites and takes 5 (1d10) fire damage at the start of each of its turns.').length, 1);
   assert.deepEqual(hitFx('Hit: 5 (1d6 + 2) piercing damage.'), []);
@@ -71,7 +71,7 @@ test('S19: Multiattack choices, after-actions, the empty bar, spellcaster level 
     [[{ n: 'Longsword', times: 2 }], [{ n: 'Longbow', times: 2 }]]);
   const man = bar('Manticore').a.find((t) => t.id === 'multi');
   assert.equal(man.opts.length, 2, 'bite and claws, or tail spikes');
-  assert.equal(bar('Roper').a.find((t) => t.id === 'multi').post, 'Reel');
+  assert.deepEqual(bar('Roper').a.find((t) => t.id === 'multi').chain.map((c) => c.n), ['Tendril', 'Reel', 'Bite'], 'it reels them in before the bite');
   assert.equal(bar('Mummy').a.find((t) => t.id === 'multi').pre, 'Dreadful Glare');
   assert.deepEqual(bar('Purple Worm').a.find((t) => t.id === 'multi').chain.map((c) => c.n), ['Bite', 'Tail Stinger']);
   const none = monsterSlots(null);

@@ -37,7 +37,7 @@ import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
 import { granted } from './bar-items.js';
-import { itemsHTML, itemTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
+import { itemsHTML, itemTip, traitsHTML, traitTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
 import { esc } from '../../ui/html.js';
 
 export { setDmApi } from './bar-state.js';
@@ -464,7 +464,7 @@ function draw(A = actor()) {
   const out = outOf(A);
   if (B.tab === 'i') { // the Items tab (bar-itab.js)
     box.className = 'aslots split' + (off || out ? ' dim' : '');
-    box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}</div>${commonHTML(A)}`; // the common items row
+    box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}${traitsHTML(A)}</div>${commonHTML(A)}`; // the common items row
     return void rowsFit(box);
   }
   box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
@@ -649,6 +649,7 @@ function showTip(el) {
     if (!r) return;
     html = `<h4>${esc(r.n)}${r.d ? ` (${r.d})` : ''}</h4><div class="m">${esc(r.why)}</div><div class="row"><span>Left</span><b>${r.max >= 99 ? 'Unlimited' : `${r.left} of ${r.max}`}</b></div><div class="ft">Click a full orb to spend one, an empty one to give one back.</div>`;
   } else if (el.dataset.it) html = itemTip(A, +el.dataset.it);
+  else if (el.dataset.tr) html = traitTip(A, +el.dataset.tr);
   else {
     const t = tabList(A, B.tab)[+el.dataset.i];
     if (!t) return;

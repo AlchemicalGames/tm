@@ -23,6 +23,8 @@ const CONDITIONS = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened'
 const ORDER = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const SKILL_ABILITY = { athletics: 'str', acrobatics: 'dex' };
 
+/** Every damage type a text names. @param {string} text */
+export const damageTypesIn = (text) => [...new Set((String(text).match(new RegExp(TYPES, 'gi')) || []).map((x) => x.toLowerCase()))];
 /**
  * The first damage type named in a text ("+3 Fire Longsword: damage" → 'fire'), or ''.
  * @param {string} text

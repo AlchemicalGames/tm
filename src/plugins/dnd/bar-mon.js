@@ -6,6 +6,8 @@ import { loadLive } from '../play/index.js';
 import { B, BAR, DM } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
 import { chooseSlot } from './bar-more.js';
+import { riderSave } from './dm-riders.js';
+import { rollDie } from '../../core/random.js';
 import { esc } from '../../ui/html.js';
 
 // Multiattack (item 19 step 4): the attacks it names, one after another, without using up the Action first
@@ -50,7 +52,7 @@ async function attacks(A, t) {
   logUse(A, `Multiattack (${chain.map((c) => (c.times > 1 ? `${c.n} ×${c.times}` : c.n)).join(', ')})`);
   use(A, { ...aslots[0], chainAtk: total }, 'a');
 }
-/** a monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
+/** A monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
 export function altButtons(A, t, btns, crit, hit) {
   for (const alt of t.alts) {
     const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
@@ -61,7 +63,35 @@ export function altButtons(A, t, btns, crit, hit) {
   }
 }
 
-/** a monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent). True when it asked. */
+/**
+ * An action that is one of several things: another of its actions (a legendary "Tentacle Attack or Fling": the DM picks),
+ * a save the DM picks (a sphinx's roars), or rays rolled at random (a beholder's eyes), each aimed in turn.
+ */
+export function pickOne(A, t, tab) {
+  const ask = (L) => (L.length === 1 ? L[0][1]() : showNext(A, `${esc(t.n)}:`, [...L.map(([n, go], i) => [esc(n), !i, go]), ['Cancel', false, () => {}]]));
+  if (t.refs) {
+    const own = t.refs.map((n) => A.aslots.a.find((y) => y.n === n)).filter(Boolean);
+    const go = (y) => use(A, { ...y, id: t.id, cost: { ...y.cost, ...t.cost }, lgCost: t.lgCost, free: t.free }, tab);
+    return own.length ? ask(own.map((y) => [y.n, () => go(y)])) : use(A, { ...t, refs: null }, tab);
+  }
+  const one = (p) => ({ ...t, picks: null, rays: 0, n: `${t.n.replace(/\s*\(.*\)$/, '')}: ${p.n}`, rider: p.rider, ...(t.area ? { save: p.rider.a, dc: p.rider.dc } : {}) });
+  if (!t.rays) return ask(t.picks.map((p) => [p.n, () => use(A, one(p), tab)]));
+  return rays(A, t, tab, one);
+}
+async function rays(A, t, tab, one) {
+  const N = t.picks.length;
+  const n = Math.min(t.rays, N);
+  const r = [4, 6, 8, 10, 12].includes(N) ? await roll(A, { dice: Array(n).fill(N), bonus: [], label: `${t.n}: which rays` }) : null;
+  const got = new Set();
+  for (const v of (r && r.res) || []) got.add(v - 1);
+  while (got.size < n) got.add(rollDie(N) - 1); // repeats are rolled again
+  const L = [...got].map((i) => t.picks[i]);
+  if (L.length > 1) ui.toast(`${t.n}: ${L.map((p) => p.n).join(', ')}`, true);
+  // paid once, with the first; the others follow as each one's target is picked
+  B.queue = L.slice(1).map((p) => () => use(A, { ...one(p), cost: null, free: 1 }, tab));
+  use(A, one(L[0]), tab);
+}
+/** A monster casts with any of its slots of that level or higher (higher when it upcasts or the level is spent). True when it asked. */
 export function msSlot(A, t, tab) {
   const ms = t.cost && /^ms(\d)$/.exec(Object.keys(t.cost)[0] || '');
   if (!ms) return false;
@@ -75,11 +105,7 @@ export function msSlot(A, t, tab) {
 // moved from bar-flow.js (the DM table only), reached through DM.saveFor
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave) return;
-  const sid = DM.startSave({
-    targets: [tgt.id], a, dc: rider ? rider.dc : t.dc || 0, why: `${A.t.nm || 'Monster'}: ${t.n}`, cond: rider ? rider.cond : t.cond || '', dur: rider ? (rider.cond === 'prone' ? 0 : rider.cdur || rider.dur || 0) : 0, till: (rider && rider.ctill) || '',
-    dmg: rider && rider.dmg && rider.dmg.length ? rider.dmg : null, half: rider ? rider.half : false, from: A.t.id, at0: (rider && rider.at0) || '', repeat: (rider && rider.rep) || false,
-    also: (rider && rider.also) || null, onFail: rider && rider.fx && DM.onFail ? (tok) => DM.onFail(A.t, t, tok, rider) : null,
-  });
+  const sid = DM.startSave({ dc: t.dc || 0, cond: t.cond || '', ...(rider ? riderSave(A.t, t, rider) : {}), a, targets: [tgt.id], why: `${A.t.nm || 'Monster'}: ${t.n}`, from: A.t.id });
   const dmg = rider && rider.dmg && rider.dmg[0];
   if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) });
 }
@@ -88,7 +114,7 @@ export function startSaveFor(A, t, tgt, a, rider) {
 export async function turnStarted(t, ms) {
   const m = t.mon && library.srd && library.srd.m[t.mon];
   if (!m || !DM.logUse) return;
-  for (const [n] of m.ac2 || []) {
+  for (const [n] of [...(m.ac2 || []), ...(m.tr || [])]) {
     const lo = +((/recharge (\d)/i.exec(n) || [0, 0])[1]);
     const id = 'rc' + n.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6);
     if (!lo || !(ms.rs[id] > 0)) continue;

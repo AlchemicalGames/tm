@@ -1,10 +1,11 @@
-// TM1.0.2 (items 17, 19 step 4): an SRD monster's Action bar from its stat block — attacks (every "plus N (dice) type
+// An SRD monster's Action bar from its stat block — attacks (every "plus N (dice) type
 // damage" kept), area actions (breath weapons, Frightful Presence, auras) placed as areas, Recharge 5–6 and X/Day uses
 // counted, Multiattack as a chain of the attacks it names (it doesn't use up the Action first), a Legendary tab (3 a
 // round), and its Spellcasting read into spell slots with its own DC, attack bonus and slots. Pure functions.
 import { mod, toHitOf } from './character.js';
 import { rangeOf, spellSlot, STANDARD, OPPORTUNITY, READIED } from './actions.js';
-import { saveRider, hitFx } from './mon-fx.js';
+import { saveRider, hitFx, raysIn } from './mon-fx.js';
+import { refsOf } from './mon-refs.js';
 import { DMG_TYPES } from './targeting.js';
 import { monsterSlotId, applyMonsterSlot } from './slot-apply.js';
 import { reachOfMonster } from './effects.js';
@@ -17,15 +18,16 @@ const singular = (n) => String(n).toLowerCase().replace(/\s*\(.*\)$/, '').replac
 /** A monster action's area: { sh, ft, w, from } (breath cones and lines from the monster, "each creature within N ft"). */
 export function monsterArea(text) {
   const all = String(text || '');
-  // TM1.10.1 (S13): the shape named first wins (a metallic dragon's line before its other breath's cone)
+  // the shape named first wins (a metallic dragon's line before its other breath's cone)
   const at = [/(\d+)-foot cone/i, /(\d+)-foot line/i, /line(?: of \w+)? that is \d+/i].map((r) => all.search(r)).filter((i) => i >= 0);
   const t = at.length ? all.slice(Math.min(...at)) : all;
   let m;
   if ((m = /^(\d+)-foot cone/i.exec(t))) return { sh: 'cone', ft: +m[1], w: 5, from: 'self' };
   if ((m = /(\d+)-foot line that is (\d+) (?:feet|ft\.?) wide/i.exec(t)) || (m = /line(?: of \w+)? that is (\d+) (?:feet|ft\.?) long and (\d+) (?:feet|ft\.?) wide/i.exec(t))) return { sh: 'line', ft: +m[1], w: +m[2], from: 'self' };
   if ((m = /(\d+)-foot cone/i.exec(t))) return { sh: 'cone', ft: +m[1], w: 5, from: 'self' };
-  if ((m = /(\d+)-foot[- ]radius/i.exec(t))) return { sh: /centered on (?:it|the \w+)|around (?:it|the \w+)/i.test(t) ? 'emanation' : 'sphere', ft: +m[1], w: 5, from: /centered on (?:it|the \w+)/i.test(t) ? 'self' : 'point' };
+  if ((m = /(\d+)-foot[- ]radius/i.exec(t))) return { sh: /centered on (?:it|the \w+)|around (?:it|the \w+)/i.test(t) ? 'emanation' : 'sphere', ft: +m[1], w: 5, from: /centered on (?:it|the \w+)|radius around (?:it|the \w+)/i.test(t) ? 'self' : 'point' };
   if ((m = /(?:each|every) creature (?:of the [\w ]+?'s choice )?(?:that is )?within (\d+) (?:feet|ft\.?) of (?:the \w+|it)/i.exec(t))) return { sh: 'emanation', ft: +m[1], w: 5, from: 'self' };
+  if ((m = /\b(?:each|every) (?:[\w'-]+ ){0,6}?(?:creature|humanoid|beast|enemy|giant)s?\b(?:[\w' -]*?) within (\d+) (?:feet|ft\.?)(?! of (?:the|that) (?:target|point|creature|flash))/i.exec(t))) return { sh: 'emanation', ft: +m[1], w: 5, from: 'self' };
   if ((m = /(\d+)-foot cube/i.exec(t))) return { sh: 'cube', ft: +m[1], w: 5, from: 'self' };
   return null;
 }
@@ -34,29 +36,37 @@ export function damageParts(text) {
   const out = [];
   const hit = String(text || '').replace(/−/g, '-');
   const from = hit.search(/Hit:/i);
-  const t = from >= 0 ? hit.slice(from) : hit;
-  out.alts = []; // TM1.0.6 (C8): "or 8 (1d10 + 3) slashing damage if used with two hands": a choice, not an extra part
+  // "bludgeoning or slashing damage": the first type, the others as choices
+  let types = [];
+  const t = (from >= 0 ? hit.slice(from) : hit).replace(new RegExp(`\\b((?:(?:${DMG_TYPES}),? )+)or (${DMG_TYPES}) damage`, 'i'), (all, L, last) => {
+    types = [...L.split(/[ ,]+/).filter(Boolean), last].map((x) => x.toLowerCase());
+    return types[0] + ' damage';
+  });
+  out.alts = []; // "or 8 (1d10 + 3) slashing damage if used with two hands": a choice, not an extra part
   let end = 0;
   for (const m of t.matchAll(new RegExp('(\\d+)(?:\\s*\\((\\d+)d(\\d+)(?:\\s*([+-])\\s*(\\d+))?\\))?\\s*(' + DMG_TYPES + ')\\s+damage', 'gi'))) {
     const gap = t.slice(end, m.index);
     end = m.index + m[0].length;
-    // TM1.10.1 (S13): also "…, 4 (1d8) … if wielded with two hands, or…" and "… in melee or 5 (1d6 + 2) … at range"
+    // also "…, 4 (1d8) … if wielded with two hands, or…" and "… in melee or 5 (1d6 + 2) … at range"
     if (out.length && (/^\s*,?\s*(?:or)?\s*$/i.test(gap) || /^\s*in melee,? or\s*$/i.test(gap) || (out.alts.length && /^\s*(?:if|while|with|when|in)\b[^.;]*,\s*or\s*$/i.test(gap)))) {
       const when = (/^\s*((?:if|while|with|when|in|at)\b[^,.;]*)/i.exec(t.slice(end)) || [0, 'otherwise'])[1].trim();
       out.alts.push({ i: out.length - 1, when, part: m[2] ? { dice: Array(+m[2]).fill(+m[3]), bonus: m[4] ? (m[4] === '-' ? -1 : 1) * +m[5] : 0, type: m[6].toLowerCase() } : { dice: [], bonus: +m[1], type: m[6].toLowerCase() } });
       continue;
     }
-    // TM1.0.6 (A7): damage after a saving throw (the spider's poison, the worm's acid once swallowed) is the rider's or
+    // damage after a saving throw (the spider's poison, the worm's acid once swallowed) is the rider's or
     // a later effect's, never the hit's — checked before it's counted, so it isn't counted twice
-    if (/saving throw|swallowed|at the start of each of|every d+ (?:minutes|hours)/i.test(t.slice(0, m.index))) break;
-    // TM1.10.1 (S13): …nor damage each turn written after it (the chain devil's chain, a fire elemental's burning)
+    if (/saving throw|swallowed|at the start of each of|every \d+ (?:minutes|hours)/i.test(t.slice(0, m.index))) break;
+    if (/^ to the (?:net|web)/i.test(t.slice(end))) break; // what cuts it loose
+    // nor damage each turn written after it (the chain devil's chain, a fire elemental's burning)
     if (out.length && /^[^.]*at the (?:start|end) of each/i.test(t.slice(m.index))) break;
     out.push(m[2] ? { dice: Array(+m[2]).fill(+m[3]), bonus: m[4] ? (m[4] === '-' ? -1 : 1) * +m[5] : 0, type: m[6].toLowerCase() } : { dice: [], bonus: +m[1], type: m[6].toLowerCase() });
     if (out.length >= 4) break;
   }
+  const ti = types.length ? out.findIndex((p) => p.type === types[0]) : -1;
+  if (ti >= 0) for (const type of types.slice(1)) out.alts.push({ i: ti, when: 'as ' + type, part: { ...out[ti], type } });
   return out;
 }
-// TM1.10.1 (S13): flat damage ("1 piercing") has no dice
+// Flat damage ("1 piercing") has no dice
 const partsText = (parts) => parts.map((p) => (p.dice.length ? `${p.dice.length}d${p.dice[0]}${p.bonus ? (p.bonus > 0 ? ' + ' : ' − ') + Math.abs(p.bonus) : ''}` : String(p.bonus)) + ` ${p.type}`).join(' + ');
 /** "Recharge 5–6" → 5, "Recharge 6" → 6, "Recharges after a Short or Long Rest" → 'rest', else 0. */
 export function rechargeOf(name) {
@@ -75,12 +85,12 @@ export function multiChain(text, actionNames, guess = true) {
   const re = (s) => new RegExp(`\\b(one|two|three|four|five|once|twice)\\s+(?:\\w+\\s+)?(?:attacks?\\s+)?(?:with\\s+(?:its|his|her|their)\\s+)?${s}(?:s|es)?\\b|\\b(one|two|three|four)\\s+${s}(?:s|es)?\\s+attacks?|\\b${s}(?:s|es)?\\s+(once|twice)`, 'i');
   for (const n of names) {
     const s = singular(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // TM1.10.1 (S19): "Tail Stinger" is "its stinger" in the text
+    // "Tail Stinger" is "its stinger" in the text
     const m = re(s).exec(t) || (/\s/.test(s) && !out.some((o) => singular(o.n).endsWith(s.split(' ').pop())) ? re(s.split(' ').pop()).exec(t) : null);
     if (m && !out.some((o) => o.at === m.index)) out.push({ n, times: NUM[(m[1] || m[2] || m[3]).toLowerCase()] || 1, at: m.index });
   }
   out.sort((a, b) => a.at - b.at);
-  // TM1.0.6 (N14, C12): "as many bite attacks as it has heads" (the hydra: 5 to start), "1d4 Rotting Touch attacks"
+  // "as many bite attacks as it has heads" (the hydra: 5 to start), "1d4 Rotting Touch attacks"
   if (!out.length) {
     for (const n of names) {
       const s = singular(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -96,60 +106,109 @@ export function multiChain(text, actionNames, guess = true) {
   }
   return out.map(({ n, times }) => ({ n, times }));
 }
-/** TM1.0.6 (N14): "The dragon can use its Frightful Presence. It then makes…": the action offered first. */
+/** "The dragon can use its Frightful Presence. It then makes…": the action offered first. */
 export function multiFirst(text, actionNames) {
-  // TM1.10.1 (S19): also "can use its Dreadful Glare and makes…", "uses Horror Nimbus if it can. It then…"
+  // also "can use its Dreadful Glare and makes…", "uses Horror Nimbus if it can. It then…"
   const m = /(?:can use its|uses(?: its)?) ([^.,]+?)(?: if it can)?(?:\.\s*It then| and makes)/i.exec(String(text || ''));
   return m ? named(m[1], actionNames) : '';
 }
 const named = (s, names) => names.find((n) => n.toLowerCase().replace(/\s*\(.*\)$/, '') === s.toLowerCase().trim()) || '';
-/** TM1.10.1 (S19): an action used after the attacks ("and, if it can, uses its Blinding Spittle", "uses Reel"). */
+/** An action used after the attacks ("and, if it can, uses its Blinding Spittle", "uses Reel"). */
 export function multiAfter(text, actionNames) {
   const m = /(?:,|\band)\s*(?:if it can,\s*)?uses (?:its )?([A-Z][\w ]*?)(?:,|\.|$)/.exec(String(text || ''));
   return m ? named(m[1], actionNames) : '';
 }
 /**
- * TM1.10.1 (S19): Multiattack's choices — "two longsword attacks or two longbow attacks", "either with its claws or its
+ * Multiattack's choices — "two longsword attacks or two longbow attacks", "either with its claws or its
  * glaive", "In bear form… In humanoid form…" — each a chain ([[{ n, times }]]); one entry when there's no choice.
  * Optional swaps ("in place of", "can replace", "can also") stay with the DM.
  */
-export function multiOptions(text, actionNames) {
+export function multiOptions(text, actionNames, acts = []) {
+  const spores = /uses ([A-Z][\w' ]+?) or ([A-Z][\w' ]+?), then makes an? ([\w' ]+?) attack/.exec(String(text || ''));
+  if (spores) {
+    const [a, b, hit] = spores.slice(1).map((s) => named(s, actionNames));
+    if (a && b && hit) return [a, b].map((n) => [{ n, times: 1 }, { n: hit, times: 1 }]);
+  }
   const keep = String(text || '').replace(/it can attack like an? \w+(?: or an? \w+)?/gi, '').split(/(?<=\.)\s+/).filter((s) => !/in place of|instead of|can replace|can also/i.test(s));
   const forms = keep.filter((s) => /^In \w+ form/i.test(s));
   const parts = [];
   for (const s of forms.length > 1 ? forms : [keep.join(' ')]) {
     const ei = /makes (one|two|three|four) attacks,? either with its ([\w ]+?) or its ([\w ]+?)\./i.exec(s);
-    if (ei) parts.push(`makes ${ei[1]} ${ei[2]} attacks`, `makes ${ei[1]} ${ei[3]} attacks`);
+    // "Or the captain makes two ranged attacks", "Alternatively, it can use Hurl Flame twice"
+    const own = s.split(/(?<=\.)\s+(?:Or|Alternatively,?) (?=(?:the \w+|it) )/);
+    if (own.length > 1) parts.push(...own);
+    else if (ei) parts.push(`makes ${ei[1]} ${ei[2]} attacks`, `makes ${ei[1]} ${ei[3]} attacks`);
     else parts.push(...s.split(/\s*(?:,|--)?\s*\bor\s+(?=(?:one|two|three|four|five|six|uses|make)\b)/i));
   }
   const seen = new Set();
   const out = [];
+  parts.splice(0, parts.length, ...parts.flatMap((p) => eitherOf(p, actionNames)));
   for (const p of parts) {
-    const c = multiChain(p, actionNames, parts.length < 2); // a choice names its attacks: no guessing
+    const kinds = parts.length > 1 ? kindChain(p, acts) : [];
+    const c = kinds.length ? kinds : multiChain(p, actionNames, parts.length < 2); // a choice names its attacks: no guessing
     const k = JSON.stringify(c);
     if (c.length && !seen.has(k)) out.push(c), seen.add(k);
   }
   return out.length ? out : [multiChain(text, actionNames)];
 }
 
+/** "two Claw or Spear attacks", "two melee attacks: Scepter or Unarmed Strike": the text once with each of the two. */
+function eitherOf(text, names) {
+  const word = (n) => singular(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:e?s)?';
+  for (const a of names) for (const b of names) {
+    if (a === b) continue;
+    const m = new RegExp(`\\b(${word(a)}) or (?:with )?(?:its )?(${word(b)})\\b`, 'i').exec(text);
+    if (!m) continue;
+    const one = (x) => (text.slice(0, m.index) + x + text.slice(m.index + m[0].length)).replace(new RegExp(`\\b(one|two|three|four) (?:melee |ranged )?attacks?(?:: | \\()(?=${x})`, 'i'), '$1 ');
+    return [one(m[1]), one(m[2])];
+  }
+  return [text];
+}
+/** "three melee attacks", "two ranged attacks (with its daggers)", "three melee attacks (Bite, Constrict, Scimitar)" from its attacks. */
+function kindChain(text, acts) {
+  const m = /\b(one|two|three|four|five) (melee|ranged) attacks?(?: \(([^)]+)\))?(:|--)?/i.exec(text);
+  if (!m || m[4]) return []; // (it goes on to name them)
+  const names = acts.map(([n]) => n);
+  if (m[3]) return m[3].split(',').map((s) => named(s, names)).filter(Boolean).map((n) => ({ n, times: 1 }));
+  const kind = new RegExp(m[2] + '(?: or \\w+)?(?: weapon| spell)? attack:', 'i');
+  const fits = acts.filter(([, t]) => kind.test(t) || (/ranged/i.test(m[2]) && /melee or ranged/i.test(t)));
+  const its = fits.find(([n]) => new RegExp('\\b' + singular(n).replace(/[^a-z ]/g, '.') + 's?\\b', 'i').test(text)) || fits[0];
+  return its ? [{ n: its[0], times: NUM[m[1].toLowerCase()] }] : [];
+}
+/** An action used between the attacks ("uses Reel, and makes one attack with its bite"): the chain with it in its place. */
+function between(text, chain, post) {
+  const at = String(text).indexOf(post);
+  const next = chain.findIndex((c) => String(text).toLowerCase().lastIndexOf(singular(c.n)) > at);
+  return at < 0 || next < 1 ? null : [...chain.slice(0, next), { n: post, times: 1 }, ...chain.slice(next)];
+}
+
 /** A monster's Spellcasting trait: { dc, atk, ab, lvl, slots: { 1: 4 … }, spells: [{ n, lvl, per: 'at will' | 'slot' | N (a day) }] } or null. */
 export function monsterSpells(m) {
-  const tr = ((m && m.tr) || []).find(([n]) => /spellcasting/i.test(n));
-  if (!tr) return null;
-  const text = tr[1];
+  const all = [...((m && m.tr) || []), ...((m && m.ac2) || [])].filter(([n]) => /spellcasting/i.test(n)).map((tr) => spellsIn(m, tr)); // (an action in newer books)
+  if (all.length < 2) return all[0] || null;
+  // innate spells beside prepared ones (a drow mage): the one with slots is its spellcasting, the others keep their own DC
+  const main = all.find((x) => Object.keys(x.slots).length) || all[0];
+  const more = all.filter((x) => x !== main).flatMap((x) => x.spells.map((s) => ({ ...s, dc: x.dc, atk: x.atk })));
+  return { ...main, spells: [...main.spells, ...more.filter((s) => !main.spells.some((o) => o.n === s.n && o.per === s.per))] };
+}
+function spellsIn(m, tr) {
+  const text = tr[1].replace(/\(([^)]*)\)/g, (all, x) => (/slots?$|at will/i.test(x) ? all : '')); // a spell's own remark can hold commas
   const dc = +((/spell save DC (\d+)/i.exec(text) || [0, 0])[1]);
-  const atk = /([+-]\d+) to hit with spell attacks/i.exec(text);
-  const ab = (/spellcasting ability is (\w+)/i.exec(text) || [0, 'intelligence'])[1].toLowerCase();
-  const lvl = +((/(\d+)(?:st|nd|rd|th)-level spellcaster/i.exec(text) || [0, 0])[1]);
+  const atk = /([+-]\d+) to hit/i.exec(text);
+  const said = /spellcasting ability is (\w+)/i.exec(text) || /spell save DC \d+ \((\w+)\)/i.exec(tr[1]) || /^(\w+), spell save DC/i.exec(text) || /-level \w+ \((\w+)\)/i.exec(tr[1]);
+  // not said: the ability its DC comes from
+  const from = (/innate/i.test(tr[0]) ? ['charisma', 'intelligence', 'wisdom'] : ['intelligence', 'wisdom', 'charisma']).find((k) => m.ab && 8 + (m.pb || 2) + mod(m.ab[ABIL_I[k]]) === dc);
+  const ab = (said ? said[1] : from || 'intelligence').toLowerCase();
+  const lvl = +((/(\d+)(?:st|nd|rd|th)-level (?:spellcaster|caster|wizard)/i.exec(text) || [0, 0])[1]);
   const abScore = (m.ab && m.ab[ABIL_I[ab] ?? 3]) || 10;
   const prof = m.pb || 2;
   const out = { dc: dc || 8 + prof + mod(abScore), atk: atk ? +atk[1] : prof + mod(abScore), ab: ab.slice(0, 3), lvl, slots: {}, spells: [], innate: /innate/i.test(tr[0]) };
   const perTrait = perDayOf(tr[0]);
-  const lines = text.replace(/\s+(At will:|\d\/day(?: each)?:)/gi, '\n$1').split('\n');
+  const lines = text.replace(/\s+(At will:|\d\/day(?: each)?:|Cantrips?(?: \(at will\))?:|\d(?:st|nd|rd|th) level \()/gi, '\n$1').split('\n');
   const inline = /can innately cast ([a-z' ]+?)(?:,| requiring|\.)/i.exec(text);
   if (inline && !/following spells/i.test(text)) out.spells.push({ n: clean(inline[1]), lvl: -1, per: perTrait || 'at will' });
   for (const line of lines) {
-    let x = /^\s*-?\s*cantrips?\s*\(at will\):\s*(.+)$/i.exec(line);
+    let x = /^\s*-?\s*cantrips?\s*(?:\(at will\))?:\s*(.+)$/i.exec(line);
     if (x) {
       for (const n of x[1].split(',')) out.spells.push({ n: clean(n), lvl: 0, per: 'at will' });
       continue;
@@ -173,7 +232,7 @@ export function monsterSpells(m) {
   out.spells = out.spells.filter((s) => s.n);
   return out;
 }
-const clean = (n) => String(n || '').replace(/\(.*?\)/g, '').replace(/\*/g, '').trim().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\b(And|Of|The|From|With|To)\b/g, (w) => w.toLowerCase());
+const clean = (n) => String(n || '').replace(/\(.*?\)/g, '').replace(/\*/g, '').replace(/\.\s*$/, '').trim().replace(/(?<!['’])\b\w/g, (c) => c.toUpperCase()).replace(/\b(And|Of|The|From|With|To)\b/g, (w) => w.toLowerCase());
 
 /** The counters a monster's bar shows (the DM's): spell slots, recharges, X/Day, legendary actions. */
 export function monsterResources(m) {
@@ -196,18 +255,20 @@ export const idOf = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, '')
 function actionSlot(n, text, prefix = 'm:') {
   const hit = toHitOf(text);
   const r = rangeOf(text);
-  const rider = saveRider(text);
-  const parts = damageParts(text);
-  const area = hit === null ? monsterArea(text) : null;
+  const R = hit === null ? raysIn(text) : null;
+  const rider = R ? null : saveRider(text);
+  const parts = R ? [] : damageParts(text);
+  const area = hit === null && !R ? monsterArea(text) : null;
+  const near = hit === null && !area ? /within (\d+) (?:feet|ft)/i.exec(text) : null; // a gaze, a ray, a charm
   const rc = rechargeOf(n);
   const day = perDayOf(n);
   const dmg = parts.length ? partsText(parts) : '';
-  const on = hit === null ? [] : hitFx(text); // TM1.10.1 (S4)
+  const on = hit === null ? [] : hitFx(text);
   return {
     id: prefix + n, ...(area ? { i: 'burst' } : hit === null ? { i: rider ? 'burst' : 'abil' } : iconsFor(n, r.ranged)),
     k: hit === null ? 'abil' : 'atk', n, m: text,
-    r: hit === null ? [...(area ? [['Area', `${area.ft}-ft ${area.sh}`]] : []), ...(rider ? [['Save', `DC ${rider.dc} ${rider.a.toUpperCase()}`]] : [])] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
-    aim: area ? 'area' : hit === null ? (rider ? 'foe' : '') : 'foe', area, rng: area ? 0 : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider, ...(parts.alts && parts.alts.length ? { alts: parts.alts } : {}), ...(on.length ? { on } : {}),
+    r: hit === null ? [...(area ? [['Area', `${area.ft}-ft ${area.sh}`]] : []), ...(rider ? [['Save', `DC ${rider.dc} ${rider.a.toUpperCase()}`]] : []), ...(R ? [['Rays', `${R.rays} of ${R.picks.length}, rolled`]] : [])] : [['To hit', (hit >= 0 ? '+' : '') + hit], ['Damage', dmg || '—']],
+    aim: area ? 'area' : hit === null ? (rider || R ? 'foe' : '') : 'foe', area, rng: area ? 0 : near && (rider || R) ? +near[1] : r.rng, lng: r.lng, ranged: r.ranged, hit, dmg, parts, rider, ...(R || {}), ...(parts.alts && parts.alts.length ? { alts: parts.alts } : {}), ...(on.length ? { on } : {}),
     ...(rc ? { cost: { ['rc' + idOf(n)]: 1 } } : day ? { cost: { ['pd' + idOf(n)]: 1 } } : {}),
     ...(area && rider ? { save: rider.a, dc: rider.dc } : {}),
   };
@@ -219,7 +280,7 @@ function actionSlot(n, text, prefix = 'm:') {
  */
 export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
   const T = { a: [], b: [], r: [], l: [], t: [] };
-  // TM1.10.1 (S19): a creature with no stat block still has what everyone has
+  // a creature with no stat block still has what everyone has
   if (!m) return { ...T, a: STANDARD.map((s) => ({ ...s })), r: [{ ...OPPORTUNITY, hit: null, dmg: '', parts: [], rng: 5, r: [] }, READIED] };
   const bon = (k) => {
     const sk = new RegExp(k + '\\s*([+-]\\d+)', 'i').exec(m.sk || '');
@@ -229,48 +290,58 @@ export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
   };
   const names = (m.ac2 || []).map(([n]) => n);
   for (const [n, text] of m.ac2 || []) {
+    if (/^(?:innate )?spellcasting/i.test(n)) continue; // its spells have their own slots
     if (/^multiattack/i.test(n)) {
-      const opts = multiOptions(text, names); // TM1.10.1 (S19): "X or Y" is a choice, not both
-      const chain = opts[0];
+      const opts = multiOptions(text, names, m.ac2); // "X or Y" is a choice, not both
       const pre = multiFirst(text, names);
-      const post = multiAfter(text, names);
+      let post = multiAfter(text, names);
+      const mid = post && between(text, opts[0], post);
+      if (mid) {
+        opts[0] = mid;
+        post = '';
+      }
+      const chain = opts[0];
       const say = (c) => (c.die ? `${c.n} ×${c.dn > 1 ? c.dn : ''}d${c.die}` : c.heads ? `${c.n} ×heads (5)` : c.times > 1 ? `${c.n} ×${c.times}` : c.n);
       T.a.push({ id: 'multi', i: 'multi', k: 'abil', n: 'Multiattack', m: text, r: chain.length ? [['Attacks', (pre ? pre + ', then ' : '') + opts.map((c) => c.map(say).join(', ')).join(' or ') + (post ? ', then ' + post : '')]] : [], multi: 1, chain, free: 1, ...(pre ? { pre } : {}), ...(post ? { post } : {}), ...(opts.length > 1 ? { opts } : {}) });
       continue;
     }
-    // TM1.10.1 (S13): a metallic dragon's two breaths, one slot each, sharing the recharge
+    // a metallic dragon's two breaths, one slot each, sharing the recharge
     const opts = /uses one of the following breath weapons/i.test(text) ? text.split(/\n+/).slice(1).filter((x) => /^[\w ]+ Breath\./.test(x.trim())) : [];
     if (opts.length > 1) {
       opts.forEach((o, i) => {
         const b = actionSlot(n, o.trim());
         const nm = o.trim().split('.')[0];
-        T.a.push(i ? { ...b, id: 'm:' + n + ': ' + nm, n: nm } : b);
+        T.a.push(i ? { ...b, id: 'm:' + n + ': ' + nm, n: nm } : { ...b, n: nm });
       });
       continue;
     }
     T.a.push(actionSlot(n, text));
+    // a druid's staff with shillelagh on it: its own to-hit and damage
+    const sh = /\((\+\d+) to hit with shillelagh\).*?(\d+ \([^)]*\) \w+ damage) with shillelagh/i.exec(text);
+    if (sh) T.a.push({ ...actionSlot(n, `Melee Weapon Attack: ${sh[1]} to hit, reach 5 ft., one target. Hit: ${sh[2]}.`), id: `m:${n}: Shillelagh`, n: n + ' (shillelagh)' });
   }
   // its spells: the DC and to-hit from its Spellcasting trait, slots counted per level, X/Day spells counted each
   const sp = monsterSpells(m);
   if (sp) {
     const byName = new Map(srdSpells.map((s) => [s.n.toLowerCase(), s]));
+    const spellOf = (n) => byName.get(n.toLowerCase()) || byName.get(n.toLowerCase().replace(/^\w+['’]s /, '')); // "Evard's Black Tentacles"
     const caster = { cls: '', lvl: sp.lvl || 1, ab: { [sp.ab]: (m.ab && m.ab[ABIL_I[{ str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' }[sp.ab]]]) || 10 }, sc: { atk: sp.atk, dc: sp.dc, ab: sp.ab.toUpperCase() } };
     for (const s of sp.spells) {
-      const srd = byName.get(s.n.toLowerCase());
-      const t = spellSlot({ n: s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets, aslots });
+      const srd = spellOf(s.n);
+      const t = spellSlot({ n: srd ? srd.n : s.n, lvl: srd ? srd.lvl : Math.max(0, s.lvl), time: srd ? srd.time : '1 action', range: srd ? srd.range : '', dur: srd ? srd.dur : '' }, srd, caster, { presets, aslots });
       if (!t) continue;
       t.id = 's:' + s.n;
       t.mon = 1;
-      if (sp.lvl) t.clvl = sp.lvl; // TM1.10.1 (S19): its cantrips scale with its spellcaster level
-      t.dc = sp.dc;
-      t.atkBonus = sp.atk;
+      if (sp.lvl) t.clvl = sp.lvl; // its cantrips scale with its spellcaster level
+      t.dc = s.dc ?? sp.dc;
+      t.atkBonus = s.atk ?? sp.atk;
       if (s.per === 'slot') t.cost = { ['ms' + s.lvl]: 1 };
       else if (typeof s.per === 'number') t.cost = { ['pd' + idOf(s.n)]: 1 };
       else t.cost = null;
       T[t.tab].push(t);
     }
   }
-  // TM1.10.1 (S20): grapple, shove and escape roll its own Athletics (and Acrobatics); Shove is a bonus action for everyone
+  // grapple, shove and escape roll its own Athletics (and Acrobatics); Shove is a bonus action for everyone
   const ct = (s) => (s.contest ? { bon: bon('athletics'), acr: bon('acrobatics') } : { bon: s.chk ? bon(s.chk) : undefined });
   for (const s of STANDARD) T.a.push({ ...s, ...ct(s) });
   const sh = STANDARD.find((s) => s.id === 'shove');
@@ -287,18 +358,19 @@ export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
   const reach = reachOfMonster(m);
   T.r.push({ ...OPPORTUNITY, hit: melee ? melee.hit : null, dmg: melee ? melee.dmg : '', parts: melee ? melee.parts : [], rng: reach, r: melee ? [['Uses', `${melee.n} ${melee.r[0][1]}`]] : [] });
   for (const [n, text] of m.tr || []) if (/\breaction\b/i.test(text)) T.r.push({ id: 'r:' + n, i: 'dodge', k: 'abil', n, m: text, r: [] });
-  for (const [n, text] of m.rc || []) T.r.push({ ...actionSlot(n, text, 'r:'), i: 'dodge' });
+  for (const [n, text] of m.rx || []) T.r.push({ ...actionSlot(n, text, 'r:'), i: 'dodge' });
   T.r.push(READIED);
   // legendary actions: 3 a round, used at the end of other creatures' turns ("Costs 2 Actions")
   for (const [n, text] of m.lg || []) {
     const cost = +((/costs (\d+) actions/i.exec(n) || [0, 1])[1]);
     const base = actionSlot(n, text, 'l:');
-    // "makes a tail attack": use that attack's numbers
-    const ref = /makes an? (\w+) attack/i.exec(text);
-    const via = ref ? T.a.find((x) => x.k === 'atk' && singular(x.n) === singular(ref[1])) : null;
-    T.l.push({ ...(via ? { ...via, id: 'l:' + n, n, m: text } : base), cost: { lg: cost }, lgCost: cost, free: 1, r: [...(via ? via.r : base.r), ['Costs', `${cost} legendary action${cost > 1 ? 's' : ''}`]] });
+    // "makes a tail attack", "uses its Paralyzing Touch": that action's numbers; one of several is asked when it is used
+    const own = T.a.filter((x) => String(x.id).startsWith('m:'));
+    const refs = refsOf(text, own.map((x) => ({ n: x.n, atk: x.k === 'atk' })));
+    const via = refs.length === 1 ? own.find((x) => x.n === refs[0]) : null;
+    T.l.push({ ...(via ? { ...via, ...(via.rays ? { rays: 1, r: [['Rays', '1, rolled']] } : {}), id: 'l:' + n, n, m: text } : refs.length ? { ...base, refs, r: [['Uses', refs.join(' or ')]] } : base), cost: { lg: cost }, lgCost: cost, free: 1, r: [...(via ? via.r : base.r), ['Costs', `${cost} legendary action${cost > 1 ? 's' : ''}`]] });
   }
-  // TM1.0.7: each action's slot (src/rules/slots/monster.slots.json): an edited value there wins; its animation rides along
+  // each action's slot (src/rules/slots/monster.slots.json): an edited value there wins; its animation rides along
   if (aslots)
     for (const list of ['a', 'r', 'l'])
       for (const t of T[list]) {

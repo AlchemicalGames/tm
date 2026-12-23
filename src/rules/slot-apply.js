@@ -1,4 +1,4 @@
-// TM1.0.8: the small part of rules/slots.js the always-loaded bar code needs (ids, the rule lists and putting a slot's
+// The small part of rules/slots.js the always-loaded bar code needs (ids, the rule lists and putting a slot's
 // rules on what the bar built), kept apart so the effect-block code loads only with the slot files. Pure functions.
 
 /** A slot id from a name: "Hunter's Mark" → "hunters-mark". */
@@ -12,7 +12,7 @@ export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save'
 /** …and its area and aim, which the table's presets and the DM's book rows replace. */
 export const SPELL_AREA = ['area', 'aim'];
 /** A monster action's rules. */
-export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX'];
+export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX', 'notes', 'refs', 'rays', 'picks'];
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -33,7 +33,7 @@ export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
 export function applyMonsterSlot(t, slot) {
   const R = (slot && slot.rules) || {};
   let changed = false;
-  if (slot && slot.icon) t.ic = slot.icon; // TM1.9.0: the file's icon (icons-more.js, once loaded)
+  if (slot && slot.icon) t.ic = slot.icon; // the file's icon (icons-more.js, once loaded)
   for (const k of MONSTER_RULES)
     if (k in R && !same(t[k], R[k])) {
       if (R[k] === null && t[k] === undefined) continue;

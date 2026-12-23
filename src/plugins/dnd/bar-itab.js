@@ -1,10 +1,10 @@
 // @ts-check
-// TM1.17.0 (tm1.17.0-plan.md, Parts B and K): the Items tab. Everything a creature carries, as slots: the PDF's gear and
+// The Items tab. Everything a creature carries, as slots: the PDF's gear and
 // the items added at the table (`sh.gx` for characters, `t.gx` on a monster's or NPC's token), with the Coin Pouch first
 // for characters. A green circle means it's used with an action, an orange triangle a bonus action (potions follow the
 // DM's D&D rules: bonus action by default, or action, or free; Fast Hands makes every item a bonus action). An item the
 // game has no slot for, or one that only tells the DM, has the m. Clicking one uses it, as Use an object does.
-import { ui } from '../table-api.js';
+import { ui, library } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf, startSet, armourIcon } from '../../rules/gear.js';
@@ -40,7 +40,7 @@ export function itemRows(A) {
     if (have) (have.q += q), (have.added = have.added || g.added);
     else out.push({ key, n: s ? s.name : g.n, raw: g.n, s, q, kind: g.kind, a: g.a, added: g.added });
   }
-  // counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); TM1.12.0's used-up counts (sh.iu) still
+  // counts are set by hand (sh.qn, the ▲ ▼ on the Items tab); the older used-up counts (sh.iu) still
   // count for items nobody has set by hand. At 0 an item is gone.
   const qn = sh.qn || {};
   for (const r of out) if (!r.coin) r.q = qn[r.key] !== undefined ? qn[r.key] : r.s ? Math.max(0, r.q - ((sh.iu && sh.iu[r.s.id]) || 0)) : r.q;
@@ -92,6 +92,14 @@ export function itemsHTML(A) {
     const kc = r.coin ? '#ffd84a' : '#9d998c'; // items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${B.armed && r.s && B.armed.id === r.s.id ? ' aiming' : ''}${nm ? ' nomech' : ''}${equipped(A, r) ? ' eq' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
   }).join('') || (pc ? '' : '<p class="note">Nothing carried.</p>');
+}
+
+/** A monster's traits (Keen Smell, Regeneration, Undead Fortitude…): dashed chips to hover, under what it carries. */
+const traitsOf = (A) => ((A.kind === 'mon' && library.srd && (library.srd.m[A.t.mon] || {}).tr) || []).filter(([n]) => !/spellcasting/i.test(n));
+export const traitsHTML = (A) => traitsOf(A).map(([n], i) => `<span class="chip" data-tr="${i}" tabindex="0">${esc(n)}</span>`).join('');
+export function traitTip(A, i) {
+  const [n, text] = traitsOf(A)[i] || [];
+  return n ? `<h4>${esc(n)}</h4><div class="m">Always on · trait</div><div>${esc(text)}</div>` : '';
 }
 
 // the common items every character has, the same order for everyone, small, with no counts. They do

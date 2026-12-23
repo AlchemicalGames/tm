@@ -1,4 +1,4 @@
-// TM1.0.8: from a slot's effect blocks to the rules the table works from. A slot says what it does as blocks (a hit
+// From a slot's effect blocks to the rules the table works from. A slot says what it does as blocks (a hit
 // list holding damage, a save holding a condition…); the bar, the aiming and the DM's rolls read the same rules
 // they always have, made here from those blocks. The DM still decides every result. Pure functions.
 import { diceList, diceText } from './dice.js';
@@ -10,7 +10,7 @@ const list = (v) => (Array.isArray(v) ? v : []);
 /** Every block in a slot's result lists, in order: hit, fail, save, always. */
 export const blocksOf = (s) => [...list(s.hit), ...list(s.fail), ...list(s.save), ...list(s.always)];
 const first = (s, b) => blocksOf(s).find((x) => x && x.b === b) || null;
-/** TM1.10.1 (S2): the other blocks of a kind in the same result list as the first (Ice Storm's cold, Flame Strike's radiant). */
+/** The other blocks of a kind in the same result list as the first (Ice Storm's cold, Flame Strike's radiant). */
 function others(s, b, one) {
   const L = one ? [s.hit, s.fail, s.save, s.always].map(list).find((l) => l.includes(one)) : null;
   return L ? L.filter((x) => x && x.b === b && x !== one) : [];
@@ -86,7 +86,7 @@ function spellRules(s) {
   const buff = main && !(list(s.hit).includes(main) || (R.save && (cond || list(s.always).includes(main)))) ? main : null;
   const extra = first(s, 'damage.rider');
   const crit = first(s, 'crit');
-  const smite = first(s, 'smite') || first(s, 'rider'); // TM1.12.0: the rider block is the upgraded smite
+  const smite = first(s, 'smite') || first(s, 'rider'); // the rider block is the upgraded smite
   const sc = s.scale || {};
   const more = others(s, 'damage', dmg).filter((x) => !x.near);
   const rep = repOf(s.fail) || repOf(s.hit) || repOf(s.always);
@@ -121,7 +121,7 @@ function spellRules(s) {
     onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}) } : null,
     smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
     area: s.area ? { ...s.area } : null,
-    ...('aim' in s ? { aim: s.aim || '' } : {}), // TM1.10.1 (S8): no aim in the slot keeps the one spellInfo works out (Produce Flame)
+    ...('aim' in s ? { aim: s.aim || '' } : {}), // no aim in the slot keeps the one spellInfo works out (Produce Flame)
   };
 }
 
@@ -137,10 +137,10 @@ export function damageSay(parts) {
   }).join(' + ');
 }
 
-// TM1.10.1 (S4): what a monster's hit or failed save does besides its damage and first condition (blocks the DM table
+// What a monster's hit or failed save does besides its damage and first condition (blocks the DM table
 // carries out in dm-riders.js: more conditions, a grapple's escape DC, damage each turn, a pull; the rest become notes)
 const FX = (L) => L.filter((x) => x && !['damage', 'alt', 'save', 'save.repeat'].includes(x.b));
-/** A save block as a monster's rider: { dc, a, cond, also, dmg, half, dur, at0, fx }. */
+/** A save block as a monster's rider: { dc, a, cond, also, dmg, half, dur, at0, fx, esc, held } (held: conditions that end when it breaks free, DC esc). */
 function rider(sv) {
   const fail = list(sv.fail);
   const c = fail.find((x) => x.b === 'condition');
@@ -153,17 +153,28 @@ function rider(sv) {
   if (fx.length) out.fx = fx;
   if (sv.at0) out.at0 = sv.at0;
   if (repOf(fail)) out.rep = repOf(fail);
+  const held = fail.filter((x) => x.b === 'condition' && x.escape);
+  if (held.length) Object.assign(out, { esc: held[0].escape, held: held.map((x) => x.cond) });
   return out;
+}
+/** What an action picks from: rolled rays (a beholder's eyes: `each`, `n` of them) or the DM's pick (a sphinx's roars). */
+function picksOf(s) {
+  const c = list(s.always).find((x) => x && x.b === 'choose' && list(x.with).length);
+  if (!c) return null;
+  const names = String(c.of || '').split(';').map((x) => x.trim());
+  return { ...(c.each ? { rays: c.n || 1 } : {}), picks: c.with.map((b, i) => ({ n: names[i] || String(i + 1), rider: rider(b) })) };
 }
 
 /**
  * The rules a monster action's slot gives (rules/slots.js MONSTER_RULES). An attack's hit list holds its damage, any
  * other damage it can do instead (alt) and its rider (a save block); an area save's roll is the save itself, with what
- * a failed save does in its fail list; anything else is in its always list.
+ * a failed save does in its fail list; anything else is in its always list: what needs no save (engulfed: blinded and
+ * restrained), other actions it uses (invoke), a choice of saves (choose), notes for when it is used.
  */
 function monsterRules(s) {
   const R = s.roll || {};
-  const own = R.attack ? list(s.hit) : R.save ? [] : list(s.always);
+  const always = list(s.always).filter(Boolean);
+  const own = R.attack ? list(s.hit) : R.save ? [] : always;
   const parts = own.filter((x) => x.b === 'damage').map(part);
   const nested = own.find((x) => x.b === 'save');
   const out = {
@@ -177,8 +188,11 @@ function monsterRules(s) {
     lng: (s.range && s.range.long) || 0,
     ranged: R.attack === 'r',
   };
-  const on = R.attack ? FX(own).filter((x) => x.b !== 'crit') : [];
-  if (on.length) out.on = on; // TM1.10.1 (S4): grappled (escape DC), restrained, damage each turn, a pull, notes
+  const saves = !R.attack && out.rider;
+  const compel = always.filter((x) => x.b === 'compel');
+  if (saves && compel.length) out.rider.fx = [...list(out.rider.fx), ...compel]; // only on a failed save
+  const on = FX(own).filter((x) => x.b !== 'crit' && (R.attack || !(['note', 'choose', 'invoke'].includes(x.b) || (saves && x.b === 'compel'))));
+  if (on.length) out.on = on; // grappled (escape DC), restrained, damage each turn, a pull, notes
   const crit = own.find((x) => x.b === 'crit' && x.dice > 0);
   if (crit) out.critX = crit.dice; // the balor's longsword: its dice once more on a critical hit
   const alts = own.filter((x) => x.b === 'alt').map((x) => ({ i: x.i, when: x.when, part: part(x) }));
@@ -187,6 +201,11 @@ function monsterRules(s) {
     out.save = R.save;
     out.dc = R.dc;
   }
+  const notes = always.filter((x) => x.b === 'note' && x.say).map((x) => x.say);
+  if (notes.length) out.notes = notes;
+  const uses = always.find((x) => x.b === 'invoke');
+  if (uses) out.refs = String(uses.slots || '').split(';').map((x) => x.trim()).filter(Boolean);
+  Object.assign(out, picksOf(s));
   return out;
 }
 

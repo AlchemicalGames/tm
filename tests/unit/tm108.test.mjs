@@ -62,6 +62,8 @@ test('blocks give back the rules they were made from (no note blocks)', () => {
     const back = fromRules({ ...who, rules });
     if (back.hit) back.hit = back.hit.filter((b) => b.b !== 'note');
     if (back.hit && !back.hit.length) delete back.hit;
+    if (back.always) back.always = back.always.filter((b) => b.b !== 'note' && !NEW.has(b.b)); // (a monster's ride in its rules too)
+    if (back.always && !back.always.length) delete back.always;
     assert.deepEqual(back, plain, s.id);
   }
 });

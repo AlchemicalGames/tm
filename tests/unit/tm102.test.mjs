@@ -82,7 +82,7 @@ test('TM1.0.2 item 19: no monster action fails the audit (areas, second damage t
     const T = monsterSlots(m, spells, PRESETS);
     for (const [n, text] of m.ac2 || []) {
       if (/^multiattack/i.test(n)) continue;
-      const t = T.a.find((x) => x.n === n);
+      const t = T.a.find((x) => x.id === 'm:' + n); // (a metallic dragon's first breath goes by its own name)
       const tx = text.replace(/−/g, '-');
       const area = /(\d+)-foot cone|(\d+)-foot line|line that is \d+ feet long|(\d+)-foot[- ]radius|(?:each|every) creature (?:of the \w+'s choice )?(?:that is )?within \d+ (?:feet|ft\.?)(?: of (?:the|it))|(\d+)-foot cube/i.test(tx);
       if (area && t.aim !== 'area') fails.push(`${m.n}: ${n} area`);

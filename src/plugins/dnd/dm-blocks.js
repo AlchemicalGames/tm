@@ -65,6 +65,12 @@ export async function onFail(me, sp, t, dc) {
   for (const b of s ? failList(s) : []) DO[b.b]({ b, me, sp: s.name, T: null, targets: [t], dc, d: {} });
 }
 
+/** A monster's action controls it (Enslave, Possession): the same card and reminders, until `cond` ends. */
+export function compelled(me, sp, t, b, cond) {
+  DO.compel({ b, me, sp, targets: [t] });
+  if (cond && t.cmp) t.cmp.c = cond;
+}
+
 // ---- a card in the dock
 function card(html, onClick) {
   const el = document.createElement('div');

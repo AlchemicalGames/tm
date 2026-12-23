@@ -1,5 +1,5 @@
 // @ts-check
-// what a monster's hit or failed save does besides its damage and first condition — the slot's other
+// What a monster's hit or failed save does besides its damage and first condition — the slot's other
 // blocks (blocks/read.js monsterRules `on`, a rider's `fx`). The DM table only (dm-play.js hands it to the bar):
 // - a condition, with an escape DC: grappled by the attacker (and restrained until the grapple ends), or a web's
 //   restraint; Escape is a check against that DC (dm-acts.js contest)
@@ -11,44 +11,80 @@ import { game, board, ui, library } from '../table-api.js';
 import { loadLive, whoOf, dock } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList } from '../../rules/blocks/dice.js';
+import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
+import { factsOf } from './creature-facts.js';
 import { esc } from '../../ui/html.js';
 
 let api = null;
-const ESC = new Map(); // token id → the escape DC of what holds it
+/** @type {Map<string, { dc: number, ends: Set<string> }>} token id → the escape DC of what holds it, and the conditions that end with it */
+const ESC = new Map();
 /** The escape DC holding a creature (dm-acts.js contest), or 0. */
-export const escapeDc = (t) => (t && ESC.get(t.id)) || 0;
-/** Something with an escape DC took hold of it (Rope of Entanglement, a tattoo's tendrils). */
+export const escapeDc = (t) => (t && (ESC.get(t.id) || {}).dc) || 0;
+/** Something with an escape DC took hold of it (a monster's grapple, Rope of Entanglement, a tattoo's tendrils): `cond` ends when it breaks free. */
 export function heldBy(t, by, dc, cond) {
   if (!(t.cond || []).includes(cond)) return;
-  ESC.set(t.id, dc);
+  const e = ESC.get(t.id);
+  ESC.set(t.id, { dc, ends: new Set([...(e ? e.ends : []), cond]) });
   if (cond === 'grappled') t.gb = by.id;
-  else t.gres = 1;
+  else if (cond === 'restrained') t.gres = 1; // until the grapple ends (or, with no grapple, until it escapes the web)
   game.tokChanged();
 }
-/** api: { setCond, push, damage, log }. */
+/** api: { setCond, push, damage, log, compel }. */
 export const ridersStart = (a) => (api = a);
 
 /** A monster's hit landed (after its damage roll, or at once when it does no damage). */
 export const onHit = (A, t, tgt) => apply(A.t, t, tgt, t.on || []);
-/** A failed save from a monster's rider: its other blocks (the conditions are the save round's own). */
-export const onFail = (by, t, tok, rider) => apply(by, t, tok, (rider && rider.fx) || []);
+/** A failed save from a monster's rider: what it holds, and its other blocks (the conditions are the save round's own). */
+export function onFail(by, t, tok, rider) {
+  for (const c of (rider && rider.held) || []) heldBy(tok, by, rider.esc, c);
+  apply(by, t, tok, (rider && rider.fx) || [], (rider && rider.cond) || '');
+}
+/** What a monster's rider asks of a save round (dm-play.js startSave), for one target or everyone in its area. */
+export const riderSave = (by, t, R) => ({
+  a: R.a, dc: R.dc, cond: R.cond, dur: !R.cond || R.cond === 'prone' ? 0 : R.cdur || R.dur || 0, till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half,
+  from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held ? (tok) => onFail(by, t, tok, R) : null,
+});
+/** An area action with no save (a psychic pulse): one damage roll for everyone in it, and what else it does to them. */
+export async function areaHit(by, t, targets) {
+  const parts = t.parts || [];
+  const dice = parts.flatMap((p) => p.dice);
+  const bonus = parts.reduce((s, p) => s + p.bonus, 0);
+  let roll = null;
+  if (dice.length) {
+    const live = await loadLive();
+    roll = live.dm.dmRoll({ dice, bonus: bonus ? [{ v: bonus, k: parts[0].type || 'damage' }] : [], label: `${t.n}: damage`.slice(0, 80), who: by.id, secret: true });
+  }
+  const total = roll ? roll.total : bonus;
+  for (const tok of targets) {
+    const n = total > 0 ? saveDamage({ dmgTotal: total, parts: splitParts(parts, roll), type: parts[0].type }, factsOf(tok), false).n : 0;
+    if (n > 0) api.damage(tok, n, { who: whoOf(by.id), label: t.n, types: parts.map((p) => p.type) });
+    apply(by, t, tok, t.on || []);
+  }
+}
+const said = new Map(); // creature and action → when its notes were last shown
+/** An action was used: what its slot tells the DM about it (once, not for each attack of a Multiattack). */
+export function noteUse(A, t) {
+  const k = A.t.id + t.id;
+  if (Date.now() - (said.get(k) || 0) < 20000) return;
+  said.set(k, Date.now());
+  const txt = `${t.n}: ${t.notes.join(' ')}`;
+  api.log(A.t, [[A.t.nm || 'Monster', 1], [' — ' + txt]], true);
+  ui.toast(txt.slice(0, 300), true);
+}
 
-function apply(by, t, tgt, list) {
+function apply(by, t, tgt, list, cond = '') {
   if (!tgt || !list.length) return;
   const notes = [];
   for (const b of list) {
     if (b.b === 'condition' && !b.self) {
       const landed = api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0, b.till || '');
-      if (b.escape && landed) {
-        ESC.set(tgt.id, b.escape);
-        if (b.cond === 'grappled') tgt.gb = by.id;
-        else tgt.gres = 1; // restrained until the grapple ends (or, with no grapple, until it escapes the web)
-      }
+      if (b.escape && landed) heldBy(tgt, by, b.escape, b.cond);
     } else if (b.b === 'ongoing') {
       const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
       og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
-    } else if (b.b === 'forcedMove' && b.ft > 0 && api.push) api.push(by, tgt, Math.round(b.ft / 5), b.dir === 'toward');
+    } else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
+    else if (b.b === 'forcedMove' && b.ft > 0 && api.push) api.push(by, tgt, Math.round(b.ft / 5), b.dir === 'toward');
     else if (BLOCKS[b.b]) notes.push(BLOCKS[b.b].say(b));
   }
   if (notes.length) {
@@ -62,15 +98,16 @@ function apply(by, t, tgt, list) {
 /** Hit for flat damage ("1 piercing"): nothing to roll, it lands as the DM's verdict on the hit. */
 export function flatHit(A, t, tgt, n) {
   if (!tgt || !(n > 0)) return;
-  api.damage(tgt, n, { who: whoOf(A.t.id), label: t.n });
+  api.damage(tgt, n, { who: whoOf(A.t.id), label: t.n, types: (t.parts || []).map((p) => p.type) });
 }
 
 /** A grapple or web ends: what it held ends with it. */
 export function released(t) {
   if (!t) return;
-  if (t.gres && (t.cond || []).includes('restrained')) api.setCond(t, 'restrained', 0, null);
+  const ends = new Set([...(t.gres ? ['restrained'] : []), ...((ESC.get(t.id) || {}).ends || [])]);
   delete t.gres;
-  ESC.delete(t.id);
+  ESC.delete(t.id); // first: ending one of them comes back here
+  for (const c of ends) if ((t.cond || []).includes(c)) api.setCond(t, c, 0, null);
 }
 
 // ---- damage each turn, or when it moves: a card for the DM when its turn comes (prev: whose turn just ended)
@@ -109,10 +146,10 @@ function card(tok, o) {
     if (o.once) tok.og = (tok.og || []).filter((x) => x !== o);
     if (o.once && o.c && o.w === 'when it moves') api.setCond(tok, o.c, 0, null); // it moved: that was what held it
     const dice = diceList(o.dice) || [];
-    if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n }));
+    if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n, types: [o.type] }));
     const live = await loadLive();
     const r = live.dm.dmRoll({ dice, bonus: o.bonus ? [{ v: o.bonus, k: o.type || 'damage' }] : [], label: `${o.n}: ${tok.nm || 'it'}`.slice(0, 80), who: o.by, secret: true });
-    if (r && r.total > 0) api.damage(tok, r.total, { who: whoOf(o.by), label: o.n });
+    if (r && r.total > 0) api.damage(tok, r.total, { who: whoOf(o.by), label: o.n, types: [o.type] });
   });
   dock(el);
   return el;

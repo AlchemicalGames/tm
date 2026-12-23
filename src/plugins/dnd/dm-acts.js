@@ -16,7 +16,7 @@ import { mod } from '../../rules/character.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
-import { escapeDc, heldBy } from './dm-riders.js';
+import { areaHit, escapeDc, heldBy, riderSave } from './dm-riders.js';
 import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
@@ -360,7 +360,7 @@ export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
   const seen = targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide));
   if (net.RS && net.RS.on && seen.length) net.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
-/** a slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
+/** A slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
 export function ownFx(by, targets, anim) {
   if (!anim || !anim.use) return;
   const m = { t: 'fx', kind: 'own', from: by.id, fx: '@' + String(anim.use).slice(0, 30), tgts: targets.slice(0, 20).map((x) => x.id) };
@@ -386,8 +386,9 @@ export function areaAction(mon, aslot, tplId, sid) {
   if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId, sv: !!(aslot.rider && aslot.rider.a) });
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
-  if (!R || !targets.length) return;
-  api.startSave({ targets: targets.map((x) => x.id), a: R.a, dc: R.dc, why: `${mon.nm || 'Monster'}: ${aslot.n}`, cond: R.cond, dur: condDur(R.cond, R.cdur || R.dur), till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half, from: mon.id, sid: sid || tplId, at0: R.at0 || '', tpls: [tplId], repeat: R.rep || false });
+  if (!targets.length) return;
+  if (!R) return void areaHit(mon, aslot, targets);
+  api.startSave({ ...riderSave(mon, aslot, R), targets: targets.map((x) => x.id), why: `${mon.nm || 'Monster'}: ${aslot.n}`, sid: sid || tplId, tpls: [tplId] });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {

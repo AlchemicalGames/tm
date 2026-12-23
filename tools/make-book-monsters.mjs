@@ -1,7 +1,9 @@
-// TM1.15.0: the DM's book monsters (tm1.15.0-plan.md, part D). Reads the maps repo's monsters/src/*.json (one file per
+// The DM's book monsters. Reads the maps repo's monsters/src/*.json (one file per
 // book: { book, monsters: [stat blocks in the SRD monsters' shape] }), checks every stat block, and writes:
 //   monsters/books.monsters.json        every book monster, keyed "b-<name>" (the DM table, the picker, the bestiary)
 //   slots/books-monsters.slots.json     their actions, reactions and legendary actions as slots (like monster.slots.json)
+// monsters/hand.slots.json (optional) holds what the reader can't make of the text: { slots: { "<slot id>": { field: value } } },
+// each field put over the slot's own (null takes it away). A patch for a slot that doesn't exist is an error.
 // Holds no book data: give it the maps repo's folder. Fails (exit 1) on a broken stat block; warns on odd numbers.
 // Usage: node tools/make-book-monsters.mjs <maps repo folder> [--quiet] [--check <file.json>]
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
@@ -104,6 +106,8 @@ async function main() {
   }
   const srcDir = join(dir, 'monsters', 'src');
   const files = (await readdir(srcDir)).filter((f) => f.endsWith('.json') && (!only || f === only.split(/[\\/]/).pop())).sort();
+  const hand = await readFile(join(dir, 'monsters', 'hand.slots.json'), 'utf8').then(JSON.parse, () => ({ slots: {} }));
+  const patched = new Set();
   const all = {};
   const slots = [];
   let errors = 0;
@@ -126,13 +130,19 @@ async function main() {
       if (E.length) continue;
       all[key] = m;
       per[m.bk] = (per[m.bk] || 0) + 1;
-      const S = slotsOf(m).map(fromRules);
+      const S = slotsOf(m).map(fromRules).map((s) => {
+        const fix = hand.slots[s.id];
+        if (!fix) return s;
+        patched.add(s.id);
+        return Object.fromEntries(Object.entries({ ...s, ...fix }).filter(([, v]) => v !== null));
+      });
       for (const s of S) for (const p of checkBlocks(s)) console.error(`✖ ${f} ${m.n}: slot ${s.id}: ${p}`), errors++;
       const attacks = m.ac2.filter(([n, t]) => !/^multiattack/i.test(n) && /Attack:|saving throw/i.test(t));
       for (const [n] of attacks) if (!S.some((s) => s.name === n || s.name.startsWith(n + ':'))) console.error(`✖ ${f} ${m.n}: action ${n} made no slot`), errors++;
       slots.push(...S);
     }
   }
+  if (!only) for (const id of Object.keys(hand.slots)) if (!patched.has(id)) console.error(`✖ hand.slots.json: no slot ${id}`), errors++;
   fillIcons(slots);
   const n = Object.keys(all).length;
   console.log(`${n} book monsters (${Object.entries(per).map(([b, c]) => `${b} ${c}`).join(', ')}), ${slots.length} slots, ${errors} errors, ${warnings} warnings`);

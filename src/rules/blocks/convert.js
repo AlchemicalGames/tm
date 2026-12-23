@@ -44,10 +44,11 @@ function spellBlocks(R) {
 
 function saveBlock(r) {
   const fail = [];
-  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}), ...(r.ctill ? { till: r.ctill } : {}) });
-  for (const c of r.also || []) fail.push({ b: 'condition', cond: c });
+  const esc = (c) => ((r.held || []).includes(c) ? { escape: r.esc } : {});
+  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}), ...(r.ctill ? { till: r.ctill } : {}), ...esc(r.cond) });
+  for (const c of r.also || []) fail.push({ b: 'condition', cond: c, ...esc(c) });
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
-  for (const b of r.fx || []) fail.push(JSON.parse(JSON.stringify(b)));
+  for (const b of r.fx || []) if (b.b !== 'compel') fail.push(JSON.parse(JSON.stringify(b)));
   if (r.rep) fail.push(repBlock(r.rep));
   const out = { b: 'save', a: r.a, dc: r.dc };
   if (r.half) out.half = true;
@@ -82,8 +83,14 @@ function monsterBlocks(R) {
     put(out, 'fail', sv.fail);
   } else {
     if (R.rider) own.push(saveBlock(R.rider));
+    for (const b of R.on || []) own.push(JSON.parse(JSON.stringify(b)));
+    if (R.refs) own.push({ b: 'invoke', slots: R.refs.join('; ') });
+    if (R.picks) own.push({ b: 'choose', of: R.picks.map((p) => p.n).join('; '), with: R.picks.map((p) => saveBlock(p.rider)), ...(R.rays ? { each: true, n: R.rays } : {}) });
     put(out, 'always', own);
   }
+  const compel = R.hit === null && R.rider ? (R.rider.fx || []).filter((b) => b.b === 'compel') : [];
+  if (compel.length) out.always = [...(out.always || []), ...compel];
+  if (R.notes) out.always = [...(out.always || []), ...R.notes.map((say) => ({ b: 'note', say }))];
   if (R.dmg !== damageSay(R.parts || [])) out.dmgSay = R.dmg;
   return out;
 }
@@ -106,7 +113,7 @@ function actionBlocks(R) {
   return out;
 }
 
-/** A TM1.0.7 slot (with `rules`) as a TM1.0.8 slot (with `for` and effect blocks). Fields it doesn't know are kept. */
+/** A slot in the old shape (with `rules`) in today's (with `for` and effect blocks). Fields it doesn't know are kept. */
 export function fromRules(slot) {
   const { rules: R, ...rest } = slot;
   // a standard action with nothing to read (Dodge): the bar's own code does it
