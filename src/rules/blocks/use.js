@@ -1,4 +1,4 @@
-// TM1.12.0: what the bar takes from weapon, item and pool blocks (tm1.12.0-plan.md): a sheet's weapon row matched to
+// What the bar takes from weapon, item and pool blocks (tm1.12.0-plan.md): a sheet's weapon row matched to
 // its SRD weapon slot by name (its properties, range, reach, ammunition and choices; the sheet's to-hit and damage
 // win), a weapon's numbers worked out when there is no sheet row (added by hand, the Lab, unarmed, improvised), a
 // resource block's pool, reaction triggers, and the items a character carries. Loads with the slot files, never in a
@@ -66,7 +66,7 @@ export function weaponBits(s, name = '') {
   const a = attackOf(s) || {};
   const props = String(a.props || '');
   const thrown = /\bthrown\b/.test(props);
-  const ranged = a.kind === 'ranged' && !thrown;
+  const ranged = a.kind === 'ranged'; // a Dart or a Net too: thrown is the only way it is used
   const out = { wid: s.id, props, light: /\blight\b/.test(props), ranged, rng: ranged || thrown ? a.rng || 5 : a.reach || 5, lng: ranged || thrown ? a.lng || 0 : 0, ic: s.icon };
   if (a.ammo) out.ammo = a.ammo;
   if (a.crit) out.critOn = a.crit;
@@ -89,6 +89,7 @@ export function weaponBits(s, name = '') {
 }
 
 const modOf = (c, k) => mod((c && c.ab && c.ab[k]) || 10);
+const sidesIn = (v) => [...String(v || '').matchAll(/(\d*)d(\d+)/g)].flatMap(([, n, d]) => Array(+n || 1).fill(+d));
 const sign = (v) => (v ? (v > 0 ? '+' : '') + v : '');
 /** A weapon's to-hit and damage worked out (no sheet row): { hit, dmg, dice: [sides] }. `magic`: +1, +2, +3. */
 export function weaponAttack(s, c, magic = 0) {
@@ -96,13 +97,12 @@ export function weaponAttack(s, c, magic = 0) {
   const str = modOf(c, 'str');
   const dex = modOf(c, 'dex');
   const m = a.ab === 'finesse' ? Math.max(str, dex) : a.ab === 'dex' || (a.kind === 'ranged' && !a.ab) ? dex : a.ab === 'spell' ? 0 : str;
+  if (a.hit !== undefined) return { hit: a.hit, dmg: `${a.dice || ''}${sign(a.bonus)} ${a.type || ''}`.trim(), dice: sidesIn(a.dice) }; // the item's own (the Ring of the Ram's +7)
   const prof = a.noprof ? 0 : (c && c.prof) || 2;
   const dice = String(a.dice || '');
   const b = (a.bonus || 0) + m + magic;
   const dmg = dice ? `${dice}${sign(b)} ${a.type || ''}`.trim() : a.bonus ? `${Math.max(1, b)} ${a.type || ''}`.trim() : ''; // a flask: no damage of its own
-  const sides = [];
-  for (const [, n, d] of dice.matchAll(/(\d*)d(\d+)/g)) for (let i = 0; i < (+n || 1); i++) sides.push(+d);
-  return { hit: prof + m + magic, dmg, dice: sides };
+  return { hit: prof + m + magic, dmg, dice: sidesIn(dice) };
 }
 
 /** A whole bar slot for a weapon or an attack slot with no sheet row (the + catalogue, the Lab, unarmed strike). */

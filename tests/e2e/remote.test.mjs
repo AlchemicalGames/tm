@@ -56,7 +56,8 @@ import { DOWNLOADS_INIT, downloaded, isMonsterData } from '../helpers/downloads.
 // TM1.39.2 (raised ahead): 650 → 670 for conditions that end with a turn, critical ranges and the Sanctuary question.
 // TM1.39.3 (raised ahead): 670 → 700 for spell choices, using a spell again and smite saves.
 // TM1.39.4 (raised ahead): 700 → 730 for weapon cantrips, areas that grow and using a spell for something else than its cast.
-const PLAYER_KB = 730;
+// TM1.39.6 (raised ahead): 730 → 760 for items that act like spells and the scores they change.
+const PLAYER_KB = 760;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const IGNORED = /favicon|ERR_|Failed to load resource|peer-unavailable|Could not connect to peer|AudioContext/;

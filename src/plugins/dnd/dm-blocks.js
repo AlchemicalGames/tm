@@ -1,5 +1,5 @@
 // @ts-check
-// TM1.9.0 (tm-maps project-docs/tm1/tm1.9.0-build-plan.md, Part D): the table acts on the blocks that used to be DM
+// The table acts on the blocks that used to be DM
 // notes. Summon (the DM picks the creature; it appears by the caster, on their side, acting after them), proxy (a
 // movable effect its owner moves from their bar), transform (Polymorph, Wild Shape: the token becomes the beast and
 // changes back at 0 HP), illusion (players see it as real; only the DM's card knows), compel (the DM writes the
@@ -14,6 +14,7 @@ import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
 import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { rollDie } from '../../core/random.js';
 import { charOf, log, setCharHp } from './dm.js';
 // reaching all dm-play.js reaches keeps the bundler from splitting the DM table's chunks (budgets.test.mjs)
 import './dm-play.js';
@@ -56,7 +57,7 @@ export async function onCast(me, sp, d, targets, dc) {
   const s = await slotNamed(sp);
   const list = s ? mine(s.always) : /wild shape/i.test(sp) ? [WILD] : [];
   const T = d && d.tpl ? board.V.tpls.find((q) => q.id === d.tpl) : null;
-  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {} });
+  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {}, item: !!s && s.for === 'item' });
 }
 /** A creature failed the save of a spell with fail-blocks (Polymorph, Command…). */
 export async function onFail(me, sp, t, dc) {
@@ -124,16 +125,17 @@ function spotsBy(t, n) {
 }
 
 const DO = {
-  summon({ b, me, sp, d }) {
+  summon({ b, me, sp, d, item: slotted }) {
     library.srdLoad().then(() => {
       const keys = choices(b, me);
-      if (!keys.length) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
+      if (!keys.length || (!b.list && !b.type && b.cr === undefined && b.what && slotted)) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
+      const many = Math.min(20, b.dice ? (diceList(b.dice) || []).reduce((s, x) => s + rollDie(x), 0) : b.n || 1); // a Horn of Valhalla's spirits
       card(`<h4>${esc(me.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Summons ${esc(b.what || 'a creature')}. It appears beside them, on their side, and acts after them.</div>
-<div class="row"><select class="w">${options(keys)}</select><label>How many <input class="n" type="number" min="1" max="12" value="${b.n || 1}" style="width:52px"></label></div>
+<div class="row"><select class="w">${options(keys)}</select><label>How many <input class="n" type="number" min="1" max="20" value="${many}" style="width:52px"></label></div>
 <div class="row"><button class="primary" data-k="go" title="Put it on the map">Summon</button><button data-k="x" title="The DM places it himself">Skip</button></div>`, (k, el) => {
         if (k !== 'go') return;
         const key = el.querySelector('.w').value;
-        const n = Math.max(1, Math.min(12, +el.querySelector('.n').value || 1));
+        const n = Math.max(1, Math.min(20, +el.querySelector('.n').value || 1));
         summon(me, key, n, b, sp, Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : null);
       });
     });

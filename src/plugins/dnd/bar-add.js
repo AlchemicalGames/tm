@@ -17,6 +17,7 @@ import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
 import { spellSlot } from '../../rules/actions.js';
 import { featureBits } from '../../rules/slots.js';
+import { MAX_GIFTS } from '../../rules/sheet-state.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { slug, monsterSlotId } from '../../rules/slot-apply.js';
 import { rowOf } from '../../rules/blocks/row.js';
@@ -154,6 +155,7 @@ function build(s, mon, c) {
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
+  if (/^item\./.test(s.id) && s.for === 'feature' && B.aslots.itemAct && B.aslots.itemAct(s)) return { ...base, ...B.aslots.itemAct(s), id: '+:' + s.id, i: s.icon, k: 'abil', tab: tabOf(s, mon) }; // a potion's fire breath
   // a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
   if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a', ...(s.for === 'item' ? { itemId: s.id } : {}) }; // (a flask: used as an item, so it counts down)
   // an item with no attack goes on the bar as Use an object, picking that item
@@ -188,7 +190,7 @@ function beastAttack(s, base) {
     aim: 'foe', rng, ranged: s.roll.attack === 'r', hit, dmg, atk: 1, tab: 'a', dice: (d && diceList(d.dice || '')) || [] };
 }
 
-// ---- the add menus (TM1.21.0 E: one right sidebar per Action bar tab, and Feats and traits from the sheet)
+// ---- the add menus (one right sidebar per Action bar tab, and Feats and traits from the sheet)
 const MENU = {}; // tab -> { P: sidePanel, ui: { chip, sub, q, type }, groups: Set }
 let curTab = '';
 
@@ -359,6 +361,7 @@ const itemId = (n) => (entries().find((e) => (e.arm || e.k === 'item') && e.n.to
 /** Add one of an item to (or take one off) what this creature carries: `sh.gx` for characters, `t.gx` on a monster's token. */
 export function setItem(A, name, on) {
   if (!name) return;
+  if (on && A.kind !== 'mon' && (A.st.sh.gx || []).length >= MAX_GIFTS) return void tableUi.toast(`${MAX_GIFTS} items have been added to this sheet already: take some off first.`, true);
   const next = (gx) => {
     const g = [...(gx || [])];
     const i = g.findIndex((n) => n.toLowerCase() === name.toLowerCase());

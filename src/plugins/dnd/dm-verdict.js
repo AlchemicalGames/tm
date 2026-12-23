@@ -52,19 +52,21 @@ export function verdictStart(fns) {
 }
 
 // ---- what the DM needs to know about a target
-/** A creature's AC now: a character's from their equipped gear, a monster's from its stat block. */
-export function acOf(t) {
+/** A creature's AC now: a character's from their equipped gear, a monster's from its stat block. `roll`: the attack it is for (some items only help
+ *  against ranged ones). */
+export function acOf(t, roll = null) {
   if (!t) return null;
   const c = charOf(t);
-  const plus = acMods(t); // Shield, Shield of Faith, Haste, Slow, Barkskin
-  if (c) return acWith(acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac, plus); // Mage Armor
+  const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor
+  const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: /^[rt]/.test(String(roll.fx || '')) } : null); // Shield, Shield of Faith, Haste, Slow, Barkskin
+  if (g) return acWith(g.ac, plus);
   const m = monOf(t);
   const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
   return base === null ? null : acWith(base, plus);
 }
-function cardHTML(t) {
+function cardHTML(t, roll = null) {
   if (!t) return '<div class="tc"><span class="nm">No target picked</span></div>';
-  const ac = acOf(t);
+  const ac = acOf(t, roll);
   const c = charOf(t);
   const d = factsOf(t).defences;
   const conds = (t.cond || []).filter((x) => game.CONDMAP[x] && x !== 'dead').map((x) => conditionName(t, x, game.CONDMAP[x][1]));
@@ -84,7 +86,7 @@ export function suggestHit(roll, t) {
   // how close: measured on the map; with no attacker there, by the kind of attack (a touch spell is close)
   const from = roll.who && game.tokById(roll.who.id);
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
-  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20 });
+  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20 });
 }
 /** What a damage roll comes from: the roll's own tag, or (from a stat card) the monster's Magic Weapons. */
 function sourceFor(roll) {
@@ -157,7 +159,7 @@ function draw(box) {
   const s = kind === 'atk' ? suggestHit({ ...roll, total }, tgt) : suggestDmg(roll, tgt);
   const btns = kind === 'atk' ? [['Hit', 'hit'], ['Critical', 'crit'], ['Missed', 'miss']] : [['Apply', 'apply'], ['Half', 'half'], ['Missed', 'none'], ['Double', 'double']];
   box.el.innerHTML = `<h4>${esc(roll.who.nm)} · ${esc(roll.label)}: <b>${total}</b></h4><div class="sub">${kind === 'atk' ? 'Did it hit?' : 'Damage'} · d20 ${d20Of(roll) ?? '—'}${advTxt}${bon ? ' · ' + bon : ''}${box.extra ? ` · +${box.extra} added` : ''}</div>` +
-    `<div class="cfCard">${cardHTML(tgt)}</div>${selectHTML(roll, tgt)}${s.why ? `<div class="why">Suggested: ${esc(s.why)}</div>` : ''}` +
+    `<div class="cfCard">${cardHTML(tgt, roll)}</div>${selectHTML(roll, tgt)}${s.why ? `<div class="why">Suggested: ${esc(s.why)}</div>` : ''}` +
     `<div class="acts">${btns.map(([l, k]) => `<button type="button" data-v="${k}" class="${k === s.v ? 'sug' : ''}">${l}</button>`).join('')}</div>`;
 }
 function close(box) {
@@ -221,7 +223,7 @@ function verdict(roll, v, t) {
   // Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     const c = charOf(t);
-    if (!RX.has(roll.id) && hasShield(c) && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t)) ? { n: Math.min(9999, roll.total) } : {}, true);
+    if (!RX.has(roll.id) && hasShield(c) && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t, roll)) ? { n: Math.min(9999, roll.total) } : {}, true);
   }
 }
 const playerOf = (t) => {
@@ -238,7 +240,7 @@ function early(roll, atk, t, from) {
   if (!c || sheetState(t.sh).r) return;
   const x = { tid: t.id, until: Date.now() + WAIT };
   if (atk) {
-    const ac = acOf(t);
+    const ac = acOf(t, roll);
     const nat = d20Of(roll);
     // only when +5 AC could turn it into a miss (not a natural 20, and a natural 1 misses anyway)
     if (hasShield(c) && ac && nat !== 20 && nat !== 1 && roll.total >= ac && shieldWouldStop(roll.total, ac) && !(t.cond || []).includes('shielded')) {
@@ -276,7 +278,7 @@ function reacted(roll, s, atk) {
   const t = game.tokById(x.tid);
   const who = (t && t.nm) || 'They';
   if (pending(x)) return { ...s, wait: `Waiting for ${who}: ${x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
-  if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t), critOn: roll.cr || 20 }); // Shield's +5 is on now (acMods)
+  if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), critOn: roll.cr || 20 }); // Shield's +5 is on now (acMods)
   if (!atk && x.shield === 'yes') return { v: 'none', why: 'Shield stops magic missiles' };
   if (!atk && (x.uncanny === 'yes' || x.red > 0)) {
     const n = reducedBy(roll.id, roll.total);
@@ -445,7 +447,7 @@ function revealHook(roll) {
   const toPlayer = tgt && tgt.k === 'p' && playerOf(tgt);
   return {
     get card() {
-      return cardHTML(tgt) + selectHTML(roll, tgt);
+      return cardHTML(tgt, roll) + selectHTML(roll, tgt);
     },
     get why() {
       const s = S();

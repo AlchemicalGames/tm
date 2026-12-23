@@ -17,6 +17,7 @@ import { game, board, net, ui, library } from '../table-api.js';
 import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
+import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { acMods, acWith, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
@@ -35,6 +36,7 @@ import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
+import { granted } from './bar-items.js';
 import { itemsHTML, itemTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
 import { esc } from '../../ui/html.js';
 
@@ -162,10 +164,11 @@ export function actAs(id) {
 // ---- who the bar is for
 const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
 /** A player's character as the bar shows it: theirs on their page, or (item 17) on the DM table through its token. */
-function pcActor(t, c, stIn, F) {
+function pcActor(t, sheet, stIn, F) {
+  const c = withScores(sheet, t, stIn && stIn.sh); // a belt of giant strength, a headband of intellect…
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
   const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // Mage Armor
-  const am = acMods(t);
+  const am = acMods(t, 0, ac0);
   const ac = ac0 ? { ...ac0, ac: acWith(ac0.ac, am), how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
   const dragging = board.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, library.srd)); // not when two sizes smaller
   let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
@@ -174,7 +177,15 @@ function pcActor(t, c, stIn, F) {
   spd = exhaustedSpeed(t, spd);
   spd = fxSpeed(t, spd);
   if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, aslots: summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: withGrants(t, st.sh, summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+}
+/** The slots a lasting effect gives it (three breaths of fire), first on their tab. */
+function withGrants(t, sh, T) {
+  const more = granted(t, sh);
+  if (!more.length) return T;
+  const out = { ...T };
+  for (const x of more) out[x.tab] = [x, ...(out[x.tab] || [])];
+  return out;
 }
 function monActor(t, F) {
   const m = t.mon && library.srd && library.srd.m[t.mon];
@@ -182,7 +193,7 @@ function monActor(t, F) {
   const ms = B.mon.get(t.id);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax)), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(fxSpeed(t, exhaustedSpeed(t, monSpeed(t, m))) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(fxSpeed(t, exhaustedSpeed(t, monSpeed(t, m))) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acWith(acM, am), how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action

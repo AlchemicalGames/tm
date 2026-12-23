@@ -1,4 +1,4 @@
-// TM1.12.0: lasting effects as blocks (tm1.12.0-plan.md). A slot's `buff` block (the lasting effect) puts a marker on a
+// Lasting effects as blocks (tm1.12.0-plan.md). A slot's `buff` block (the lasting effect) puts a marker on a
 // token (a condition key such as 'dodging'), and its `has` list says what that marker does while it is on: advantage or
 // disadvantage, a bonus, resistance, AC, a reroll. Slot files register their markers here when they load (registerFx);
 // the always-loaded roll, AC and damage code then asks what a creature's markers do. Small on purpose: it is in every
@@ -12,12 +12,25 @@ const RESULTS = ['hit', 'crit', 'miss', 'fail', 'save', 'always', 'start', 'end'
 
 const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster', 'proficient'];
 /** Whether a block's `what` is something the rolls can be asked about (not a sentence for the DM). */
-export const knownWhat = (what) => String(what || '').toLowerCase().split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).every((x) => WHATS.includes(x) || !!SKILL_AB[x]);
+export const knownWhat = (what) => partsOf(what).every((x) => WHATS.includes(x) || !!SKILL_AB[x] || !!PHRASES[x] || SAVE_ABOUT.includes(x) || WEAPON_NAME.test(x));
+// what a save can be against (the asker says: `about`), and a weapon named by its kind
+const SAVE_ABOUT = ['spells', 'magical effects', 'poison', 'dragon breath weapons', 'blinded', 'charmed', 'deafened', 'frightened', 'paralyzed', 'poisoned', 'stunned'];
+const WEAPON_NAME = /^[a-z]+(?:bow|sword|axe|hammer)$/;
+// whole phrases: AC with nothing on (gear: what acNow says is worn), attacks made as a creature leaves its reach
+const PHRASES = {
+  'no armour or shield': (c) => !c.gear || (!c.gear.armour && !c.gear.shield),
+  'opportunity attacks': (c) => !!(c.aslot && (c.aslot.oa || c.aslot.id === 'opportunity')),
+  'ranged weapon attacks': (c) => !!(c.aslot && c.aslot.ranged && !c.aslot.spellAtk && c.aslot.k !== 'spell'),
+};
+const partsOf = (what) => {
+  const w = String(what || '').toLowerCase().trim().replace(/^against /, '');
+  return PHRASES[w] ? [w] : w.split(/\s*(?:,|\bor\b|\band\b)\s*/).filter(Boolean);
+};
 const PASSIVE = {
   advantage: (b) => !!b.on && knownWhat(b.what),
   bonus: (b) => knownWhat(b.what),
   defence: (b) => (b.cond ? !b.but : !!b.type && (!b.but || /magical/.test(b.but))),
-  ac: (b) => !!(b.bonus || b.min),
+  ac: (b) => !!(b.bonus || b.min || baseAc(b.set, 0)),
   speed: (b) => !b.mode && !!(b.zero || b.times || b.add),
   reroll: () => true,
   disengage: () => true,
@@ -66,7 +79,7 @@ export const fxOf = (c) => FX.get(c) || (String(c).includes('.') && FX.get(Strin
 /** The registered markers on a token that work now: [[marker, effect]]. */
 export function active(t) {
   const out = [];
-  // TM1.20.0 (E): t.wear — the Armoury items it carries or wears that work all the time (a Ring of Protection's +1)
+  // t.wear — the Armoury items it carries or wears that work all the time (a Ring of Protection's +1)
   for (const c of [...list(t && t.cond), ...list(t && t.wear)]) {
     const e = fxOf(c);
     if (!e) continue;
@@ -79,18 +92,22 @@ export function active(t) {
 }
 
 export const SKILL_AB = { athletics: 'str', acrobatics: 'dex', 'sleight of hand': 'dex', sleight: 'dex', animal: 'wis', stealth: 'dex', arcana: 'int', history: 'int', investigation: 'int', nature: 'int', religion: 'int', 'animal handling': 'wis', insight: 'wis', medicine: 'wis', perception: 'wis', survival: 'wis', deception: 'cha', intimidation: 'cha', performance: 'cha', persuasion: 'cha' };
-/** Whether a block's `what` filter fits this roll. ctx: { ab, skill, kind, aslot }. Empty fits everything. */
+/** Whether a block's `what` filter fits this roll. ctx: { ab, skill, kind, aslot, about: what a save is against ('spells', 'poison'…), gear:
+ *  what is worn }. Empty fits everything. */
 export function fits(what, ctx = {}) {
-  const w = String(what || '').toLowerCase().trim();
-  if (!w) return true;
+  const w = partsOf(what);
+  if (!w.length) return true;
   const a = ctx.aslot || null;
   const props = String((a && a.props) || '').toLowerCase();
-  return w.split(/\s*(?:,|\bor\b)\s*/).filter(Boolean).some((x) =>
+  const about = ctx.about ? String(ctx.about).split(',') : [];
+  return w.some((x) => (PHRASES[x] ? PHRASES[x](ctx) : false) || about.includes(x) || (x === 'magical effects' && about.includes('spells')) ||
+    (a && x === 'spells' && (a.k === 'spell' || !!a.spellAtk)) || (a && WEAPON_NAME.test(x) && isWeapon(a) && new RegExp(`\\b${x}\\b`).test(`${a.wid || ''} ${a.n || ''}`.toLowerCase())) ||
     x === ctx.ab || x === ctx.skill || (ctx.skill && SKILL_AB[ctx.skill] === x) || x === ctx.kind ||
     (a && x === 'melee' && !a.ranged && !a.spellAtk) || (a && x === 'ranged' && !!a.ranged) || (a && x === 'spell' && (a.k === 'spell' || !!a.spellAtk)) ||
-    (x === 'caster' && !!ctx.caster) || (x === 'proficient' && !!ctx.prof) || (a && x === 'weapon' && (a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry))) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.ab !== 'dex' && (a.w !== undefined || !!(a.unarmedStrike || a.unarmed || a.flurry))));
+    (x === 'caster' && !!ctx.caster) || (x === 'proficient' && !!ctx.prof) || (a && x === 'weapon' && isWeapon(a)) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.ab !== 'dex' && (a.w !== undefined || !!(a.unarmedStrike || a.unarmed || a.flurry))));
 }
-// TM1.13.0: a bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for
+const isWeapon = (a) => a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry);
+// A bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for
 // the character `c` (a number stays as it is; without a character it counts 0)
 const AB = /^(str|dex|con|int|wis|cha)$/;
 function amount(v, e, c) {
@@ -148,7 +165,7 @@ export function fxRoll(roller, kind, ctx = {}) {
   }
   return out;
 }
-const against = (b, aslot) => !!b && b.b === 'advantage' && b.on === 'attacks against it' && (!b.what || !aslot || !knownWhat(b.what) || fits(b.what, { aslot, kind: 'attack' }));
+const against = (b, aslot) => !!b && b.b === 'advantage' && b.on === 'attacks against it' && (!knownWhat(b.what) || fits(b.what, { aslot, kind: 'attack' }));
 /** Advantage or disadvantage on attacks (with `aslot`) against this creature from its markers (Dodge): { adv: [why], dis: [why] }. */
 export function fxAgainst(target, aslot = null) {
   const out = { adv: [], dis: [] };
@@ -163,19 +180,43 @@ export function fxSpeed(t, spd) {
   for (const [, e] of active(t)) for (const b of e.has) if (b && b.b === 'speed' && passive(b)) v = b.zero ? 0 : v * (b.times || 1) + (v ? b.add || 0 : 0);
   return Math.max(0, Math.floor(v));
 }
+/** Other ways it moves, its size and what it sees while its markers last, in words for the sheet (`spd`: its walking speed): ["fly 30 ft", "one size larger"]. */
+export function fxWords(t, spd = 30) {
+  const out = [];
+  for (const [, e] of active(t)) for (const b of e.has) {
+    if (b && b.b === 'speed' && b.mode) out.push(`${b.mode} ${b.add || spd} ft`);
+    else if (b && b.b === 'size') out.push(`${Math.abs(b.steps || 1) > 1 ? Math.abs(b.steps) + ' sizes' : 'one size'} ${b.steps < 0 ? 'smaller' : 'larger'}`);
+    else if (b && b.b === 'sense' && b.sense) out.push(`${b.sense}${b.ft ? ` ${b.ft} ft` : ''}`);
+  }
+  return [...new Set(out)];
+}
+/** The slots its markers give it while they last: [{ slot, n: how many uses, c: the marker }] (Potion of Fire Breathing). */
+export const fxGrants = (t) => active(t).flatMap(([c, e]) => e.has.filter((b) => b && b.b === 'grant' && b.slot).map((b) => ({ slot: b.slot, n: b.n || 0, c })));
 /** Whether it walks away without opportunity attacks: Disengage, or a lasting effect that says so. */
 export const slipsAway = (t) => has(t, 'disengaged') || active(t).some(([, e]) => e.has.some((b) => b && b.b === 'disengage'));
-/** AC from a token's markers: { v, why: ['Name +2'] }, and `min` when its AC can't be lower (Barkskin). */
-export function fxAc(t) {
+/** A base AC written "15 + DEX", "15 + DEX (max 2)" or "18": its number for this Dexterity modifier (0: it isn't one). */
+export function baseAc(set, dex) {
+  const m = /^(\d+)(\s*\+\s*dex(?:\s*\(max (\d+)\))?)?$/i.exec(String(set || '').trim());
+  return m ? +m[1] + (m[2] ? Math.min(m[3] ? +m[3] : 99, dex) : 0) : 0;
+}
+/**
+ * AC from a token's markers: { v, why: ['Name +2'] }, `min` when its AC can't be lower (Barkskin), and `base`, what its AC is
+ * before those with no armour on (Robe of the Archmagi). `gear`: what it wears (rules/gear.js acNow), when that is known;
+ * `aslot`: the attack it is for, when one is being judged (Arrow-Catching Shield).
+ */
+export function fxAc(t, gear = null, aslot = null) {
   let v = 0;
   let min = 0;
+  let base = 0;
   const why = [];
   for (const [, e] of active(t)) for (const b of e.has) {
     if (b && b.b === 'ac' && b.min) min = Math.max(min, b.min);
+    if (b && b.b === 'ac' && b.set && gear && !gear.armour) base = Math.max(base, baseAc(b.set, gear.dex || 0) + (gear.sb || 0));
+    if (b && b.what && !fits(b.what, { gear, aslot })) continue;
     const n = b && ((b.b === 'ac' && b.bonus) || (b.b === 'bonus' && b.to === 'ac' && b.n)) || 0;
     if (n) (v += n, why.push(`${e.n} ${n > 0 ? '+' : '−'}${Math.abs(n)}`));
   }
-  return { v, why, ...(min ? { min } : {}) };
+  return { v, why, ...(min ? { min } : {}), ...(base ? { base } : {}) };
 }
 /** Resistances, immunities and vulnerabilities from a token's markers: { res, imm, vul } (damage types), and `when`: those that
  *  only count against nonmagical attacks (`but` in the block). */
@@ -195,7 +236,7 @@ export function fxDef(t) {
 }
 /** The conditions a token's markers make it immune to (one with a `but` is the DM's to judge). */
 export const fxImmune = (t) => active(t).flatMap(([, e]) => e.has.filter((b) => b && b.b === 'defence' && b.kind === 'immunity' && b.cond && !b.but).map((b) => b.cond));
-/** Extra damage from the attacker's markers for this attack: { bonus: [{ v, k }], dice: [{ n, k }], rd: reroll damage dice of this or less }. */
+/** Extra damage from the attacker's markers for this attack: { bonus: [{ v, k }], dice: [{ n, k, sign: -1 when it is taken off }], rd: reroll damage dice of this or less }. */
 export function fxDamage(attacker, aslot, ch = null) {
   const out = { bonus: [], dice: [], rd: 0 };
   const c = { aslot, kind: 'damage' };
@@ -204,7 +245,7 @@ export function fxDamage(attacker, aslot, ch = null) {
       const n = amount(b.n, e, ch);
       if (n) out.bonus.push({ v: n, k: e.n });
       const d = sidesOf(b.dice);
-      if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n });
+      if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n, ...(d.sign < 0 ? { sign: -1 } : {}) });
     }
     if (b && b.b === 'reroll' && b.on === 'damage dice' && b.le && fits(b.what, c)) out.rd = Math.max(out.rd, b.le);
   }

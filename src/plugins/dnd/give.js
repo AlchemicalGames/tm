@@ -6,6 +6,8 @@
 import { game, net, ui } from '../table-api.js';
 import { DM, BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
+import { MAX_GIFTS } from '../../rules/sheet-state.js';
+import { itemsOf } from '../../rules/gear.js';
 import { TABS, tabOf, priceText } from '../../rules/armoury.js';
 import { ARM, loadArmoury, entryFor } from './armoury-dm.js';
 import { esc } from '../../ui/html.js';
@@ -34,7 +36,9 @@ export function giveItem(t, name, q = 1) {
   const e = entryFor(name);
   if ((t.k === 'p' || t.npc) && DM.applySheet) {
     const sh = sheetState(t.sh);
+    if ((sh.gx || []).length + n > MAX_GIFTS) return void ui.toast(`${t.nm || 'They'} can’t carry more: ${MAX_GIFTS} items have been added to this sheet. Take some off first.`, true);
     sh.gx = [...(sh.gx || []), ...add];
+    if (sh.eq) sh.eq = [...sh.eq, ...itemsOf(DM.charOf ? DM.charOf(t) : null, sh).slice(-n).filter((g) => g.kind === 'weapon').map((g) => g.i)]; // a weapon is in hand from the start, as the sheet's own are
     // a count set by hand (▲ ▼) would hide what was just given
     if (sh.qn) for (const k of ['n:' + name.toLowerCase(), e && e.id, e && e.ref]) if (k && k in sh.qn) delete sh.qn[k];
     DM.applySheet(t, sh);

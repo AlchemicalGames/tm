@@ -125,6 +125,30 @@
     "aim": {
      "type": "string"
     },
+    "area": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "sh": {
+       "type": "string"
+      },
+      "ft": {
+       "type": "number"
+      },
+      "w": {
+       "type": "number"
+      },
+      "from": {
+       "type": "string"
+      },
+      "side": {
+       "type": "string"
+      },
+      "me": {
+       "type": "number"
+      }
+     }
+    },
     "range": {
      "type": "object",
      "additionalProperties": false,

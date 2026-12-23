@@ -8,7 +8,8 @@ import { PL, loadLive, whoOf, dock } from '../play/index.js';
 import { cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
-import { canReact } from '../../rules/effects.js';
+import { acMods, acWith, canReact } from '../../rules/effects.js';
+import { withScores } from '../../rules/scores.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
 import { autoFails, conditionDis, exhaustedMax, exhaustionOf } from '../../rules/condition-rules.js';
 import { acNow } from '../../rules/gear.js';
@@ -165,8 +166,8 @@ function drawPanel() {
   else if (open) drawSheet(body);
   else drawCharacters(body);
 }
-/** a party token's character (or null). */
-export const charOf = (t) => (t && (t.k === 'p' || t.npc) && t.ch && CH.get(t.ch)) || null; // NPCs from Add NPC too
+/** a party token's character (or null), with what it wears and what lasts on it counted in its scores (rules/scores.js); `CH` has the sheet itself. */
+export const charOf = (t) => withScores((t && (t.k === 'p' || t.npc) && t.ch && CH.get(t.ch)) || null, t); // NPCs from Add NPC too
 const tokOf = (id) => board.V.tokens.find((t) => (t.k === 'p' || t.npc) && t.ch === id) || null;
 /** Add NPC keeps its sheet with the characters; Edit opens the sheet editor on it. */
 export const npcChar = (c, id = newId()) => (store({ ...c, id }), id);
@@ -344,7 +345,7 @@ export function tokenSheet(t) {
 // ---- tokens and their characters
 /** A party token takes its character's max HP (keeping its current HP), colour and dice pattern. */
 function syncToken(t, fresh) {
-  const c = CH.get(t.ch);
+  const c = charOf(t);
   if (!c) return;
   let was = t.hpMax;
   t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
@@ -357,6 +358,14 @@ function syncToken(t, fresh) {
   if (!t.lk && c.lk) t.lk = c.lk;
   t.sh = sheetState(t.sh);
   game.tokChanged();
+  sendSheet(t);
+}
+/** What it wears raised or lowered its Constitution: its maximum HP moves by that much, and its HP with it (never below 1 for that). */
+export function hpMoved(t, by) {
+  if (!by || !(t.hpMax > 0)) return;
+  const max = exhaustedMax(t, Math.max(1, (t.exHp || t.hpMax) + by));
+  const hp = t.hp > 0 ? Math.max(1, Math.min(max.hpMax, t.hp + by)) : t.hp;
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: max.hpMax, hp, ...(max.exHp || t.exHp ? { exHp: max.exHp || undefined } : {}) } });
   sendSheet(t);
 }
 /** HP for a party character: 0 HP makes them unconscious (death saves), not dead. */
@@ -410,7 +419,7 @@ export function sendSheet(t) {
   for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, hr: B.house, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}), ...armouryFor(c, t) });
   seen.sig.set(t.id, sigOf(t));
 }
-const sigOf = (t) => [JSON.stringify(B.house), t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), t.pc, (CH.get(t.ch) || {}).at].join('|');
+const sigOf = (t) => [JSON.stringify(B.house), t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), (t.wear || []).join(), t.pc, (CH.get(t.ch) || {}).at].join('|');
 
 /** A player joined or came back (hook remoteWelcome): their sheet. */
 export function welcome(p) {
@@ -572,7 +581,7 @@ const shortCharges = (id) => { const s = B.aslots && B.aslots.get(id); return !!
 /** The DM's short and long rests (play plug-in's clock): characters on the map get HP, slots and hit dice back. */
 function onRest(kind) {
   for (const t of board.V.tokens) {
-    const c = t.k === 'p' && t.ch && CH.get(t.ch);
+    const c = t.k === 'p' && charOf(t);
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
@@ -617,8 +626,10 @@ function onRoll(roll) {
 const AC = (t) => {
   const m = t.mon && library.srd && library.srd.m[t.mon];
   if (m) return parseInt(m.ac, 10) || null;
-  const c = t.ch && CH.get(t.ch);
-  return c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')).ac : null; // from what they have equipped (Mage Armor)
+  const c = charOf(t);
+  if (!c) return null;
+  const g = acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')); // from what they have equipped (Mage Armor)
+  return acWith(g.ac, acMods(t, 0, g));
 };
 function showQueue() {
   if (!applyBar) {

@@ -1,4 +1,4 @@
-// TM1.0.1 (B5): gear — what a character carries and has on, and the Armour Class that follows from it. The armour
+// Gear — what a character carries and has on, and the Armour Class that follows from it. The armour
 // table is the SRD 5.1 one (base AC, Dexterity cap, Strength needed, stealth disadvantage). Pure functions.
 //
 // D&D Beyond's AC can include things the app can't see (a Defense fighting style, a magic ring, Mage Armor). The first
@@ -18,7 +18,7 @@ export const armourIcon = (kind) => (kind === 'medium' || kind === 'heavy' ? 'ar
 const SHIELD = /\bshield\b/i;
 const WEAPON = /\b(club|dagger|greatclub|handaxe|javelin|light hammer|mace|quarterstaff|sickle|spear|crossbow|dart|shortbow|sling|battleaxe|flail|glaive|greataxe|greatsword|halberd|lance|longsword|maul|morningstar|pike|rapier|scimitar|shortsword|trident|war pick|warhammer|whip|blowgun|longbow|net|staff|sword|axe|bow|hammer)\b/i;
 
-// TM1.20.0 (E): the Armoury's armour and shields (rules/armoury.js gearTable): [{ n, match, kind, a, bonus }], longest
+// The Armoury's armour and shields (rules/armoury.js gearTable): [{ n, match, kind, a, bonus }], longest
 // names first, so "Mithral Plate" or "Dragonguard" get their own numbers before the SRD table's patterns
 let ARMOURY = [];
 const wordsOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim().split(' ').filter(Boolean);
@@ -40,7 +40,7 @@ export function itemKind(name) {
   if (SHIELD.test(n) && !/shield (?:spell|of)\b/i.test(n)) return { kind: 'shield', bonus: 2 + magic(n) };
   // "Crossbow Bolts", "Arrows": ammunition, not a weapon to equip
   if (/\b(bolts?|arrows?|bullets?|needles?)\b/i.test(n) && !/\bbow\b(?! bolts?)/i.test(n.replace(/crossbow bolts?/i, ''))) return { kind: 'item' };
-  for (const a of ARMOUR) if (a[0].test(n) && !/\b(armou?r of|cloak|ring|boots|gloves|bracers)\b/i.test(n)) return { kind: 'armour', a, bonus: magic(n) };
+  for (const a of ARMOUR) if (a[0].test(n) && !/\b(armou?r of|cloak|ring(?! mail)|boots|gloves|bracers)\b/i.test(n)) return { kind: 'armour', a, bonus: magic(n) };
   if (WEAPON.test(n) || /\bLS\b/.test(n)) return { kind: 'weapon' };
   return { kind: 'item' };
 }
@@ -63,7 +63,7 @@ export function acFrom(c, items, eq) {
   let ac;
   let how;
   if (armour) {
-    ac = armour.a[2] + armour.bonus + Math.min(armour.a[3], dex);
+    ac = armour.a[2] + armour.bonus + (armour.a[3] ? Math.min(armour.a[3], dex) : 0); // (heavy armour: a bad Dexterity doesn't count either)
     how = armour.n;
     if (/fighting style:?\s*defen[cs]e|\* defen[cs]e\b|\| defen[cs]e\b/i.test(c.feats || '')) {
       ac += 1;
@@ -84,7 +84,7 @@ export function acFrom(c, items, eq) {
     ac += shield.bonus;
     how += ' + shield';
   }
-  return { ac, armour, shield, how };
+  return { ac, armour, shield, how, dex };
 }
 
 /** The set equipped when the player hasn't chosen one: every weapon, plus the armour/shield set that best matches the
@@ -111,7 +111,7 @@ export function startSet(c, items) {
  * shield, how, slow (heavy armour without the Strength: −10 ft), stealth (disadvantage), lower (lower than the start) }.
  */
 /**
- * The AC now. TM1.0.5 (item 17): `mageArmor` (the creature has Mage Armor on): while no armour is worn its base AC is
+ * The AC now. `mageArmor` (the creature has Mage Armor on): while no armour is worn its base AC is
  * 13 + DEX (a shield still adds; never lower than what it had without the spell).
  */
 export function acNow(c, sh, mageArmor = false) {
@@ -133,9 +133,10 @@ function acBase(c, sh) {
   const other = !!now.armour === !!start.armour ? diff : 0;
   const ac = now.ac + other;
   const strength = (c.ab && c.ab.str) || 10;
+  const mithral = !!now.armour && /\bmithral\b/i.test(now.armour.n); // light enough for anyone, and quiet
   return {
-    ac, base: start.ac + diff, other, armour: now.armour ? now.armour.n : '', shield: !!now.shield, how: now.how + (other ? ` ${other > 0 ? '+' : '−'} ${Math.abs(other)} other` : ''),
-    slow: !!(now.armour && now.armour.a[4] && strength < now.armour.a[4]), stealth: !!(now.armour && now.armour.a[5]), heavy: !!(now.armour && now.armour.a[1] === 'heavy'),
+    ac, base: start.ac + diff, other, armour: now.armour ? now.armour.n : '', shield: !!now.shield, sb: now.shield ? now.shield.bonus : 0, dex: now.dex, how: now.how + (other ? ` ${other > 0 ? '+' : '−'} ${Math.abs(other)} other` : ''),
+    slow: !!(now.armour && !mithral && now.armour.a[4] && strength < now.armour.a[4]), stealth: !!(now.armour && !mithral && now.armour.a[5]), heavy: !!(now.armour && now.armour.a[1] === 'heavy'),
     lower: ac < start.ac + diff, eq,
   };
 }
@@ -153,7 +154,7 @@ export function unequippedWeapons(c, sh) {
 }
 const same = (a, b) => String(a).toLowerCase().replace(/[^a-z]/g, '') === String(b).toLowerCase().replace(/[^a-z]/g, '');
 
-// TM1.17.0: coins. Copper pieces per coin (SRD 5.1); a character's coins are the sheet's until anything at the table
+// Coins. Copper pieces per coin (SRD 5.1); a character's coins are the sheet's until anything at the table
 // changes them, then the table state's `coins` (a whole replacement) wins.
 export const COIN_CP = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
 const COIN_KEYS = Object.keys(COIN_CP);

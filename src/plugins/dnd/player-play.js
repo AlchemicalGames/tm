@@ -1,5 +1,5 @@
 // @ts-check
-// TM1.0, a remote player's side of play: the Action bar for their character, the Sheet and Rules buttons' right-hand
+// A remote player's side of play: the Action bar for their character, the Sheet and Rules buttons' right-hand
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { game, board, camera, net, ui } from '../table-api.js';
@@ -10,7 +10,7 @@ import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-b
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
 import { exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
-import { setBookFeatures } from '../../rules/srd/load.js';
+import { setArmoury, setBookFeatures } from '../../rules/srd/load.js';
 import { BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { pulse } from './pulse.js';
@@ -29,7 +29,21 @@ export function playerPlayStart(DN, loadPlayer) {
   // private rules data: never part of the app)
   let rx = null;
   let rxKey = null;
+  // the Armoury entries for their own items join their slots (and their armour's numbers the AC), whether or not the
+  // sheet has been opened
+  let arSheet = null;
+  let arKey = '';
+  const useItems = () => {
+    if (DN.sheet === arSheet) return;
+    arSheet = DN.sheet;
+    const key = arSheet && Array.isArray(arSheet.ar) ? JSON.stringify(arSheet.ar) : '';
+    if (!key || key === arKey) return;
+    arKey = key;
+    const p = setArmoury(arSheet.ar);
+    if (p) p.then(() => BAR.redraw && BAR.redraw()).catch((e) => console.error('items', e));
+  };
   const rulesOf = () => {
+    useItems();
     const list = DN.sheet && Array.isArray(DN.sheet.rx) ? DN.sheet.rx : null;
     if (list !== rxKey) {
       rxKey = list;

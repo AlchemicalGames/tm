@@ -18,7 +18,11 @@ export const RULES = { rows: null, features: null };
  */
 export async function loadRules() {
   const gh = library.github;
-  loadArmoury(gh).then(() => (startWear(), BAR.redraw && BAR.redraw())).catch((e) => console.error('armoury', e));
+  loadArmoury(gh).then(() => {
+    startWear();
+    if (BAR.redraw) BAR.redraw();
+    for (const t of board.V.tokens) if (t.k === 'p' && t.ch) sendSheet(t); // a player who was here first gets their items' entries now
+  }).catch((e) => console.error('armoury', e));
   if (!gh || !gh.connected() || !gh.listDocs) return;
   try {
     const map = new Map();

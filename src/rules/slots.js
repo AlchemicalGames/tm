@@ -9,6 +9,7 @@ import { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, a
 import { rulesOf } from './blocks/read.js';
 import { matchSlot, weaponBits, weaponSlotOf, carried, ammoLeft, hitEffects, isConsumable } from './blocks/use.js';
 import { registerFx } from './blocks/fx.js';
+import { itemAct } from './item-act.js';
 import { mod } from '../core/ability.js';
 
 export { slug, spellId, monsterSlotId, SPELL_RULES, SPELL_AREA, MONSTER_RULES, applySpellSlot, applyMonsterSlot };
@@ -59,6 +60,12 @@ export function slotSet(...files) {
   out.ammo = ammoLeft;
   out.consumable = (s) => isConsumable(s, of('item'));
   out.hitEffects = hitEffects;
+  out.itemAct = itemAct;
+  /** An item (or what a potion lets you do) by its name, as the bar slot that carries it out. */
+  out.itemNamed = (name) => {
+    const s = [...of('item'), out.get('item.fire-breath')].find((x) => x && x.name.toLowerCase() === name);
+    return (s && itemAct(s)) || null;
+  };
   // a slot from the DM's books (or his edit of an SRD spell) that came with its row, put on spellInfo()'s result
   out.apply = (info, s, fixedArea) => {
     const r = s && s.for ? rulesOf(s) : null;

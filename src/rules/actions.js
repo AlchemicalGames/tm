@@ -1,4 +1,4 @@
-// TM1.0: what a creature can do on its turn, for the Action bar (locked design: tm1/mockups/hud-1.0-mockup.html). Pure
+// What a creature can do on its turn, for the Action bar (locked design: tm1/mockups/hud-1.0-mockup.html). Pure
 // functions: the slots a character or an SRD monster has, sorted into the Action, Bonus action and Reaction tabs; class
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
@@ -23,13 +23,13 @@ export const KINDS = {
   int: { n: 'Interaction', c: '#5cc970' },
   mech: { n: 'Combat move', c: '#e6c84a' },
   trait: { n: 'Trait', c: '#d8d2c2' },
-  feat: { n: 'Feat', c: '#b78cf2' }, // TM1.9.0
+  feat: { n: 'Feat', c: '#b78cf2' },
   item: { n: 'Item', c: '#3cc4b4' },
 };
 export const TABS = ['a', 'b', 'r', 't'];
 export const TAB_NAMES = { a: 'Action', b: 'Bonus action', r: 'Reaction', t: 'Traits' };
 
-// The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). TM1.12.0: they are slots in
+// The standard actions everyone has (2014 PHB chapter 9 / SRD "Actions in Combat"). They are slots in
 // slots/actions.slots.json, which comes with the bar (tm1.12.0-plan.md Q2); a book slot with the same id replaces one
 // at the table. `chk` rolls a check at once. Their lasting effects (Dodge, Help) are registered for blocks/fx.js here.
 export const ACTION_SLOTS = ACTIONS_FILE.slots;
@@ -43,7 +43,7 @@ export function actionSlot(id) {
   return t;
 }
 const onBar = (when) => ACTION_SLOTS.filter((s) => s.when === when && !s.bar).map((s) => actionSlot(s.id.slice(7)));
-/** TM1.12.0: whether the opportunity attack is offered: its slot (the DM's book slot with its id wins) waits for "leaves reach". */
+/** Whether the opportunity attack is offered: its slot (the DM's book slot with its id wins) waits for "leaves reach". */
 export const oaTrigger = (set) => {
   const s = (set && set.get('action.opportunity')) || ACTION_SLOTS.find((x) => x.id === 'action.opportunity');
   return !!s && [...(s.always || []), ...(s.hit || [])].some((b) => b && b.b === 'trigger' && b.on === 'leaves reach');
@@ -53,14 +53,14 @@ export const OPPORTUNITY = actionSlot('opportunity');
 export const READIED = actionSlot('readied');
 const LIGHT = /\b(dagger|shortsword|short sword|handaxe|scimitar|light hammer|sickle|club)\b|\blight\b/i;
 
-/** Attacks one Attack action makes (Extra Attack, 2014). TM1.0.1: each class by its own level (multiclass). TM1.13.0: from
+/** Attacks one Attack action makes (Extra Attack, 2014). Each class by its own level (multiclass). From
  *  the class slots (Extra Attack, Thirsting Blade), once they've loaded. */
 export const attacksPerAction = (c) => (CLS.read ? CLS.read.attacks(c) : 1);
 
 /**
  * Counters shown in the Resources column: [{ id, n, max, per: 'short' | 'long', kind: 'g' (gold counter) | 'rd' (red
- * limited use), dice: [sides] (superiority dice), die }]. TM1.0.1: from every class by its own level (multiclass), then
- * what the sheet itself says (its numbers win; counters only the sheet knows are added). TM1.13.0: the class counters
+ * limited use), dice: [sides] (superiority dice), die }]. From every class by its own level (multiclass), then
+ * what the sheet itself says (its numbers win; counters only the sheet knows are added). The class counters
  * come from the class slots' resource blocks (rules/class-read.js).
  */
 export function resourcesOf(c) {
@@ -82,7 +82,7 @@ export function supDie(c, used) {
   const left = r.dice.slice().sort((a, b) => b - a).slice(used || 0);
   return left[0] || r.dice[r.dice.length - 1];
 }
-/** Maneuver save DC: 8 + proficiency + Strength or Dexterity (the higher). TM1.14.0: maneuvers are book slots. */
+/** Maneuver save DC: 8 + proficiency + Strength or Dexterity (the higher). Maneuvers are book slots. */
 export const maneuverDC = (c) => 8 + ((c && c.prof) || 2) + Math.max(mod((c && c.ab && c.ab.str) || 10), mod((c && c.ab && c.ab.dex) || 10));
 
 // the sheet, read once per character text (the bar asks many times a second)
@@ -98,21 +98,20 @@ export { sheetOf as readSheet };
 export function rangeOf(text) {
   const t = String(text || '');
   const r = /(?:range\s*\(?\s*)?(\d+)\s*\/\s*(\d+)/i.exec(t);
-  // TM1.10.1 (S13): a monster's "Melee or Ranged Weapon Attack" is melee within reach and thrown beyond, like a javelin
+  // A monster's "Melee or Ranged Weapon Attack" is melee within reach and thrown beyond, like a javelin
   if (r && /range|ranged|thrown|ammunition|\//i.test(t)) return { rng: +r[1], lng: +r[2], ranged: !/melee or ranged/i.test(t) && (!/melee/i.test(t) || /ranged/i.test(t)) };
-  const one = /ranged[^.]*?range\s*(\d+)\s*f(?:ee)?t/i.exec(t); // TM1.10.1 (S13): "Ranged Spell Attack: … range 150 ft."
+  const one = /ranged[^.]*?range\s*(\d+)\s*f(?:ee)?t/i.exec(t); // "Ranged Spell Attack: … range 150 ft."
   if (one) return { rng: +one[1], lng: 0, ranged: true };
   const reach = /reach\s*(\d+)/i.exec(t);
   return { rng: reach ? +reach[1] : /\breach\b/i.test(t) ? 10 : 5, lng: 0, ranged: false };
 }
 
-/** A spell's area from its SRD text (TM1.0.2: rules/targeting.js, which also reads walls and "within N feet of a point"). */
+/** A spell's area from its SRD text (rules/targeting.js, which also reads walls and "within N feet of a point"). */
 export const areaOf = areaOfText;
 // a weapon from a character's sheet
 function weaponSlot(w, i, c) {
   const r = rangeOf(w.notes + ' ' + w.n);
-  const thrown = /thrown/i.test(w.notes);
-  const ranged = r.ranged && !thrown;
+  const ranged = r.ranged && (!/thrown/i.test(w.notes) || /\b(dart|net)s?\b/i.test(w.n)); // a hand axe is melee until it is thrown; a dart is only ever thrown
   const d = parseDamage(w.dmg);
   return {
     id: 'w' + i, ...iconsFor(w.n, ranged), k: 'atk', n: w.n,
@@ -125,29 +124,29 @@ function weaponSlot(w, i, c) {
 const walksSummon = (s) => ['always', 'fail', 'hit'].some((k) => (s[k] || []).some((b) => b && b.b === 'summon'));
 const tabOfTime = (time) => {
   const t = String(time || '').toLowerCase();
-  if (/^[fh]$/.test(t)) return 'a'; // TM1.10.1 (S11): a book feature's letters: F free, H on a hit (P, M: not on the bar)
+  if (/^[fh]$/.test(t)) return 'a'; // a book feature's letters: F free, H on a hit (P, M: not on the bar)
   if (/bonus|\bba\b|^1ba$|^b$/.test(t)) return 'b';
   if (/reaction|^1r$|\br\b/.test(t)) return 'r';
   if (/action|^1a$|\ba\b/.test(t)) return 'a';
   return '';
 };
 /**
- * A spell on a character's sheet as a slot. TM1.0.2 (items 8, 10, 19, 23): its targeting details come from
+ * A spell on a character's sheet as a slot. Its targeting details come from
  * rules/targeting.js spellInfo() — the private rules data (`opts.rules`: name → row), the table's spell-area presets
  * (`opts.presets`) and the SRD text — and the slot carries them all (`info`), so the hover card shows them and a click
  * does what they say.
  */
 export function spellSlot(s, srd, c, opts = {}) {
   const row0 = opts.rules ? opts.rules.get(String(s.n || '').toLowerCase()) || null : null;
-  // TM1.0.8: a row made from a book slot carries the slot (blocks/row.js rowOf); for an SRD spell it is the DM's edit
+  // A row made from a book slot carries the slot (blocks/row.js rowOf); for an SRD spell it is the DM's edit
   const own = (row0 && row0.slot) || null;
   const row = own && srd ? null : row0;
   const info = spellInfo(s, srd, row, opts.presets || [], c);
   const preset = !!presetOf(s.n, opts.presets || []);
-  // TM1.0.7: the spell's slot (src/rules/slots/main.slots.json) holds its rules; an edited value there wins
+  // The spell's slot (src/rules/slots/main.slots.json) holds its rules; an edited value there wins
   const aslot = opts.aslots && opts.aslots.spell && srd ? opts.aslots.spell(info, s.n, (!!row && !own) || preset) : null;
   if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
-  // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (TM1.10.1, S11: Prayer of Healing)
+  // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (Prayer of Healing)
   const summons = walksSummon(own || aslot || {}) && (own || /minute/i.test(info.time));
   const works = info.heal || info.temp || summons; // wards and glyphs work later, not on the cast
   const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
@@ -175,13 +174,13 @@ const ordinal = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : '
 
 /**
  * Every slot a player character has: { a: [...], b: [...], r: [...], t: [...traits] } in the order they show. `srdSpells`
- * is the SRD spell list (or [] while it loads). TM1.0.1: what the character's own sheet says comes in too (features,
+ * is the SRD spell list (or [] while it loads). What the character's own sheet says comes in too (features,
  * feats, maneuvers: `fromSheet` slots, whose hover card shows the player's own words), Shove is a bonus action for
  * everyone (the table's rule), and the Traits tab lists what is always on.
  */
 export function characterSlots(c, srdSpells = [], opts = {}) {
   const T = { a: [], b: [], r: [], t: [] };
-  const SHOVE_B = actionSlot('shove-b'); // The DM's table rule (TM1.12.0: from the actions file)
+  const SHOVE_B = actionSlot('shove-b'); // The DM's table rule (from the actions file)
   if (!c) {
     for (const s of STANDARD) T.a.push(s);
     T.b.push(SHOVE_B);
@@ -197,7 +196,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   for (const [i, w] of (c.atk || []).entries()) if (!rows.some(([, x]) => x.n === w.n && x.hit === w.hit && x.dmg === w.dmg)) rows.push([i, w]);
   const weapons = [];
   const moved = { b: [], r: [] };
-  // TM1.18.0 (H1): D&D Beyond lists attack cantrips (Fire Bolt, Eldritch Blast…) in the attacks table: a row named like
+  // D&D Beyond lists attack cantrips (Fire Bolt, Eldritch Blast…) in the attacks table: a row named like
   // one of the character's spells, or an SRD or book spell, is that spell's slot (spell icon, spell attack), never a weapon
   const spellNames = new Map((srdSpells || []).map((x) => [norm(x.n), x]));
   const ownSpells = new Set((c.spells || []).map((x) => norm(x.n.replace(/^zzz_\s*/i, ''))));
@@ -209,7 +208,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
       continue;
     }
     const aslot = weaponSlot(w, i, c);
-    if (opts.aslots && opts.aslots.arm) opts.aslots.arm(aslot); // TM1.12.0: its SRD weapon's properties (weapons.slots.json)
+    if (opts.aslots && opts.aslots.arm) opts.aslots.arm(aslot); // its SRD weapon's properties (weapons.slots.json)
     const a = act.get(norm(w.n));
     if (a && (a.tab === 'b' || a.tab === 'r') && !/^unarmed strike/i.test(w.n)) {
       moved[a.tab].push({ ...aslot, cost: a.cost, pdf: a.txt, fromSheet: 1, atk: 0 });
@@ -223,15 +222,15 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
     known.add(tab + k);
     T[tab].push(t);
   };
-  // TM1.14.0: a feature's choice before the attack (Great Weapon Master on heavy melee weapons, Sharpshooter on ranged)
+  // A feature's choice before the attack (Great Weapon Master on heavy melee weapons, Sharpshooter on ranged)
   const togs = CLS.read && CLS.read.toggles ? CLS.read.toggles(c) : [];
   for (const w of weapons) for (const g of togs) {
     const fits = g.what === 'ranged' ? !!w.ranged : g.what === 'heavy' ? !w.ranged && /heavy/i.test((w.props || '') + ' ' + (w.m || '')) : true;
     if (fits && !(w.tog || []).some((x) => x.label === g.label)) w.tog = [...(w.tog || []), g];
   }
   for (const w of weapons) push('a', w);
-  // TM1.12.0: everyone has an unarmed strike (actions.slots.json): proficiency + STR to hit, 1 + STR bludgeoning.
-  // TM1.13.0: a monk's is the Martial Arts die + the better of STR and DEX
+  // Everyone has an unarmed strike (actions.slots.json): proficiency + STR to hit, 1 + STR bludgeoning.
+  // A monk's is the Martial Arts die + the better of STR and DEX
   let ownUnarmed = null;
   if (!rows.some(([, w]) => /^unarmed strike/i.test(w.n))) {
     const u = actionSlot('unarmed');
@@ -252,16 +251,16 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   }).filter(Boolean);
   const rowNames = new Set(weapons.concat(moved.b, moved.r).map((w) => norm(w.n)));
   for (const s of spells) if (!rowNames.has(norm(s.n))) push(s.tab, s); // a cantrip with its own attack row (Fire Bolt) shows once
-  const ct = CLS.read ? CLS.read.bar(c) : { a: [], b: [], r: [] }; // TM1.13.0: the class slots (rules/class-read.js)
+  const ct = CLS.read ? CLS.read.bar(c) : { a: [], b: [], r: [] }; // the class slots (rules/class-read.js)
   // a built-in class slot the sheet also names keeps its rules, and shows the player's words
   const fromPdf = (t) => {
-    const a = act.get(norm(t.n)) || (t.aka || []).map((n) => act.get(norm(n))).find(Boolean); // TM1.13.0: or another name a sheet uses
+    const a = act.get(norm(t.n)) || (t.aka || []).map((n) => act.get(norm(n))).find(Boolean); // or another name a sheet uses
     if (!a) return t;
     done.add(a);
     return { ...t, pdf: a.txt, cost: t.cost || (a.use ? { [a.use]: 1 } : null), fromSheet: 1 };
   };
   const unarmed = rows.map(([, w]) => w).filter((w) => /^unarmed strike/i.test(w.n)).sort((x, y) => (y.hit || 0) - (x.hit || 0))[0] || (ownUnarmed && ownUnarmed.dice.length ? ownUnarmed : null);
-  // TM1.13.0: a class slot that attacks with a melee weapon (Frenzy, Retaliation, Giant Killer) uses the first one carried
+  // A class slot that attacks with a melee weapon (Frenzy, Retaliation, Giant Killer) uses the first one carried
   const melee = weapons.find((w) => !w.ranged);
   const armed = (t) => (t.wpn && melee ? { ...melee, ...t, k: 'atk', atk: 0, i: t.i } : t);
   for (const t of ct.a) push('a', fromPdf(armed(t)));
@@ -270,7 +269,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   for (const a of sheet.acts) {
     if (done.has(a) || !extra[a.tab]) continue;
     if (/^unarmed strike/i.test(a.n) && ct.b.some((t) => t.id === 'martial')) continue; // the monk's Martial Arts slot is it
-    if (passive(a, opts)) { // TM1.18.0 (H2): always on (Hunter's Prey): the Traits, not a bar slot
+    if (passive(a, opts)) { // always on (Hunter's Prey): the Traits, not a bar slot
       T.t.push({ id: 't:' + norm(a.n), i: 'book', k: 'trait', n: a.n, sub: a.parent ? norm(a.parent) : '', m: '', pdf: a.txt, fromSheet: 1 });
       continue;
     }
@@ -283,10 +282,10 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   if (light.length >= 2 || (light.length === 1 && /\b2\b|two|pair|\(x2\)/i.test((c.atk[light[0].w] || {}).n || ''))) {
     const w = light[light.length > 1 ? 1 : 0];
     const d = parseDamage(w.dmg);
-    // TM1.10.1 (S20): only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
+    // Only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
     const ab = (k) => mod((c.ab && c.ab[k]) || 10);
     const offAb = characterHas(c, 'two-weapon-fighting') ? 0 : Math.max(0, /finesse/i.test(((c.atk[w.w] || {}).notes || '') + ' ' + (w.props || '')) ? Math.max(ab('str'), ab('dex')) : ab('str'));
-    T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: actionSlot('offhand').m, atk: 0, offhand: 1, // TM1.12.0: its words from actions.slots.json
+    T.b.unshift({ ...w, id: 'offhand', offAb, n: 'Off-hand ' + w.n, m: actionSlot('offhand').m, atk: 0, offhand: 1, // its words from actions.slots.json
       r: [['To hit', w.r[0][1]], ['Damage', d.dice.length ? d.dice.map((x) => 'd' + x).join('+').replace(/^d/, '1d') + (d.type ? ' ' + d.type : '') : w.dmg]] });
   }
   for (const t of moved.b) push('b', t);
@@ -307,7 +306,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   if (resourcesOf(c).some((r) => r.id === 'sup')) T.t.push({ id: 't:mdc', i: 'eye', k: 'trait', n: `Maneuver DC ${maneuverDC(c)}`, sub: 'battle master', m: '8 + proficiency + Strength or Dexterity: what targets save against (in play only the DM sees it).' });
   return T;
 }
-// TM1.18.0 (H2): a sheet feature with no action, bonus action or reaction, no cost, no uses and no save: nothing to click
+// A sheet feature with no action, bonus action or reaction, no cost, no uses and no save: nothing to click
 // (a book row whose slot is an action keeps it on the bar)
 function passive(a, opts) {
   if (a.tab !== 'a' || a.cost || a.use || a.save || a.free || a.onHit || whenOf(a.txt).tab) return false;
@@ -316,9 +315,9 @@ function passive(a, opts) {
 }
 const traitIcon = (t) => featureIcon(t.n) || (/sentinel|defen|armou?r|shield/i.test(t.n) ? 'sent' : /sight|vision|eye/i.test(t.n) ? 'eye' : /style|weapon|warrior|attack/i.test(t.n) ? 'sword' : t.sub === 'feat' ? 'star' : 'book');
 
-// a slot for something the sheet names that the app doesn't know by name (TM1.14.0: maneuvers are book slots)
+// a slot for something the sheet names that the app doesn't know by name (maneuvers are book slots)
 function sheetSlot(a, c, opts = {}) {
-  // TM1.0.2 (item 23): what the rules data from the DM's books says about it (our own words), when the sheet names it
+  // What the rules data from the DM's books says about it (our own words), when the sheet names it
   const row = opts.rules ? opts.rules.get(String(a.n || '').toLowerCase()) || opts.rules.get(norm(a.n)) || null : null;
   const ab = (k) => mod((c.ab && c.ab[k]) || 10);
   const t = {
@@ -326,17 +325,17 @@ function sheetSlot(a, c, opts = {}) {
     r: [...(a.cost && a.cost.sup ? [['Costs', '1 superiority die']] : []), ...(a.die && !a.cost ? [['Rolls', 'd' + a.die]] : [])], ann: 1,
   };
   if (a.free) t.free = 1;
-  // TM1.13.0: a book slot that is a recipe on a class slot (Divine Strike for a Tempest cleric) acts as that slot, with
+  // A book slot that is a recipe on a class slot (Divine Strike for a Tempest cleric) acts as that slot, with
   // the book's words
   const base = row && row.slot && row.slot.base && CLS.read ? CLS.read.recipe(row.slot.base, c) : null;
   if (base) return { ...base, id: 'x:' + a.id, n: a.n, m: row.does || base.m, pdf: a.txt, fromSheet: 1, r: [['From', String(row.book || '')]] };
   if (row) {
-    if (row.slot) Object.assign(t, { ic: row.slot.icon, k: row.slot.kind === 'feat' ? 'feat' : 'abil' }); // TM1.9.0
+    if (row.slot) Object.assign(t, { ic: row.slot.icon, k: row.slot.kind === 'feat' ? 'feat' : 'abil' });
     t.m = row.does || t.m;
     t.r.push(...[['Target', String(row.target || '—')], ...(row.roll && row.roll !== '-' ? [['Roll', String(row.roll).replace('save:', '') + (/^save/.test(row.roll) ? ' save' : '')]] : []), ['From', String(row.book || '')]]);
     if (!a.save && /^save:/.test(row.roll || '')) t.save = row.roll.slice(5, 8).toLowerCase();
     if (!a.rng && (row.target === 'one' || /^allies|^ally/.test(row.target || ''))) Object.assign(t, { aim: /^ally|^allies/.test(row.target) ? 'ally' : 'foe', rng: 30 });
-    if (row.slot && opts.aslots && opts.aslots.feat) opts.aslots.feat(row.slot, c, t); // TM1.10.1 (S16): rules/slots.js, with the slot files
+    if (row.slot && opts.aslots && opts.aslots.feat) opts.aslots.feat(row.slot, c, t); // rules/slots.js, with the slot files
   }
   // a save in the sheet's words: the DC comes from the sheet (Stunning Strike's "DC 13") and goes to the DM, hidden
   if (a.save) Object.assign(t, { save: a.save.a, dc: a.save.dc });
@@ -350,7 +349,7 @@ function sheetSlot(a, c, opts = {}) {
   return t;
 }
 
-// TM1.0.2: monsters' slots are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
+// Monsters' slots are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
 
 /** Feet between two tokens on the grid (5-ft squares, diagonals count 5 ft; their sizes count), 0 when touching. */
 export function feetBetween(a, b, cell) {
@@ -385,10 +384,10 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'frightened')) minus.push('you are frightened');
   if (has(target, 'invisible')) minus.push('target invisible');
   if (exhaustionOf(attacker) >= 3) minus.push('you are exhausted');
-  const fa = fxAgainst(target, aslot); // TM1.12.0: Dodge and other lasting effects (blocks/fx.js)
+  const fa = fxAgainst(target, aslot); // Dodge and other lasting effects (blocks/fx.js)
   plus.push(...fa.adv);
   minus.push(...fa.dis);
-  if (has(attacker, 'hidden')) plus.push('you are hidden'); // TM1.10.1 (S20): unseen attacker
+  if (has(attacker, 'hidden')) plus.push('you are hidden'); // unseen attacker
   if (has(target, 'hidden')) minus.push('target hidden');
   if (has(target, 'blinded')) plus.push('target blinded');
   if (has(target, 'restrained')) plus.push('target restrained');
@@ -405,14 +404,14 @@ export function attackMods(attacker, target, aslot, ft) {
 export function canPay(aslot, { slots = [], res = {}, max: max0 = {} } = {}) {
   const cost = aslot && aslot.cost;
   if (!cost) return { ok: true };
-  const max = aslot.uses ? { ...max0, [aslot.uses.id]: aslot.uses.max } : max0; // TM1.10.1 (S16): a feature's own uses
+  const max = aslot.uses ? { ...max0, [aslot.uses.id]: aslot.uses.max } : max0; // a feature's own uses
   if (cost.slot) {
     const free = slots.filter((s) => s.lvl >= cost.slot && s.used < s.n);
     return free.length ? { ok: true, lvl: free[0].lvl, pact: !!free[0].pact } : { ok: false, why: `No ${ordinal(cost.slot)}-level slots left` };
   }
   for (const k in cost) {
     if (!(k in max)) return { ok: false, why: 'Not available' };
-    const ms = /^ms(\d)$/.exec(k); // TM1.10.1 (S19): a monster's spent spell level, with a higher slot free
+    const ms = /^ms(\d)$/.exec(k); // a monster's spent spell level, with a higher slot free
     if (ms && (res[k] || 0) + cost[k] > max[k] && [6, 7, 8, 9, 2, 3, 4, 5].some((L) => L > +ms[1] && (max['ms' + L] || 0) > (res['ms' + L] || 0))) continue;
     if ((res[k] || 0) + cost[k] > max[k]) return { ok: false, why: `Not enough ${k === 'ki' ? 'ki' : 'uses'} left` };
   }

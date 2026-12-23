@@ -313,7 +313,7 @@ function charFor(s) {
 }
 /** Enemy on or off: kept on the NPC's character (and its saved entry), so it stays an enemy on every map. */
 function setEnemy(t, on) {
-  const c = DMm.charOf(t);
+  const c = DMm.charOf({ k: 'p', ch: t.ch }); // the sheet itself, without what its items add
   if (!c) return;
   DMm.npcChar({ ...c, enemy: on ? 1 : 0 }, c.id);
   t.foe = on ? 1 : 0;

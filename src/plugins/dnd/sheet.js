@@ -6,7 +6,10 @@
 import { byName } from '../../rules/lookup.js';
 import { ABILITIES, ABILITY_NAMES, SKILLS, classKeyOf, deathSave, hitDice, mod, rollRequest, sheetState, signed, slotsLeft, spendHitDie } from '../../rules/character.js';
 import { applyHp } from '../../rules/hit-points.js';
-import { rollMods } from '../../rules/effects.js';
+import { acMods, acWith, rollMods } from '../../rules/effects.js';
+import { withScores } from '../../rules/scores.js';
+import { fxWords } from '../../rules/blocks/fx.js';
+import { ITEM_CHARS, MAX_GIFTS } from '../../rules/sheet-state.js';
 import { BAR } from './bar-state.js';
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
@@ -34,11 +37,15 @@ const ORD = ['Cantrips', '1st level', '2nd level', '3rd level', '4th level', '5t
  */
 export function mountSheet(root, o) {
   const ui = { adv: 0, open: new Set(), all: false, srd: null, hpIn: '', tab: 'stats', menu: false };
-  let c = o.c;
+  let own = o.c; // the sheet itself; `c` is it with what its items and effects do to its scores
   let st = o.st;
+  let c = own;
+  const now = () => (c = withScores(own, o.tok && o.tok(), st.sh));
+  now();
   const sh = () => sheetState(st.sh);
 
   async function roll(what, extra = {}) {
+    now();
     /** @type {any} */
     const req = { ...rollRequest(c, what), ...extra };
     const t = o.tok && o.tok();
@@ -47,6 +54,7 @@ export function mountSheet(root, o) {
     const kind = what.k === 'skill' ? 'check' : what.k;
     if (t && ['check', 'save', 'init'].includes(kind)) {
       const f = rollMods(t, kind, what.s || what.a || '', null, null, c);
+      if (what.s === 'stealth' && acNow(c, sh(), mageOn()).stealth) f.dis.push('armour');
       const edge = edgeOf(f.adv, f.dis);
       if (edge.why.length) req.adv = edge.adv;
       req.bonus = [...(req.bonus || []), ...(f.bonus || [])].slice(0, 6);
@@ -106,9 +114,16 @@ export function mountSheet(root, o) {
     const t = o.tok && o.tok();
     return !!(t && (t.cond || []).includes('marmor'));
   };
+  // the AC with everything that changes it now (a ring, Shield of Faith…), as the Action bar shows it
+  function acOf() {
+    const g = acNow(c, sh(), mageOn());
+    const t = o.tok && o.tok();
+    const m = t ? acMods(t, 0, g) : { v: 0, why: [] };
+    return { ...g, ac: acWith(g.ac, m), how: g.how + (m.why.length ? ' · ' + m.why.join(', ') : '') };
+  }
   function hdr() {
     const s = sh();
-    const ac = acNow(c, s, mageOn());
+    const ac = acOf();
     const tot = Math.max(1, st.hpMax + (st.thp || 0));
     const hpPct = Math.max(0, Math.min(100, (100 * st.hp) / tot));
     const tPct = Math.min(100 - hpPct, (100 * (st.thp || 0)) / tot);
@@ -147,7 +162,8 @@ ${st.hp <= 0 ? death() : ''}`;
     const add = `<select data-cadd aria-label="Add a condition"><option value="">+ Condition</option>${Object.values(M).filter((x) => (x[0] === 'exhaustion' || !(t.cond || []).includes(x[0])) && x[0] !== 'dead' && x[0] !== 'bloodied').map((x) => `<option value="${esc(x[0])}">${esc(x[1])}${(t.cond || []).includes(x[0]) ? ' (one more level)' : ''}</option>`).join('')}</select>`;
     const I2 = o.insp ? o.insp() : null;
     const insp = I2 ? `<button class="insp${I2.armed ? ' on' : ''}" data-insp="1" ${I2.has ? '' : 'disabled'} title="${I2.has ? (I2.armed ? 'Inspiration will be spent on your next d20 (advantage). Click to keep it.' : I2.dm ? 'Inspiration: click to take it back' : 'Spend inspiration: your next d20 rolls with advantage') : I2.dm ? 'Give inspiration' : 'No inspiration (the DM gives it)'}">★ Inspiration</button>` : '';
-    return `<h4>Conditions</h4><div class="cndRow">${chips || '<span class="note" style="margin:0 6px 0 0">None now.</span>'}${add}</div>${insp ? '' : ''}`;
+    const also = t ? fxWords(t, c.speed) : []; // flying, one size larger, darkvision… while they last
+    return `<h4>Conditions</h4><div class="cndRow">${chips || '<span class="note" style="margin:0 6px 0 0">None now.</span>'}${add}</div>${also.length ? `<div class="note fxNow">Now: ${esc(also.join(' · '))}</div>` : ''}`;
   }
   function death() {
     const [s, f] = sh().ds;
@@ -213,13 +229,13 @@ ${ui.open.has(key) ? `<div class="desc">${markRules(esc(desc(s.n) || (ui.srd ? '
   // speed and the bar follow what's on (saved in the sheet state, so the DM sees it too)
   function gear() {
     const items = itemsOf(c, sh());
-    const g = acNow(c, sh(), mageOn());
+    const g = acOf();
     const on = new Set(g.eq);
     const warn = [g.slow ? 'Heavy armour without the Strength: −10 ft speed.' : '', g.stealth ? 'Disadvantage on Stealth in this armour.' : '',
       g.heavy && (c.feats || '').match(/\brage\b/i) ? 'Rage doesn’t work in heavy armour.' : ''].filter(Boolean);
     return `<h4>Armour Class ${g.ac}</h4><div class="note" style="margin:0 0 6px">${esc(g.how)}</div>
 <div class="gear">${items.map((it) => `<label class="gi ${it.kind}"><input type="checkbox" data-eq="${it.i}"${on.has(it.i) ? ' checked' : ''}> <span class="n">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''}</span><small>${it.kind === 'item' ? '' : it.kind}</small>${it.added ? `<button data-gdel="${it.i}" title="Remove">✕</button>` : ''}</label>`).join('') || '<div class="note">No equipment on this sheet.</div>'}</div>
-<div class="hpRow addG"><input type="text" id="dnGearIn" maxlength="40" placeholder="Add an item, e.g. Shield" aria-label="Add an item"><button data-gadd="1">Add</button></div>
+<div class="hpRow addG"><input type="text" id="dnGearIn" maxlength="${ITEM_CHARS}" placeholder="Add an item, e.g. Shield" aria-label="Add an item"><button data-gadd="1">Add</button></div>
 ${warn.length ? `<div class="note" style="color:#ffb4a8">${warn.map(esc).join(' ')}</div>` : ''}${g.other ? `<div class="note" title="Bonuses your D&amp;D Beyond sheet counts in its AC that aren’t armour or a shield (a fighting style, a ring…). Counted while your armour is ${g.armour ? 'on' : 'off'}.">${g.other > 0 ? '+' : ''}${g.other} AC from features</div>` : ''}
 ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<button data-pic="up">Upload a picture</button>${o.dicePic.has ? '<button data-pic="rm">Remove</button>' : ''}</div>` : ''}${o.theme ? `<h4>Theme colour</h4><div class="thRow" role="radiogroup" aria-label="Theme colour">${o.theme.swatches}</div>` : ''}`;
   }
@@ -255,6 +271,7 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
     return abilities() + skills();
   }
   function draw() {
+    now();
     const y = root.scrollTop;
     const typing = document.activeElement && document.activeElement.id === 'dnHpIn' && root.contains(document.activeElement);
     root.innerHTML = `<div class="dnSheet"><div class="pin">${hdr()}<div class="stabs" role="tablist">${TABS.map(([k, n, d]) => `<button type="button" role="tab" data-tab="${k}" class="${ui.tab === k ? 'cur' : ''}" aria-selected="${ui.tab === k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('')}</div></div>
@@ -378,8 +395,9 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
       return;
     }
     if (d.gadd) {
-      const v = String(root.querySelector('#dnGearIn').value || '').trim().slice(0, 40);
-      if (v) o.set({ sh: { ...sh(), gx: [...(sh().gx || []), v].slice(0, 12) } });
+      const v = String(root.querySelector('#dnGearIn').value || '').trim().slice(0, ITEM_CHARS);
+      if (v && (sh().gx || []).length >= MAX_GIFTS) return void o.note(`${MAX_GIFTS} items have been added already: take some off first.`);
+      if (v) o.set({ sh: { ...sh(), gx: [...(sh().gx || []), v] } });
       return;
     }
     if (d.gdel !== undefined) {
@@ -453,13 +471,13 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
   }, 700);
   return {
     update(nc, nst, colour) {
-      c = nc;
+      own = nc;
       st = nst;
       if (colour) o.colour = colour;
       draw();
     },
     get character() {
-      return c;
+      return own;
     },
   };
 }

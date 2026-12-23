@@ -370,8 +370,12 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Armoury and items
 
 - **Owner:** `rules/armoury.js` (`compile`: an entry → a normal slot), `apps/armoury/main.js` (the page), `plugins/dnd/armoury-dm.js` (at the table), `plugins/dnd/give.js`, `plugins/dnd/coin-pouch.js`.
-- **Messages:** down `gift`, `coins`; up `coins`.
-- **Tests:** `tests/unit/tm1200.test.mjs`, `tests/e2e/tm1200.test.mjs`, `tests/unit/tm117.test.mjs` (coins).
+  An item that acts on others, on a spot or calls something becomes a bar slot in `rules/item-act.js` (`itemAct`) and runs through the same flow as a spell (`bar-items.js` → `use` → `castFor`); one that helps
+  whoever uses it stays in `bar-items.js` `apply`. What is worn or active and changes a score is `rules/scores.js` (`withScores`: a derived character; the sheet itself never changes, `CH` and `sendSheet` keep the raw one).
+- **Messages:** down `gift`, `coins`, `sheet` (`ar`: the entries of the player's own items, used by `player-play.js`); up `coins`.
+- **Tests:** `tests/unit/tm1200.test.mjs`, `tests/e2e/tm1200.test.mjs`, `tests/unit/tm117.test.mjs` (coins), `tests/unit/tm1396.test.mjs`, `tests/e2e/tm1396.test.mjs`.
+- **Watch for:** `charOf` on the DM's table is the character *with* its items' scores: pass `{ k: 'p', ch }` for the sheet itself. What a worn effect may ask for (`what`) is the list in `rules/blocks/fx.js`
+  (`PHRASES`, `SAVE_ABOUT`); anything else is a note. A save tells the player what it is against (`ab` on `save`), never its DC.
 
 ## The Lab
 

@@ -11,10 +11,10 @@ import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { noHealFrom, rollMods } from '../../rules/effects.js';
+import { noHealFrom, rollMods, saveAbout } from '../../rules/effects.js';
 import { autoFails, exhaustionOf } from '../../rules/condition-rules.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
-import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet } from './dm.js';
+import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet, hpMoved } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { usedWords } from './bar-words.js';
@@ -50,11 +50,12 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
+  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, onHit, onFail, flatHit, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log });
-  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave }, []);
+  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound);
+  hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
   hooks.landed.push(relentless);
   hooks.landed.push(afterDamage);
@@ -155,6 +156,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
     const name = game.CONDMAP[c][1];
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !game.tokPlayers(t));
   }
+  if (c === 'invisible') delete t.ivb; // (whoever put it on says whether it ends with an attack)
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
@@ -162,6 +164,23 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   dropConc(t);
   game.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
   return true;
+}
+/** It attacked or cast a spell: an invisibility that doesn't survive that ends (the spell, the potion, the ring), and so does the concentration
+ *  that held only it. */
+export function appears(t, why) {
+  if (!t || !t.ivb || !(t.cond || []).includes('invisible')) return;
+  const cc = t.cc && t.cc.invisible;
+  setCond(t, 'invisible', 0, null);
+  log(t, [[t.nm || 'Someone', 1], [` ${why}: the invisibility ends`]], hiddenFrom(t));
+  if (cc && !board.V.tokens.some((x) => Object.values(x.cc || {}).includes(cc))) {
+    const by = board.V.tokens.find((x) => x.ccId === cc);
+    if (by) setCond(by, 'concentrating', 0, null);
+  }
+}
+// every roll passes here first: an attack gives an invisible creature away (its own roll keeps the advantage)
+function seenAttacking(roll) {
+  if (roll.who && roll.dice && roll.dice.includes(20) && /attack/i.test(roll.label || '') && !/damage|save/i.test(roll.label)) appears(game.tokById(roll.who.id), 'attacks');
+  return false;
 }
 // ---- concentration. A concentration spell's effects (markers, failed-save conditions, its area, a
 // Hold's repeat save) carry the cast's id; when the caster's concentration ends, they end with it. Casting a second
@@ -269,6 +288,7 @@ export function fromPlayer(p, d) {
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // du — an item's own duration
+    if (d.c === 'invisible' && d.on && d.n && (t.cond || []).includes('invisible')) t.ivb = 1; // a potion's or a ring's: until it attacks or casts
     return;
   }
   if (d.k === 'heal') {
@@ -321,7 +341,7 @@ async function playerHit(me, tgt, d) {
 }
 // ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {
-  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why });
+  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about ? { ab: r.about } : {}) });
   for (const m of openContests(t)) net.rsTo(p, m);
   for (const m of openPrompts(t)) net.rsTo(p, m);
 }
@@ -334,7 +354,8 @@ function resend(p, t) {
 export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = false, cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, onSave, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '' }; // the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, onSave, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
+  r.about = saveAbout({ spell, type: r.type, conds: [cond, ...[].concat(also || [])].filter(Boolean), why: r.why }); // for what helps only against some (an antitoxin, a Mantle of Spell Resistance)
   for (const tid of targets) {
     const t = game.tokById(tid);
     if (!t) continue;
@@ -342,7 +363,7 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
     const free = safe.includes(t.id) ? 'Careful Spell' : ''; // succeeds without a roll
     const auto = free ? '' : autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
     r.rows.push({ id: t.id, st: auto || free ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto, ...(free ? { safe: free } : {}) });
-    if (p && !auto && !free) net.rsTo(p, { t: 'save', sid: id, a, why: r.why, ...(heavy === t.id ? { dis: 1 } : {}) });
+    if (p && !auto && !free) net.rsTo(p, { t: 'save', sid: id, a, why: r.why, ...(r.about ? { ab: r.about } : {}), ...(heavy === t.id ? { dis: 1 } : {}) });
   }
   if (!r.rows.length) return null;
   R.set(id, r);
@@ -499,7 +520,7 @@ async function rollFor(r) {
     if (!t) continue;
     const v = saveBonus(t, r.a);
     // Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
-    const mo = rollMods(t, 'save', r.a, null, null, t.k === 'p' ? charOf(t) : null);
+    const mo = rollMods(t, 'save', r.a, null, null, charOf(t), false, r.about);
     if (r.heavy === t.id) mo.dis.push('Heightened Spell');
     const dice = [20, ...mo.dice.map((d) => d.n)];
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
@@ -595,7 +616,7 @@ function reopen(r, row, t, why) {
   row.nat = null;
   delete row.imm;
   row.st = p ? 'wait' : 'dm';
-  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why})`.slice(0, 70) });
+  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why})`.slice(0, 70), ...(r.about ? { ab: r.about } : {}) });
 }
 // a raging barbarian (11+) drops to 0: a Constitution save, DC 10 (+5 each time until a rest), for 1 HP instead
 function relentless(t) {

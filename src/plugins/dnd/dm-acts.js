@@ -16,7 +16,7 @@ import { mod } from '../../rules/character.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
-import { escapeDc } from './dm-riders.js';
+import { escapeDc, heldBy } from './dm-riders.js';
 import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
@@ -81,6 +81,8 @@ function slotFor(me, sp, given) {
     if (f) return f;
     const S = byName(srd, name);
     if (s || S) return spellSlot({ ...(s || { lvl: S.lvl, time: S.time, range: S.range, dur: S.dur }), n: (s || S).n.replace(/^zzz_\s*/i, '').trim() }, S || null, c, { presets: library.SPELLS || [], rules: B.rulesOf ? B.rulesOf() : null, aslots: B.aslots || null });
+    const it = B.aslots && B.aslots.itemNamed && B.aslots.itemNamed(name); // an item they used
+    if (it) return it;
   }
   const m = monOf(me);
   if (m) return Object.values(monsterSlots(m, srd, library.SPELLS || [], B.aslots || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
@@ -115,6 +117,7 @@ export function castFor(me, d0) {
   const tgts = (d.tgts || []).map((id) => game.tokById(id)).filter(Boolean);
   const c = charOf(me);
   const sp = String(d.sp || '');
+  if (!feat && !again && api.appears) api.appears(me, 'casts a spell'); // Invisibility ends
   log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
   // the use that ends the spell (Holy Weapon's burst) ends what it left behind first
   const last = again && I.again && I.again.ends;
@@ -141,7 +144,7 @@ export function castFor(me, d0) {
   // a harmful spell ends its caster's own Sanctuary
   const endsSanct = () => (me.cond || []).includes('sanct') && (I.dmg || I.save) && targets.some((x) => x.id !== me.id && (x.k === 'p') !== (me.k === 'p')) && api.setCond(me, 'sanct', 0, null);
   if (d.tpl) {
-    targets = [...new Set(areas.flatMap(inTpl))].filter((x) => !(I.area && I.area.sh === 'emanation' && x.id === me.id) && !(I.side === 'foes' && (x.k === 'p') === (me.k === 'p'))); // in two of its areas: hit once
+    targets = [...new Set(areas.flatMap(inTpl))].filter((x) => !(I.area && I.area.sh === 'emanation' && !I.area.me && x.id === me.id) && !(I.side === 'foes' && (x.k === 'p') === (me.k === 'p'))); // in two of its areas: hit once
     for (const T of board.V.tpls.filter((q) => areas.includes(q.id))) {
       if (/fire/i.test(I.dmg ? I.dmg.type : '') && board.goreAsh) {
         board.goreAsh(T);
@@ -164,13 +167,24 @@ export function castFor(me, d0) {
   const onFail = (x) => {
     if (blocksFail) blocksFail(x);
     if (I.land && I.land.fail) landBlocks(x, I.land.fail.filter((b) => b !== pushed), cast);
+    if (I.esc) setTimeout(() => heldBy(x, me, I.esc, I.cond), 0); // once the condition is on
     if (I.kill && x.k === 'p') damage(x, (x.hp || 0) + (x.thp || 0), { who: { id: me.id, nm: me.nm || '' }, label: sp });
     else if (I.kill) game.tokSetHp(x, 0); // Quivering Palm
   };
+  // an item that ends conditions (Restorative Ointment), or whose area does nothing once it has been used
+  for (const c of I.ends || []) for (const x of targets) if ((x.cond || []).includes(c)) api.setCond(x, c, 0, me);
+  if (feat && areas.length && !I.save && /instant/i.test(I.dur || '')) setTimeout(() => {
+    board.V.tpls = board.V.tpls.filter((q) => !areas.includes(q.id));
+    game.tokChanged();
+  }, 3000);
   // back from the dead at 1 HP (Revivify, Raise Dead…), or stable at 0 (Spare the Dying): death saves cleared (item 22)
-  if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp)) {
+  if (/^(revivify|raise dead|resurrection|true resurrection|reincarnate)$/i.test(sp) || /^spare the dying$/i.test(sp) || I.stable) {
     for (const x of targets) {
-      const up = !/spare/i.test(sp);
+      const up = !/spare/i.test(sp) && !I.stable;
+      if (I.stable && (x.k !== 'p' || (x.hp || 0) > 0)) { // (a monster at 0 HP is dead: the DM's call)
+        ui.toast(`${x.nm || 'They'} isn’t dying.`, true);
+        continue;
+      }
       if (!up && x.k === 'p' && (x.cond || []).includes('dead')) {
         ui.toast(`${x.nm || 'They'} is dead: ${sp} only helps the dying.`, true);
         continue;
@@ -206,7 +220,10 @@ export function castFor(me, d0) {
   // its other lasting effects: on the caster (an area that is also an attack), or the targets
   if (!T1 && own.length) for (const x of d.tpl || I.save ? [me] : targets) putMarks(x, own, cast);
   // conditions with no save: Invisibility, Power Word Stun/Kill; Sleep and Color Spray work through a pool of hit points
-  if (I.cond && !I.save && !I.atk && !T1) noSave(cast, t, targets, tag);
+  if (I.cond && !I.save && !I.atk && !T1) noSave(cast, t, targets, tag).then(() => {
+    // the invisibility that ends when it attacks or casts (Greater Invisibility's doesn't)
+    if (I.cond === 'invisible' && (feat || /^invisibility$/i.test(sp))) for (const x of targets) if ((x.cond || []).includes('invisible')) x.ivb = 1;
+  });
   // an attack spell's other effects, and a save of its own, wait for the DM to call the attack a hit
   if (I.atk && !I.save && !selfCast && targets.length) HIT.set(me.id, { at: Date.now(), go: (hit) => hitLands(targets[0], cast, hit) });
   // Spirit Guardians and Moonbeam ask for saves as creatures enter or start their turns, not on the cast

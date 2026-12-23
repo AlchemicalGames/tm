@@ -1,4 +1,4 @@
-// TM1.0.2 (items 4, 13, 15, 18, 21, 22): the numbers behind effects that change rolls — Bless and Bane, Hunter's Mark
+// The numbers behind effects that change rolls — Bless and Bane, Hunter's Mark
 // and Hex, Rage, Dodge, Help, Shield, Shield of Faith, Mage Armor, Haste and Slow, Sneak Attack, Divine Smite, Lay on
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
@@ -8,26 +8,26 @@ import { autoFails, conditionDis } from './condition-rules.js';
 import { fxRoll, fxAc, fits, fxOf, SKILL_AB as SAB } from './blocks/fx.js';
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
-/** TM1.10.1 (S20): Dodge is lost while incapacitated or at speed 0. */
+/** Dodge is lost while incapacitated or at speed 0. */
 export const dodges = (t) => has(t, 'dodging') && !['incapacitated', 'grappled', 'restrained', 'paralyzed', 'stunned', 'petrified', 'unconscious'].some((c) => has(t, c));
 
 /** Divine Smite dice: 2d8 + 1d8 per slot level above 1st (max 5d8), +1d8 against undead or fiends. */
 export const smiteDice = (slot, fiendOrUndead) => Math.min(5, 1 + Math.max(1, slot)) + (fiendOrUndead ? 1 : 0);
-// TM1.13.0: Rage's bonus, Sneak Attack's dice, the Lay on Hands pool and the inspiration die are in the class slots
+// Rage's bonus, Sneak Attack's dice, the Lay on Hands pool and the inspiration die are in the class slots
 // (slots/classes/*.slots.json, rules/class-read.js); rage and Reckless Attack act through their lasting effects (blocks/fx.js).
 
 /**
  * Extra dice and modifiers on a d20 roll from what's on the roller (and the target): { bonus: [{ v, k }], dice: [{ n, k,
  * sign }], adv: [reasons], dis: [reasons], fail: the condition that fails this save without a roll }. kind: 'atk' | 'save' | 'check' | 'init'; ab: the ability ('str', 'dex'…) or
- * a skill; c: the character; off: it isn't its turn.
+ * a skill; c: the character; off: it isn't its turn; about: what a save is against (saveAbout).
  */
-export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null, off = false) {
+export function rollMods(roller, kind, ab = '', target = null, aslot = null, c = null, off = false, about = '') {
   const out = { dice: [], adv: [], dis: conditionDis(roller, kind, SAB[ab] || ab) };
   const fail = kind === 'save' && autoFails(roller, ab);
   if (fail) out.fail = fail;
   if (has(roller, 'blessed') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bless', sign: 1 });
   if (has(roller, 'baned') && (kind === 'atk' || kind === 'save')) out.dice.push({ n: 4, k: 'Bane', sign: -1 });
-  // TM1.0.5 (item 17): Guidance (a d4 on one ability check) and Resistance (a d4 on one save), used up by that roll
+  // Guidance (a d4 on one ability check) and Resistance (a d4 on one save), used up by that roll
   if (has(roller, 'guided') && kind === 'check') out.dice.push({ n: 4, k: 'Guidance', sign: 1, use: 'guided' });
   if (has(roller, 'resisted') && kind === 'save') out.dice.push({ n: 4, k: 'Resistance', sign: 1, use: 'resisted' });
   if (kind === 'atk' && has(roller, 'heated')) out.dis.push('heat metal'); // holding the red-hot object
@@ -39,8 +39,8 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
   if (kind === 'atk' && has(roller, 'goaded') && target && target.id !== roller.gd) out.dis.push('goaded'); // only against others than the goader
   out.bonus = out.bonus || [];
   if (kind === 'atk' && has(roller, 'empowered') && roller.ew && roller.ew.hit && fits(roller.ew.what, { aslot })) out.bonus.push({ v: roller.ew.hit, k: String(roller.ew.n).slice(0, 30) }); // Elemental Weapon
-  // TM1.12.0: what the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
-  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c, target, off }); // TM1.13.0: c for bonuses by level
+  // What the creature's lasting effects do (blocks/fx.js: Dodge, Help, potions, any slot's buff block)
+  const f = fxRoll(roller, kind, { ab: SAB[ab] ? SAB[ab] : ab, skill: SAB[ab] ? ab : '', aslot, c, target, off, about }); // c for bonuses by level
   out.adv.push(...f.adv);
   out.dis.push(...f.dis);
   out.bonus.push(...f.bonus);
@@ -50,8 +50,10 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
   if (f.mn) out.mn = f.mn;
   return out;
 }
-/** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. */
-export function acMods(t, footwork = 0) {
+/** What a save is against, for the effects that only help against some: 'spells', 'poison', the conditions it brings… */
+export const saveAbout = ({ spell = false, type = '', conds = /** @type {string[]} */ ([]), why = '' }) => [spell ? 'spells' : '', type === 'poison' || conds.includes('poisoned') ? 'poison' : '', /\bbreath\b/i.test(why) ? 'dragon breath weapons' : '', ...conds].filter(Boolean).join(',').slice(0, 80);
+/** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. `gear`, `aslot`: blocks/fx.js fxAc. */
+export function acMods(t, footwork = 0, gear = null, aslot = null) {
   let v = 0;
   const why = [];
   if (has(t, 'shielded')) (v += 5, why.push('Shield +5'));
@@ -59,9 +61,9 @@ export function acMods(t, footwork = 0) {
   if (has(t, 'hasted')) (v += 2, why.push('Haste +2'));
   if (has(t, 'slowed')) (v -= 2, why.push('Slow −2'));
   if (footwork) (v += footwork, why.push(`Evasive Footwork +${footwork}`));
-  const f = fxAc(t); // TM1.12.0: lasting effects' AC blocks
+  const f = fxAc(t, gear, aslot); // lasting effects' AC blocks
   if (f.v) (v += f.v, why.push(...f.why));
-  return { v, why, ...(f.min ? { min: f.min } : {}) };
+  return { v, why, ...(f.min ? { min: f.min } : {}), ...(f.base ? { base: f.base } : {}) };
 }
 /** Advantage (1) or disadvantage (-1) on this creature's initiative, from its lasting effects and passive features. */
 export function initEdge(t, c = null) {
@@ -69,13 +71,13 @@ export function initEdge(t, c = null) {
   return m.adv.length && !m.dis.length ? 1 : m.dis.length && !m.adv.length ? -1 : 0;
 }
 /** An AC with those changes on it: never under a marker's own lowest (Barkskin's 16). */
-export const acWith = (ac, m) => Math.max(ac + m.v, m.min || 0);
+export const acWith = (ac, m) => Math.max(Math.max(ac, m.base || 0) + m.v, m.min || 0);
 /** Extra damage dice the attacker adds against this target: Hunter's Mark (weapon attacks), Hex (any attack), a curse of its own
  *  (a marker holding a damage.rider block). */
 export function markDice(attacker, target, aslot = null) {
   const out = [];
   if (!target || !attacker) return out;
-  // { marked: casterId, hexed: casterId }; TM1.18.0 (G): mkBy (mk is the look key on a player's copy; old saves had mk)
+  // { marked: casterId, hexed: casterId }; mkBy (mk is the look key on a player's copy; old saves had mk)
   const by = target.mkBy || (target.mk && typeof target.mk === 'object' ? target.mk : {});
   if (has(target, 'marked') && !(aslot && (aslot.k === 'spell' || aslot.spellAtk)) && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
   if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex' });
@@ -90,7 +92,7 @@ export function markDice(attacker, target, aslot = null) {
 export const contestWinner = (attacker, defender) => (attacker > defender ? 'attacker' : 'defender');
 /** Sizes in order; a grapple or shove target more than one size larger gets a warning (not a block). */
 export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
-/** TM1.19.0 (A2): a token's size rank (0 tiny … 5 gargantuan): its monster's size letter, else its footprint (srd: the SRD data). */
+/** A token's size rank (0 tiny … 5 gargantuan): its monster's size letter, else its footprint (srd: the SRD data). */
 export function sizeRank(t, srd) {
   const z = t.mon && srd && srd.m && srd.m[t.mon] && srd.m[t.mon].z;
   const at = z ? 'TSMLHG'.indexOf(z) : -1;
@@ -178,7 +180,7 @@ export function looksOf(t, max = 3) {
   }
   return out.slice(0, max);
 }
-/** TM1.0.6 (N6): the grid squares a creature takes up ("x,y" keys): one for Medium and smaller, 2×2 Large, 3×3 Huge… */
+/** The grid squares a creature takes up ("x,y" keys): one for Medium and smaller, 2×2 Large, 3×3 Huge… */
 export function squaresOf(t, cell) {
   const n = Math.max(1, Math.round(t.sz || 1));
   const x0 = Math.floor((t.x - (n * cell) / 2) / cell + 0.01);
@@ -188,7 +190,7 @@ export function squaresOf(t, cell) {
   return out;
 }
 /**
- * TM1.18.0 (G): Hunter's Mark and Hex move to a new creature (a bonus action, no slot) once the one carrying the mark
+ * Hunter's Mark and Hex move to a new creature (a bonus action, no slot) once the one carrying the mark
  * drops to 0 HP (or is gone), while the caster still concentrates on the spell. buff: 'marked' | 'hexed'.
  */
 export function markCanMove(caster, tokens, buff, spell) {

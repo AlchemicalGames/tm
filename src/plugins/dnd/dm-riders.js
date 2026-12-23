@@ -17,6 +17,14 @@ let api = null;
 const ESC = new Map(); // token id → the escape DC of what holds it
 /** The escape DC holding a creature (dm-acts.js contest), or 0. */
 export const escapeDc = (t) => (t && ESC.get(t.id)) || 0;
+/** Something with an escape DC took hold of it (Rope of Entanglement, a tattoo's tendrils). */
+export function heldBy(t, by, dc, cond) {
+  if (!(t.cond || []).includes(cond)) return;
+  ESC.set(t.id, dc);
+  if (cond === 'grappled') t.gb = by.id;
+  else t.gres = 1;
+  game.tokChanged();
+}
 /** api: { setCond, push, damage, log }. */
 export const ridersStart = (a) => (api = a);
 

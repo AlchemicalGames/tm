@@ -1,4 +1,4 @@
-// TM1.20.0 (armoury-plan.md): the Armoury. Weapons, armour, shields, items, consumables and magic items as simple
+// The Armoury. Weapons, armour, shields, items, consumables and magic items as simple
 // entries that each become a normal slot (so the table and the Action bar need nothing new to use them). Pure functions.
 //
 // An entry (every field but id, name and type may be left out):
@@ -13,7 +13,7 @@
 //   armour:  base (an armour key: 'padded' … 'plate'; a shield has none), bonus (magic), resist (a damage type)
 //   wear:    blocks that work while it is carried (bonus to ac / save / check, defence, speed, advantage, sense)
 //   use:     blocks when it is used (heal, tempHP, condition, buff, damage, save…), when ('action' | 'bonus' | 'free'),
-//            aim ('self' | 'ally' | 'foe' | 'area'), range { ft }, uses (1: used up), charges { n, per ('dawn' |
+//            aim ('self' | 'ally' | 'foe' | 'point' | 'area'), area { sh, ft, w, from }, range { ft }, uses (1: used up), charges { n, per ('dawn' |
 //            'long' | 'short'), back (text, e.g. '1d6+1') }, cast (a spell's name: a scroll or wand casts it)
 // No attunement (Hugh): an item works as soon as it is carried or worn.
 
@@ -76,6 +76,7 @@ export function checkEntry(e) {
   if (e.bonus !== undefined && !(Number.isInteger(+e.bonus) && +e.bonus >= 0 && +e.bonus <= 3)) out.push('bonus must be 0–3');
   if (e.extra && !/^\d*d\d+(\s*[+-]\s*\d+)?$/.test(String(e.extra.dice || ''))) out.push('extra damage needs dice like 1d6');
   if (e.charges && !(+e.charges.n > 0)) out.push('charges need a number');
+  if (e.area && !(e.area.sh && e.area.ft > 0)) out.push('an area needs a shape and a size');
   for (const k of ['wear', 'use']) if (e[k] !== undefined && !Array.isArray(e[k])) out.push(k + ' must be a list of blocks');
   return out;
 }
@@ -123,12 +124,14 @@ export function compile(e, slots = new Map()) {
   if (e.charges && +e.charges.n > 0) use.push({ b: 'resource', res: e.id, n: -1, max: String(+e.charges.n), per: e.charges.per || 'dawn', label: 'charges', red: true });
   // Hugh (2026-12-12): only a consumable counts down when used; any other item stays
   if (e.type === 'consumable' && !(e.charges && +e.charges.n > 0)) use.push({ b: 'resource', item: true, n: -1 });
-  const always = [...wearFx, ...use];
+  const hits = use.some((b) => b && b.b === 'attack'); // used by an attack roll: what follows is what a hit does
+  const own2 = (b) => b.b === 'resource' || b.b === 'note';
+  const always = [...wearFx, ...(hits ? use.filter(own2) : use)];
   if (!always.length || (e.text && !use.some((b) => b.b !== 'resource'))) always.push({ b: 'note', tell: true, say: e.text ? `uses ${e.name} (Text only: the DM decides what it does)` : `uses ${e.name}` });
   return { ...own, kind: 'item', when: e.when || (use.some((b) => b.b !== 'resource' && b.b !== 'note') || e.cast ? 'action' : 'passive'), for: 'item', icon: e.icon || (e.type === 'consumable' ? 'potion' : 'use'),
     ...(e.aim ? { aim: e.aim } : {}), ...(e.range && e.range.ft ? { range: { ft: +e.range.ft } } : {}),
     ...(e.charges && +e.charges.n > 0 ? { charges: { n: +e.charges.n, per: e.charges.per || 'dawn', ...(e.charges.back ? { back: e.charges.back } : {}) } } : {}),
-    ...(e.cast ? { cast: e.cast } : {}), always, ...(e.anim ? { anim: e.anim } : { anim: { use: e.type === 'consumable' ? 'curewounds' : 'buff' } }), ...meta };
+    ...(e.area && e.area.sh ? { area: { w: 5, from: 'point', ...e.area } } : {}), ...(e.cast ? { cast: e.cast } : {}), ...(hits ? { hit: use.filter((b) => !own2(b)) } : {}), always, ...(e.anim ? { anim: e.anim } : { anim: { use: e.type === 'consumable' ? 'curewounds' : 'buff' } }), ...meta };
 }
 
 /** Every entry of these files as slots, in a slot file's shape ({ file, slots }), for slotSet().add(). */

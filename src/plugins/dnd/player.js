@@ -2,7 +2,7 @@
 // The dnd plug-in on a remote player's page: their own character sheet (the Sheet button on their toolbar),
 // sending the character they brought on the join card, and the opportunity attack prompt. The DM table keeps the
 // sheet's state; this page shows it, rolls with the play plug-in's dice and asks the DM for changes.
-import { game, camera, net, ui } from '../table-api.js';
+import { game, net, ui } from '../table-api.js';
 import { opportunity } from './action-bar.js';
 import { loadLive, dock, PL } from '../play/index.js';
 import { blankCharacter, sheetState } from '../../rules/character.js';
@@ -48,15 +48,20 @@ export function playerStart(DN) {
   pen.onclick = () => pane.querySelector('.dnSheet .hdr>[data-f=menu]')?.click();
   shell.acts.append(pen);
   if (DN.sheet) message(DN.sheet);
+  // what lasts on them or is worn changes their numbers: the open sheet follows (a token's news comes apart from the sheet's)
+  let was = '';
+  setInterval(() => {
+    const t = !pane.hidden && sheetUi && ME.c ? mine() : null;
+    const now = t ? [t.cond, t.wear].join('|') : was;
+    if (now === was) return;
+    was = now;
+    sheetUi.update(ME.c, ME.st);
+  }, 400);
 }
 
 export function message(m) {
   if (m.t === 'sheet') {
     ME.c = m.c;
-    // the Armoury entries for their own items join their slots (and their armour's numbers the AC)
-    const arKey = Array.isArray(m.ar) ? JSON.stringify(m.ar) : '';
-    if (arKey && arKey !== ME.arKey) import('../../rules/srd/load.js').then((L) => L.setArmoury(m.ar)).then(() => camera.draw && camera.draw()).catch(() => {});
-    ME.arKey = arKey;
     ME.st = { hp: 0, hpMax: 0, thp: 0, ...(m.st || {}), sh: sheetState(m.st && m.st.sh) };
     // HP changed here and not yet answered by the DM table is kept over an older sheet still on its way, so
     // the next change starts from it (damage straight after Temp HP once used the old temporary HP)

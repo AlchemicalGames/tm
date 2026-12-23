@@ -4,10 +4,13 @@
 // throwing one carries out its blocks (healing, temporary HP, a lasting effect, a condition, a slot it grants, an
 // attack) and counts it down; Ready picks the action its reaction will do; ammunition is counted (never blocking).
 import { PL } from '../play/index.js';
-import { ui } from '../table-api.js';
+import { board, ui } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
-import { DAMAGE_TYPES_SHORT } from '../../rules/blocks/fx.js';
-import { B } from './bar-state.js';
+import { DAMAGE_TYPES_SHORT, fxGrants } from '../../rules/blocks/fx.js';
+import { B, BAR, nm } from './bar-state.js';
+import { gapFt } from '../../rules/effects.js';
+import { CELL } from '../../stamps/art/index.js';
+import { rollDie } from '../../core/random.js';
 import { itemRows, itemCost } from './bar-itab.js';
 import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
@@ -70,27 +73,69 @@ export async function runItem(A, t, tab, { s, n, key, q }) {
     const w = { ...set.weaponSlot(s, A.c || {}, s.name), item: s.id, onUse: count };
     return use(A, w, tab);
   }
+  // one that acts on others, on a spot or calls something: aimed and carried out like a spell, with its own DC
+  const out = set.itemAct && set.itemAct(s);
+  if (out) return use(A, { ...out, free: t.free, onUse: count }, tab);
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
-  if (ch) return showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count)]));
-  return apply(A, t, tab, s, n, L, '', count);
+  const to = (tgt) => (ch ? showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count, tgt)])) : apply(A, t, tab, s, n, L, '', count, tgt));
+  // a potion can be given to a friend within reach (an action, whatever drinking one costs)
+  const near = /\bpotion|elixir|antitoxin|philter/i.test(s.name) ? friends(A.t) : [];
+  if (!near.length || PL.lab) return to(null);
+  return showNext(A, `${esc(s.name)}:`, [['Drink it', true, () => to(null)], ...near.slice(0, 4).map((x) => [`Give to ${esc(nm(x))}`, false, () => to(x)])]);
 }
-async function apply(A, t, tab, s, n, L, pickd, count) {
+/** Its own side within 5 ft, the worst hurt first. */
+const friends = (me) => board.V.tokens.filter((x) => x !== me && x.lv === me.lv && !x.hide && (x.k === 'p') === (me.k === 'p') && !(x.cond || []).includes('dead') && gapFt(me, x, CELL) <= 5).sort((a, b) => ((b.cond || []).includes('unconscious') ? 1 : 0) - ((a.cond || []).includes('unconscious') ? 1 : 0));
+/** A lasting effect's seconds: its own, or its hours rolled now (Potion of Growth: 1d4). */
+const lasts = (b) => {
+  const h = /^(\d*)d(\d+)$/.exec(b.hours || '');
+  return h ? Array.from({ length: +h[1] || 1 }, () => rollDie(+h[2])).reduce((x, y) => x + y, 0) * 3600 : b.dur || 0;
+};
+/** Its blocks on whoever uses it, or on `tgt`, the friend it was given to. */
+async function apply(A, t0, tab0, s, n, L, pickd, count, tgt = null) {
+  const t = tgt ? { ...t0, free: 0 } : t0;
+  const who = tgt || A.t;
+  let time = '';
   count();
-  spend(A, t, tab);
+  spend(A, t, tgt ? 'a' : tab0);
   for (const b of L) {
     if (b.b === 'heal') {
       const dice = [];
       for (const [, k, d] of String(b.dice || '').matchAll(/(\d*)d(\d+)/g)) for (let i = 0; i < (+k || 1); i++) dice.push(+d);
-      const r = await roll(A, { dice, bonus: b.bonus ? [{ v: b.bonus, k: s.name.slice(0, 30) }] : [], label: s.name });
-      if (r) heal(A, A.t, r.total, { rid: r.id, spell: 'potion' });
-    } else if (b.b === 'tempHP') heal(A, A.t, b.bonus || 0, { temp: 1, spell: s.name });
-    else if (b.b === 'buff' && b.look) cond(A, A.t, pickd ? `${b.look}.${pickd}` : b.look, 1, b.dur ? { dur: b.dur } : null);
-    else if (b.b === 'condition' && b.self) cond(A, A.t, b.cond, 1, b.dur ? { dur: b.dur } : null);
-    else if (b.b === 'grant' && b.slot) patch(A, (sh) => { sh.ax = [...new Set([...(sh.ax || []), b.slot])]; }); // a slot it gives (Fire Breathing)
+      const r = await roll(A, { dice, bonus: b.bonus ? [{ v: b.bonus, k: s.name.slice(0, 30) }] : [], label: tgt ? `${s.name} for ${nm(tgt)}` : s.name });
+      if (r) heal(A, who, r.total, { rid: r.id, spell: 'potion' });
+    } else if (b.b === 'tempHP') heal(A, who, b.bonus || 0, { temp: 1, spell: s.name });
+    else if (b.b === 'buff' && b.look && !b.look.startsWith('wear.')) {
+      const dur = lasts(b);
+      if (b.hours) time = ` (${dur / 3600} hour${dur > 3600 ? 's' : ''})`;
+      cond(A, who, pickd ? `${b.look}.${pickd}` : b.look, 1, dur ? { dur } : null);
+      const g = list(b.has).find((x) => x && x.b === 'grant'); // what it lets you do starts with all its uses
+      if (g && !tgt && A.kind === 'pc') patch(A, (sh) => { sh.rs = { ...(sh.rs || {}), [grantKey(g.slot)]: 0 }; });
+    } else if (b.b === 'condition' && b.self) cond(A, who, b.cond, 1, { dur: b.dur || 0, brk: b.cond === 'invisible' ? 1 : 0 });
   }
   const say = L.find((b) => b.b === 'note' && b.say);
-  log(A, { ...t, n: `used ${s.name}`, ann: say ? say.say : `used ${n || s.name}${pickd ? ` (${pickd})` : ''}` }, null, true);
+  log(A, { ...t, n: `used ${s.name}`, ann: say && !tgt ? say.say : `${tgt ? 'gave' : 'used'} ${n || s.name}${tgt ? ` to ${nm(tgt)}` : ''}${pickd ? ` (${pickd})` : ''}${time}` }, tgt, true);
 }
+/** What a lasting effect lets a creature do while it lasts, as bar slots, until its uses are spent (Potion of Fire Breathing: three breaths). */
+export function granted(t, sh) {
+  const set = B.aslots;
+  if (!set || !set.itemAct) return [];
+  return fxGrants(t).flatMap((g) => {
+    const s = set.get(g.slot);
+    const out = s && set.itemAct(s);
+    if (!out) return [];
+    const key = grantKey(g.slot);
+    const left = g.n ? g.n - ((sh && sh.rs && sh.rs[key]) || 0) : 0;
+    if (g.n && left <= 0) return [];
+    return [{ ...out, id: 'fx:' + g.slot, i: s.icon, k: 'abil', tab: s.when === 'bonus' ? 'b' : 'a', ...(g.n ? { m: `${out.m} ${left} left.` } : {}), onUse: () => {
+      const A = BAR.actor();
+      if (!A || A.t.id !== t.id || !g.n) return;
+      patch(A, (x) => { x.rs = { ...(x.rs || {}), [key]: left <= 1 ? 0 : g.n - left + 1 }; }); // (the last one: the next potion starts afresh, also one a friend gives)
+      if (left <= 1) cond(A, A.t, g.c, 0);
+    } }];
+  });
+}
+/** The counter of a granted slot's uses (8 letters, as a sheet keeps a feature's; a long rest clears it). */
+const grantKey = (id) => 'ul' + [...String(id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36).slice(-6);
 
 /** Ready: which action will the reaction do? (or something else, told to the DM) */
 export function readyPick(A, t, tab) {

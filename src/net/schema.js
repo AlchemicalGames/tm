@@ -33,7 +33,7 @@ const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stri
 // the DM's D&D rules (Settings → Rules)
 const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && [undefined, 0, 1].includes(v.endq) && Object.keys(v).length <= 7; // ds (show death saves), ammo (ammo depletion); fin (Finisher Animations)
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
-const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 8000; // item counts and charges are kept by long item ids
+const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 30000; // item counts and charges are kept by long item ids
 // a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
 const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k));
@@ -113,7 +113,7 @@ export const DOWN = {
   sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500), ar: arr(60, (e) => obj(e) && str(80)(e.id) && str(120)(e.name) && JSON.stringify(e).length < 4000) }), // ar — the Armoury entries of their own items // rules rows for their spells (the DM's private data)
   oa: shape({ id, nm: str(64) }),
   // roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
-  save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }, { dis: flag }), // dis: with disadvantage (Heightened Spell)
+  save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }, { dis: flag, ab: str(80) }), // dis: with disadvantage (Heightened Spell); ab: what it is against (spells, poison…), never its DC
   saveEnd: shape({ sid: str(24) }),
   // the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without

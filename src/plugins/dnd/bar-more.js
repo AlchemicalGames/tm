@@ -1,5 +1,5 @@
 // @ts-check
-// TM1.0.2, more of what a click does (bar-flow.js was getting long): placing a spell's or a monster's area (players with
+// More of what a click does (bar-flow.js was getting long): placing a spell's or a monster's area (players with
 // the remote spell tool — self-origin cubes start at the caster now — and the DM with his own placement, both with a
 // range ring and an out-of-range warning: item 19 steps 1 and 4), several targets (Magic Missile's darts, Scorching
 // Ray's rays, Bless, Bane, Aid, Mass Healing Word: step 3), which slot to cast with (step 6), contested checks (grapple,
@@ -156,6 +156,7 @@ function afterArea(A, t, tab, slot, areas) {
   const I = t.info || {};
   const id = sid();
   spend(BAR.actor() || A, t, tab, slot);
+  if (t.onUse) t.onUse();
   if (I.feat) selfEffects(A, t);
   if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…

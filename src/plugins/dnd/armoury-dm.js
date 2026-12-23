@@ -7,7 +7,7 @@
 import { board, library } from '../table-api.js';
 import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
-import { itemsOf } from '../../rules/gear.js';
+import { itemsOf, startSet } from '../../rules/gear.js';
 import { gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -54,10 +54,10 @@ export function entryFor(name) {
   const hit = ARM.match.find((x) => x.w.every((w) => have.has(w)));
   return hit ? hit.e : null;
 }
+const carried = (c, t) => [...(c ? itemsOf(c, t.sh || {}) : []), ...(!c || t.k !== 'p' ? (Array.isArray(t.gx) ? t.gx : []).map((n) => ({ n, kind: 'item' })) : [])];
 /** What a creature carries: names (its sheet's gear and anything given, or a monster's or NPC's t.gx). */
 function carriedNames(c, t) {
-  if (c) return itemsOf(c, t.sh || {}).map((g) => g.n);
-  return Array.isArray(t.gx) ? t.gx : [];
+  return carried(c, t).map((g) => g.n);
 }
 /** The entries for a character's items (no others: players never get the whole Armoury): { ar: [...] } or {}. */
 export function armouryFor(c, t) {
@@ -69,11 +69,14 @@ export function armouryFor(c, t) {
   }
   return out.size ? { ar: [...out.values()].slice(0, 60) } : {};
 }
-/** The markers of the items it carries that work all the time. */
+/** The markers of the items it carries that work all the time (armour, a shield or a weapon: only while it is equipped). */
 export function wearOf(c, t) {
   const out = [];
-  for (const n of carriedNames(c, t)) {
-    const e = entryFor(n);
+  const items = carried(c, t);
+  const eq = c && items.some((g) => g.kind !== 'item') ? new Set((t.sh && t.sh.eq) || startSet(c, itemsOf(c, t.sh || {}))) : null;
+  for (const g of items) {
+    if (g.kind !== 'item' && eq && !eq.has(g.i)) continue;
+    const e = entryFor(g.n);
     if (!e) continue;
     const has = (Array.isArray(e.wear) && e.wear.length) || ((e.type === 'armour' || e.type === 'shield') && e.resist);
     if (has) out.push('wear.' + e.id.replace(/^[a-z]+\./, ''));
@@ -106,12 +109,13 @@ export function startWear() {
     if (!ARM.match || !board.V || !board.V.loaded) return;
     let changed = false;
     for (const t of board.V.tokens) {
-      const c = t.k === 'p' && DM.charOf ? DM.charOf(t) : null;
+      const c = (t.k === 'p' || t.npc) && DM.charOf ? DM.charOf(t) : null;
       const w = [...wearOf(c, t), ...(t.k === 'p' && DM.charOf && !(c && c.enemy) ? classWear(t, board.V.tokens, DM.charOf) : [])];
       const was = Array.isArray(t.wear) ? t.wear : [];
       if (w.join() === was.join()) continue;
       if (w.length) t.wear = w;
       else delete t.wear;
+      if (c && DM.hpMoved) DM.hpMoved(t, DM.charOf(t).hp - c.hp); // an Amulet of Health put on or taken off
       changed = true;
     }
     if (changed && library.saveSession) library.saveSession();
