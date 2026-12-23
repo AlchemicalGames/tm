@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../../src/plugins/dnd/icons.js';
 import { ICONS2 } from '../../src/plugins/dnd/icons-more.js';
+import { GEAR_ICONS } from '../../src/plugins/dnd/icons-gear.js';
 import { CLASS_ICONS, SUB_ICONS, subKey, classIcon } from '../../src/plugins/dnd/icons-class.js';
 import { classHTML } from '../../src/plugins/dnd/bar-class.js';
 import { classLevels } from '../../src/rules/class-levels.js';
@@ -23,7 +24,7 @@ test('every icon a slot file or the Armoury names exists', () => {
   const files = ['main', 'monster', 'weapons', 'items', 'actions', 'lab'].map((f) => `src/rules/slots/${f}.slots.json`)
     .concat(readdirSync(REPO + 'src/rules/slots/classes').map((f) => 'src/rules/slots/classes/' + f));
   for (const f of files) for (const s of json(f).slots) if (s.icon) assert.ok(ALL[s.icon], `${f}: ${s.name} → ${s.icon}`);
-  for (const e of json('src/rules/slots/armoury.srd.json').entries) if (e.icon) assert.ok(ALL[e.icon], `armoury: ${e.name} → ${e.icon}`);
+  for (const e of json('src/rules/slots/armoury.srd.json').entries) if (e.icon) assert.ok(ALL[e.icon] || GEAR_ICONS[e.icon], `armoury: ${e.name} → ${e.icon}`);
 });
 
 test('every icon the code picks exists (armour weights, sheet features, the icon picker)', () => {

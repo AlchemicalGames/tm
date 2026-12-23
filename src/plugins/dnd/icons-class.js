@@ -13,7 +13,7 @@ export const CLASS_ICONS = {
   fighter: '<path d="M12 5l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V7z"/><path d="M3 21L21 3M18 3h3v3"/>',
   monk: '<circle cx="12" cy="12" r="9"/><path d="M9 17v-6a1 1 0 0 1 2 0V8a1 1 0 0 1 2 0v3a1 1 0 0 1 2 0v3c0 2-1 3-3 3z"/>',
   paladin: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 7v10M8.5 11h7"/>',
-  ranger: '<path d="M6 3c8 1 14 7 15 15M6 3l15 15"/><path d="M3 21c0-4 2-7 6-7 0 4-2 7-6 7zM3 21l4-4"/>',
+  ranger: '<path d="M6 3c8 1 14 7 15 15M6 3l15 15"/><path d="M3 21 21.5 2.5M17.5 2.5h4v4M6 18H2.5M6 18v3.5"/>',
   rogue: '<path d="M3 18c0-7 2-12 6-12s6 5 6 12"/><path d="M6.5 13c1-1 1.5-1 2.5-1s1.5 0 2.5 1"/><path d="M21 8l-3.5 7.5M15.5 14l3.5 1.5M16.5 16.5l-1 3.5"/>',
   sorcerer: '<path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 1-2 0-5 0-7z"/><path d="M12 14l1.2 2-1.2 2-1.2-2z"/>',
   warlock: '<path d="M5 3c0 4 2 6 4 7M19 3c0 4-2 6-4 7"/><path d="M3 15s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5z"/><circle cx="12" cy="15" r="2"/>',

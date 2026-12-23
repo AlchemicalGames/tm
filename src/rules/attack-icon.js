@@ -27,7 +27,8 @@ export function naturalIcon(name) {
 const WEAPON = [
   [/crossbow|\bbolts?\b/i, 'crossbow'],
   [/\bbow\b|longbow|shortbow/i, 'bow'],
-  [/dagger|knife|sickle/i, 'dagger'],
+  [/sickle/i, 'sickle'],
+  [/dagger|knife/i, 'dagger'],
   [/battle ?axe|greataxe/i, 'battleaxe'],
   [/handaxe|\baxe\b/i, 'axe'],
   [/\bmace\b|morningstar|flail/i, 'mace'],

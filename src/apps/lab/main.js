@@ -24,6 +24,10 @@ import { loadSlots } from '../../rules/srd/load.js';
 import { notImplemented } from '../../rules/blocks/index.js';
 import { rollDie } from '../../core/random.js';
 import { iconHtml } from '../../plugins/dnd/icons-more.js';
+import { ICONS } from '../../plugins/dnd/icons.js';
+import { GEAR_ICONS } from '../../plugins/dnd/icons-gear.js';
+
+for (const k in GEAR_ICONS) if (!ICONS[k]) ICONS[k] = GEAR_ICONS[k]; // an Armoury item tried here shows its own drawing
 
 const CSS = `body{margin:0;background:#14171c;color:#e8e2d4;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
 #lab{display:grid;grid-template-columns:minmax(260px,22vw) 1fr;height:100vh}

@@ -10,6 +10,7 @@ import { byName } from '../../rules/lookup.js';
 import { game, board, camera, net, ui as tableUi, library } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-more.js';
+import { GEAR_ICONS } from './icons-gear.js';
 import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
 import './action-bar.js';
@@ -46,7 +47,7 @@ const CSS = `.dnCat .for{margin:0 0 6px;color:#98a0ad;font-size:12px}.dnCat inpu
 export function start(bar, b) {
   BAR = bar;
   B = b;
-  Object.assign(ICONS, ICONS2, { coin: ICONS.coin }); // the coin pouch keeps its stack of coins
+  Object.assign(ICONS, GEAR_ICONS, ICONS2, { coin: ICONS.coin }); // the coin pouch keeps its stack of coins
   B.add = addTo;
   const st = document.createElement('style');
   st.textContent = CSS;

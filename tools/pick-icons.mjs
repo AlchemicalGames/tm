@@ -16,6 +16,7 @@ const BY_NAME = [
   ['force', /^catapult$/],
   ['speak', /^comprehend languages/],
   ['necrotic', /^wither and bloom$/],
+  ['sickle', /sickle/],
   ['dagger', /dagger|knife|shiv/],
   ['battleaxe', /battleaxe|greataxe/],
   ['axe', /\baxe|handaxe|cleaver/],
@@ -38,7 +39,7 @@ const BY_NAME = [
   ['breath', /breath|spit|exhale/],
   ['web', /\bweb\b/],
   ['slam', /slam|\bfist|punch|unarmed|hoove?s|stomp|trample|crush|pummel|headbutt|smash|kick/],
-  ['sword', /sword|scimitar|rapier|\bblade|scythe|sickle|katana|longsword|shortsword|greatsword|cutlass/],
+  ['sword', /sword|scimitar|rapier|\bblade|scythe|katana|longsword|shortsword|greatsword|cutlass/],
   // class features, spells and items with their own icon (before the broader groups below)
   ['secondwind', /second wind/],
   ['deathsave', /death sav/],
@@ -112,7 +113,7 @@ export const PLAIN = new Set(['sword', 'burst', 'abil', 'bite', 'bow']);
 
 /** The icons a name earns outright: in this repo's own slot files they replace an older pick (the Lab edits only the
  * books file, so no icon the DM picked is there). */
-export const OWN = new Set(['crossbow', 'secondwind', 'deathsave', 'bandage', 'rest', 'wand', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'counter', 'missile', 'detect', 'haste', 'silence', 'ritual', 'battleaxe', 'mace', 'polearm', 'trident']);
+export const OWN = new Set(['crossbow', 'secondwind', 'deathsave', 'bandage', 'rest', 'wand', 'smite', 'sneak', 'ki', 'wildshape', 'inspire', 'metamagic', 'pact', 'counter', 'missile', 'detect', 'haste', 'silence', 'ritual', 'battleaxe', 'mace', 'polearm', 'trident', 'sickle']);
 /** The generic icons a slot gets from its kind or shape alone: a better match may replace these. */
 const GENERIC = new Set(['spell', 'burst', 'abil', 'use']);
 

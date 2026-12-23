@@ -10,6 +10,7 @@ export const ICONS2 = {
   // weapons
   dagger: S('<path d="M21 3l-7.5 9.5-2-2z"/><path d="M8.5 10l5.5 5.5M11.8 13.2 6.5 18.5"/><circle cx="5.5" cy="19.5" r="1.3"/>'),
   axe: S('<path d="M5 21 15 11M12 8c1-3 4-5 8-5-1 4-1 7-4 9-2 1-3 0-4-4z"/>'),
+  sickle: S('<path d="M9.5 14.5c5 .5 9.5-2 9.5-6.5 0-3-2.5-5-6-5 6-1.5 9 1.5 9 5.5 0 6-6 9.5-12.5 8z"/><path d="M10 14.5 4 20.5"/>'),
   hammer: S('<path d="M5 21l9-9M11 6l4-3 6 6-3 4zM13 8l3 3"/>'),
   spear: S('<path d="M4 20 17 7M17 7l-1-4 5 1-4 3zM15 9l3 3"/>'),
   staff: S('<path d="M6 21 16 8"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M20 3l1-1M21 7h1"/>'),

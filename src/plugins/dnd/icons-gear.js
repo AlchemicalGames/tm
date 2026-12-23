@@ -21,11 +21,36 @@ export const GEAR_ICONS = {
   clothes: S('<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c-1 2-2.5 2.5-4 2.5S9 5 8 3z"/>'),
   holy: S('<path d="M8.5 3 12 9l3.5-6"/><circle cx="12" cy="15" r="5.5"/><path d="M12 12v6M9 15h6"/>'),
   bag: S('<path d="M9.5 6.5h5L16 3H8zM9.5 6.5C5.5 9 3.5 13 4.5 17c.8 3 3 4 7.5 4s6.7-1 7.5-4c1-4-1-8-5-10.5M9 10h6"/>'),
+  quiver: S('<g transform="rotate(28 12 12)"><path d="M8.5 9h7v11a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2zM8.5 12h7"/><path d="M10.3 9V3.5M13.7 9V3.5M8.6 1.5l1.7 2 1.7-2 1.7 2 1.7-2"/><path d="M15.5 10.5c4 2 4 8 0 10"/></g>'),
+  backpack: S('<path d="M6 10a6 6 0 0 1 12 0v11H6z"/><path d="M9.5 4.5V3h5v1.5M6 12h12M9 15.5h6V21M9 15.5V21"/>'),
+  bedroll: S('<rect x="3" y="8" width="18" height="9" rx="4.5"/><path d="M8 8v9M16 8v9"/>'),
+  waterskin: S('<path d="M10 3h4M10.5 3v3.5C7 8 4.5 11.5 5.5 16c1 4.5 12 4.5 13 0 1-4.5-1.5-8-5-9.5V3"/><path d="M10 7h4"/>'),
+  tinderbox: S('<path d="M4 13h16v7H4zM4 16h16"/><path d="M12 11c-3-1-3-4-.5-8 0 2 3.5 3 3 5.5-.2 1.3-1.2 2.2-2.5 2.5z"/>'),
+  shovel: S('<path d="M12 6v8M9 3h6M12 3v3M8 14h8v3c0 2-2 4-4 5-2-1-4-3-4-5z"/>'),
+  hook: S('<circle cx="12" cy="4" r="1.8"/><path d="M12 6v14M12 20c-4.5 0-7-2.5-7-7M12 20c4.5 0 7-2.5 7-7M3 15.5 5 13l2.5 2M21 15.5 19 13l-2.5 2"/>'),
+  lens: S('<circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M6.5 10A3.5 3.5 0 0 1 10 6.5"/>'),
+  chalk: S('<path d="M4 17 15 6l3 3L7 20zM12.5 8.5l3 3"/><path d="M12 21h8"/>'),
 };
 
 /** a carried item's icon key from its name ('' when nothing fits: the caller falls back) */
 /** @type {[RegExp, string][]} */
 const GEAR = [
+  [/\bquivers?\b/, 'quiver'],
+  [/\bbackpacks?\b/, 'backpack'],
+  [/\bbed ?rolls?\b/, 'bedroll'],
+  [/\bwater ?skins?\b/, 'waterskin'],
+  [/\btinder ?box(es)?\b/, 'tinderbox'],
+  [/\b(shovels?|spades?)\b/, 'shovel'],
+  [/\bgrappling hooks?\b/, 'hook'],
+  [/\b(magnifying glass|lens)\b/, 'lens'],
+  [/\bchalk\b/, 'chalk'],
+  [/\bhunting traps?\b/, 'trap'],
+  [/\b(manacles|shackles|chain \()/, 'chain'],
+  [/\bmirror\b/, 'mirror'],
+  [/\bspell ?books?\b/, 'book'],
+  [/\bhammers?\b/, 'hammer'],
+  [/\barcane focus \(staff/, 'staff'],
+  [/\barcane focus\b/, 'wand'],
   [/\b(arrows?|bolts?|needles?)\b/, 'ammo'],
   [/\b(bullets?|sling stones?|pebbles?)\b/, 'stones'],
   [/\btorch(es)?\b/, 'torch'],
@@ -50,6 +75,7 @@ const GEAR = [
  */
 export function gearIcon(name) {
   const n = String(name || '').toLowerCase().replace(/[’`]/g, "'");
+  if (/^(wands?|rings?) of\b/.test(n)) return ''; // "Wand of Lightning Bolts" is no bolt
   for (const [re, k] of GEAR) if (re.test(n)) return k;
   return '';
 }

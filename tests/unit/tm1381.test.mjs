@@ -56,7 +56,7 @@ test('carried gear: ammunition, light and the common kit by name', () => {
     Paper: 'quill', 'Scroll case': 'scroll', Chest: 'chest', 'Alms box': 'chest', 'Fine clothes': 'clothes', Vestments: 'clothes', 'Holy symbol': 'holy',
     'Component pouch': 'bag', 'Bag of sand': 'bag', "Thieves' tools": 'tool', 'Disguise kit': 'tool' };
   for (const [n, k] of Object.entries(cases)) assert.equal(gearIcon(n), k, n);
-  assert.equal(gearIcon('Tinderbox'), '', 'not a box');
+  assert.equal(gearIcon('Tinderbox'), 'tinderbox', 'not a box (its own drawing since TM1.39.8)');
   assert.equal(gearIcon('Something odd'), '');
 });
 
