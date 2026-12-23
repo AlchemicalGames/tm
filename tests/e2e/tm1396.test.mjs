@@ -142,6 +142,7 @@ test('invisible from a potion until it attacks; noisy armour on a Stealth roll; 
   assert.equal(await has(dm, tok, 'invisible'), true, 'a check gives nothing away');
   await page.click('#hudBtns [data-p="sheet"]');
 
+  assert.ok(await until(async () => ((await tokenOf(page, tok)).wear || []).includes('wear.mantle-of-spell-resistance')), 'worn');
   await table(dm, 'm.startSave({ targets: [me.id], a: "wis", dc: 12, spell: true, why: "Hold Person" })');
   await page.locator('.dnSaveP', { hasText: 'Hold Person' }).waitFor();
   assert.match(await page.locator('.dnSaveP').textContent(), /advantage/, 'the mantle, against a spell');

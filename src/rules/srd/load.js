@@ -34,7 +34,7 @@ export const loadSlots = (dm) =>
     if (bookFeats) set.add(bookFeats);
     if (bookMons) set.add(bookMons);
     for (const f of classFiles) set.add(f);
-    if (armoury) return addArmoury(set, armoury);
+    if (armoury) addArmoury(set, armoury);
     return set;
   }));
 // a character with no spells needs only the weapon and item slots (not the spells' big file): the actions,
@@ -45,7 +45,7 @@ export const loadGear = () =>
     const set = T.slotSet(ACTIONS, weapons.default, items.default);
     if (books) set.add(books);
     for (const f of classFiles) set.add(f);
-    if (armoury) return addArmoury(set, armoury);
+    if (armoury) addArmoury(set, armoury);
     return set;
   }));
 
@@ -62,6 +62,8 @@ function addArmoury(set, entries) {
   });
   return armourySet;
 }
+/** When the Armoury entries being added are in the slot set (null: none are). */
+export const armouryIn = () => armourySet;
 /** Use these Armoury entries: a promise once the slot set has them (or null while no set is loaded yet). */
 export function setArmoury(entries) {
   armoury = Array.isArray(entries) ? entries : [];

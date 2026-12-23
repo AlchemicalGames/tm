@@ -22,7 +22,7 @@ import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear
 import { acMods, acWith, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
-import { loadSpells, loadSlots, loadGear, needClasses } from '../../rules/srd/load.js';
+import { loadSpells, loadSlots, loadGear, needClasses, armouryIn } from '../../rules/srd/load.js';
 import { FX, fxSpeed } from '../../rules/blocks/fx.js';
 import { againInfo } from '../../rules/blocks/choice.js';
 import { dmgSay, stepAt } from '../../rules/targeting.js';
@@ -324,6 +324,8 @@ let spellsAsked = false;
 const addConds = () => {
   for (const [m, e] of FX) if (!game.CONDMAP[m]) game.CONDMAP[m] = [m, e.n, e.n.slice(0, 2), '#9fe0c0'];
 };
+// the Armoury's entries join the slots a moment later: the bar shows at once and is drawn again then
+const itemsIn = () => { const p = armouryIn(); if (p) p.then(() => { addConds(); lastSig = ''; draw(); }).catch(() => {}); };
 let gearAsked = false;
 function wantSpells(A) {
   // a character with no spells still gets its weapons' properties and its items (the small weapon and item files)
@@ -331,6 +333,7 @@ function wantSpells(A) {
     gearAsked = true;
     loadGear().then((set) => {
       if (!B.aslots) (B.aslots = set), addConds(), (lastSig = ''), draw();
+      itemsIn();
     }).catch(() => {});
   }
   if (spellsAsked || !A || (A.kind === 'pc' && !(A.c && A.c.spells && A.c.spells.length))) return;
@@ -343,6 +346,7 @@ function wantSpells(A) {
     addConds();
     lastSig = '';
     draw();
+    itemsIn();
   }).catch(() => {});
 }
 // the class files of every character this screen shows (a player: their own; the DM: each party member's)
