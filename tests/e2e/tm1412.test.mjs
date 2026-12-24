@@ -198,9 +198,14 @@ test('a talk for the party, a quick start, a spell at whoever walks off', async 
   assert.ok(await until(async () => (await tokenOf(dm, tok)).thp === 16 && (await tokenOf(dm, 'pal')).thp === 16), 'level + Charisma for both');
   assert.match(await page.evaluate(() => document.querySelector('[data-r="init"]')?.textContent || '+7'), /\+7/);
   await fight(dm, page, tok);
+  await run(dm, 't.cbInit("g1", 20)'); // Pal's turn comes after the Boss's
   assert.ok(await turnOf(dm, 'g1'));
   await table(dm, 'g.x += 180; t.tokChanged()');
   await page.locator('[data-oa="2"]').click();
+  await page.locator('#dnNext button:has-text("Fire Bolt")').waitFor();
+  await run(dm, 't.cbNext()'); // the DM goes on before the player has picked
+  assert.ok(await until(() => run(page, 'return t.CB.rx.q[0].id === "pal"')), 'Pal’s turn on the player’s page');
+  await new Promise((r) => setTimeout(r, 500));
   await page.locator('#dnNext button:has-text("Fire Bolt")').click();
   const box = dm.locator('#dnConfirm .plConfirm').last();
   await box.waitFor();

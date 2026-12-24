@@ -377,7 +377,7 @@ function tick() {
       if (DM.turnStarted) DM.turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
     }
     if (B.actAs && !(cur && cur.id === B.actAs) && cur && B.playing.has(cur.id)) B.actAs = ''; // an away player's turn: the bar jumps to them
-    hideNext();
+    if (!(B.next && B.next.dataset.stay) || (A && A.t && A.t.id === F.cur)) hideNext(); // a reaction being picked outlasts the turn it answers
     if (aiming()) cancelAim();
   }
   // the bar opens on Action when your turn starts and shows Reaction during other turns (locked: never otherwise);

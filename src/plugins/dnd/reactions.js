@@ -239,7 +239,8 @@ export function opportunitySpell(m) {
   const L = A.aslots.a.filter((t) => t.k === 'spell' && t.aim === 'foe' && !t.area && !t.again && canPay(t, BAR.payInfo(A)).ok).slice(0, 12);
   if (!L.length) return false;
   oaShow(A.t.id, true);
-  showNext(A, `A spell at ${esc(nm(tgt))}:`, [...L.map((t, i) => [esc(t.n), i === 0, () => act(A, t, 'r', { t: tgt, adv: 0 }, { slot: t.cost ? canPay(t, BAR.payInfo(A)).lvl || t.lv : 0 })]), ['Cancel', false, () => {}]]);
+  const el = showNext(A, `A spell at ${esc(nm(tgt))}:`, [...L.map((t, i) => [esc(t.n), i === 0, () => act(A, t, 'r', { t: tgt, adv: 0 }, { slot: t.cost ? canPay(t, BAR.payInfo(A)).lvl || t.lv : 0 })]), ['Cancel', false, () => {}]]);
+  el.dataset.stay = '1'; // the DM may go on to the next turn meanwhile
   return true;
 }
 void B;
