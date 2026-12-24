@@ -14,7 +14,9 @@ const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'chec
 /** Whether a block's `what` is something the rolls can be asked about (not a sentence for the DM). */
 export const knownWhat = (what) => partsOf(what).every((x) => WHATS.includes(x) || !!SKILL_AB[x] || !!PHRASES[x] || SAVE_ABOUT.includes(x) || WEAPON_NAME.test(x));
 // what a save can be against (the asker says: `about`), and a weapon named by its kind
-const SAVE_ABOUT = ['spells', 'magical effects', 'poison', 'dragon breath weapons', 'blinded', 'charmed', 'deafened', 'frightened', 'paralyzed', 'poisoned', 'stunned'];
+const SAVE_ABOUT = ['spells', 'magical effects', 'poison', 'dragon breath weapons', 'blinded', 'charmed', 'deafened', 'frightened', 'paralyzed', 'poisoned', 'stunned',
+  // and what the asker knows about the roll: a save to keep concentrating, one asked of nobody else; an attack on somebody surprised, or who hasn't had a turn yet
+  'concentration', 'only you', 'surprised', 'not acted'];
 const WEAPON_NAME = /^[a-z]+(?:bow|sword|axe|hammer)$/;
 // whole phrases: AC with nothing on (gear: what acNow says is worn), attacks made as a creature leaves its reach
 const PHRASES = {
@@ -28,10 +30,13 @@ const partsOf = (what) => {
 };
 const PASSIVE = {
   advantage: (b) => !!b.on && knownWhat(b.what) && knownWhat(b.against),
-  bonus: (b) => knownWhat(b.what),
+  bonus: (b) => b.to === 'damage taken' || (knownWhat(b.what) && knownWhat(b.against)),
+  damageReduce: (b) => !!b.saved || (!!b.bonus && !!b.type),
+  crit: (b) => !!b.against && knownWhat(b.against),
+  rider: (b) => !!(b.save && b.dc && b.dice),
   retaliate: () => true,
   minMax: (b) => !!b.max && b.what === 'healing',
-  defence: (b) => (b.cond ? !b.but : (!!b.type || b.from === 'spells') && (!b.but || /magical/.test(b.but))),
+  defence: (b) => (b.cond ? !b.but : (!!b.type || b.from === 'spells' || b.from === 'unseen attackers') && (!b.but || /magical/.test(b.but))),
   ac: (b) => !!(b.bonus || b.min || baseAc(b.set, 0)),
   speed: (b) => !b.mode && !!(b.zero || b.times || b.add || b.max),
   reroll: () => true,
@@ -141,8 +146,21 @@ function proficient({ c, skill }) {
   return v - mod((c.ab && c.ab[SKILL_AB[skill]]) || 10) >= (c.prof || 2);
 }
 /**
+ * The ability an attack is made with: a spell's own, Dexterity for a ranged weapon, the better one for a finesse weapon, else Strength;
+ * another when only that one explains the sheet's to-hit (a blade swung with Charisma).
+ */
+export function attackAb(a, c) {
+  if (!a || !c || !c.ab) return '';
+  if (a.k === 'spell' || a.spellAtk) return String((c.sc && c.sc.ab) || '').toLowerCase();
+  const m = (k) => mod(c.ab[k] || 10);
+  const ab = a.ranged && !/thrown/.test(a.props || '') ? 'dex' : /finesse/.test(a.props || '') && m('dex') >= m('str') ? 'dex' : 'str';
+  const left = a.hit === undefined || a.hit === null ? null : a.hit - (c.prof || 2) - (a.magic || 0);
+  if (left === null || left === m(ab)) return ab;
+  return ['cha', 'int', 'wis'].find((k) => m(k) === left && left > m(ab)) || ab;
+}
+/**
  * What a roller's markers do to a d20 roll: { adv: [why], dis: [why], bonus: [{ v, k }], dice: [{ n,
- * k, sign }], use: [markers used up by this roll], rr (reroll a d20 of this or less), mn (a d20 under it counts as it) }.
+ * k, sign }], use: [markers used up by this roll], rr (reroll a d20 of this or less), mn (a d20 under it counts as it), tri (with advantage, the lower d20 is rolled again) }.
  * kind: 'atk' | 'save' | 'check' | 'init'; ctx: { ab, skill, aslot, target, c: the character, off: it isn't its turn }. (Attacks
  * against a creature: fxAgainst.) An advantage with `own` counts only on its own turn (Reckless Attack).
  * `what: 'caster'`: only against the one who put the marker on (Bestow Curse).
@@ -156,12 +174,14 @@ export function fxRoll(roller, kind, ctx = {}) {
     for (const b of e.has) {
       if (!b) continue;
       if (b.b === 'advantage' && b.on === ON[kind] && !(b.own && ctx.off) && fits(b.what, c) && (!b.against || fits(b.against, c))) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
-      else if (b.b === 'bonus' && b.to === KIND[kind] && fits(b.what, c)) {
+      else if (b.b === 'bonus' && b.to === KIND[kind] && fits(b.what, c) && (!b.against || fits(b.against, c))) {
         const n = b.n === '?' ? +String(m).split('.')[1] || 0 : amount(b.n, e, ctx.c); // "aop.3": the number is in the marker
         if (n) out.bonus.push({ v: n, k: e.n });
         const d = sidesOf(b.dice);
         if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n, sign: d.sign * (b.n < 0 ? -1 : 1) });
         used = true;
+      } else if (b.b === 'reroll' && b.low) {
+        if (kind === 'atk' && fits(b.what, { ab: attackAb(ctx.aslot, ctx.c) })) out.tri = 1;
       } else if (b.b === 'reroll' && (b.on || 'd20') === 'd20' && kind !== 'init' && fits(b.what, c)) {
         if (b.le) out.rr = Math.max(out.rr, b.le);
         if (b.min) out.mn = Math.max(out.mn, b.min);
@@ -200,7 +220,17 @@ export function fxWords(t, spd = 30) {
 /** The slots its markers give it while they last: [{ slot, n: how many uses, c: the marker }] (Potion of Fire Breathing). */
 export const fxGrants = (t) => active(t).flatMap(([c, e]) => e.has.filter((b) => b && b.b === 'grant' && b.slot).map((b) => ({ slot: b.slot, n: b.n || 0, c })));
 /** Whether it walks away without opportunity attacks: Disengage, or a lasting effect that says so. */
-export const slipsAway = (t) => has(t, 'disengaged') || active(t).some(([, e]) => e.has.some((b) => b && b.b === 'disengage'));
+export const slipsAway = (t) => has(t, 'disengaged') || active(t).some(([, e]) => e.has.some((b) => b && b.b === 'disengage' && !b.from));
+/** Whether the creatures it made a melee attack against this turn get none either. */
+export const slipsFromStruck = (t) => active(t).some(([, e]) => e.has.some((b) => b && b.b === 'disengage' && b.from === 'struck'));
+/** Whether nobody has advantage against it for being unseen. */
+export const notUnseen = (t) => active(t).some(([, e]) => e.has.some((b) => b && b.b === 'defence' && b.from === 'unseen attackers'));
+/** What makes this creature's hit a critical one: the name of an effect whose crit block fits `about` ('surprised'), or ''. */
+export const fxCrit = (attacker, about) => (active(attacker).find(([, e]) => e.has.some((b) => b && b.b === 'crit' && b.against && fits(b.against, { about }))) || [0, { n: '' }])[1].n;
+/** What its weapon does to whoever it hits while an effect lasts, with a save against it (a poisoned blade): [{ n, dice, type, save, dc, cond }]. */
+export const fxRiders = (attacker) => active(attacker).flatMap(([, e]) => e.has.filter((b) => b && b.b === 'rider' && PASSIVE.rider(b)).map((b) => ({ n: e.n, dice: b.dice, type: b.type || '', save: b.save, dc: b.dc, cond: b.cond || '' })));
+/** What is on it that makes damage of these types worse: [{ c: the marker, n: its name, v, type }] (a creature covered in oil, and fire). */
+export const fxTaken = (t, types) => active(t).flatMap(([c, e]) => e.has.filter((b) => b && b.b === 'bonus' && b.to === 'damage taken' && b.n > 0 && types.includes(b.what)).map((b) => ({ c, n: e.n, v: b.n, type: b.what })));
 /** A base AC written "15 + DEX", "15 + DEX (max 2)" or "18": its number for this Dexterity modifier (0: it isn't one). */
 export function baseAc(set, dex) {
   const m = /^(\d+)(\s*\+\s*dex(?:\s*\(max (\d+)\))?)?$/i.exec(String(set || '').trim());
@@ -209,28 +239,31 @@ export function baseAc(set, dex) {
 /**
  * AC from a token's markers: { v, why: ['Name +2'] }, `min` when its AC can't be lower (Barkskin), and `base`, what its AC is
  * before those with no armour on (Robe of the Archmagi). `gear`: what it wears (rules/gear.js acNow), when that is known;
- * `aslot`: the attack it is for, when one is being judged (Arrow-Catching Shield).
+ * `aslot`: the attack it is for, when one is being judged (Arrow-Catching Shield), and `by`, the id of who makes it.
  */
-export function fxAc(t, gear = null, aslot = null) {
+export function fxAc(t, gear = null, aslot = null, by = '') {
   let v = 0;
   let min = 0;
   let base = 0;
   const why = [];
-  for (const [, e] of active(t)) for (const b of e.has) {
+  for (const [m, e] of active(t)) for (const b of e.has) {
     if (b && b.b === 'ac' && b.min) min = Math.max(min, b.min);
     if (b && b.b === 'ac' && b.set && gear && !gear.armour) base = Math.max(base, baseAc(b.set, gear.dex || 0) + (gear.sb || 0));
-    if (b && b.what && !fits(b.what, { gear, aslot })) continue;
+    if (b && b.what && !fits(b.what, { gear, aslot, caster: !!by && !!t.mkBy && t.mkBy[m] === by })) continue;
     const n = b && ((b.b === 'ac' && b.bonus) || (b.b === 'bonus' && b.to === 'ac' && b.n)) || 0;
     if (n) (v += n, why.push(`${e.n} ${n > 0 ? '+' : '−'}${Math.abs(n)}`));
   }
   return { v, why, ...(min ? { min } : {}), ...(base ? { base } : {}) };
 }
 /** Resistances, immunities and vulnerabilities from a token's markers: { res, imm, vul } (damage types), and `when`: those that
- *  only count against nonmagical attacks (`but` in the block). */
+ *  only count against nonmagical attacks (`but` in the block). `cut`: what comes off a nonmagical weapon's damage; `saved`: what
+ *  makes a Dexterity save for half take none, for its reaction. */
 export function fxDef(t) {
   /** @type {import('../combat/read.js').Defences} */
   const out = { res: [], imm: [], vul: [] };
   for (const [m, e] of active(t)) for (const b of e.has) {
+    if (b && b.b === 'damageReduce' && b.saved) out.saved = e.n;
+    else if (b && b.b === 'damageReduce' && passive(b)) out.cut = [...(out.cut || []), { name: e.n, n: b.bonus, types: String(b.type).split(/\s*,\s*/) }];
     if (b && b.b === 'defence' && b.from === 'spells') out.when = [...(out.when || []), { kind: b.kind === 'immunity' ? 'imm' : 'res', types: b.type ? String(b.type).split(/\s*,\s*/) : [], from: 'spell' }]; // Aura of Warding
     if (!b || b.b !== 'defence' || !b.type || b.from) continue;
     const type = b.type === '?' ? String(m).split('.')[1] || '' : b.type;

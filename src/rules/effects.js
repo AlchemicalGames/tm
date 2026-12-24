@@ -48,12 +48,14 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
   out.used = f.use; // markers this roll uses up (Help)
   if (f.rr) out.rr = f.rr;
   if (f.mn) out.mn = f.mn;
+  if (f.tri) out.tri = 1;
   return out;
 }
-/** What a save is against, for the effects that only help against some: 'spells', 'poison', the conditions it brings… */
-export const saveAbout = ({ spell = false, type = '', conds = /** @type {string[]} */ ([]), why = '' }) => [spell ? 'spells' : '', type === 'poison' || conds.includes('poisoned') ? 'poison' : '', /\bbreath\b/i.test(why) ? 'dragon breath weapons' : '', ...conds].filter(Boolean).join(',').slice(0, 80);
-/** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. `gear`, `aslot`: blocks/fx.js fxAc. */
-export function acMods(t, footwork = 0, gear = null, aslot = null) {
+/** What a save is against, for the effects that only help against some: 'spells', 'poison', the conditions it brings, keeping concentration,
+ *  'only you' (`alone`: it targets one creature, with no area)… */
+export const saveAbout = ({ spell = false, type = '', conds = /** @type {string[]} */ ([]), why = '', alone = false }) => [/: concentration$/.test(why) ? 'concentration' : '', alone ? 'only you' : '', spell ? 'spells' : '', type === 'poison' || conds.includes('poisoned') ? 'poison' : '', /\bbreath\b/i.test(why) ? 'dragon breath weapons' : '', ...conds].filter(Boolean).join(',').slice(0, 80);
+/** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. `gear`, `aslot`, `by`: blocks/fx.js fxAc. */
+export function acMods(t, footwork = 0, gear = null, aslot = null, by = '') {
   let v = 0;
   const why = [];
   if (has(t, 'shielded')) (v += 5, why.push('Shield +5'));
@@ -61,7 +63,7 @@ export function acMods(t, footwork = 0, gear = null, aslot = null) {
   if (has(t, 'hasted')) (v += 2, why.push('Haste +2'));
   if (has(t, 'slowed')) (v -= 2, why.push('Slow −2'));
   if (footwork) (v += footwork, why.push(`Evasive Footwork +${footwork}`));
-  const f = fxAc(t, gear, aslot); // lasting effects' AC blocks
+  const f = fxAc(t, gear, aslot, by); // lasting effects' AC blocks
   if (f.v) (v += f.v, why.push(...f.why));
   return { v, why, ...(f.min ? { min: f.min } : {}), ...(f.base ? { base: f.base } : {}) };
 }
@@ -130,7 +132,7 @@ export function reachOfMonster(m) {
   return r;
 }
 /** Can this creature make an opportunity attack now? (its reaction free, not incapacitated, not dead) */
-export const canReact = (t, usedReaction) => !usedReaction && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0 && t.k !== 'p');
+export const canReact = (t, usedReaction) => !usedReaction && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0 && t.k !== 'p');
 /** Feet between two tokens' edges on the grid (5-ft squares, diagonals 5 ft; sizes count), 0 when adjacent squares touch. */
 export function gapFt(a, b, cell) {
   const ra = ((a.sz || 1) * cell) / 2;

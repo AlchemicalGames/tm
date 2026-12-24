@@ -159,7 +159,7 @@ export const UP = {
   // a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
     { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
-      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
+      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20), tri: flag, md: int(2, 4), mx: flag }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)

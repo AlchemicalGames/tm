@@ -7,12 +7,12 @@
 // picks prone or a 5-ft push.
 import { loadLive, dock } from '../play/index.js';
 import { game, net, ui } from '../table-api.js';
-import { attackMods, KINDS, actionSlot } from '../../rules/actions.js';
+import { attackMods, canPay, KINDS, actionSlot } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
 import { d20Of } from '../../rules/dice.js';
 import { startAim } from './aim.js';
 import { B, BAR, DM, ORD, nm } from './bar-state.js';
-import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch } from './bar-flow.js';
+import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch, showNext } from './bar-flow.js';
 import { oaShow } from './drag-warn.js';
 import { esc } from '../../ui/html.js';
 
@@ -230,5 +230,16 @@ export function opportunity(m) {
   const me = BAR.actor();
   if (me && me.t) oaShow(me.t.id, true); // this player's reach while they aim the attack
   return reactAttack(m.id, { label: 'opportunity attack', nm: m.nm });
+}
+/** The same moment with a spell in the attack's place (War Caster): which one? Any that takes an action and targets one creature. */
+export function opportunitySpell(m) {
+  const A = BAR.actor();
+  if (!A || !A.aslots) return false;
+  const tgt = game.tokById(m.id) || { id: m.id, nm: m.nm || 'A creature' };
+  const L = A.aslots.a.filter((t) => t.k === 'spell' && t.aim === 'foe' && !t.area && !t.again && canPay(t, BAR.payInfo(A)).ok).slice(0, 12);
+  if (!L.length) return false;
+  oaShow(A.t.id, true);
+  showNext(A, `A spell at ${esc(nm(tgt))}:`, [...L.map((t, i) => [esc(t.n), i === 0, () => act(A, t, 'r', { t: tgt, adv: 0 }, { slot: t.cost ? canPay(t, BAR.payInfo(A)).lvl || t.lv : 0 })]), ['Cancel', false, () => {}]]);
+  return true;
 }
 void B;

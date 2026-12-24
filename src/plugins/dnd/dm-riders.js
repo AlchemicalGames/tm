@@ -12,7 +12,7 @@
 import { game, board, ui, library } from '../table-api.js';
 import { loadLive, whoOf, dock, PL } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
-import { diceList } from '../../rules/blocks/dice.js';
+import { diceList, diceText } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
 import { drainable, drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
 import { factsOf, monOf } from './creature-facts.js';
@@ -81,6 +81,7 @@ function heal(id, n) {
  * middle of an area that isn't round the monster, for what pushes out of it.
  */
 export const riderSave = (by, t, R, at = null) => ({
+  alone: !t.area && t.aim === 'foe',
   a: R.a, dc: R.dc, cond: R.cond, dur: !R.cond || R.cond === 'prone' ? 0 : R.cdur || R.dur || 0, till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half,
   from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held || R.pass ? (tok) => onFail(by, t, tok, R) : null,
   onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass ? (tok) => immune(tok, by, t) : null,
@@ -144,9 +145,10 @@ function apply(by, t, tgt, list, cond = '', at = null) {
       if ((tgt.hp || 0) <= b.below) slay(tgt, by, t.n);
     } else if (b.b === 'ongoing') {
       const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
-      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
-    } else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
+    } else if (b.b === 'buff' && b.look) api.setCond(tgt, b.look, 1, by, b.dur || 0, b.till || ''); // oil on whoever the flask hit
+    else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
     else if (b.b === 'forcedMove' && b.ft > 0 && api.push) {
       const from = at && (at.x !== tgt.x || at.y !== tgt.y) ? { ...by, x: at.x, y: at.y } : by;
       if (!api.push(from, tgt, Math.round(b.ft / 5), b.dir === 'toward') && b.stuck) api.setCond(tgt, b.stuck, 1, by);
@@ -196,7 +198,9 @@ export function onMoved(t, was) {
 }
 function card(tok, o) {
   const by = game.tokById(o.by);
-  const say = `${o.dice}${o.bonus ? (o.dice ? ' + ' : '') + o.bonus : ''} ${o.type}`.trim();
+  const left = diceList(o.dice) || [];
+  if (o.less && tok.rsv) left.splice(0, o.less * (tok.rsv.ok || 0)); // weaker with each save it has made
+  const say = `${diceText(left)}${o.bonus ? (o.dice ? ' + ' : '') + o.bonus : ''} ${o.type}`.trim();
   const el = document.createElement('div');
   el.className = 'round dnRd';
   el.innerHTML = `<h4>${esc(o.n)}</h4><div class="sub">${esc(tok.nm || 'It')} takes ${esc(say)}${by ? ' (' + esc(by.nm || '') + ')' : ''}${o.ends ? '. Ends: ' + esc(o.ends) : ''}</div><div class="row"><button class="primary" data-k="roll" title="Roll the damage">Roll</button><button data-k="end" title="It has ended (stops asking)">Ended</button><button data-k="skip" title="Not this turn">Skip</button></div>`;
@@ -211,7 +215,7 @@ function card(tok, o) {
     if (k.dataset.k !== 'roll') return;
     if (o.once) tok.og = (tok.og || []).filter((x) => x !== o);
     if (o.once && o.c && o.w === 'when it moves') api.setCond(tok, o.c, 0, null); // it moved: that was what held it
-    const dice = diceList(o.dice) || [];
+    const dice = left;
     if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n, types: [o.type] }));
     const live = await loadLive();
     const r = live.dm.dmRoll({ dice, bonus: o.bonus ? [{ v: o.bonus, k: o.type || 'damage' }] : [], label: `${o.n}: ${tok.nm || 'it'}`.slice(0, 80), who: o.by, secret: true });

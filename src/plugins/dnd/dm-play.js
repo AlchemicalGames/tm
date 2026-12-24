@@ -31,13 +31,14 @@ import { concIdle } from './dm-ends.js';
 import { answered, counter } from './dm-counter.js';
 import { afterHeal, afterHit, wardUp } from './dm-guard.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
-import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
+import { verdictStart, pierceOf, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { characterHas } from '../../rules/combat/features.js';
 import { monsterSave } from '../../rules/combat/read.js';
 import { advantage, allIn, concentrationDC, discipleOfLife, relentlessDC, saveAdvantage, saveDamage, saveOutcome, splitParts } from '../../rules/combat/outcome.js';
 import { cantHave } from '../../rules/combat/facts.js';
 import { ONE_TURN, atTurn, turnCounts, turnEnd, untilWords } from '../../rules/turn-ends.js';
 import { factsOf, monOf, spendLegendary } from './creature-facts.js';
+import { featsStart, worse } from './dm-feats.js';
 import { esc } from '../../ui/html.js';
 void actAs;
 
@@ -61,13 +62,14 @@ export function dmPlayStart() {
   splitStart({ log, panel: actsPanel });
   coverStart({ setCond, logUse, panel: actsPanel });
   regenStart({ startSave, healTok, log });
+  featsStart({ startSave, setCond });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears, comesBack }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound);
   hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
   hooks.landed.push(relentless, regenLanded, ridersLanded, (t, dmg, roll) => dmg > 0 && hitBy(t, typesOf(roll)));
-  hooks.landed.push(afterDamage);
+  hooks.landed.push(afterDamage, worse);
   hooks.turn.push(onTurn);
   hooks.welcome.push(resend);
   hooks.rested.push((t) => comesBack(t, 'short'));
@@ -175,6 +177,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   if (!on && has && t.cmp && t.cmp.c === c) delete t.cmp; // controlled only while charmed
   if (!on && has && (c === 'grappled' || (c === 'restrained' && !t.gb))) released(t); // what the grapple held ends
   // concentration ends — so does the spell; and it ends when the caster can't keep it up
+  if (c === 'raging' && on && !has) comesBack(t, 'rage'); // Fanatical Focus: once for each rage
   if (c === 'concentrating' && !on && has) endConc(t);
   dropConc(t);
   game.tokChanged(); // what the caller set beside it (whose mark, the inspiration die) goes out even when the condition was already on
@@ -368,23 +371,25 @@ function resend(p, t) {
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null) }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
     spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, onSave, onDamage, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
-  r.about = saveAbout({ spell, type: r.type, conds: [cond, ...[].concat(also || [])].filter(Boolean), why: r.why }); // for what helps only against some (an antitoxin, a Mantle of Spell Resistance)
+  r.source = spell ? { spell: true, pierce: pierceOf(game.tokById(from)) } : {}; // (a type its caster is adept in)
+  r.about = saveAbout({ alone, spell, type: r.type, conds: [cond, ...[].concat(also || [])].filter(Boolean), why: r.why }); // for what helps only against some (an antitoxin, a Mantle of Spell Resistance)
   for (const tid of targets) {
     const t = game.tokById(tid);
     if (!t) continue;
     const p = playerOf(t);
-    const free = safe.includes(t.id) ? 'Careful Spell' : ''; // succeeds without a roll
+    const spared = spare && spare.ids.includes(t.id) ? spare.n : ''; // succeeds, and takes no damage
+    const free = spared || (safe.includes(t.id) ? 'Careful Spell' : ''); // succeeds without a roll
     if (immune && immune(t)) { // it saved against this before: nothing to roll, nothing happens to it
       r.rows.push({ id: t.id, st: 'skip', total: null, nat: null, auto: '', none: 'immune' });
       log(t, [[t.nm || 'Someone', 1], [` is still immune to ${r.why.replace(/^.*?: /, '')}`]], t.k !== 'p');
       continue;
     }
     const auto = free ? '' : autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
-    r.rows.push({ id: t.id, st: auto || free ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto, ...(free ? { safe: free } : {}) });
+    r.rows.push({ id: t.id, st: auto || free ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto, ...(free ? { safe: free } : {}), ...(spared ? { spare: spared } : {}) });
     if (p && !auto && !free) net.rsTo(p, { t: 'save', sid: id, a, why: r.why, ...(r.about ? { ab: r.about } : {}), ...(heavy === t.id ? { dis: 1 } : {}) });
   }
   if (!r.rows.length) return null;
@@ -518,9 +523,10 @@ function tally(t, saved) {
   const R = t.rsv;
   if (!R || !R.n) return false;
   const k = saved ? 'ok' : 'no';
+  if (!saved && R.only) return true; // only successes count (Potion of Poison)
   R[k] = (R[k] || 0) + 1;
   if (R[k] < R.n) {
-    log(t, [[t.nm || 'Someone', 1], [`: ${R.ok || 0} of ${R.n} successes, ${R.no || 0} of ${R.n} failures`]], t.k !== 'p');
+    log(t, [[t.nm || 'Someone', 1], [`: ${R.ok || 0} of ${R.n} successes${R.only ? '' : `, ${R.no || 0} of ${R.n} failures`}`]], t.k !== 'p');
     return true;
   }
   if (saved) return false;
@@ -551,7 +557,7 @@ async function rollFor(r) {
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
     const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell)], mo.dis);
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // Resistance is used up
-    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: [...(v ? [{ v, k: 'Save' }] : []), ...(mo.bonus || [])].slice(0, 6), ...(mo.rr ? { rr: mo.rr } : {}), label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
+    live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: [...(v ? [{ v, k: 'Save' }] : []), ...(mo.bonus || [])].slice(0, 6), ...(mo.rr ? { rr: mo.rr } : {}), ...(mo.mn ? { mn: mo.mn } : {}), label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
   }
 }
 // the caster is a monster or NPC, or the DM cast it from his bar: roll the spell's damage from here
@@ -561,7 +567,7 @@ async function rollDamage(r) {
   r.auto = true;
   const live = await loadLive();
   const d = r.spec;
-  const roll = live.dm.dmRoll({ dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${r.why}: damage`.slice(0, 80), sid: r.sid, who: r.from || undefined });
+  const roll = live.dm.dmRoll({ dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: d.type || 'damage' }] : [], label: `${r.why}: damage`.slice(0, 80), sid: r.sid, who: r.from || undefined, ...(d.md ? { md: d.md } : {}), ...(d.mx ? { mx: 1 } : {}) });
   r.rolling = false;
   if (roll && r.dmgTotal === null) {
     r.dmgTotal = roll.total;
@@ -570,6 +576,15 @@ async function rollDamage(r) {
     else r.pend = true; // held until every save is in
   }
   draw();
+}
+/** What one creature takes of a round's damage. */
+const damageOf = (r, row, t, passed) => saveDamage({ ...r, spare: row.spare || '' }, factsOf(t), passed);
+/** It keeps clear of the damage with its reaction (Shield Master): spent, and said. */
+function useReaction(t, why) {
+  const sh = sheetState(t.sh);
+  sh.r = 1;
+  applySheet(t, sh);
+  log(t, [[t.nm || 'Someone', 1], [`: ${why} — no damage, for its reaction`]], !game.tokPlayers(t));
 }
 const passedOf = (r, row) => ['saved', 'legendary'].includes(saveOutcome(row, r.dc));
 function applyDamage(r) {
@@ -583,8 +598,10 @@ function applyDamage(r) {
   for (const row of r.rows) {
     const t = game.tokById(row.id);
     if (!t || row.st === 'skip') continue;
-    const D = saveDamage(r, factsOf(t), passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
+    const D = damageOf(r, row, t, passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
     row.got = D.n;
+    row.gotWhy = D.w;
+    if (D.guard) useReaction(t, D.guard);
     const types = r.parts && r.parts.length ? r.parts.map((p) => p.type) : [r.type];
     if (!D.n && (r.half || !passedOf(r, row))) hitBy(t, types); // immune to it, and it may still split
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why, types });
@@ -601,7 +618,7 @@ const rerollOf = (t) => {
   if (!c || !CLS.read) return null;
   const sh = sheetState(t.sh);
   const pools = resourcesOf(c);
-  return CLS.read.saveRerolls(c).find((x) => { const p = pools.find((r) => r.id === x.res); return p && (sh.rs[x.res] || 0) < p.max; }) || null;
+  return CLS.read.saveRerolls(c).filter((x) => !x.while || (t.cond || []).includes(x.while)).find((x) => { const p = pools.find((r) => r.id === x.res); return p && (sh.rs[x.res] || 0) < p.max; }) || null;
 };
 const rerollWhy = (t) => {
   const x = rerollOf(t);
@@ -630,6 +647,7 @@ function rollAnyway(r, id) {
   if (!row || !t || !(row.auto || row.safe || row.none) || r.applied) return;
   row.auto = '';
   delete row.none;
+  delete row.spare;
   row.safe = '';
   reopen(r, row, t, 'roll anyway');
   draw();
@@ -717,7 +735,7 @@ function draw() {
       const t = game.tokById(row.id);
       const pass = saveOutcome(row, r.dc) && passedOf(r, row); // null: not rolled, or no DC
       // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
-      const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? saveDamage(r, factsOf(t), pass === true) : null;
+      const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? (r.applied && row.got !== undefined ? { n: row.got, w: row.gotWhy || '' } : damageOf(r, row, t, pass === true)) : null;
       const L = pass === false && t && t.k !== 'p' ? factsOf(t).legendary : null;
       const any = (row.auto || row.safe || row.none) && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${row.none ? 'It saved against this before, or the effect ended. Let it roll instead.' : row.safe ? `${row.safe}: this one succeeds without a roll. Let it roll instead.` : `The rules fail this save for a creature that is ${row.auto}. Let it roll instead.`}">Roll anyway</button>` : '';
       const ag = pass === false && !row.auto && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
@@ -767,7 +785,11 @@ function endWithTurn(who, at) {
 function onTurn(t) {
   if (!t) return void (lastTurn = ''); // the fight is over: what ends with a turn goes by the clock now
   if (!lastTurn) for (const o of game.CB.ord || []) comesBack(game.tokById(o.id), 'initiative'); // the fight's first turn
-  if (lastTurn && lastTurn !== t.id) endWithTurn(lastTurn, 'end');
+  if (lastTurn && lastTurn !== t.id) {
+    endWithTurn(lastTurn, 'end');
+    const late = game.tokById(lastTurn);
+    if (late && (late.cond || []).includes('surprised')) setCond(late, 'surprised', 0, null); // over with its first turn
+  }
   endWithTurn(t.id, 'start');
   // and any lasting effect that ends at the start of its next turn (blocks/fx.js), but not one that waits for someone else's
   for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);

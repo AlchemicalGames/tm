@@ -7,7 +7,7 @@ import { mod, parseDamage } from './character.js';
 import { sheetFeatures, norm, whenOf, featureIcon } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
 import { CLS } from './blocks/cls.js';
-import { fxAgainst, registerFx } from './blocks/fx.js';
+import { fxAgainst, notUnseen, registerFx } from './blocks/fx.js';
 import { characterHas } from './combat/features.js';
 import { exhaustionOf } from './condition-rules.js';
 import { barAction } from './blocks/act-read.js';
@@ -164,7 +164,7 @@ export function spellSlot(s, srd, c, opts = {}) {
     f: srd ? String(srd.text || '').slice(0, 220) + (String(srd.text || '').length > 220 ? '…' : '') : info.does,
     aim: info.aim, rng: info.rng || 5, area, save: info.save, spellAtk: info.atk && info.atk !== 'w' ? 1 : 0, conc: info.conc,
     cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
-    dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
+    dmgText, info, school: String((srd && srd.school) || (own && own.school) || '').toLowerCase(), multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
     nomech: !summons && !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !info.marks && !info.pick && !info.tele && !info.ends && !info.back && !info.under && !info.counters && !area && !info.conc ? 'dm' : '',
     ...(own && own.anim ? { anim: own.anim } : aslot && aslot.anim ? { anim: aslot.anim } : {}),
@@ -374,7 +374,8 @@ export function edgeOf(plus, minus) {
 export function attackMods(attacker, target, aslot, ft) {
   const plus = [];
   const minus = [];
-  if (has(attacker, 'invisible')) plus.push('you are invisible');
+  const unseen = !notUnseen(target);
+  if (has(attacker, 'invisible') && unseen) plus.push('you are invisible');
   if (attacker && attacker.pack) plus.push('Pack Tactics');
   if (attacker && attacker.warded && has(target, 'warded')) minus.push('Protection from Evil and Good');
   if (has(attacker, 'poisoned')) minus.push('you are poisoned');
@@ -387,7 +388,7 @@ export function attackMods(attacker, target, aslot, ft) {
   const fa = fxAgainst(target, aslot); // Dodge and other lasting effects (blocks/fx.js)
   plus.push(...fa.adv);
   minus.push(...fa.dis);
-  if (has(attacker, 'hidden')) plus.push('you are hidden'); // unseen attacker
+  if (has(attacker, 'hidden') && unseen) plus.push('you are hidden'); // unseen attacker
   if (has(target, 'hidden')) minus.push('target hidden');
   if (has(target, 'blinded')) plus.push('target blinded');
   if (has(target, 'restrained')) plus.push('target restrained');

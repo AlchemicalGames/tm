@@ -7,7 +7,8 @@
 import { board, library } from '../table-api.js';
 import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
-import { itemsOf, startSet } from '../../rules/gear.js';
+import { acNow, itemsOf, startSet } from '../../rules/gear.js';
+import { sheetState } from '../../rules/character.js';
 import { fxOf } from '../../rules/blocks/fx.js';
 import { gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -94,7 +95,7 @@ export function classWear(t, tokens, charOf) {
     if (o.k !== 'p' || o.lv !== t.lv) continue;
     const c = charOf(o);
     if (!c || (o !== t && c.enemy)) continue;
-    for (const w of CLS.read.wears(c)) {
+    for (const w of CLS.read.wears(c, () => acNow(c, sheetState(o.sh)))) {
       if (o !== t && (!w.aura || gapFt(o, t, CELL) > w.aura)) continue;
       if (w.aura && ((o.cond || []).some((k) => OUT.includes(k)) || !(o.hp > 0))) continue;
       const n = +w.c.split('.')[1] || 0;

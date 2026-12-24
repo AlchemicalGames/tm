@@ -24,7 +24,7 @@ export function repOf(L) {
   const b = list(L).find((x) => x && x.b === 'save.repeat');
   if (!b) return null;
   const d = list(b.fail).filter((x) => x.b === 'damage').map(part);
-  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 ? { n: b.n, then: b.then || '' } : {}), ...(b.a ? { a: b.a } : {}) };
+  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 ? { n: b.n, then: b.then || '', ...(b.ok ? { only: 1 } : {}) } : {}), ...(b.a ? { a: b.a } : {}) };
 }
 const markOf = (b) => ({ c: b.b === 'noHeal' ? 'noheal' : b.look, ...(b.dur ? { dur: b.dur } : {}), ...(b.till ? { till: b.till } : {}), ...(b.self ? { self: 1 } : {}) });
 /** The markers a result list leaves: its lasting effects, and "can't regain hit points". */

@@ -7,10 +7,10 @@
 // offers the opportunity attacks (dm-acts.js, item 4).
 import { game, board, camera, net, library } from '../table-api.js';
 import { leavesReach, reachOfMonster, canReact } from '../../rules/effects.js';
-import { slipsAway } from '../../rules/blocks/fx.js';
+import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
-import { B } from './bar-state.js';
+import { B, hasStruck } from './bar-state.js';
 import { movePreview } from './bar-move.js';
 import { esc } from '../../ui/html.js';
 
@@ -52,7 +52,8 @@ export function dragLeaves() {
   const path = [pt(D.from), ...((D.path && D.path.pts) || []).map(pt), pt(D.to)].filter(Boolean);
   const fighting = game.CB && ((game.CB.on && game.CB.started) || (game.CB.rx && game.CB.rx.st));
   if (!fighting) return { D, out: [] };
-  const enemies = board.V.tokens.filter((t) => t.lv === mover.lv && (t.k === 'p') !== (mover.k === 'p') && !(t.cond || []).includes('dead') && !t.hide)
+  const free = slipsFromStruck(mover); // from those it made a melee attack against
+  const enemies = board.V.tokens.filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && (t.k === 'p') !== (mover.k === 'p') && !(t.cond || []).includes('dead') && !t.hide)
     .filter((t) => canReact(t, t.k !== 'p' && B.role === 'dm' ? (B.mon.get(t.id) || {}).r : t.k === 'p' && t.sh ? t.sh.r : 0))
     .map((t) => ({ t, reach: reachOf(t), canSee: !(t.cond || []).includes('blinded') }));
   return { D, out: leavesReach(mover, path, enemies, CELL) };

@@ -11,6 +11,7 @@ import { withScores } from '../../rules/scores.js';
 import { fxWords } from '../../rules/blocks/fx.js';
 import { ITEM_CHARS, MAX_GIFTS } from '../../rules/sheet-state.js';
 import { BAR } from './bar-state.js';
+import { CLS } from '../../rules/blocks/cls.js';
 import { d20Of } from '../../rules/dice.js';
 import { loadSpells } from '../../rules/srd/load.js';
 import { markRules } from './tips.js';
@@ -20,6 +21,8 @@ import { conditionName } from '../../rules/condition-rules.js';
 import { esc } from '../../ui/html.js';
 import { effectIconSvg, iconKey } from '../../ui/effect-icons.js';
 
+/** What a feat adds to initiative that the sheet's number doesn't have (class-read.js initPlus). */
+const initMore = (c) => (CLS.read && CLS.read.initPlus ? CLS.read.initPlus(c) : null);
 const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const SV = (d, w = 15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {
@@ -52,6 +55,8 @@ export function mountSheet(root, o) {
     // checks and saves are slots too (actions.slots.json): lasting effects change them as they change the bar's
     // rolls (Bless and Bane, Guidance and Help, then used up; Aura of Protection; Reliable Talent…)
     const kind = what.k === 'skill' ? 'check' : what.k;
+    const more = kind === 'init' ? initMore(c) : null;
+    if (more) req.bonus = [...(req.bonus || []), more];
     if (t && ['check', 'save', 'init'].includes(kind)) {
       const f = rollMods(t, kind, what.s || what.a || '', null, null, c);
       if (what.s === 'stealth' && acNow(c, sh(), mageOn()).stealth) f.dis.push('armour');
@@ -137,7 +142,7 @@ export function mountSheet(root, o) {
     return `<div class="hdr"><div class="av" style="background:${esc(o.colour || '#c99a4b')}">${esc(initials(c.nm))}</div>
 <div class="who"><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div>
 ${o.edit || o.upload || o.save ? `<button class="ic" data-f="menu" title="Edit sheet, New PDF, Save as file" aria-label="Sheet menu" aria-expanded="${!!ui.menu}">${I.edit}</button>` : ''}${ui.menu ? `<div class="pmenu" role="menu">${o.edit ? '<button data-f="edit" role="menuitem">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" role="menuitem" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save" role="menuitem">Save as file</button>' : ''}</div>` : ''}</div>
-<div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init)}</b><small>Init ${I.d20s}</small></div>
+<div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init + (initMore(c) || { v: 0 }).v)}</b><small>Init ${I.d20s}</small></div>
 <div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
 <span class="hd">Hit dice ${hitDice(c, s).map((x) => `${x.left}/${x.n} d${x.d}`).join(' · ')}</span></div>
@@ -323,7 +328,11 @@ ${o.dicePic ? `<h4>Your dice</h4><div class="hpRow">${o.dicePic.preview || ''}<b
         const r = await roll({ k: 'hd', d: +d.d }, song ? { dice: [...req.dice, +song.split('.')[1]], label: 'Hit Die + Song of Rest' } : {});
         if (r) {
           const s = { ...spendHitDie(c, st.sh, +d.d), ...(song ? { sg: 1 } : {}) };
-          o.set({ hp: Math.min(st.hpMax, st.hp + Math.max(0, r.total)), sh: s });
+          const least = CLS.read && CLS.read.hitDieMin ? CLS.read.hitDieMin(c) : 0;
+          const die = r.res[0] + mod(c.ab.con); // (Song of Rest's comes on top)
+          const got = Math.max(0, r.total + (r.mask ? 0 : Math.max(0, least - die)));
+          if (got > Math.max(0, r.total)) o.note(`That hit die gives back at least ${least}: ${got} hit points.`);
+          o.set({ hp: Math.min(st.hpMax, st.hp + got), sh: s });
         }
         return;
       }

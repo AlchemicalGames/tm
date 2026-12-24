@@ -11,7 +11,7 @@ import { traitName } from './features.js';
  * @typedef {{ kind: 'res' | 'imm' | 'vul', types: string[], from: 'nonmagical' | 'magic' | 'spell', but?: string[], if?: string }} Clause a
  *   defence with a condition: `from` nonmagical or magic attacks, or spells (no types: any damage); `but`: not from silvered or
  *   adamantine weapons; `if`: words only the DM can judge
- * @typedef {{ res: string[], imm: string[], vul: string[], when?: Clause[] }} Defences damage types it resists, is immune or vulnerable to
+ * @typedef {{ res: string[], imm: string[], vul: string[], when?: Clause[], cut?: { name: string, n: number, types: string[] }[], saved?: string }} Defences damage types it resists, is immune or vulnerable to
  */
 
 const TYPES = 'acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder';

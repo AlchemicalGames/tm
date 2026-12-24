@@ -305,7 +305,23 @@
    "when": "passive",
    "icon": "dodge",
    "does": "Opportunity attacks against you have disadvantage.",
-   "opt": "hunter7"
+   "opt": "hunter7",
+   "always": [
+    {
+     "b": "buff",
+     "look": "esc-horde",
+     "n": "Escape the Horde",
+     "wear": true,
+     "has": [
+      {
+       "b": "advantage",
+       "on": "attacks against it",
+       "dis": true,
+       "what": "opportunity attacks"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.ranger.multiattack-defense",
@@ -319,7 +335,23 @@
    "when": "passive",
    "icon": "sent",
    "does": "After a creature hits you, +4 AC against its other attacks this turn.",
-   "opt": "hunter7"
+   "opt": "hunter7",
+   "always": [
+    {
+     "b": "buff",
+     "look": "multidef",
+     "n": "Multiattack Defense",
+     "on": "hit",
+     "dur": 6,
+     "has": [
+      {
+       "b": "ac",
+       "bonus": 4,
+       "what": "caster"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.ranger.steel-will",
@@ -333,7 +365,22 @@
    "when": "passive",
    "icon": "sent",
    "does": "Advantage on saves against being frightened.",
-   "opt": "hunter7"
+   "opt": "hunter7",
+   "always": [
+    {
+     "b": "buff",
+     "look": "steelwill",
+     "n": "Steel Will",
+     "wear": true,
+     "has": [
+      {
+       "b": "advantage",
+       "on": "saves",
+       "against": "frightened"
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "class.ranger.volley",

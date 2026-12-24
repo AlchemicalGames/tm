@@ -12,8 +12,26 @@ export const B = {
   // the DM's D&D rules (Settings → Rules), sent to the players with their sheet: drinking a potion
   // (b bonus action, a action, f free), Shove as a bonus action for everyone, grapple/shove/escape as contested checks
   house: { potion: 'b', shove: 1, contest: 1, ds: 0, ammo: 0, fin: 1, endq: 1 },
+  /** @type {{ k: string, s: Set<string> } | null} */
+  struck: null,
+  /** @type {Set<string> | 'all' | null} */
+  acted: null,
+  overTo: 5,
+  over: '', // the token whose next spell does the most damage (Overchannel)
   once: {}, // slot id → the turn its once-a-turn rider was used in (Sneak Attack, Divine Strike…)
 };
+// ---- who struck at whom with a melee attack this turn, on this screen (Mobile), and who has had a turn in this fight's first round
+export function strike(from, to) {
+  if (!B.struck || B.struck.k !== B.turnKey) B.struck = { k: B.turnKey, s: new Set() };
+  B.struck.s.add(from + '>' + to);
+}
+export const hasStruck = (from, to) => !!B.struck && B.struck.k === B.turnKey && B.struck.s.has(from + '>' + to);
+/** A turn starts (action-bar.js): null out of a fight. `before`: those the DM table's order has had already (a page opened again mid-round). */
+export function turnSeen(F, before = []) {
+  B.acted = !F.on ? null : F.round > 1 ? 'all' : new Set([...(B.acted instanceof Set ? B.acted : []), ...before, F.cur]);
+}
+/** What an attack on this creature is against, for the effects that ask (blocks/fx.js fits `about`): 'surprised', 'not acted'. */
+export const aboutFoe = (t) => [t && (t.cond || []).includes('surprised') ? 'surprised' : '', t && B.acted instanceof Set && !B.acted.has(t.id) ? 'not acted' : ''].filter(Boolean).join(',');
 // the DM table's side (dm-play.js fills it in on the DM table; a player's page never loads that file)
 export const DM = {};
 export const setDmApi = (api) => Object.assign(DM, api);

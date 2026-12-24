@@ -326,10 +326,13 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Defences with a clause** ("from nonmagical attacks not made with silvered weapons") are in `defences.when`. They're asked about the attack's
   source, the `src` letters on a roll (`rules/combat/source.js`). `cr` on a roll is the lowest d20 that is a critical.
 - **Condition immunities:** `cantHave` (`rules/combat/facts.js`), asked by `setCond` in `dm-play.js`; the token menu skips it.
+- **Feats and features with their own rule:** always generic blocks, never a feat's name (book feats live in the private library). `rules/spell-mods.js` (`spellMod`, `pierce`: a caster's own spells), `plugins/dnd/bar-feats.js` (from the bar: temporary hit points for the party, a spell armed to do its most, damage dice again),
+  `plugins/dnd/dm-feats.js` (around a hit: a marker on whoever was hit, the save against a poisoned blade, oil and fire). A passive that needs heavy armour or a shield has `worn` in its `buff`. A roll's `tri`, `md` and `mx` (`rules/dice.js`): the lower d20 again, 1s counted higher, every die at its most.
+- **Who struck at whom this turn, and who has had a turn:** `strike`, `hasStruck`, `turnSeen` and `aboutFoe` in `plugins/dnd/bar-state.js`, kept by each screen for itself.
 - **Teleports:** `jump` in `dm-cast.js` sets `tp` on the token for that one move; `dm.js` `tick` then counts no speed and asks nobody for an opportunity attack, and takes it off.
 - **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
 - **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`,
-  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`, `tests/unit/tm1401.test.mjs`, `tests/e2e/tm1401.test.mjs`, `tests/unit/tm1411.test.mjs`, `tests/e2e/tm1411.test.mjs`.
+  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`, `tests/unit/tm1401.test.mjs`, `tests/e2e/tm1401.test.mjs`, `tests/unit/tm1411.test.mjs`, `tests/e2e/tm1411.test.mjs`, `tests/unit/tm1412.test.mjs`, `tests/e2e/tm1412.test.mjs`.
 - **Watch for:** a new feature that changes hits, saves or damage gets an ID in `features.js`; nothing else searches sheet or stat block text for it.
   Rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
 

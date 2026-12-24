@@ -407,3 +407,4 @@ export function flexible(A, t, tab) {
   ]);
 }
 export { hideNext, nextQueued };
+export { arm, damageAgain, overPaid, party } from './bar-feats.js';

@@ -31,7 +31,7 @@ import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
-import { B, DM, BAR, ORD } from './bar-state.js';
+import { B, DM, BAR, ORD, turnSeen } from './bar-state.js';
 import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
@@ -368,6 +368,8 @@ function tick() {
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey) {
     B.turnKey = turnKey;
+    const { CB } = game;
+    turnSeen(F, CB && CB.started && CB.ord ? CB.ord.slice(0, CB.pos + 1).map((o) => o.id) : []);
     const cur = F.on ? game.tokById(F.cur) : null;
     if (B.role === 'dm' && cur && cur.k !== 'p') {
       const was = B.mon.get(cur.id);
@@ -870,7 +872,7 @@ function refund(k) {
 }
 
 // the reactions offered at their moment and the save pop-ups live in reactions.js (they use the bar's own parts)
-export { savePrompt, saveEnd, prompt, opportunity, reactAttack, contestPrompt } from './reactions.js';
+export { savePrompt, saveEnd, prompt, opportunity, opportunitySpell, reactAttack, contestPrompt } from './reactions.js';
 
 export { hudPanel, loadLive };
 export function selectTab(k) {

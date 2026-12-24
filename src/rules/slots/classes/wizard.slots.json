@@ -92,7 +92,14 @@
    "lvl": 2,
    "when": "passive",
    "icon": "burst",
-   "does": "When you cast an evocation spell, choose up to 1 + its level creatures you can see: they succeed on its save and take no damage if they would take half."
+   "does": "When you cast an evocation spell, choose up to 1 + its level creatures you can see: they succeed on its save and take no damage if they would take half.",
+   "always": [
+    {
+     "b": "spellMod",
+     "school": "evocation",
+     "spare": true
+    }
+   ]
   },
   {
    "id": "class.wizard.potent-cantrip",
@@ -105,7 +112,13 @@
    "lvl": 6,
    "when": "passive",
    "icon": "bolt",
-   "does": "A creature that succeeds on the save of your damaging cantrip still takes half damage."
+   "does": "A creature that succeeds on the save of your damaging cantrip still takes half damage.",
+   "always": [
+    {
+     "b": "spellMod",
+     "half": true
+    }
+   ]
   },
   {
    "id": "class.wizard.empowered-evocation",
@@ -118,7 +131,14 @@
    "lvl": 10,
    "when": "passive",
    "icon": "burst",
-   "does": "Add Intelligence to one damage roll of your wizard evocation spells."
+   "does": "Add Intelligence to one damage roll of your wizard evocation spells.",
+   "always": [
+    {
+     "b": "spellMod",
+     "school": "evocation",
+     "ab": "int"
+    }
+   ]
   },
   {
    "id": "class.wizard.overchannel",
@@ -134,9 +154,9 @@
    "does": "Your next wizard spell of 5th level or lower that deals damage deals the most it can. After the first use per long rest, it hurts you (2d12 necrotic per spell level, more each time).",
    "always": [
     {
-     "b": "note",
-     "say": "Overchannel: this spell’s damage dice count as their highest.",
-     "tell": true
+     "b": "spellMod",
+     "lvl": 5,
+     "max": true
     }
    ]
   }

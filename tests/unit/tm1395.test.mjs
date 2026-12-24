@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CLASS_FILES } from '../helpers/classes.mjs';
+import { CLS } from '../../src/rules/blocks/cls.js';
 import { useBooks, useClasses, featuresOf, barSlots, poolsOf, autoRides, wears, critDice, critOn, backOn, turnHeal, spellPlus, ancestry, booksOf, togglesOf, luckOf, saveRerolls, oaStops } from '../../src/rules/class-read.js';
 import { characterSlots } from '../../src/rules/actions.js';
-import { hitDice, spendHitDie, rest, cleanCharacter } from '../../src/rules/character.js';
+import { hitDice, mod, spendHitDie, rest, cleanCharacter } from '../../src/rules/character.js';
 import { sheetState } from '../../src/rules/sheet-state.js';
 import { rollMods, initEdge } from '../../src/rules/effects.js';
 import { chosen } from '../../src/rules/blocks/choice.js';
@@ -151,8 +152,10 @@ test('a class or book feature rated full has no block the table doesn’t read',
     registerFx([s]);
     const who = c(s);
     const read = [barSlots, poolsOf, autoRides, wears, critDice, turnHeal, togglesOf, luckOf, saveRerolls, oaStops, critOn].map((fn) => fn(who));
-    return JSON.stringify([read, backOn(who, 'short'), backOn(who, 'initiative'), spellPlus({ ...who, feats: who.feats + '\nDragon Ancestor: Red' }, 'fire')]) + JSON.stringify([...FX]);
+    return JSON.stringify([read, backOn(who, 'short'), backOn(who, 'initiative'), backOn(who, 'rage'), ...feats({ ...who, feats: `${s.name} (Fire)` }), spellPlus({ ...who, feats: who.feats + '\nDragon Ancestor: Red' }, 'fire')]) + JSON.stringify([...FX]);
   };
+  // …and what a feat or a subclass changes in the rolls, spells and saves around it
+  const feats = (w) => ['onHitBuffs', 'initPlus', 'hitDieMin', 'damageAgain', 'sneaksAlone', 'oaSpell', 'weaponAb', 'pierces', 'halfOn'].map((k) => CLS.read[k]({ ...w, ab: { ...w.ab, int: 16, con: 14, cha: 16 }, init: mod(w.ab.dex) })).concat([CLS.read.spares(w, 'evocation', 1), spellPlus({ ...w, ab: { ...w.ab, int: 16 } }, 'cold', 'evocation')]);
   const DIRECT = ['summon', 'proxy', 'transform', 'zone', 'ward']; // carried out by name (dm-blocks.js, dm-guard.js)
   const idle = [];
   for (const s of [...CLASS_FILES.flatMap((f) => f.slots), ...books]) {

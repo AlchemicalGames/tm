@@ -5,6 +5,7 @@
 // player's first download. Pure functions; rules help, the DM decides.
 import { mod } from '../../core/ability.js';
 import { iconsFor } from '../attack-icon.js';
+import { CLS } from './cls.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
@@ -44,7 +45,7 @@ export function matchSlot(slots, name, kind = 'weapon') {
 /** A slot's attack block (a weapon, unarmed strike, an improvised weapon, a flask). */
 export const attackOf = (s) => blocks(s).find((b) => b && b.b === 'attack') || null;
 /** What a hit with this slot does besides its damage (Alchemist's Fire burns, a Net restrains): the DM table carries it out. */
-export const hitEffects = (s) => list(s && s.hit).filter((b) => b && ['condition', 'ongoing', 'forcedMove'].includes(b.b));
+export const hitEffects = (s) => list(s && s.hit).filter((b) => b && ['condition', 'ongoing', 'forcedMove', 'buff'].includes(b.b));
 /** A weapon slot's magic bonus: its name's "+N", else its own (Defender is +3 without saying so). */
 export const slotMagic = (s, name = '') => magicOf(name) || +((attackOf(s) || {}).magic || 0);
 /**
@@ -96,7 +97,10 @@ export function weaponAttack(s, c, magic = 0) {
   const a = attackOf(s) || {};
   const str = modOf(c, 'str');
   const dex = modOf(c, 'dex');
-  const m = a.ab === 'finesse' ? Math.max(str, dex) : a.ab === 'dex' || (a.kind === 'ranged' && !a.ab) ? dex : a.ab === 'spell' ? 0 : str;
+  const own = a.ab === 'finesse' ? Math.max(str, dex) : a.ab === 'dex' || (a.kind === 'ranged' && !a.ab) ? dex : a.ab === 'spell' ? 0 : str;
+  // a feature that swings a weapon with another ability (one held in one hand; the sheet's own rows have it already)
+  const other = s.for === 'weapon' && !/two-handed/.test(String(a.props || '')) && c && CLS.read && CLS.read.weaponAb ? CLS.read.weaponAb(c) : '';
+  const m = other ? Math.max(own, modOf(c, other)) : own;
   if (a.hit !== undefined) return { hit: a.hit, dmg: `${a.dice || ''}${sign(a.bonus)} ${a.type || ''}`.trim(), dice: sidesIn(a.dice) }; // the item's own (the Ring of the Ram's +7)
   const prof = a.noprof ? 0 : (c && c.prof) || 2;
   const dice = String(a.dice || '');

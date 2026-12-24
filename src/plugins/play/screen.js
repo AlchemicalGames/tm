@@ -79,7 +79,7 @@ export function playerRoll(request, g = '') {
     }, 8000);
   });
   toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(req.aa ? { aa: 1 } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
-    ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}), ...(req.neg ? { neg: req.neg } : {}), ...(req.rr ? { rr: req.rr } : {}), ...(req.rd ? { rd: req.rd } : {}), ...(req.mn ? { mn: req.mn } : {}), ...(req.cr ? { cr: req.cr } : {}), ...(req.src ? { src: req.src } : {}) });
+    ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}), ...(req.neg ? { neg: req.neg } : {}), ...(req.rr ? { rr: req.rr } : {}), ...(req.rd ? { rd: req.rd } : {}), ...(req.mn ? { mn: req.mn } : {}), ...(req.tri ? { tri: 1 } : {}), ...(req.md ? { md: req.md } : {}), ...(req.mx ? { mx: 1 } : {}), ...(req.cr ? { cr: req.cr } : {}), ...(req.src ? { src: req.src } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
   return result; // the roll as the DM decided it (or null), e.g. for a death saving throw
 }

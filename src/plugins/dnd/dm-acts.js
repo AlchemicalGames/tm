@@ -13,7 +13,7 @@ import { scaledDamage, stepAt } from '../../rules/targeting.js';
 import { repeatAt, riderAt } from '../../rules/upcast.js';
 import { againInfo, chosen } from '../../rules/blocks/choice.js';
 import { mod } from '../../rules/character.js';
-import { slipsAway } from '../../rules/blocks/fx.js';
+import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
 import { bringBack, castStart, noSave, sendOff, slay, teleport, underLimit } from './dm-cast.js';
@@ -26,7 +26,7 @@ import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
 import { pushEnd } from '../../rules/push.js';
 import { charOf, damage, log, hooks } from './dm.js';
-import { B } from './bar-state.js';
+import { B, hasStruck } from './bar-state.js';
 import { monsterSkill } from '../../rules/combat/read.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -137,7 +137,7 @@ export function castFor(me, d0) {
   if (cc) for (const T0 of board.V.tpls) if (areas.includes(T0.id)) T0.cc = cc;
   // a class ability with a save from a player's bar (Stunning Strike, a maneuver): the ability, DC and condition came with it
   if (!t && d.a && ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(d.a) && tgt) {
-    api.startSave({ targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: game.CONDMAP[d.c] ? d.c : '', dur: condDur(d.c, 6), from: me.id });
+    api.startSave({ alone: true, targets: [tgt.id], a: d.a, dc: d.dc || 0, why: `${me.nm || 'Someone'}: ${sp}`, cond: game.CONDMAP[d.c] ? d.c : '', dur: condDur(d.c, 6), from: me.id });
     return;
   }
   if (!t) return void (SP.blocks && SP.blocks(me, sp, d, tgt ? [tgt] : tgts, (c && c.sc && c.sc.dc) || 0)); // Find Familiar (no bar slot)
@@ -176,6 +176,7 @@ export function castFor(me, d0) {
   if (again) againUsed(me, sp, last);
   else if (I.again) againFrom(cast, (d.n || 0) - 1);
   const school = !feat && !again && t.cost && me.k === 'p' ? String((spellNamed(sp) || {}).school || '').toLowerCase() : '';
+  const of = String(t.school || (spellNamed(sp) || {}).school || '').toLowerCase();
   if (school) { // what a feature does as one of its school is cast
     wardUp(me, school, slot);
     if (school === 'conjuration' && api.comesBack) api.comesBack(me, 'conjuration spell');
@@ -255,10 +256,16 @@ export function castFor(me, d0) {
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
     const more = SP.onCast ? SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv) : {};
     const spec = more.spec || (I.dmg && d.byDm ? scaledDamage(I, d.slot || t.lv, lvl) : null);
-    if (spec && !more.spec && !feat && c && CLS.read && CLS.read.spellPlus) spec.bonus = (spec.bonus || 0) + CLS.read.spellPlus(c, spec.type).reduce((s, x) => s + x.v, 0); // Elemental Affinity
+    if (spec && !more.spec && !feat && c && CLS.read && CLS.read.spellPlus) { // Elemental Affinity, Empowered Evocation, Elemental Adept, Overchannel
+      spec.bonus = (spec.bonus || 0) + CLS.read.spellPlus(c, spec.type, of).reduce((s, x) => s + x.v, 0);
+      const adept = CLS.read.pierces(c).find((x) => x.min && x.type === spec.type);
+      if (adept) spec.md = adept.min;
+      if (t.mx) spec.mx = 1;
+    }
+    const half = !!I.half || (!feat && t.k === 'spell' && !t.lv && !!I.dmg && !!c && !!CLS.read && !!CLS.read.halfOn(c)); // Potent Cantrip
     const pushSq = pushed ? Math.round(pushed.ft / 5) : 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half: !!I.half, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), onSave: I.saved ? (x) => savedHurt(x, I.saved, me, sp) : null, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
+    const save = () => api.startSave({ targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: I.saved ? (x) => savedHurt(x, I.saved, me, sp) : null, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
       tpls: /instant/i.test(I.dur || '') || (I.again && I.dmg) ? areas : [] }); // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
@@ -267,7 +274,7 @@ export function castFor(me, d0) {
       hitLands(targets[0], cast, hit);
     } });
     const sid = save();
-    if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half: !!I.half });
+    if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // Spiritual Weapon, Spike Growth…
   // a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
   // its own where it lands
@@ -286,6 +293,13 @@ function saveMeta(me, c, targets, man) {
   }
   const n = Math.max(1, mod((c && c.ab && c.ab.cha) || 10));
   return { safe: targets.filter(own).sort((a, b) => (a.hp || 0) - (b.hp || 0)).slice(0, n).map((x) => x.id) };
+}
+/** Those of the caster's own side a spell of this school leaves out (Sculpt Spells), the weakest first: { n, ids } or null. */
+function sparing(me, c, targets, school, slot) {
+  const x = c && CLS.read && CLS.read.spares ? CLS.read.spares(c, school, slot) : null;
+  if (!x) return null;
+  const own = targets.filter((o) => o.id !== me.id && (o.k === 'p') === (me.k === 'p')).sort((a, b) => (a.hp || 0) - (b.hp || 0));
+  return { n: x.n, ids: own.slice(0, x.count).map((o) => o.id) };
 }
 // damage a creature takes when its save succeeds (Quivering Palm)
 async function savedHurt(x, parts, me, sp) {
@@ -600,7 +614,9 @@ function moved(t, was) {
   const cur = CB.ord && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
   if (cur !== t.id) return;
   const from = { ...t, x: was.x, y: was.y };
+  const free = slipsFromStruck(t); // from those it made a melee attack against this turn
   for (const m of board.V.tokens) {
+    if (free && hasStruck(t.id, m.id)) continue;
     if (m.k === 'p' || m.lv !== t.lv || (m.cond || []).includes('dead') || m.hide) continue;
     const reach = reachOfMonster(monOf(m));
     const ms = B.mon.get(m.id);

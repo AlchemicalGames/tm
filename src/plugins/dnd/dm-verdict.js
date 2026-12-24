@@ -27,11 +27,13 @@ import { sourceOf } from '../../rules/combat/source.js';
 import { charOf, damage, log, hooks } from './dm.js';
 import { typesOf } from './dm-regen.js';
 import { prompt as barPrompt } from './action-bar.js';
-import { B } from './bar-state.js';
+import { B, aboutFoe, strike } from './bar-state.js';
+import { fxCrit } from '../../rules/blocks/fx.js';
+import { struck } from './dm-feats.js';
 import { finalBlow } from '../../rules/finisher.js';
 import { conditionName } from '../../rules/condition-rules.js';
 import { damageTypeIn, heavyArmour } from '../../rules/combat/read.js';
-import { afterReactions, attackOutcome, chosenDamage, defenceWords, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
+import { afterReactions, attackOutcome, chosenDamage, cutDamage, defenceWords, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { answerHit } from './dm-guard.js';
 import { askEndCombat } from './end-ask.js';
@@ -58,11 +60,15 @@ export function verdictStart(fns) {
 // ---- what the DM needs to know about a target
 /** The attacks (roll ids) the target's cover doesn't help against, ticked on the card. */
 const OPEN = new Set();
+/** The damage rolls the target's own reduction (Heavy Armor Master) doesn't count for, ticked on the card. */
+const UNCUT = new Set();
 function openTick(e) {
-  const id = e.target.dataset && e.target.dataset.nocover;
+  const d = e.target.dataset || {};
+  const id = d.nocover || d.nocut;
   if (!id) return;
-  if (e.target.checked) OPEN.add(id);
-  else OPEN.delete(id);
+  const set = d.nocut ? UNCUT : OPEN;
+  if (e.target.checked) set.add(id);
+  else set.delete(id);
   e.target.blur(); // the card with the focus isn't drawn again
   for (const b of boxes) if (b.roll.id === id) draw(b);
   refresh();
@@ -74,7 +80,7 @@ export function acOf(t, roll = null) {
   if (roll && OPEN.has(roll.id)) t = withoutCover(t);
   const c = charOf(t);
   const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor
-  const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: /^[rt]/.test(String(roll.fx || '')) } : null); // Shield, Shield of Faith, Haste, Slow, Barkskin
+  const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: /^[rt]/.test(String(roll.fx || '')) } : null, (roll && roll.who && roll.who.id) || ''); // Shield, Shield of Faith, Haste, Slow, Barkskin
   if (g) return acWith(g.ac, plus);
   const m = monOf(t);
   const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
@@ -94,6 +100,7 @@ function cardHTML(t, roll = null) {
     `<span class="hp">HP <b>${t.hp ?? '?'}</b>/${t.hpMax ?? '?'}${t.thp ? ` <em>+${t.thp}</em>` : ''}</span></div>` +
     (conds.length ? `<div class="ln cond">${esc(conds.join(' · '))}</div>` : '') +
     (roll && coverOf(t) && isAttack(roll) ? `<label class="ln" title="Its cover doesn’t help against this attack"><input type="checkbox" data-nocover="${esc(roll.id)}"${OPEN.has(roll.id) ? ' checked' : ''}> No cover from this attacker</label>` : '') +
+    (roll && isDamage(roll) && cutDamage(roll.total, typeOf(roll), factsOf(t), sourceFor(roll)).cut ? `<label class="ln" title="It takes this damage in full"><input type="checkbox" data-nocut="${esc(roll.id)}"${UNCUT.has(roll.id) ? ' checked' : ''}> No damage reduction this time</label>` : '') +
     line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.join(', '), 'res') +
     line('Saves', saves) + '</div>';
 }
@@ -104,17 +111,29 @@ export function suggestHit(roll, t) {
   if (coverOf(t) === 'coverfull' && !OPEN.has(roll.id)) return { v: /** @type {const} */ ('miss'), why: 'full cover: it can’t be targeted directly' };
   const from = roll.who && game.tokById(roll.who.id);
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
-  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20 });
+  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20, sure: from && t ? fxCrit(from, aboutFoe(t)) : '' });
 }
 /** What a damage roll comes from: the roll's own tag, or (from a stat card) the monster's Magic Weapons. */
 function sourceFor(roll) {
   const from = roll.who && game.tokById(roll.who.id);
-  return { ...(from && from.k !== 'p' && monsterHas(monOf(from), 'magic-weapons') ? { magic: true } : {}), ...sourceOf(roll.src) };
+  const src = sourceOf(roll.src);
+  return { ...(from && from.k !== 'p' && monsterHas(monOf(from), 'magic-weapons') ? { magic: true } : {}), ...src, ...(src.spell ? { pierce: pierceOf(from) } : {}) };
 }
+/** The damage types a caster's spells do whatever resists them (Elemental Adept). */
+export const pierceOf = (from) => {
+  const c = from && charOf(from);
+  return c && CLS.read && CLS.read.pierces ? CLS.read.pierces(c).map((x) => x.type) : [];
+};
+/** A damage roll after what the target takes off it before anything halves it: { n, why }. */
+const cutOf = (roll, t, total) => (t && !UNCUT.has(roll.id) ? cutDamage(total, typeOf(roll), factsOf(t), sourceFor(roll)) : { n: total, why: '' });
 const isMissiles = (roll) => /^magic missile\b/i.test(roll.label);
 /** The suggested way to apply damage: 'apply' | 'half' | 'none' | 'double'. */
-export const suggestDmg = (roll, t) =>
-  (t && isMissiles(roll) && (t.cond || []).includes('shielded') ? { v: /** @type {const} */ ('none'), why: 'Shield stops magic missiles' } : suggestDamage(typeOf(roll), t ? factsOf(t) : null, sourceFor(roll)));
+export function suggestDmg(roll, t) {
+  if (t && isMissiles(roll) && (t.cond || []).includes('shielded')) return { v: /** @type {const} */ ('none'), why: 'Shield stops magic missiles' };
+  const s = suggestDamage(typeOf(roll), t ? factsOf(t) : null, sourceFor(roll));
+  const cut = s.v === 'none' ? '' : cutOf(roll, t, roll.total).why;
+  return cut ? { ...s, why: [cut, s.why].filter(Boolean).join(' · ') } : s;
+}
 const isAttack = (roll) => !/damage/i.test(roll.label) && /attack|riposte|sentinel/i.test(roll.label) && roll.dice.includes(20);
 const isDamage = (roll) => /damage/i.test(roll.label) && roll.total > 0;
 const candidates = (from) => {
@@ -141,6 +160,7 @@ function confirmPlayerRoll(roll) {
   const dmg = isDamage(roll);
   if (!atk && !dmg) return false;
   if (!roll.to && !roll.pend) return false; // an old-style roll: the apply bar takes it
+  if (atk && roll.to && /^m/.test(String(roll.fx || ''))) strike(roll.who.id, roll.to); // whoever it struck at has no opportunity attack on it (Mobile)
   open(roll, atk ? 'atk' : 'dmg');
   return true;
 }
@@ -202,7 +222,7 @@ export function addTo(of, roll) {
     // Lucky: the player rolled another d20 and takes the better one
     const better = d20Of(roll) > d20Of(box.roll) ? roll : null;
     if (better) box.roll = { ...box.roll, res: roll.res, dice: roll.dice, keep: roll.keep, drop: roll.drop, natural: roll.natural, total: roll.total };
-  } else box.extra += roll.total;
+  } else box.extra += /\(better total\)$/.test(roll.label) ? Math.max(0, roll.total) : roll.total; // (Savage Attacker: the better of the two)
   draw(box);
   return true;
 }
@@ -221,7 +241,7 @@ function blocks(t) {
 /** The DM's word on a damage roll: it lands, or (they are immune) does nothing, which can still split a pudding. */
 function landDamage(roll, v, t, total) {
   if (!t) return;
-  if (v !== 'none') return damage(t, chosenDamage(total, v), { ...roll, half: v === 'half' });
+  if (v !== 'none') return damage(t, chosenDamage(cutOf(roll, t, total).n, v), { ...roll, half: v === 'half' });
   if (suggestDmg(roll, t).v === 'none' && api.hitBy) api.hitBy(t, typesOf(roll));
 }
 function sendVerdict(roll, v, t) {
@@ -235,6 +255,7 @@ function verdict(roll, v, t) {
   const from = roll.who && game.tokById(roll.who.id);
   const words = { hit: 'hit', crit: 'a critical hit', miss: 'a miss' }[v];
   log(from || { nm: roll.who.nm }, [[roll.who.nm, 1], [`: ${roll.label.replace(/\s*\(.*$/, '')} — `], [`the DM called it ${words}`, 1]], !!(from && from.k !== 'p' && !game.tokPlayers(from)));
+  if (v !== 'miss' && from && t) struck(from, t, !/^s/.test(String(roll.fx || 'm')));
   // an opportunity attack that hits stops the creature when a feature says so (Sentinel's slot)
   if (v !== 'miss' && from && /opportunity/i.test(roll.label) && t && CLS.read && CLS.read.oaStops(charOf(from))) {
     const { CB } = game;

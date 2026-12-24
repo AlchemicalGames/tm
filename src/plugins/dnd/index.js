@@ -13,7 +13,10 @@ import { provide } from '../host.js';
 import { game, board, net, ui, library } from '../table-api.js';
 import { iconSvg } from '../../ui/icons.js';
 import { loadLive } from '../play/index.js';
+import { CLS } from '../../rules/blocks/cls.js';
 
+/** What a feat adds to initiative that the sheet’s number doesn’t have (class-read.js initPlus). */
+const initMore = (c) => (CLS.read && CLS.read.initPlus ? CLS.read.initPlus(c) : null);
 export const DN = {
   role: '', // 'dm' or 'player'
   pending: null, // a player: the character read on the join card, sent once they have joined
@@ -260,14 +263,14 @@ export const plugin = {
       }
     },
     // the initiative pop-up's Roll button: the shared dice with the character's initiative bonus
-    initBonus: () => (DN.role === 'player' && DN.sheet && DN.sheet.c ? { v: DN.sheet.c.init } : null),
+    initBonus: () => (DN.role === 'player' && DN.sheet && DN.sheet.c ? { v: DN.sheet.c.init + (initMore(DN.sheet.c) || { v: 0 }).v } : null),
     rollInit: () => {
       if (DN.role !== 'player') return null;
       const c = DN.sheet && DN.sheet.c;
       const v = c ? c.init : 0;
       const t = game.tokById(net.RPS.tok);
       // what the character has going counts here too (Feral Instinct's advantage)
-      return Promise.all([loadLive(), import('../../rules/effects.js')]).then(([live, fx]) => live.playerRoll({ dice: [20], ...(t ? { adv: fx.initEdge(t, c) } : {}), bonus: v ? [{ v, k: 'Initiative' }] : [], label: 'Initiative' }));
+      return Promise.all([loadLive(), import('../../rules/effects.js')]).then(([live, fx]) => live.playerRoll({ dice: [20], ...(t ? { adv: fx.initEdge(t, c) } : {}), bonus: [...(v ? [{ v, k: 'Initiative' }] : []), ...(c && initMore(c) ? [initMore(c)] : [])], label: 'Initiative' }));
     },
     tvMessage: (m) => {
       if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd' || m.t === 'prompt' || m.t === 'contest')) {

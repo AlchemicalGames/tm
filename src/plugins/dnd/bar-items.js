@@ -12,7 +12,7 @@ import { gapFt } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { rollDie } from '../../core/random.js';
 import { itemRows, itemCost } from './bar-itab.js';
-import { use, roll, healRoll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
+import { act, use, roll, healRoll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -75,9 +75,10 @@ export async function runItem(A, t, tab, { s, n, key, q }) {
   }
   // one that acts on others, on a spot or calls something: aimed and carried out like a spell, with its own DC
   const out = set.itemAct && set.itemAct(s);
-  if (out) return use(A, { ...out, free: t.free, onUse: count }, tab);
+  const drunk = !!(out && !out.aim && out.info.save && !out.area); // a save for whoever drinks it (Potion of Poison)
+  if (out && !drunk) return use(A, { ...out, free: t.free, onUse: count }, tab);
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
-  const to = (tgt) => (ch ? showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count, tgt)])) : apply(A, t, tab, s, n, L, '', count, tgt));
+  const to = (tgt) => (drunk ? act(A, { ...out, free: tgt ? 0 : t.free, onUse: count }, tgt ? 'a' : tab, { t: tgt || A.t, ft: 5 }) : ch ? showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count, tgt)])) : apply(A, t, tab, s, n, L, '', count, tgt));
   // a potion can be given to a friend within reach (an action, whatever drinking one costs)
   const near = /\bpotion|elixir|antitoxin|philter/i.test(s.name) ? friends(A.t) : [];
   if (!near.length || PL.lab) return to(null);

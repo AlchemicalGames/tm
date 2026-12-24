@@ -8,8 +8,10 @@ import { DAMAGE_TYPES, addClause, characterDefences, conditionImmunities, legend
 /**
  * @typedef {import('./read.js').Defences} Defences
  * @typedef {{ id: string, max: number, left: number }} Uses
- * @typedef {{ defences: Defences, immune: string[], warded: boolean, evasion: boolean, magicResistance: boolean, legendary: Uses | null, helpless: boolean }} Facts
- * immune: the conditions it can't have; warded: Protection from Evil and Good is on it; evasion: it has it and can use it now; helpless: a hit from within 5 ft is a critical (paralyzed or unconscious).
+ * @typedef {{ defences: Defences, immune: string[], warded: boolean, evasion: boolean, magicResistance: boolean, legendary: Uses | null, helpless: boolean,
+ *   cut: { name: string, n: number, types: string[] }[], guard: string }} Facts
+ * immune: the conditions it can't have; warded: Protection from Evil and Good is on it; evasion: it has it and can use it now; helpless: a hit from within 5 ft is a critical (paralyzed or unconscious); cut: what comes off a nonmagical weapon's damage;
+ * guard: what lets it take no damage from a Dexterity save it made, while its reaction is free.
  */
 
 /** Evasion is lost while incapacitated. */
@@ -17,7 +19,7 @@ const INCAPACITATED = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', '
 const HELPLESS = ['paralyzed', 'unconscious'];
 
 /**
- * @param {{ token?: { cond?: string[], wear?: string[] } | null, character?: import('./features.js').Character | null,
+ * @param {{ token?: { cond?: string[], wear?: string[], sh?: any } | null, character?: import('./features.js').Character | null,
  *   monster?: import('./features.js').StatBlock | null, used?: Record<string, number> }} creature
  *   used: uses spent today, by counter id. With a sheet, the features are the sheet's; defences add up from everywhere.
  * @returns {Facts}
@@ -40,6 +42,8 @@ export function creatureFacts({ token = null, character = null, monster = null, 
     magicResistance: has('magic-resistance'),
     legendary: legend && { ...legend, left: Math.max(0, legend.max - (used[legend.id] || 0)) },
     helpless: HELPLESS.some((c) => conditions.includes(c)),
+    cut: effects.cut || [],
+    guard: effects.saved && !(token && token.sh && token.sh.r) && ![...INCAPACITATED, 'surprised'].some((c) => conditions.includes(c)) ? effects.saved : '',
   };
 }
 /**

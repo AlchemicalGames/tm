@@ -13,6 +13,7 @@ import { endWords } from './endable.js';
 import { atLevel } from './class-level.js';
 import { classLevels } from './class-levels.js';
 import { asksSave, featureActs } from './class-act.js';
+import { SPELL_MODS } from './spell-mods.js';
 import ACTIONS from './slots/actions.slots.json' with { type: 'json' };
 
 const FILES = new Map(); // class key → its file
@@ -189,7 +190,9 @@ export function barOf(s, L, c) {
     } else if (b.b === 'tempHP') {
       if (b.dice === 'sup') o.supTemp = ab(c, b.ab || 'cha'); // Rally: the superiority die + Charisma
       else o.temp = Math.max(1, (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0));
+      if (b.each) o.party = b.each;
     }
+    else if (b.b === 'spellMod' && b.max) o.over = b.lvl || 9; // armed, for the next spell
     else if (b.b === 'buff') {
       if (b.self) {
         look = b.look;
@@ -261,7 +264,7 @@ export const martialDie = (c) => {
   return f ? +atLevel(f.s.scale.die, f.L) : 0;
 };
 /** A failed save rolled again (Indomitable, Diamond Soul): [{ n, res }] — res: the counter it spends. */
-export const saveRerolls = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.what === 'failed save').map((b) => ({ n: s.name, res: b.cost })));
+export const saveRerolls = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.what === 'failed save').map((b) => ({ n: s.name, res: b.cost, ...(b.while ? { while: b.while } : {}) })));
 /** Whether a character has a reaction that does this: 'uncanny' (halves a hit's damage), 'deflect' (reduces a ranged hit's). */
 export function reacts(c, kind) {
   const r = barSlots(c).r;
@@ -270,15 +273,35 @@ export function reacts(c, kind) {
 /** the choices a feature puts on fitting weapon attacks (Great Weapon Master, Sharpshooter: −5 / +10):
  *  [{ label, hit, bonus, what: 'heavy' | 'ranged' | '', title }]. */
 export const togglesOf = (c) => featuresOf(c).flatMap(({ s }) => [...list(s.always), ...list(s.hit)].filter((b) => b.b === 'toggle').map((b) => ({ label: b.label || '−5 / +10', hit: b.hit || 0, bonus: b.bonus || 0, what: b.what || '', title: s.name })));
-/** How many more of the weapon's dice a melee critical hit rolls (Brutal Critical). */
-export const critDice = (c) => featuresOf(c).reduce((n, { s, L }) => Math.max(n, ...list(s.always).filter((b) => b.b === 'crit' && b.dice).map((b) => (String(b.dice).startsWith('@') ? +atLevel(s.scale[b.dice.slice(1)], L) : +b.dice) || 0)), 0);
+/** How many more of the weapon's dice a melee critical hit rolls (Brutal Critical, and another feature's own). */
+export const critDice = (c) => featuresOf(c).reduce((n, { s, L }) => n + Math.max(0, ...list(s.always).filter((b) => b.b === 'crit' && b.dice).map((b) => (String(b.dice).startsWith('@') ? +atLevel(s.scale[b.dice.slice(1)], L) : +b.dice) || 0)), 0);
 /** The lowest d20 that is a critical hit with a weapon (Improved Critical 19, Superior Critical 18), from the features' crit blocks. */
 export const critOn = (c) => Math.min(20, ...featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'crit' && b.range).map((b) => +b.range)));
 /** Always on, with no marker of its own (Danger Sense, Aura of Protection): [{ c: its marker, aura: feet or 0, all }]. The DM's
- *  table keeps them on the token beside what its items do (armoury-dm.js); `aura`: on every ally that close too. */
-export const wears = (c) => featuresOf(c).flatMap(({ s, L }) => list(s.always).filter((b) => b.b === 'buff' && b.wear).map((b) => ({
-  c: b.look + (b.ab ? '.' + Math.max(1, ab(c, b.ab)) : b.die ? '.' + atLevel((s.scale || {})[String(b.die).slice(1)], L) : ''), k: b.look, n: b.n || s.name, aura: b.aura ? +atLevel((s.scale || {})[String(b.aura).slice(1)], L) || +b.aura || 0 : 0,
+ *  table keeps them on the token beside what its items do (armoury-dm.js); `aura`: on every ally that close too. `gear`: what the
+ *  character wears now (gear.js acNow), asked only for one that needs heavy armour or a shield (its ? is the shield's AC). */
+export const wears = (c, gear = () => null) => featuresOf(c).flatMap(({ s, L }) => list(s.always).filter((b) => b.b === 'buff' && b.wear && (!b.worn || wearing(b.worn, gear()))).map((b) => ({
+  c: b.look + (b.worn === 'shield' ? '.' + (gear().sb || 0) : b.ab ? '.' + Math.max(1, ab(c, b.ab)) : b.die ? '.' + atLevel((s.scale || {})[String(b.die).slice(1)], L) : ''), k: b.look, n: b.n || s.name, aura: b.aura ? +atLevel((s.scale || {})[String(b.aura).slice(1)], L) || +b.aura || 0 : 0,
 })));
+const wearing = (what, g) => !!g && (what === 'shield' ? !!g.shield : !!g.heavy);
+/** The markers a hit on this character puts on them (Multiattack Defense): [look]. */
+export const onHitBuffs = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'buff' && b.on === 'hit').map((b) => b.look));
+/** What the features add to initiative that the sheet's own number doesn't have yet (a D&D Beyond sheet does): { v, k }, or null. */
+export function initPlus(c) {
+  const L = featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'bonus' && b.to === 'initiative').map((b) => ({ n: s.name, v: typeof b.n === 'number' ? b.n : Math.max(0, ab(c, b.n)) })));
+  const v = L.reduce((n, x) => n + x.v, 0) - Math.max(0, ((c && c.init) || 0) - ab(c, 'dex'));
+  return L.length && v > 0 ? { v, k: L.map((x) => x.n).join(', ').slice(0, 30) } : null;
+}
+/** The least a hit die gives back (0: what it rolls). */
+export const hitDieMin = (c) => featuresOf(c).reduce((n, { s }) => Math.max(n, ...list(s.always).filter((b) => b.b === 'minMax' && b.what === 'hit die').map((b) => (b.ab ? Math.max(b.min, b.min * ab(c, b.ab)) : b.min))), 0);
+/** The feature that rolls a melee weapon's damage dice again, once a turn, for the better total: { id, n } or null. */
+export const damageAgain = (c) => { const f = featuresOf(c).find(({ s }) => list(s.always).some((b) => b.b === 'reroll' && b.best)); return f ? { id: f.s.id, n: f.s.name } : null; };
+/** The feature that makes Sneak Attack work one on one, or ''. */
+export const sneaksAlone = (c) => (featuresOf(c).find(({ s }) => list(s.always).some((b) => b.b === 'sneak' && b.alone)) || { s: { name: '' } }).s.name;
+/** The feature that lets a spell take an opportunity attack's place, or ''. */
+export const oaSpell = (c) => (featuresOf(c).find(({ s }) => list(s.always).some((b) => b.b === 'trigger' && b.spell)) || { s: { name: '' } }).s.name;
+/** The ability a feature swings weapons with ('cha'), or ''. */
+export const weaponAb = (c) => (featuresOf(c).flatMap(({ s }) => list(s.always)).find((b) => b.b === 'useAbility') || { ab: '' }).ab;
 /** What comes back at a moment ('short' rest, 'initiative'): [{ res, n, empty: only when none is left }]. */
 export const backOn = (c, on) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'resource' && b.n < 0 && b.on === on).map((b) => ({ n: s.name, res: b.res, back: -b.n, empty: !!b.empty })));
 /** Hit points it regains as its turn starts, when it has few enough left (Survivor): { n, v, half } or null. */
@@ -296,8 +319,10 @@ export function ancestry(c) {
   }
   return '';
 }
-/** An ability's modifier added to a spell's damage of the ancestor's type (Elemental Affinity): [{ n, v }]. */
-export const spellPlus = (c, type) => (!type || ancestry(c) !== type ? [] : featuresOf(c)).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'bonus' && b.to === 'damage' && b.what === 'ancestry').map((b) => ({ n: s.name, v: ab(c, b.n) })));
+/** An ability's modifier added to a spell's damage: of the ancestor's type (Elemental Affinity), of a school (Empowered Evocation): [{ n, v }]. */
+export const spellPlus = (c, type, school = '') => [
+  ...(!type || ancestry(c) !== type ? [] : featuresOf(c)).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'bonus' && b.to === 'damage' && b.what === 'ancestry').map((b) => ({ n: s.name, v: ab(c, b.n) }))),
+  ...SPELL_MODS.plus(featuresOf(c), school).map((x) => ({ n: x.n, v: ab(c, x.ab) })).filter((x) => x.v > 0)];
 /** the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
 export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
 /** the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
@@ -317,4 +342,5 @@ export function recipe(id, c) {
 export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
-const READ = { critDice, wears, backOn, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+const READ = { onHitBuffs, initPlus, hitDieMin, damageAgain, sneaksAlone, oaSpell, weaponAb, pierces: (c) => SPELL_MODS.pierces(featuresOf(c), `${(c && c.feats) || ''} ${(c && c.acts) || ''}`),
+  halfOn: (c) => SPELL_MODS.half(featuresOf(c)), spares: (c, school, slot) => SPELL_MODS.spares(featuresOf(c), school, slot), critDice, wears, backOn, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

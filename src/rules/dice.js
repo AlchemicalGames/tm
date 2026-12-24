@@ -35,6 +35,10 @@ export function cleanRequest(q) {
   if (q && Number.isInteger(q.rr) && q.rr >= 1 && q.rr <= 19) extra.rr = q.rr;
   if (q && Number.isInteger(q.rd) && q.rd >= 1 && q.rd <= 11) extra.rd = q.rd;
   if (q && Number.isInteger(q.mn) && q.mn >= 2 && q.mn <= 20) extra.mn = q.mn;
+  // with advantage, the lower d20 is rolled again (`tri`); a damage die under `md` counts as it; `mx`: every damage die shows its most
+  if (q && q.tri) extra.tri = 1;
+  if (q && Number.isInteger(q.md) && q.md >= 2 && q.md <= 4) extra.md = q.md;
+  if (q && q.mx) extra.mx = 1;
   // an attack's lowest critical d20 (a Champion's 19), and what the damage comes from (combat/source.js): the DM's suggestion reads them
   if (q && Number.isInteger(q.cr) && q.cr >= 2 && q.cr <= 19) extra.cr = q.cr;
   if (q && typeof q.src === 'string' && /^[smva]{1,4}$/.test(q.src)) extra.src = q.src;
@@ -74,7 +78,13 @@ export function rollDice(request, random = Math.random) {
       const le = dice[i] === 20 ? q.rr : q.rd;
       if (le && v <= le && !(neg && neg.includes(i))) (res[i] = rollDie(dice[i], random)), rer.push(i);
     });
+  if (q.tri && q.adv === 1 && keep >= 0) {
+    const low = res[keep + 1] < res[keep] ? keep + 1 : keep;
+    res[low] = rollDie(20, random);
+    if (!rer.includes(low)) rer.push(low);
+  }
   if (q.mn) res.forEach((v, i) => dice[i] === 20 && v < q.mn && (res[i] = q.mn));
+  if (q.md || q.mx) res.forEach((v, i) => dice[i] !== 20 && !(neg && neg.includes(i)) && (res[i] = q.mx ? dice[i] : Math.max(v, q.md)));
   let ds = null;
   if (q.aa) {
     const sum = (a, b) => res.slice(a, b).reduce((s, v, k) => s + (neg && neg.includes(a + k) ? -v : v), 0);

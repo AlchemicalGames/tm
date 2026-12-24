@@ -6,8 +6,8 @@
  * @typedef {import('./facts.js').Facts} Facts
  * @typedef {import('./read.js').Defences} Defences
  * @typedef {{ type: string, n: number }} Part damage of one type
- * @typedef {{ magic?: boolean, spell?: boolean, metals?: string[] }} Source what the damage comes from: a magic weapon or attack, a spell,
- *   a silvered or adamantine weapon. Nothing known: a nonmagical attack
+ * @typedef {{ magic?: boolean, spell?: boolean, metals?: string[], pierce?: string[] }} Source what the damage comes from: a magic weapon or attack, a spell,
+ *   a silvered or adamantine weapon; pierce: the damage types it does whatever resists them. Nothing known: a nonmagical attack
  * @typedef {{ v: 'crit' | 'hit' | 'miss', why: string }} Verdict
  */
 
@@ -46,8 +46,10 @@ export function defenceAgainst(defences, type, source = {}) {
     const clause = (defences.when || []).find((c) => c.kind === kind && clauseFits(c, ty, source));
     return clause ? ` (${clause.if ? clause.if : against(clause)})` : null;
   };
-  const [imm, res, vul] = [why('imm'), why('res'), why('vul')];
+  const past = (source.pierce || []).includes(ty) && why('res') !== null;
+  const [imm, res, vul] = [why('imm'), past ? null : why('res'), why('vul')];
   if (imm !== null) return { k: 0, w: `immune to ${ty}${imm}` };
+  if (past && vul === null) return { k: 1, w: `its resistance to ${ty} is ignored` };
   if (vul && /wielded/.test(vul)) return { k: res === null ? 1 : 0.5, w: `vulnerable to ${ty} if${vul.replace(/[()]/g, '')}: your call` };
   if (res !== null && vul !== null) return { k: 1, w: `resists ${ty} and is vulnerable to it: they cancel out` };
   if (res !== null) return { k: 0.5, w: `resists ${ty}${res}` };
@@ -106,6 +108,18 @@ export function suggestDamage(type, facts, source = {}) {
   return { v: d.k === 0 ? 'none' : d.k === 0.5 ? 'half' : d.k === 2 ? 'double' : 'apply', why: d.w || type };
 }
 /**
+ * What the target takes off a weapon's damage before anything halves it (heavy armour and the training for it), and whose that is.
+ * @param {number} total
+ * @param {string} type
+ * @param {Facts | null} facts
+ * @param {Source} [source]
+ */
+export function cutDamage(total, type, facts, source = {}) {
+  const cuts = facts && !source.magic && !source.spell ? facts.cut.filter((c) => c.types.includes(type)) : [];
+  const n = Math.min(total, cuts.reduce((sum, c) => sum + c.n, 0));
+  return { n: total - n, cut: n, why: n ? `−${n} (${cuts.map((c) => c.name).join(', ')})` : '' };
+}
+/**
  * Damage after the target's reactions: Deflect Missiles comes off first, then Uncanny Dodge halves.
  * @param {number} total
  * @param {{ reduce?: number, halve?: boolean }} reactions
@@ -118,14 +132,15 @@ export function afterReactions(total, { reduce = 0, halve = false }) {
 // ---- attacks
 /**
  * Does an attack hit? `natural`: the d20; `close`: the attacker is within 5 ft; `critOn`: the lowest d20 that is a critical
- * hit. Only a natural 20 hits whatever the AC: a 19 has to reach it.
- * @param {{ natural: number | null, total: number, ac: number | null, close?: boolean, facts?: Facts | null, critOn?: number }} attack
+ * hit; `sure`: what makes any hit a critical one (an effect's name). Only a natural 20 hits whatever the AC: a 19 has to reach it.
+ * @param {{ natural: number | null, total: number, ac: number | null, close?: boolean, facts?: Facts | null, critOn?: number, sure?: string }} attack
  * @returns {Verdict}
  */
-export function attackOutcome({ natural, total, ac, close = false, facts = null, critOn = 20 }) {
+export function attackOutcome({ natural, total, ac, close = false, facts = null, critOn = 20, sure = '' }) {
   if (natural === 20) return { v: 'crit', why: 'a natural 20' };
   if (natural === 1) return { v: 'miss', why: 'a natural 1' };
   if (natural !== null && natural >= critOn && (!ac || total >= ac)) return { v: 'crit', why: `a natural ${natural} (critical on ${critOn}–20)` };
+  if (sure && (!ac || total >= ac)) return { v: 'crit', why: `${ac ? `${total} hits AC ${ac}; ` : ''}${sure}` };
   if (!ac) return { v: 'hit', why: 'no AC known' };
   if (total >= ac && close && facts && facts.helpless) return { v: 'crit', why: `${total} hits AC ${ac}; paralyzed or unconscious within 5 ft` };
   return { v: total >= ac ? 'hit' : 'miss', why: `${total} against AC ${ac}` };
@@ -172,8 +187,9 @@ export const advantage = (adv, dis) => (adv.length && !dis.length ? 1 : dis.leng
 export const saveAdvantage = (facts, spell) => (spell && facts.magicResistance ? ['Magic Resistance'] : []);
 /**
  * A save round's damage on one creature, and the words for the panel. half: half damage on a success; always: the save
- * doesn't change the damage (Heat Metal).
- * @param {{ a?: string, half?: boolean, always?: boolean, parts?: Part[] | null, type?: string, dmgTotal?: number | null, spell?: boolean, source?: Source }} round
+ * doesn't change the damage (Heat Metal). spare: what keeps this creature out of the damage once it has saved (Sculpt Spells). `guard` in what
+ * comes back: the damage is none because of a reaction it now spends, by name.
+ * @param {{ a?: string, half?: boolean, always?: boolean, parts?: Part[] | null, type?: string, dmgTotal?: number | null, spell?: boolean, source?: Source, spare?: string }} round
  * @param {Facts} facts
  * @param {boolean} passed
  */
@@ -184,9 +200,15 @@ export function saveDamage(round, facts, passed) {
     share = passed ? 0 : 0.5;
     why.push('Evasion');
   }
+  const spared = passed && !round.always && round.spare;
+  const guard = share > 0 && !spared && passed && round.half && round.a === 'dex' && !round.always ? facts.guard : '';
+  if (spared || guard) {
+    share = 0;
+    why.push(spared || guard);
+  }
   const parts = round.parts && round.parts.length ? round.parts : [{ type: round.type || '', n: round.dmgTotal || 0 }];
   const taken = applyDefences(parts.map((p) => ({ type: p.type, n: Math.floor(p.n * share) })), facts.defences, { ...round.source, ...(round.spell ? { spell: true } : {}) });
-  return { n: taken.n, w: [...new Set([...why, ...taken.why])].join(', ') };
+  return { n: taken.n, w: [...new Set([...why, ...taken.why])].join(', '), ...(guard ? { guard } : {}) };
 }
 /**
  * Has every creature in the round rolled (or been skipped)?

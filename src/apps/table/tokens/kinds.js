@@ -44,6 +44,7 @@ export const CONDS = [
   ['prone', 'Prone', 'Pr', '#e3cf96'],
   ['restrained', 'Restrained', 'Re', '#e39a66'],
   ['stunned', 'Stunned', 'St', '#ffd36e'],
+  ['surprised', 'Surprised', 'Su', '#ffb86e'], // the DM's to give as a fight starts; over at the end of its first turn (dm-play.js onTurn)
   ['unconscious', 'Unconscious', 'Un', '#a0a6b8'],
   ['concentrating', 'Concentrating', 'Co', '#6fc8ff'],
   // markers from actions and spells (rules help: the DM can add or remove any of them)

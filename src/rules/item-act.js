@@ -17,7 +17,7 @@ export function lift(s) {
   const rest = all.filter((b) => b !== sv && !ASIDE.includes(b.b));
   if (!sv) return { roll: s.roll || {}, fail: list(s.fail), always: rest };
   const calls = rest.filter((b) => CALLS.includes(b.b) || b.self);
-  return { roll: { save: sv.a, dc: sv.dc, half: !!sv.half }, fail: [...rest.filter((b) => !calls.includes(b)), ...list(sv.fail)], always: calls };
+  return { roll: { save: sv.a, dc: sv.dc, half: !!sv.half, sure: rest.some((b) => b.b === 'damage' && b.sure) }, fail: [...rest.filter((b) => !calls.includes(b)), ...list(sv.fail)], always: calls };
 }
 
 /** What using it brings besides its rules: conditions it ends, and a creature at 0 HP made stable. */
@@ -38,7 +38,7 @@ export function itemAct(s) {
   const z = lift(s);
   const R = /** @type {any} */ (rulesOf({ ...s, ...z, for: 'spell', save: [], dur: '' }));
   const stays = z.always.some((b) => ['zone', 'terrain', 'illusion'].includes(b.b)); // its area stays on the map
-  const info = { ...R, n: s.name, lvl: 0, up: null, scale: '', conc: false, feat: 1, dur: stays ? '' : 'Instantaneous', save: z.roll.save || '', half: !!z.roll.half,
+  const info = { ...R, n: s.name, lvl: 0, up: null, scale: '', conc: false, feat: 1, dur: stays ? '' : 'Instantaneous', save: z.roll.save || '', half: !!z.roll.half, ...(z.roll.sure ? { sure: 1 } : {}),
     ...(list(s.always).some((b) => b && b.b === 'revive' && b.how === 'stabilise') ? { stable: 1 } : {}), ...(ends(s).length ? { ends: [{ what: ends(s), on: 'always' }] } : {}) };
   const held = z.fail.find((b) => b.b === 'condition' && b.escape);
   if (held) info.esc = held.escape;
@@ -51,7 +51,7 @@ export function itemAct(s) {
 export function itemReads(s, b, path, passive) {
   const at = path.replace(/\.\d+/g, '');
   if (/\.has$/.test(at)) return passive(b) || ['grant', 'stat', 'size', 'speed', 'sense'].includes(b.b) || b.what === 'proficiency bonus';
-  if (at === 'hit') return ['attack', 'rider', 'damage', 'condition', 'ongoing', 'forcedMove', 'crit'].includes(b.b);
+  if (at === 'hit') return ['attack', 'rider', 'damage', 'condition', 'ongoing', 'forcedMove', 'crit'].includes(b.b) || (b.b === 'buff' && !!b.look);
   if (at === 'always.enter') return b.b === 'save' && !!(s.area && s.aim === 'area');
   if (/fail$/.test(at)) return ['damage', 'condition', 'buff', 'save.repeat', 'ongoing', 'forcedMove'].includes(b.b);
   if (at !== 'always') return false;
