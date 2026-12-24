@@ -220,16 +220,16 @@ test('items 11, 9, 12, 13: rain falls straight down; a flapping tent takes the n
       N.table.drawNow();
       await new Promise((d) => setTimeout(d, 40));
     }
-    const p = W.WXP[0];
-    if (!p) return null;
-    const x = p.x, y = p.y;
+    // a drop lives under half a second and starts again somewhere else: follow all of them, and count those still falling
+    const was = W.WXP.map((p) => ({ p, x: p.x, y: p.y, age: p.age }));
     N.table.drawNow();
     await new Promise((d) => setTimeout(d, 40));
     N.table.drawNow();
-    return { dx: p.x - x, dy: p.y - y };
+    const falling = was.filter((q) => q.p.age > q.age);
+    return { n: falling.length, side: Math.max(...falling.map((q) => Math.abs(q.p.x - q.x))), down: Math.min(...falling.map((q) => q.p.y - q.y)) };
   });
-  assert.ok(rain, 'it rains');
-  assert.ok(Math.abs(rain.dx) < 1e-6 || rain.dy < 0, `straight down (${JSON.stringify(rain)})`);
+  assert.ok(rain.n > 0, 'it rains');
+  assert.ok(rain.side < 1e-6 && rain.down > 0, `straight down (${JSON.stringify(rain)})`);
   // sounds
   const snd = await page.evaluate(async () => {
     const T = (await window.tmTable).table;
