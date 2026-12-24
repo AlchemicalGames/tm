@@ -155,7 +155,8 @@
    "does": "Attack {attacks} times when you take the Attack action.",
    "scale": {
     "attacks": "2@5"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.barbarian.fast-movement",
@@ -231,7 +232,8 @@
    "lvl": 11,
    "when": "passive",
    "icon": "rage",
-   "does": "While raging, when you drop to 0 HP and don’t die outright: a DC 10 Constitution save (+5 each time after) leaves you at 1 HP instead."
+   "does": "While raging, when you drop to 0 HP and don’t die outright: a DC 10 Constitution save (+5 each time after) leaves you at 1 HP instead.",
+   "code": true
   },
   {
    "id": "class.barbarian.persistent-rage",

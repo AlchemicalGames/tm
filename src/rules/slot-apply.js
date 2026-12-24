@@ -8,11 +8,11 @@ export const spellId = (n) => 'spell.' + slug(n);
 export const monsterSlotId = (m, t) => slug(m && m.n) + '/' + t.id;
 
 /** The spell rules a slot holds (what the SRD text says, for any caster). */
-export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite', 'marks', 'pick', 'rand', 'sub', 'land', 'again', 'later', 'willing', 'foes', 'sure', 'leap', 'critOn', 'critX', 'cdur', 'ctill', 'also', 'rep'];
+export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite', 'marks', 'pick', 'rand', 'sub', 'land', 'again', 'later', 'willing', 'foes', 'sure', 'leap', 'critOn', 'critX', 'cdur', 'ctill', 'also', 'rep', 'tele', 'ends', 'back', 'under', 'pool', 'gate', 'wakes', 'buffAt', 'counters', 'multi'];
 /** …and its area and aim, which the table's presets and the DM's book rows replace. */
 export const SPELL_AREA = ['area', 'aim'];
 /** A monster action's rules. */
-export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX', 'notes', 'refs', 'rays', 'picks', 'drain'];
+export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX', 'notes', 'refs', 'rays', 'picks', 'drain', 'info'];
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));

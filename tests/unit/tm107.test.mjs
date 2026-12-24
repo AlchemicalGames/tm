@@ -100,7 +100,11 @@ export const FIXED = new Set(['Heal', 'Moonbeam', 'Aid', 'Color Spray', 'Sleep',
   'Enlarge/Reduce', 'Faithful Hound', 'Find Steed', 'Fire Storm', 'Guiding Bolt', 'Heroism', "Hunter's Mark", 'Planar Ally', 'Prismatic Spray', 'Silence',
   'Spirit Guardians', 'Thunderwave', 'Vicious Mockery',
   // what a save doesn't change, areas that grow, a dance that isn't a gift (tests/unit/tm1394.test.mjs)
-  'Antimagic Field', 'Create or Destroy Water', 'Creation', 'Feeblemind', 'Fog Cloud', 'Heat Metal', 'Irresistible Dance', 'Spiritual Weapon']);
+  'Antimagic Field', 'Create or Destroy Water', 'Creation', 'Feeblemind', 'Fog Cloud', 'Heat Metal', 'Irresistible Dance', 'Spiritual Weapon',
+  // teleports, ending effects, back from the dead, hit points left, markers of their own (tests/unit/tm1411.test.mjs)
+  'Beacon of Hope', 'Blur', 'Chill Touch', 'Counterspell', 'Death Ward', 'Dispel Magic', 'Expeditious Retreat', 'Fire Shield', 'Foresight', 'Greater Restoration',
+  'Lesser Restoration', 'Longstrider', 'Magic Weapon', 'Misty Step', 'Pass Without Trace', 'Power Word Kill', 'Protection From Energy', 'Protection from Poison',
+  'Raise Dead', 'Reincarnate', 'Remove Curse', 'Resurrection', 'Revivify', 'Spare the Dying', 'Stoneskin', 'True Resurrection', 'Warding Bond']);
 /** …and monster slots (by id) fixed on purpose: any with a repeat save (S3). */
 // TM1.10.1 stage B: riders the stat-block text can't give (swallowing, attaching, at-0 lists, notes for the DM)
 const STAGE_B = new Set(['balor/m:Longsword', 'bearded-devil/m:Beard', 'bearded-devil/m:Glaive', 'behir/m:Swallow', 
@@ -127,7 +131,7 @@ const STAGE_D = new Set(['aboleth/l:Psychic Drain (Costs 2 Actions)', 'aboleth/m
 const BY_HAND = new Set(['bulette/m:Deadly Leap', 'giant-frog/m:Swallow', 'giant-toad/m:Swallow', 'roper/m:Tendril', 'roper/m:Reel', 'chain-devil/r:Unnerving Mask', 'stone-giant/r:Rock Catching',
   'vampire-vampire-form/l:Unarmed Strike', 'vampire-vampire-form/l:Bite (Costs 2 Actions)', 'vampire-bat-form/l:Bite (Costs 2 Actions)']);
 // what a success does, healing by the damage dealt and splitting: put in the slots by hand
-const AFTER = /"b":"(?:immune|drain|split)"|"stuck"|"pass"/;
+const AFTER = /"b":"(?:immune|drain|split|teleport)"|"stuck"|"pass"/;
 const FIXED_MON = (s) => BY_HAND.has(s.id) || AFTER.test(JSON.stringify(s)) || JSON.stringify(s).includes('save.repeat') || STAGE_B.has(s.id) || STAGE_D.has(s.id) || /: (Sleep|Repulsion) Breath$/.test(s.id);
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 

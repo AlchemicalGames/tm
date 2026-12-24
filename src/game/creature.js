@@ -85,6 +85,11 @@ export function setMaxHp(t, { hpMax, death }) {
  * @param {Creature} t @param {{ amount: number, critical?: boolean, death?: Death }} hit @returns {Outcome}
  */
 export function applyDamage(t, { amount, critical = false, death }) {
+  if (t.aw > 0 && amount > 0) { // Arcane Ward is hurt first
+    const soak = Math.min(t.aw, amount);
+    const out = amount > soak ? applyDamage({ ...t, aw: 0 }, { amount: amount - soak, critical, death }) : { fields: {}, info: { rule: ruleOf(t), was: Number(t.hp), lost: 0, died: false } };
+    return { fields: { aw: t.aw - soak, ...out.fields }, info: { ...out.info, soak } };
+  }
   const up = Number(t.hp);
   if (has(t, 'dward') && up > 0 && Number(t.hpMax) > 0 && amount >= up + (t.thp || 0)) {
     const ward = removeCondition(t, { cond: 'dward' }).fields;

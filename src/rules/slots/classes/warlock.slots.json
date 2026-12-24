@@ -40,7 +40,8 @@
    "opt": "inv",
    "aka": [
     "Eldritch Invocations: Agonizing Blast"
-   ]
+   ],
+   "code": true
   },
   {
    "id": "class.warlock.armor-of-shadows",
@@ -235,7 +236,8 @@
    ],
    "scale": {
     "attacks": "2@5"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.warlock.lifedrinker",

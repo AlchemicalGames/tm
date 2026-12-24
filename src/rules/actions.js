@@ -148,7 +148,7 @@ export function spellSlot(s, srd, c, opts = {}) {
   if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
   // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (Prayer of Healing)
   const summons = walksSummon(own || aslot || {}) && (own || /minute/i.test(info.time));
-  const works = info.heal || info.temp || summons; // wards and glyphs work later, not on the cast
+  const works = info.heal || info.temp || summons || info.back || (info.buff && info.aim === 'ally'); // wards and glyphs work later, not on the cast
   const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
   if (!tab) return null;
   const sc = c && c.sc;
@@ -166,7 +166,7 @@ export function spellSlot(s, srd, c, opts = {}) {
     cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
     dmgText, info, multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
-    nomech: !summons && !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !area && !info.conc ? 'dm' : '',
+    nomech: !summons && !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !info.marks && !info.pick && !info.tele && !info.ends && !info.back && !info.under && !info.counters && !area && !info.conc ? 'dm' : '',
     ...(own && own.anim ? { anim: own.anim } : aslot && aslot.anim ? { anim: aslot.anim } : {}),
   };
 }

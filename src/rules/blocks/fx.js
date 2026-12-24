@@ -10,7 +10,7 @@ export const FX = new Map();
 const list = (v) => (Array.isArray(v) ? v : []);
 const RESULTS = ['hit', 'crit', 'miss', 'fail', 'save', 'always', 'start', 'end'];
 
-const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster', 'proficient'];
+const WHATS = ['str', 'dex', 'con', 'int', 'wis', 'cha', 'attack', 'save', 'check', 'melee', 'ranged', 'spell', 'weapon', 'finesse', 'heavy', 'light', 'thrown', 'caster', 'proficient', 'death'];
 /** Whether a block's `what` is something the rolls can be asked about (not a sentence for the DM). */
 export const knownWhat = (what) => partsOf(what).every((x) => WHATS.includes(x) || !!SKILL_AB[x] || !!PHRASES[x] || SAVE_ABOUT.includes(x) || WEAPON_NAME.test(x));
 // what a save can be against (the asker says: `about`), and a weapon named by its kind
@@ -27,11 +27,13 @@ const partsOf = (what) => {
   return PHRASES[w] ? [w] : w.split(/\s*(?:,|\bor\b|\band\b)\s*/).filter(Boolean);
 };
 const PASSIVE = {
-  advantage: (b) => !!b.on && knownWhat(b.what),
+  advantage: (b) => !!b.on && knownWhat(b.what) && knownWhat(b.against),
   bonus: (b) => knownWhat(b.what),
-  defence: (b) => (b.cond ? !b.but : !!b.type && (!b.but || /magical/.test(b.but))),
+  retaliate: () => true,
+  minMax: (b) => !!b.max && b.what === 'healing',
+  defence: (b) => (b.cond ? !b.but : (!!b.type || b.from === 'spells') && (!b.but || /magical/.test(b.but))),
   ac: (b) => !!(b.bonus || b.min || baseAc(b.set, 0)),
-  speed: (b) => !b.mode && !!(b.zero || b.times || b.add),
+  speed: (b) => !b.mode && !!(b.zero || b.times || b.add || b.max),
   reroll: () => true,
   disengage: () => true,
 };
@@ -52,6 +54,10 @@ export function buffsOf(s, k, L = s[k]) {
 
 // An ally's aura reaches characters whose page has no paladin's file: what it does is known everywhere.
 FX.set('aop', { n: 'Aura of Protection', ends: '', lost: '', dur: 0, has: [{ b: 'bonus', to: 'save', n: '?' }], by: '', cls: '' });
+// a ward block's own marker: its hit points are the DM table's (dm-guard.js)
+FX.set('arcward', { n: 'Arcane Ward', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
+// what a noHeal block leaves on a creature (Chill Touch): plugins/dnd/dm-play.js healTok asks for it
+FX.set('noheal', { n: 'Barred from healing', ends: '', lost: '', dur: 0, has: [{ b: 'noHeal' }], by: '', cls: '' });
 
 /** Register every lasting effect (a buff block with a marker) in these slots. Returns the markers it found. */
 export function registerFx(slots) {
@@ -59,12 +65,13 @@ export function registerFx(slots) {
   const go = (L, s, k) => {
     for (const b of buffsOf(s, k, L))
       if (list(b.has).length || b.ends || b.lost || b.n || b.not) {
-        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '', ...(b.not ? { not: b.not } : {}) });
+        FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '', ...(s.for === 'spell' && b.aura ? { aura: +b.aura } : {}), ...(b.not ? { not: b.not } : {}) });
         out.push(b.look);
       }
     for (const b of list(L)) {
       if (b && b.b === 'save') go(b.fail, s, k);
       if (b && b.b === 'choose') go(b.with, s, k);
+      if (b && b.b === 'zone') for (const at of ['enter', 'start', 'end']) go(b[at], s, k);
     }
   };
   for (const s of slots || []) if (s && typeof s === 'object') for (const k of RESULTS) go(s[k], s, k);
@@ -148,7 +155,7 @@ export function fxRoll(roller, kind, ctx = {}) {
     let used = false;
     for (const b of e.has) {
       if (!b) continue;
-      if (b.b === 'advantage' && b.on === ON[kind] && !(b.own && ctx.off) && fits(b.what, c)) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
+      if (b.b === 'advantage' && b.on === ON[kind] && !(b.own && ctx.off) && fits(b.what, c) && (!b.against || fits(b.against, c))) (b.dis ? out.dis : out.adv).push(e.n.toLowerCase()), (used = true);
       else if (b.b === 'bonus' && b.to === KIND[kind] && fits(b.what, c)) {
         const n = b.n === '?' ? +String(m).split('.')[1] || 0 : amount(b.n, e, ctx.c); // "aop.3": the number is in the marker
         if (n) out.bonus.push({ v: n, k: e.n });
@@ -177,7 +184,7 @@ export const fxSpent = (target, aslot = null) => active(target).filter(([, e]) =
 /** A creature's speed with its markers' speed blocks (one that grants a way of moving is the DM's). */
 export function fxSpeed(t, spd) {
   let v = spd;
-  for (const [, e] of active(t)) for (const b of e.has) if (b && b.b === 'speed' && passive(b)) v = b.zero ? 0 : v * (b.times || 1) + (v ? b.add || 0 : 0);
+  for (const [, e] of active(t)) for (const b of e.has) if (b && b.b === 'speed' && passive(b)) v = b.zero ? 0 : Math.min(b.max || Infinity, v * (b.times || 1) + (v ? b.add || 0 : 0));
   return Math.max(0, Math.floor(v));
 }
 /** Other ways it moves, its size and what it sees while its markers last, in words for the sheet (`spd`: its walking speed): ["fly 30 ft", "one size larger"]. */
@@ -224,7 +231,8 @@ export function fxDef(t) {
   /** @type {import('../combat/read.js').Defences} */
   const out = { res: [], imm: [], vul: [] };
   for (const [m, e] of active(t)) for (const b of e.has) {
-    if (!b || b.b !== 'defence' || !b.type) continue;
+    if (b && b.b === 'defence' && b.from === 'spells') out.when = [...(out.when || []), { kind: b.kind === 'immunity' ? 'imm' : 'res', types: b.type ? String(b.type).split(/\s*,\s*/) : [], from: 'spell' }]; // Aura of Warding
+    if (!b || b.b !== 'defence' || !b.type || b.from) continue;
     const type = b.type === '?' ? String(m).split('.')[1] || '' : b.type;
     if (!type) continue;
     const kind = b.kind === 'immunity' ? 'imm' : b.kind === 'vulnerability' ? 'vul' : 'res';
@@ -240,9 +248,9 @@ export const fxImmune = (t) => active(t).flatMap(([, e]) => e.has.filter((b) => 
 export function fxDamage(attacker, aslot, ch = null) {
   const out = { bonus: [], dice: [], rd: 0 };
   const c = { aslot, kind: 'damage' };
-  for (const [, e] of active(attacker)) for (const b of e.has) {
+  for (const [m, e] of active(attacker)) for (const b of e.has) {
     if (b && b.b === 'bonus' && b.to === 'damage' && fits(b.what, c)) {
-      const n = amount(b.n, e, ch);
+      const n = b.n === '?' ? +String(m).split('.')[1] || 0 : amount(b.n, e, ch);
       if (n) out.bonus.push({ v: n, k: e.n });
       const d = sidesOf(b.dice);
       if (d) for (let i = 0; i < d.times; i++) out.dice.push({ n: d.n, k: e.n, ...(d.sign < 0 ? { sign: -1 } : {}) });
@@ -251,6 +259,12 @@ export function fxDamage(attacker, aslot, ch = null) {
   }
   return out;
 }
+/** Does healing give this creature the most its dice can (Beacon of Hope)? */
+export const fxFullHeal = (t) => active(t).some(([, e]) => e.has.some((b) => b && b.b === 'minMax' && b.max && b.what === 'healing'));
+/** What hurts whoever hits it: [{ c: the marker, n: its name, b: the retaliate block }] (Armor of Agathys). */
+export const fxRetaliate = (t) => active(t).flatMap(([c, e]) => e.has.filter((b) => b && b.b === 'retaliate').map((b) => ({ c, n: e.n, b })));
+/** The markers on a creature that end this way ('healed', 'no temporary HP'). */
+export const fxEndsBy = (t, how) => active(t).filter(([, e]) => e.ends === how).map(([m]) => m);
 /** Markers that end at a moment of their creature's turn: 'start of your next turn' | 'end of your turn'. */
 export const fxEnding = (when) => [...FX].filter(([, e]) => e.ends === when).map(([m]) => m);
 

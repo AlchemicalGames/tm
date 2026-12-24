@@ -206,7 +206,8 @@
    "does": "Without armour or a shield: AC 10 + Dexterity + Wisdom.",
    "aka": [
     "Unarmored Defense (Monk)"
-   ]
+   ],
+   "code": true
   },
   {
    "id": "class.monk.ki",
@@ -263,7 +264,8 @@
    "does": "Attack {attacks} times when you take the Attack action.",
    "scale": {
     "attacks": "2@5"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.monk.ki-empowered-strikes",
@@ -276,7 +278,8 @@
    "lvl": 6,
    "when": "passive",
    "icon": "ki",
-   "does": "Your unarmed strikes count as magical."
+   "does": "Your unarmed strikes count as magical.",
+   "code": true
   },
   {
    "id": "class.monk.evasion",
@@ -289,7 +292,8 @@
    "lvl": 7,
    "when": "passive",
    "icon": "dodge",
-   "does": "A Dexterity save for half damage: no damage on a success, half on a failure."
+   "does": "A Dexterity save for half damage: no damage on a success, half on a failure.",
+   "code": true
   },
   {
    "id": "class.monk.stillness-of-mind",

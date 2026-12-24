@@ -113,7 +113,7 @@ test('a player’s smite, areas and picked spot are messages the DM’s table ta
 });
 
 // what dm-blocks.js carries out on the cast, and dm-split.js on a hit (they read the blocks themselves, not the rules)
-const CARRIED = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone', 'split']);
+const CARRIED = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone', 'split', 'revive']); // (revive: Death Ward's own marker does it, game/creature.js)
 const reads = (s) => {
   const before = new Map(FX);
   FX.clear();

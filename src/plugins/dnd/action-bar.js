@@ -225,7 +225,7 @@ function summoned(t, aslots, c = null) {
     }
     const own = G.use ? { area: info.area, save: info.save, spellAtk: info.atk ? 1 : 0, dmgText: info.dmg ? dmgSay(info.dmg) : '' } : {};
     out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: null, again: 1, meta: 'none',
-      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
+      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.dash ? '' : G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
   }
   return out;
 }

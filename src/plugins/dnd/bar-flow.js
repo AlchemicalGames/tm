@@ -14,7 +14,7 @@ import { parseDamage, slotsLeft, mod } from '../../rules/character.js';
 import { scaledDamage, scaledHeal, stepAt, targetsAt, cantripTier, scaledSmite } from '../../rules/targeting.js';
 import { rollMods, markDice, smiteDice, gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { fxDamage, fxSpent, fits } from '../../rules/blocks/fx.js';
+import { fxDamage, fxFullHeal, fxSpent, fits } from '../../rules/blocks/fx.js';
 import { chosen } from '../../rules/blocks/choice.js';
 import { characterHas, monsterHas, wardedFrom } from '../../rules/combat/features.js';
 import { sourceTag } from '../../rules/combat/source.js';
@@ -72,7 +72,7 @@ const statBlock = (A) => (A.kind === 'mon' && A.t.mon && library.srd && library.
 const critOn = (A, t) => Math.min(t.critOn || (t.info && t.info.critOn) || 20, t.k === 'atk' && !t.spellAtk && A.kind === 'pc' && A.c && CLS.read ? CLS.read.critOn(A.c) : 20);
 /** What its damage comes from, for the target's defences: { src } for the roll, or nothing for a plain weapon. */
 function srcOf(A, t) {
-  const tag = sourceTag(t, monsterHas(statBlock(A), 'magic-weapons') || (A.t.cond || []).includes('sacredw') || (!!(t.unarmed || t.unarmedStrike || t.flurry) && A.kind === 'pc' && characterHas(A.c, 'ki-empowered-strikes')));
+  const tag = sourceTag(t, monsterHas(statBlock(A), 'magic-weapons') || (A.t.cond || []).some((c) => c === 'sacredw' || (t.k === 'atk' && c.startsWith('mweapon'))) || (!!(t.unarmed || t.unarmedStrike || t.flurry) && A.kind === 'pc' && characterHas(A.c, 'ki-empowered-strikes')));
   return tag ? { src: tag } : {};
 }
 // Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
@@ -178,6 +178,15 @@ export function use(A, t, tab, slot = 0) {
   }
   act(A, t, tab, null, { slot: at });
 }
+/** The DM's own bar: a character may stop this spell as it is cast (dm-counter.js). True when it was: the slot is spent, nothing happens. */
+export async function countered(A, t, tab, slot) {
+  const w = B.role === 'dm' && t.k === 'spell' && DM.counter && DM.counter(A.t, t, slot);
+  if (!w || (await w)) return false;
+  spend(A, t, tab, slot);
+  hideNext();
+  B.queue = [];
+  return true;
+}
 /** The cast itself does nothing but make it ready to use. */
 const only = (t) => !!(t.k === 'spell' && !t.again && t.info && t.info.again && t.info.again.only);
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
@@ -195,6 +204,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
   const tgt = pick && pick.t;
   const to = tgt ? { to: tgt.id } : {};
   const what = tgt ? `${t.n} vs ${nm(tgt)}` : t.n;
+  if (!extra.free && !extra.sanct && (await countered(A, t, tab, extra.slot))) return;
   // Sanctuary: a Wisdom save before an attack or a harmful spell, or another target (bar-more.js asks)
   if (tgt && !extra.sanct && (tgt.cond || []).includes('sanct') && isFoe(A)(tgt) && (t.contest || t.spellAtk || t.atk || t.save || (t.hit !== undefined && t.hit !== null) || (t.info && (t.info.save || t.info.dmg)))) return more((m) => m.sanctuary(A, t, tab, pick, extra));
   if (t.contest) return more((m) => m.contest(A, t, tab, tgt));
@@ -247,7 +257,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     return;
   }
   if (t.flurry && !tgt) return log(A, t, null, true);
-  if (t.k === 'spell' || (t.info && t.info.feat && (tgt || t.item))) return spell(A, t, tab, tgt, extra.slot || 0, Number.isFinite(extra.x) ? { x: extra.x, y: extra.y } : {});
+  if (t.k === 'spell' || (t.info && t.info.feat && (tgt || t.item || Number.isFinite(extra.x)))) return spell(A, t, tab, tgt, extra.slot || 0, Number.isFinite(extra.x) ? { x: extra.x, y: extra.y } : {});
   // class abilities, maneuvers, features from the sheet and the rest
   if (t.loh || t.preserve) return more((m) => m.layOnHands(A, t, tab, tgt));
   if (t.potion && !t.pick) return more((m) => m.potion(A, t, tab));
@@ -334,6 +344,7 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
   const at = slot || t.lv || 0;
   if (I.feat) selfEffects(A, t);
+  if (I.again && I.again.dash) dash(A);
   if (only(t)) return cast(A, t, null, { slot: at, ...spot });
   if (I.smite) {
     // a smite: armed now, its dice (upcast) go on the next weapon hit; so does its save, on the creature struck
@@ -347,7 +358,7 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
   aid(A, t, [tgt || A.t], at);
   if (I.heal && (tgt || t.aim === '')) {
     const h = scaledHeal(I, at, A.c);
-    const r = h.dice.length ? await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n} on ${nm(tgt || A.t)}: healing` }) : null;
+    const r = h.dice.length ? await healRoll(A, tgt || A.t, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n} on ${nm(tgt || A.t)}: healing` }) : null;
     heal(A, tgt || A.t, r ? r.total : h.bonus, { rid: r && r.id, spell: t.n });
   }
   if (I.temp && !I.temp.turns) { // (Heroism's come at the start of each turn)
@@ -384,6 +395,16 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
     showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => saveDamage(A, t, d, sid, toll() ? d.dice.map(() => toll()) : d.dice)], ['Done', false, () => {}]]);
   }
   if (!I.heal && !I.temp && !I.dmg && !I.cond && !I.buff && !I.save && !tgt && !t.item) log(A, t, null, true);
+}
+/** A Dash as part of something else (Expeditious Retreat). */
+function dash(A) {
+  patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
+  cond(A, A.t, 'dashing', 1);
+}
+/** Healing dice for a creature: the most they can give while it has Beacon of Hope, with nothing to roll. */
+export async function healRoll(A, who, req) {
+  if (!who || !fxFullHeal(who)) return roll(A, req);
+  return { id: '', total: req.dice.reduce((n, d) => n + d, 0) + req.bonus.reduce((n, b) => n + b.v, 0) };
 }
 /** Aid: +5 current and maximum HP for each (+5 more for each slot level above 2nd). */
 export function aid(A, t, tgts, slot) {

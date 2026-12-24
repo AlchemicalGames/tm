@@ -226,7 +226,7 @@ function deathSaveSecret(roll, t) {
   stage().then((s) => s.play(roll));
   addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled (secret) '], [roll.label]], roll: { dice: roll.dice, res: roll.res, drop: roll.drop, ...(Array.isArray(roll.ds) ? { ds: roll.ds } : {}), bonus: roll.bonus }, res: roll.total, secret: true }));
   addLog(entry({ kind: 'roll', who: roll.who, text: [[roll.who.nm, 1], [' rolled a death save']] }));
-  dispatchEvent(new CustomEvent('tm1:deathsave', { detail: { id: t.id, d20: roll.res[roll.dice.indexOf(20)] || roll.natural } }));
+  dispatchEvent(new CustomEvent('tm1:deathsave', { detail: { id: t.id, d20: roll.res[roll.keep >= 0 ? roll.keep : roll.dice.indexOf(20)] || roll.natural, total: roll.total } }));
   pushState();
 }
 /** other plug-ins add log entries through this (an entry made with the log's own fields). */

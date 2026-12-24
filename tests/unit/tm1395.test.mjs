@@ -153,7 +153,7 @@ test('a class or book feature rated full has no block the table doesn’t read',
     const read = [barSlots, poolsOf, autoRides, wears, critDice, turnHeal, togglesOf, luckOf, saveRerolls, oaStops, critOn].map((fn) => fn(who));
     return JSON.stringify([read, backOn(who, 'short'), backOn(who, 'initiative'), spellPlus({ ...who, feats: who.feats + '\nDragon Ancestor: Red' }, 'fire')]) + JSON.stringify([...FX]);
   };
-  const DIRECT = ['summon', 'proxy', 'transform', 'zone']; // carried out by name (dm-blocks.js)
+  const DIRECT = ['summon', 'proxy', 'transform', 'zone', 'ward']; // carried out by name (dm-blocks.js, dm-guard.js)
   const idle = [];
   for (const s of [...CLASS_FILES.flatMap((f) => f.slots), ...books]) {
     if (!['class', 'feature'].includes(s.for) || s.base || statusOf(s) !== 'full') continue; // (base: it acts through the class's own slot)

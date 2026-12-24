@@ -117,7 +117,8 @@
    "lvl": 7,
    "when": "passive",
    "icon": "dodge",
-   "does": "A Dexterity save for half damage: no damage on a success, half on a failure."
+   "does": "A Dexterity save for half damage: no damage on a success, half on a failure.",
+   "code": true
   },
   {
    "id": "class.rogue.reliable-talent",

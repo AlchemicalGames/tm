@@ -27,6 +27,9 @@ import { multiattack, altButtons, msSlot, pickOne, startSaveFor as saveFor, turn
 import { regenStart, onTurn as regenTurn, onLanded as regenLanded, typesOf } from './dm-regen.js';
 import { ridersStart, onHit, onFail, flatHit, noteUse, released, drains, saveUndone, onLanded as ridersLanded, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
 import { hitBy, splitStart } from './dm-split.js';
+import { concIdle } from './dm-ends.js';
+import { answered, counter } from './dm-counter.js';
+import { afterHeal, afterHit, wardUp } from './dm-guard.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
 import { characterHas } from '../../rules/combat/features.js';
@@ -53,12 +56,12 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted, drains }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted, drains }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, healTok });
   splitStart({ log, panel: actsPanel });
   coverStart({ setCond, logUse, panel: actsPanel });
   regenStart({ startSave, healTok, log });
-  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears }, []);
+  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears, comesBack }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound);
   hooks.roll.unshift(seenAttacking);
@@ -162,6 +165,11 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
     const name = game.CONDMAP[c][1];
     log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !game.tokPlayers(t));
   }
+  if (!on && t.wk === c) delete t.wk;
+  if (!on && t.nh === c) {
+    delete t.nh;
+    setCond(t, 'noheal', 0, null);
+  }
   if (c === 'invisible') delete t.ivb; // (whoever put it on says whether it ends with an attack)
   if (!on && has && t.cc && t.cc[c]) delete t.cc[c];
   if (!on && has && t.cmp && t.cmp.c === c) delete t.cmp; // controlled only while charmed
@@ -179,10 +187,7 @@ export function appears(t, why) {
   const cc = t.cc && t.cc.invisible;
   setCond(t, 'invisible', 0, null);
   log(t, [[t.nm || 'Someone', 1], [` ${why}: the invisibility ends`]], hiddenFrom(t));
-  if (cc && !board.V.tokens.some((x) => Object.values(x.cc || {}).includes(cc))) {
-    const by = board.V.tokens.find((x) => x.ccId === cc);
-    if (by) setCond(by, 'concentrating', 0, null);
-  }
+  concIdle(cc);
 }
 // every roll passes here first: an attack gives an invisible creature away (its own roll keeps the advantage)
 function seenAttacking(roll) {
@@ -248,19 +253,21 @@ function endConc(t, quiet = false) {
  * stays: `kind` 'temp'), Aid raises max and current HP ('max'). Undead and constructs ignore Cure Wounds and Healing
  * Word (a warning to the DM). `rid`: the healing roll, so the "+N" waits for its dice on every screen (item 16).
  */
-export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '' } = {}) {
+export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '', exact = false } = {}) {
   if (!t || !(amount > 0)) return;
+  if (kind === 'heal' && (t.cond || []).includes('noheal')) return void log(t, [[t.nm || 'Someone', 1], [' can’t regain hit points now']], hiddenFrom(t));
   const m = monOf(t);
   const warn = noHealFrom(spell, m && m.t);
   if (warn) ui.toast(`${t.nm || 'It'}: ${warn}`, true);
   const bc = by && charOf(by);
-  if (kind === 'heal' && spell && characterHas(bc, 'disciple-of-life')) {
+  if (kind === 'heal' && spell && !exact && characterHas(bc, 'disciple-of-life')) {
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
     if (s) amount += discipleOfLife(s.lvl);
   }
   const { gained = 0, rule, dead } = game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
   if (dead) return void ui.toast(`${t.nm || 'They'} is dead: healing does nothing. A reviving spell brings them back, or take Dead off in the token menu.`, true);
   if (rule === 'character') sendSheet(t);
+  if (kind === 'heal' && gained > 0) afterHeal(t);
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
   log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
   healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // everyone sees "+8" (green plusses, the heal sound) once the dice land
@@ -317,9 +324,11 @@ export function fromPlayer(p, d) {
   if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // Turn the Unholy by its name
   if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
+  if (d.k === 'react' && d.c === 'counter') return void answered(me, d);
   if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'cover') return takeCover(me);
   if (d.k === 'use') {
+    if (/^Shield \(\+5 AC\)/.test(d.txt || '')) wardUp(me, 'abjuration', 1); // cast from its prompt
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
     return;
   }
@@ -735,7 +744,9 @@ function draw() {
 // concentration: damage to a concentrating creature → a Constitution save, DC 10 or half the damage; damage that
 // drops it ends the spell with no save, so this runs once the damage has landed
 function afterDamage(t, dmg) {
+  afterHit(t);
   if (!(dmg > 0)) return;
+  if (t.wk) setCond(t, t.wk, 0, null); // Sleep
   if ((t.cond || []).includes('turned')) setCond(t, 'turned', 0, null); // any damage ends Turn Undead
   dropConc(t);
   if (t.rsv && t.rsv.when === 'dmg' && !(t.cond || []).includes('dead')) repeatSave(t, 'damaged'); // Hideous Laughter, the Charms

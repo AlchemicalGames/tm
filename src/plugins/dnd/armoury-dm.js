@@ -8,6 +8,7 @@ import { board, library } from '../table-api.js';
 import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
 import { itemsOf, startSet } from '../../rules/gear.js';
+import { fxOf } from '../../rules/blocks/fx.js';
 import { gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -102,6 +103,15 @@ export function classWear(t, tokens, charOf) {
   }
   return [...best.values()];
 }
+/** Auras a spell keeps round an ally (Pass without Trace): the markers of those near enough. */
+function spellWear(t, tokens) {
+  const out = new Set();
+  for (const o of tokens) if (o !== t && o.lv === t.lv && (o.k === 'p') === (t.k === 'p')) for (const c of o.cond || []) {
+    const e = fxOf(c);
+    if (e && e.aura && !(t.cond || []).includes(c) && gapFt(o, t, CELL) <= e.aura) out.add(c);
+  }
+  return [...out];
+}
 /** Keep every token's t.wear in step with what it carries (every 2 s; only a change is sent). */
 export function startWear() {
   if (ARM.wearT) return;
@@ -110,7 +120,7 @@ export function startWear() {
     let changed = false;
     for (const t of board.V.tokens) {
       const c = (t.k === 'p' || t.npc) && DM.charOf ? DM.charOf(t) : null;
-      const w = [...wearOf(c, t), ...(t.k === 'p' && DM.charOf && !(c && c.enemy) ? classWear(t, board.V.tokens, DM.charOf) : [])];
+      const w = [...wearOf(c, t), ...(t.k === 'p' && DM.charOf && !(c && c.enemy) ? classWear(t, board.V.tokens, DM.charOf) : []), ...spellWear(t, board.V.tokens)];
       const was = Array.isArray(t.wear) ? t.wear : [];
       if (w.join() === was.join()) continue;
       if (w.length) t.wear = w;

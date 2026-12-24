@@ -9,6 +9,7 @@ import { norm } from './features.js';
 import { registerFx } from './blocks/fx.js';
 import { actionRules } from './blocks/act-read.js';
 import { CLS } from './blocks/cls.js';
+import { endWords } from './endable.js';
 import { atLevel } from './class-level.js';
 import { classLevels } from './class-levels.js';
 import { asksSave, featureActs } from './class-act.js';
@@ -222,7 +223,9 @@ export function barOf(s, L, c) {
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
       else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
-    } else if (b.b === 'end') o.cure = String(b.what).split(',');
+    } else if (b.b === 'end' && s.aim) o.info = { n: s.name, lvl: 0, dur: '', feat: 1, ...o.info, ends: [{ what: endWords(b.what), on: 'always', ...(b.n ? { n: b.n } : {}) }] };
+    else if (b.b === 'teleport') Object.assign(o, { aim: s.aim || 'point', rng: b.ft || 5, info: { n: s.name, lvl: 0, dur: '', feat: 1, ...o.info, tele: { ft: b.ft || 5, who: b.who || 'self', on: 'always' } } });
+    else if (b.b === 'end') o.cure = String(b.what).split(',');
     else if (b.b === 'attack') o.wpn = b.kind || 'melee';
     else if (b.b === 'condition' && !b.self) o.cond = b.cond;
   }

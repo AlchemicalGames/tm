@@ -12,7 +12,7 @@ import { gapFt } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { rollDie } from '../../core/random.js';
 import { itemRows, itemCost } from './bar-itab.js';
-import { use, roll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
+import { use, roll, healRoll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -101,7 +101,7 @@ async function apply(A, t0, tab0, s, n, L, pickd, count, tgt = null) {
     if (b.b === 'heal') {
       const dice = [];
       for (const [, k, d] of String(b.dice || '').matchAll(/(\d*)d(\d+)/g)) for (let i = 0; i < (+k || 1); i++) dice.push(+d);
-      const r = await roll(A, { dice, bonus: b.bonus ? [{ v: b.bonus, k: s.name.slice(0, 30) }] : [], label: tgt ? `${s.name} for ${nm(tgt)}` : s.name });
+      const r = await healRoll(A, who, { dice, bonus: b.bonus ? [{ v: b.bonus, k: s.name.slice(0, 30) }] : [], label: tgt ? `${s.name} for ${nm(tgt)}` : s.name });
       if (r) heal(A, who, r.total, { rid: r.id, spell: 'potion' });
     } else if (b.b === 'tempHP') heal(A, who, b.bonus || 0, { temp: 1, spell: s.name });
     else if (b.b === 'buff' && b.look && !b.look.startsWith('wear.')) {

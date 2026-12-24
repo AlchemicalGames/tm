@@ -70,7 +70,8 @@
    "meta": {
     "sp": 1,
     "k": "careful"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.distant-spell",
@@ -92,7 +93,8 @@
    "meta": {
     "sp": 1,
     "k": "distant"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.empowered-spell",
@@ -114,7 +116,8 @@
    "meta": {
     "sp": 1,
     "k": "empowered"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.extended-spell",
@@ -136,7 +139,8 @@
    "meta": {
     "sp": 1,
     "k": "extended"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.heightened-spell",
@@ -158,7 +162,8 @@
    "meta": {
     "sp": 3,
     "k": "heightened"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.quickened-spell",
@@ -180,7 +185,8 @@
    "meta": {
     "sp": 2,
     "k": "quickened"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.subtle-spell",
@@ -202,7 +208,8 @@
    "meta": {
     "sp": 1,
     "k": "subtle"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.twinned-spell",
@@ -224,7 +231,8 @@
    "meta": {
     "sp": 0,
     "k": "twinned"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.sorcerer.sorcerous-restoration",

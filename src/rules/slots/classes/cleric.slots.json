@@ -135,7 +135,8 @@
    "lvl": 1,
    "when": "passive",
    "icon": "heal",
-   "does": "Your healing spells of 1st level or higher heal an extra 2 + the spell’s level."
+   "does": "Your healing spells of 1st level or higher heal an extra 2 + the spell’s level.",
+   "code": true
   },
   {
    "id": "class.cleric.preserve-life",

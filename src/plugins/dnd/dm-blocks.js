@@ -14,6 +14,7 @@ import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
 import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { heldBy } from './dm-riders.js';
 import { spotsBy } from './dm-spots.js';
 import { rollDie } from '../../core/random.js';
 import { charOf, log, setCharHp } from './dm.js';
@@ -316,8 +317,22 @@ async function zoneRun(T, t, when) {
   for (const b of list) {
     if (b.b === 'save') {
       const dm = (b.fail || []).find((x) => x.b === 'damage');
-      const cd = (b.fail || []).find((x) => x.b === 'condition');
-      api.startSave({ targets: [t.id], a: b.a, dc: T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: true, // until removed unless it says
+      const cd = (b.fail || []).find((x) => x.b === 'condition' && x.cond !== 'stopped');
+      const cur = game.CB && game.CB.started && game.CB.ord[game.CB.pos];
+      const beside = (b.fail || []).filter((x) => x.b === 'buff' || (x.b === 'condition' && x !== cd));
+      const onFail = !beside.length && !(cd && cd.escape) ? null : (x) => {
+        for (const y of beside) {
+          if (y.b === 'buff') api.setCond(x, y.look, 1, by || undefined, y.dur || 0);
+          else if (y.cond === 'stopped') api.setCond(x, 'stopped', 1, by || undefined, 6, { who: cur ? cur.id : x.id, at: 'end' }); // for the rest of this turn
+          else api.setCond(x, y.cond, 1, by || undefined, y.dur || 0);
+        }
+        if (cd && cd.escape) setTimeout(() => heldBy(x, by || x, cd.escape, cd.cond), 0); // once the condition is on
+      };
+      const sprung = () => { // a trap has done its work, whoever saved
+        board.V.tpls = board.V.tpls.filter((q) => q !== T);
+        game.tokChanged();
+      };
+      api.startSave({ targets: [t.id], a: b.a, dc: b.dc || T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: s.for !== 'item', onFail: z.once ? (x) => (onFail && onFail(x), sprung()) : onFail, onSave: z.once ? sprung : null, // until removed unless it says
         ...(dm ? { spellDmg: true, spec: { dice: (diceList(dm.dice) || []).concat(up), bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
       const note = (b.fail || []).find((x) => x.b === 'note');
       if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
@@ -351,7 +366,7 @@ export function onMoved(t, was) {
     if (T.lv !== t.lv || (!T.dif && !T.zn)) continue;
     const near = zoneCells(T);
     if (T.zn && inside(t, near) && !inside({ ...t, x: was.x, y: was.y }, near)) zoneRun(T, t, 'enter');
-    if (!T.dif) continue;
+    if (!T.dif || t.tp) continue; // (a teleport crosses nothing)
     const n = crossed(was, t, cellsOf(T));
     if (!n) continue;
     const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // Plant Growth and Wall of Thorns cost 4 ft per foot

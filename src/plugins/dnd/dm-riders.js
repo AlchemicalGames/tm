@@ -16,6 +16,7 @@ import { diceList } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
 import { drainable, drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
 import { factsOf, monOf } from './creature-facts.js';
+import { slay } from './dm-cast.js';
 import { esc } from '../../ui/html.js';
 
 let api = null;
@@ -136,6 +137,11 @@ function apply(by, t, tgt, list, cond = '', at = null) {
     if (b.b === 'condition' && !b.self) {
       const landed = api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0, b.till || '');
       if (b.escape && landed) heldBy(tgt, by, b.escape, b.cond);
+    } else if (b.b === 'noHeal') {
+      if (b.until) notes.push(BLOCKS.noHeal.say(b)); // some healing still works
+      else if (api.setCond(tgt, 'noheal', 1, by, b.dur || 0, b.till || '') && cond) tgt.nh = cond; // as long as the poison
+    } else if (b.b === 'kill' && b.below) {
+      if ((tgt.hp || 0) <= b.below) slay(tgt, by, t.n);
     } else if (b.b === 'ongoing') {
       const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
       og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });

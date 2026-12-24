@@ -33,6 +33,7 @@ import { conditionName } from '../../rules/condition-rules.js';
 import { damageTypeIn, heavyArmour } from '../../rules/combat/read.js';
 import { afterReactions, attackOutcome, chosenDamage, defenceWords, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
 import { factsOf, monOf } from './creature-facts.js';
+import { answerHit } from './dm-guard.js';
 import { askEndCombat } from './end-ask.js';
 import { esc } from '../../ui/html.js';
 
@@ -243,6 +244,7 @@ function verdict(roll, v, t) {
   // a monster's melee attack on a player missed: their reactions for that moment (Riposte, Tipsy Sway…)
   if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && !/r|t|s/.test(String(roll.fx || 'm')[0])) offerSlots(t, 'missed', from);
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') offerSlots(t, 'hit', from);
+  if (v !== 'miss' && t && from) answerHit(t, from, !/r|t|s/.test(String(roll.fx || 'm')[0]) || (/^s/.test(String(roll.fx)) && gapFt(from, t, CELL) <= 5));
   // Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     const c = charOf(t);
@@ -342,7 +344,7 @@ function canPayRes(t, c, cost) {
   });
 }
 /** Offer a player a reaction they have (Uncanny Dodge, Deflect Missiles, Shield, a trigger slot) — only if the reaction is free. */
-function offer(t, kind, other, extra = {}, known = false) {
+export function offer(t, kind, other, extra = {}, known = false) {
   const p = playerOf(t);
   const c = charOf(t);
   if (!c || sheetState(t.sh).r || (!p && t.k !== 'p')) return;

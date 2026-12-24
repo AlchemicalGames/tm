@@ -41,7 +41,7 @@ test('an item with a save, an area or a creature to call is carried out like a s
   assert.equal(act('item.healers-kit').info.stable, 1);
   assert.equal(act('item.healers-kit').aim, 'ally');
   const salve = act('arm.restorative-ointment');
-  assert.deepEqual([salve.info.heal.dice, salve.info.heal.bonus, salve.info.ends], [[8, 8], 2, ['poisoned']]);
+  assert.deepEqual([salve.info.heal.dice, salve.info.heal.bonus, salve.info.ends], [[8, 8], 2, [{ what: ['poisoned'], on: 'always' }]]);
   for (const id of ['arm.ring-of-the-ram', 'arm.iron-bands-of-binding']) assert.ok(!actsOut(set.get(id)) && set.get(id).hit.some((b) => b.b === 'attack'), id + ' is an attack roll');
   assert.equal(set.weaponSlot(set.get('arm.ring-of-the-ram'), pc(), 'Ring of the Ram').hit, 7, 'the ring’s own bonus');
   for (const id of ['item.potion-of-healing', 'item.potion-of-growth', 'arm.potion-of-hill-giant-strength', 'arm.boots-of-speed']) assert.equal(itemAct(set.get(id)), null, id + ' helps whoever uses it');

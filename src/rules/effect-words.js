@@ -14,7 +14,7 @@ export function sayHas(h) {
   switch (h.b) {
     case 'advantage': {
       const on = { 'attacks by it': 'its attacks', 'attacks against it': 'attacks against it', saves: 'saves', checks: 'checks', initiative: 'initiative' }[h.on] || h.on || 'rolls';
-      return `${h.dis ? 'Disadvantage' : 'Advantage'} on ${on}${what}`;
+      return `${h.dis ? 'Disadvantage' : 'Advantage'} on ${on}${what}${h.against ? ` against ${h.against.split(',')[0]}` : ''}`;
     }
     case 'bonus': {
       const amt = [h.n !== undefined && h.n !== '' && isFinite(+h.n) ? sign(h.n) : h.n ? `+${h.n}` : '', h.dice ? (String(h.dice).startsWith('-') ? `−${String(h.dice).slice(1)}` : `+${h.dice}`) : ''].filter(Boolean).join(' ');
@@ -22,17 +22,24 @@ export function sayHas(h) {
     }
     case 'defence':
       if (h.cond) return `Can’t be ${h.cond}`;
-      return `${(h.kind || 'resistance').replace(/^./, (c) => c.toUpperCase())} to ${h.type && h.type !== '?' ? h.type.replace(/,(\S)/g, ', $1') : 'a damage type'} damage${h.but ? ` (${h.but})` : ''}`;
+      return `${(h.kind || 'resistance').replace(/^./, (c) => c.toUpperCase())} to ${!h.type && h.from ? 'all' : h.type && h.type !== '?' ? h.type.replace(/,(\S)/g, ', $1') : 'a damage type'} damage${h.but ? ` (${h.but})` : ''}${h.from ? ` from ${h.from}` : ''}`;
     case 'ac':
       return h.set ? `AC ${h.set}` : h.min ? `AC at least ${h.min}` : `${sign(h.bonus || 0)} AC`;
     case 'speed':
       if (h.zero) return 'Speed 0';
+      if (h.max) return `Speed ${h.max} ft at most`;
       if (h.mode) return `Can ${h.mode}`;
       if (h.times) return `Speed ×${h.times}`;
       if (h.add) return `${sign(h.add)} ft speed`;
       return h.dash ? 'Extra movement' : 'Speed changes';
     case 'size':
       return h.steps > 0 ? `Grows ${h.steps} size${h.steps > 1 ? 's' : ''}` : `Shrinks ${Math.abs(h.steps || 1)} size${Math.abs(h.steps || 1) > 1 ? 's' : ''}`;
+    case 'noHeal':
+      return 'Can’t regain hit points';
+    case 'minMax':
+      return `Regains the most hit points healing can give`;
+    case 'retaliate':
+      return `${h.dice || h.bonus} ${h.type || ''} damage to whoever hits it${h.melee ? ' in melee' : ''}`;
     case 'reroll':
       return h.min ? `A d20 under ${h.min} counts as ${h.min}` : `Rerolls ${h.on || 'dice'} of ${h.le || 1} or lower`;
     default:

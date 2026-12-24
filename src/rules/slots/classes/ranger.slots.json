@@ -124,7 +124,8 @@
    "opt": "style",
    "aka": [
     "Fighting Style: Two-Weapon Fighting"
-   ]
+   ],
+   "code": true
   },
   {
    "id": "class.ranger.extra-attack",
@@ -140,7 +141,8 @@
    "does": "Attack {attacks} times when you take the Attack action.",
    "scale": {
     "attacks": "2@5"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.ranger.lands-stride",
@@ -387,7 +389,8 @@
    "when": "passive",
    "icon": "dodge",
    "does": "A Dexterity save for half damage: no damage on a success, half on a failure.",
-   "opt": "hunter15"
+   "opt": "hunter15",
+   "code": true
   },
   {
    "id": "class.ranger.stand-against-the-tide",

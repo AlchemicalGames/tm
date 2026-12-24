@@ -423,14 +423,14 @@ export function rollRequest(c, what) {
 // ---- what changes in play (kept on the party token as `sh`; HP on the token as hp / hpMax, temporary HP as thp)
 
 /**
- * A death saving throw's d20 (2014): 10 or more succeeds, 1 counts as two failures, 20 brings the creature back with 1 HP.
+ * A death saving throw's d20 (2014): 10 or more (`total`: with Bless and the like) succeeds, 1 counts as two failures, 20 brings the creature back with 1 HP.
  * Returns { ds, outcome: 'up' | 'stable' | 'dead' | '' }.
  */
-export function deathSave(ds, d20) {
+export function deathSave(ds, d20, total = d20) {
   let [s, f] = Array.isArray(ds) ? ds : [0, 0];
   if (d20 === 20) return { ds: [0, 0], outcome: 'up' };
   if (d20 === 1) f += 2;
-  else if (d20 >= 10) s += 1;
+  else if (total >= 10) s += 1;
   else f += 1;
   s = Math.min(3, s);
   f = Math.min(3, f);

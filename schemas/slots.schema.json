@@ -361,7 +361,8 @@
     "replacesAttack": {
      "type": "boolean"
     },
-    "ni": {
+    "code": { "type": "boolean", "description": "The app's own code works it out: nothing to read in its blocks" },
+        "ni": {
      "type": "boolean"
     },
     "nomech": {

@@ -45,8 +45,8 @@ test('TM1.0.8.1: the Lab lists every slot, groups the variants, greys Not implem
   assert.ok(await page.locator('#list .it.var').count() > 20, 'the variants open');
   assert.ok(await page.isVisible('#list .it.var:has(span:text-is("Adult Red Dragon"))'));
   // a slot that's only a DM note is greyed, and clicking it plays nothing
-  const ni = page.locator('#list .it.ni:has(span:text-is("Beacon of Hope"))');
-  assert.ok(await ni.count(), 'Beacon of Hope is greyed');
+  const ni = page.locator('#list .it.ni:has(span:text-is("Augury"))');
+  assert.ok(await ni.count(), 'Augury is greyed');
   const before1 = (await page.evaluate(() => window.tmLab.played())).length;
   await ni.click();
   await page.waitForTimeout(400);
@@ -63,14 +63,14 @@ test('TM1.0.8.1: the Lab lists every slot, groups the variants, greys Not implem
     return Math.abs(f.width - s.width) < 2 && Math.abs(f.height - s.height) < 2 && f.left >= e.right - 1;
   });
   assert.ok(fits, 'the table sits to the right of the editor and fills its room');
-  // the editor's tickbox: Beacon of Hope starts ticked; unticking it stores ni: false
-  await page.fill('#lab input[type="search"]', 'beacon of hope');
-  await page.click('#list .it:has(span:text-is("Beacon of Hope"))');
+  // the editor's tickbox: Augury starts ticked; unticking it stores ni: false
+  await page.fill('#lab input[type="search"]', 'augury');
+  await page.click('#list .it:has(span:text-is("Augury"))');
   const box = page.locator('#edit input[aria-label="Not implemented"]');
   assert.equal(await box.isChecked(), true);
   await box.uncheck();
   await page.waitForFunction(() => window.tmLab.selected() && window.tmLab.selected().ni === false);
-  assert.equal(await page.locator('#list .it.ni:has(span:text-is("Beacon of Hope"))').count(), 0, 'no longer greyed');
+  assert.equal(await page.locator('#list .it.ni:has(span:text-is("Augury"))').count(), 0, 'no longer greyed');
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -12,12 +12,13 @@ import { mod, slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { areaAt, stepAt, scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { diceText } from '../../rules/blocks/dice.js';
+import { fxFullHeal } from '../../rules/blocks/fx.js';
 import { betterEscape, gapFt, sizeWarning } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -114,8 +115,9 @@ export function placeArea(A, t, tab, slot, placed = []) {
       done(T.id);
       return;
     }
-    // cancelled (back to moving without a new spell area), or given up after a while
-    if ((net.RPS.mode !== 'spell' && Date.now() - P.at > 4000) || Date.now() - P.at > 120000) {
+    // cancelled (back to moving, and no new area has come from the DM since), or given up after a while
+    P.off = net.RPS.mode === 'spell' ? 0 : P.off || Date.now();
+    if ((P.off && Date.now() - P.off > 4000) || Date.now() - P.at > 120000) {
       clearInterval(watch);
       guide(null);
       B.pendingArea = null;
@@ -151,14 +153,22 @@ function guide(from, shape, rng) {
   if (gsvg.innerHTML !== html) gsvg.innerHTML = html;
 }
 // the area is down: spend, tell the DM table (the save for everyone inside), then damage or healing to roll
-function afterArea(A, t, tab, slot, areas) {
+async function afterArea(A, t, tab, slot, areas, spot = null) {
+  if (!spot && (await countered(A, t, tab, slot))) {
+    board.V.tpls = board.V.tpls.filter((T) => !areas.includes(T.id));
+    return void game.tokChanged();
+  }
+  // it takes its caster away (Thunder Step): where to?
+  const to = t.info && t.info.tele && t.info.tele.on === 'always' && !t.again ? t.info.tele : null;
+  if (to && !spot && !PL.lab) return startAim({ from: A.t, aslot: { n: `${t.n}: where to?`, aim: 'point', rng: to.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: () => false, label: () => '',
+    pick: (p) => afterArea(A, t, tab, slot, areas, p.t ? { x: p.t.x, y: p.t.y } : { x: p.x, y: p.y }), cancel: () => afterArea(A, t, tab, slot, areas, {}) });
   const [tplId, ...tpls] = areas;
   const I = t.info || {};
   const id = sid();
   spend(BAR.actor() || A, t, tab, slot);
   if (t.onUse) t.onUse();
   if (I.feat) selfEffects(A, t);
-  if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot });
+  if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot, ...(spot || {}) });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
   else log(A, t, null, true);
   const lvl = A.c ? A.c.lvl || 1 : 1;
@@ -206,6 +216,7 @@ export function leap(A, t, first, d) {
 
 // ---- several targets (item 19 step 3)
 export async function castMany(A, t, tab, picks, slot) {
+  if (await countered(A, t, tab, slot)) return;
   const I = t.info || {};
   const lvl = A.c ? A.c.lvl || 1 : 1;
   // spell attacks (Scorching Ray, Eldritch Blast's beams): one attack per pick, each waiting for the DM
@@ -231,7 +242,7 @@ export async function castMany(A, t, tab, picks, slot) {
     const h = scaledHeal(I, slot, A.c);
     const r = await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n}: healing` });
     const each = h.pool ? Math.floor((r ? r.total : h.bonus) / tgts.length) : r ? r.total : h.bonus; // Mass Heal: the pool is shared
-    for (const x of tgts) heal(A, x, each, { rid: r && r.id, spell: t.n });
+    for (const x of tgts) heal(A, x, !h.pool && fxFullHeal(x) ? h.dice.reduce((n, d) => n + d, h.bonus) : each, { rid: r && r.id, spell: t.n });
   }
   aid(A, t, tgts, slot);
   const id = sid();

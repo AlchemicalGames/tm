@@ -5,6 +5,7 @@ import { diceList, diceText } from './dice.js';
 import { actionRules } from './act-read.js';
 import { choiceOf } from './choice.js';
 import { buffsOf } from './fx.js';
+import { endWords } from '../endable.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 /** Every block in a slot's result lists, in order: hit, fail, save, always. */
@@ -25,11 +26,13 @@ export function repOf(L) {
   const d = list(b.fail).filter((x) => x.b === 'damage').map(part);
   return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 ? { n: b.n, then: b.then || '' } : {}), ...(b.a ? { a: b.a } : {}) };
 }
-const markOf = (b) => ({ c: b.look, ...(b.dur ? { dur: b.dur } : {}), ...(b.till ? { till: b.till } : {}), ...(b.self ? { self: 1 } : {}) });
+const markOf = (b) => ({ c: b.b === 'noHeal' ? 'noheal' : b.look, ...(b.dur ? { dur: b.dur } : {}), ...(b.till ? { till: b.till } : {}), ...(b.self ? { self: 1 } : {}) });
+/** The markers a result list leaves: its lasting effects, and "can't regain hit points". */
+const marksIn = (s, k, L = list(s[k])) => [...buffsOf(s, k, L), ...L.filter((x) => x && x.b === 'noHeal')];
 /** What a list of blocks does to a creature: { cond, cdur, ctill, marks, rep, dmg: [parts] } (only what it has). */
 function bits(L, s, k) {
   const c = L.find((x) => x && x.b === 'condition');
-  const marks = buffsOf(s, k, L).map(markOf);
+  const marks = marksIn(s, k, L).map(markOf);
   const dmg = L.filter((x) => x && x.b === 'damage').map(part);
   const rep = repOf(L);
   return { ...(c ? { cond: c.cond } : {}), ...(c && c.dur ? { cdur: c.dur } : {}), ...(c && c.till ? { ctill: c.till } : {}), ...(marks.length ? { marks } : {}), ...(rep ? { rep } : {}), ...(dmg.length ? { dmg } : {}) };
@@ -39,7 +42,7 @@ function moreRules(s, main) {
   const out = {};
   const marks = {};
   for (const k of ['hit', 'fail', 'always']) {
-    const M = buffsOf(s, k).filter((b) => b.look !== main).map(markOf);
+    const M = marksIn(s, k).filter((b) => b.b === 'noHeal' || b.look !== main).map(markOf);
     if (M.length) marks[k] = M;
     const pick = list(s[k]).find((x) => x && x.b === 'choose');
     const of = pick && choiceOf(pick);
@@ -53,11 +56,28 @@ function moreRules(s, main) {
     if (land.length) out.land = { ...out.land, [k]: land };
   }
   if (Object.keys(marks).length) out.marks = marks;
+  Object.assign(out, beside(s));
   const again = list(s.always).find((x) => x && x.b === 'again');
   if (again) out.again = againRules(s, again);
   if (s.roll && s.roll.later) out.later = 1;
   if (s.roll && s.roll.willing) out.willing = 1;
   if (s.roll && s.roll.foes) out.foes = s.roll.foes; // every enemy within this many feet of the spot saves
+  return out;
+}
+/** What isn't damage, a condition or a marker: moving at once, ending effects, bringing back, hit-point limits. */
+function beside(s) {
+  const out = {};
+  for (const on of ['always', 'fail']) for (const b of list(s[on])) {
+    if (!b) continue;
+    if (b.b === 'teleport' && b.ft) out.tele = { ft: b.ft, who: b.who || 'self', on };
+    else if (b.b === 'end' && endWords(b.what).length) out.ends = [...(out.ends || []), { what: endWords(b.what), on, ...(b.n ? { n: b.n } : {}) }];
+    else if (b.b === 'revive' && b.how !== 'drop to 1') out.back = { how: b.how, ...(b.full ? { full: 1 } : {}) };
+    else if (b.b === 'kill' && b.below) out.under = [...(out.under || []), { below: b.below, on, ...(b.cond ? { cond: [].concat(b.cond) } : {}), ...(b.dur ? { dur: b.dur } : {}) }].sort((x, y) => x.below - y.below);
+    else if (b.b === 'kill' && b.pool) out.pool = { dice: diceList(b.pool) || [], up: diceList(b.up) || [], ...(b.not ? { not: String(b.not).split(/\s*,\s*/) } : {}) };
+    else if (b.b === 'condition' && b.wakes) out.wakes = 1;
+    else if (b.b === 'trigger' && b.on === 'spell cast') out.counters = b.ft || 60;
+  }
+  if (s.roll && s.roll.below) out.gate = s.roll.below; // only a creature with this many hit points or fewer
   return out;
 }
 /** Using a spell again: when and how often; `use`, the rules of what it does then when that isn't what the cast did; `wpn`,
@@ -98,7 +118,7 @@ function spellRules(s) {
     range: (s.range && s.range.say) || '',
     dur: s.dur || '',
     conc: !!s.conc,
-    rng: (s.range && s.range.ft) || 0,
+    rng: (s.range && s.range.ft) || (s.aim === 'point' && (blocksOf(s).find((x) => x && x.b === 'teleport') || {}).ft) || 0,
     save: R.save || '',
     atk: R.attack || '',
     dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...grows(dmg), ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
@@ -116,6 +136,8 @@ function spellRules(s) {
     scale: sc.cantrip ? 'c' : '',
     half: !!R.half,
     buff: buff ? buff.look : '',
+    ...(buff && buff.at ? { buffAt: buff.at } : {}),
+    ...(R.max ? { multi: { n: R.max, again: 0 } } : {}), // up to this many creatures
     ...(crit && crit.range ? { critOn: crit.range } : {}),
     ...(crit && crit.dice ? { critX: crit.dice } : {}),
     onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}) } : null,
@@ -214,6 +236,9 @@ function monsterRules(s) {
   const uses = always.find((x) => x.b === 'invoke');
   if (uses) out.refs = String(uses.slots || '').split(';').map((x) => x.trim()).filter(Boolean);
   Object.assign(out, picksOf(s));
+  // a creature that moves itself at once: the bar asks for the spot and the table's castFor carries it out, as for a spell
+  const tele = always.find((x) => x.b === 'teleport' && x.ft);
+  if (tele) out.info = { n: s.name, lvl: 0, dur: '', feat: 1, tele: { ft: tele.ft, who: tele.who || 'self', on: 'always' } };
   return out;
 }
 

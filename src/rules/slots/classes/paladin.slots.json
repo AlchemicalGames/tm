@@ -231,7 +231,8 @@
    "does": "Attack {attacks} times when you take the Attack action.",
    "scale": {
     "attacks": "2@5"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.paladin.aura-of-protection",
@@ -351,9 +352,9 @@
      "n": 1
     },
     {
-     "b": "note",
-     "say": "Cleansing Touch: the DM ends a spell on the target.",
-     "tell": true
+     "b": "end",
+     "what": "spell",
+     "n": 1
     }
    ]
   },

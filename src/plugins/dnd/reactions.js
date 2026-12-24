@@ -11,7 +11,7 @@ import { attackMods, KINDS, actionSlot } from '../../rules/actions.js';
 import { ABILITY_NAMES, slotsLeft, deathSave } from '../../rules/character.js';
 import { d20Of } from '../../rules/dice.js';
 import { startAim } from './aim.js';
-import { B, BAR, DM, nm } from './bar-state.js';
+import { B, BAR, DM, ORD, nm } from './bar-state.js';
 import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch } from './bar-flow.js';
 import { oaShow } from './drag-warn.js';
 import { esc } from '../../ui/html.js';
@@ -111,16 +111,17 @@ const T = (m, who, die) => ({
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],
   drag: [`You’re holding ${who}`, `You moved: drag it along${m.n ? ' (it is small enough: full speed)' : ' (half speed)'}, or let go?`, `Drag ${who}`],
+  counter: [`${who} is casting a spell`, `${esc(m.sn || 'Counterspell')}? A slot lower than the spell takes a check (your reaction).`, 'Counter it'],
   death: ['You’re down: your turn', 'Roll a death save: 10 or more is a success, a natural 20 brings you back with 1 HP, a 1 counts as two failures.', 'Roll death save'],
 }[m.kind]);
 const MOMENT = { missed: ' missed you', hit: ' hit you', attacked: ' is attacking you', 'ally attacked': ' attacked someone else', damaged: ' hurt you', 'enters reach': ' came into your reach' };
 /** a death save — rolled like any roll; the marks go on the sheet; a natural 20 is back up with 1 HP. */
 export async function deathRoll(A) {
   if (!A || A.kind !== 'pc') return;
-  const r = await roll(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }); // its slot
+  const r = await roll(A, withMods(A, { dice: [20], bonus: [], label: (actionSlot('death') || { n: 'Death save' }).n }, 'save', 'death')); // its slot
   if (!r) return;
   if (r.mask) return void ui.toast('Death save rolled. The DM sees how it went.'); // secret; the DM table marks it
-  const out = deathSave(A.st.sh.ds, d20Of(r));
+  const out = deathSave(A.st.sh.ds, d20Of(r), r.total);
   patch(A, (sh) => {
     sh.ds = out.ds;
   });
@@ -146,6 +147,20 @@ export function prompt(m) {
   const die = m.d ? `d${m.d}` : 'the die';
   const W = T(m, who, die);
   if (!W) return;
+  if (m.kind === 'counter') { // with which slot
+    const lv = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= (m.n || 3) && s.used < s.n).map((s) => s.lvl))];
+    if (!lv.length) return void el.remove();
+    el.innerHTML = `<h3>${m.for ? esc(m.for) + ' · ' : ''}${W[0]}</h3><p>${W[1]}</p><div class="row">${lv.map((L, i) => `<button type="button" class="${i ? '' : 'primary'}" data-lv="${L}" title="Use a slot of level ${L}">${ORD[L]}-level slot</button>`).join('')}<button type="button" data-lv="0">No</button></div>`;
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-lv]');
+      if (!b) return;
+      el.remove();
+      const L = +b.dataset.lv;
+      if (L) spend(A, { cost: { slot: m.n || 3 } }, 'r', L);
+      toDmAs({ t: 'act', k: 'react', c: 'counter', rid: m.rid, ...(L ? { on: 1, n: L } : {}) });
+    };
+    return;
+  }
   el.innerHTML = `<h3>${m.for ? esc(m.for) + ' · ' : ''}${W[0]}</h3><p>${W[1]}</p><div class="row"><button type="button" class="primary" data-p="1">${W[2]}</button>${m.kind === 'shove' ? '<button type="button" data-p="2">Push 5 ft</button>' : m.kind === 'drag' ? '<button type="button" data-p="2">Let go</button>' : m.kind === 'death' ? '' : '<button type="button" data-p="0">No</button>'}</div>`;
   el.hidden = false;
   el.onclick = (e) => {

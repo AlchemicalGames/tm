@@ -188,7 +188,8 @@
    "opt": "style",
    "aka": [
     "Fighting Style: Two-Weapon Fighting"
-   ]
+   ],
+   "code": true
   },
   {
    "id": "class.fighter.extra-attack",
@@ -204,7 +205,8 @@
    "does": "Attack {attacks} times when you take the Attack action.",
    "scale": {
     "attacks": "2@5,3@11,4@20"
-   }
+   },
+   "code": true
   },
   {
    "id": "class.fighter.indomitable",

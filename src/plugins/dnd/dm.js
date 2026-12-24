@@ -531,16 +531,21 @@ export function tick() {
   for (const t of V.tokens) {
     const was = before.get(t.id);
     if (!was || (was.lv === t.lv && was.x === t.x && was.y === t.y)) continue;
+    const tele = t.tp && !t.forced; // it teleported: no ground crossed, no opportunity attacks, for this one move
+    if (tele) t.forced = 1;
     for (const fn of hooks.placed) fn(t, was);
     if (was.lv !== t.lv) continue;
     // movement this turn (on their own turn in combat)
-    if (t.k === 'p' && t.ch && fighting && cur === t.id) {
+    if (t.k === 'p' && t.ch && fighting && cur === t.id && !t.tp) {
       const cells = Math.round(Math.max(Math.abs(t.x - was.x), Math.abs(t.y - was.y)) / CELL);
       const s = sheetState(t.sh);
       s.ft += cells * 5;
       t.sh = s;
     }
     for (const fn of hooks.moved) fn(t, was); // a player walking away from a monster
+    const pushed = t.forced;
+    if (tele) delete t.forced;
+    delete t.tp;
     // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free; not when
     // it took Disengage or was pushed)
     // only a creature moving on its own turn (one the DM moves at another time counts as forced, like a
@@ -550,7 +555,7 @@ export function tick() {
     // a feature that stops a creature (Sentinel's slot) gets its opportunity attack even when it disengaged;
     // one with an 'enters reach' trigger (Polearm Master, Brace) is offered an attack when it comes into reach
     const dis = slipsAway(t);
-    if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !t.forced && RS && RS.on) {
+    if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !pushed && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {
         const pt = p.on && p.tok && game.tokById(p.tok);
@@ -587,6 +592,7 @@ function onRest(kind) {
     if (!c) continue;
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
+    if (kind !== 'short') delete t.aw;
     delete t.rrN; // Relentless Rage starts at DC 10 again
     // both rests clear every condition but these; a long rest takes off one level of exhaustion
     game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion') } });
@@ -703,6 +709,11 @@ function massive(t, past) {
  *  out of the players' log. */
 export function damage(t, dmg, roll) {
   const r = game.dispatch({ type: 'applyDamage', tokenId: t.id, amount: dmg, critical: !!(roll && /critical/i.test(roll.label || '')), death: game.deathOf(t) });
+  if (r.soak) {
+    log(t, [[t.nm || 'Someone', 1], [`: Arcane Ward takes ${r.soak} damage${t.aw ? ` (${t.aw} left)` : ' and is gone'}`]]);
+    if (!t.aw) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'arcward' });
+    dmg -= r.soak;
+  }
   if (r.warded) log(t, [[t.nm || 'Someone', 1], [' would have dropped to 0: Death Ward keeps it at 1 HP']], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
   if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !game.tokPlayers(t) || !!t.hide);
   else if (r.rule === 'character') {

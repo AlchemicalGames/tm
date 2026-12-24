@@ -39,7 +39,7 @@ export function itemAct(s) {
   const R = /** @type {any} */ (rulesOf({ ...s, ...z, for: 'spell', save: [], dur: '' }));
   const stays = z.always.some((b) => ['zone', 'terrain', 'illusion'].includes(b.b)); // its area stays on the map
   const info = { ...R, n: s.name, lvl: 0, up: null, scale: '', conc: false, feat: 1, dur: stays ? '' : 'Instantaneous', save: z.roll.save || '', half: !!z.roll.half,
-    ...(list(s.always).some((b) => b && b.b === 'revive' && b.how === 'stabilise') ? { stable: 1 } : {}), ...(ends(s).length ? { ends: ends(s) } : {}) };
+    ...(list(s.always).some((b) => b && b.b === 'revive' && b.how === 'stabilise') ? { stable: 1 } : {}), ...(ends(s).length ? { ends: [{ what: ends(s), on: 'always' }] } : {}) };
   const held = z.fail.find((b) => b.b === 'condition' && b.escape);
   if (held) info.esc = held.escape;
   if (s.area && s.area.side) info.side = s.area.side; // 'foes': creatures of your choice
@@ -52,6 +52,7 @@ export function itemReads(s, b, path, passive) {
   const at = path.replace(/\.\d+/g, '');
   if (/\.has$/.test(at)) return passive(b) || ['grant', 'stat', 'size', 'speed', 'sense'].includes(b.b) || b.what === 'proficiency bonus';
   if (at === 'hit') return ['attack', 'rider', 'damage', 'condition', 'ongoing', 'forcedMove', 'crit'].includes(b.b);
+  if (at === 'always.enter') return b.b === 'save' && !!(s.area && s.aim === 'area');
   if (/fail$/.test(at)) return ['damage', 'condition', 'buff', 'save.repeat', 'ongoing', 'forcedMove'].includes(b.b);
   if (at !== 'always') return false;
   if (b.b === 'resource' || b.b === 'choose' || b.b === 'toggle') return true;
