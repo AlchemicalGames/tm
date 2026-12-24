@@ -23,11 +23,11 @@ test('gazes and charms reach as far as the stat block says, not 5 ft', () => {
   assert.equal(slot('Dryad', 'Fey Charm').rider.dur, 86400, 'charmed for 24 hours');
 });
 
-test('Dreadful Glare frightens; paralysis only on failing by 5 (a note)', () => {
+test('Dreadful Glare frightens; paralysis only on failing by 5', () => {
   const r = slot('Mummy Lord', 'Dreadful Glare').rider;
   assert.equal(r.cond, 'frightened');
   assert.equal(r.also, undefined);
-  assert.ok(byId('mummy-lord/m:Dreadful Glare').always.some((b) => b.b === 'note' && /5 or more/.test(b.say)));
+  assert.deepEqual(r.fx, [{ b: 'worse', with: [{ b: 'condition', cond: 'paralyzed' }] }]);
 });
 
 test('"each creature within N ft" actions are areas around the monster; a point far off for the storm giant', () => {

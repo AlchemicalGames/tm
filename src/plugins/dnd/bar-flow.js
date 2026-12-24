@@ -82,7 +82,11 @@ function packTactics(A, target) {
   return board.V.tokens.some((o) => o !== A.t && o !== target && o.lv === target.lv && (o.k === 'p') === (A.t.k === 'p') && !(o.cond || []).some((c) => out.includes(c)) && gapFt(o, target, CELL) <= 5);
 }
 /** Every reason an attack has advantage or disadvantage before its lasting effects: conditions, range, Pack Tactics. */
-const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)) }, target, atkSlot(t), ft);
+/** Blood Frenzy: the target has lost some hit points (only the DM's page knows). */
+const frenzied = (A, o) => !!o && o.hpMax > 0 && o.hp < o.hpMax && monsterHas(statBlock(A), 'blood-frenzy');
+/** Sunlight Sensitivity, on the surface by day (the DM's pick while aiming overrides it). */
+const inSun = (A) => !!DM.sunlit && monsterHas(statBlock(A), 'sunlight') && DM.sunlit(A.t);
+const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)), frenzy: frenzied(A, target), sun: inSun(A) }, target, atkSlot(t), ft);
 /** The weapon as it is used: thrown (picked, or too far to reach) it makes a ranged attack, so Rage, Reckless Attack and smites don't count. */
 const asThrown = (t, ft, tog = null) => (!t.ammo && !t.ranged && ((tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && ft > 5)) ? { ...t, ranged: true } : t);
 /** What the aim's label says: those, and the lasting effects withMods will count (Faerie Fire, Heat Metal, Reckless…). */
@@ -220,6 +224,11 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     const b = A.kind === 'pc' ? (A.c && A.c.sk ? A.c.sk[t.chk] || 0 : 0) : t.bon || 0;
     spend(A, t, tab);
     const req = withMods(A, { dice: [20], bonus: b ? [{ v: b, k: cap(t.chk) }] : [], label: what, ...to }, 'check', t.chk);
+    if (t.chk === 'perception' && A.kind === 'mon') {
+      const keen = monsterHas(statBlock(A), 'keen-senses');
+      const sun = inSun(A);
+      if (keen !== sun && !req.adv) Object.assign(req, { adv: keen ? 1 : -1, label: `${what} (${keen ? 'keen senses' : 'sunlight'})` });
+    }
     if (t.self === 'hidden') req.label = `${what}: Stealth (the DM decides)`;
     roll(A, req).then((r) => inspireCheck(A, r, what));
     if ((A.t.cond || []).includes('helped')) cond(A, A.t, 'helped', 0); // Help on a check is used up
@@ -276,6 +285,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     const [sides, bonus, count] = t.heal || [0, t.temp];
     const r = sides ? await roll(A, { dice: Array(count || 1).fill(sides), bonus: bonus ? [{ v: bonus, k: 'Level' }] : [], label: `${t.n}: healing` }) : null;
     if (r || !sides) heal(A, tgt || A.t, r ? r.total : bonus, { rid: r && r.id, temp: !!t.temp, spell: sides ? '' : t.n });
+    if (t.ends && DM.endOn) DM.endOn([tgt || A.t], { what: t.ends }, { me: A.t, sp: t.n }); // a unicorn's touch also cures
     log(A, t, tgt, true);
     return;
   }
@@ -302,6 +312,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
     selfEffects(A, t);
     if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n }); // Cutting Words, Divine Intervention…
+    if (t.vanish && DM.vanish) DM.vanish(A.t, t.n, t.vanish === 'stays');
     if (t.give === 'helped' && tgt && isFoe(A)(tgt)) cond(A, tgt, 'distracted', 1, { dur: 6 }); // Help against an enemy: the next attack on it has advantage
     else if (t.give && tgt) give(A, tgt, t);
     if (t.mark && tgt) cond(A, tgt, t.mark, 1);
@@ -503,7 +514,7 @@ export function onVerdict(m) {
   }
   const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(t) })]];
   // a monster's other damage, a choice (bar-mon.js, DM table only)
-  if (A.kind === 'mon' && t.alts && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders(t2) }));
+  if (A.kind === 'mon' && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders(t2) }), tgt);
   // riders offered on a hit: Sneak Attack, Divine Smite (item 13); maneuvers (a superiority die each)
   const ons = [];
   if (A.kind === 'pc') {
@@ -620,7 +631,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
     const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}${extra.tog && extra.tog.label ? ` (${extra.tog.label})` : ''}: ${crit ? 'critical ' : ''}damage${R && R.sup ? ' + ' + R.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t), ...(fd.rd ? { rd: fd.rd } : {}), ...(neg.length ? { neg } : {}), ...spellDie(A, t) });
     if (r) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
-      if (t.drain && DM.drains) DM.drains(r, A.t, t, crit ? d.dice.length + more.length : 0);
+      if (A.kind === 'mon' && DM.drains) DM.drains(r, A.t, t, crit ? d.dice.length + more.length : 0, tgt);
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
       if (t.meta === 'empowered') empowered(A, t, r);
       // the weapon's own dice again for the better total, once a turn (its dice come first, and again after the rest on a critical hit)

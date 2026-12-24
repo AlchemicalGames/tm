@@ -130,8 +130,8 @@ const STAGE_D = new Set(['aboleth/l:Psychic Drain (Costs 2 Actions)', 'aboleth/m
 // slots the text can't be read for, written by hand: what a hit swallows or engulfs, a throw, a leap, a roar that grows
 const BY_HAND = new Set(['bulette/m:Deadly Leap', 'giant-frog/m:Swallow', 'giant-toad/m:Swallow', 'roper/m:Tendril', 'roper/m:Reel', 'chain-devil/r:Unnerving Mask', 'stone-giant/r:Rock Catching',
   'vampire-vampire-form/l:Unarmed Strike', 'vampire-vampire-form/l:Bite (Costs 2 Actions)', 'vampire-bat-form/l:Bite (Costs 2 Actions)']);
-// what a success does, healing by the damage dealt and splitting: put in the slots by hand
-const AFTER = /"b":"(?:immune|drain|split|teleport)"|"stuck"|"pass"/;
+// what a success does, healing by the damage dealt, splitting, a parry, a healing touch, turning invisible: put in the slots by hand
+const AFTER = /"b":"(?:immune|drain|split|teleport|ac|heal|invisible)"|"stuck"|"pass"|"look":"sluggish"/;
 const FIXED_MON = (s) => BY_HAND.has(s.id) || AFTER.test(JSON.stringify(s)) || JSON.stringify(s).includes('save.repeat') || STAGE_B.has(s.id) || STAGE_D.has(s.id) || /: (Sleep|Repulsion) Breath$/.test(s.id);
 const WIZ = { cls: 'Wizard', lvl: 11, ab: { int: 18, wis: 12 }, sc: { atk: 7, dc: 15, ab: 'INT' } };
 

@@ -7,16 +7,19 @@
 // - a push or pull (the balor's whip)
 // - what a successful save does (a rider's `pass`): immune to it for a day, damage of its own, a push out of the way
 // - healing by the damage dealt (a vampire's bite): once that damage has landed, of what really did
-// - anything else (max HP, no healing, curses, swallowed…) is a note in the DM's log: rules help, the DM decides
+// - a lowered hit point maximum (dm-drain.js), swallowed whole (dm-swallow.js), what only a save failed by 5 or more does
+// - anything else (curses, banishment…) is a note in the DM's log: rules help, the DM decides
 // Escape DCs stay on the DM table, off the tokens (so off the players' screens).
 import { game, board, ui, library } from '../table-api.js';
 import { loadLive, whoOf, dock, PL } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList, diceText } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
-import { drainable, drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
+import { drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { slay } from './dm-cast.js';
+import { heal, lower, whenDealt } from './dm-drain.js';
+import { swallow } from './dm-swallow.js';
 import { esc } from '../../ui/html.js';
 
 let api = null;
@@ -33,15 +36,25 @@ export function heldBy(t, by, dc, cond) {
   else if (cond === 'restrained') t.gres = 1; // until the grapple ends (or, with no grapple, until it escapes the web)
   game.tokChanged();
 }
-/** api: { setCond, push, damage, log, compel, healTok }. */
+/** api: { setCond, push, damage, log, compel, startSave }. */
 export const ridersStart = (a) => (api = a);
 
 /** A monster's hit landed (after its damage roll, or at once when it does no damage). */
 export const onHit = (A, t, tgt) => apply(A.t, t, tgt, t.on || []);
-/** A failed save from a monster's rider: what it holds, and its other blocks (the conditions are the save round's own). */
-export function onFail(by, t, tok, rider) {
+/** What of a rider only a save failed by 5 or more does: { by, cs: conditions, instead, rest: its other blocks } or null. */
+function worseOf(R) {
+  const b = (R.fx || []).find((x) => x.b === 'worse');
+  if (!b) return null;
+  const cs = (b.with || []).filter((x) => x.b === 'condition').map((x) => ({ c: x.cond, dur: x.dur || 0, wakes: !!x.wakes }));
+  return { by: b.by || 5, cs, instead: !!b.instead, rest: (b.with || []).filter((x) => x.b !== 'condition') };
+}
+/** A failed save from a monster's rider: what it holds, and its other blocks (the conditions are the save round's own). `bad`: by 5 or more. */
+export function onFail(by, t, tok, rider, bad = false) {
   for (const c of (rider && rider.held) || []) heldBy(tok, by, rider.esc, c);
-  apply(by, t, tok, (rider && rider.fx) || [], (rider && rider.cond) || '');
+  const own = !!(rider && rider.dmg && rider.dmg.length); // damage of its own: what follows from it comes with it (riderSave)
+  const fx = ((rider && rider.fx) || []).filter((b) => b.b !== 'worse' && !(own && b.b === 'maxHP' && b.dealt));
+  apply(by, t, tok, bad ? [...fx, ...worseOf(rider).rest] : fx, (rider && rider.cond) || '');
+  if (rider && rider.drain && !own) whenDealt(by, t, tok, rider.drain.type, (n) => heal(by.id, rider.drain.half ? Math.floor(n / 2) : n));
   // "a creature whose effect ends is immune": from when the condition goes
   const over = ((rider && rider.pass) || []).find((b) => b.b === 'immune' && b.over);
   if (over && rider.cond && (tok.cond || []).includes(rider.cond)) tok.imu = immuneAfter(tok.imu || [], foe(by), t.n, over, now(), rider.cond);
@@ -58,23 +71,14 @@ function immune(tok, by, t) {
 export function saveUndone(tok, from) {
   if (tok && tok.imu) tok.imu = immuneNoMore(tok.imu, from);
 }
-// ---- healing by the damage dealt
-const DRAIN = new Map(); // a damage roll → { by, d, part, total }
-/** A damage roll of an action that heals its monster (bar-flow.js damage). `again`: how far on a critical hit rolled its dice again. */
-export function drains(roll, by, t, again) {
-  DRAIN.set(roll.id, { by: by.id, d: t.drain, total: roll.total, part: drainable(t.parts || [], roll.res || [], t.drain.type, again) });
-  if (DRAIN.size > 40) DRAIN.delete(DRAIN.keys().next().value);
-}
-/** Damage landed (hooks.landed): what its roll heals. */
-export function onLanded(t, dmg, roll) {
-  const x = roll && roll.id && DRAIN.get(roll.id);
-  if (!x) return;
-  DRAIN.delete(roll.id);
-  heal(x.by, drained(x.part, x.total, dmg, x.d.half));
-}
-function heal(id, n) {
-  const by = game.tokById(id);
-  if (by && n > 0) api.healTok(by, n, by);
+/** What the damage of a failed (or halved) save brings: healing by it, a hit point maximum lowered by it. */
+function afterDamage(by, R) {
+  const mx = (R.fx || []).find((b) => b.b === 'maxHP' && b.dealt);
+  if (!R.dmg || !R.dmg.length || !(R.drain || mx)) return null;
+  return (n, tok) => {
+    if (R.drain) heal(by.id, drained(n, n, n, R.drain.half));
+    if (mx) lower(tok, n, mx.until);
+  };
 }
 /**
  * What a monster's rider asks of a save round (dm-play.js startSave), for one target or everyone in its area. `at`: the
@@ -83,9 +87,10 @@ function heal(id, n) {
 export const riderSave = (by, t, R, at = null) => ({
   alone: !t.area && t.aim === 'foe',
   a: R.a, dc: R.dc, cond: R.cond, dur: !R.cond || R.cond === 'prone' ? 0 : R.cdur || R.dur || 0, till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half,
-  from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held || R.pass ? (tok) => onFail(by, t, tok, R) : null,
+  from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held || R.pass || R.drain ? (tok, bad) => onFail(by, t, tok, R, bad) : null,
+  worse: worseOf(R), wakes: !!R.wakes, marks: R.marks || null, markDur: R.dur || 0,
   onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass ? (tok) => immune(tok, by, t) : null,
-  onDamage: R.drain ? (n) => heal(by.id, drained(n, n, n, R.drain.half)) : null,
+  onDamage: afterDamage(by, R),
 });
 /** What a successful save does; damage of its own is rolled once for everyone who saved. */
 function onPass(by, t, pass, at) {
@@ -126,15 +131,37 @@ export function noteUse(A, t) {
   const k = A.t.id + t.id;
   if (Date.now() - (said.get(k) || 0) < 20000) return;
   said.set(k, Date.now());
-  const txt = `${t.n}: ${t.notes.join(' ')}`;
+  const txt = `${t.n}: ${t.parry ? `+${t.parry.n} AC ` : ''}${t.notes.join(' ')}`;
   api.log(A.t, [[A.t.nm || 'Monster', 1], [' — ' + txt]], true);
   ui.toast(txt.slice(0, 300), true);
 }
 
+const ogName = (t) => String(t.n).slice(0, 40);
+/** It struck a creature it had already wounded this way: the wound gets worse with no new save (an infernal wound). True when it did. */
+export function woundGrows(by, t, tgt, rider) {
+  const b = rider && (rider.fx || []).find((x) => x.b === 'ongoing' && x.grow);
+  if (!b || !(tgt.og || []).some((x) => x.by === by.id && x.n === ogName(t))) return false;
+  apply(by, t, tgt, [b]);
+  api.log(by, [[tgt.nm || 'It', 1], [`: its wound from ${t.n} gets worse`]], true);
+  return true;
+}
+/** It got hit points back: the wounds healing closes are over. */
+export function woundsClose(t) {
+  if (!(t.og || []).some((o) => o.hl)) return;
+  t.og = t.og.filter((o) => !o.hl);
+  if (!t.og.length) delete t.og;
+  api.log(t, [[t.nm || 'Someone', 1], [': the healing closes the wound']]);
+  game.tokChanged();
+}
 function apply(by, t, tgt, list, cond = '', at = null) {
   if (!tgt || !list.length) return;
   const notes = [];
+  // swallowed first: the grapple that held it ends, then what being inside does. Only what it holds, when the slot says so.
+  const sw = list.find((b) => b.b === 'remove' && b.how === 'swallowed');
+  if (sw && sw.held && tgt.gb !== by.id) list = list.filter((b) => b !== sw && !(b.b === 'ongoing' && b.while === 'swallowed') && !(b.b === 'condition' && ['blinded', 'restrained'].includes(b.cond)));
+  else if (sw) swallow(by, tgt, sw);
   for (const b of list) {
+    if (b === sw) continue;
     if (b.b === 'condition' && !b.self) {
       const landed = api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0, b.till || '');
       if (b.escape && landed) heldBy(tgt, by, b.escape, b.cond);
@@ -143,9 +170,16 @@ function apply(by, t, tgt, list, cond = '', at = null) {
       else if (api.setCond(tgt, 'noheal', 1, by, b.dur || 0, b.till || '') && cond) tgt.nh = cond; // as long as the poison
     } else if (b.b === 'kill' && b.below) {
       if ((tgt.hp || 0) <= b.below) slay(tgt, by, t.n);
+    } else if (b.b === 'kill' && b.zero) {
+      if (tgt.hp > 0) api.damage(tgt, tgt.hp + (tgt.thp || 0), { who: whoOf(by.id), label: `${t.n}: drops to 0 hit points`, types: [] });
+    } else if (b.b === 'maxHP' && b.dealt) whenDealt(by, t, tgt, b.type, (n) => lower(tgt, n, b.until));
+    else if (b.b === 'maxHP' && b.dice) {
+      rollParts(by, t, [{ dice: diceList(b.dice) || [], bonus: b.bonus || 0, type: '' }], 'off the maximum').then((r) => lower(tgt, r.total, b.until));
     } else if (b.b === 'ongoing') {
-      const og = (tgt.og || []).filter((x) => !(x.by === by.id && x.n === t.n));
-      og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      const was = (tgt.og || []).find((x) => x.by === by.id && x.n === ogName(t)); // hit again: the wound gets worse, or starts over
+      const og = (tgt.og || []).filter((x) => x !== was);
+      const dice = b.grow && was ? [was.dice, b.dice].filter(Boolean).join('+') : b.dice || '';
+      og.push({ n: ogName(t), by: by.id, dice, ...(b.healed ? { hl: 1 } : {}), ...(b.max ? { mx: b.max } : {}), ...(b.dc ? { a: b.a || 'con', dc: b.dc } : {}), bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'buff' && b.look) api.setCond(tgt, b.look, 1, by, b.dur || 0, b.till || ''); // oil on whoever the flask hit
     else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
@@ -216,10 +250,19 @@ function card(tok, o) {
     if (o.once) tok.og = (tok.og || []).filter((x) => x !== o);
     if (o.once && o.c && o.w === 'when it moves') api.setCond(tok, o.c, 0, null); // it moved: that was what held it
     const dice = left;
+    // a save each time it comes keeps it off (a shambling mound's grip)
+    if (o.dc) return void api.startSave({ targets: [tok.id], a: o.a, dc: o.dc, why: `${by ? by.nm || 'Monster' : 'It'}: ${o.n}`, from: o.by, dmg: [{ dice, bonus: o.bonus || 0, type: o.type }] });
     if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n, types: [o.type] }));
     const live = await loadLive();
     const r = live.dm.dmRoll({ dice, bonus: o.bonus ? [{ v: o.bonus, k: o.type || 'damage' }] : [], label: `${o.n}: ${tok.nm || 'it'}`.slice(0, 80), who: o.by, secret: true });
-    if (r && r.total > 0) api.damage(tok, r.total, { who: whoOf(o.by), label: o.n, types: [o.type] });
+    if (!r || !(r.total > 0)) return;
+    api.damage(tok, r.total, { who: whoOf(o.by), label: o.n, types: [o.type] });
+    if (!o.mx) return;
+    o.got = (o.got || 0) + r.total; // a stirge has had its fill
+    if (o.got < o.mx) return;
+    tok.og = (tok.og || []).filter((x) => x !== o);
+    api.log(tok, [[by ? by.nm || 'It' : 'It', 1], [` lets go of ${tok.nm || 'it'}: ${o.got} hit points drained`]], true);
+    game.tokChanged();
   });
   dock(el);
   return el;

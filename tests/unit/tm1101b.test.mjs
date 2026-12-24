@@ -43,7 +43,7 @@ test('S4: failed-save riders — pull, swallow, damage each turn, max HP, at 0 H
   assert.equal(sw.hit, 10, 'Swallow is a bite attack');
   assert.ok(sw.on.some((b) => b.b === 'ongoing' && b.dice === '6d6'));
   assert.equal(slot('Balor', 'Longsword').critX, 1, 'its dice three times on a critical hit');
-  assert.equal(statusOf(byId('wraith/m:Life Drain')), 'part', 'a max-HP drop is the DM’s note');
+  assert.equal(statusOf(byId('wraith/m:Life Drain')), 'full', 'the table lowers the maximum');
 });
 
 test('S13: melee-or-ranged weapons, single ranges, flat damage, alternatives, the shapes of breaths', () => {

@@ -5,7 +5,7 @@
 import { fxOf } from './blocks/fx.js';
 
 const CONDS = ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'restrained', 'stunned', 'unconscious'];
-const KINDS = ['spell', 'curse', 'disease', 'exhaustion'];
+const KINDS = ['spell', 'curse', 'disease', 'exhaustion', 'hit point maximum'];
 /** The markers the app's own code works out (kinds.js), and the spell each comes from. */
 const FROM = { blessed: 'Bless', baned: 'Bane', hasted: 'Haste', slowed: 'Slow', marked: "Hunter's Mark", hexed: 'Hex', shielded: 'Shield', sfaith: 'Shield of Faith', marmor: 'Mage Armor', outlined: 'Faerie Fire', guided: 'Guidance', resisted: 'Resistance', heated: 'Heat Metal', heroic: 'Heroism', aided: 'Aid', warded: 'Protection from Evil and Good', sanct: 'Sanctuary', bark: 'Barkskin', dward: 'Death Ward' };
 
@@ -45,6 +45,11 @@ export function endable(t, what, { tokens = [], nameOf = (c) => c, levelOf = () 
     const name = sp || nameOf(c);
     const cursed = /curse|\bhex/i.test(`${name} ${base === 'hexed' ? 'hex' : ''} ${(fe && fe.n) || ''}`) || (base === 'noheal' && !sp); // a mummy's rot
     const ill = /disease|contagion|rot\b/i.test(`${name} ${(fe && fe.n) || ''}`);
+    if (base === 'lifedrain' && what.includes('hit point maximum')) {
+      out.push({ n: 'Its lowered hit point maximum', cs: [c] });
+      used.add(c);
+      continue;
+    }
     if (!(what.includes(base) || (sp && what.includes('spell')) || (cursed && what.includes('curse')) || (ill && what.includes('disease')))) continue;
     if (what.includes(base) && !what.includes('spell')) { // the condition itself, whatever brought it
       out.push({ n: nameOf(c), cs: [c] });

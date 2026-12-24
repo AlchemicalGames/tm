@@ -7,7 +7,7 @@ import { classLevel } from '../character.js';
 /**
  * @typedef {'evasion' | 'magic-resistance' | 'legendary-resistance' | 'pack-tactics' | 'disciple-of-life' |
  *   'relentless-rage' | 'reliable-talent' | 'agonizing-blast' | 'two-weapon-fighting' |
- *   'magic-weapons' | 'ki-empowered-strikes'} FeatureId
+ *   'magic-weapons' | 'ki-empowered-strikes' | 'blood-frenzy' | 'sunlight' | 'keen-senses' | 'flyby'} FeatureId
  * @typedef {{ cls?: string, lvl?: number, feats?: string, notes?: string, def?: string }} Character
  * @typedef {{ ac?: string | number, re?: string, im?: string, vu?: string, ci?: string, t?: string, sv?: string, sk?: string, ab?: number[],
  *   tr?: [string, string][] }} StatBlock a monster's stat block: the SRD's, a book's or an NPC's (one shape)
@@ -39,6 +39,10 @@ const TRAITS = {
   'legendary-resistance': /^legendary resistance/i,
   'pack-tactics': /^pack tactics/i,
   'magic-weapons': /^(magic|hellish|angelic) weapons/i, // its weapon attacks are magical
+  'blood-frenzy': /^blood frenzy/i,
+  sunlight: /^sunlight (sensitivity|hypersensitivity|weakness)/i,
+  'keen-senses': /^keen /i,
+  flyby: /^flyby/i,
 };
 
 /**

@@ -11,7 +11,8 @@ import { fxEndsBy, fxOf, fxRetaliate } from '../../rules/blocks/fx.js';
 import { applyDefences } from '../../rules/combat/outcome.js';
 import { mod } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
-import { factsOf } from './creature-facts.js';
+import { touchOf } from '../../rules/mon-traits.js';
+import { factsOf, monOf } from './creature-facts.js';
 import { charOf, damage, log } from './dm.js';
 import { esc } from '../../ui/html.js';
 
@@ -33,6 +34,8 @@ export function answerHit(t, from, melee) {
     const bonus = (b.bonus || 0) + (d.length ? 0 : up);
     card(t, from, n, dice, bonus, b.type || '');
   }
+  // a body that burns whoever strikes it (an azer, a remorhaz)
+  if (melee && from && from !== t && t.k !== 'p') for (const x of touchOf(monOf(t))) if (gapFt(t, from, CELL) <= x.ft) card(t, from, x.n, x.dmg.dice, x.dmg.bonus, x.dmg.type);
 }
 function card(t, from, n, dice, bonus, type) {
   const say = [diceText(dice), bonus || ''].filter(Boolean).join(' + ') + ' ' + type;

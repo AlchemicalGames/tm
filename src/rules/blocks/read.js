@@ -24,7 +24,7 @@ export function repOf(L) {
   const b = list(L).find((x) => x && x.b === 'save.repeat');
   if (!b) return null;
   const d = list(b.fail).filter((x) => x.b === 'damage').map(part);
-  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 ? { n: b.n, then: b.then || '', ...(b.ok ? { only: 1 } : {}) } : {}), ...(b.a ? { a: b.a } : {}) };
+  return { when: WHEN[b.when] || 'end', ...(d.length ? { dmg: d } : {}), ...(b.n > 1 || b.then ? { n: b.n || 1, then: b.then || '', ...(b.lasts ? { tdur: b.lasts } : {}), ...(b.ok ? { only: 1 } : {}) } : {}), ...(b.a ? { a: b.a } : {}) };
 }
 const markOf = (b) => ({ c: b.b === 'noHeal' ? 'noheal' : b.look, ...(b.dur ? { dur: b.dur } : {}), ...(b.till ? { till: b.till } : {}), ...(b.self ? { self: 1 } : {}) });
 /** The markers a result list leaves: its lasting effects, and "can't regain hit points". */
@@ -162,6 +162,7 @@ export function damageSay(parts) {
 // What a monster's hit or failed save does besides its damage and first condition (blocks the DM table
 // carries out in dm-riders.js: more conditions, a grapple's escape DC, damage each turn, a pull; the rest become notes)
 const FX = (L) => L.filter((x) => x && !['damage', 'alt', 'save', 'save.repeat', 'drain', 'split'].includes(x.b));
+const OWN = ['ac', 'heal', 'end', 'invisible']; // what an action does for itself or an ally
 /** The block that heals it by the damage it deals (a vampire's bite), as { type, half }. */
 const drainOf = (L) => {
   const d = L.find((x) => x && x.b === 'drain');
@@ -176,7 +177,10 @@ function rider(sv) {
   if (c && c.till) out.ctill = c.till;
   const also = fail.filter((x) => x.b === 'condition' && x !== c).map((x) => x.cond);
   if (also.length) out.also = also;
-  const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition');
+  if (c && c.wakes) out.wakes = 1;
+  const marks = fail.filter((x) => x.b === 'buff' && x.look).map(markOf); // slowed: the same save ends it
+  if (marks.length) out.marks = marks;
+  const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition' && !(x.b === 'buff' && x.look));
   if (fx.length) out.fx = fx;
   if (sv.at0) out.at0 = sv.at0;
   if (list(sv.pass).length) out.pass = list(sv.pass); // what a successful save does
@@ -220,7 +224,7 @@ function monsterRules(s) {
   const saves = !R.attack && out.rider;
   const compel = always.filter((x) => x.b === 'compel');
   if (saves && compel.length) out.rider.fx = [...list(out.rider.fx), ...compel]; // only on a failed save
-  const on = FX(own).filter((x) => x.b !== 'crit' && (R.attack || !(['note', 'choose', 'invoke'].includes(x.b) || (saves && x.b === 'compel'))));
+  const on = FX(own).filter((x) => x.b !== 'crit' && !(own === always && OWN.includes(x.b)) && (R.attack || !(['note', 'choose', 'invoke'].includes(x.b) || (saves && x.b === 'compel'))));
   if (on.length) out.on = on; // grappled (escape DC), restrained, damage each turn, a pull, notes
   Object.assign(out, drainOf(own));
   const crit = own.find((x) => x.b === 'crit' && x.dice > 0);
@@ -233,6 +237,15 @@ function monsterRules(s) {
   }
   const notes = always.filter((x) => x.b === 'note' && x.say).map((x) => x.say);
   if (notes.length) out.notes = notes;
+  // what it does for itself or an ally: a reaction's AC, a healing touch and what that ends, turning invisible
+  const ac = always.find((x) => x.b === 'ac' && x.bonus);
+  if (ac) out.parry = { n: ac.bonus, ...(ac.ally ? { ally: ac.ally } : {}) };
+  const heal = always.find((x) => x.b === 'heal');
+  if (heal) out.heal = [dice(heal)[0] || 0, heal.bonus || 0, dice(heal).length];
+  const ends = always.filter((x) => x.b === 'end').flatMap((x) => endWords(x.what));
+  if (ends.length) out.ends = ends;
+  const gone = always.find((x) => x.b === 'invisible');
+  if (gone) out.vanish = gone.greater ? 'stays' : 'until it acts';
   const uses = always.find((x) => x.b === 'invoke');
   if (uses) out.refs = String(uses.slots || '').split(';').map((x) => x.trim()).filter(Boolean);
   Object.assign(out, picksOf(s));

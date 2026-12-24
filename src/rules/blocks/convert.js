@@ -11,7 +11,7 @@ const put = (out, k, v) => {
 };
 
 const WHEN = { start: 'start of its turn', dmg: 'when damaged', action: 'as an action' };
-const repBlock = (r) => ({ b: 'save.repeat', ...(WHEN[r.when] ? { when: WHEN[r.when] } : {}), ...(r.dmg ? { fail: r.dmg.map(dmgBlock) } : {}) });
+const repBlock = (r) => ({ b: 'save.repeat', ...(WHEN[r.when] ? { when: WHEN[r.when] } : {}), ...(r.then ? { ...(r.n > 1 ? { n: r.n } : {}), then: r.then, ...(r.tdur ? { lasts: r.tdur } : {}) } : {}), ...(r.dmg ? { fail: r.dmg.map(dmgBlock) } : {}) });
 function spellBlocks(R) {
   const effects = [];
   if (R.dmg) effects.push(dmgBlock(R.dmg), ...(R.dmg.more || []).map(dmgBlock)); // every damage type
@@ -46,9 +46,10 @@ const drainBlock = (d) => ({ b: 'drain', ...(d.type ? { type: d.type } : {}), ..
 function saveBlock(r) {
   const fail = [];
   const esc = (c) => ((r.held || []).includes(c) ? { escape: r.esc } : {});
-  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}), ...(r.ctill ? { till: r.ctill } : {}), ...esc(r.cond) });
+  if (r.cond) fail.push({ b: 'condition', cond: r.cond, ...(r.cdur ? { dur: r.cdur } : {}), ...(r.ctill ? { till: r.ctill } : {}), ...(r.wakes ? { wakes: true } : {}), ...esc(r.cond) });
   for (const c of r.also || []) fail.push({ b: 'condition', cond: c, ...esc(c) });
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
+  for (const m of r.marks || []) fail.push({ b: 'buff', look: m.c });
   for (const b of r.fx || []) if (b.b !== 'compel') fail.push(JSON.parse(JSON.stringify(b)));
   if (r.rep) fail.push(repBlock(r.rep));
   if (r.drain) fail.push(drainBlock(r.drain));
@@ -89,6 +90,10 @@ function monsterBlocks(R) {
   } else {
     if (R.rider) own.push(saveBlock(R.rider));
     for (const b of R.on || []) own.push(JSON.parse(JSON.stringify(b)));
+    if (R.parry) own.push({ b: 'ac', bonus: R.parry.n, ...(R.parry.ally ? { ally: R.parry.ally } : {}) });
+    if (R.heal) own.push({ b: 'heal', dice: `${R.heal[2]}d${R.heal[0]}`, bonus: R.heal[1] });
+    if (R.ends) own.push({ b: 'end', what: R.ends.join(', ') });
+    if (R.vanish) own.push({ b: 'invisible', ...(R.vanish === 'stays' ? { greater: true } : {}) });
     if (R.refs) own.push({ b: 'invoke', slots: R.refs.join('; ') });
     if (R.picks) own.push({ b: 'choose', of: R.picks.map((p) => p.n).join('; '), with: R.picks.map((p) => saveBlock(p.rider)), ...(R.rays ? { each: true, n: R.rays } : {}) });
     put(out, 'always', own);

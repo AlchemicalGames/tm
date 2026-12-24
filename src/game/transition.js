@@ -23,6 +23,8 @@ const ON_CREATURE = {
   addCondition: creature.addCondition,
   removeCondition: creature.removeCondition,
   setExhaustion: creature.setExhaustion,
+  lowerMaxHp: creature.lowerMaxHp,
+  restoreMaxHp: creature.restoreMaxHp,
   setStats: creature.setStats,
 };
 /** @type {Record<string, (q: turns.Turns, command: any, dice: turns.Dice) => turns.Turns>} */

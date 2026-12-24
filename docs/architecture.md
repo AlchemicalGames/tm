@@ -204,7 +204,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   state + result out). `apps/table/game-coordinator.js` runs them on the DM table only: it puts the changes on the live tokens and `CB` once, then
   tells saving, the network and the screen.
 - **To change something:** `game.dispatch({ type, tokenId, … })` in a plug-in (`plugins/table-api.js`), `game` from `apps/table/game-link.js` in the table. Commands: `setHp`,
-  `setMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setExhaustion`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
+  `setMaxHp`, `lowerMaxHp`, `restoreMaxHp`, `applyDamage`, `applyHealing`, `addCondition`, `removeCondition`, `setExhaustion`, `setStats` (as given, no rule runs); `startCombat`, `beginTurns`,
   `setInitiative`, `insertTurn`, `nextTurn`, `syncTurns`, `endCombat`, `restoreTurns`. The result lists every change with its value before and after.
 - **One-turn conditions** end with a turn, not the clock: `cte` on the token (`{ who, at }` per condition), worked out in `rules/turn-ends.js`,
   ended by `onTurn` in `plugins/dnd/dm-play.js`. `cdu` (the clock) stays as the fallback out of a fight. A slot's `till` says whose turn.
@@ -332,7 +332,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Teleports:** `jump` in `dm-cast.js` sets `tp` on the token for that one move; `dm.js` `tick` then counts no speed and asks nobody for an opportunity attack, and takes it off.
 - **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
 - **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`,
-  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`, `tests/unit/tm1401.test.mjs`, `tests/e2e/tm1401.test.mjs`, `tests/unit/tm1411.test.mjs`, `tests/e2e/tm1411.test.mjs`, `tests/unit/tm1412.test.mjs`, `tests/e2e/tm1412.test.mjs`.
+  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`, `tests/unit/tm1401.test.mjs`, `tests/e2e/tm1401.test.mjs`, `tests/unit/tm1411.test.mjs`, `tests/e2e/tm1411.test.mjs`, `tests/unit/tm1412.test.mjs`, `tests/e2e/tm1412.test.mjs`, `tests/unit/tm1413.test.mjs`, `tests/e2e/tm1413.test.mjs`.
 - **Watch for:** a new feature that changes hits, saves or damage gets an ID in `features.js`; nothing else searches sheet or stat block text for it.
   Rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
 
@@ -344,6 +344,10 @@ One short section per feature: who owns it, the main functions, the messages it 
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
 - **What a slot can say:** another of its actions (`invoke` → `refs`, asked by `pickOne` in `plugins/dnd/bar-mon.js`), a save the DM picks or rays rolled at random (`choose` with `with`, `each` and `n` → `picks`, `rays`),
   a condition that ends with the grapple (`escape` → `held`), someone it controls (`compel`), and `note`s, which go to the DM's log and a toast when the action is used.
+- **Traits that act by themselves** are read from the stat block by `rules/mon-traits.js` (a burst at death, a body that burns, a stench or gaze at the start of a turn, sunlight, a charge) and played by `plugins/dnd/dm-mon-traits.js`
+  as cards the DM can close. Traits that only change a roll have an ID in `rules/combat/features.js`.
+- **A lowered hit point maximum:** `lowerMaxHp` keeps what was taken in `mxd` on the token (`mxk`: the part a long rest doesn't give back) with the marker `lifedrain`; `plugins/dnd/dm-drain.js` works out how much, from the damage that landed.
+- **Swallowed:** `plugins/dnd/dm-swallow.js`, `swb` on the token (who by, and the damage that gets it out). **Failed by 5 or more:** the block `worse`. **Parry:** a tick on the hit card (`plugins/dnd/dm-verdict.js`), never taken for the DM.
 - **Book monsters' slots** are made by `tools/make-book-monsters.mjs <library>` from their stat blocks; what the reader can't make of the words is put right in the library's hand.slots.json (in its monsters folder).
 - **Tests:** `tests/unit/tm1397.test.mjs`, `tests/e2e/tm1397.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1150.test.mjs`, `tests/unit/tm117-npc.test.mjs`, `tests/e2e/tm117.test.mjs`.
 - **Watch for:** monster HP stays on the DM's screen; players get "bloodied" and damage numbers. Book monsters never enter this repo.

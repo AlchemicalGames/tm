@@ -64,6 +64,12 @@ FX.set('arcward', { n: 'Arcane Ward', ends: '', lost: '', dur: 0, has: [], by: '
 // what a noHeal block leaves on a creature (Chill Touch): plugins/dnd/dm-play.js healTok asks for it
 FX.set('noheal', { n: 'Barred from healing', ends: '', lost: '', dur: 0, has: [{ b: 'noHeal' }], by: '', cls: '' });
 
+// a golem's or a copper dragon's Slow (no AC or save penalty, unlike the spell's marker 'slowed'): no reactions, one attack, an action
+// or a bonus action (effects.js slowedDown); a lowered hit point maximum; inside a monster (plugins/dnd/dm-drain.js, dm-swallow.js)
+FX.set('sluggish', { n: 'Slowed down', ends: '', lost: '', dur: 0, has: [{ b: 'speed', times: 0.5 }], by: '', cls: '' });
+FX.set('lifedrain', { n: 'Life drained', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
+FX.set('swallowed', { n: 'Swallowed', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
+
 /** Register every lasting effect (a buff block with a marker) in these slots. Returns the markers it found. */
 export function registerFx(slots) {
   const out = [];

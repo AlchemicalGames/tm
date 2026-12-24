@@ -118,6 +118,8 @@ export function spent(b) {
  */
 export const BLEND = 20 * 60;
 const DAYLIGHT = new Set(['Morning', 'Midday', 'Afternoon']);
+/** The periods with the sun up. */
+export const DAYTIME = new Set(['Dawn', ...DAYLIGHT]);
 const WEATHER = new Set(['overcast', 'mist', 'winter']);
 export function lightAt(s, own) {
   const ownType = (own && own.type) || 'none';

@@ -19,7 +19,7 @@ import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, T
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
-import { acMods, acWith, dragHalves, markCanMove, squaresOf } from '../../rules/effects.js';
+import { acMods, acWith, dragHalves, markCanMove, slowedDown, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses, armouryIn } from '../../rules/srd/load.js';
@@ -851,14 +851,16 @@ function spend(A, t, tab, slot = 0) {
     if (tab === 'l') return; // legendary actions use their own counter
     if (tab === 'a' && (t.atk || t.alsoB || t.chainAtk)) {
       sh.x = (sh.x || 0) + 1;
-      const per = t.chainAtk ? t.chainAtk : A.kind === 'pc' ? attacksPerAction(A.c) : 1;
+      const per = slowedDown(A.t) ? 1 : t.chainAtk ? t.chainAtk : A.kind === 'pc' ? attacksPerAction(A.c) : 1;
       if (sh.x >= per) {
         sh.a = 1;
         sh.x = 0;
+        if (slowedDown(A.t)) sh.b = 1;
       }
       return;
     }
     sh[tab] = 1;
+    if (slowedDown(A.t) && (tab === 'a' || tab === 'b')) sh.a = sh.b = 1; // an action or a bonus action, not both
   });
 }
 function refund(k) {

@@ -377,6 +377,8 @@ export function attackMods(attacker, target, aslot, ft) {
   const unseen = !notUnseen(target);
   if (has(attacker, 'invisible') && unseen) plus.push('you are invisible');
   if (attacker && attacker.pack) plus.push('Pack Tactics');
+  if (attacker && attacker.frenzy && !(aslot && aslot.ranged)) plus.push('Blood Frenzy');
+  if (attacker && attacker.sun) minus.push('Sunlight Sensitivity');
   if (attacker && attacker.warded && has(target, 'warded')) minus.push('Protection from Evil and Good');
   if (has(attacker, 'poisoned')) minus.push('you are poisoned');
   if (has(attacker, 'blinded')) minus.push('you are blinded');

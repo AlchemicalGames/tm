@@ -12,7 +12,8 @@ import { sheetState } from '../rules/sheet-state.js';
  * @typedef {{ id: string, k?: string, ch?: string, mon?: string | null, hp?: number, hpMax?: number, thp?: number, cond?: string[], sh?: any,
  *   cdu?: Record<string, number>, cte?: Record<string, import('../rules/turn-ends.js').TurnEnd>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
  * @typedef {'character' | 'creature'} Rule
- *   cdu: when a condition ends on the clock, cte: with whose turn (rules/turn-ends.js); exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js).
+ *   cdu: when a condition ends on the clock, cte: with whose turn (rules/turn-ends.js); exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js);
+ *   mxd: the maximum hit points drained away, mxk: how many of them a long rest doesn't give back.
  * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/tokens/death.js), for every screen
  * @typedef {{ fields: Partial<Creature>, info: Record<string, any> }} Outcome
  */
@@ -69,10 +70,10 @@ export function setHp(t, { hp, thp, rule = ruleOf(t), death = {} }) {
  * @param {Creature} t @param {{ hpMax: number, death?: Death }} to @returns {Outcome}
  */
 export function setMaxHp(t, { hpMax, death }) {
-  const typed = t.exHp ? { exHp: undefined } : {}; // the number typed is the one it has now, exhausted or not
-  if (!(hpMax > 0)) return { fields: { hp: undefined, hpMax: undefined, cond: without(t, 'dead'), ...typed }, info: {} };
+  const typed = { ...(t.exHp ? { exHp: undefined } : {}), ...(t.mxd ? { mxd: undefined, mxk: undefined, cond: without(t, 'lifedrain') } : {}) }; // the number typed is the one it has now, exhausted or not
+  if (!(hpMax > 0)) return { fields: { ...typed, hp: undefined, hpMax: undefined, cond: without(t, 'dead', 'lifedrain') }, info: {} };
   const full = !(Number(t.hpMax) > 0) || Number(t.hp) >= Number(t.hpMax);
-  const sized = { ...t, hpMax, hp: full ? hpMax : Math.min(Number(t.hp), hpMax) };
+  const sized = { ...t, ...typed, hpMax, hp: full ? hpMax : Math.min(Number(t.hp), hpMax) };
   const out = setHp(sized, { hp: sized.hp, rule: 'creature', death });
   return { fields: { hpMax, ...typed, ...out.fields }, info: out.info };
 }
@@ -141,6 +142,39 @@ export function applyHealing(t, { amount, kind = 'heal' }) {
 }
 
 /**
+ * Its maximum hit points drop (a wraith's touch) by `amount`; it dies when none are left. `lasts`: a long rest doesn't give them back.
+ * The marker 'lifedrain' says so on the token, and taking it off gives them back.
+ * @param {Creature} t @param {{ amount: number, lasts?: boolean, death?: Death }} by @returns {Outcome}
+ */
+export function lowerMaxHp(t, { amount, lasts = false, death = {} }) {
+  if (!(Number(t.hpMax) > 0) || !(amount > 0) || has(t, 'dead')) return { fields: {}, info: { lost: 0 } };
+  const full = Number(t.hpMax) + (t.exHp || 0);
+  const lost = Math.min(full, Math.round(amount));
+  const max = full - lost > 0 ? exhaustedMax(t, full - lost) : { hpMax: 0, exHp: 0 };
+  /** @type {Partial<Creature>} */
+  const fields = { hpMax: max.hpMax, ...(t.exHp || max.exHp ? { exHp: max.exHp || undefined } : {}), hp: Math.min(Number(t.hp), max.hpMax), mxd: (t.mxd || 0) + lost, ...(lasts ? { mxk: (t.mxk || 0) + lost } : {}), cond: plus(t.cond || [], 'lifedrain') };
+  if (max.hpMax <= 0) {
+    // it dies outright; the number stays above 0 so its hit points are still tracked
+    Object.assign(fields, { hpMax: 1, hp: 0, mxd: (t.mxd || 0) + lost - 1, cond: plus(fields.cond || [], 'dead') }, ruleOf(t) === 'character' ? { dn: 1 } : death);
+  }
+  return { fields, info: { lost, died: max.hpMax <= 0 } };
+}
+/**
+ * What lowered its maximum hit points is over: all of it, or with `rest` what a long rest gives back.
+ * @param {Creature} t @param {{ rest?: boolean }} [by] @returns {Outcome}
+ */
+export function restoreMaxHp(t, { rest = false } = {}) {
+  const back = (t.mxd || 0) - (rest ? t.mxk || 0 : 0);
+  if (!(back > 0)) return { fields: {}, info: { back: 0 } };
+  const max = exhaustedMax(t, Number(t.hpMax) + (t.exHp || 0) + back);
+  const left = (t.mxd || 0) - back;
+  return {
+    fields: { hpMax: max.hpMax, ...(t.exHp || max.exHp ? { exHp: max.exHp || undefined } : {}), mxd: left || undefined, mxk: left || undefined, ...(left ? {} : { cond: without(t, 'lifedrain') }) },
+    info: { back },
+  };
+}
+
+/**
  * Exhaustion set to a level (0: none). Level 4 halves the maximum hit points until it drops again, level 6 is death.
  * @param {Creature} t @param {{ level: number, death?: Death }} to @returns {Outcome}
  */
@@ -195,6 +229,7 @@ export function removeCondition(t, { cond }) {
     if (Number(t.hp) > 0) fields.dn = 0;
     else Object.assign(fields, { cond: plus(without(t, 'dead'), 'unconscious', 'prone'), dn: 1, sh: { ...sheetState(t.sh), ds: [0, 0] } });
   }
+  if (had && cond === 'lifedrain') fields = { ...fields, ...restoreMaxHp(t).fields };
   if (t.cdu && cond in t.cdu) fields.cdu = less(t.cdu, cond);
   if (t.cte && cond in t.cte) fields.cte = less(t.cte, cond);
   return { fields, info };

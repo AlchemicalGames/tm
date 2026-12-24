@@ -16,7 +16,8 @@ import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
-import { acMods, acWith, gapFt, sizeRank } from '../../rules/effects.js';
+import { acMods, acWith, canReact, gapFt, sizeRank } from '../../rules/effects.js';
+import { monsterSlots } from '../../rules/monsters.js';
 import { coverOf, withoutCover } from '../../rules/cover.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
@@ -36,6 +37,8 @@ import { damageTypeIn, heavyArmour } from '../../rules/combat/read.js';
 import { afterReactions, attackOutcome, chosenDamage, cutDamage, defenceWords, shieldWouldStop, suggestDamage, withShield } from '../../rules/combat/outcome.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { answerHit } from './dm-guard.js';
+import { stateOf } from './dm-mon-traits.js';
+import { inside } from './dm-swallow.js';
 import { askEndCombat } from './end-ask.js';
 import { esc } from '../../ui/html.js';
 
@@ -62,12 +65,55 @@ export function verdictStart(fns) {
 const OPEN = new Set();
 /** The damage rolls the target's own reduction (Heavy Armor Master) doesn't count for, ticked on the card. */
 const UNCUT = new Set();
+/** A reaction that adds to the target's AC against this attack, ticked on the card: roll id → { id (whose reaction), n, name }. */
+const PARRY = new Map();
+const PARRIES = new WeakMap(); // a stat block → its Parry, or a Shield for an ally
+function parryOf(m) {
+  if (!m) return null;
+  if (!B.aslots) return null; // the slots aren't here yet
+  if (!PARRIES.has(m)) PARRIES.set(m, (monsterSlots(m, B.srd, B.presets, B.aslots || null).r || []).find((x) => x.parry) || null);
+  return PARRIES.get(m);
+}
+/** Who could turn this hit into a miss with a reaction: the target itself (a melee attack), or an ally beside it. */
+function parrier(t, roll) {
+  const from = roll.who && game.tokById(roll.who.id);
+  if (d20Of(roll) === 20) return null;
+  const free = (o) => canReact(o, (B.mon.get(o.id) || {}).r) && !(o.cond || []).includes('dead');
+  const own = t.k !== 'p' && parryOf(monOf(t));
+  if (own && !own.parry.ally && free(t) && (!from || gapFt(from, t, CELL) <= 5 || !/^[rts]/.test(String(roll.fx || 'm'))) && !/^[rt]/.test(String(roll.fx || 'm'))) return { id: t.id, n: own.parry.n, name: own.n };
+  for (const o of board.V.tokens) {
+    const p = o !== t && o !== from && o.k !== 'p' && o.lv === t.lv && parryOf(monOf(o));
+    if (p && p.parry.ally && t.k !== 'p' && gapFt(o, t, CELL) <= p.parry.ally && free(o)) return { id: o.id, n: p.parry.n, name: `${o.nm || monOf(o).n}: ${p.n}` };
+  }
+  return null;
+}
+function parryHTML(t, roll) {
+  const on = PARRY.get(roll.id);
+  const total = roll.total;
+  const p = on || parrier(t, roll);
+  const ac = p ? acOf(t, roll) - (on ? on.n : 0) : 0;
+  if (!p || !ac || (!on && total < ac)) return '';
+  return `<label class="ln" title="Spends its reaction when you decide"><input type="checkbox" data-parry="${esc(roll.id)}" data-by="${esc(p.id)}" data-n="${p.n}" data-name="${esc(p.name)}"${on ? ' checked' : ''}> ${esc(p.name)} with its reaction: +${p.n} AC${total < ac + p.n ? ' (it would miss)' : ' (still a hit)'}</label>`;
+}
+/** Decided: a ticked parry's reaction is spent. */
+function parried(roll) {
+  const p = PARRY.get(roll.id);
+  if (!p) return;
+  PARRY.delete(roll.id);
+  const o = game.tokById(p.id);
+  if (!o) return;
+  stateOf(o).r = 1;
+  log(o, [[o.nm || 'It', 1], [` uses its reaction: +${p.n} AC against that attack`]], true);
+}
 function openTick(e) {
   const d = e.target.dataset || {};
-  const id = d.nocover || d.nocut;
+  const id = d.nocover || d.nocut || d.parry;
   if (!id) return;
   const set = d.nocut ? UNCUT : OPEN;
-  if (e.target.checked) set.add(id);
+  if (d.parry) {
+    if (e.target.checked) PARRY.set(id, { id: d.by, n: +d.n, name: d.name });
+    else PARRY.delete(id);
+  } else if (e.target.checked) set.add(id);
   else set.delete(id);
   e.target.blur(); // the card with the focus isn't drawn again
   for (const b of boxes) if (b.roll.id === id) draw(b);
@@ -81,10 +127,11 @@ export function acOf(t, roll = null) {
   const c = charOf(t);
   const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor
   const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: /^[rt]/.test(String(roll.fx || '')) } : null, (roll && roll.who && roll.who.id) || ''); // Shield, Shield of Faith, Haste, Slow, Barkskin
-  if (g) return acWith(g.ac, plus);
+  const parry = (roll && (PARRY.get(roll.id) || {}).n) || 0;
+  if (g) return acWith(g.ac, plus) + parry;
   const m = monOf(t);
   const base = m ? parseInt(m.ac, 10) || null : t.ac || null;
-  return base === null ? null : acWith(base, plus);
+  return base === null ? null : acWith(base, plus) + parry;
 }
 function cardHTML(t, roll = null) {
   if (!t) return '<div class="tc"><span class="nm">No target picked</span></div>';
@@ -100,6 +147,7 @@ function cardHTML(t, roll = null) {
     `<span class="hp">HP <b>${t.hp ?? '?'}</b>/${t.hpMax ?? '?'}${t.thp ? ` <em>+${t.thp}</em>` : ''}</span></div>` +
     (conds.length ? `<div class="ln cond">${esc(conds.join(' · '))}</div>` : '') +
     (roll && coverOf(t) && isAttack(roll) ? `<label class="ln" title="Its cover doesn’t help against this attack"><input type="checkbox" data-nocover="${esc(roll.id)}"${OPEN.has(roll.id) ? ' checked' : ''}> No cover from this attacker</label>` : '') +
+    (roll && isAttack(roll) ? parryHTML(t, roll) : '') +
     (roll && isDamage(roll) && cutDamage(roll.total, typeOf(roll), factsOf(t), sourceFor(roll)).cut ? `<label class="ln" title="It takes this damage in full"><input type="checkbox" data-nocut="${esc(roll.id)}"${UNCUT.has(roll.id) ? ' checked' : ''}> No damage reduction this time</label>` : '') +
     line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.join(', '), 'res') +
     line('Saves', saves) + '</div>';
@@ -110,6 +158,8 @@ export function suggestHit(roll, t) {
   // how close: measured on the map; with no attacker there, by the kind of attack (a touch spell is close)
   if (coverOf(t) === 'coverfull' && !OPEN.has(roll.id)) return { v: /** @type {const} */ ('miss'), why: 'full cover: it can’t be targeted directly' };
   const from = roll.who && game.tokById(roll.who.id);
+  const gut = inside(t);
+  if (gut && from && from !== gut && inside(from) !== gut) return { v: /** @type {const} */ ('miss'), why: `inside ${gut.nm || 'a monster'}: total cover` };
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
   return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20, sure: from && t ? fxCrit(from, aboutFoe(t)) : '' });
 }
@@ -251,6 +301,7 @@ function sendVerdict(roll, v, t) {
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));
 }
 function verdict(roll, v, t) {
+  parried(roll);
   sendVerdict(roll, v, t);
   const from = roll.who && game.tokById(roll.who.id);
   const words = { hit: 'hit', crit: 'a critical hit', miss: 'a miss' }[v];

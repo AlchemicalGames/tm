@@ -7,6 +7,7 @@
 // offers the opportunity attacks (dm-acts.js, item 4).
 import { game, board, camera, net, library } from '../table-api.js';
 import { leavesReach, reachOfMonster, canReact } from '../../rules/effects.js';
+import { monsterHas } from '../../rules/combat/features.js';
 import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -48,7 +49,7 @@ export function dragLeaves() {
   const D = (net.RPS && net.RPS.drag) || board.drag;
   if (!D || !document.body.classList.contains('hudOn')) return { D: null, out: [] };
   const mover = game.tokById(D.id);
-  if (!mover || slipsAway(mover)) return { D, out: [] };
+  if (!mover || slipsAway(mover) || (mover.mon && monsterHas(monOf(mover), 'flyby'))) return { D, out: [] };
   const path = [pt(D.from), ...((D.path && D.path.pts) || []).map(pt), pt(D.to)].filter(Boolean);
   const fighting = game.CB && ((game.CB.on && game.CB.started) || (game.CB.rx && game.CB.rx.st));
   if (!fighting) return { D, out: [] };

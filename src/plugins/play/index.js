@@ -14,6 +14,7 @@ import { clockFrom } from '../../rules/clock.js';
 
 export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
 export { dock, nudges } from './dock.js';
+export { outdoors } from './light.js';
 
 let live = null;
 let dm = null;

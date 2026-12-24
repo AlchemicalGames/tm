@@ -6,7 +6,9 @@ import { loadLive } from '../play/index.js';
 import { B, BAR, DM } from './bar-state.js';
 import { use, roll, log, logUse, showNext } from './bar-flow.js';
 import { chooseSlot } from './bar-more.js';
-import { riderSave } from './dm-riders.js';
+import { riderSave, woundGrows } from './dm-riders.js';
+import { chargeButton } from './dm-mon-traits.js';
+import { slowedDown } from '../../rules/effects.js';
 import { rollDie } from '../../core/random.js';
 import { esc } from '../../ui/html.js';
 
@@ -44,6 +46,10 @@ async function attacks(A, t) {
     if (x) for (let i = 0; i < c.times; i++) aslots.push(x);
   }
   if (!aslots.length) return log(A, t, null, true);
+  if (slowedDown(A.t) && aslots.length > 1) {
+    aslots.length = 1;
+    ui.toast(`${A.t.nm || 'It'} is slowed: one attack this turn.`, true);
+  }
   const total = aslots.length;
   B.queue = aslots.slice(1).map((x) => () => use(A, { ...x, chainAtk: total }, 'a'));
   // "…and, if it can, uses its Blinding Spittle": offered once the attacks are done
@@ -53,8 +59,9 @@ async function attacks(A, t) {
   use(A, { ...aslots[0], chainAtk: total }, 'a');
 }
 /** A monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
-export function altButtons(A, t, btns, crit, hit) {
-  for (const alt of t.alts) {
+export function altButtons(A, t, btns, crit, hit, tgt = null) {
+  chargeButton(A, t, tgt, btns, crit, hit, (y) => use(A, { ...y, atk: 0 }, 'b'));
+  for (const alt of t.alts || []) {
     const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
     const d2 = { dice: parts.flatMap((p) => p.dice), bonus: parts.reduce((s, p) => s + p.bonus, 0), type: parts[0].type, parts };
     const sug = /half of its hit points/i.test(alt.when) && A.t.hpMax > 0 && A.t.hp <= A.t.hpMax / 2;
@@ -104,7 +111,7 @@ export function msSlot(A, t, tab) {
 
 // moved from bar-flow.js (the DM table only), reached through DM.saveFor
 export function startSaveFor(A, t, tgt, a, rider) {
-  if (!DM.startSave) return;
+  if (!DM.startSave || woundGrows(A.t, t, tgt, rider)) return;
   const sid = DM.startSave({ dc: t.dc || 0, cond: t.cond || '', ...(rider ? riderSave(A.t, t, rider) : {}), a, targets: [tgt.id], why: `${A.t.nm || 'Monster'}: ${t.n}`, from: A.t.id });
   const dmg = rider && rider.dmg && rider.dmg[0];
   if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) });

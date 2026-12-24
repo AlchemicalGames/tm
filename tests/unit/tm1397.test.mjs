@@ -59,7 +59,7 @@ test('a save with more than one effect keeps them all, and says what the table c
   const bad = one('Glare', 'One creature within 30 feet must succeed on a DC 12 Wisdom saving throw or be frightened until the end of its next turn. If it fails by 5 or more, it is also paralyzed.').rider;
   assert.equal(bad.cond, 'frightened');
   assert.ok(!bad.also, 'only a bad failure paralyzes');
-  assert.match(bad.fx[0].say, /5 or more/);
+  assert.deepEqual(bad.fx, [{ b: 'worse', with: [{ b: 'condition', cond: 'paralyzed' }] }]);
   const odd = one('Curse', 'One creature within 30 feet must succeed on a DC 12 Wisdom saving throw or sing until sunrise.').rider;
   assert.match(odd.fx[0].say, /sing until sunrise/, 'never an empty save');
   const net = one('Snare', 'One Large or smaller creature within 5 feet must succeed on a DC 14 Dexterity saving throw or be grappled (escape DC 14). Until the grapple ends, the target is restrained and takes 7 (2d6) acid damage at the start of each of its turns.').rider;
@@ -89,7 +89,7 @@ test('reactions reach the bar, and each SRD one has its slot', () => {
   const T = actions([ATK('Claw')], { rx: [['Parry', 'It adds 2 to its AC against one melee attack that would hit it.']] });
   assert.ok(T.r.some((t) => t.n === 'Parry'));
   for (const m of Object.values(SRD)) for (const [n] of m.rx || []) assert.ok(FILE.some((s) => s.from === m.n && s.name === n && s.when === 'reaction'), `${m.n}: ${n}`);
-  assert.match(slot('knight/r:Parry').notes[0], /^\+2 AC/);
+  assert.deepEqual(slot('knight/r:Parry').parry, { n: 2 });
   assert.deepEqual([slot('chain-devil/r:Unnerving Mask').rider.dc, slot('chain-devil/r:Unnerving Mask').rng], [14, 30]);
 });
 

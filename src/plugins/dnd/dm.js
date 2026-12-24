@@ -11,6 +11,7 @@ import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
 import { acMods, acWith, canReact } from '../../rules/effects.js';
 import { withScores } from '../../rules/scores.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
+import { monsterHas } from '../../rules/combat/features.js';
 import { autoFails, conditionDis, exhaustedMax, exhaustionOf } from '../../rules/condition-rules.js';
 import { acNow } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -350,7 +351,7 @@ function syncToken(t, fresh) {
   let was = t.hpMax;
   t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
   if (fresh && bindNow(t, c)) was = -1; // it starts from its character's play state
-  const max = exhaustedMax(t, c.hp);
+  const max = exhaustedMax(t, Math.max(1, c.hp - (t.mxd || 0)));
   const full = was !== -1 && (!(t.hp >= 0) || (fresh && !(was > 0)) || t.hp > max.hpMax);
   game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: max.hpMax, ...(max.exHp || t.exHp ? { exHp: max.exHp || undefined } : {}), ...(full ? { hp: max.hpMax } : {}) } });
   if (!t.pc && c.pc) t.pc = c.pc;
@@ -554,7 +555,7 @@ export function tick() {
     const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!game.tokPlayers || game.tokPlayers(t, was.x, was.y)); // seen where it was, in reach
     // a feature that stops a creature (Sentinel's slot) gets its opportunity attack even when it disengaged;
     // one with an 'enters reach' trigger (Polearm Master, Brace) is offered an attack when it comes into reach
-    const dis = slipsAway(t);
+    const dis = slipsAway(t) || (t.k !== 'p' && !!t.mon && monsterHas(library.srd && library.srd.m[t.mon], 'flyby'));
     if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !pushed && RS && RS.on) {
       const from = { ...t, x: was.x, y: was.y };
       for (const p of RS.pl.values()) {
@@ -590,14 +591,15 @@ function onRest(kind) {
   for (const t of board.V.tokens) {
     const c = t.k === 'p' && charOf(t);
     if (!c) continue;
+    if (kind !== 'short' && t.mxd) game.dispatch({ type: 'restoreMaxHp', tokenId: t.id, rest: true });
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
     if (kind !== 'short') delete t.aw;
     delete t.rrN; // Relentless Rage starts at DC 10 again
     // both rests clear every condition but these; a long rest takes off one level of exhaustion
-    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion') } });
+    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion' || (k === 'lifedrain' && t.mxd)) } });
     if (kind !== 'short' && exhaustionOf(t) && !(t.cond || []).includes('dead')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'exhaustion' });
-    setCharHp(t, r.hp, r.thp);
+    setCharHp(t, t.mxd ? Math.min(r.hp, t.hpMax) : r.hp, r.thp);
     if (kind === 'short') hooks.rested.forEach((fn) => fn(t));
     sendSheet(t);
   }
