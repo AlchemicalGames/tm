@@ -65,7 +65,7 @@ test('TM1.0: the screen layout — clock bar, initiative bar, dice bar, Action b
   assert.match(await page.textContent('#dnStat'), /38\/38[\s\S]*40 ft[\s\S]*AC\s*17/);
   assert.equal(await page.locator('#dnRes .rr[data-r="ki"] .orb.ki').count(), 5, 'five ki');
   const names = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot')].map((t) => t.getAttribute('aria-label')));
-  for (const n of ['Unarmed Strike', 'Cure Wounds', 'Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object', 'Stunning Strike']) assert.ok(names.includes(n), n + ' is on the bar');
+  for (const n of ['Unarmed Strike', 'Cure Wounds', 'Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Take Cover', 'Object Interaction', 'Stunning Strike']) assert.ok(names.includes(n), n + ' is on the bar');
   await page.click('#dnBar .tab[data-k="b"]');
   const bonus = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot')].map((t) => t.getAttribute('aria-label')));
   assert.ok(bonus.includes('Martial Arts') && bonus.includes('Flurry of Blows') && bonus.includes('Patient Defense'), bonus.join());

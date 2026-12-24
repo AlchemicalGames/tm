@@ -23,7 +23,7 @@ test('TM1.0: a character\'s slots — weapons, spells by casting time, class fea
   assert.deepEqual(names('a').slice(0, 3), ['Longbow', 'Shortsword', 'Dagger']);
   assert.ok(names('a').includes('Cure Wounds') && names('b').includes("Hunter's Mark"), 'spells sorted by casting time');
   assert.ok(!names('a').includes('Alarm') && !names('b').includes('Alarm'), 'a 1-minute spell is not a combat slot');
-  for (const n of ['Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object', 'Primeval Awareness']) assert.ok(names('a').includes(n), n);
+  for (const n of ['Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Take Cover', 'Object Interaction', 'Primeval Awareness']) assert.ok(names('a').includes(n), n);
   assert.match(names('b')[0], /^Off-hand /, 'two light melee weapons: two-weapon fighting');
   assert.deepEqual(names('r'), ['Opportunity attack', 'Readied action']);
   const bow = T.a[0];

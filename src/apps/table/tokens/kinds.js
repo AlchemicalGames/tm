@@ -48,6 +48,9 @@ export const CONDS = [
   ['concentrating', 'Concentrating', 'Co', '#6fc8ff'],
   // markers from actions and spells (rules help: the DM can add or remove any of them)
   ['dodging', 'Dodging', 'Do', '#e6c84a'],
+  ['coverhalf', 'In half cover', '½', '#b8c4d0'],
+  ['coverthree', 'In three-quarters cover', '¾', '#b8c4d0'],
+  ['coverfull', 'In full cover', 'FC', '#b8c4d0'],
   ['raging', 'Raging', 'Ra', '#ff7a4a'],
   ['blessed', 'Blessed', 'Bs', '#ffe9a8'],
   ['marked', 'Hunter’s Mark', 'HM', '#7fe08a'],

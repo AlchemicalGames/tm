@@ -530,7 +530,9 @@ export function tick() {
   for (const t of V.tokens) seen.pos.set(t.id, { x: t.x, y: t.y, lv: t.lv });
   for (const t of V.tokens) {
     const was = before.get(t.id);
-    if (!was || was.lv !== t.lv || (was.x === t.x && was.y === t.y)) continue;
+    if (!was || (was.lv === t.lv && was.x === t.x && was.y === t.y)) continue;
+    for (const fn of hooks.placed) fn(t, was);
+    if (was.lv !== t.lv) continue;
     // movement this turn (on their own turn in combat)
     if (t.k === 'p' && t.ch && fighting && cur === t.id) {
       const cells = Math.round(Math.max(Math.abs(t.x - was.x), Math.abs(t.y - was.y)) / CELL);
@@ -608,7 +610,7 @@ const queue = [];
 let lastTarget = '';
 // dm-play.js hears about rolls and landed damage through these. confirm (the DM decides a player's hit or
 // damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
-export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], moved: [], oaDm: [], welcome: [], rested: [] }; // moved(t, was) — a token moved; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], placed: [], moved: [], oaDm: [], welcome: [], rested: [] }; // placed(t, was) — a token is somewhere else, another level too; moved(t, was) — it moved on its level; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

@@ -19,6 +19,7 @@ export const ICONS = {
   hide: S('<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20 20 4"/>'),
   ready: S('<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M9 3h6"/>'),
   search: S('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
+  cover: S('<circle cx="12" cy="5.5" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0M3 12h18v8H3zM3 16h18M9 12v4M15 12v4M12 16v4"/>'),
   use: S('<path d="M5 9h14l-1.5 11h-11zM9 9V6a3 3 0 0 1 6 0v3"/>'),
   grap: S('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6c0 4-2.5 7-6 7-2.5 0-4-1.5-5-4l-1.5-3.5a1.4 1.4 0 0 1 2.5-1.2L7 12"/>'),
   shove: S('<path d="M4 12h9M10 8l4 4-4 4M17 5v14M20 7v10"/>'),

@@ -28,7 +28,7 @@ export function actionRules(s) {
     else if (b.b === 'choose') out.pick = b.of;
     else if (b.b === 'invoke') out.inv = b.slots;
   }
-  if (out.pick) delete out.nomech; // it asks, then does what's picked (Ready, Use an object)
+  if (out.pick) delete out.nomech; // it asks, then does what's picked (Ready, Use an item, Take Cover)
   // a contest that takes an attack's place (Grapple, Shove); the bonus-action Shove doesn't
   if (out.contest && out.contest !== 'escape') out.atk = s.replacesAttack ? 1 : 0;
   if (s.tableRule) Object.assign(out, { f: s.tableRule, ann: 1 }); // The DM's table rule (Shove as a bonus action)
@@ -40,5 +40,5 @@ const K = { move: 'mech', interaction: 'int', attack: 'atk' };
 const TAB = { action: 'a', bonus: 'b', reaction: 'r' };
 /** An action's slot as the bar's slot: { id, i, k, n, m, ...rules, tab }. */
 export function barAction(s) {
-  return { id: s.id.replace(/^action\./, ''), i: s.icon, k: K[s.kind] || 'mech', n: s.name, m: s.does, ...actionRules(s), tab: TAB[s.when] || '' };
+  return { id: s.id.replace(/^action\./, ''), i: s.icon, k: K[s.kind] || 'mech', n: s.name, m: s.does, ...actionRules(s), ...(s.when === 'free' ? { free: 1 } : {}), tab: TAB[s.when] || '' };
 }

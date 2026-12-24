@@ -17,6 +17,7 @@ import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
 import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
 import { acMods, acWith, gapFt, sizeRank } from '../../rules/effects.js';
+import { coverOf, withoutCover } from '../../rules/cover.js';
 import { norm } from '../../rules/features.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -48,14 +49,27 @@ export function verdictStart(fns) {
   PL.revealHooks.push(revealHook);
   hooks.confirm.push(confirmPlayerRoll);
   hooks.landed.push(landed);
+  addEventListener('change', openTick);
   setInterval(follow, 50); // the target's ring follows the camera while a pop-up is open
 }
 
 // ---- what the DM needs to know about a target
+/** The attacks (roll ids) the target's cover doesn't help against, ticked on the card. */
+const OPEN = new Set();
+function openTick(e) {
+  const id = e.target.dataset && e.target.dataset.nocover;
+  if (!id) return;
+  if (e.target.checked) OPEN.add(id);
+  else OPEN.delete(id);
+  e.target.blur(); // the card with the focus isn't drawn again
+  for (const b of boxes) if (b.roll.id === id) draw(b);
+  refresh();
+}
 /** A creature's AC now: a character's from their equipped gear, a monster's from its stat block. `roll`: the attack it is for (some items only help
  *  against ranged ones). */
 export function acOf(t, roll = null) {
   if (!t) return null;
+  if (roll && OPEN.has(roll.id)) t = withoutCover(t);
   const c = charOf(t);
   const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor
   const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: /^[rt]/.test(String(roll.fx || '')) } : null); // Shield, Shield of Faith, Haste, Slow, Barkskin
@@ -77,6 +91,7 @@ function cardHTML(t, roll = null) {
   return `<div class="tc"><div class="top"><span class="nm">${esc(t.nm || 'Creature')}</span><span class="ac" title="${g ? esc(g.how) : 'Armour Class'}">AC <b>${ac ?? '?'}</b>${g && g.lower ? ' <i>(gear off)</i>' : ''}</span>` +
     `<span class="hp">HP <b>${t.hp ?? '?'}</b>/${t.hpMax ?? '?'}${t.thp ? ` <em>+${t.thp}</em>` : ''}</span></div>` +
     (conds.length ? `<div class="ln cond">${esc(conds.join(' · '))}</div>` : '') +
+    (roll && coverOf(t) && isAttack(roll) ? `<label class="ln" title="Its cover doesn’t help against this attack"><input type="checkbox" data-nocover="${esc(roll.id)}"${OPEN.has(roll.id) ? ' checked' : ''}> No cover from this attacker</label>` : '') +
     line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.join(', '), 'res') +
     line('Saves', saves) + '</div>';
 }
@@ -84,6 +99,7 @@ const typeOf = (roll) => damageTypeIn((roll.bonus || []).map((b) => b.k).join(' 
 /** The suggested verdict for an attack roll against a target: 'crit' | 'hit' | 'miss' (and why). */
 export function suggestHit(roll, t) {
   // how close: measured on the map; with no attacker there, by the kind of attack (a touch spell is close)
+  if (coverOf(t) === 'coverfull' && !OPEN.has(roll.id)) return { v: /** @type {const} */ ('miss'), why: 'full cover: it can’t be targeted directly' };
   const from = roll.who && game.tokById(roll.who.id);
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !/r|t/.test(String(roll.fx || 'm')[0]);
   return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20 });

@@ -159,7 +159,7 @@ function build(s, mon, c) {
   if (/^item\./.test(s.id) && s.for === 'feature' && B.aslots.itemAct && B.aslots.itemAct(s)) return { ...base, ...B.aslots.itemAct(s), id: '+:' + s.id, i: s.icon, k: 'abil', tab: tabOf(s, mon) }; // a potion's fire breath
   // a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
   if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a', ...(s.for === 'item' ? { itemId: s.id } : {}) }; // (a flask: used as an item, so it counts down)
-  // an item with no attack goes on the bar as Use an object, picking that item
+  // an item with no attack goes on the bar as that item
   if (s.for === 'item') return { ...base, id: '+:' + s.id, i: 'use', k: 'item', n: s.name, m: s.does || '', r: [], itemId: s.id, tab: 'a' };
   // a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is
   if (s.for === 'feature' && (s.always || []).some((b) => b && b.b === 'buff' && b.self)) return { ...barAction(s), ...base, id: '+:' + s.id, k: FILE_KIND[s.kind] || 'abil', ...(s.for === 'feature' ? feat(s, c) : {}) };

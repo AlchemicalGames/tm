@@ -102,15 +102,22 @@ function choosing(A, t, then) {
   if (PL.lab) return go(0);
   return showNext(A, `${esc(t.n)}:`, [...t.info.pick.map((o, i) => [esc(cap(o.n)), i === 0, () => go(i)]), ['Cancel', false, () => {}]]);
 }
+/** Take Cover: the DM says how much (dm-cover.js on their table). */
+function takeCover(A) {
+  if (B.role !== 'player') return void (DM.takeCover && DM.takeCover(A.t));
+  B.toDm({ t: 'act', k: 'cover' });
+  ui.toast('Taking cover: the DM is choosing how much.', true);
+}
 /** A slot was clicked. `tab` 'a' | 'b' | 'r' | 'l' (a monster's legendary action). */
 export function use(A, t, tab, slot = 0) {
   hideNext();
   if ((t.refs || t.picks) && DM.pickOne) return DM.pickOne(A, t, tab); // one of its other actions, a ray, a roar (bar-mon.js)
   // a choice first: Step of the Wind (Dash or Disengage), Search (Perception or Investigation)
   // Cunning Action — one slot, three choices
-  // choose blocks — Ready (which action) and Use an object (which item); the readied action, on its trigger
+  // choose blocks — Ready (which action) and Use an item (which one); the readied action, on its trigger
   if (t.pick === 'action tab') return readyPick(A, t, tab);
   if (t.pick === 'items') return useObject(A, t, tab, (...a) => more((m) => m.potion(...a)));
+  if (t.pick === 'cover') return takeCover(A);
   if (t.itemId) return useItem(A, t);
   if (t.inv === 'readied' && B.readied && B.readied.who === A.t.id) {
     const x = B.readied.t;

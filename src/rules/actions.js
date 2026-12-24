@@ -48,7 +48,7 @@ export const oaTrigger = (set) => {
   const s = (set && set.get('action.opportunity')) || ACTION_SLOTS.find((x) => x.id === 'action.opportunity');
   return !!s && [...(s.always || []), ...(s.hit || [])].some((b) => b && b.b === 'trigger' && b.on === 'leaves reach');
 };
-export const STANDARD = onBar('action').filter((t) => t.id !== 'unarmed');
+export const STANDARD = [...onBar('action').filter((t) => t.id !== 'unarmed'), ...onBar('free')]; // the free ones last: they don't use the action
 export const OPPORTUNITY = actionSlot('opportunity');
 export const READIED = actionSlot('readied');
 const LIGHT = /\b(dagger|shortsword|short sword|handaxe|scimitar|light hammer|sickle|club)\b|\blight\b/i;

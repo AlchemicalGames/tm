@@ -530,7 +530,7 @@ function shoveChoice(a, d) {
   box.append(el);
 }
 let box = null;
-function panel() {
+export function panel() {
   if (!box) {
     box = document.createElement('div');
     box.id = 'dnActs';

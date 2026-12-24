@@ -19,7 +19,8 @@ import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { usedWords } from './bar-words.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests } from './dm-acts.js';
+import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests, panel as actsPanel } from './dm-acts.js';
+import { coverStart, takeCover } from './dm-cover.js';
 import { areaMarks, concOver, putMarks, onTurn as landTurn, tick as landTick } from './dm-land.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, pickOne, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
@@ -51,8 +52,9 @@ export function dmPlayStart() {
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel });
+  coverStart({ setCond, logUse, panel: actsPanel });
   regenStart({ startSave, healTok, log });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) }); // the DM decides hits and damage (not the save panel’s)
@@ -314,6 +316,7 @@ export function fromPlayer(p, d) {
   if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
   if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
+  if (d.k === 'cover') return takeCover(me);
   if (d.k === 'use') {
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
     return;

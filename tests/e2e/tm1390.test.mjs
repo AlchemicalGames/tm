@@ -53,12 +53,10 @@ test('consumables count down every time; Dash and Action Surge; a flask burns; R
   assert.equal(await left('item.potion-of-healing'), 2);
   assert.equal((await sheet(dm, tok)).a, 1, 'and it cost the action');
 
-  // Use an object: the same potion, the same cost
+  // a second potion on a new turn: the same cost
   await fresh(dm, page, tok);
-  await tab(page, 'a');
-  await slot(page, 'Use an object');
-  await page.click('#dnNext button:has-text("Potion of Healing")');
-  assert.ok(await until(async () => (await left('item.potion-of-healing')) === 1), 'Use an object counts down');
+  await slot(page, 'Potion of Healing');
+  assert.ok(await until(async () => (await left('item.potion-of-healing')) === 1), 'counts down again');
   let s = await sheet(dm, tok);
   assert.deepEqual([s.a, s.b], [0, 1], 'the house rule: a bonus action');
 

@@ -1,5 +1,5 @@
 // @ts-check
-// items and choices on the bar (tm1.12.0-plan.md): Use an object lists what the character carries (item
+// items and choices on the bar (tm1.12.0-plan.md): Use an item lists what the character carries (item
 // slots from items.slots.json, with how many are left; the DM's and the Lab's bars can pick any item), drinking or
 // throwing one carries out its blocks (healing, temporary HP, a lasting effect, a condition, a slot it grants, an
 // attack) and counts it down; Ready picks the action its reaction will do; ammunition is counted (never blocking).
@@ -22,7 +22,7 @@ const useOne = (A, t, x) => {
   return runItem(A, c.t, c.tab, { ...x, key: x.s.id });
 };
 
-/** Use an object: which item? (the old healing-potion list while the slot files load) */
+/** Use an item (Fast Hands): which one? (the old healing-potion list while the slot files load) */
 export function useObject(A, t, tab, fallback) {
   const set = B.aslots;
   if (!set || !set.carried) return fallback(A, t, tab);
@@ -34,7 +34,7 @@ export function useObject(A, t, tab, fallback) {
   const btn = (x) => [`${esc(x.n)}${x.q ? ` <small>×${x.q}</small>` : ''}`, false, () => useOne(A, t, x)];
   const other = ['Something else', false, () => {
     spend(A, t, tab);
-    log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
+    log(A, { ...t, ann: 'used an item — tell the DM what it is' }, null, true);
   }];
   const have = mine.filter((x) => x.q > 0);
   const buttons = [...have.map(btn), ...(any ? [['Any item…', !have.length, () => showNext(A, `${esc(t.n)}: any item`, [...all().map(btn), other])]] : []), other];

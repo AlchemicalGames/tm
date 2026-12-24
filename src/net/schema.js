@@ -167,7 +167,7 @@ export const UP = {
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit', 'sanct', 'smite'].includes(v) },
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit', 'sanct', 'smite', 'cover'].includes(v) },
     { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), tpls: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // onhit: a slot's hit effects (txt: its id) // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
   // a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),

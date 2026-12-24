@@ -310,19 +310,19 @@ export function layOnHands(A, t, tab, tgt) {
   };
   if (el) el.querySelector('input').focus();
 }
-// ---- Use an object: a healing potion (item 22), or anything else (told to the DM)
+// ---- Use an item: a healing potion (item 22), or anything else (told to the DM)
 /** @type {[string, number, number][]} name, d4s, bonus */
 const POTIONS = [['Healing', 2, 2], ['Greater', 4, 4], ['Superior', 8, 8], ['Supreme', 10, 20]];
 export function potion(A, t, tab) {
   const how = B.house.potion; // the DM's rule for drinking one
-  showNext(A, 'Use an object:', [...POTIONS.map(([n, k, b]) => [`Potion: ${n} (${k}d4+${b})`, n === 'Healing', async () => {
+  showNext(A, 'Use an item:', [...POTIONS.map(([n, k, b]) => [`Potion: ${n} (${k}d4+${b})`, n === 'Healing', async () => {
     spend(A, { ...t, free: how === 'f' ? 1 : 0 }, how === 'b' ? 'b' : 'a');
     const r = await roll(A, { dice: Array(k).fill(4), bonus: [{ v: b, k: 'Potion' }], label: `Potion of ${n === 'Healing' ? '' : n + ' '}Healing` });
     if (r) heal(A, A.t, r.total, { rid: r.id, spell: 'potion' });
     log(A, { ...t, n: `drank a potion of ${n === 'Healing' ? '' : n.toLowerCase() + ' '}healing` }, null, true);
   }]), ['Something else', false, () => {
     spend(A, t, tab);
-    log(A, { ...t, ann: 'used an object — tell the DM what it is' }, null, true);
+    log(A, { ...t, ann: 'used an item — tell the DM what it is' }, null, true);
   }]]);
 }
 // ---- Metamagic — a sorcerer's options for this spell, each spending sorcery points; false when none fits

@@ -16,6 +16,9 @@ export { fxLines, fxWords, sayHas } from './effect-words.js';
 export const MARKER_WORDS = {
   concentrating: 'Keeping a spell going. Taking damage means a Constitution save to keep it; being incapacitated ends it.',
   dodging: 'Attacks against it have disadvantage (if it can see the attacker), and it has advantage on Dexterity saves.',
+  coverhalf: '+2 AC and Dexterity saves, until it moves.',
+  coverthree: '+5 AC and Dexterity saves, until it moves.',
+  coverfull: 'Can’t be targeted directly by attacks or spells, until it moves.',
   raging: 'Advantage on Strength checks and saves, extra damage with Strength melee attacks, resistance to bludgeoning, piercing and slashing. No spells. Ends early if it neither attacks nor takes damage on a turn.',
   blessed: 'Adds 1d4 to attack rolls and saving throws.',
   marked: 'The one who marked it deals an extra 1d6 damage with weapon attacks against it, and finds it more easily.',

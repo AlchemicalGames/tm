@@ -1,6 +1,6 @@
 // TM1.12.0: migration A on the real table (through the Lab): the slot files with a filter, the actions everyone has
-// acting from their slots (Dodge), a weapon's choice while aiming (two hands), Use an object with the character's own
-// items counted down, and a Lab test slot's lasting effect. GitHub is faked; made-up data only.
+// acting from their slots (Dodge), a weapon's choice while aiming (two hands), Take Cover,
+// and a Lab test slot's lasting effect. GitHub is faked; made-up data only.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
@@ -112,17 +112,11 @@ test('TM1.12.0: the Lab lists every slot file with a filter; weapons, items, act
   await F.waitForFunction((hp) => window.tmTableNow.table.tokById('O').hp < hp, orc.hp, { timeout: 15000 });
   const steps = (await page.evaluate(() => window.tmLab.steps())).at(-1).map((s) => s.text + (s.roll ? ' [' + s.roll + ']' : ''));
   assert.ok(steps.some((s) => /Two hands/.test(s)) || steps.some((s) => /d10/.test(s)), 'two-handed damage: ' + steps.join(' | '));
-  // Use an object: the Fighter’s own potions with how many are left
+  // Take Cover: the Lab gives half cover by itself (picking a carried item, through Fast Hands, is in tm1400)
   await page.selectOption('#labFile', 'action');
-  await page.fill('#lab input[type="search"]', 'use an object');
-  await page.click('#list .it:has(span:text-is("Use an object"))');
-  const potion = F.locator('#dnNext button:has-text("Potion of Healing")');
-  await potion.waitFor({ timeout: 10000 });
-  assert.match(await potion.textContent(), /×2/);
-  await potion.click();
-  // TM1.18.0 (changed on purpose, H4): drinking it no longer counts it down; the player sets counts by hand on the Items tab
-  await page.waitForFunction(() => window.tmLab.steps().flat().some((x) => /Potion of Healing/.test(x.text)), null, { timeout: 10000 });
-  assert.equal(await F.evaluate(() => ((window.tmTableNow.table.tokById('F').sh || {}).iu || {})['item.potion-of-healing']), undefined, 'not counted by itself');
+  await page.fill('#lab input[type="search"]', 'take cover');
+  await page.click('#list .it:has(span:text-is("Take Cover"))');
+  await F.waitForFunction(() => window.tmTableNow.table.tokById('F').cond.includes('coverhalf'), null, { timeout: 10000 });
   // a Lab test slot: a lasting effect with its own marker
   await page.click('#lab header button:has-text("Reset")');
   await page.waitForTimeout(400);

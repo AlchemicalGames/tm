@@ -467,7 +467,7 @@ function draw(A = actor()) {
     box.innerHTML = `<div class="own">${itemsHTML(A)}${plusHtml()}${traitsHTML(A)}</div>${commonHTML(A)}`; // the common items row
     return void rowsFit(box);
   }
-  box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '');
+  box.className = 'aslots' + (used(A, B.tab) || off || out ? ' dim' : '') + (off || out ? '' : ' freeOn');
   box.title = out; // why (a click still works: rules help, never enforce)
   const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
   const unequipped = A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : new Set();
@@ -480,17 +480,18 @@ function draw(A = actor()) {
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
       const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}${STD.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}"></i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+      return `<button type="button" class="${cls}${STD.has(t.id) || FREE.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}"></i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
+  const free = [];
   // a weapon's attack shows only while the weapon is equipped (attacks with no item always show)
-  list.forEach((t, i) => !unequipped.has(t.n) && (STD.has(t.id) ? std : own).push(aslot(t, i)));
+  list.forEach((t, i) => !unequipped.has(t.n) && (STD.has(t.id) ? std : FREE.has(t.id) ? free : own).push(aslot(t, i)));
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
   box.innerHTML = `<div class="own">${off ? '<p class="note">On your turn</p>' : ''}${list.length ? '' : '<p class="note">Nothing here.</p>'}${own.join('')}${plusHtml()}</div>` +
-    (std.length ? `<div class="std">${std.join('')}</div>` : '');
+    (std.length || free.length ? `<div class="std">${std.join('')}${free.length ? `<div class="free">${free.join('')}</div>` : ''}</div>` : '');
   rowsFit(box);
 }
 // two rows of slots show; more rows get a "▾ 1 more row" pill; the wheel or the pill moves a row at a time.
@@ -527,7 +528,9 @@ function scrollRows(d) {
 const PLUS_SAY = { a: 'Add actions', b: 'Add bonus actions', r: 'Add reactions', i: 'Add items', l: 'Add legendary actions' };
 const plusHtml = () => `<button type="button" class="plus" title="${PLUS_SAY[B.tab] || 'Add'}" aria-label="${PLUS_SAY[B.tab] || 'Add'}">+</button>`;
 // the actions everyone has, drawn small on the bottom row
-const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'search', 'object', 'readied']);
+const STD = new Set(['dash', 'disengage', 'dodge', 'grapple', 'shove', 'shove-b', 'escape', 'ready', 'help', 'hide', 'readied']);
+// those that don't use the action: grey, on the right of that row, and as bright when the action is gone
+const FREE = new Set(['cover', 'search', 'object']);
 // item 9: the orb of what a slot costs, bottom-left: a blue one with the slot level for spells, the resource's own colour
 // otherwise; dimmed when that resource is all spent. Cantrips and free attacks have none.
 function costOrb(t, rows, pay) {

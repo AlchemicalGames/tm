@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { CLASS_FILES } from '../helpers/classes.mjs';
-import { characterSlots, STANDARD } from '../../src/rules/actions.js';
+import { characterSlots, actionSlot } from '../../src/rules/actions.js';
 import { cleanCharacter, sheetState } from '../../src/rules/character.js';
 import { armourySlots } from '../../src/rules/armoury.js';
 import { slotSet } from '../../src/rules/slots.js';
@@ -68,12 +68,12 @@ test('a hit’s other effects come with the weapon or flask, for the DM table to
   assert.equal(validate('up', { t: 'act', k: 'onhit', to: 'g1', sp: 'Net', txt: 'weapon.net' }), true);
 });
 
-test('Flurry of Blows is two unarmed strikes; Use an object and Ready no longer say they do nothing', () => {
+test('Flurry of Blows is two unarmed strikes; Use an item and Ready no longer say they do nothing', () => {
   assert.ok(CLASS_FILES.length);
   const T = characterSlots(cleanCharacter({ nm: 'M', cls: 'Monk 5', lvl: 5, ab: { dex: 16, wis: 14 }, prof: 3 }), []);
   const f = T.b.find((t) => t.id === 'flurry');
   assert.deepEqual([f.hit, f.dmg, f.flurry, f.cost], [6, '1d6+3 bludgeoning', 2, { ki: 1 }]);
-  for (const id of ['object', 'ready']) assert.equal(STANDARD.find((t) => t.id === id).nomech, undefined, id);
+  for (const id of ['item', 'ready']) assert.equal(actionSlot(id).nomech, undefined, id);
 });
 
 test('the log: "used" only before a name', () => {

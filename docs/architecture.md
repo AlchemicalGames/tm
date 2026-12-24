@@ -309,7 +309,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Hits, damage, saves and conditions
 
-- **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration),
+- **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration), `plugins/dnd/dm-cover.js` (Take Cover: the DM's card, and moving ends it; the numbers are in `action.cover`'s slot, the markers in `rules/cover.js`; test `tm1400`),
   `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
   `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again, saves made with an action), `plugins/dnd/dm-riders.js` (monster riders, what a grapple holds and its escape DC, damage each turn or when a creature moves, an action's notes), `plugins/dnd/dm-regen.js` (Regeneration, Undead Fortitude), `plugins/dnd/dm-spells.js`
   (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.

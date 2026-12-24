@@ -131,6 +131,7 @@ body.hudPhone #dnNext{bottom:196px}
 #dnSlots .own .aslot{width:60px;height:40px}#dnSlots .own .aslot svg{width:17px;height:17px}#dnSlots .own .aslot span{font-size:9.5px;max-width:57px}
 #dnSlots .std{flex:none;height:31px;display:flex;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #dnSlots .std .aslot{width:28px;height:25px;flex:none;background:#1d2028;border-radius:6px}#dnSlots .std .aslot span{display:none}#dnSlots .std .aslot svg{width:14px;height:14px}
+#dnSlots .std .free{margin-left:auto;padding-left:8px;display:flex;gap:3px;flex:none}#dnSlots .free .aslot{color:#a9afbb}#dnSlots.dim.freeOn .free .aslot{opacity:1;filter:none}
 #dnSlots .std .sdiv{width:1px;height:16px;background:#333a47;margin:0 3px;flex:none}
 body.hudPhone #dnSlots .own{grid-template-columns:repeat(auto-fill,50px)}body.hudPhone #dnSlots .own .aslot{width:50px}
 

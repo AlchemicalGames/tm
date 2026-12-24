@@ -61,7 +61,7 @@ html.pl #dnSlots:has(.std) .moreRows{bottom:13px}
 ${'' /* movement (the runner and its bar) in the theme colour */}
 html.pl #dnBar{--mov:var(--accent)}
 ${'' /* the Items tab, the common rows (not the coin pouch) and the dash under Last Roll in the theme colour */}
-html.pl #dnBar{--itmT:var(--accent)}html.pl #dnSlots .std .aslot{color:var(--accent)}html.pl #dnSlots .itCommon .cm:not([data-cm=coin]){color:var(--accent)}
+html.pl #dnBar{--itmT:var(--accent)}html.pl #dnSlots .std > .aslot{color:var(--accent)}html.pl #dnSlots .itCommon .cm:not([data-cm=coin]){color:var(--accent)}
 html.pl #plLast .v.none{color:var(--accent)}
 ${'' /* the Sheet, Rules, Tools, Settings and Log icons always in the theme colour (open: box and tint as before) */}
 html.pl #hudBtns .hudBig,html.pl #hudBtns .hudBig.on{color:var(--accent)}html.pl #hudBtns .hudBig.on{border-color:var(--accent)}

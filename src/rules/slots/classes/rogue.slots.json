@@ -232,11 +232,11 @@
    "lvl": 3,
    "when": "bonus",
    "icon": "hand",
-   "does": "A Sleight of Hand check, thieves’ tools, or Use an Object as a bonus action.",
+   "does": "A Sleight of Hand check, thieves’ tools, or using an item, as a bonus action.",
    "always": [
     {
      "b": "choose",
-     "of": "action.object,check:sleight"
+     "of": "action.item,check:sleight"
     }
    ]
   },

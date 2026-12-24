@@ -3,7 +3,7 @@
 // the items added at the table (`sh.gx` for characters, `t.gx` on a monster's or NPC's token), with the Coin Pouch first
 // for characters. A green circle means it's used with an action, an orange triangle a bonus action (potions follow the
 // DM's D&D rules: bonus action by default, or action, or free; Fast Hands makes every item a bonus action). An item the
-// game has no slot for, or one that only tells the DM, has the m. Clicking one uses it, as Use an object does.
+// game has no slot for, or one that only tells the DM, has the m. Clicking one uses it.
 import { ui, library } from '../table-api.js';
 import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
@@ -57,7 +57,7 @@ export function markOf(A, r) {
   if (m === 'a' && fastHands(A)) m = 'b';
   return m;
 }
-/** How using this item is paid: the slot to spend (free or not) and its tab. Use an object, the + buttons and the Items tab agree. */
+/** How using this item is paid: the slot to spend (free or not) and its tab. Use an item, the + buttons and the Items tab agree. */
 export function itemCost(A, t, s) {
   const m = markOf(A, { kind: 'item', s });
   return { t: { ...t, free: m === 'f' ? 1 : 0 }, tab: m === 'b' ? 'b' : 'a' };
@@ -127,7 +127,7 @@ export function clickCommon(A, k) {
   const it = COMMON.find((c) => c[0] === k);
   if (!A || !it) return;
   if (k === 'coin') return void import('./coin-pouch.js').then((m) => m.openPouch(A)).catch(() => ui.toast('The coin pouch couldn’t open.', true));
-  log(A, { id: 'object', n: it[1], k: 'item', i: 'use', ann: `is using their ${it[1].toLowerCase()}` }, null, true);
+  log(A, { id: 'item', n: it[1], k: 'item', i: 'use', ann: `is using their ${it[1].toLowerCase()}` }, null, true);
   ui.toast(`${A.t.nm || 'You'}: using the ${it[1].toLowerCase()}.`);
 }
 
@@ -206,7 +206,7 @@ export function worn(A, r) {
   const g = items.find((x) => x.n === r.raw);
   return !!g && (Array.isArray(A.st.sh.eq) ? A.st.sh.eq : startSet(A.c, items)).includes(g.i);
 }
-/** Click an item: use it (Use an object with that item), or open the Coin Pouch. */
+/** Click an item: use it, or open the Coin Pouch. */
 export function clickItem(A, i) {
   const r = itemRows(A)[i];
   if (!r) return;
@@ -216,7 +216,7 @@ export function clickItem(A, i) {
   if (!m && A.kind === 'pc' && A.c) return holdToggle(A, r); // weapons and other gear go in hand or away
   if (!m) return void ui.toast(`${r.n}: equip it on the sheet (Gear).`);
   const tab = m === 'b' ? 'b' : 'a';
-  const t = { id: 'object', n: r.n, k: 'item', i: 'use', tab, free: m === 'f' ? 1 : 0 };
+  const t = { id: 'item', n: r.n, k: 'item', i: 'use', tab, free: m === 'f' ? 1 : 0 };
   if (r.s && !r.q && B.warned !== 'it:' + r.key) {
     B.warned = 'it:' + r.key;
     return void ui.toast(`No ${r.n} left. Click again to use one anyway.`, true);

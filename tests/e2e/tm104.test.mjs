@@ -126,7 +126,7 @@ test('the Action bar: the actions everyone has are small icons on its bottom row
   await run(page, 'L.rpSend({ t: "char", c: arg })', BRAKK);
   assert.ok(await until(() => page.isVisible('#dnBar')));
   const strip = await page.evaluate(() => [...document.querySelectorAll('#dnSlots .std .aslot')].map((t) => t.getAttribute('aria-label')));
-  for (const n of ['Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Use an object']) assert.ok(strip.includes(n), n + ' in the strip');
+  for (const n of ['Dash', 'Disengage', 'Dodge', 'Grapple', 'Shove', 'Escape a grapple', 'Ready', 'Help', 'Hide', 'Search', 'Take Cover', 'Object Interaction']) assert.ok(strip.includes(n), n + ' in the strip');
   const ownNow = () => page.evaluate(() => [...document.querySelectorAll('#dnSlots .own .aslot')].map((t) => t.getAttribute('aria-label')));
   await until(async () => (await ownNow()).includes('Longsword')); // TM1.0.5: the character's own slots can come a beat after the strip
   const own = await ownNow();

@@ -25,18 +25,20 @@ const seq = (...v) => () => v.shift() ?? 0.5; // a fixed list of random numbers 
 
 test('the actions everyone has: an exact round trip from the old code, with the listed fixes', () => {
   // deliberate: Dodge puts its own marker on (self) and says it is lost while incapacitated; the opportunity attack
-  // waits for "leaves reach" and uses a melee weapon; Ready and Use an object ask which (choose blocks)
-  const FIX = { dodge: { self: 'dodging' }, ready: { pick: 'action tab' }, object: { pick: 'items' } };
-  for (const o of OLD.STANDARD) {
+  // waits for "leaves reach" and uses a melee weapon; Ready asks which (a choose block); Search is free, and Use an object became
+  // Object Interaction, which only says so (tests/unit/tm1400)
+  const FIX = { dodge: { self: 'dodging' }, ready: { pick: 'action tab' }, search: { free: 1, f: 'Normally an action; at this table it’s free.', ann: 1 } };
+  const SAME = OLD.STANDARD.filter((t) => t.id !== 'object');
+  for (const o of SAME) {
     const n = STANDARD.find((t) => t.id === o.id);
     assert.ok(n, o.id);
     const { m: mn, ...rest } = n;
     const { m: mo, ...was } = o;
     if (FIX[o.id] && FIX[o.id].pick) delete was.nomech; // on purpose: they ask, then act, so no 'no mechanic' badge
     assert.deepEqual(rest, { ...was, ...(FIX[o.id] || {}) }, o.id);
-    if (!['dodge', 'object', 'help'].includes(o.id)) assert.equal(mn, mo, o.id + ' words');
+    if (!['dodge', 'help'].includes(o.id)) assert.equal(mn, mo, o.id + ' words');
   }
-  assert.deepEqual(STANDARD.map((t) => t.id), OLD.STANDARD.map((t) => t.id), 'same order');
+  assert.deepEqual(STANDARD.map((t) => t.id).filter((id) => id !== 'cover' && id !== 'object'), SAME.map((t) => t.id), 'same order');
   assert.deepEqual(OPPORTUNITY, { ...OLD.OPPORTUNITY, trig: 'leaves reach', inv: 'melee weapon' });
   assert.deepEqual(READIED, { ...OLD.READIED, inv: 'readied' });
   assert.deepEqual(actionSlot('shove-b'), OLD.SHOVE_B);
