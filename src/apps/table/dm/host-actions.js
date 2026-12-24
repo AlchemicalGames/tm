@@ -59,7 +59,7 @@ import {
   renderTplPanel,
   secretHid,
   snapTok,
-  startRegions,
+  firstLit,
   toast,
   toggleChest,
   toggleDoor,
@@ -244,7 +244,8 @@ export function rsBootDm() {
    level in, works it out and swaps its own level back, all in one go with nothing drawn in between. ---------- */
 export let RS_CUR = null;
 // the DM's own level while another level is swapped in
-export function rsWith(n, fn, save) {
+// (`at`: where a token arrives, when it is the first to go there)
+export function rsWith(n, fn, save, at) {
   if (n === mapScene.cur) return fn();
   const M = currentMap(),
     d = M.levels.get(n);
@@ -281,7 +282,7 @@ export function rsWith(n, fn, save) {
     V.open = new Set();
     V.seen = new Set();
     V.entered = new Set();
-    V.manual = new Set([...board.rooms.outside, ...startRegions()]);
+    V.manual = firstLit(at);
     const L = V.lvs && V.lvs[n];
     if (L) vLvPut(L);
     computeVisible();
@@ -502,6 +503,7 @@ export function rsTravel(p, t, from, go) {
       computeVisible();
     },
     !here,
+    go.P,
   );
   if (here) refreshState(true);
   else tokChanged();

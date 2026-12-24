@@ -3,6 +3,7 @@ import { touchFog } from '../../../engine/level-scene.js';
 import { mapScene, sceneVars } from '../../../engine/scene/index.js';
 import { V, board, regionAt } from '../../../viewer/board.js';
 
+// a start marker left in solid rock falls back to the stairs
 export function startRegions() {
   const out = new Set();
   if (!board.rooms) return out;
@@ -20,8 +21,16 @@ export function startRegions() {
   }
   return out;
 }
-// a start marker left in solid rock falls back to the stairs
-export function resetExplore() {
+/**
+ * The rooms lit on a level nobody has been to: outdoors, and the room the party arrives in (`at`: the stairs, ladder or
+ * trapdoor they come out of). With no known way in, as when a map opens, the start rooms.
+ */
+export function firstLit(at) {
+  const outside = board.rooms ? board.rooms.outside : [];
+  const r = at ? regionAt(at.x, at.y) : -1;
+  return new Set([...outside, ...(r >= 0 ? [r] : startRegions())]);
+}
+export function resetExplore(at) {
   V.found = new Set();
   V.sprung = new Set();
   V.seed = new Map();
@@ -32,7 +41,7 @@ export function resetExplore() {
   V.peekB = -1;
   V.peekO = null;
   V.peekM = null;
-  V.manual = new Set([...(board.rooms ? board.rooms.outside : []), ...startRegions()]);
+  V.manual = firstLit(at);
   if (mapScene.fogOn) {
     sceneVars.fogRev = new Set(V.fogStart || []);
     touchFog();

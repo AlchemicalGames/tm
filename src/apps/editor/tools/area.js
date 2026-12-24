@@ -2,6 +2,7 @@
 //
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
 import { ed } from './state.js';
+import { showCheck } from './check-button.js';
 import { nextFrame } from '../frame.js';
 import { prefs, uiScale } from '../prefs.js';
 import { commit, resizeMap, revertBoard, touchTerr } from '../session.js';
@@ -426,6 +427,7 @@ export function showStartDlg() {
 }
 /* map settings drawer */
 export function showMap(on) {
+  if (on) showCheck(false);
   $('mapPanel').hidden = !on;
   $('mapBtn').classList.toggle('on', on);
   $('mapBtn').setAttribute('aria-expanded', on);

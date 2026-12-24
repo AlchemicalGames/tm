@@ -2,11 +2,12 @@
 //
 //   MapDoc  { meta, levels: Map<levelNumber, Level> }
 //   meta    { cols, rows, smooth, shore, season, windMax, weather, paper, grain, coffee, roofs,
-//             grid: {show, style}, levelNames: {levelNumber: name}, editorLevel }
+//             grid: {show, style}, levelNames: {levelNumber: name}, editorLevel,
+//             [checkIgnored]: ids of Check map findings the maker ignored (rules/space/map-check.js) }
 //   Level   see level.js
 //   Obj     { id, type, x, y, rot, scale, flip, v, [len], [lr], [to], [to2], [hid], [nm] }
 //
-// Map files keep v63's JSON format, plus "tm":1 and an "ids" line, both of which v63 ignores.
+// Map files keep v63's JSON format, plus "tm":1, an "ids" line and (when any) "checkIgnored", all of which v63 ignores.
 import { createIdSource, isId } from '../core/ids.js';
 import { clampInt } from '../core/maths.js';
 import {
@@ -14,6 +15,9 @@ import {
   SEASONS, isLevelNumber,
 } from './constants.js';
 import { createLevel, levelFileFields, parseLevel } from './level.js';
+
+const IGNORED_MAX = 1000;
+const IGNORED_LENGTH = 60;
 
 /** Thrown when a file cannot be opened as a map. `message` is written for the person using the app. */
 export class MapFileError extends Error {
@@ -118,6 +122,10 @@ export function loadMap(source, catalog, { idSource = createIdSource() } = {}) {
       meta.levelNames[levelNumber] = names[key].trim().slice(0, LEVEL_NAME_LENGTH);
     }
   }
+  if (Array.isArray(data.checkIgnored)) {
+    const ignored = data.checkIgnored.filter((id) => typeof id === 'string' && id.length <= IGNORED_LENGTH).slice(0, IGNORED_MAX);
+    if (ignored.length) meta.checkIgnored = ignored;
+  }
   const wanted = +data.lvl;
   meta.editorLevel = isLevelNumber(wanted) && levels.has(wanted) ? wanted : 0;
 
@@ -173,6 +181,7 @@ export function saveMap(map) {
   const named = Object.keys(meta.levelNames).filter((key) => meta.levelNames[key] && levels.has(+key));
   if (named.length) file.levelNames = Object.fromEntries(named.map((key) => [key, meta.levelNames[key]]));
   if (meta.editorLevel && levels.has(meta.editorLevel)) file.lvl = meta.editorLevel;
+  if (meta.checkIgnored && meta.checkIgnored.length) file.checkIgnored = meta.checkIgnored;
   if (top.fields.ids) file.ids = top.fields.ids;
 
   const lines = Object.keys(file).map((key) => JSON.stringify(key) + ':' + JSON.stringify(file[key]));

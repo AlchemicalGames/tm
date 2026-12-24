@@ -33,6 +33,7 @@ export const ed = {
   tileView: false,
   edAnims: [],
   peek: null,
+  ring: null, // what Check map points at
   // the player window and the trap sounds
   pwin: null,
   pcv: null,

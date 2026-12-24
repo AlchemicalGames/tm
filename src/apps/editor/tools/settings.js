@@ -7,6 +7,7 @@ import { nextFrame } from '../frame.js';
 import { prefs } from '../prefs.js';
 import { canRedo, canUndo, commit, lvReset, redo, resizeMap, undo } from '../session.js';
 import { PAPERS, closeDlgs, syncEmpty } from './area.js';
+import { checkChanged } from './check-button.js';
 import { $ } from './page.js';
 import { startObj } from './party-start.js';
 import { syncLvUI } from './levels.js';
@@ -80,6 +81,7 @@ export function syncUI() {
   syncSel();
   if (typeof syncEmpty === 'function') syncEmpty();
   if (typeof syncLvUI === 'function') syncLvUI();
+  checkChanged();
 }
 export function updateExpInfo() {
   const [W, H] = $('expRes').value.split('x').map(Number),

@@ -2,6 +2,7 @@
 //
 // The map it works on is the level on the drawing board (mapScene); finished changes go through commit() in ../session.js.
 import { ed } from './state.js';
+import { showCheck } from './check-button.js';
 import { quickSave } from '../files.js';
 import { caveLen } from '../../shared/links.js';
 import { clearOtherPartyStarts, commit, redo, undo } from '../session.js';
@@ -451,6 +452,10 @@ export function wirePointer() {
     if (k === 'escape') {
       if (!$('ctxMenu').hidden || document.querySelector('.pop:not([hidden])')) {
         hideMenus();
+        return;
+      }
+      if (!$('checkPanel').hidden) {
+        showCheck(false);
         return;
       }
       if (!$('mapPanel').hidden) {

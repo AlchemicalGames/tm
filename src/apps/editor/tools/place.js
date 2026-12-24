@@ -5,6 +5,7 @@ import { ed } from './state.js';
 import { groundBusy, requestRender } from '../frame.js';
 import { touchTerr } from '../session.js';
 import { drawAreaUI, drawMultiUI } from './area.js';
+import { drawCheckRing } from './check-button.js';
 import { $ } from './page.js';
 import { roomSegs } from './flyout.js';
 import { edBusy } from './raise.js';
@@ -162,6 +163,7 @@ export function renderFrame() {
         }
         if (typeof drawMultiUI === 'function') drawMultiUI(vg);
         if (typeof drawAreaUI === 'function') drawAreaUI(vg);
+        drawCheckRing(vg);
         if (ed.edAnims.length) {
           const now = performance.now();
           vg.setTransform(ed.zoom * dpr, 0, 0, ed.zoom * dpr, ed.panX * dpr, ed.panY * dpr);

@@ -93,6 +93,12 @@ function showBoard(levelNumber) {
   ed.peek = null;
 }
 
+/** The map with everything on the board written into it. */
+export function wholeMap() {
+  saveBoard(map);
+  return map;
+}
+
 /** The map as file text, with everything on the board included. */
 export function mapJson() {
   saveBoard(map);
@@ -238,6 +244,7 @@ export function lvReset() {
   }
   for (const levelNumber of lvList()) if (levelNumber !== 0) removeLevel(map, levelNumber);
   map.meta.levelNames = {};
+  delete map.meta.checkIgnored;
   LVPIC.clear();
   setTimeout(syncLvUI, 0);
 }

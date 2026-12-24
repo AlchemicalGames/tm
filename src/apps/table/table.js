@@ -72,7 +72,7 @@ export { board } from '../../viewer/board.js';
 export { GLINT_MS, PINGS, PRUL, SPARKS, SPARK_MS, addPing, drawMeasure, drawPings, drawSparks, edgeMask, rulerPts } from './screen/marks.js';
 export { SND_BUILT, SND_FIRE, SND_LAVA, SND_ROCK, SND_SEA, SND_TREE, SND_WET, levelSound, terrKey } from './screen/level-sound.js';
 export { DTAG_DOOR, DTAG_WIN, doorTagSeen, linkShown, lkOk, vDoorTags, vLinkTags } from './screen/tags.js';
-export { resetExplore, startRegions } from './screen/explore.js';
+export { firstLit, resetExplore, startRegions } from './screen/explore.js';
 export { toast } from './screen/toast.js';
 export { DMG, DMGC, FX, drawTpl, feetInfo, fxCells, fxCol, fxCostMap, fxHides, fxName, fxOf, fxSeed, measureTxt, tokById, tokPlayers, tplCells, tplIn, tplOrigin, tplShade, tplVisible } from './screen/spell-areas.js';
 export { TV, dmOn, dmStill, scr } from './screen/state.js';

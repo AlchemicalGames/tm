@@ -1,13 +1,14 @@
 // The board: the state of the level on the table (open doors, found and sprung things, what the party has seen) and
 // its rooms, buildings and roofs (worked out by src/rules/space/), the doors and windows a click opens, secret doors.
 import { mapScene } from '../engine/scene/index.js';
-import { CHESTS, OPENABLE } from '../engine/tile-base.js';
+import { CLICK, FACTS, OPENABLE, SEE_THROUGH, WINDOWS, blocksSight } from '../engine/room-facts.js';
+import { CHESTS } from '../engine/tile-base.js';
 import { roomAt, roomsAround } from '../rules/space/room-at.js';
 import { buildRooms } from '../rules/space/rooms.js';
-import { CELL, JOINW, L, RR, SECRET_DOORS, SOLID, STAMPS, UNDER_BG, WOOD, artVars, ddDraw, doorFrame, doorLeaf, fixed, hash2 } from '../stamps/art/index.js';
+import { CELL, JOINW, L, RR, SOLID, STAMPS, WOOD, artVars, ddDraw, doorFrame, doorLeaf, fixed } from '../stamps/art/index.js';
 import { pageRole } from './frame.js';
 
-export { CHESTS, OPENABLE };
+export { CHESTS, CLICK, FACTS, OPENABLE, SEE_THROUGH, WINDOWS, blocksSight };
 /* ---------- Viewer state ---------- */
 export const V = {
   tokens: [],
@@ -36,28 +37,10 @@ export const V = {
 };
 /** The rooms of the level on the board (buildRegions), or null before a map opens. */
 export const board = { rooms: null };
-export const WINDOWS = new Set(['windowwall']);
-export const CLICK = new Set([...OPENABLE, ...WINDOWS, 'caveentry']);
-// v51: cave entrances open like doors   // things a click opens or closes
-// v47: click to open / close (state in V.open with the doors)
+// what a click opens or closes (state in V.open with the doors)
 export const keepOpen = (i) => {
   const t = (mapScene.objects[i] || {}).type;
   return CLICK.has(t) || CHESTS.has(t);
-};
-// walls you can see over or through: they don't make a room
-export const SEE_THROUGH = new Set([
-  'fence',
-  'hedge',
-  'ironbars',
-  'picketfence',
-  'railfence',
-  'wattlefence',
-  'drystone',
-  'ropefence',
-]);
-export const blocksSight = (t) => {
-  const d = STAMPS[t];
-  return !!(d && d.wall && !SEE_THROUGH.has(t));
 };
 /* ---------- Door states: closed (leaf across the gap) and open (swung ~85° toward local +y) ---------- */
 export const OPEN_A = 1.48;
@@ -108,17 +91,6 @@ export const maskType = (t) => {
   return k;
 };
 /* ---------- Rooms, buildings and roofs: worked out by rules/space/, here for the level on the board ---------- */
-// what things are, for rules/space/
-export const FACTS = {
-  stamps: STAMPS,
-  opens: CLICK,
-  windows: WINDOWS,
-  secretDoors: SECRET_DOORS,
-  blocksSight,
-  solid: SOLID,
-  under: UNDER_BG,
-  hash: hash2,
-};
 // a level's rooms are worked out once: coming back to it, or looking at it for a remote player on it, finds them ready
 const ROOMS = new WeakMap(); // a level's objects -> its rooms
 export function buildRegions() {

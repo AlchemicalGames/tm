@@ -128,6 +128,9 @@ One short section per feature: who owns it, the main functions, the messages it 
   its own buttons in a `wire…()` function; `wireEditor()` (`apps/editor/tools/index.js`) runs them in a fixed order once the HTML is on the page, so no file
   depends on load order.
 - **Tests:** `tests/e2e/editor-parity.test.mjs` (golden sessions), `tests/e2e/editor.test.mjs`.
+- **Check map:** the rules are `rules/space/map-check.js` (`checkMap`, pure); the button, its count and the ring are `apps/editor/tools/check-button.js`, the panel `apps/editor/tools/check-panel.js`
+  (loaded on first use or first save). Ignored findings are ids in `map.meta.checkIgnored`, in the map file only when there are any, never sent to players or the TV.
+  The private map tool runs the same rules on map files. Tests: `tests/unit/tm1410.test.mjs`, `tests/e2e/tm1410.test.mjs`.
 - **Watch for:** every edit goes through `commit` in `session.js`, or undo and autosave miss it. A tool file's top level only declares
   (data, functions, page look-ups through `$` in `apps/editor/tools/page.js`); anything that wires the page goes in its `wire…()`.
 
@@ -136,8 +139,10 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `apps/table/session.js` (opening a map, switching levels), `apps/table/screen/map-session.js` (doors, rooms, chests, the camera, keeping the session),
   `levels.js` (stairs and ladders), `pointer.js` (the mouse and touch on the map), `keys.js`, `quality.js` (picture quality, pings),
   `apps/table/prefs.js` (what this browser remembers). Rooms and roofs: [Rooms, sight and paths](#rooms-sight-and-paths).
+- **First visit to a level:** `firstLit(at)` (`apps/table/screen/explore.js`) lights outdoors and the room arrived in; only with no known way in, as when a map
+  opens, the start rooms (Party start, else stairs). The DM's `vGo` and the remote `rsTravel` both use it.
 - **Messages:** `map`, `nomap`, `view`, `center`, `goto`, `live`, `trap`, `spark`.
-- **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`.
+- **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`, `tests/e2e/tm1410.test.mjs`.
 - **Watch for:** sessions are kept per campaign (see [Campaigns](#campaigns)).
 
 ## Sound, traps and hidden things
@@ -157,7 +162,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `rules/space/`, pure: `rooms.js` (`buildRooms`: rooms from walls and doors, which are outdoors, what each door joins), `buildings.js` (which rooms share a roof),
   `room-at.js` (`roomAt`), `sight.js` (`seenRooms`: the rooms seen now), `path.js` (`groundOf`, `gridWith`, `findPath`), `roof-shape.js`, `edges.js`.
-- **At the table:** `viewer/board.js` (`V`, `FACTS`, `buildRegions`, which roofs are on), `viewer/roofs.js` (tents, `computeVisible`, `shown`), `viewer/tiles.js` (hovering a roof: `setPeek`),
+- **What things are** (what opens, what blocks sight): `engine/room-facts.js` (`FACTS`, `CHECK_FACTS`).
+- **At the table:** `viewer/board.js` (`V`, `buildRegions`, which roofs are on), `viewer/roofs.js` (tents, `computeVisible`, `shown`), `viewer/tiles.js` (hovering a roof: `setPeek`),
   `apps/table/combat/paths.js` (`pathGrid`, `pbFor`: a drag's path), `viewer/roof-draw.js`, `viewer/what-changed.js` (`changedAreas`: which tiles a door, room or roof touches).
 - **Worked out once per level:** the rooms and the ground for paths, kept by the level's list of objects. A door changes sight only in the rooms its light reaches, and only
   the tiles those touch are drawn again: take `shown()` before the change and pass it to `refreshState` or `refreshFrames`. Without it, everything is redrawn.

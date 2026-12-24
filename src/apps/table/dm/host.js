@@ -675,7 +675,7 @@ export function rsMap() {
     idx[n] = r.index;
     levels.set(n, { ...d, objects: r.objects });
   }
-  const text = withoutTm1Additions(saveMap({ meta: { ...M.meta, editorLevel: mapScene.cur }, levels }));
+  const text = withoutTm1Additions(saveMap({ meta: { ...M.meta, editorLevel: mapScene.cur, checkIgnored: undefined }, levels }));
   RS.fm = { sig, idx, text, hash: seedFromText(text).toString(36) };
   return RS.fm;
 }

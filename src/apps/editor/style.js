@@ -213,7 +213,7 @@ body.player #lvBox{display:none!important}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:1.6s}}
 
 /* interface size (TMEUi): the panels grow on big screens, the map canvas never does */
-header,#rail,#fly,#opts,.float,#hintBar,#lvBox,#emptyState,#mapPanel,.dlg>.card,#modal>.card,.menu,#toast,#edBusy,#exitPlayer,#libCard{zoom:var(--ui,1)}`;
+header,#rail,#fly,#opts,.float,#hintBar,#lvBox,#emptyState,#mapPanel,.dlg>.card,#modal>.card,.menu,#toast,#edBusy,#exitPlayer,#libCard,#checkPanel{zoom:var(--ui,1)}`;
 
 // While the editor's code is still loading, the options strip would show every tool's options at once and the
 // level box would be empty (v63 set them up before the page was first drawn). Keep them out of sight until then.
@@ -231,6 +231,23 @@ const ADDED_CSS = `body:not([data-editor="ready"]) #opts,body:not([data-editor="
 #opts:not(:has(>.og:not([hidden]):not([data-tools="select"]):not([data-tools="pick"]))){display:none}
 .tile>button[data-stamp]:not([style*="background-image"]){background:linear-gradient(100deg,#2b3039 30%,#363c48 50%,#2b3039 70%) 0 0/300% 100%;animation:tmShim 1.2s linear infinite}
 @keyframes tmShim{to{background-position:-150% 0}}
-@media (prefers-reduced-motion:reduce){.tile>button[data-stamp]{animation:none!important}}`;
+@media (prefers-reduced-motion:reduce){.tile>button[data-stamp]{animation:none!important}}
+/* Check map: the button's count, and the panel on the right (the object card and the levels move aside for it) */
+#checkBtn{position:relative}
+#checkCount{position:absolute;right:-3px;top:-2px;min-width:15px;padding:0 3px;border-radius:8px;background:#d9a332;color:#1a1408;font-size:10px;line-height:15px;text-align:center}
+#checkCount.bad{background:#d8432f;color:#fff}
+#checkPanel{position:absolute;right:10px;top:10px;bottom:30px;width:290px;height:fit-content;max-height:calc(100% - 40px);display:flex;flex-direction:column;border-radius:12px;padding:10px 12px;z-index:5;background:var(--glass);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#checkPanel[hidden],body.player #checkPanel{display:none}
+main:has(#checkPanel:not([hidden])) :is(#selPanel,#lvBox){right:310px}
+#checkList{overflow-y:auto;min-height:0}
+#checkList h3{margin:10px 0 4px;font-size:12px;font-weight:600;color:#ff8a70}
+#checkList h3.look{color:#ffce5c}
+.ckRow{display:flex;align-items:center;gap:4px;border-radius:7px}
+.ckRow:hover,.ckRow.on{background:var(--panel2)}
+.ckGo{flex:1;min-width:0;justify-content:flex-start;gap:8px;padding:5px 6px;border:0;background:transparent;text-align:left;white-space:normal}
+.ckGo:disabled{opacity:1;cursor:default}
+.ckGo b{flex:none;min-width:22px;text-align:center;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:5px}
+.ckRow .link{flex:none;font-size:12px}
+.ckFoot{margin-top:10px;font-size:12px;color:var(--muted)}`;
 
 export const EDITOR_CSS = [FONTS, V63_EDITOR_CSS, V63_LIBRARY_CSS, ADDED_CSS].join('\n');

@@ -2,6 +2,7 @@
 // map settings, with the scene they draw. Each file wires its own buttons in a wire function; wireEditor runs them
 // once the editor's HTML is on the page.
 import { wireArea } from './area.js';
+import { wireCheck } from './check-button.js';
 import { wireFlyout } from './flyout.js';
 import { wireLevels } from './levels.js';
 import { wireLibrary } from './library.js';
@@ -19,8 +20,10 @@ export function wireEditor() {
   wireFlyout();
   wireArea();
   wireLevels();
+  wireCheck();
 }
 export { $ } from './page.js';
+export { checkForget, checkSaved } from './check-button.js';
 export { oneStart, startObj } from './party-start.js';
 export { SFX_ON, trapSfx } from './trap-sounds.js';
 export {

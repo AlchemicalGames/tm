@@ -3,6 +3,7 @@
 // v63's own), here in the engine so the same code draws tiles on the page and in the tile worker
 // (src/apps/table/tile-worker.js). It reads the shared scene (mapScene, sceneVars) and nothing of the table's.
 import { newCanvas } from '../core/canvas.js';
+import { OPENABLE } from './room-facts.js';
 import {
   bankEdge,
   devCells,
@@ -31,7 +32,6 @@ import { CELL, JOINW, NATURAL_EDGE, SHORE_WET, STAMPS, UNDER_BG } from '../stamp
 
 export const TB = 2; // the bleed round a tile's canvas (as the table's TB)
 sceneVars.TILE_DL = 0; // the time a tile step should yield by (the table's pump sets it)
-export const OPENABLE = new Set(['door', 'doubledoor', 'irondoor']);
 export const CHESTS = new Set(['chest', 'trunk']);
 export const objR = (o) => {
   const d = STAMPS[o.type];

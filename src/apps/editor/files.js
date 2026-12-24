@@ -11,7 +11,7 @@ import { createLibraryDialogs } from '../shared/library-dialogs.js';
 import { prefs, settings } from './prefs.js';
 import { editsNow, flushAutosave, mapJson, openMapText } from './session.js';
 import { savedText } from '../../library/backup.js';
-import { $, closeModal, showModal, toast } from './tools/index.js';
+import { $, checkForget, checkSaved, closeModal, showModal, toast } from './tools/index.js';
 
 // TM1.16.0: where things are saved (a folder, this browser or a GitHub repo) is chosen once per browser (store.js);
 // its settings stay in this browser only ("tm1:store", "tm1:gh", "tm1:gh-sha").
@@ -49,6 +49,7 @@ const unsaved = () => editsNow() !== saved.edits;
 function markSaved() {
   saved = { at: Date.now(), edits: editsNow() };
   showSaved();
+  checkSaved();
   // TM1.23.0 (B): the map's little picture, one small drawing after the save
   if (libCur && !isPublicId(libCur.id)) {
     const id = libCur.id;
@@ -188,6 +189,7 @@ function openText(text, current, opened, refused) {
     return false;
   }
   setLibCur(current);
+  checkForget();
   saved = { at: 0, edits: editsNow() }; // TM1.20.0 (C): a map just opened has nothing unsaved
   showSaved();
   toast(opened + leftOut(report));
@@ -222,7 +224,10 @@ export function wireFiles() {
     }
     openText(text, null, 'Opened ' + file.name, 'That file isn’t a map saved by this editor');
   };
-  for (const id of ['newMap', 'newCave']) $(id).addEventListener('click', () => setLibCur(null));
+  for (const id of ['newMap', 'newCave']) $(id).addEventListener('click', () => {
+    setLibCur(null);
+    checkForget();
+  });
   // Play: hand the map to the DM table (arrives in TM0.4; until then the table page says so)
   $('toViewer').onclick = () => {
     try {

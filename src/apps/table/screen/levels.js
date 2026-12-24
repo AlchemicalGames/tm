@@ -145,7 +145,7 @@ export async function vGo(n, at) {
     lvSwitch(n);
     V.fogStart = [...sceneVars.fogRev];
     buildRegions();
-    resetExplore();
+    resetExplore(at);
     V.lvs = keep;
     if (keep[n]) vLvPut(keep[n]);
     delete keep[n];
@@ -185,6 +185,13 @@ export async function vGo(n, at) {
   V.camMv = false;
   ambRefresh();
 }
+/** Where the party is on this level: the middle of their tokens, or without any the middle of the screen (minis on the TV). */
+function partyAt() {
+  const party = V.tokens.filter((t) => t.k === 'p' && t.lv === mapScene.cur);
+  if (!party.length) return { x: (view.clientWidth / 2 - cam.panX) / cam.zoom, y: (view.clientHeight / 2 - cam.panY) / cam.zoom };
+  const mean = (key) => party.reduce((sum, t) => sum + t[key], 0) / party.length;
+  return { x: mean('x'), y: mean('y') };
+}
 export function vStep(d) {
   if (!V.loaded) return;
   const L = lvList(),
@@ -192,7 +199,10 @@ export function vStep(d) {
   if (L.length < 2) return;
   if (j >= 0 && j < L.length) {
     const t = L[j],
-      back = ((lvData(t) || {}).objects || []).find((o) => isLink(o) && lkHas(o, mapScene.cur));
+      p = partyAt(),
+      far = (o) => Math.hypot(o.x - p.x, o.y - p.y),
+      ways = ((lvData(t) || {}).objects || []).filter((o) => isLink(o) && lkHas(o, mapScene.cur)),
+      back = ways.reduce((best, o) => (best && far(best) <= far(o) ? best : o), null);
     vGo(t, back ? { x: back.x, y: back.y } : null);
   } else toast(d > 0 ? 'This is the top level.' : 'This is the bottom level.');
 }

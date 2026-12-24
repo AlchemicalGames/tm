@@ -28,7 +28,7 @@ function tvMap() {
     held.set(n, r.held);
     levels.set(n, { ...level, objects: r.objects });
   }
-  made = { map, text: saveMap({ meta: map.meta, levels }), held };
+  made = { map, text: saveMap({ meta: { ...map.meta, checkIgnored: undefined }, levels }), held };
   return made;
 }
 const shownNow = (held) => tvShown(mapScene.objects, held, { found: V.found, sprung: V.sprung, seeds: V.seed }, isTrap);

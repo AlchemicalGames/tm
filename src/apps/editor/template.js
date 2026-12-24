@@ -24,6 +24,7 @@ export const EDITOR_HTML = `<header>
   <button class="ib" id="exportTop" data-icon="export" title="Export an image (PNG or JPG)" aria-label="Export an image"></button>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <div class="sep"></div>
+  <button class="ib" id="checkBtn" data-icon="checklist" title="Check map: doors, stairs, rooms and traps that look wrong" aria-label="Check map" aria-expanded="false"><b id="checkCount" hidden></b></button>
   <button class="ib" id="mapBtn" data-icon="gear" title="Map settings: terrain, season, paper, lighting, grid, size" aria-label="Map settings" aria-expanded="false"></button>
   <button class="ib" id="helpBtn" data-icon="help" title="Shortcuts and help (?)" aria-label="Shortcuts and help"></button>
   <button class="tb primary" id="toViewer" data-icon="play" title="Play: open this map in the players’ viewer">Play</button>
@@ -174,6 +175,10 @@ export const EDITOR_HTML = `<header>
     <div id="ctxMenu" class="menu" hidden role="menu"></div>
   </div>
 
+  <aside id="checkPanel" hidden aria-label="Check map">
+    <div class="mphead"><h2>Check map</h2><button class="ib sm" id="checkClose" data-icon="x" data-size="16" title="Close (Esc)" aria-label="Close"></button></div>
+    <div id="checkList"></div>
+  </aside>
   <aside id="mapPanel" hidden aria-label="Map settings">
     <div class="mphead"><div class="mptitle"><span id="libName" hidden></span><h2>Map settings</h2></div><button class="ib sm" id="mapClose" data-icon="x" data-size="16" title="Close (Esc)" aria-label="Close map settings"></button></div>
     <section><h3>Look</h3>
