@@ -139,7 +139,12 @@ export function damageSay(parts) {
 
 // What a monster's hit or failed save does besides its damage and first condition (blocks the DM table
 // carries out in dm-riders.js: more conditions, a grapple's escape DC, damage each turn, a pull; the rest become notes)
-const FX = (L) => L.filter((x) => x && !['damage', 'alt', 'save', 'save.repeat'].includes(x.b));
+const FX = (L) => L.filter((x) => x && !['damage', 'alt', 'save', 'save.repeat', 'drain', 'split'].includes(x.b));
+/** The block that heals it by the damage it deals (a vampire's bite), as { type, half }. */
+const drainOf = (L) => {
+  const d = L.find((x) => x && x.b === 'drain');
+  return d ? { drain: { type: d.type || '', half: !!d.half } } : {};
+};
 /** A save block as a monster's rider: { dc, a, cond, also, dmg, half, dur, at0, fx, esc, held } (held: conditions that end when it breaks free, DC esc). */
 function rider(sv) {
   const fail = list(sv.fail);
@@ -152,6 +157,8 @@ function rider(sv) {
   const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition');
   if (fx.length) out.fx = fx;
   if (sv.at0) out.at0 = sv.at0;
+  if (list(sv.pass).length) out.pass = list(sv.pass); // what a successful save does
+  Object.assign(out, drainOf(fail));
   if (repOf(fail)) out.rep = repOf(fail);
   const held = fail.filter((x) => x.b === 'condition' && x.escape);
   if (held.length) Object.assign(out, { esc: held[0].escape, held: held.map((x) => x.cond) });
@@ -181,7 +188,7 @@ function monsterRules(s) {
     hit: R.attack ? R.bonus : null,
     dmg: s.dmgSay !== undefined ? s.dmgSay : damageSay(parts),
     parts,
-    rider: nested ? rider(nested) : R.save ? rider({ dc: R.dc, a: R.save, half: R.half, dur: R.dur, at0: R.at0, fail: s.fail }) : null,
+    rider: nested ? rider(nested) : R.save ? rider({ dc: R.dc, a: R.save, half: R.half, dur: R.dur, at0: R.at0, fail: s.fail, pass: s.save }) : null,
     area: s.area ? { ...s.area } : null,
     aim: s.aim || '',
     rng: (s.range && s.range.ft) || 0,
@@ -193,6 +200,7 @@ function monsterRules(s) {
   if (saves && compel.length) out.rider.fx = [...list(out.rider.fx), ...compel]; // only on a failed save
   const on = FX(own).filter((x) => x.b !== 'crit' && (R.attack || !(['note', 'choose', 'invoke'].includes(x.b) || (saves && x.b === 'compel'))));
   if (on.length) out.on = on; // grappled (escape DC), restrained, damage each turn, a pull, notes
+  Object.assign(out, drainOf(own));
   const crit = own.find((x) => x.b === 'crit' && x.dice > 0);
   if (crit) out.critX = crit.dice; // the balor's longsword: its dice once more on a critical hit
   const alts = own.filter((x) => x.b === 'alt').map((x) => ({ i: x.i, when: x.when, part: part(x) }));

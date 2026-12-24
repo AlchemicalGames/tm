@@ -55,7 +55,7 @@ function lay(grid, o, open, facts) {
       if (x < 0 || y < 0) continue;
       if (kind === 'h' && x < C && y <= R) eh[y * C + x] = 1;
       else if (kind === 'v' && x <= C && y < R) ev[y * (C + 1) + x] = 1;
-      else if (kind === 'd' && x < C && y < R) blk[y * C + x] = 1;
+      else if (kind === 'd' && x < C && y < R) blk[y * C + x] = grid.slant[y * C + x] = 1;
     }
     return;
   }
@@ -92,14 +92,15 @@ function squaresUnder(o, d, slack, C, R) {
 }
 
 /**
- * Everything about a level that never changes in play: blk (blocked squares), rock (no standing there at all), dif (what a
- * square costs), eh and ev (walls on the top and left edges); `loose` lists the objects that can change.
+ * Everything about a level that never changes in play: blk (blocked squares), rock (no standing there at all), slant (a
+ * diagonal wall runs through it), dif (what a square costs), eh and ev (walls on the top and left edges); `loose` lists the
+ * objects that can change.
  */
 export function groundOf(level, facts) {
   const { cols, rows, bg, terrain, objects } = level;
   const grid = {
     cols, rows, facts, objects, loose: [],
-    blk: new Uint8Array(cols * rows), rock: new Uint8Array(cols * rows), dif: new Uint8Array(cols * rows).fill(1),
+    blk: new Uint8Array(cols * rows), rock: new Uint8Array(cols * rows), slant: new Uint8Array(cols * rows), dif: new Uint8Array(cols * rows).fill(1),
     eh: new Uint8Array((rows + 1) * cols), ev: new Uint8Array(rows * (cols + 1)),
   };
   for (let y = 0; y < rows; y++) {
@@ -120,13 +121,39 @@ export function groundOf(level, facts) {
 /** The ground with the doors as they stand now, and the hidden things found so far (`open`, `found`: object indexes). */
 export function gridWith(ground, open, found) {
   const { facts, objects } = ground;
-  const grid = { ...ground, blk: ground.blk.slice(), dif: ground.dif.slice(), eh: ground.eh.slice(), ev: ground.ev.slice() };
+  const grid = { ...ground, blk: ground.blk.slice(), slant: ground.slant.slice(), dif: ground.dif.slice(), eh: ground.eh.slice(), ev: ground.ev.slice() };
   for (const i of ground.loose) {
     const o = objects[i];
     // hidden things never block until found, or the path would give them away; an unfound secret door is a wall
     if (!o.hid || found.has(i) || facts.secretDoors.has(o.type)) lay(grid, o, open.has(i), facts);
   }
   return grid;
+}
+
+/** Is there a wall in the way of a step (dx, dy) out of square x, y? A diagonal one may not slip past the end of a wall at its corner. */
+function wallAt({ cols: C, eh, ev }, x, y, dx, dy) {
+  const side = (cx, cy) => ev[cy * (C + 1) + cx + (dx > 0 ? 1 : 0)];
+  const end = (cx, cy) => eh[(dy > 0 ? cy + 1 : cy) * C + cx];
+  if (!dx) return end(x, y);
+  if (!dy) return side(x, y);
+  return side(x, y) || end(x, y) || end(x + dx, y) || side(x, y + dy);
+}
+/**
+ * Does a wall, window or closed door stop a creature `size` squares wide, its top left square at x, y, from being pushed
+ * one square (dx, dy)? Furniture and creatures don't: only what stands on the squares' edges, and diagonal walls.
+ */
+export function wallStops(grid, size, x, y, dx, dy) {
+  const { cols: C, rows: R, slant } = grid;
+  const n = Math.max(1, Math.round(size || 1));
+  for (let j = y; j < y + n; j++) {
+    for (let i = x; i < x + n; i++) {
+      if (i < 0 || j < 0 || i >= C || j >= R || i + dx < 0 || j + dy < 0 || i + dx >= C || j + dy >= R) continue; // the map's edge is the caller's
+      if (wallAt(grid, i, j, dx, dy)) return true;
+      const own = i + dx >= x && i + dx < x + n && j + dy >= y && j + dy < y + n;
+      if (!own && slant[(j + dy) * C + i + dx]) return true;
+    }
+  }
+  return false;
 }
 
 /** A queue that gives back the lowest cost first (a binary heap of [cost, id]). */
@@ -178,7 +205,7 @@ const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
  *   drawing; dt: does it cross difficult ground; each: every square's middle; cft: feet spent on reaching each
  */
 export function findPath(grid, from, to, { size, alt = false, enemies = new Set(), cost = new Map() }) {
-  const { cols: C, rows: R, blk, rock, dif, eh, ev } = grid;
+  const { cols: C, rows: R, blk, rock, dif } = grid;
   const n = Math.max(1, Math.round(size || 1));
   const corner = (p) => [Math.round(p[0] / CELL - n / 2), Math.round(p[1] / CELL - n / 2)]; // its top left square
   const [sx, sy] = corner(from);
@@ -204,12 +231,9 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
     });
     return most;
   };
-  const wall = (x, y, dx, dy) => (dx ? ev[y * (C + 1) + x + (dx > 0 ? 1 : 0)] : eh[(dy > 0 ? y + 1 : y) * C + x]);
   const canStep = (x, y, dx, dy) => {
-    if (!dx || !dy) return everySquare(x, y, (i, cx, cy) => !wall(cx, cy, dx, dy));
-    // a diagonal step may not slip past the end of a wall at the corner it crosses
-    if (!everySquare(x, y, (i, cx, cy) => !(wall(cx, cy, dx, 0) || wall(cx, cy, 0, dy) || wall(cx + dx, cy, 0, dy) || wall(cx, cy + dy, dx, 0)))) return false;
-    if (n > 1) return true;
+    if (!everySquare(x, y, (i, cx, cy) => !wallAt(grid, cx, cy, dx, dy))) return false;
+    if (!dx || !dy || n > 1) return true;
     const a = y * C + x + dx;
     const b = (y + dy) * C + x;
     return !rock[a] && !rock[b] && !(taken(a) && taken(b));

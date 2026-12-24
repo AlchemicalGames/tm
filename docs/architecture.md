@@ -312,7 +312,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** DM table only. `plugins/dnd/dm-verdict.js` (did it hit?), `plugins/dnd/dm-play.js` (saves, conditions, concentration), `plugins/dnd/dm-cover.js` (Take Cover: the DM's card, and moving ends it; the numbers are in `action.cover`'s slot, the markers in `rules/cover.js`; test `tm1400`),
   `plugins/dnd/creature-facts.js` (a token as the combat rules see it),
   `plugins/dnd/dm-acts.js` (casting, areas, contests), `plugins/dnd/dm-blocks.js` (summon, transform…), `plugins/dnd/dm-land.js` (what a spell does once it hits or a save fails, areas that hold an effect, using a spell again, saves made with an action), `plugins/dnd/dm-riders.js` (monster riders, what a grapple holds and its escape DC, damage each turn or when a creature moves, an action's notes), `plugins/dnd/dm-regen.js` (Regeneration, Undead Fortitude), `plugins/dnd/dm-spells.js`
-  (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js`; roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
+  (auras, repeat saves), `plugins/dnd/dm-death.js`; pushes in `rules/push.js` (walls, windows and closed doors stop one: `board.wallsFor` → `wallStops` in `rules/space/path.js`; furniture doesn't); `plugins/dnd/dm-split.js` (a pudding hit by a type it is immune to: the DM's Split card), `plugins/dnd/dm-spots.js` (free squares beside a token), `rules/mon-after.js` (immune after a successful save, healing by the damage dealt, splitting); roll modifiers in `rules/effects.js`; popup words in `rules/effect-info.js`.
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
   (`rules/combat/outcome.js`: hit, save, damage, concentration). The files above only gather facts and show or apply the outcome.
@@ -321,7 +321,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Condition immunities:** `cantHave` (`rules/combat/facts.js`), asked by `setCond` in `dm-play.js`; the token menu skips it.
 - **Messages:** down `verdict`, `hit`, `save`, `saveEnd`, `contest`, `ann`, `fx`.
 - **Tests:** `tests/e2e/tm101.test.mjs`, `tests/e2e/tm106.test.mjs`, `tests/e2e/tm1101b.test.mjs`, `tests/unit/tm1101b.test.mjs`, `tests/unit/tm1280.test.mjs`,
-  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`.
+  `tests/unit/tm1392.test.mjs`, `tests/e2e/tm1392.test.mjs`, `tests/unit/tm1401.test.mjs`, `tests/e2e/tm1401.test.mjs`.
 - **Watch for:** a new feature that changes hits, saves or damage gets an ID in `features.js`; nothing else searches sheet or stat block text for it.
   Rules help, never enforce: the DM decides, with a suggestion. A hit's damage lands when the DM confirms it, and the animation waits for it.
 

@@ -25,6 +25,7 @@ import { mapScene } from '../../engine/scene/index.js';
 import { characterHas, monsterHas } from '../../rules/combat/features.js';
 import { sourceOf } from '../../rules/combat/source.js';
 import { charOf, damage, log, hooks } from './dm.js';
+import { typesOf } from './dm-regen.js';
 import { prompt as barPrompt } from './action-bar.js';
 import { B } from './bar-state.js';
 import { finalBlow } from '../../rules/finisher.js';
@@ -189,7 +190,7 @@ function choose(box, v) {
   close(box);
   if (t) lastTarget = t.id;
   if (kind === 'atk') return verdict(roll, v, t);
-  if (t && v !== 'none') damage(t, chosenDamage(roll.total + box.extra, v), { ...roll, half: v === 'half' });
+  landDamage(roll, v, t, roll.total + box.extra);
   sendVerdict(roll, v === 'none' ? 'none' : v, t);
 }
 /** A roll that adds to one waiting here (Precision Attack, a luck point): the total goes up and the suggestion follows. */
@@ -216,6 +217,12 @@ function blocks(t) {
   return heavyArmour(monOf(t));
 }
 // ---- the verdict: to every screen (the roller's result plays out; the hit lands or the miss flies past)
+/** The DM's word on a damage roll: it lands, or (they are immune) does nothing, which can still split a pudding. */
+function landDamage(roll, v, t, total) {
+  if (!t) return;
+  if (v !== 'none') return damage(t, chosenDamage(total, v), { ...roll, half: v === 'half' });
+  if (suggestDmg(roll, t).v === 'none' && api.hitBy) api.hitBy(t, typesOf(roll));
+}
 function sendVerdict(roll, v, t) {
   const m = { t: 'verdict', rid: roll.id, v, ...(roll.who && roll.who.id !== 'dm' ? { from: roll.who.id } : {}), ...(t ? { to: t.id } : {}), ...(roll.fx ? { fx: roll.fx } : {}), ...(v === 'miss' && blocks(t) ? { blk: 1 } : {}), ...(t && /^(hit|crit)$/.test(v) && t.hpMax > 0 && t.hp >= t.hpMax ? { full: 1 } : {}) };
   if (net.RS && net.RS.on) net.tvSend({ t: 'verdict', ...m });
@@ -482,7 +489,7 @@ function revealHook(roll) {
       const t = sel ? game.tokById(sel.value) : tgt;
       if (t) lastTarget = t.id;
       if (atk) return verdict({ ...roll, total }, v, t);
-      if (t && v !== 'none') damage(t, chosenDamage(reducedBy(roll.id, total), v), { ...roll, half: v === 'half' });
+      landDamage(roll, v, t, reducedBy(roll.id, total));
       sendVerdict(roll, v, t);
     },
   };

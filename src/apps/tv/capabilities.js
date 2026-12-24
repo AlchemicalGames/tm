@@ -41,7 +41,7 @@ export function tvCapabilities(page) {
       V, VC, TB, OPENABLE,
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
-      bldAt, bldSeen, cellVisible, inRect, regionAt, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
+      bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
       tilePut, DMGC, FX, tplCells, tplVisible, fxFire: nothing,
       addScar: nothing, removeScar: nothing, goreHit: nothing, goreAsh: nothing, goreFade: () => false, goreReset: nothing,
     },

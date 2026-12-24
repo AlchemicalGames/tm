@@ -14,6 +14,7 @@ import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
 import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { spotsBy } from './dm-spots.js';
 import { rollDie } from '../../core/random.js';
 import { charOf, log, setCharHp } from './dm.js';
 // reaching all dm-play.js reaches keeps the bundler from splitting the DM table's chunks (budgets.test.mjs)
@@ -111,24 +112,6 @@ function choices(b, by, of = by) {
 }
 const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${esc(library.srd.m[k].n)} (CR ${esc(library.srd.m[k].cr)})</option>`).join('');
 
-/** Free squares round a token, nearest first. */
-function spotsBy(t, n) {
-  const taken = new Set(board.V.tokens.filter((o) => o.lv === t.lv).flatMap((o) => squaresOf(o, CELL)));
-  const out = [];
-  for (let r = 1; r < 6 && out.length < n; r++)
-    for (let dy = -r; dy <= r && out.length < n; dy++)
-      for (let dx = -r; dx <= r && out.length < n; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = t.x + dx * CELL;
-        const y = t.y + dy * CELL;
-        const k = Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
-        if (!taken.has(k)) {
-          taken.add(k);
-          out.push([x, y]);
-        }
-      }
-  return out;
-}
 
 const DO = {
   summon({ b, me, sp, d, item: slotted }) {

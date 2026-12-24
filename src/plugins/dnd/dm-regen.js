@@ -19,7 +19,7 @@ const TOOK = new Map();
 const CARD = new Map();
 const dead = (t) => (t.cond || []).includes('dead');
 /** The types of a damage roll: said outright by a save round, else read from its words. */
-const typesOf = (roll) => (roll && roll.types) || damageTypesIn(roll ? `${(roll.bonus || []).map((b) => b.k).join(' ')} ${roll.type || ''} ${roll.label || ''}` : '');
+export const typesOf = (roll) => (roll && roll.types) || damageTypesIn(roll ? `${(roll.bonus || []).map((b) => b.k).join(' ')} ${roll.type || ''} ${roll.label || ''}` : '');
 
 function card(t, html, onClick) {
   shut(t.id);

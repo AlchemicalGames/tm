@@ -68,7 +68,11 @@ const verdict = async (dm, v) => {
   await dm.click(`#dnConfirm [data-v="${v}"]`);
 };
 const cardOf = (dm, text) => dm.locator('.round.dnRd', { hasText: text });
-const fresh = (dm) => table(dm, 'const D = await T.fx.dnd.loadDm(); D.applySheet(me, { ...me.sh, a: 0, b: 0, x: 0 })');
+/** A new turn's action and bonus action, on both screens: a click before the page knows only gets "Click again to do it anyway". */
+async function fresh(dm, page) {
+  await table(dm, 'const D = await T.fx.dnd.loadDm(); D.applySheet(me, { ...me.sh, a: 0, b: 0, x: 0 })');
+  assert.ok(await until(() => run(page, 'const s = T.fx.dnd.DN.sheet.st.sh; return !s.a && !s.b')), 'the player’s action is back');
+}
 const done = async (...pages) => {
   assert.deepEqual(R.problems, []);
   for (const p of pages) await p.close();
@@ -116,7 +120,7 @@ test('a blade in the caster’s hand, a blessing that ends in a burst, a breath 
   await dm.click('#dnConfirm [data-v="apply"]');
   assert.ok(await until(async () => (await tokenOf(dm, 'g1')).hp <= 395), '2d6 + 3');
 
-  await fresh(dm);
+  await fresh(dm, page);
   await slot(page, 'b', 'Bright Arms');
   await clickMap(page, tok);
   assert.ok(await until(() => has(dm, tok, 'empowered')), 'the weapon is blessed');
@@ -130,7 +134,7 @@ test('a blade in the caster’s hand, a blessing that ends in a burst, a breath 
   await run(dm, 'document.querySelectorAll("#dnSaves .round button[data-do=close]").forEach((b) => b.click()); V.tpls.length = 0; t.tokChanged()');
 
   // the beast: enemies near it save; its breath is a cone from where it stands
-  await fresh(dm);
+  await fresh(dm, page);
   await slot(page, 'a', 'Paper Wyrm');
   await page.click('#dnNext button:text-is("Fire")');
   await clickMap(page, 'g1', 0, 120);

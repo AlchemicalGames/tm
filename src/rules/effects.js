@@ -96,7 +96,7 @@ export const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'];
 export function sizeRank(t, srd) {
   const z = t.mon && srd && srd.m && srd.m[t.mon] && srd.m[t.mon].z;
   const at = z ? 'TSMLHG'.indexOf(z) : -1;
-  if (at >= 0) return at;
+  if (at >= 0) return Math.max(0, at - (t.spl || 0)); // a pudding that split is a size smaller each time
   const sz = t.sz || 1;
   return sz >= 4 ? 5 : sz >= 3 ? 4 : sz >= 2 ? 3 : sz < 1 ? 0 : 2;
 }

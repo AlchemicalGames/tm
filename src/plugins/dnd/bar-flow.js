@@ -577,6 +577,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
     const r = await roll(A, { dice: dice.slice(0, 40), bonus: parts, label: `${t.n}${extra.tog && extra.tog.label ? ` (${extra.tog.label})` : ''}: ${crit ? 'critical ' : ''}damage${R && R.sup ? ' + ' + R.n : ''}${types}`.slice(0, 80), ...(tgt ? { to: tgt.id } : {}), pend: 1, ...srcOf(A, t), ...(fd.rd ? { rd: fd.rd } : {}), ...(neg.length ? { neg } : {}) });
     if (r) {
       B.pend.set(r.id, { A, t, tgt, r, kind: 'dmg' });
+      if (t.drain && DM.drains) DM.drains(r, A.t, t, crit ? d.dice.length + more.length : 0);
       if (A.kind === 'pc') showNext(A, `${esc(t.n)} damage: <b>${r.total}</b> — waiting on the DM`, [], 'wait');
       if (t.meta === 'empowered') empowered(A, t, r);
     }

@@ -26,7 +26,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
       V: T.V, VC: T.VC, TB: T.TB, OPENABLE: T.OPENABLE,
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
-      bldAt: T.bldAt, bldSeen: T.bldSeen, cellVisible: T.cellVisible, inRect: T.inRect, regionAt: T.regionAt,
+      bldAt: T.bldAt, bldSeen: T.bldSeen, cellVisible: T.cellVisible, inRect: T.inRect, regionAt: T.regionAt, wallsFor: T.wallsFor,
       roofOn: T.roofOn, roofUp: T.roofUp, stampRoofUp: T.stampRoofUp, stampSeen: T.stampSeen, secretHid: T.secretHid, terrKey: T.terrKey,
       tilePut: T.tilePut, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, tplVisible: T.tplVisible, fxFire: T.fxFire,
       addScar: T.addScar, removeScar: T.removeScar, goreHit: T.goreHit, goreAsh: T.goreAsh, goreFade: T.goreFade, goreReset: T.goreReset,

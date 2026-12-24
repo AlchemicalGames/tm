@@ -47,8 +47,9 @@ test('S4: a constrictor’s hit grapples and restrains (escape DC kept from the 
   await dm.click('.dnRd button[data-k="end"]');
   assert.equal(await run(dm, 'return (t.tokById(arg).og || []).length', tok), 0);
   // the balor's whip: pulled toward it, stopping next to it
-  const gap = await run(dm, `${m} const f = t.tokById('f1'), p = t.tokById(arg); r.onFail(f, { n: 'Whip' }, p, { fx: [{ b: 'forcedMove', ft: 25, dir: 'toward' }] }); return Math.round(Math.abs(f.x - p.x) / T.art.CELL)`, tok);
-  assert.equal(gap, 1, 'pulled up next to it');
+  const pull = (dx) => run(dm, `${m} const f = t.tokById('f1'), p = t.tokById(arg[0]); f.x = p.x + arg[1] * T.art.CELL; r.onFail(f, { n: 'Whip' }, p, { fx: [{ b: 'forcedMove', ft: 25, dir: 'toward' }] }); return Math.round(Math.abs(f.x - p.x) / T.art.CELL)`, [tok, dx]);
+  assert.equal(await pull(4), 2, 'as far as the house’s inside wall');
+  assert.equal(await pull(-4), 1, 'pulled up next to it');
   await dm.close();
   await page.close();
 });

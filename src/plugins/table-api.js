@@ -54,6 +54,7 @@
  * @property {(x: number, y: number) => boolean} cellVisible
  * @property {(o: any, r: Rect, m?: number) => boolean} inRect
  * @property {(px: number, py: number) => number} regionAt
+ * @property {(t: Token) => (x: number, y: number, dx: number, dy: number) => boolean} wallsFor does a wall or closed door stop its step?
  * @property {(bi: number) => boolean} roofOn
  * @property {(bi: number) => boolean} roofUp
  * @property {(o: any) => boolean} stampRoofUp

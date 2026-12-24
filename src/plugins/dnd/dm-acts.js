@@ -388,7 +388,8 @@ export function areaAction(mon, aslot, tplId, sid) {
   const R = aslot.rider;
   if (!targets.length) return;
   if (!R) return void areaHit(mon, aslot, targets);
-  api.startSave({ ...riderSave(mon, aslot, R), targets: targets.map((x) => x.id), why: `${mon.nm || 'Monster'}: ${aslot.n}`, sid: sid || tplId, tpls: [tplId] });
+  const at = T && T.sh === 'square' ? { x: T.x, y: T.y } : null; // where it was put (a bulette's landing)
+  api.startSave({ ...riderSave(mon, aslot, R, at), targets: targets.map((x) => x.id), why: `${mon.nm || 'Monster'}: ${aslot.n}`, sid: sid || tplId, tpls: [tplId] });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {
@@ -396,18 +397,23 @@ export function healArea(caster, tplId, n, max, rid, spell) {
   for (const x of inTpl(tplId).filter(side).slice(0, max)) api.healTok(x, n, caster, { rid, spell });
 }
 
-// ---- shoves and pushes: the token slides straight away, square by square, and stops at solid rock and the map's edge
-// (only the level on the DM's screen has its ground to hand; on another level rock doesn't stop it)
+// ---- shoves and pushes: the token slides straight away, square by square, and stops at solid rock, walls, closed doors and
+// the map's edge (only the level on the DM's screen has its ground to hand; on another level nothing but the edge stops it).
+// Returns how many squares it went.
 export function push(from, tgt, squares, toward = false) {
   const solid = tgt.lv === mapScene.cur ? isSolidCell : () => false;
-  const { x, y, moved } = pushEnd(from, tgt, squares, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, solid, toward });
-  if (!moved) return ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
+  const { x, y, moved } = pushEnd(from, tgt, squares, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, solid, wall: board.wallsFor(tgt), toward });
+  if (!moved) {
+    if (!toward) ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
+    return 0;
+  }
   tgt.x = x;
   tgt.y = y;
   tgt.forced = 1; // moved by someone else: no opportunity attacks for it
   log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${moved * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !game.tokPlayers(tgt));
   game.tokChanged();
   camera.draw();
+  return moved;
 }
 /** Turn Undead: each undead within 30 ft makes a Wisdom save or is turned for 1 minute. Turn the Unholy (a
  *  paladin of Devotion) turns fiends too. */

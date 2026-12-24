@@ -26,7 +26,7 @@ export const TOKEN = {
   own: words('sh spd insp bi ew gd hmT agn'),
   // hit points, the stat block, its sheet, what the DM table keeps for running it, and a disguised form's real numbers
   dm: words(`hp hpMax exHp thp mon ch npc pid foe dmAt tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
-    red shield uncanny deflect ax gx tht tz ivb`), // ax, gx: actions and items the DM added to a monster or NPC
+    red shield uncanny deflect ax gx tht tz ivb imu spl`), // ax, gx: actions and items the DM added to a monster or NPC; imu: what it can't be affected by again yet; spl: how often it split
 };
 
 /** A spell area. */

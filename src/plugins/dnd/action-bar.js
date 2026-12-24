@@ -415,6 +415,7 @@ function actAsLabel(A) {
 }
 
 let lastSig = '';
+let drawn = []; // the slots on the bar, as it was last drawn
 let pressed = false; // a mouse button or finger is down on the bar
 function draw(A = actor()) {
   if (!B.el || pressed) return;
@@ -459,6 +460,7 @@ function draw(A = actor()) {
     return;
   }
   const list = tabList(A, B.tab);
+  drawn = list;
   const lg = B.tab === 'l'; // legendary actions: not on its own turn, not while it can't act
   const off = A.fighting && (lg ? A.mine : !A.mine && B.tab !== 'r');
   const out = outOf(A);
@@ -720,7 +722,11 @@ function onClick(e) {
   const el = e.target.closest('.aslot');
   if (!el) return;
   const A = actor();
-  const t = A && tabList(A, B.tab)[+el.dataset.i];
+  // the slot the button shows: since it was drawn, one before it may have come or gone (a spell ended)
+  const want = drawn[+el.dataset.i];
+  const now = A ? tabList(A, B.tab) : [];
+  const same = (x) => !!x && !!want && x.id === want.id && x.n === want.n;
+  const t = same(now[+el.dataset.i]) ? now[+el.dataset.i] : now.find(same);
   if (!t) return;
   if (t.run) return void t.run(A, t); // Move (a movable effect), bar-add.js
   const aimed = aimSlot(); // the slot being aimed, clicked again: back out
@@ -801,14 +807,14 @@ function patch(A, fn) {
     // and its old counts would undo that spend
     const was = sheetState(liveSheet(A));
     const sh = sheetState(was);
-    fn(sh);
+    const given = fn(sh); // what it gives back whatever this page last heard: an older sheet still on its way can show an action unspent
     A.st.sh = sh;
     if (B.role === 'dm') {
       if (DM.applySheet) DM.applySheet(A.t, sh);
     } else {
       const cur = B.sheetOf();
       if (cur && cur.st) cur.st.sh = sh; // shown at once; the DM's answer follows
-      const gave = ['a', 'b', 'r', 'x'].filter((k) => sh[k] < was[k]); // given back on purpose (Action Surge, a refund)
+      const gave = ['a', 'b', 'r', 'x'].filter((k) => sh[k] < was[k] || (given instanceof Set && given.has(k))); // given back on purpose (Action Surge, a refund)
       B.toDm({ t: 'chset', sh, ...(gave.length ? { gave } : {}) });
     }
   }
@@ -836,7 +842,7 @@ function spend(A, t, tab, slot = 0) {
     if (t.surge) { // before the free slots: Action Surge costs no action itself
       sh.a = 0; // Action Surge: one more action
       sh.x = 0;
-      return;
+      return new Set(['a', 'x']);
     }
     if (t.free) return;
     if (t.alsoB) sh.b = 1; // Commander's Strike: your bonus action too

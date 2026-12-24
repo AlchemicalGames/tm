@@ -5,14 +5,17 @@
 //   restraint; Escape is a check against that DC (dm-acts.js contest)
 // - damage each turn (a swallowed creature's acid, a stirge, a burning touch): a card at that turn, Roll or Ended
 // - a push or pull (the balor's whip)
+// - what a successful save does (a rider's `pass`): immune to it for a day, damage of its own, a push out of the way
+// - healing by the damage dealt (a vampire's bite): once that damage has landed, of what really did
 // - anything else (max HP, no healing, curses, swallowed…) is a note in the DM's log: rules help, the DM decides
 // Escape DCs stay on the DM table, off the tokens (so off the players' screens).
 import { game, board, ui, library } from '../table-api.js';
-import { loadLive, whoOf, dock } from '../play/index.js';
+import { loadLive, whoOf, dock, PL } from '../play/index.js';
 import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
-import { factsOf } from './creature-facts.js';
+import { drainable, drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
+import { factsOf, monOf } from './creature-facts.js';
 import { esc } from '../../ui/html.js';
 
 let api = null;
@@ -29,7 +32,7 @@ export function heldBy(t, by, dc, cond) {
   else if (cond === 'restrained') t.gres = 1; // until the grapple ends (or, with no grapple, until it escapes the web)
   game.tokChanged();
 }
-/** api: { setCond, push, damage, log, compel }. */
+/** api: { setCond, push, damage, log, compel, healTok }. */
 export const ridersStart = (a) => (api = a);
 
 /** A monster's hit landed (after its damage roll, or at once when it does no damage). */
@@ -38,26 +41,80 @@ export const onHit = (A, t, tgt) => apply(A.t, t, tgt, t.on || []);
 export function onFail(by, t, tok, rider) {
   for (const c of (rider && rider.held) || []) heldBy(tok, by, rider.esc, c);
   apply(by, t, tok, (rider && rider.fx) || [], (rider && rider.cond) || '');
+  // "a creature whose effect ends is immune": from when the condition goes
+  const over = ((rider && rider.pass) || []).find((b) => b.b === 'immune' && b.over);
+  if (over && rider.cond && (tok.cond || []).includes(rider.cond)) tok.imu = immuneAfter(tok.imu || [], foe(by), t.n, over, now(), rider.cond);
 }
-/** What a monster's rider asks of a save round (dm-play.js startSave), for one target or everyone in its area. */
-export const riderSave = (by, t, R) => ({
+// ---- immune to it afterwards: kept on the target (`imu`, never sent to a screen)
+const now = () => (PL.clock ? PL.clock.s : 0);
+const foe = (by) => ({ id: by.id, mon: (monOf(by) || {}).n });
+function immune(tok, by, t) {
+  if (!tok.imu) return false;
+  tok.imu = immuneNow(tok.imu, tok.cond || [], now());
+  return immuneTo(tok.imu, foe(by), t.n, now());
+}
+/** Its failed save is rolled again or turned into a success: what waited for the effect to end is off. */
+export function saveUndone(tok, from) {
+  if (tok && tok.imu) tok.imu = immuneNoMore(tok.imu, from);
+}
+// ---- healing by the damage dealt
+const DRAIN = new Map(); // a damage roll → { by, d, part, total }
+/** A damage roll of an action that heals its monster (bar-flow.js damage). `again`: how far on a critical hit rolled its dice again. */
+export function drains(roll, by, t, again) {
+  DRAIN.set(roll.id, { by: by.id, d: t.drain, total: roll.total, part: drainable(t.parts || [], roll.res || [], t.drain.type, again) });
+  if (DRAIN.size > 40) DRAIN.delete(DRAIN.keys().next().value);
+}
+/** Damage landed (hooks.landed): what its roll heals. */
+export function onLanded(t, dmg, roll) {
+  const x = roll && roll.id && DRAIN.get(roll.id);
+  if (!x) return;
+  DRAIN.delete(roll.id);
+  heal(x.by, drained(x.part, x.total, dmg, x.d.half));
+}
+function heal(id, n) {
+  const by = game.tokById(id);
+  if (by && n > 0) api.healTok(by, n, by);
+}
+/**
+ * What a monster's rider asks of a save round (dm-play.js startSave), for one target or everyone in its area. `at`: the
+ * middle of an area that isn't round the monster, for what pushes out of it.
+ */
+export const riderSave = (by, t, R, at = null) => ({
   a: R.a, dc: R.dc, cond: R.cond, dur: !R.cond || R.cond === 'prone' ? 0 : R.cdur || R.dur || 0, till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half,
-  from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held ? (tok) => onFail(by, t, tok, R) : null,
+  from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held || R.pass ? (tok) => onFail(by, t, tok, R) : null,
+  onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass ? (tok) => immune(tok, by, t) : null,
+  onDamage: R.drain ? (n) => heal(by.id, drained(n, n, n, R.drain.half)) : null,
 });
+/** What a successful save does; damage of its own is rolled once for everyone who saved. */
+function onPass(by, t, pass, at) {
+  let rolled = null;
+  const parts = pass.filter((b) => b.b === 'damage').map((b) => ({ dice: diceList(b.dice) || [], bonus: b.bonus || 0, type: b.type || '' }));
+  return async (tok) => {
+    for (const b of pass) if (b.b === 'immune') tok.imu = immuneAfter(tok.imu || [], foe(by), t.n, b, now());
+    apply(by, t, tok, pass.filter((b) => b.b !== 'damage' && b.b !== 'immune'), '', at);
+    if (!parts.length) return;
+    rolled ||= rollParts(by, t, parts, 'on a save');
+    hurt(by, t, parts, await rolled, tok);
+  };
+}
+async function rollParts(by, t, parts, say = '') {
+  const dice = parts.flatMap((p) => p.dice);
+  const bonus = parts.reduce((s, p) => s + p.bonus, 0);
+  if (!dice.length) return { total: bonus, roll: null };
+  const live = await loadLive();
+  const roll = live.dm.dmRoll({ dice, bonus: bonus ? [{ v: bonus, k: parts[0].type || 'damage' }] : [], label: `${t.n}: damage${say ? ` ${say}` : ''}`.slice(0, 80), who: by.id, secret: true });
+  return { total: roll ? roll.total : bonus, roll };
+}
+function hurt(by, t, parts, { total, roll }, tok) {
+  const n = total > 0 ? saveDamage({ dmgTotal: total, parts: splitParts(parts, roll), type: parts[0].type }, factsOf(tok), false).n : 0;
+  if (n > 0) api.damage(tok, n, { who: whoOf(by.id), label: t.n, types: parts.map((p) => p.type) });
+}
 /** An area action with no save (a psychic pulse): one damage roll for everyone in it, and what else it does to them. */
 export async function areaHit(by, t, targets) {
   const parts = t.parts || [];
-  const dice = parts.flatMap((p) => p.dice);
-  const bonus = parts.reduce((s, p) => s + p.bonus, 0);
-  let roll = null;
-  if (dice.length) {
-    const live = await loadLive();
-    roll = live.dm.dmRoll({ dice, bonus: bonus ? [{ v: bonus, k: parts[0].type || 'damage' }] : [], label: `${t.n}: damage`.slice(0, 80), who: by.id, secret: true });
-  }
-  const total = roll ? roll.total : bonus;
+  const rolled = await rollParts(by, t, parts);
   for (const tok of targets) {
-    const n = total > 0 ? saveDamage({ dmgTotal: total, parts: splitParts(parts, roll), type: parts[0].type }, factsOf(tok), false).n : 0;
-    if (n > 0) api.damage(tok, n, { who: whoOf(by.id), label: t.n, types: parts.map((p) => p.type) });
+    hurt(by, t, parts, rolled, tok);
     apply(by, t, tok, t.on || []);
   }
 }
@@ -72,7 +129,7 @@ export function noteUse(A, t) {
   ui.toast(txt.slice(0, 300), true);
 }
 
-function apply(by, t, tgt, list, cond = '') {
+function apply(by, t, tgt, list, cond = '', at = null) {
   if (!tgt || !list.length) return;
   const notes = [];
   for (const b of list) {
@@ -84,7 +141,10 @@ function apply(by, t, tgt, list, cond = '') {
       og.push({ n: String(t.n).slice(0, 40), by: by.id, dice: b.dice || '', bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
-    else if (b.b === 'forcedMove' && b.ft > 0 && api.push) api.push(by, tgt, Math.round(b.ft / 5), b.dir === 'toward');
+    else if (b.b === 'forcedMove' && b.ft > 0 && api.push) {
+      const from = at && (at.x !== tgt.x || at.y !== tgt.y) ? { ...by, x: at.x, y: at.y } : by;
+      if (!api.push(from, tgt, Math.round(b.ft / 5), b.dir === 'toward') && b.stuck) api.setCond(tgt, b.stuck, 1, by);
+    }
     else if (BLOCKS[b.b]) notes.push(BLOCKS[b.b].say(b));
   }
   if (notes.length) {

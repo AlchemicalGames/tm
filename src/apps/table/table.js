@@ -55,7 +55,7 @@ export { CB, cbAv, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbNe
 export { PICS, PIMG, monPicImg, mpSlug, picImg, picKey, picSet, rsPic } from './tokens/pictures.js';
 export { GAME_VER, TME_VER, gameFilePick, gameLoad, gameLoad0, gameRow, gameSave, gameSlug, gameSnap, gameSnap0, isGameText } from './combat/saved-game.js';
 export { deathOf, hpMenu, hpShow, tokHpBar, tokSetHp, tokSetHp0, tokWound } from './combat/hp.js';
-export { pathGrid, pbFind, pbFor, usePaths } from './combat/paths.js';
+export { pathGrid, pbFind, pbFor, usePaths, wallsFor } from './combat/paths.js';
 export { tokBl, tokDead } from './tokens/kinds.js';
 export { BLOOD, bloodDraw, bloodSeen } from './tokens/death.js';
 export { ICP, SZN, SZW, addMonsters, iconOf, monFill, monIcon, monPlaceItem, srdList, srdLoad } from './monsters/srd.js';

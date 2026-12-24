@@ -52,12 +52,12 @@ test('blocks give back the rules they were made from (no note blocks)', () => {
       if (plain.aim === '') delete plain.aim;
     }
     // TM1.9.0: the blocks tools/add-blocks.mjs adds (summon, proxy, transform…) have no old rules to give back
-    const NEW = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone']);
+    const NEW = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone', 'split']);
     for (const k of ['hit', 'fail', 'always']) if (plain[k]) plain[k] = plain[k].filter((b) => !NEW.has(b.b));
     for (const b of [...(plain.hit || []), ...(plain.always || [])]) if (b.b === 'save' && b.fail) b.fail = b.fail.filter((x) => !NEW.has(x.b));
     for (const k of ['hit', 'fail', 'always']) if (plain[k] && !plain[k].length) delete plain[k];
-    const { for: _f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack, ...who } = plain;
-    void [_f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack];
+    const { for: _f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack, save, ...who } = plain;
+    void [_f, cast, range, dur, aim, area, roll, hit, fail, always, scale, dmgSay, replacesAttack, save];
     // TM1.10.1 (S4): a hit's notes ride in its rules (the DM reads them when it lands); compared without them, as above
     const back = fromRules({ ...who, rules });
     if (back.hit) back.hit = back.hit.filter((b) => b.b !== 'note');

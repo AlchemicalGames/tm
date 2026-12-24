@@ -30,6 +30,11 @@ export function pathGrid() {
   if (kept.key !== key) Object.assign(kept, { key, grid: PATHS.gridWith(kept.ground, V.open, V.found) });
   return kept.grid;
 }
+/** For a push: does a wall or closed door stop this creature's step from a square ((x, y, dx, dy) => boolean)? Only on the open level. */
+export function wallsFor(t) {
+  const grid = t.lv === mapScene.cur ? pathGrid() : null;
+  return grid ? (x, y, dx, dy) => PATHS.wallStops(grid, t.sz, x, y, dx, dy) : () => false;
+}
 // creatures in the way: party \u2194 monsters are enemies; NPCs are nobody's enemy; dead creatures never block
 function pbEnemies(t) {
   const out = new Set();

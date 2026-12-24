@@ -42,6 +42,7 @@ function spellBlocks(R) {
   return out;
 }
 
+const drainBlock = (d) => ({ b: 'drain', ...(d.type ? { type: d.type } : {}), ...(d.half ? { half: true } : {}) });
 function saveBlock(r) {
   const fail = [];
   const esc = (c) => ((r.held || []).includes(c) ? { escape: r.esc } : {});
@@ -50,11 +51,13 @@ function saveBlock(r) {
   for (const p of r.dmg || []) fail.push(dmgBlock(p));
   for (const b of r.fx || []) if (b.b !== 'compel') fail.push(JSON.parse(JSON.stringify(b)));
   if (r.rep) fail.push(repBlock(r.rep));
+  if (r.drain) fail.push(drainBlock(r.drain));
   const out = { b: 'save', a: r.a, dc: r.dc };
   if (r.half) out.half = true;
   if (r.dur) out.dur = r.dur;
   if (r.at0) out.at0 = r.at0;
   out.fail = fail;
+  if (r.pass) out.pass = JSON.parse(JSON.stringify(r.pass));
   return out;
 }
 
@@ -68,6 +71,7 @@ function monsterBlocks(R) {
   if (R.area) out.area = { ...R.area };
   const own = (R.parts || []).map(dmgBlock);
   for (const a of R.alts || []) own.push({ ...dmgBlock(a.part), b: 'alt', i: a.i, when: a.when });
+  if (R.drain) own.push(drainBlock(R.drain));
   if (R.hit !== null && R.hit !== undefined) {
     out.roll = { attack: R.ranged ? 'r' : 'm', bonus: R.hit };
     for (const b of R.on || []) own.push(JSON.parse(JSON.stringify(b)));
@@ -81,6 +85,7 @@ function monsterBlocks(R) {
     if (sv.dur) out.roll.dur = sv.dur;
     if (sv.at0) out.roll.at0 = sv.at0;
     put(out, 'fail', sv.fail);
+    if (sv.pass) out.save = sv.pass;
   } else {
     if (R.rider) own.push(saveBlock(R.rider));
     for (const b of R.on || []) own.push(JSON.parse(JSON.stringify(b)));

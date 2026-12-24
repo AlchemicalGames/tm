@@ -112,8 +112,8 @@ test('a player’s smite, areas and picked spot are messages the DM’s table ta
   assert.equal(validate('up', { t: 'act', k: 'cast', sp: 'Meteor Swarm', tpl: 'a', tpls: ['b', 'c', 'd'], slot: 9, n: 1, on: 1, x: 10, y: 20 }), true);
 });
 
-// what dm-blocks.js carries out on the cast (it reads the blocks themselves, not the rules)
-const CARRIED = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone']);
+// what dm-blocks.js carries out on the cast, and dm-split.js on a hit (they read the blocks themselves, not the rules)
+const CARRIED = new Set(['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone', 'split']);
 const reads = (s) => {
   const before = new Map(FX);
   FX.clear();
