@@ -380,5 +380,8 @@ export function monsterSlots(m, srdSpells = [], presets = [], aslots = null) {
         applyMonsterSlot(t, aslot);
         if (aslot.anim) t.anim = aslot.anim;
       }
+  // the opportunity attack is that attack, with everything it does (a grapple, poison), under its own name
+  const oa = T.r.find((t) => t.id === OPPORTUNITY.id);
+  if (melee && oa) Object.assign(oa, { ...melee, ...OPPORTUNITY, hit: melee.hit, dmg: melee.dmg, parts: melee.parts, rng: reach, r: oa.r });
   return T;
 }

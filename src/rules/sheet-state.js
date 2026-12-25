@@ -48,6 +48,7 @@ export function sheetState(s) {
     if (Object.keys(hk).length) out.hk = hk;
   }
   if (o.sg) out.sg = 1;
+  if (typeof o.rd === 'string' && o.rd) out.rd = clip(o.rd, 80); // the action it has readied (its slot's id), until its next turn
   // which of the character's items are equipped (indexes into its gear, then the added ones); unset =
   // the set that matches the sheet's AC (rules/gear.js). gx: items the player added by hand.
   if (Array.isArray(o.eq)) out.eq = [...new Set(o.eq.filter((i) => Number.isInteger(i) && i >= 0 && i < 300))].slice(0, 300);
@@ -80,4 +81,8 @@ export function sheetState(s) {
 }
 
 /** A new turn: the action, bonus action, reaction and movement come back. */
-export const newTurn = (s) => ({ ...sheetState(s), a: 0, b: 0, r: 0, ft: 0, x: 0, dsh: 0 });
+export function newTurn(s) {
+  const out = { ...sheetState(s), a: 0, b: 0, r: 0, ft: 0, x: 0, dsh: 0 };
+  delete out.rd; // what was readied is over
+  return out;
+}

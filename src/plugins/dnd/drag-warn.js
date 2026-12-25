@@ -6,12 +6,13 @@
 // mover took Disengage. A warning, never a block (rules help, never enforce); when the move is dropped, the DM table
 // offers the opportunity attacks (dm-acts.js, item 4).
 import { game, board, camera, net, library } from '../table-api.js';
-import { leavesReach, reachOfMonster, canReact } from '../../rules/effects.js';
+import { leavesReach, reachOfMonster, canReact, gapFt } from '../../rules/effects.js';
+import { canSee, enemies as foes, openBetween, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { monsterHas } from '../../rules/combat/features.js';
 import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
-import { B, hasStruck } from './bar-state.js';
+import { B, BAR, DM, hasStruck } from './bar-state.js';
 import { movePreview } from './bar-move.js';
 import { esc } from '../../ui/html.js';
 
@@ -27,8 +28,10 @@ export function oaShow(id, aim = false) {
 export function oaClear(id) {
   OA.delete(id);
 }
-/** The reach (ft) of a creature for its opportunity attacks. */
-const reachOf = (t) => (t.k === 'p' ? 5 : reachOfMonster(monOf(t)));
+/** The character behind a token, as this screen knows it (a player: only their own). */
+const sheetOf = (t) => (B.role === 'dm' ? (DM.charOf ? DM.charOf(t) : null) : BAR.actor && (BAR.actor() || { t: {} }).t.id === t.id ? BAR.actor().c : null);
+/** The reach (ft) of a creature for its opportunity attacks; a player's page hears a monster's longer one from the DM's table (rch). */
+const reachOf = (t) => (t.k === 'p' || t.npc ? reachOfCharacter(sheetOf(t), t.sh) : Math.max(t.rch || 5, reachOfMonster(monOf(t))));
 export function dragWarnStart() {
   if (svg) return;
   svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -54,9 +57,9 @@ export function dragLeaves() {
   const fighting = game.CB && ((game.CB.on && game.CB.started) || (game.CB.rx && game.CB.rx.st));
   if (!fighting) return { D, out: [] };
   const free = slipsFromStruck(mover); // from those it made a melee attack against
-  const enemies = board.V.tokens.filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && (t.k === 'p') !== (mover.k === 'p') && !(t.cond || []).includes('dead') && !t.hide)
+  const enemies = board.V.tokens.filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && foes(t, mover) && !(t.cond || []).includes('dead') && !t.hide)
     .filter((t) => canReact(t, t.k !== 'p' && B.role === 'dm' ? (B.mon.get(t.id) || {}).r : t.k === 'p' && t.sh ? t.sh.r : 0))
-    .map((t) => ({ t, reach: reachOf(t), canSee: !(t.cond || []).includes('blinded') }));
+    .map((t) => ({ t, reach: reachOf(t), canSee: canSee(t, mover, gapFt(t, mover, CELL), ((monOf(t) || {}).se || (sheetOf(t) || {}).senses)), open: (p) => openBetween(t, { ...mover, ...p }, CELL, board.wallsFor({ ...t, sz: 1 })) }));
   return { D, out: leavesReach(mover, path, enemies, CELL) };
 }
 /** Squares (5 ft) of the drag that go through Spike Growth. */

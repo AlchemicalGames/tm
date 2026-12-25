@@ -18,7 +18,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued, noDamage } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -178,7 +178,7 @@ async function afterArea(A, t, tab, slot, areas, spot = null) {
   if (I.later || I.rand || (I.again && I.again.only && !t.again)) return;
   if (I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => {}]]);
+    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => noDamage(A, id)]]);
   } else if (I.heal) {
     // Mass Cure Wounds: one roll heals up to six creatures in the area (the DM table picks the caster's side inside)
     const h = scaledHeal(I, slot, A.c);
@@ -246,7 +246,7 @@ export async function castMany(A, t, tab, picks, slot) {
   cast(A, t, null, { tgts, slot, sid: id });
   if (I.save && I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => {}]]);
+    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => noDamage(A, id)]]);
   }
 }
 

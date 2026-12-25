@@ -32,8 +32,8 @@ import { factsOf, monOf } from './creature-facts.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { applyDefences } from '../../rules/combat/outcome.js';
 import { actAs } from './action-bar.js';
-import { reactAttack } from './reactions.js';
-import { oaShow, oaClear } from './drag-warn.js';
+import { askOf, playerOf, take, withdraw } from './dm-prompts.js';
+import { oaStart } from './dm-oa.js';
 import { dragHalves } from '../../rules/effects.js';
 import { aiming } from './aim.js';
 import { esc } from '../../ui/html.js';
@@ -43,12 +43,6 @@ let srd = [];
 const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
 /** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
-const playerOf = (t) => {
-  if (!t || !net.RS || !net.RS.on) return null;
-  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
-  return null;
-};
-
 /** saves waiting on an attack spell's hit, by caster: { at, go }. A miss or a minute passing drops it. */
 const HIT = new Map();
 function onHit(m) {
@@ -65,10 +59,9 @@ export function actsStart(fns, spells) {
   guardStart(fns);
   srd = spells || [];
   hooks.roll.push(onRoll);
-  hooks.moved.push(moved);
   hooks.moved.push(drag);
+  oaStart(panel); // who gets an opportunity attack
   addEventListener('tm1:verdict', (e) => onHit(e.detail));
-  hooks.oaDm.push(offerOA); // a party member with no screen: the DM gets the offer
   selectWire();
   setInterval(tick, 250);
 }
@@ -520,9 +513,7 @@ function settle(r) {
     if (a.gres) api.setCond(a, 'restrained', 0, null); // a web, or the grapple's restraint
   }
   if (r.kind === 'shove') {
-    const p = playerOf(a);
-    if (p) toPlayer(p, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) });
-    else shoveChoice(a, d);
+    askOf(a, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) }, { panel: (pid) => shoveChoice(a, d, pid) });
   }
 }
 /** The shove's winner (the DM's side): knock prone or push 5 ft. */
@@ -531,7 +522,7 @@ export function shoveDone(a, d, how) {
   if (how === 'push') push(a, d, 1);
   else api.setCond(d, 'prone', 1, a);
 }
-function shoveChoice(a, d) {
+function shoveChoice(a, d, pid) {
   const box = panel();
   const el = document.createElement('div');
   el.className = 'round';
@@ -540,9 +531,10 @@ function shoveChoice(a, d) {
     const b = e.target.closest('[data-s]');
     if (!b) return;
     el.remove();
-    shoveDone(a, d, b.dataset.s);
+    if (take(a, pid)) shoveDone(a, d, b.dataset.s);
   };
   box.append(el);
+  return () => el.remove();
 }
 let box = null;
 export function panel() {
@@ -592,8 +584,9 @@ function dragAsk(t, g, dx, dy) {
   const prev = ASKED.get(g.id);
   ASKED.set(g.id, { x: (prev ? prev.x : g.x - dx), y: (prev ? prev.y : g.y - dy), by: t.id });
   if (prev) return; // still waiting for the answer to the first move
-  const p = playerOf(t);
-  if (p) return void toPlayer(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
+  askOf(t, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) }, { live: () => g.gb === t.id, panel: (pid) => dragBox(t, g, pid) });
+}
+function dragBox(t, g, pid) {
   const el = document.createElement('div');
   el.className = 'round';
   el.innerHTML = `<h4>${esc(t.nm)} is holding ${esc(g.nm)}</h4><p class="hint">${halfSpeed(t, g) ? 'Dragging it halves the speed.' : 'It is two or more sizes smaller: full speed.'}</p><div class="row"><button class="primary" data-g="drag" title="Drag it along (the rope stays)">Drag ${esc(g.nm)}</button><button data-g="go" title="Let go: the grapple ends">Let go</button></div>`;
@@ -601,9 +594,11 @@ function dragAsk(t, g, dx, dy) {
     const b = e.target.closest('[data-g]');
     if (!b) return;
     el.remove();
+    take(t, pid);
     dragAnswer(t, g.id, b.dataset.g === 'go');
   };
   panel().append(el);
+  return () => el.remove();
 }
 /** The answer to dragAsk: letting go puts the held creature back where it was and ends the grapple. */
 export function dragAnswer(by, gid, letGo) {
@@ -619,48 +614,6 @@ export function dragAnswer(by, gid, letGo) {
   game.tokChanged();
 }
 const halfSpeed = (t, g) => dragHalves(t, g, library.srd);
-// ---- item 4: a player walks away from a monster — the DM gets "Troll 1 can make an opportunity attack" (Attack / Skip)
-function moved(t, was) {
-  const { CB } = game;
-  if (!(CB.on && CB.started) || !t || t.k !== 'p' || slipsAway(t) || t.forced) return;
-  // moved by the DM outside its own turn counts as forced (no opportunity attacks)
-  const cur = CB.ord && CB.ord[CB.pos] ? CB.ord[CB.pos].id : '';
-  if (cur !== t.id) return;
-  const from = { ...t, x: was.x, y: was.y };
-  const free = slipsFromStruck(t); // from those it made a melee attack against this turn
-  for (const m of board.V.tokens) {
-    if (free && hasStruck(t.id, m.id)) continue;
-    if (m.k === 'p' || m.lv !== t.lv || (m.cond || []).includes('dead') || m.hide) continue;
-    const reach = reachOfMonster(monOf(m));
-    const ms = B.mon.get(m.id);
-    if (!canReact(m, ms && ms.r)) continue;
-    if (gapFt(from, m, CELL) <= reach && gapFt(t, m, CELL) > reach) offerOA(m, t);
-  }
-}
-function offerOA(m, t) {
-  const b = panel();
-  const el = document.createElement('div');
-  el.className = 'round oa';
-  el.innerHTML = `<h4>Opportunity attack</h4><div class="sub">${esc(m.nm || 'A monster')}${m.k === 'p' ? ' (no screen: yours to play)' : ''} can make an opportunity attack on ${esc(t.nm || 'them')}.</div><div class="row"><button class="primary" data-o="1">Attack</button><button data-o="0">Skip</button></div>`;
-  oaShow(m.id); // its reach stays drawn while the offer waits
-  el.onclick = (e) => {
-    const x = e.target.closest('[data-o]');
-    if (!x) return;
-    el.remove();
-    oaClear(m.id);
-    if (x.dataset.o !== '1') return;
-    if (m.k !== 'p') {
-      const ms = B.mon.get(m.id) || { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: m.x, py: m.y, rs: {} };
-      ms.r = 1;
-      B.mon.set(m.id, ms);
-    }
-    actAs(m.id);
-    setTimeout(() => reactAttack(t.id, { label: 'opportunity attack' }), 50);
-  };
-  b.append(el); // it stays (and nudges) until Attack or Skip
-  dock(b);
-}
-
 // ---- item 17: the DM picks who he acts as by clicking a token (in remote play); a ring only he sees; Esc or empty map clears
 let down = null;
 let ring = null;

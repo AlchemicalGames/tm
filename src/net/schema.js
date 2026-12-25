@@ -110,11 +110,11 @@ export const DOWN = {
   log: shape({}, { all: arr(300, logEntry), add: arr(20, logEntry) }),
   // a player's own character sheet and its state in this game (HP, temporary HP, slots, this turn); a prompt to
   // make an opportunity attack against a creature leaving their reach
-  sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 1500), ar: arr(60, (e) => obj(e) && str(80)(e.id) && str(120)(e.name) && JSON.stringify(e).length < 4000) }), // ar — the Armoury entries of their own items // rules rows for their spells (the DM's private data)
-  oa: shape({ id, nm: str(64) }),
+  sheet: shape({ c: nul(character) }, { hr: houseRules, st: sheetSt, rx: arr(80, (r) => obj(r) && str(80)(r.n) && JSON.stringify(r).length < 4000), ar: arr(60, (e) => obj(e) && str(80)(e.id) && str(120)(e.name) && JSON.stringify(e).length < 4000) }), // ar — the Armoury entries of their own items // rules rows for their spells (the DM's private data)
+  oa: shape({ id, nm: str(64) }, { pid: str(24), ft: int(0, 100) }), // ft: how far away it was; pid: the offer's id
   // roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
   save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }, { dis: flag, ab: str(80) }), // dis: with disadvantage (Heightened Spell); ab: what it is against (spells, poison…), never its DC
-  saveEnd: shape({ sid: str(24) }),
+  saveEnd: shape({ sid: str(24) }, { ok: flag }), // also an offer's id: it is over ('*': every open one), or ok: whether their yes still counted
   // the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
   // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
@@ -123,7 +123,7 @@ export const DOWN = {
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
   fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40), end: str(12), tvOnly: flag }), // kind 'fin' + end — the finisher, to the in-person TV only
   reveal: shape({ r: rollMsg }),
-  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag', 'counter'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20), stops: flag }), // rid — the roll it answers; stops — Shield's +5 AC would make it miss
+  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag', 'counter'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20), stops: flag, pid: str(24), free: flag }), // pid — the offer's id at the table; free — not a reaction; rid — the roll it answers; stops — Shield's +5 AC would make it miss
   // your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),

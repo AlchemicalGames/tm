@@ -1,9 +1,10 @@
 // What the party can see on the level on the board right now: what the filters in src/net/ (player-view.js, tv-view.js)
 // leave in for the players' pages and the in-person TV. Runs on the DM table only.
-import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, scr, tplOrigin } from './table.js';
+import { MONSTERS, V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, scr, tplOrigin } from './table.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { playerWords } from '../../rules/player-words.js';
+import { reachOfMonster } from '../../rules/effects.js';
 
 const cellSeen = (x, y) => cellVisible((x + 0.5) * CELL, (y + 0.5) * CELL);
 
@@ -32,7 +33,10 @@ export function seenNow(S) {
     if (tokPlayers(t)) tokensSeen.add(t.id);
     const ic = iconOf(t);
     const k = picKey(t);
-    if (ic || k) looks.set(t.id, { ic: ic || null, mk: k ? k.slice(3) : null });
+    // a long reach (a giant's 10 ft): anyone can see it, and their page warns of opportunity attacks by it
+    const m = t.mon && MONSTERS.data && MONSTERS.data.m[t.mon];
+    const reach = m ? reachOfMonster(m) : 5;
+    if (ic || k || reach > 5) looks.set(t.id, { ic: ic || null, mk: k ? k.slice(3) : null, ...(reach > 5 ? { rch: reach } : {}) });
   }
   const tplsSeen = new Set((S.tpls || []).filter((T) => T.lv === level && tplSeen(T)).map((T) => T.id));
   const G = S.gore || V.gore || {};

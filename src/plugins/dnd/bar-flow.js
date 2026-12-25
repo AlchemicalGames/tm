@@ -127,10 +127,9 @@ export function use(A, t, tab, slot = 0) {
   if (t.pick === 'items') return useObject(A, t, tab, (...a) => more((m) => m.potion(...a)));
   if (t.pick === 'cover') return takeCover(A);
   if (t.itemId) return useItem(A, t);
-  if (t.inv === 'readied' && B.readied && B.readied.who === A.t.id) {
-    const x = B.readied.t;
-    B.readied = null;
-    return use(A, { ...x, readied: 1 }, 'r');
+  if (t.inv === 'readied') { // spent when it is really used (action-bar.js spend): an aim called off keeps it
+    const x = A.st.sh.rd && ['a', 'b', 'r'].flatMap((k) => A.aslots[k] || []).find((y) => y.id === A.st.sh.rd);
+    if (x) return use(A, { ...x, readied: 1 }, 'r');
   }
   // a class slot's choices (Cunning Action, Step of the Wind, Fast Hands…): an action's rules, or a marker
   if (t.choose) return showNext(A, `${esc(t.n)}:`, t.choose.map(([n, o], i) => [n, i === 0, () => (o.pick ? use(A, { ...t, ...o, choose: null, cost: null }, tab) : act(A, { ...t, ...o, choose: null }, tab, null))]));
@@ -284,6 +283,10 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
   if (t.potion && !t.pick) return more((m) => m.potion(A, t, tab));
   spend(A, t, tab);
   if (t.party) return more((m) => m.party(A, t));
+  if (t.upTo) { // back up from 0 (Relentless Endurance)
+    if ((A.t.hp || 0) < t.upTo) heal(A, A.t, t.upTo - (A.t.hp || 0), { spell: t.n });
+    return log(A, t, null, true);
+  }
   if (t.heal || t.temp) {
     // a flat amount (Wholeness of Body) or temporary HP (Dark One's Blessing) rolls nothing
     const [sides, bonus, count] = t.heal || [0, t.temp];
@@ -305,7 +308,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     const d = t.reduce && !t.reduce.sup ? t.reduce.dice : [spentSup(A)];
     const m = t.supTemp !== undefined ? t.supTemp : t.reduce ? t.reduce.bonus : 0;
     const r = await roll(A, { dice: d, bonus: m ? [{ v: m, k: 'Modifier' }] : [], label: `${t.n}${tgt ? ' for ' + nm(tgt) : ''}` });
-    if (r && t.reduce) heal(A, A.t, r.total, { rid: r.id, spell: t.n }); // the damage just taken comes back off
+    if (r && t.reduce) heal(A, tgt || A.t, Math.min(extra.most || r.total, r.total), { rid: r.id, spell: t.n }); // the damage just taken comes back off
     if (r && t.supTemp !== undefined) heal(A, tgt || A.t, r.total, { temp: 1, rid: r.id });
     log(A, t, tgt);
     return;
@@ -315,7 +318,8 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     if (t.dash) cond(A, A.t, 'dashing', 1); // the trail on every move this turn (apps/table/tokens/death.js moveSeen)
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
     selfEffects(A, t);
-    if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n }); // Cutting Words, Divine Intervention…
+    // Divine Intervention…; Cutting Words' die comes off the roll it answers
+    if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n, ...(t.trig === 'attacked' ? { neg: t.rolls.map((_, i) => i), ...(extra.of ? { of: extra.of } : {}) } : {}) });
     if (t.vanish && DM.vanish) DM.vanish(A.t, t.n, t.vanish === 'stays');
     if (t.give === 'helped' && tgt && isFoe(A)(tgt)) cond(A, tgt, 'distracted', 1, { dur: 6 }); // Help against an enemy: the next attack on it has advantage
     else if (t.give && tgt) give(A, tgt, t);
@@ -424,10 +428,12 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
     const d = scaledDamage(I, at, lvl);
     // Toll the Dead rolls d12s against a creature missing any HP (the DM table says which)
     const toll = () => (/^toll the dead$/i.test(t.n) ? (B.role === 'dm' ? (tgt.hpMax > 0 && tgt.hp < tgt.hpMax ? 12 : 8) : B.toll && B.toll.sid === sid ? B.toll.d : 8) : 0);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => saveDamage(A, t, d, sid, toll() ? d.dice.map(() => toll()) : d.dice)], ['Done', false, () => {}]]);
+    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => saveDamage(A, t, d, sid, toll() ? d.dice.map(() => toll()) : d.dice)], ['Done', false, () => noDamage(A, sid)]]);
   }
   if (!I.heal && !I.temp && !I.dmg && !I.cond && !I.buff && !I.save && !tgt && !t.item) log(A, t, null, true);
 }
+/** Done, with no damage rolled: the DM's card for these saves stops waiting for it. */
+export const noDamage = (A, sid) => (B.role === 'player' ? B.toDm({ t: 'act', k: 'react', c: 'nodmg', sid }) : DM.noDamage && DM.noDamage(A.t, sid));
 /** A Dash as part of something else (Expeditious Retreat). */
 function dash(A) {
   patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
@@ -626,6 +632,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
   // (dice with a type of their own are their own roll, below)
   const ew = (A.t.cond || []).includes('empowered') && A.t.ew && A.t.ew.dice && fits(A.t.ew.what, { aslot: t, kind: 'attack' }) ? A.t.ew : null;
   if (ew && !ew.type) more.push(...typed(ew.dice));
+  if (ew && ew.once) cond(A, A.t, 'empowered', 0); // the next hit only: used up
   const fd = fxDamage(A.t, t, A.kind === 'pc' ? A.c : null); // lasting effects' damage bonuses and rerolls (blocks/fx.js)
   for (const x of fd.dice) (x.sign < 0 ? less : more).push({ n: x.n });
   if (extra.tog && extra.tog.dice) dice = typed(extra.tog.dice); // a toggle's damage dice (versatile, two hands)

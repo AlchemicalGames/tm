@@ -17,6 +17,7 @@ import { diceList, diceText } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
 import { drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
 import { factsOf, monOf } from './creature-facts.js';
+import { selectTab } from './action-bar.js';
 import { slay } from './dm-cast.js';
 import { heal, lower, whenDealt } from './dm-drain.js';
 import { swallow } from './dm-swallow.js';
@@ -292,8 +293,8 @@ export function legendaryOffer(prev, B, actAs) {
       if (!k) return;
       el.remove();
       if (k.dataset.k === 'go') {
-        actAs(t.id);
-        B.tab = 't';
+        actAs(t.id, true);
+        selectTab('l');
       }
     });
     dock(el);

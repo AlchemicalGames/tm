@@ -203,6 +203,19 @@ function close(box, why) {
   else for (const r of box.rolls) release(r.id, '');
 }
 
+/** Another roll changes one that is still being decided (Cutting Words' die comes off it): its total, as everyone will see it. */
+PL.addToOpen = (id, by) => {
+  const box = open.get(id);
+  if (!box) return false;
+  const r = box.rolls[0];
+  const bonus = [...(r.bonus || [])];
+  const last = bonus.length > 5 ? bonus.pop() : null; // six is the most a roll carries
+  bonus.push({ v: by.total + (last ? last.v : 0), k: String(by.label).slice(0, 30) });
+  Object.assign(r, { bonus, total: r.total + by.total });
+  box.total += by.total;
+  draw(box);
+  return true;
+};
 /** draw the open pop-ups again (their target changed: Shield's +5 AC, hit points, a condition). */
 export function revealRefresh() {
   for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus, select:focus')) draw(box);

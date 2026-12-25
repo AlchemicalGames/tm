@@ -31,10 +31,12 @@ import { freed, onLanded as insideLanded, onMoved as insideMoved, swallowStart }
 import { onLanded as traitsLanded, onTurn as traitsTurn, sunlit, traitsStart } from './dm-mon-traits.js';
 import { hitBy, splitStart } from './dm-split.js';
 import { concIdle, endOn } from './dm-ends.js';
-import { answered, counter } from './dm-counter.js';
+import { answered, counter, counteredBy } from './dm-counter.js';
 import { afterHeal, afterHit, wardUp } from './dm-guard.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
-import { verdictStart, pierceOf, healed, commander, addTo, reactedFrom, offerDeath, openPrompts } from './dm-verdict.js';
+import { verdictStart, pierceOf, healed, addTo, reactedFrom, answersChanged, dropSpell } from './dm-verdict.js';
+import { commander, offerAround, offerDeath, offerSlots } from './dm-offers.js';
+import { answeredBy, openFor, openOffers, playerOf, promptsStart, resendTo, settled, take } from './dm-prompts.js';
 import { characterHas } from '../../rules/combat/features.js';
 import { monsterSave } from '../../rules/combat/read.js';
 import { advantage, allIn, concentrationDC, discipleOfLife, relentlessDC, saveAdvantage, saveDamage, saveOutcome, splitParts } from '../../rules/combat/outcome.js';
@@ -47,6 +49,7 @@ import { esc } from '../../ui/html.js';
 void actAs;
 
 const R = new Map(); // save rounds by id
+const HELD = new Map(); // a player's spell that may still be countered: its id → the rolls it has made
 const OVER = new Set(); // those that are done: a late damage roll of theirs isn't for anyone else
 let panel = null;
 let nextDur = 0; // the duration the DM picked for new conditions (token menu)
@@ -55,25 +58,26 @@ let lastTok = null; // the token whose menu the DM opened last (the Sheet button
 let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
 
-export { castFor, smite, placeTpl, areasUp, push as pushNow }; // for tests and the console
+export { castFor, smite, placeTpl, areasUp, push as pushNow, openOffers }; // for tests and the console
 export const ridersNow = () => import('./dm-riders.js'); // for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, startSave });
   drainStart({ healTok });
   swallowStart({ setCond, startSave });
   traitsStart({ startSave, damage });
   splitStart({ log, panel: actsPanel });
+  promptsStart();
   coverStart({ setCond, logUse, panel: actsPanel });
   regenStart({ startSave, healTok, log });
   featsStart({ startSave, setCond });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears, comesBack }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) || OVER.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
-  hooks.addTo.push(addTo, addToRound);
+  hooks.addTo.push(addTo, addToRound, (of, roll) => !!PL.addToOpen && PL.addToOpen(of, roll));
   hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
   hooks.landed.push(relentless, regenLanded, drainLanded, insideLanded, traitsLanded, (t, dmg, roll) => dmg > 0 && hitBy(t, typesOf(roll)));
@@ -351,6 +355,8 @@ export function fromPlayer(p, d) {
   if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // Turn the Unholy by its name
   if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
+  if (d.k === 'react' && d.c === 'nodmg') return noDamage(me, d.sid);
+  if (d.k === 'react' && d.c === 'take') return answeredBy(me, d), answersChanged(); // may they still? before their page spends anything
   if (d.k === 'react' && d.c === 'counter') return void answered(me, d);
   if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'cover') return takeCover(me);
@@ -375,7 +381,28 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.k === 'smite') return smite(me, d);
-  if (d.k === 'cast') castFor(me, { ...d, tgts: d.tgts || [] });
+  if (d.k === 'cast') castOf(me, { ...d, tgts: d.tgts || [] });
+}
+/** A player's spell: an enemy who can counter it gets the chance first (the DM's card); what it rolls meanwhile waits with it. */
+function castOf(me, d) {
+  const w = d.on ? null : counteredBy(me, String(d.sp || 'a spell'), d.slot || 0);
+  if (!w) return castFor(me, d);
+  const sid = d.sid || '';
+  if (sid) HELD.set(sid, []);
+  w.then((on) => {
+    const rolls = HELD.get(sid) || [];
+    HELD.delete(sid);
+    if (on) {
+      castFor(me, d);
+      for (const roll of rolls) onRoll(roll);
+      return;
+    }
+    if (sid) OVER.add(sid);
+    dropSpell(me.id);
+    const gone = [d.tpl, ...(d.tpls || [])].filter(Boolean);
+    if (gone.length) board.V.tpls = board.V.tpls.filter((T) => !gone.includes(T.id));
+    game.tokChanged();
+  });
 }
 // a player's attack the DM called a hit: the slot's other effects (burning, restrained…), read from the DM's own slots
 async function playerHit(me, tgt, d) {
@@ -385,10 +412,22 @@ async function playerHit(me, tgt, d) {
 }
 // ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {
-  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') toPlayer(p, { t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about ? { ab: r.about } : {}) });
+  toPlayer(p, { t: 'saveEnd', sid: '*' }); // another character's are not theirs any more
+  if (!t) return;
+  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.total === null && ['wait', 'dm'].includes(row.st)) {
+    row.st = 'wait'; // back at their screen before the DM rolled it for them
+    toPlayer(p, askSave(r));
+  }
+  draw();
   for (const m of openContests(t)) toPlayer(p, m);
-  for (const m of openPrompts(t)) toPlayer(p, m);
+  resendTo(p, t);
 }
+/** The caster won't roll this spell's damage (Done, or their turn has passed): its round waits for none. */
+function noDamage(me, sid = '') {
+  for (const r of R.values()) if (r.from === me.id && (!sid || r.sid === sid) && r.spellDmg && !r.spec && r.dmgTotal === null) r.spellDmg = false;
+  draw();
+}
+const askSave = (r) => ({ t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about ? { ab: r.about } : {}) });
 // ---- saving throws
 /**
  * A save for one or more creatures: players get a pop-up (Roll / Cancel), the DM rolls for monsters (secret by default).
@@ -459,12 +498,8 @@ const diceText = (d) => {
   for (const x of d.dice) n[x] = (n[x] || 0) + 1;
   return Object.keys(n).map((k) => `${n[k]}d${k}`).join(' + ') + (d.bonus ? ` + ${d.bonus}` : '') + (d.type ? ' ' + d.type : '');
 };
-const playerOf = (t) => {
-  if (!t || t.k !== 'p' || !net.RS || !net.RS.on) return null;
-  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
-  return null;
-};
 function onRoll(roll) {
+  if (HELD.has(roll.sid)) return HELD.get(roll.sid).push(roll), true;
   const r = roll.sid && R.get(roll.sid);
   if (!r) return !!roll.sid && OVER.has(roll.sid);
   if (/damage/i.test(roll.label)) {
@@ -478,7 +513,7 @@ function onRoll(roll) {
     return true;
   }
   const row = r.rows.find((x) => x.id === roll.who.id) || (roll.who.id === 'dm' ? r.rows.find((x) => x.st === 'dm' && x.total === null) : null);
-  if (!row) return true;
+  if (!row || row.total !== null || row.st === 'done') return true; // it is settled: a late roll changes nothing
   row.total = PL.lab && r.dc ? Math.min(roll.total, r.dc - 1) : roll.total; // in the Lab every save fails
   row.nat = roll.keep >= 0 ? roll.res[roll.keep] : roll.res[roll.dice.indexOf(20)];
   row.st = 'done';
@@ -584,6 +619,7 @@ async function rollFor(r) {
     if (row.st !== 'dm' || row.total !== null) continue;
     const t = game.tokById(row.id);
     if (!t) continue;
+    if (playerOf(t)) toPlayer(playerOf(t), { t: 'saveEnd', sid: r.sid }); // the DM rolls it now
     const v = saveBonus(t, r.a);
     // Bless / Bane dice and advantage (Dodge, Haste, Rage on Strength) on its save too
     const mo = rollMods(t, 'save', r.a, null, null, charOf(t), false, r.about);
@@ -621,6 +657,32 @@ function useReaction(t, why) {
   applySheet(t, sh);
   log(t, [[t.nm || 'Someone', 1], [`: ${why} — no damage, for its reaction`]], !seenByPlayers(t));
 }
+/** Somebody may soak some of it up first (Absorb Elements): asked once, and it lands when they have answered, 20 s on, or at the DM's Apply. */
+function soaks(r) {
+  if (r.asked || PL.lab) return false;
+  r.asked = true;
+  const from = game.tokById(r.from) || null;
+  const extra = { rid: String(r.sid) };
+  const more = { types: r.parts && r.parts.length ? r.parts.map((p) => p.type) : [r.type || ''], live: () => !r.applied };
+  let any = false;
+  for (const row of r.rows) {
+    const t = game.tokById(row.id);
+    if (!t || row.st === 'skip' || t.k !== 'p' || !(damageOf(r, row, t, passedOf(r, row)).n > 0)) continue;
+    if (offerSlots(t, 'damaged', from, extra, 's', more)) any = true;
+    if (offerAround('damaged', from, t, extra, 's', more)) any = true;
+  }
+  if (!any) return false;
+  const until = Date.now() + 20000;
+  const wait = () => {
+    if (r.applied || !R.has(r.sid)) return;
+    if (openFor(r.sid) && Date.now() < until) return void setTimeout(wait, 300);
+    setTimeout(() => applyDamage(r), 1200); // their resistance is on its way
+  };
+  wait();
+  r.pend = true;
+  draw();
+  return true;
+}
 const passedOf = (r, row) => ['saved', 'legendary'].includes(saveOutcome(row, r.dc));
 function applyDamage(r) {
   if (!(r.dmgTotal > 0) || r.applied) return;
@@ -629,7 +691,9 @@ function applyDamage(r) {
     r.pend = true;
     return draw();
   }
+  if (soaks(r)) return;
   r.pend = false;
+  settled(r.sid);
   for (const row of r.rows) {
     const t = game.tokById(row.id);
     if (!t || row.st === 'skip') continue;
@@ -764,7 +828,7 @@ function draw() {
     });
     dock(panel);
   }
-  const list = [...R.values()].slice(-3);
+  const list = [...R.values()]; // all of them: the dock scrolls
   if (list.length && panel.dataset.n !== String(R.size)) dock(panel); // a new round: on top
   panel.dataset.n = String(R.size);
   panel.hidden = !list.length;
@@ -826,6 +890,7 @@ function onTurn(t) {
   if (lastTurn && lastTurn !== t.id) {
     endWithTurn(lastTurn, 'end');
     const late = game.tokById(lastTurn);
+    if (late) noDamage(late); // their Roll damage button went with the turn
     if (late && (late.cond || []).includes('surprised')) setCond(late, 'surprised', 0, null); // over with its first turn
   }
   endWithTurn(t.id, 'start');

@@ -3,9 +3,7 @@
 // sending the character they brought on the join card, and the opportunity attack prompt. The DM table keeps the
 // sheet's state; this page shows it, rolls with the play plug-in's dice and asks the DM for changes.
 import { game, net, ui } from '../table-api.js';
-import { opportunity, opportunitySpell } from './action-bar.js';
-import { CLS } from '../../rules/blocks/cls.js';
-import { loadLive, dock, PL } from '../play/index.js';
+import { loadLive, PL } from '../play/index.js';
 import { blankCharacter, sheetState } from '../../rules/character.js';
 import { addStyle } from './style.js';
 import { attachTips } from './tips.js';
@@ -90,7 +88,7 @@ export function message(m) {
     }
     return;
   }
-  if (m.t === 'oa') oaPrompt(m);
+
 }
 
 export function toggle(show) {
@@ -189,30 +187,3 @@ function pick() {
   };
   f.click();
 }
-
-// an enemy is leaving this player's reach: make an opportunity attack? (only a prompt: they can always say no)
-let oaEl = null;
-function oaPrompt(m) {
-  if (!ME.c || sheetState(ME.st && ME.st.sh).r) return;
-  const melee = ME.c.atk.find((w) => w.hit !== null && !/range|bolt|blast|ray/i.test(w.n + ' ' + w.notes)) || ME.c.atk.find((w) => w.hit !== null);
-  if (!oaEl) {
-    oaEl = document.createElement('div');
-    oaEl.id = 'dnOa';
-    document.body.append(oaEl);
-  }
-  dock(oaEl);
-  oaEl.innerHTML = `<h3>${esc(m.nm)} is leaving your reach</h3><div>Make an <span class="dnRule" data-rule="opportunity attack">opportunity attack</span>? It uses your reaction.</div>
-<div class="row">${melee ? `<button class="primary" data-oa="1">Attack with ${esc(melee.n)}</button>` : ''}${CLS.read && CLS.read.oaSpell && CLS.read.oaSpell(ME.c) ? `<button data-oa="2" title="${esc(CLS.read.oaSpell(ME.c))}: a spell that takes an action and targets only it">Cast a spell</button>` : ''}<button data-oa="0">Let it go</button></div>`;
-  oaEl.hidden = false; // no time limit; the dock nudges until answered
-  oaEl.onclick = (e) => {
-    const b = e.target.closest('[data-oa]');
-    if (!b) return;
-    oaEl.hidden = true;
-    if (b.dataset.oa === '2') return void (opportunitySpell(m) || ui.toast('No spell ready that takes an action and targets one creature.', true));
-    if (b.dataset.oa !== '1') return;
-    // through the Action bar, so the DM decides the hit (A3) and Roll damage follows his verdict
-    if (!opportunity(m)) ui.toast('No melee attack on your sheet to make it with.', true);
-    if (sheetUi && !pane.hidden) setTimeout(() => sheetUi.update(ME.c, ME.st), 300);
-  };
-}
-

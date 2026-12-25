@@ -7,7 +7,7 @@ export const upAfter = (info, slot) => (info.up && ['dmg', 'burst'].includes(inf
 export function riderAt(info, slot) {
   const R = info.onHit;
   const n = stepAt(R.n, slot || info.lvl);
-  return { dice: Array(n).fill(R.dice).flat(), type: R.type || '', what: R.what || '', hit: R.hit ? n : 0 };
+  return { dice: Array(n).fill(R.dice).flat(), type: R.type || '', what: R.what || '', hit: R.hit ? n : 0, ...(R.once ? { once: 1 } : {}) };
 }
 
 /** A failed save's repeat (Phantasmal Killer's 4d10 each turn) with its damage upcast at `slot`. */

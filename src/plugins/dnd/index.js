@@ -273,20 +273,18 @@ export const plugin = {
       return Promise.all([loadLive(), import('../../rules/effects.js')]).then(([live, fx]) => live.playerRoll({ dice: [20], ...(t ? { adv: fx.initEdge(t, c) } : {}), bonus: [...(v ? [{ v, k: 'Initiative' }] : []), ...(c && initMore(c) ? [initMore(c)] : [])], label: 'Initiative' }));
     },
     tvMessage: (m) => {
-      if (DN.role === 'player' && (m.t === 'save' || m.t === 'saveEnd' || m.t === 'prompt' || m.t === 'contest')) {
+      if (DN.role === 'player' && ['save', 'saveEnd', 'prompt', 'contest', 'oa'].includes(m.t)) {
         startPlay().then((p) => p.message(m));
         return true;
       }
       if (DN.role === 'player' && m.t === 'coins') return void import('./coin-pouch.js').then((x) => x.gotCoins(m)), true;
       if (DN.role === 'player' && m.t === 'gift') return void import('./coin-pouch.js').then((x) => x.gotItem(m)), true; // Give item
       if (DN.role === 'player' && m.t === 'cat') return dispatchEvent(new CustomEvent('tm1:cat', { detail: m.list }));
-      if (DN.role !== 'player' || (m.t !== 'sheet' && m.t !== 'oa')) return false;
-      if (m.t === 'sheet') {
-        DN.sheet = m;
-        const b = document.querySelector('#hudBtns [data-p="sheet"]');
-        if (b) b.classList.toggle('hot', !!m.c && !!m.st && m.st.hp <= 0);
-      }
-      if (m.t === 'oa' || playerPart) loadPlayer().then((p) => p.message(m));
+      if (DN.role !== 'player' || m.t !== 'sheet') return false;
+      DN.sheet = m;
+      const b = document.querySelector('#hudBtns [data-p="sheet"]');
+      if (b) b.classList.toggle('hot', !!m.c && !!m.st && m.st.hp <= 0);
+      if (playerPart) loadPlayer().then((p) => p.message(m));
       return true;
     },
   },

@@ -45,7 +45,7 @@ export function playerObjects(objects, secrets, rules) {
 /**
  * @param {object} S  the DM table's state for this level (tvSnap() shape, `lvl` = this level)
  * @param {{index: Map<number, number>, level: number, tokensSeen: Set<string>, tplsSeen: Set<string>,
- *   bloodied: Set<string>, say?: (text: string) => string, looks?: Map<string, {ic?: string, mk?: string}>, gore?: object, scars?: object[], deathSaves?: boolean}} viewer
+ *   bloodied: Set<string>, say?: (text: string) => string, looks?: Map<string, {ic?: string, mk?: string, rch?: number}>, gore?: object, scars?: object[], deathSaves?: boolean}} viewer
  *   index: DM object number -> players' number (from playerObjects); tokensSeen / tplsSeen: ids the party can see;
  *   bloodied: monsters at half hit points or less; say: a text in the words the players may read (rules/player-words.js); looks: the icon and picture key a monster token shows;
  *   gore, scars: the blood and the burnt ground the party can see on this level; deathSaves: the DM shows their marks
@@ -93,6 +93,7 @@ function tokenForPlayers(t, viewer) {
   const look = viewer.looks && viewer.looks.get(t.id);
   if (look && look.ic) r.ic = look.ic;
   if (look && look.mk) r.mk = look.mk;
+  if (look && look.rch) r.rch = look.rch;
   return r;
 }
 /** The death saves everyone may see of a character: all of them when the DM shows them, else only that they are stable. */

@@ -164,6 +164,7 @@ export function rsGive(p, id) {
     if (q !== p && q.tok === id) {
       q.tok = null;
       RS.away.delete(id);
+      rsTo(q, { t: 'saveEnd', sid: '*' }); // what it was asked is somebody else's to answer now
     }
   const was = p.tok && tokById(p.tok);
   if (was && !was.ch) {

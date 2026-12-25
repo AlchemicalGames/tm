@@ -6,6 +6,7 @@ export const B = {
   role: '', el: null, tab: 'a', turnKey: '', srd: [], mon: new Map(), next: null, warned: '', sheetOf: null, toDm: null, armed: null, pend: new Map(),
   power: false, queued: null, seen: null, seenKey: '', rules: null, presets: [],
   actAs: '', // the creature the DM acts as (a monster, an NPC or a player's character), or ''
+  actWas: /** @type {string | null} */ (null), // who he acted as before he answered a reaction for somebody (action-bar.js actAs)
   playing: new Set(), // players' characters the DM plays while their player is away (their turns jump here)
   queue: [], // what to do next once this attack is settled (Multiattack's chain, Scorching Ray's rays…)
   smite: null, // a smite spell waiting for the next weapon hit ({ n, dice, type, save, cond })

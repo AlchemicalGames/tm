@@ -222,7 +222,8 @@ export function barOf(s, L, c) {
     } else if (b.b === 'note') {
       if (b.tell && !o.nomech) o.nomech = 'tell';
       if (b.dm && !o.nomech) o.nomech = 'dm';
-    } else if (b.b === 'trigger') Object.assign(o, { trig: b.on }, b.size ? { trigSize: b.size } : {}, b.how ? { trigHow: b.how } : {});
+    } else if (b.b === 'trigger') Object.assign(o, { trig: b.on }, b.size ? { trigSize: b.size } : {}, b.how ? { trigHow: b.how } : {}, b.ft ? { trigFt: b.ft } : {}, b.ally ? { trigAlly: 1 } : {}, b.types ? { trigTypes: b.types } : {}, b.of ? { trigOf: b.of } : {});
+    else if (b.b === 'revive' && b.how === 'drop to 1') o.upTo = 1; // Relentless Endurance
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
       else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };

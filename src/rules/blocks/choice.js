@@ -12,7 +12,7 @@ export function choiceOf(b) {
   const of = String((b && b.of) || '');
   const names = (of.includes(';') ? of.split(';') : of.split(/,|\bor\b/)).map((x) => x.trim()).filter(Boolean);
   if (names.length < 2) return null;
-  if (list(b.with).length) return names.map((n, i) => ({ n, block: b.with[i] || null }));
+  if (list(b.with).length) return names.map((n, i) => ({ n, block: b.with[i] || null, ...(TYPES.includes(n) ? { type: n } : {}) }));
   if (names.every((n) => TYPES.includes(n))) return names.map((n) => ({ n, type: n }));
   if (names.every((n) => CONDS.includes(n))) return names.map((n) => ({ n, cond: n }));
   return null;

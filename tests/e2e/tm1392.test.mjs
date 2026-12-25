@@ -12,7 +12,7 @@ after(async () => { await R?.stop(); });
 
 const CHAMPION = cleanCharacter({ nm: 'Brakk', cls: 'Fighter 3', lvl: 3, hp: 28, speed: 30, ab: { str: 16, dex: 14 }, feats: 'Martial Archetype: Champion\nImproved Critical',
   atk: [{ n: 'Longsword', hit: 25, dmg: '1d8+3 slashing' }, { n: 'Silvered Longsword', hit: 25, dmg: '1d8+3 slashing' }] });
-const WIZARD = cleanCharacter({ nm: 'Brakk', cls: 'Wizard 3', lvl: 3, hp: 18, speed: 30, ab: { int: 16 }, slots: [{ lvl: 1, n: 4 }], spells: [{ n: 'Shield', lvl: 1 }] });
+const WIZARD = cleanCharacter({ nm: 'Brakk', cls: 'Wizard 3', lvl: 3, hp: 18, speed: 30, ab: { int: 16 }, slots: { 1: 4 }, spells: [{ n: 'Shield', lvl: 1 }] });
 const tokenOf = (page, id) => run(page, 'return JSON.parse(JSON.stringify(t.tokById(arg)))', id);
 /** Condition c from the token `by` ('' nobody), as a rule would put it on. */
 const give = (dm, id, c, by, dur = 6, till = '') => run(dm, 'const m = await T.fx.dnd.dmPlayNow(); return m.setCond(t.tokById(arg[0]), arg[1], 1, t.tokById(arg[2]) || undefined, arg[3], arg[4])', [id, c, by, dur, till]);

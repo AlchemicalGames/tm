@@ -434,7 +434,7 @@ export function welcome(p) {
   const t = game.tokById(p.tok);
   if (t && t.ch) sendSheet(t);
   else if (t) net.rsTo(p, { t: 'sheet', c: null, st: stOf({ hp: t.hpMax || 1 }, t) });
-  if (t) for (const fn of hooks.welcome) fn(p, t); // prompts still waiting for them are sent again
+  for (const fn of hooks.welcome) fn(p, t); // prompts still waiting for them are sent again
 }
 /** A player picked one of the saved characters on the join card (hook remoteClaim). */
 export function claimed(p) {
@@ -482,6 +482,7 @@ export function fromPlayer(p, d) {
     if (d.hp !== undefined) patch.hp = d.hp;
     if (d.thp !== undefined) patch.thp = d.thp;
     if (d.sh) patch.sh = mergeSh(t, d.sh, d.gave);
+    if (d.sh && !d.sh.rd) patch.sh = { ...patch.sh, rd: '' }; // what they had readied is used
     if (d.sh && B.house.ds !== 1) patch.sh = { ...patch.sh, ds: sheetState(t.sh).ds }; // their page doesn't know the marks
     if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
       // damage counts what temporary HP soaked up too
@@ -515,16 +516,6 @@ export function hasScreen(t) {
   return false;
 }
 // ---- turns, movement and opportunity attacks (called each time the table's state goes out)
-const reach = (a, b, ft = 5) => {
-  // within 5 ft: the tokens' squares touch (sizes count); 10 ft with a reach weapon
-  const ra = (a.sz || 1) * CELL / 2;
-  const rb = (b.sz || 1) * CELL / 2;
-  const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
-  const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
-  return Math.max(dx, dy) < CELL * (ft / 5 - 0.5);
-};
-/** a character's reach: its longest melee weapon (a glaive, a whip: 10 ft), else 5 ft. */
-export const pcReach = (c) => Math.max(5, ...((c && c.atk) || []).map((w) => rangeOf(`${w.notes || ''} ${w.n || ''}`)).filter((r) => !r.ranged).map((r) => r.rng));
 export function tick() {
   const { V } = board, { CB } = game, { RS } = net;
   if (!V.loaded) return;
@@ -560,35 +551,8 @@ export function tick() {
       t.sh = s;
     }
     for (const fn of hooks.moved) fn(t, was); // a player walking away from a monster
-    const pushed = t.forced;
     if (tele) delete t.forced;
     delete t.tp;
-    // an enemy leaving a player's reach: that player may make an opportunity attack (if their reaction is free; not when
-    // it took Disengage or was pushed)
-    // only a creature moving on its own turn (one the DM moves at another time counts as forced, like a
-    // push); never one the players can't see (hidden by the DM, invisible): its id isn't sent; only to a player who can
-    // react (not paralyzed, stunned, unconscious or incapacitated); party members with no screen: the DM is offered it
-    const seenBy = !t.hide && !(t.cond || []).includes('invisible') && (!game.tokPlayers || game.tokPlayers(t, was.x, was.y)); // seen where it was, in reach
-    // a feature that stops a creature (Sentinel's slot) gets its opportunity attack even when it disengaged;
-    // one with an 'enters reach' trigger (Polearm Master, Brace) is offered an attack when it comes into reach
-    const dis = slipsAway(t) || (t.k !== 'p' && !!t.mon && monsterHas(library.srd && library.srd.m[t.mon], 'flyby'));
-    if (fighting && cur === t.id && seenBy && oaTrigger(B.aslots) && t.k !== 'p' && !(t.cond || []).includes('dead') && !pushed && RS && RS.on) {
-      const from = { ...t, x: was.x, y: was.y };
-      for (const p of RS.pl.values()) {
-        const pt = p.on && p.tok && game.tokById(p.tok);
-        if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || !canReact(pt, sheetState(pt.sh).r)) continue;
-        const c = charOf(pt);
-        const ft = pcReach(c);
-        if (reach(from, pt, ft) && !reach(t, pt, ft) && (!dis || (CLS.read && CLS.read.oaStops(c)))) toPlayer(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
-        const comes = !reach(from, pt, ft) && reach(t, pt, ft) && CLS.read ? CLS.read.reactsTo(c, 'enters reach').filter((x) => x.wpn) : [];
-        for (const x of comes) toPlayer(p, { t: 'prompt', kind: 'strike', on: 'enters reach', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64), sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64) });
-      }
-      for (const pt of V.tokens) {
-        if (pt.k !== 'p' || !pt.ch || pt.lv !== t.lv || hasScreen(pt) || !(pt.hp > 0) || !canReact(pt, sheetState(pt.sh).r)) continue;
-        const ft = pcReach(charOf(pt));
-        if (reach(from, pt, ft) && !reach(t, pt, ft) && (!dis || (CLS.read && CLS.read.oaStops(charOf(pt))))) for (const fn of hooks.oaDm) fn(pt, t);
-      }
-    }
   }
   // anything changed on a player's token goes to them
   for (const t of V.tokens) if (t.k === 'p' && seen.sig.get(t.id) !== sigOf(t)) sendSheet(t);
@@ -634,7 +598,7 @@ const queue = [];
 let lastTarget = '';
 // dm-play.js hears about rolls and landed damage through these. confirm (the DM decides a player's hit or
 // damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
-export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], placed: [], moved: [], oaDm: [], welcome: [], rested: [] }; // placed(t, was) — a token is somewhere else, another level too; moved(t, was) — it moved on its level; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], placed: [], moved: [], welcome: [], rested: [] }; // placed(t, was) — a token is somewhere else, another level too; moved(t, was) — it moved on its level; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

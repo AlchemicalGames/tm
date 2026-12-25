@@ -15,11 +15,10 @@ import { PL, fx, loadReveal, dock, seenByPlayers, toPlayer, toPlayers } from '..
 import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { acNow } from '../../rules/gear.js';
-import { readSheet, resourcesOf, supDie } from '../../rules/actions.js';
-import { acMods, acWith, canReact, gapFt, sizeRank } from '../../rules/effects.js';
+import { acMods, acWith, canReact, gapFt } from '../../rules/effects.js';
 import { monsterSlots } from '../../rules/monsters.js';
 import { coverOf, withoutCover } from '../../rules/cover.js';
-import { norm } from '../../rules/features.js';
+import { isHostile } from '../../rules/combat/opportunity.js';
 import { d20Of } from '../../rules/dice.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -27,7 +26,8 @@ import { characterHas, monsterHas } from '../../rules/combat/features.js';
 import { sourceOf } from '../../rules/combat/source.js';
 import { charOf, damage, log, hooks } from './dm.js';
 import { typesOf } from './dm-regen.js';
-import { prompt as barPrompt } from './action-bar.js';
+import { offer, offerAround, offerDied, offerDropped, offerSlots } from './dm-offers.js';
+import { openFor, playerOf, settled } from './dm-prompts.js';
 import { B, aboutFoe, strike } from './bar-state.js';
 import { fxCrit } from '../../rules/blocks/fx.js';
 import { struck } from './dm-feats.js';
@@ -280,6 +280,14 @@ function choose(box, v) {
   landDamage(roll, v, t, roll.total + box.extra);
   sendVerdict(roll, v === 'none' ? 'none' : v, t);
 }
+/** This creature's spell came to nothing (countered): its rolls still waiting here go. */
+export function dropSpell(id) {
+  for (const box of boxes.filter((b) => b.roll.who.id === id && howOf(b.roll) === 's')) {
+    close(box);
+    settled(box.roll.id);
+    sendVerdict(box.roll, box.kind === 'atk' ? 'miss' : 'none', box.tgt);
+  }
+}
 /** A roll that adds to one waiting here (Precision Attack, a luck point): the total goes up and the suggestion follows. */
 export function addTo(of, roll) {
   const box = boxes.find((b) => b.roll.id === of);
@@ -306,6 +314,7 @@ function blocks(t) {
 // ---- the verdict: to every screen (the roller's result plays out; the hit lands or the miss flies past)
 /** The DM's word on a damage roll: it lands, or (they are immune) does nothing, which can still split a pudding. */
 function landDamage(roll, v, t, total) {
+  settled(roll.id);
   if (!t) return;
   if (v === 'none') return void (suggestDmg(roll, t).v === 'none' && api.hitBy && api.hitBy(t, typesOf(roll)));
   const { parts, n } = cutOf(roll, t, total);
@@ -332,6 +341,7 @@ function sendVerdict(roll, v, t) {
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));
 }
 function verdict(roll, v, t) {
+  settled(roll.id); // what was offered for this roll is over: a late yes costs nothing
   parried(roll);
   sendVerdict(roll, v, t);
   const from = roll.who && game.tokById(roll.who.id);
@@ -347,43 +357,41 @@ function verdict(roll, v, t) {
   }
   // a monster's melee attack on a player missed: their reactions for that moment (Riposte, Tipsy Sway…)
   if (v === 'miss' && t && t.k === 'p' && from && from.k !== 'p' && how === 'm') offerSlots(t, 'missed', from);
-  if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') offerSlots(t, 'hit', from, {}, how);
+  if (v !== 'miss' && t && from && isHostile(from)) {
+    if (t.k === 'p') offerSlots(t, 'hit', from, {}, how);
+    offerAround('hit', from, t, {}, how);
+  }
   if (v !== 'miss' && t && from) answerHit(t, from, how === 'm' || (how === 's' && gapFt(from, t, CELL) <= 5));
   // Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
-    const c = charOf(t);
-    if (!RX.has(roll.id) && hasShield(c) && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t, roll)) ? { stops: 1 } : {}, true);
+    if (!RX.has(roll.id) && !(t.cond || []).includes('shielded') && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t, roll)) ? { stops: 1 } : {}, true);
   }
 }
-const playerOf = (t) => {
-  if (!t || !net.RS || !net.RS.on) return null;
-  for (const p of net.RS.pl.values()) if (p.on && p.tok === t.id && !(net.RS.away && net.RS.away.has(t.id))) return p; // silent for 16 s = no screen
-  return null;
-};
 // ---- reactions offered while the DM decides — rid -> { shield, uncanny, deflect: 'wait' | 'yes' | 'no', red, until, tid }
 const RX = new Map();
 const WAIT = 20000;
-const hasShield = (c) => !!c && (c.spells || []).some((s) => /^shield$/i.test(String(s.n).replace(/^zzz_\s*/i, '').trim()));
 function early(roll, atk, t, from) {
   const c = charOf(t);
-  if (!c || sheetState(t.sh).r) return;
+  if (!c || !canReact(t, sheetState(t.sh).r)) return;
   const x = { tid: t.id, until: Date.now() + WAIT };
+  const rid = String(roll.id).slice(0, 40);
   if (atk) {
     const ac = acOf(t, roll);
     const nat = d20Of(roll);
     // only when +5 AC could turn it into a miss (not a natural 20, and a natural 1 misses anyway)
-    if (hasShield(c) && ac && nat !== 20 && nat !== 1 && roll.total >= ac && shieldWouldStop(roll.total, ac) && !(t.cond || []).includes('shielded')) {
-      if (offer(t, 'shield', from, { stops: 1, rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait'; // (never the total: the roll is still the DM's)
+    if (ac && nat !== 20 && nat !== 1 && roll.total >= ac && shieldWouldStop(roll.total, ac) && !(t.cond || []).includes('shielded')) {
+      if (offer(t, 'shield', from, { stops: 1, rid }, true)) x.shield = 'wait'; // (never the total: the roll is still the DM's)
     }
-    offerSlots(t, 'attacked', from, {}, howOf(roll)); // Warding Flare, a luck point against the attacker…
+    offerSlots(t, 'attacked', from, { rid }, howOf(roll)); // Warding Flare, a luck point against the attacker…
   } else {
     const how = howOf(roll);
     const n = Math.min(9999, roll.total);
-    if (isMissiles(roll) && hasShield(c) && !(t.cond || []).includes('shielded') && offer(t, 'shield', from, { on: 'missiles', rid: String(roll.id).slice(0, 40) }, true)) x.shield = 'wait';
-    if (how !== 's' && offer(t, 'uncanny', from, { n, rid: String(roll.id).slice(0, 40) })) x.uncanny = 'wait';
-    if (FAR.test(how) && offer(t, 'deflect', from, { n, rid: String(roll.id).slice(0, 40) })) x.deflect = 'wait';
+    if (isMissiles(roll) && !(t.cond || []).includes('shielded') && offer(t, 'shield', from, { on: 'missiles', rid }, true)) x.shield = 'wait';
+    if (how !== 's' && offer(t, 'uncanny', from, { n, rid })) x.uncanny = 'wait';
+    if (FAR.test(how) && offer(t, 'deflect', from, { n, rid })) x.deflect = 'wait';
   }
-  if (x.shield || x.uncanny || x.deflect) {
+  if (!atk && offerSlots(t, 'damaged', from, { rid }, howOf(roll), { types: typesOf(roll) })) x.soak = 1; // what answers damage before it lands (Absorb Elements)
+  if (x.shield || x.uncanny || x.deflect || x.soak) {
     RX.set(roll.id, x);
     setTimeout(refresh, WAIT + 100);
   }
@@ -399,13 +407,15 @@ export function reactedFrom(me, d) {
   if (d.on) for (const k of ['shield', 'uncanny', 'deflect']) if (k !== d.c && x[k] === 'wait') x[k] = 'no';
   refresh();
 }
-const pending = (x) => !!x && Date.now() < x.until && ['shield', 'uncanny', 'deflect'].some((k) => x[k] === 'wait');
+/** Somebody answered an offer (what a yes does is on its way): the cards on show look again. */
+export const answersChanged = () => void setTimeout(refresh, 700);
+const pending = (x, rid) => !!x && Date.now() < x.until && (['shield', 'uncanny', 'deflect'].some((k) => x[k] === 'wait') || (!!x.soak && openFor(rid)));
 /** The suggestion with the target's reactions counted: { v, why, wait }. */
 function reacted(roll, s, atk, t) {
   const x = RX.get(roll.id);
   if (!x || !t || x.tid !== t.id) return s;
   const who = t.nm || 'They';
-  if (pending(x)) return { ...s, wait: `Waiting for ${who}: ${x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
+  if (pending(x, roll.id)) return { ...s, wait: `Waiting for ${who}: ${!['shield', 'uncanny', 'deflect'].some((k) => x[k] === 'wait') ? 'a reaction to the damage' : x.shield === 'wait' ? 'Shield' : x.uncanny === 'wait' && x.deflect === 'wait' ? 'Uncanny Dodge or Deflect Missiles' : x.uncanny === 'wait' ? 'Uncanny Dodge' : 'Deflect Missiles'}…` };
   if (atk && x.shield === 'yes') return withShield({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), critOn: roll.cr || 20 }); // Shield's +5 is on now (acMods)
   if (!atk && x.shield === 'yes') return { v: 'none', why: 'Shield stops magic missiles' };
   if (!atk && (x.uncanny === 'yes' || x.red > 0)) {
@@ -420,113 +430,6 @@ function reducedBy(roll, t, parts) {
   return x && t && x.tid === t.id ? afterReactions(parts, { reduce: x.red, halve: x.uncanny === 'yes' }) : parts;
 }
 export const reactions = () => [...RX.entries()].map(([rid, x]) => ({ rid, ...x }));
-/** offer a player every reaction slot they have for this moment (their trigger blocks): an attack with it
- *  ('strike': Riposte, Sentinel, Brace, Polearm Master), a damage reduction ('reduce': Parry) or anything else ('slot').
- *  Uncanny Dodge, Deflect Missiles and Shield keep their own offers (the DM's suggestion waits for them). `how`: how it was attacked (howOf). */
-export function offerSlots(t, on, other, extra = {}, how = 'm') {
-  const c = charOf(t);
-  if (!c || !CLS.read || sheetState(t.sh).r || (!playerOf(t) && t.k !== 'p')) return false;
-  let any = false;
-  for (const x of CLS.read.reactsTo(c, on)) {
-    if (x.halve || (x.reduce && on === 'ranged hit') || (x.trigHow === 'melee' && how !== 'm')) continue;
-    if (x.cost && !canPayRes(t, c, x.cost)) continue;
-    if (x.trigSize === 'large' && other && sizeRank(other, library.srd) < 3) continue; // Giant Killer
-    const kind = x.wpn ? 'strike' : x.reduce ? 'reduce' : 'slot';
-    const d = (x.ownRide && x.ownRide.sup) || (x.reduce && x.reduce.sup) ? supDie(c, sheetState(t.sh).rs.sup || 0) : 0;
-    if (offer(t, kind, other, { ...extra, on, sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64), ...(d ? { d } : {}) }, true)) any = true;
-  }
-  return any;
-}
-// a cost the character can still pay from their counters (superiority dice, ki, a feature's own uses)
-function canPayRes(t, c, cost) {
-  const used = sheetState(t.sh).rs || {};
-  const pools = resourcesOf(c);
-  return Object.entries(cost).every(([k, n]) => {
-    const p = pools.find((r) => r.id === k);
-    return !p || p.max - (used[k] || 0) >= n;
-  });
-}
-/** Offer a player a reaction they have (Uncanny Dodge, Deflect Missiles, Shield, a trigger slot) — only if the reaction is free. */
-export function offer(t, kind, other, extra = {}, known = false) {
-  const p = playerOf(t);
-  const c = charOf(t);
-  if (!c || sheetState(t.sh).r || (!p && t.k !== 'p')) return;
-  const names = readSheet(c).acts.map((a) => norm(a.n));
-  const want = { uncanny: 'uncanny dodge', deflect: 'deflect missiles' }[kind];
-  // Uncanny Dodge and Deflect Missiles from the class slots' trigger blocks (a rogue 5+, a monk 3+, a Hunter 15+)
-  if (!known && !(want && names.some((n) => n.startsWith(want))) && !((kind === 'uncanny' || kind === 'deflect') && CLS.read && CLS.read.reacts(c, kind))) return;
-  const msg = { t: 'prompt', kind, id: other ? other.id : '', nm: other ? String(other.nm || 'A creature').slice(0, 64) : '',
-    d: 0, ...extra };
-  if (p) sent(t, msg);
-  else dmPrompt(t, msg); // no screen (dropped out, in person, nobody plays it): the DM's pop-up
-  return true;
-}
-/** a downed character's turn starts: a death save pop-up (theirs, or the DM's when they have no screen). */
-export function offerDeath(t) {
-  const c = charOf(t);
-  const ds = sheetState(t.sh).ds;
-  if (!c || t.k !== 'p' || (t.hp || 0) > 0 || (t.cond || []).includes('dead') || ds[0] >= 3 || ds[1] >= 3) return false;
-  const msg = { t: 'prompt', kind: 'death', id: t.id, nm: String(t.nm || 'You').slice(0, 64) };
-  const p = playerOf(t);
-  if (p) sent(t, msg, ds[0] + ds[1]);
-  else dmPrompt(t, msg);
-  return true;
-}
-// ---- prompts sent to a player, kept so a player who reconnects gets the ones still open again
-const SENT = new Map(); // token id -> [{ msg, at, ds }]
-function sent(t, msg, ds = -1) {
-  const p = playerOf(t);
-  if (p) toPlayer(p, msg);
-  const L = (SENT.get(t.id) || []).filter((o) => Date.now() - o.at < 600000);
-  L.push({ msg, at: Date.now(), ds });
-  SENT.set(t.id, L.slice(-6));
-}
-/** The prompts still waiting for this token's player: reactions not yet answered (a minute at most), a death save not rolled. */
-export function openPrompts(t) {
-  const L = SENT.get(t.id) || [];
-  const out = L.filter(({ msg, at, ds }) => {
-    if (msg.kind === 'death') {
-      const s = sheetState(t.sh).ds;
-      return (t.hp || 0) <= 0 && s[0] + s[1] === ds && Date.now() - at < 600000;
-    }
-    if (msg.rid) {
-      const x = RX.get(msg.rid);
-      return pending(x) && x[msg.kind] === 'wait';
-    }
-    return Date.now() - at < 60000;
-  });
-  SENT.set(t.id, out);
-  return out.map((o) => o.msg);
-}
-/** a reaction offered to a party member with no screen goes to the DM, acting as them for that moment. */
-function dmPrompt(t, msg) {
-  const prev = B.actAs || '';
-  B.actAs = t.id; // only while the pop-up is made (an aim the DM has going isn't touched); a click on it acts as them
-  try {
-    barPrompt({ ...msg, for: t.nm || 'Them' });
-  } finally {
-    B.actAs = prev;
-  }
-}
-/** Commander's Strike: a player gave up an attack; their ally gets "attack with your reaction (+dN damage)". */
-export function commander(me, ally) {
-  const c = charOf(me);
-  const p = playerOf(ally);
-  if (!p) {
-    ui.toast(`${ally.nm || 'That creature'} isn’t a player: Commander’s Strike is yours to run.`, true);
-    return;
-  }
-  toPlayer(p, { t: 'prompt', kind: 'commander', id: me.id, nm: String(me.nm || 'An ally').slice(0, 64), d: c ? supDie(c, Math.max(0, (sheetState(me.sh).rs.sup || 1) - 1)) : 8 });
-}
-// a monster attacks someone: a player next to it (not the target) with an 'ally attacked' reaction (Sentinel, Protection)
-function sentinels(from, to, how) {
-  if (!from || from.k === 'p') return;
-  for (const t of board.V.tokens) {
-    if (t.k !== 'p' || t.id === (to && to.id) || t.lv !== from.lv || !(t.hp > 0)) continue;
-    const ft = Math.max(Math.abs(t.x - from.x), Math.abs(t.y - from.y)) / CELL;
-    if (ft <= ((t.sz || 1) + (from.sz || 1)) / 2 + 0.05) offerSlots(t, 'ally attacked', from, {}, how);
-  }
-}
 // damage landed on a token (hook from dm.js): players see it (A4); Parry is offered for melee damage
 // the damage number shows over monsters too (the number applied, never their HP), on every screen,
 // once that damage roll's dice have landed there (`rid`); "(resisted)" when it was halved
@@ -541,7 +444,13 @@ function landed(t, n, roll) {
   fx().then((f) => f.message(m));
   const from = roll && roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
   // Parry and the like (Uncanny Dodge and Deflect Missiles are offered on the damage pop-up, before it lands)
-  if (!mon && n > 0 && from && from.k !== 'p' && howOf(roll) === 'm') offerSlots(t, 'damaged', from, { n });
+  if (n > 0 && (!from || isHostile(from)) && !isHostile(t)) {
+    const how = roll ? howOf(roll) : 's';
+    if (!mon) offerSlots(t, 'damaged', from, { n }, how);
+    offerAround('damaged', from, t, { n }, how);
+  }
+  if (!mon && t.hp <= 0) offerDropped(t);
+  if (n > 0 && t.hpMax > 0 && t.hp <= 0) offerDied(t);
 }
 /** Healing landed: "+8" over the creature on every screen (players and NPCs), green plusses, the heal sound. */
 export function healed(t, n, by, { rid = '', temp = false, fx: own = '' } = {}) {
@@ -565,7 +474,11 @@ function revealHook(roll) {
   if (!document.querySelector('#plReveal .plConfirm')) revealLooks = allLooks();
   let tgt = pickTarget(roll);
   const from = roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
-  if (atk && roll.to) sentinels(from, tgt, howOf(roll));
+  if (atk && roll.to && from && tgt) {
+    offerAround('ally attacked', from, tgt, {}, howOf(roll));
+    offerAround('attacked', from, tgt, { rid: String(roll.id).slice(0, 40) }, howOf(roll)); // Cutting Words
+  }
+  if (dmg && roll.to && from && tgt) offerAround('damaged', from, tgt, { rid: String(roll.id).slice(0, 40) }, howOf(roll), { types: typesOf(roll) });
   // Shield is offered before the verdict, Uncanny Dodge and Deflect Missiles before the damage lands;
   // the suggestion waits for the answer (or 20 s) and then counts it
   const asked = new Set();

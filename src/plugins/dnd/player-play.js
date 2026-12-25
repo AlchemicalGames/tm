@@ -6,7 +6,7 @@ import { game, board, camera, net, ui } from '../table-api.js';
 import { hudPanel, dock, hudSettings, loadDiceLook } from '../play/index.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
 import { setTheme, themeSwatches } from '../../ui/play-look.js';
-import { startBar, savePrompt, saveEnd, prompt, contestPrompt } from './action-bar.js';
+import { startBar, savePrompt, saveEnd, prompt, oaPrompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
 import { exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
@@ -92,6 +92,7 @@ export function message(m) {
   if (m.t === 'save') savePrompt(m, () => DNs.sheet);
   if (m.t === 'saveEnd') saveEnd(m);
   if (m.t === 'prompt') prompt(m); // Riposte, Sentinel, Parry, Commander's Strike; Shield, Uncanny Dodge, Deflect Missiles, a shove's choice
+  if (m.t === 'oa') oaPrompt(m); // an enemy is leaving their reach
   if (m.t === 'contest') contestPrompt(m); // grapple, shove, escape
 }
 

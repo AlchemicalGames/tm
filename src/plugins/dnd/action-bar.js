@@ -19,6 +19,7 @@ import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, T
 import { slotsLeft, sheetState } from '../../rules/character.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
+import { inHand } from '../../rules/combat/opportunity.js';
 import { acMods, acWith, dragHalves, markCanMove, slowedDown, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
@@ -152,11 +153,14 @@ function combat() {
 }
 
 /** the DM acts as this creature (its id), or as nobody ('') — the bar follows the turn again. */
-export function actAs(id) {
+/** `turn`: only for the reaction being answered: the bar goes back to whoever he was acting as at the next turn. */
+export function actAs(id, turn = false) {
+  if (!turn) B.actWas = null;
+  else if (B.actWas === null && B.actAs !== id) B.actWas = B.actAs;
   B.actAs = id || '';
   hideNext();
   if (aiming()) cancelAim();
-  B.tab = 'a';
+  B.tab = turn ? 'r' : 'a';
   lastSig = '';
   draw();
 }
@@ -377,6 +381,10 @@ function tick() {
       B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: cur.x, py: cur.y, rs: was ? { ...was.rs, lg: 0 } : {} }); // its uses stay; legendary actions come back
       if (DM.turnStarted) DM.turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
     }
+    if (B.actWas !== null && !(B.next && B.next.dataset.stay)) { // a reaction he answered for somebody is over
+      B.actAs = B.actWas;
+      B.actWas = null;
+    }
     if (B.actAs && !(cur && cur.id === B.actAs) && cur && B.playing.has(cur.id)) B.actAs = ''; // an away player's turn: the bar jumps to them
     if (!(B.next && B.next.dataset.stay) || (A && A.t && A.t.id === F.cur)) hideNext(); // a reaction being picked outlasts the turn it answers
     if (aiming()) cancelAim();
@@ -491,7 +499,7 @@ function draw(A = actor()) {
   const std = [];
   const free = [];
   // a weapon's attack shows only while the weapon is equipped (attacks with no item always show)
-  list.forEach((t, i) => !unequipped.has(t.n) && (STD.has(t.id) ? std : FREE.has(t.id) ? free : own).push(aslot(t, i)));
+  list.forEach((t, i) => inHand(t, unequipped) && (STD.has(t.id) ? std : FREE.has(t.id) ? free : own).push(aslot(t, i)));
   const split = std.findIndex((h) => / k-int|--kc:#5cc970/.test(h));
   if (split > 0) std.splice(split, 0, '<i class="sdiv"></i>');
   box.className += ' split';
@@ -829,6 +837,7 @@ const altLeft = (A, t) => A.kind === 'pc' && t.alt && Object.entries(t.alt).ever
 /** Spend what a slot costs and the action it uses. `slot`: the slot level picked (upcasting). */
 function spend(A, t, tab, slot = 0) {
   patch(A, (sh) => {
+    if (t.readied) sh.rd = '';
     if (A.kind === 'pc' && A.c) {
       // a free cast from a feat (Shadow Touched) goes first, then a slot
       const alt = t.alt && altLeft(A, t);
@@ -876,7 +885,7 @@ function refund(k) {
 }
 
 // the reactions offered at their moment and the save pop-ups live in reactions.js (they use the bar's own parts)
-export { savePrompt, saveEnd, prompt, opportunity, opportunitySpell, reactAttack, contestPrompt } from './reactions.js';
+export { savePrompt, saveEnd, prompt, oaPrompt, reactAttack, contestPrompt } from './reactions.js';
 
 export { hudPanel, loadLive };
 export function selectTab(k) {

@@ -134,7 +134,7 @@ export function reachOfMonster(m) {
 /** Slowed by the spell, a golem or a dragon's breath: no reactions, one attack a turn, an action or a bonus action. */
 export const slowedDown = (t) => has(t, 'slowed') || has(t, 'sluggish');
 /** Can this creature make an opportunity attack now? (its reaction free, not incapacitated, not dead) */
-export const canReact = (t, usedReaction) => !usedReaction && !slowedDown(t) && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0 && t.k !== 'p');
+export const canReact = (t, usedReaction) => !usedReaction && !slowedDown(t) && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0);
 /** Feet between two tokens' edges on the grid (5-ft squares, diagonals 5 ft; sizes count), 0 when adjacent squares touch. */
 export function gapFt(a, b, cell) {
   const ra = ((a.sz || 1) * cell) / 2;
@@ -145,7 +145,7 @@ export function gapFt(a, b, cell) {
 }
 /**
  * Item 4 / 21: the enemies whose reach a move leaves. `path`: the points the mover passes ([{x, y}], the start first),
- * `enemies`: [{ t, reach (ft), canSee }]. A move leaves an enemy's reach when a point is inside it and a later one isn't.
+ * `enemies`: [{ t, reach (ft), canSee, open(point): no wall between }]. A move leaves an enemy's reach when a point is inside it and a later one isn't.
  * No one when the mover took Disengage (or is moved by someone else: shove, teleport).
  */
 export function leavesReach(mover, path, enemies, cell, { disengaged = false, forced = false } = {}) {
@@ -154,13 +154,15 @@ export function leavesReach(mover, path, enemies, cell, { disengaged = false, fo
   for (const e of enemies) {
     if (!e || !e.t || e.t.id === mover.id || e.canSee === false) continue;
     let inside = false;
+    let last = null;
     for (const p of path) {
       const here = gapFt({ ...mover, x: p.x, y: p.y }, e.t, cell) <= e.reach;
-      if (inside && !here) {
+      if (inside && !here && (!e.open || e.open(last))) {
         out.push(e.t);
         break;
       }
       inside = here;
+      last = p;
     }
   }
   return out;

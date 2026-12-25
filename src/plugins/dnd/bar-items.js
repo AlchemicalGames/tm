@@ -142,7 +142,7 @@ const grantKey = (id) => 'ul' + [...String(id)].reduce((h, ch) => (h * 31 + ch.c
 export function readyPick(A, t, tab) {
   const done = (x) => {
     spend(A, t, tab);
-    if (x) B.readied = { who: A.t.id, t: x };
+    if (x) patch(A, (sh) => { sh.rd = String(x.id).slice(0, 80); });
     log(A, { ...t, ann: x ? `readied ${x.n} — tell the DM the trigger` : t.ann || 'readied an action — tell the DM the trigger' }, null, true);
   };
   const opts = list(A.aslots && A.aslots.a).filter((x) => x && (x.atk || x.k === 'spell' || x.hit !== undefined) && x.k !== 'mech' && x.k !== 'int').slice(0, 10);
