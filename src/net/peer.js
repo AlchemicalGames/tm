@@ -2,7 +2,7 @@
 // settings), loaded only when a page needs it (the DM ticks Remote screens, or a player opens play.html).
 //
 // Every message that arrives goes through the schema (src/net/schema.js) before anyone sees it, and a remote
-// player may send at most 20 messages a second (v63's limit). Sessions work while the DM's browser is open.
+// player may send at most 60 messages a second (v63 had 20: a few quick clicks went over it). Sessions work while the DM's browser is open.
 import { validate } from './schema.js';
 
 /** The PeerJS id the DM's table listens on. "tm1-" keeps TM1 apart from v63 tables ("tme-"). */

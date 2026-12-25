@@ -195,3 +195,10 @@ test('a player given another character leaves the old one’s questions behind',
   assert.equal((await table(dm, 'return m.openOffers()')).find((o) => o.kind === 'shield').tok, tok, 'it stays with the character');
   await done(page, dm);
 });
+
+test('quick clicks: forty messages at once and the last spend still counts', async () => {
+  const { dm, page, tok } = await start([['m1', 'Zorblax', 'ogre', 1, 0]]);
+  await run(page, 'for (let i = 1; i <= 40; i++) L.rpSend({ t: "chset", sh: { ...T.fx.dnd.DN.sheet.st.sh, ft: i } })');
+  assert.ok(await until(async () => (await tokenOf(dm, tok)).sh.ft === 40, 4000));
+  await done(page, dm);
+});

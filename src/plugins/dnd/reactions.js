@@ -188,6 +188,7 @@ export function prompt(m, tries = 0) {
   const A = BAR.actor();
   const toDmAs = (x) => toDm(x, A && A.t); // on the DM table (a party member with no screen) it's carried out here
   if (!A || !A.c) return soon(m, prompt, tries);
+  if (B.role === 'player' && m.sid && tries < 20 && !slotOf(A, m.sid)) return soon(m, prompt, tries); // a page just opened: its class's reactions are still loading
   // one box per reaction, so Parry and Uncanny Dodge for the same hit can both show; none times out
   const key = [m.kind, m.id, m.sid, m.to, m.rid].map((x) => x || '').join(':');
   let el = [...document.querySelectorAll('.dnPrompt')].find((x) => x.dataset.k === key);

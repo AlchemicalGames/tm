@@ -247,7 +247,7 @@ export function rsAll(m) {
 }
 export function rsConn(c) {
   const ctx = { c, pl: null, n: 0, t0: 0 };
-  wrapConnection(c, 'up', (d) => rsData(ctx, d), { limit: 20 }); // at most 20 requests a second per player; only messages the schema knows
+  wrapConnection(c, 'up', (d) => rsData(ctx, d), { limit: 60 }); // at most 60 messages a second per player (one click sends up to five, and a dropped one is a lost spend); only messages the schema knows
   c.on('close', () => {
     RS.lob.delete(ctx);
     rsGone(ctx);
