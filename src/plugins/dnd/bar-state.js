@@ -50,4 +50,6 @@ export const fxOf = (t) => {
   const mt = (t.parts || []).map((p) => p.type).find((y) => /^(acid|cold|fire|force|lig|nec|poi|psy|rad|thu)/.test(y)); // its colour
   return (t.ranged ? 'r' : 'm') + (mt ? ':' + mt : '') + own;
 };
+/** How a hit with it is dealt, without the animation: m melee, r ranged, s spell. */
+export const howOf = (t) => fxOf(t)[0];
 export const typeOf = (text) => ((TYPES.exec(text || '') || [])[1] || 'other').toLowerCase();

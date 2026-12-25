@@ -2,6 +2,8 @@
 // What an attack, a save or damage comes to (D&D 5e, 2014), from numbers and a creature's facts (facts.js). Every
 // rounding is down, one step at a time. Rules help, never enforce: these are suggestions the DM can change.
 
+import { halfParts, lessParts, sumOf } from './parts.js';
+
 /**
  * @typedef {import('./facts.js').Facts} Facts
  * @typedef {import('./read.js').Defences} Defences
@@ -96,37 +98,52 @@ const CHOICES = { apply: 1, half: 0.5, none: 0, double: 2 };
  */
 export const chosenDamage = (total, choice) => Math.floor(total * CHOICES[choice]);
 /**
- * The button to suggest for damage of this type.
- * @param {string} type
+ * The button to suggest for this damage, each type judged by itself. `each`: they don't all come to the same, so no one button
+ * is right for the whole of it, and `n` is what they come to together.
+ * @param {Part[]} parts
  * @param {Facts | null} facts
  * @param {Source} [source]
- * @returns {{ v: keyof typeof CHOICES, why: string }}
+ * @returns {{ v: keyof typeof CHOICES | 'each', why: string, n?: number }}
  */
-export function suggestDamage(type, facts, source = {}) {
-  if (!facts || !type) return { v: 'apply', why: '' };
-  const d = defenceAgainst(facts.defences, type, source);
-  return { v: d.k === 0 ? 'none' : d.k === 0.5 ? 'half' : d.k === 2 ? 'double' : 'apply', why: d.w || type };
+export function suggestDamage(parts, facts, source = {}) {
+  const dealt = parts.filter((p) => p.n > 0);
+  if (!facts || !dealt.some((p) => p.type)) return { v: 'apply', why: '' };
+  const judged = dealt.map((p) => ({ ...p, ...defenceAgainst(facts.defences, p.type, source) }));
+  const { k } = judged[0];
+  if (judged.every((p) => p.k === k)) return { v: k === 0 ? 'none' : k === 0.5 ? 'half' : k === 2 ? 'double' : 'apply', why: [...new Set(judged.map((p) => p.w || p.type).filter(Boolean))].join(' · ') };
+  return { v: 'each', n: applyDefences(parts, facts.defences, source).n, why: judged.map((p) => `${p.n} ${p.type || 'damage'}${p.w ? ` (${p.w})` : ''}`).join(' + ') };
 }
 /**
  * What the target takes off a weapon's damage before anything halves it (heavy armour and the training for it), and whose that is.
- * @param {number} total
- * @param {string} type
+ * Each comes off once, however many types the hit has.
+ * @param {Part[]} parts
  * @param {Facts | null} facts
  * @param {Source} [source]
  */
-export function cutDamage(total, type, facts, source = {}) {
-  const cuts = facts && !source.magic && !source.spell ? facts.cut.filter((c) => c.types.includes(type)) : [];
-  const n = Math.min(total, cuts.reduce((sum, c) => sum + c.n, 0));
-  return { n: total - n, cut: n, why: n ? `−${n} (${cuts.map((c) => c.name).join(', ')})` : '' };
+export function cutDamage(parts, facts, source = {}) {
+  const out = parts.map((p) => ({ ...p }));
+  const by = [];
+  let cut = 0;
+  for (const c of facts && !source.magic && !source.spell ? facts.cut : []) {
+    let left = c.n;
+    for (const p of out) {
+      const off = c.types.includes(p.type) ? Math.min(p.n, left) : 0;
+      p.n -= off;
+      left -= off;
+      cut += off;
+    }
+    if (left < c.n) by.push(c.name);
+  }
+  return { parts: out, n: sumOf(out), cut, why: cut ? `−${cut} (${by.join(', ')})` : '' };
 }
 /**
  * Damage after the target's reactions: Deflect Missiles comes off first, then Uncanny Dodge halves.
- * @param {number} total
+ * @param {Part[]} parts
  * @param {{ reduce?: number, halve?: boolean }} reactions
  */
-export function afterReactions(total, { reduce = 0, halve = false }) {
-  const n = Math.max(0, total - Math.max(0, reduce));
-  return halve ? Math.floor(n / 2) : n;
+export function afterReactions(parts, { reduce = 0, halve = false }) {
+  const left = lessParts(parts, reduce);
+  return halve ? halfParts(left) : left;
 }
 
 // ---- attacks

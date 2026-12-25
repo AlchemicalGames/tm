@@ -75,17 +75,17 @@ export function initEdge(t, c = null) {
 /** An AC with those changes on it: never under a marker's own lowest (Barkskin's 16). */
 export const acWith = (ac, m) => Math.max(Math.max(ac, m.base || 0) + m.v, m.min || 0);
 /** Extra damage dice the attacker adds against this target: Hunter's Mark (weapon attacks), Hex (any attack), a curse of its own
- *  (a marker holding a damage.rider block). */
+ *  (a marker holding a damage.rider block). `ty`: a type of their own; with none they are the attack's. */
 export function markDice(attacker, target, aslot = null) {
   const out = [];
   if (!target || !attacker) return out;
   // { marked: casterId, hexed: casterId }; mkBy (mk is the look key on a player's copy; old saves had mk)
   const by = target.mkBy || (target.mk && typeof target.mk === 'object' ? target.mk : {});
   if (has(target, 'marked') && !(aslot && (aslot.k === 'spell' || aslot.spellAtk)) && (!by.marked || by.marked === attacker.id)) out.push({ n: 6, k: "Hunter's Mark" });
-  if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex' });
+  if (has(target, 'hexed') && (!by.hexed || by.hexed === attacker.id)) out.push({ n: 6, k: 'Hex', ty: 'necrotic' });
   for (const c of target.cond || []) {
     const e = by[c] === attacker.id && fxOf(c);
-    for (const b of (e && e.has) || []) if (b && b.b === 'damage.rider') out.push(...(diceList(b.dice) || []).map((n) => ({ n, k: e.n })));
+    for (const b of (e && e.has) || []) if (b && b.b === 'damage.rider') out.push(...(diceList(b.dice) || []).map((n) => ({ n, k: e.n, ...(b.type ? { ty: b.type } : {}) })));
   }
   return out;
 }

@@ -54,9 +54,10 @@ export function chooseSlot(A, t, levels, then) {
     if (I.up && I.up.area) return `${areaAt(I, L)} ft`;
     const w = I.again && I.again.wpn;
     if (w && w.n) return `${stepAt(w.n, L)}${w.dice.replace(/^1/, '')}`;
-    return d ? `${diceText(d.dice).replace(/\+/g, ' + ')}${d.darts > 1 ? ` ×${d.darts}` : ''}` : h ? `heals ${h.dice.length}d${h.dice[0] || ''}` : n > 1 ? `${n} targets` : '';
+    const amount = (x) => [diceText(x.dice).replace(/\+/g, ' + '), x.bonus || ''].filter(Boolean).join(' + ');
+    return d ? `${amount(d)}${d.darts > 1 ? ` ×${d.darts}` : ''}` : h ? `heals ${amount(h)}` : n > 1 ? `${n} targets` : '';
   };
-  showNext(A, `${esc(t.n)}: cast with which slot?`, levels.slice(0, 5).map((L, i) => [`${ORD[L]}${what(L) ? ` (${what(L)})` : ''}`, i === 0, () => then(L)]).concat([['Cancel', false, () => {}]]));
+  showNext(A, `${esc(t.n)}: cast with which slot?`, levels.map((L, i) => [`${ORD[L]}${what(L) ? ` (${what(L)})` : ''}`, i === 0, () => then(L)]).concat([['Cancel', false, () => {}]]));
 }
 
 // ---- areas
@@ -77,7 +78,7 @@ export function placeArea(A, t, tab, slot, placed = []) {
   if (B.role === 'dm') {
     startArea({ from: t.pxFrom ? { ...A.t, sz: 1, x: t.pxFrom.x, y: t.pxFrom.y } : A.t, shape, rng: t.info ? t.info.rng : t.rng || 0, title: A.t.nm || '', colour: '#5aa9ff',
       pick: (p) => {
-        const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang, ...(t.pxFrom ? { o: 1 } : {}) }) : null;
+        const T = DM.placeTpl ? DM.placeTpl(A.t, { ...shape, x: p.x, y: p.y, ang: p.ang, ...(t.pxFrom ? { o: 1 } : {}) }, t.k === 'spell') : null;
         if (T) done(T.id);
         nextQueued(); // Multiattack's attacks after Frightful Presence
       }, cancel: () => {
@@ -158,6 +159,7 @@ async function afterArea(A, t, tab, slot, areas, spot = null) {
     board.V.tpls = board.V.tpls.filter((T) => !areas.includes(T.id));
     return void game.tokChanged();
   }
+  if (DM.areasUp) DM.areasUp(areas);
   // it takes its caster away (Thunder Step): where to?
   const to = t.info && t.info.tele && t.info.tele.on === 'always' && !t.again ? t.info.tele : null;
   if (to && !spot && !PL.lab) return startAim({ from: A.t, aslot: { n: `${t.n}: where to?`, aim: 'point', rng: to.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: () => false, label: () => '',
@@ -204,12 +206,7 @@ export function leap(A, t, first, d) {
   if (PL.lab || !board.V.tokens.some((o) => o !== first && o !== A.t && o.lv === first.lv && !(o.cond || []).includes('dead') && gapFt(first, o, CELL) <= d.ft)) return;
   startAim({ from: first, aslot: { n: `${t.n}: another creature`, aim: 'foe', rng: d.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: (x) => x !== first && (A.kind === 'pc' ? x.k !== 'p' : x.k === 'p'), label: () => '',
     pick: async (p) => {
-      if (!d.dice.length) {
-        if (DM.flatHit) DM.flatHit(A, t, p.t, d.bonus);
-        else log(A, { ...t, n: `${t.n}: ${d.bonus} ${d.type} damage (the DM applies it)` }, p.t);
-        return;
-      }
-      const r = await roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: 'Spell mod' }] : [], label: `${t.n} → ${nm(p.t)}: damage (${d.type})`.slice(0, 80), to: p.t.id, pend: 1, src: 's' });
+      const r = await roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: 'Spell mod' }] : [], label: `${t.n} → ${nm(p.t)}: damage (${d.type})`.slice(0, 80), to: p.t.id, pend: 1, how: 's', ...(d.type ? { types: [d.type] } : {}), src: 's' });
       if (r) B.pend.set(r.id, { A, t, tgt: p.t, r, kind: 'dmg' });
     }, cancel: () => {} });
 }

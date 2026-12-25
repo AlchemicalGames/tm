@@ -27,6 +27,8 @@ const on = (token, command) => {
 };
 const facts = (monster, cond = []) => creatureFacts({ token: { cond }, monster });
 
+/** Damage of one type. */
+const one = (type, n = 10) => [{ type, n }];
 test('one turn: whose turn ends it, and the turn it is put on in doesn’t count', () => {
   assert.deepEqual(turnEnd('', 'orc', 'monk', 'monk'), { who: 'monk', at: 'end', skip: 1 }, 'Stunning Strike: the end of the monk’s next turn');
   assert.deepEqual(turnEnd('', 'orc', 'monk', 'orc'), { who: 'monk', at: 'end' }, 'as a reaction: the monk’s next turn is the next one');
@@ -68,31 +70,31 @@ test('slots say whose turn: read from the blocks and from a stat block’s text'
 
 test('defences: the whole clause, asked about the attack', () => {
   const wolf = facts({ im: 'cold; bludgeoning, piercing, and slashing from nonmagical attacks not made with silvered weapons' });
-  const say = (type, source) => suggestDamage(type, wolf, source).v;
+  const say = (type, source) => suggestDamage(one(type), wolf, source).v;
   assert.deepEqual([say('cold', { magic: true }), say('slashing'), say('slashing', { magic: true }), say('slashing', { spell: true }), say('slashing', { metals: ['silvered'] }), say('slashing', { metals: ['adamantine'] })],
     ['none', 'none', 'apply', 'apply', 'apply', 'none']);
   assert.equal(defenceWords(wolf.defences, 'imm'), 'cold, bludgeoning/piercing/slashing (nonmagical, not silvered)');
   const lich = facts({ re: 'bludgeoning, piercing, and slashing from magic weapons', im: 'poison; bludgeoning, piercing, and slashing from nonmagical attacks' });
-  assert.deepEqual([suggestDamage('piercing', lich).v, suggestDamage('piercing', lich, { magic: true }).v], ['none', 'half']);
+  assert.deepEqual([suggestDamage(one('piercing'), lich).v, suggestDamage(one('piercing'), lich, { magic: true }).v], ['none', 'half']);
   const warded = facts({ re: 'damage from spells; bludgeoning, piercing, and slashing from nonmagical attacks (from stoneskin)' });
-  assert.deepEqual([suggestDamage('fire', warded).v, suggestDamage('fire', warded, { spell: true }).v], ['apply', 'half']);
+  assert.deepEqual([suggestDamage(one('fire'), warded).v, suggestDamage(one('fire'), warded, { spell: true }).v], ['apply', 'half']);
   assert.equal(saveDamage({ a: 'dex', half: true, type: 'fire', dmgTotal: 20, spell: true }, warded, false).n, 10);
-  const cat = suggestDamage('piercing', facts({ vu: 'piercing from magic weapons wielded by good creatures' }), { magic: true });
+  const cat = suggestDamage(one('piercing'), facts({ vu: 'piercing from magic weapons wielded by good creatures' }), { magic: true });
   assert.equal(cat.v, 'apply');
   assert.match(cat.why, /good creatures: your call/);
-  assert.equal(suggestDamage('piercing', facts({ vu: 'piercing from magic weapons wielded by good creatures' })).why, 'piercing');
+  assert.equal(suggestDamage(one('piercing'), facts({ vu: 'piercing from magic weapons wielded by good creatures' })).why, 'piercing');
 });
 
 test('resistance and vulnerability to the same damage cancel; immunity still comes first', () => {
-  const v = suggestDamage('fire', facts({ re: 'fire', vu: 'fire' }));
+  const v = suggestDamage(one('fire'), facts({ re: 'fire', vu: 'fire' }));
   assert.deepEqual([v.v, /cancel/.test(v.why)], ['apply', true]);
-  assert.equal(suggestDamage('fire', facts({ im: 'fire', re: 'fire', vu: 'fire' })).v, 'none');
+  assert.equal(suggestDamage(one('fire'), facts({ im: 'fire', re: 'fire', vu: 'fire' })).v, 'none');
 });
 
 test('a lasting effect’s “unless magical” is a condition too', () => {
   registerFx([{ id: 'test.mist', always: [{ b: 'buff', look: 'mist1392', n: 'Mist', has: [{ b: 'defence', kind: 'resistance', type: 'bludgeoning, piercing', but: 'magical' }, { b: 'defence', kind: 'immunity', cond: 'prone' }, { b: 'defence', kind: 'immunity', cond: 'restrained', but: 'nonmagical' }] }] }]);
   const f = facts(null, ['mist1392']);
-  assert.deepEqual([suggestDamage('piercing', f).v, suggestDamage('piercing', f, { magic: true }).v], ['half', 'apply']);
+  assert.deepEqual([suggestDamage(one('piercing'), f).v, suggestDamage(one('piercing'), f, { magic: true }).v], ['half', 'apply']);
   assert.deepEqual(f.immune, ['prone'], 'the one with a “but” is the DM’s to judge');
 });
 

@@ -1,5 +1,5 @@
 // @ts-check
-// TM1.0.1 (A9), the DM table only: every DM roll plays on the DM's screen first, in private. Its dice stay up, and this
+// The DM table only: every DM roll plays on the DM's screen first, in private. Its dice stay up, and this
 // pop-up beside them asks what the players see:
 //   Show players       every player sees a replay of the same roll;
 //   Modify and show    a number box with the total: players see dice that land on the new total ("+ DM's change" only
@@ -9,7 +9,7 @@
 // PL.revealHooks), so one click decides both. Nothing reaches players until the DM picks; a roll left alone stays private.
 // Monster saves rolled together share one pop-up (a batch).
 import { net } from '../table-api.js';
-import { PL, release, toPlayers } from './state.js';
+import { PL, release, toPlayer, toPlayers } from './state.js';
 import { forceTotal } from '../../rules/dice.js';
 import { dock } from './dock.js';
 import { esc } from '../../ui/html.js';
@@ -65,6 +65,13 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
       draw(box, true);
     }
   });
+  // another target: its own card and suggestion, and its player as the one it can be shown to
+  box.el.addEventListener('change', (e) => {
+    if (!e.target.matches('.tgtSel') || !box.hook || !box.hook.aimAt) return;
+    box.hook.aimAt(e.target.value);
+    if (box.mode === 'show' || box.mode === 'only') box.mode = box.hook.mode || 'show';
+    draw(box);
+  });
   host.append(box.el);
   draw(box);
   // the dnd plug-in's buttons may still be loading (remote play just started): look again for a few seconds
@@ -98,6 +105,7 @@ function draw(box, keepInput = false) {
   const r = box.rolls[0];
   const many = box.rolls.length > 1;
   const H = box.hook;
+  if (H) H.total = box.total;
   const modes = [['show', 'Show players'], ...(H && H.only ? [['only', `Show ${esc(H.only.nm)} only`]] : []), ['mod', 'Modify and show'], ['hide', 'Hide']];
   const changed = box.total !== r.total;
   const head = many
@@ -115,6 +123,11 @@ function draw(box, keepInput = false) {
     if (h) h.outerHTML = head;
     for (const b of box.el.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === box.mode);
     box.el.querySelector('.mod').classList.toggle('on', box.mode === 'mod');
+    // the suggestion goes by the changed total
+    for (const [cls, html] of [['why', why], ['acts', act]]) {
+      const was = box.el.querySelector(`.${cls}`);
+      if (was && html) was.outerHTML = html;
+    }
     return;
   }
   box.el.innerHTML = `<button type="button" class="x" data-go="later" title="Decide later (it stays private)" aria-label="Close">×</button>${head}<span class="onlyYou">Only you can see it</span>${card}${why}${pills}${num}${act}`;
@@ -150,13 +163,13 @@ function decide(box, mode, v) {
     logIt(r, box.entries[i], mode, shown);
   }
   if (mode === 'only' && !(net.RS && net.RS.pl)) mode = 'show';
-  if (box.hook && v && box.hook.choose) box.hook.choose(v, mode, mode === 'mod' ? box.total : box.rolls[0].total, box.el);
+  if (box.hook && v && box.hook.choose) box.hook.choose(v, mode, mode === 'mod' ? box.total : box.rolls[0].total);
   close(box, mode === 'hide' ? 'hide' : v || 'show');
 }
 function send(r, shown, onlyTo) {
   const r2 = strip(shown);
   if (!onlyTo) toPlayers({ t: 'reveal', r: r2 });
-  else if (net.RS && net.rsTo) for (const p of net.RS.pl.values()) if (p.on && p.tok === onlyTo) net.rsTo(p, { t: 'reveal', r: r2 });
+  else if (net.RS && net.rsTo) for (const p of net.RS.pl.values()) if (p.on && p.tok === onlyTo) toPlayer(p, { t: 'reveal', r: r2 });
 }
 // what players may see of a roll (no DM-only fields)
 const strip = (r) => ({ id: r.id, who: r.who, dice: r.dice, res: r.res, label: r.label, bonus: r.bonus, keep: r.keep, drop: r.drop, ...(Array.isArray(r.ds) ? { ds: r.ds } : {}), natural: r.natural, total: r.total, g: r.g || '',
@@ -175,7 +188,7 @@ function logIt(r, entry, mode, shown) {
       roll: { dice: shown.dice, res: shown.res, drop: shown.drop, ...(Array.isArray(shown.ds) ? { ds: shown.ds } : {}), bonus: shown.bonus }, res: shown.total,
     });
     if (mode === 'only' && onlyTo(r)) for (const p of net.RS.pl.values()) {
-      if (p.on && p.tok === onlyTo(r)) net.rsTo(p, { t: 'log', add: [e] });
+      if (p.on && p.tok === onlyTo(r)) toPlayer(p, { t: 'log', add: [e] });
     } else toPlayers({ t: 'log', add: [e] });
   }
 }
@@ -190,7 +203,7 @@ function close(box, why) {
   else for (const r of box.rolls) release(r.id, '');
 }
 
-/** draw the open pop-ups again (a reaction changed the target: Shield's +5 AC). */
+/** draw the open pop-ups again (their target changed: Shield's +5 AC, hit points, a condition). */
 export function revealRefresh() {
-  for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus')) draw(box);
+  for (const box of open.values()) if (box.hook && !box.el.querySelector('input:focus, select:focus')) draw(box);
 }

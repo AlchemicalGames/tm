@@ -3,7 +3,7 @@
 // between (Misty Step), bringing back the dying and the dead, and what goes by the hit points a creature has left (Sleep,
 // Divine Word, Power Word Kill). castFor (dm-acts.js) says when. Rules help, never enforce: the token menu undoes any of it.
 import { game, board, camera, ui } from '../table-api.js';
-import { loadLive, whoOf, dock } from '../play/index.js';
+import { loadLive, whoOf, dock, seenByPlayers } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { squaresOf } from '../../rules/effects.js';
 import { damage, log } from './dm.js';
@@ -15,7 +15,7 @@ import { esc } from '../../ui/html.js';
 /** @type {any} dm-play.js: setCond, healTok, concTag */
 let api = {};
 export const castStart = (a) => (api = a);
-const unseen = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
+const unseen = (t) => !seenByPlayers(t);
 const has = (t, c) => (t.cond || []).includes(c);
 
 // ---- moving at once

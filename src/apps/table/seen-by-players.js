@@ -3,11 +3,13 @@
 import { V, cellVisible, iconOf, picKey, tokBl, tokById, tokPlayers, scr, tplOrigin } from './table.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../stamps/art/index.js';
+import { playerWords } from '../../rules/player-words.js';
 
 const cellSeen = (x, y) => cellVisible((x + 0.5) * CELL, (y + 0.5) * CELL);
 
-/** Can the party see this spell area: its creature, or any side of the point it starts from? */
+/** Can the party see this spell area: its creature, or any side of the point it starts from? Not one whose spell may still be countered. */
 export function tplSeen(T) {
+  if (T.wait) return false;
   const O = tplOrigin(T);
   if (!O) return false;
   if (O.t) return tokPlayers(O.t, O.x, O.y);
@@ -42,7 +44,8 @@ export function seenNow(S) {
     g: here(G.g, (q) => cellSeen(q[1], q[2])),
   };
   const scars = (S.scars || []).filter((M) => M.lv === level && M.cells.some(([x, y]) => cellSeen(x, y)));
-  return { level, tokensSeen, tplsSeen, bloodied, looks, gore, scars, deathSaves: !!scr.showDs };
+  const known = (t) => t.k === 'p' || tokensSeen.has(t.id);
+  return { say: playerWords(S.tokens || [], known), level, tokensSeen, tplsSeen, bloodied, looks, gore, scars, deathSaves: !!scr.showDs };
 }
 
 /** What is being dragged, measured or aimed (message `live`), without what the party can't see. */

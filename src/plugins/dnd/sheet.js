@@ -171,6 +171,7 @@ ${st.hp <= 0 ? death() : ''}`;
     return `<h4>Conditions</h4><div class="cndRow">${chips || '<span class="note" style="margin:0 6px 0 0">None now.</span>'}${add}</div>${also.length ? `<div class="note fxNow">Now: ${esc(also.join(' · '))}</div>` : ''}`;
   }
   function death() {
+    if (o.secretDs && o.secretDs()) return '<div class="death"><b>Down at 0 HP</b> — roll a <span class="dnRule" data-rule="death saving throw">death saving throw</span> at the start of each of your turns. The DM keeps count.<br><button data-r="death" class="on">Roll death save</button></div>';
     const [s, f] = sh().ds;
     const m = (n, cls) => [0, 1, 2].map((i) => `<i class="${i < n ? cls : ''}"></i>`).join('');
     return `<div class="death"><b>Down at 0 HP</b> — roll a <span class="dnRule" data-rule="death saving throw">death saving throw</span> at the start of each of your turns.

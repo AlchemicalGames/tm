@@ -73,7 +73,7 @@ test('TM1.0.1 A1/A2: the DM decides the hit — "Did it hit?" with the target ca
   // (tm1140 plays made-up ones)
   assert.doesNotMatch(await page.textContent('#dnNext'), /Add a maneuver\?/, 'no maneuvers without the library');
   assert.ok(await until(async () => !(await page.isVisible('#plStage .plFly'))), 'the held result plays out');
-  assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => /the DM called it hit/.test(e.text.map((x) => x[0]).join("")))')), 'the log records the DM’s verdict');
+  assert.ok(await until(() => PL(dm, 'return P.PL.log.some((e) => /a hit/.test(e.text.map((x) => x[0]).join("")))')), 'the log records the DM’s verdict');
   await page.click('#dnNext button:has-text("Roll damage")');
   assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the damage pop-up');
   assert.equal(await dm.getAttribute('#dnConfirm .sug', 'data-v'), 'apply');

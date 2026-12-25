@@ -251,6 +251,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   the table asks either side. The wire: `net/peer.js` (PeerJS), `net/patch.js` (a snapshot, then patches),
   `net/schema.js` (every message, checked), `net/scene-contract.js` (who may know what: `docs/scene-contract.md`), `net/player-view.js` (`playerObjects`,
   `playerView`, `withOwn`: the filter), `net/join-gate.js`. `apps/table/seen-by-players.js` works out what the party can see.
+- **Names players may read:** a creature they can't see is "a creature" in every message, prompt and log line. The play plug-in's `toPlayers` and `toPlayer` do it on the way out (`plugins/play/names.js`, words in `rules/player-words.js`); send texts to players only through them. The scene goes through the same words in `player-view.js`. A log line keeps the players' version in `pl`.
+- **Secret death saves:** the marks leave the DM's page in no message while the setting is off (`deathMarks`).
 - **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
 - **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`, `tests/unit/tm1330.test.mjs` (privacy). Rig: `tests/helpers/remote-rig.mjs`.
 - **After a drop:** the page reconnects with growing waits (1.5 s doubling to 15 s), refuses patches until the fresh snapshot the
@@ -323,6 +325,9 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **The maths is pure,** in three steps under `rules/combat/`: readers (`rules/combat/features.js`: which features a creature has;
   `rules/combat/read.js`: defences, save and skill bonuses) → facts (`rules/combat/facts.js`: one creature now) → outcomes
   (`rules/combat/outcome.js`: hit, save, damage, concentration). The files above only gather facts and show or apply the outcome.
+- **What a damage roll says of itself:** `types` and `dt` (each die's type; a bonus has `t`), `how` (`m` melee, `r` ranged, `t` thrown, `s` spell). `typedRoll` in `rules/combat/parts.js` makes them, `partsOf` reads the damage by type back; send a damage roll through it, never with only a label. A roll of only a bonus is fine when someone waits for it (`pend`, `sid`). Each type is judged by itself: the verdict `each` ("By type").
+- **An open card stays true:** `keepTrue` in `dm-verdict.js` draws it again when its target changes. A save round's own damage roll gets no buttons, also after the round is closed (`owns`).
+- **Areas that wait:** a spell's area has `wait` until nobody countered it (`areasUp` in `dm-acts.js`); players don't get it and it isn't logged. Tests: `tm1420`.
 - **Defences with a clause** ("from nonmagical attacks not made with silvered weapons") are in `defences.when`. They're asked about the attack's
   source, the `src` letters on a roll (`rules/combat/source.js`). `cr` on a roll is the lowest d20 that is a critical.
 - **Condition immunities:** `cantHave` (`rules/combat/facts.js`), asked by `setCond` in `dm-play.js`; the token menu skips it.

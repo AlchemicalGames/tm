@@ -75,11 +75,8 @@ export const okTok = (t) => t && typeof t.id === 'string' && isFinite(t.x) && is
 export function tokAt(p) {
   if (!V.loaded) return null;
   const L = V.tokens.filter((t) => t.lv === mapScene.cur && (tokPlayers(t) || dmOn()));
-  for (let i = L.length - 1; i >= 0; i--) {
-    const t = L[i];
-    if (Math.hypot(p.x - t.x, p.y - t.y) <= tokR(t) + 5 / cam.zoom) return t;
-  }
-  return null;
+  const under = L.filter((t) => Math.hypot(p.x - t.x, p.y - t.y) <= tokR(t) + 5 / cam.zoom).reverse(); // the topmost first
+  return under.find((t) => !(t.cond || []).includes('dead')) || under[0] || null; // whoever stands on a body is meant, not the body
 }
 export function freeSpots(cx, cy, n, skip) {
   const out = [],

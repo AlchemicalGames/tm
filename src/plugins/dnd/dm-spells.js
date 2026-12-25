@@ -6,7 +6,7 @@
 // through it; Heat Metal marks the creature holding the hot metal (disadvantage on its attacks; "again" on the caster's
 // bar); Toll the Dead tells the caster's screen to roll d12s against a creature missing HP. Loaded with dm-play.js.
 import { game, board, net } from '../table-api.js';
-import { PL, loadLive, whoOf } from '../play/index.js';
+import { PL, loadLive, whoOf, seenByPlayers, toPlayer } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
@@ -88,7 +88,7 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
   if (k === 'toll the dead' && targets[0]) {
     const hurt = targets[0].hpMax > 0 && targets[0].hp < targets[0].hpMax;
     const p = playerOf(me);
-    if (p && !d.byDm) net.rsTo(p, { t: 'prompt', kind: 'toll', id: String(d.sid || '').slice(0, 64), nm: '', d: hurt ? 12 : 8 });
+    if (p && !d.byDm) toPlayer(p, { t: 'prompt', kind: 'toll', id: String(d.sid || '').slice(0, 64), nm: '', d: hurt ? 12 : 8 });
     if (d.byDm && I.dmg) {
       const s = scaledDamage(I, slot, (me && me.lvl) || 1);
       return { spec: { ...s, dice: s.dice.map(() => (hurt ? 12 : 8)) } };
@@ -103,7 +103,7 @@ function summon(me, near, slot, d) {
   const t = { id: game.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x: at.x + CELL, y: at.y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
   for (const o of board.V.tokens) if (o.sw === me.id) o.swEnd = 0; // a new one replaces the old one
   board.V.tokens.push(t);
-  api.log(me, [[me.nm || 'Someone', 1], [' summons a spiritual weapon (bonus action: attack with it; it can move 20 ft)']], me.k !== 'p' && !game.tokPlayers(me));
+  api.log(me, [[me.nm || 'Someone', 1], [' summons a spiritual weapon (bonus action: attack with it; it can move 20 ft)']], !seenByPlayers(me));
   game.tokChanged();
 }
 const playerOf = (t) => {

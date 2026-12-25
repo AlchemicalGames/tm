@@ -45,6 +45,8 @@ const evoker = pc('Wizard 14 (School of Evocation)', '');
 const list = (v) => ({ random: () => v.shift() }); // d20s and the like, one after another
 const rolls = (...v) => { const q = list(v); return () => q.random(); };
 
+/** Damage of one type. */
+const one = (type, n = 10) => [{ type, n }];
 test('every made-up feat is worked out in full', () => {
   assert.deepEqual(BOOK.filter((s) => statusOf(s) !== 'full').map((s) => s.name), []);
   assert.deepEqual(BOOK.flatMap(checkBlocks), [], 'and passes the library’s own check');
@@ -59,10 +61,10 @@ test('markers that need armour or a shield are there only while it is worn', () 
 
 test('a weapon’s damage is cut before it is halved; magic and spells aren’t', () => {
   const facts = creatureFacts({ token: { cond: [], wear: ['t_hide'] } });
-  assert.deepEqual(cutDamage(10, 'slashing', facts), { n: 7, cut: 3, why: '−3 (Iron Hide)' });
-  assert.equal(cutDamage(2, 'slashing', facts).n, 0);
-  for (const [type, source] of [['fire', {}], ['slashing', { magic: true }], ['slashing', { spell: true }]]) assert.equal(cutDamage(10, type, facts, source).n, 10);
-  assert.equal(cutDamage(10, 'slashing', null).n, 10);
+  assert.deepEqual(cutDamage(one('slashing', 10), facts), { parts: one('slashing', 7), n: 7, cut: 3, why: '−3 (Iron Hide)' });
+  assert.equal(cutDamage(one('slashing', 2), facts).n, 0);
+  for (const [type, source] of [['fire', {}], ['slashing', { magic: true }], ['slashing', { spell: true }]]) assert.equal(cutDamage(one(type, 10), facts, source).n, 10);
+  assert.equal(cutDamage(one('slashing', 10), null).n, 10);
 });
 
 test('a Dexterity save for half: none of it for the reaction, while there is one; allies spared', () => {
@@ -132,9 +134,9 @@ test('a type nothing resists, read from the sheet; its 1s count as 2s', () => {
   assert.deepEqual(read.pierces(c).map((x) => x.type), ['fire', 'cold']);
   assert.deepEqual(read.pierces(pc('Wizard 5', 'Ember Gift')), []);
   const facts = creatureFacts({ monster: { re: 'fire', im: 'cold' } });
-  assert.equal(suggestDamage('fire', facts, { spell: true }).v, 'half');
-  assert.equal(suggestDamage('fire', facts, { spell: true, pierce: ['fire'] }).v, 'apply');
-  assert.equal(suggestDamage('cold', facts, { spell: true, pierce: ['cold'] }).v, 'none', 'immunity stays');
+  assert.equal(suggestDamage(one('fire'), facts, { spell: true }).v, 'half');
+  assert.equal(suggestDamage(one('fire'), facts, { spell: true, pierce: ['fire'] }).v, 'apply');
+  assert.equal(suggestDamage(one('cold'), facts, { spell: true, pierce: ['cold'] }).v, 'none', 'immunity stays');
   assert.deepEqual(rollDice(cleanRequest({ dice: [6, 6], md: 2, label: 'x' }), rolls(0, 0.9)).res, [2, 6]);
   assert.deepEqual(rollDice(cleanRequest({ dice: [6, 8], mx: 1, label: 'x' }), rolls(0, 0)).res, [6, 8]);
 });

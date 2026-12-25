@@ -12,7 +12,8 @@ import { PL, active, fx, stage } from './state.js';
 import { warmUp } from './warm-up.js';
 import { clockFrom } from '../../rules/clock.js';
 
-export { PL, stage, whoOf, fx, release, diePat, setDicePic } from './state.js';
+export { PL, stage, whoOf, fx, release, diePat, setDicePic, toPlayer, toPlayers } from './state.js';
+export { seenByPlayers } from './names.js';
 export { dock, nudges } from './dock.js';
 export { outdoors } from './light.js';
 

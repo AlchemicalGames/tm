@@ -195,7 +195,7 @@ function togOf(L) {
 }
 export function startAim(opts) {
   wire();
-  if (A) cancelAim();
+  if (A) backOut();
   A = { ...opts, warned: '', force: 0, forced: false, picks: [] };
   document.body.classList.add('dnAiming');
   banner();
@@ -280,9 +280,13 @@ function endAim() {
   if (lbl) (lbl.hidden = true), (lbl.innerHTML = ''); // an attack's "+5 to hit" isn't left for the area placed next
   if (ban) ban.hidden = true;
 }
-/** Back out: nothing is spent. */
+/** Back out: nothing is spent, and what was to follow (a Multiattack's other attacks) doesn't. */
 export function cancelAim() {
   if (!A) return;
+  B.queue = [];
+  backOut();
+}
+function backOut() {
   const c = A.cancel;
   endAim();
   if (c) c();
@@ -294,7 +298,7 @@ export function cancelAim() {
 /** opts: { from (token), shape: { sh, ft, w, self }, rng, title, colour, pick({ x, y, ang }), cancel() } */
 export function startArea(opts) {
   wire();
-  if (A) cancelAim();
+  if (A) backOut();
   A = { ...opts, area: 1, aslot: { n: opts.shape.nm, aim: 'area' }, warned: '', picks: [] };
   document.body.classList.add('dnAiming');
   banner();
@@ -364,7 +368,7 @@ body.dnAiming canvas{cursor:crosshair!important}
 #dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text);pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);zoom:var(--ui,1);font-size:14px;padding:6px 14px}
 #dnAimLbl b{color:var(--gold2)}
 #dnAimLbl small{color:var(--muted)}
-/* TM1.17.0 (H): the right-click pop-up over a target */
+/* The right-click pop-up over a target */
 #dnAimPop{position:fixed;z-index:34;transform:translate(-50%,calc(-100% - 14px)) scale(var(--ui,1));transform-origin:50% 100%;display:flex;flex-direction:column;gap:5px;padding:7px;min-width:150px;
   background:var(--panel);border:1px solid var(--kc,var(--line));border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text)}
 #dnAimPop[hidden]{display:none}

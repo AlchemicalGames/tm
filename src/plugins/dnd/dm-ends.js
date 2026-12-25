@@ -3,7 +3,7 @@
 // these words can end (rules/endable.js). One thing: it ends. More than the spell ends: a card to pick from. A spell of a higher
 // level than the slot takes a check (DC 10 + its level), rolled from the card.
 import { game, board, ui } from '../table-api.js';
-import { loadLive, dock } from '../play/index.js';
+import { loadLive, dock, seenByPlayers } from '../play/index.js';
 import { endable } from '../../rules/endable.js';
 import { mod } from '../../rules/character.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -14,7 +14,7 @@ import { esc } from '../../ui/html.js';
 /** @type {any} dm-play.js: setCond */
 let api = {};
 export const endsStart = (a) => (api = a);
-const unseen = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
+const unseen = (t) => !seenByPlayers(t);
 
 /** A spell's slot, by its name. */
 export function spellNamed(name) {

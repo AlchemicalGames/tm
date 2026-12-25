@@ -113,6 +113,7 @@ function draw() {
     const t = mine();
     sheetUi = mountSheet(pane.querySelector('#dnMine'), {
       c: ME.c, st: ME.st, who: 'player', colour: t && t.pc,
+      secretDs: () => !(latest && latest.hr && latest.hr.ds === 1), // only the DM sees the marks (Settings → Rules)
       // conditions and inspiration on the sheet's header
       tok: mine, condMap: () => game.CONDMAP, now: () => (PL.ck ? PL.ck.s : 0),
       setCond: (k, on) => {

@@ -4,7 +4,7 @@
 import { PL, stage, toDm, release, fx, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { LOG_MAX, addEntry } from '../../rules/game-log.js';
-import { cleanRequest } from '../../rules/dice.js';
+import { cleanRequest, worthRolling } from '../../rules/dice.js';
 import { takeNextAdv } from './next-adv.js';
 
 /** The table's state arrived (hook tvApply). */
@@ -65,7 +65,7 @@ let n = 0;
 export function playerRoll(request, g = '') {
   // the dice bar's Adv. / Dis. count for the next roll made anywhere (the Action bar, the Sheet, the dice), any dice
   const req = cleanRequest(takeNextAdv(request));
-  if (!req.dice.length) return Promise.resolve(null);
+  if (!worthRolling(req)) return Promise.resolve(null);
   const rid = 'p' + Math.random().toString(36).slice(2, 8) + (n++).toString(36);
   const insp = PL.useInsp && req.dice.includes(20) ? 1 : 0;
   if (insp) PL.useInsp = false;
@@ -79,7 +79,7 @@ export function playerRoll(request, g = '') {
     }, 8000);
   });
   toDm({ t: 'roll', rid, dice: req.dice, label: req.label, ...(req.bonus.length ? { bonus: req.bonus } : {}), ...(req.adv ? { adv: req.adv } : {}), ...(req.aa ? { aa: 1 } : {}), ...(g ? { g } : {}), ...(insp ? { insp: 1 } : {}), ...(req.to ? { to: req.to } : {}), ...(req.sid ? { sid: req.sid } : {}),
-    ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}), ...(req.neg ? { neg: req.neg } : {}), ...(req.rr ? { rr: req.rr } : {}), ...(req.rd ? { rd: req.rd } : {}), ...(req.mn ? { mn: req.mn } : {}), ...(req.tri ? { tri: 1 } : {}), ...(req.md ? { md: req.md } : {}), ...(req.mx ? { mx: 1 } : {}), ...(req.cr ? { cr: req.cr } : {}), ...(req.src ? { src: req.src } : {}) });
+    ...(req.pend ? { pend: 1 } : {}), ...(req.fx ? { fx: req.fx } : {}), ...(req.of ? { of: req.of } : {}), ...(req.neg ? { neg: req.neg } : {}), ...(req.rr ? { rr: req.rr } : {}), ...(req.rd ? { rd: req.rd } : {}), ...(req.mn ? { mn: req.mn } : {}), ...(req.tri ? { tri: 1 } : {}), ...(req.md ? { md: req.md } : {}), ...(req.mx ? { mx: 1 } : {}), ...(req.cr ? { cr: req.cr } : {}), ...(req.src ? { src: req.src } : {}), ...(req.types ? { types: req.types } : {}), ...(req.dt ? { dt: req.dt } : {}), ...(req.how ? { how: req.how } : {}) });
   stage().then((s) => s.playMine(rid, { ...req, adv: insp ? 1 : req.adv }, result, g));
   return result; // the roll as the DM decided it (or null), e.g. for a death saving throw
 }

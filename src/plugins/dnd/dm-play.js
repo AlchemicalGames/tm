@@ -6,7 +6,7 @@
 import { RULES } from './dm-rules.js';
 import { game, board, net, ui } from '../table-api.js';
 import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
-import { PL, loadLive, whoOf, hudPanel, fx, dock } from '../play/index.js';
+import { PL, loadLive, whoOf, hudPanel, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
 import { DURATIONS, ACTION_SLOTS, resourcesOf } from '../../rules/actions.js';
@@ -14,18 +14,18 @@ import { CLS } from '../../rules/blocks/cls.js';
 import { noHealFrom, rollMods, saveAbout } from '../../rules/effects.js';
 import { autoFails, exhaustionOf } from '../../rules/condition-rules.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
-import { hooks, log, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet, hpMoved } from './dm.js';
+import { hooks, log, logCond, condSaid, damage, setCharHp, sendSheet, charOf, tokenSheet, applySheet, hpMoved } from './dm.js';
 import { startBar, setDmApi, actAs } from './action-bar.js';
 import { B } from './bar-state.js';
 import { usedWords } from './bar-words.js';
 import { monsterSlots, monsterResources } from '../../rules/monsters.js';
-import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests, panel as actsPanel } from './dm-acts.js';
+import { SP, actsStart, saveRolled, saveFx, ownFx, animOf, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, shoveDone, dragAnswer, setSrd, ACTS_CSS, openContests, panel as actsPanel } from './dm-acts.js';
 import { coverStart, takeCover } from './dm-cover.js';
 import { areaMarks, concOver, putMarks, onTurn as landTurn, tick as landTick } from './dm-land.js';
 import { pulse } from './pulse.js';
 import { multiattack, altButtons, msSlot, pickOne, startSaveFor as saveFor, turnStarted } from './bar-mon.js'; // monsters' Multiattack, DM table only
 import { regenStart, onTurn as regenTurn, onLanded as regenLanded, typesOf } from './dm-regen.js';
-import { ridersStart, onHit, onFail, flatHit, noteUse, released, saveUndone, woundsClose, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
+import { ridersStart, onHit, onFail, noteUse, released, saveUndone, woundsClose, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
 import { drainStart, drains, onLanded as drainLanded } from './dm-drain.js';
 import { freed, onLanded as insideLanded, onMoved as insideMoved, swallowStart } from './dm-swallow.js';
 import { onLanded as traitsLanded, onTurn as traitsTurn, sunlit, traitsStart } from './dm-mon-traits.js';
@@ -38,6 +38,7 @@ import { verdictStart, pierceOf, healed, commander, addTo, reactedFrom, offerDea
 import { characterHas } from '../../rules/combat/features.js';
 import { monsterSave } from '../../rules/combat/read.js';
 import { advantage, allIn, concentrationDC, discipleOfLife, relentlessDC, saveAdvantage, saveDamage, saveOutcome, splitParts } from '../../rules/combat/outcome.js';
+import { partsOf } from '../../rules/combat/parts.js';
 import { cantHave } from '../../rules/combat/facts.js';
 import { ONE_TURN, atTurn, turnCounts, turnEnd, untilWords } from '../../rules/turn-ends.js';
 import { factsOf, monOf, spendLegendary } from './creature-facts.js';
@@ -46,6 +47,7 @@ import { esc } from '../../ui/html.js';
 void actAs;
 
 const R = new Map(); // save rounds by id
+const OVER = new Set(); // those that are done: a late damage roll of theirs isn't for anyone else
 let panel = null;
 let nextDur = 0; // the duration the DM picked for new conditions (token menu)
 const seen = new Map(); // token id -> its conditions last time (to notice new ones)
@@ -53,14 +55,14 @@ let lastTok = null; // the token whose menu the DM opened last (the Sheet button
 let n = 0;
 const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36);
 
-export { castFor, smite, placeTpl, push as pushNow }; // for tests and the console
+export { castFor, smite, placeTpl, areasUp, push as pushNow }; // for tests and the console
 export const ridersNow = () => import('./dm-riders.js'); // for tests and the console
 export function dmPlayStart() {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, flatHit, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, startSave });
   drainStart({ healTok });
   swallowStart({ setCond, startSave });
@@ -70,7 +72,7 @@ export function dmPlayStart() {
   regenStart({ startSave, healTok, log });
   featsStart({ startSave, setCond });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears, comesBack }, []);
-  verdictStart({ setCond, owns: (sid) => R.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
+  verdictStart({ setCond, owns: (sid) => R.has(sid) || OVER.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound);
   hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
@@ -169,11 +171,9 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   if (has === undefined) return false; // the token is gone
   if (c === 'exhaustion') {
     const level = exhaustionOf(t);
-    log(t, [[t.nm || 'Someone', 1], [level ? ` has exhaustion level ${level}` : ' is no longer exhausted']], !game.tokPlayers(t));
-  } else if (on !== has) {
-    const name = game.CONDMAP[c][1];
-    log(t, [[t.nm || 'Someone', 1], [on ? ` is ${name.toLowerCase()}` : ` is no longer ${name.toLowerCase()}`], ...(by && by !== t ? [[' (' + (by.nm || '') + ')']] : [])], !game.tokPlayers(t));
-  }
+    log(t, [[t.nm || 'Someone', 1], [level ? ` has exhaustion level ${level}` : ' is no longer exhausted']], !seenByPlayers(t), 'condition');
+    condSaid(t, c, level > 0);
+  } else if (!!on !== !!has) logCond(t, c, on, on && by && by !== t ? `from ${by.nm || 'someone'}` : '');
   if (!on && t.wk === c) delete t.wk;
   if (!on && t.nh === c) {
     delete t.nh;
@@ -229,7 +229,7 @@ function dropConc(t) {
   if (cond.includes('concentrating') && !t.tf && (LOSES.some((c) => cond.includes(c)) || (t.k !== 'p' && t.hpMax > 0 && t.hp <= 0))) setCond(t, 'concentrating', 0, null);
 }
 let ccN = 0;
-const hiddenFrom = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
+const hiddenFrom = (t) => !seenByPlayers(t);
 export function concStart(me, sp) {
   if (me.ccId) {
     const old = me.ccSp;
@@ -248,7 +248,7 @@ export function concTag(x, c, cc) {
 /** The Wisdom save Sanctuary asks of whoever goes for the creature it protects (its caster's DC, kept on the DM's table). */
 function sanctSave(me, tgt) {
   if (!tgt || !(tgt.cond || []).includes('sanct')) return;
-  startSave({ targets: [me.id], a: 'wis', dc: tgt.sanDc || 0, why: `Sanctuary: attack ${game.tokPlayers(tgt) ? tgt.nm || 'it' : 'it'}?`, spell: true });
+  startSave({ targets: [me.id], a: 'wis', dc: tgt.sanDc || 0, why: `Sanctuary: attack ${tgt.nm || 'it'}?`, spell: true });
 }
 function endConc(t, quiet = false) {
   const id = t.ccId;
@@ -296,11 +296,11 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '', ex
     woundsClose(t);
   }
   const words = kind === 'temp' ? ` gained ${gained} temporary HP` : kind === 'max' ? ` gained ${gained} HP (and max HP)` : ` regained ${gained} HP`;
-  log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
+  log(t, [[t.nm || 'Someone', 1], [words], ...(by && by !== t ? [[' from ' + (by.nm || '')]] : [])], !seenByPlayers(t));
   healed(t, gained, by, { rid, temp: kind === 'temp', fx: by && spell ? animOf(by, spell) : '' }); // everyone sees "+8" (green plusses, the heal sound) once the dice land
 }
 export function logUse(t, what, tgt, ic = '') {
-  const hidden = t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide); // the party is always seen by the party
+  const hidden = !seenByPlayers(t); // the party is always seen by the party
   log(t, [[t.nm || 'Someone', 1], [' '], [usedWords(what)], ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : [])], hidden);
   // an action's own animation ('@recipe' from its slot, or a plain action's by its icon)
   const rec = String(ic).startsWith('@') ? ic.slice(1) : /shield|uncanny/i.test(what) ? '' : ANN[ic];
@@ -313,7 +313,7 @@ const ANN = { dash: 'dash', dis: 'disengage', dodge: 'dodgeup', hide: 'hide', he
 /** An action without a roll is announced on every remote screen and the DM's: "Riza — Dash". */
 export function announce(t, what, ic = '') {
   const m = { t: 'ann', who: t.id, nm: String(t.nm || 'Someone').slice(0, 64), act: String(what).slice(0, 80), ...(ic ? { ic: String(ic).slice(0, 12) } : {}) };
-  if (net.RS && net.RS.on) net.tvSend({ t: 'ann', ...m });
+  if (net.RS && net.RS.on) toPlayers({ t: 'ann', ...m });
   fx().then((f) => f.announce(m));
 }
 
@@ -385,9 +385,9 @@ async function playerHit(me, tgt, d) {
 }
 // ---- a player back on their screen gets the pop-ups still waiting for them again
 function resend(p, t) {
-  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about ? { ab: r.about } : {}) });
-  for (const m of openContests(t)) net.rsTo(p, m);
-  for (const m of openPrompts(t)) net.rsTo(p, m);
+  for (const r of R.values()) for (const row of r.rows) if (row.id === t.id && row.st === 'wait') toPlayer(p, { t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about ? { ab: r.about } : {}) });
+  for (const m of openContests(t)) toPlayer(p, m);
+  for (const m of openPrompts(t)) toPlayer(p, m);
 }
 // ---- saving throws
 /**
@@ -414,7 +414,7 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
     }
     const auto = free ? '' : autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
     r.rows.push({ id: t.id, st: auto || free ? 'done' : p ? 'wait' : 'dm', total: null, nat: null, auto, ...(free ? { safe: free } : {}), ...(spared ? { spare: spared } : {}) });
-    if (p && !auto && !free) net.rsTo(p, { t: 'save', sid: id, a, why: r.why, ...(r.about ? { ab: r.about } : {}), ...(heavy === t.id ? { dis: 1 } : {}) });
+    if (p && !auto && !free) toPlayer(p, { t: 'save', sid: id, a, why: r.why, ...(r.about ? { ab: r.about } : {}), ...(heavy === t.id ? { dis: 1 } : {}) });
   }
   if (!r.rows.length) return null;
   R.set(id, r);
@@ -466,11 +466,12 @@ const playerOf = (t) => {
 };
 function onRoll(roll) {
   const r = roll.sid && R.get(roll.sid);
-  if (!r) return false;
+  if (!r) return !!roll.sid && OVER.has(roll.sid);
   if (/damage/i.test(roll.label)) {
     r.dmgTotal = roll.total;
     r.rid = roll.id;
     if (r.dparts) r.parts = splitParts(r.dparts, roll); // Flame Strike's fire and radiant judged apart
+    else if (roll.types && roll.types.length > 1) r.parts = partsOf(roll).map((p) => ({ ...p, type: p.type || r.type }));
     if (r.auto && allIn(r.rows)) applyDamage(r); // the panel's own Roll damage lays it on as it lands
     else if (r.auto) r.pend = true; // once every save is in
     draw();
@@ -537,7 +538,7 @@ function settleRow(r, row, result) {
     for (const c of [r.endOn, ...(r.endAlso || [])]) if (c !== '*') setCond(t, c, 0, null);
     if (r.endOn === '*') delete t.cmp;
     delete t.rsv;
-    log(t, [[t.nm || 'Someone', 1], [r.endOn === '*' ? ' shakes it off' : ` shakes it off: no longer ${game.CONDMAP[r.endOn] ? game.CONDMAP[r.endOn][1].toLowerCase() : r.endOn}`]], !game.tokPlayers(t));
+    if (r.endOn === '*') log(t, [[t.nm || 'Someone', 1], [' shakes it off']], !seenByPlayers(t)); // (a condition's own line says it)
   }
   // Thunderwave's push on a failed save, away from the caster (it stops at walls)
   const by = r.push && game.tokById(r.push.from);
@@ -618,7 +619,7 @@ function useReaction(t, why) {
   const sh = sheetState(t.sh);
   sh.r = 1;
   applySheet(t, sh);
-  log(t, [[t.nm || 'Someone', 1], [`: ${why} — no damage, for its reaction`]], !game.tokPlayers(t));
+  log(t, [[t.nm || 'Someone', 1], [`: ${why} — no damage, for its reaction`]], !seenByPlayers(t));
 }
 const passedOf = (r, row) => ['saved', 'legendary'].includes(saveOutcome(row, r.dc));
 function applyDamage(r) {
@@ -699,7 +700,7 @@ function reopen(r, row, t, why) {
   delete row.imm;
   delete row.bad;
   row.st = p ? 'wait' : 'dm';
-  if (p) net.rsTo(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why})`.slice(0, 70), ...(r.about ? { ab: r.about } : {}) });
+  if (p) toPlayer(p, { t: 'save', sid: r.sid, a: r.a, why: `${r.why} (${why})`.slice(0, 70), ...(r.about ? { ab: r.about } : {}) });
 }
 // a raging barbarian (11+) drops to 0: a Constitution save, DC 10 (+5 each time until a rest), for 1 HP instead
 function relentless(t) {
@@ -731,6 +732,8 @@ function closeRound(sid) {
     if (p) net.rsTo(p, { t: 'saveEnd', sid });
   }
   R.delete(sid);
+  OVER.add(sid);
+  if (OVER.size > 60) OVER.delete(OVER.values().next().value);
   // an instantaneous area (Fireball, a breath weapon) clears once its round is done; lasting zones stay
   const over = r.tpls.filter((id) => ![...R.values()].some((o) => o.tpls.includes(id)));
   if (over.length && board.V.tpls.some((q) => over.includes(q.id))) {
@@ -876,7 +879,7 @@ function tick() {
     const c = charOf(t);
     if (c && acNow(c, sheetState(t.sh)).armour) {
       setCond(t, 'marmor', 0, null);
-      log(t, [[t.nm || 'Someone', 1], [' put armour on: Mage Armor ends']], !game.tokPlayers(t));
+      log(t, [[t.nm || 'Someone', 1], [' put armour on: Mage Armor ends']], !seenByPlayers(t));
     }
   }
   for (const t of V.tokens) {
@@ -896,7 +899,7 @@ function tick() {
       else if (now >= t.cdu[c] && !turnCounts(t, c, game.CB)) {
         game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
         if (c === 'exhaustion' && exhaustionOf(t)) continue; // one level less
-        log(t, [[t.nm || 'Someone', 1], [` is no longer ${game.CONDMAP[c] ? game.CONDMAP[c][1].toLowerCase() : c}`], [' (time ran out)']], !game.tokPlayers(t));
+        logCond(t, c, 0, 'time ran out');
       }
     }
     for (const c of Object.keys(t.cte || {})) if (!cur.includes(c)) delete t.cte[c];

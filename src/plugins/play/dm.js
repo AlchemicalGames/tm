@@ -3,9 +3,10 @@
 // is decided here first, then every screen animates onto it), runs group rolls and writes the game log.
 import { game, board, net, library } from '../table-api.js';
 import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } from './state.js';
+import { forPlayers as inTheirWords, seenByPlayers } from './names.js';
 import { applyLight } from './light.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
-import { cleanRequest, rollDice, forceTotal } from '../../rules/dice.js';
+import { cleanRequest, rollDice, forceTotal, worthRolling } from '../../rules/dice.js';
 import { isDicePattern, isPlayerColour } from '../../rules/players.js';
 import { takeNextAdv } from './next-adv.js';
 import { LOG_SEND, addEntry, forPlayers, makeEntry } from '../../rules/game-log.js';
@@ -50,17 +51,22 @@ export function dmPack() {
   return { ck: publicClock(), gr: PL.group };
 }
 
-/** Add to the log; players get it unless it is secret. */
+/** Add to the log; players get it unless it is secret. What they may read of it is settled now (`pl`), for whoever joins later. */
 export function addLog(e) {
+  if (!e.secret) {
+    const { who, text, sub, roll } = inTheirWords(e);
+    const pl = { who, text, sub, roll };
+    const same = ({ who, text, sub, roll }) => JSON.stringify({ who, text, sub, roll });
+    if (same(e) !== same(pl)) e = { ...e, pl };
+  }
   addEntry(PL.log, e);
   if (PL.lab) PL.lab.step(e); // the Lab lists every step
-  if (!e.secret && active()) toPlayers({ t: 'log', add: [e] });
+  if (!e.secret && active()) toPlayers({ t: 'log', add: forPlayers([e]) });
   if (PL.stage) PL.stage.logChanged();
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
 const roundNow = () => (game.CB.on && game.CB.started ? game.CB.round : 0);
-/** Seen by the players? (party tokens always; others when the party can see them) */
-const playersSee = (t) => t.k === 'p' || (!t.hide && game.tokPlayers(t));
+
 function entry(o) {
   return makeEntry({ id: nextId('e'), tm: now(), round: roundNow(), ...o });
 }
@@ -106,13 +112,13 @@ function track() {
   for (const id of [...seen.pos.keys()]) if (!tokById(id)) seen.pos.delete(id);
   // spell areas
   for (const T of V.tpls || []) {
-    if (seen.tpls.has(T.id)) continue;
+    if (seen.tpls.has(T.id) || T.wait) continue;
     seen.tpls.add(T.id);
     if (PL.tplSeen[T.id] == null) PL.tplSeen[T.id] = clock.s;
     if (!on) continue;
     const by = tokById(T.tok || T.own); // (own: a placed area's caster; its cast is logged for everyone already, so this stays the DM's)
     const name = T.nm || 'a spell area';
-    addLog(entry({ kind: 'spell', who: by ? whoOf(by.id) : DM_WHO, text: [[by ? by.nm : 'DM', 1], [' cast '], [name, 1]], secret: !T.tok || !by || !playersSee(by) }));
+    addLog(entry({ kind: 'spell', who: by ? whoOf(by.id) : DM_WHO, text: [[by ? by.nm : 'DM', 1], [' cast '], [name, 1]], secret: !T.tok || !by || !seenByPlayers(by) }));
   }
   // doors and windows opened
   const open = new Set(V.open);
@@ -132,7 +138,7 @@ function track() {
 
 function logMove(t, ft) {
   const last = PL.log[PL.log.length - 1];
-  const secret = !playersSee(t);
+  const secret = !seenByPlayers(t);
   if (last && last.kind === 'move' && last.who.id === t.id && last.round === roundNow() && last.secret === secret) {
     const total = (last.ft || 0) + ft;
     const e = { ...last, ft: total, text: [[t.nm || 'Someone', 1], [` moved ${total} ft`]], tm: now() };
@@ -141,8 +147,15 @@ function logMove(t, ft) {
   }
   addLog({ ...entry({ kind: 'move', who: whoOf(t.id), text: [[t.nm || 'Someone', 1], [` moved ${ft} ft`]], secret }), ft });
 }
+/** The dnd plug-in has said that this condition came on or off: track() doesn't say it again. */
+export function condLogged(id, c, on) {
+  const was = seen.cond.get(id);
+  if (was === undefined) return;
+  const left = was.split(',').filter((x) => x && x !== c);
+  seen.cond.set(id, (on ? [...left, c] : left).join(','));
+}
 function logConditions(t, before, after) {
-  const secret = !playersSee(t);
+  const secret = !seenByPlayers(t);
   // the effect's own name (Damage taken, Shield of Faith), not its key
   const nice = (c) => (game.CONDMAP && game.CONDMAP[c] ? game.CONDMAP[c][1] : String(c).replace(/^./, (x) => x.toUpperCase()));
   for (const c of after)
@@ -197,7 +210,7 @@ function playerRoll(p, d) {
   const t = game.tokById(p.tok);
   if (!t || !board.V.loaded) return;
   const req = cleanRequest(d);
-  if (!req.dice.length) return;
+  if (!worthRolling(req)) return;
   let g = '';
   const G = PL.group;
   if (d.g && G && G.id === d.g) {
@@ -241,11 +254,11 @@ export const logEntry = entry;
 export function dmRoll(request) {
   if (request && request.next) request = takeNextAdv(request); // the DM playing a creature takes the dice bar's Adv. / Dis.
   const req = cleanRequest(request);
-  if (!req.dice.length) return null;
+  if (!worthRolling(req)) return null;
   // a monster's roll from its stat card shows as that monster (who), and the caller gets the roll back
   const r0 = rollDice(req);
   const r1 = request.under && r0.total >= request.under ? forceTotal(r0, request.under - 1) : r0; // the Lab's saves fail
-  const roll = { ...r1, id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '' };
+  const roll = { ...r1, id: nextId('r'), who: request.who ? whoOf(request.who) : DM_WHO, g: '', ...(request.secret === true ? { own: 1 } : {}) }; // own: whoever asked for it applies it
   if (request.secret === true || !active()) publish(roll, true);
   else publish(roll, true, { batch: typeof request.batch === 'string' ? request.batch : '' });
   return roll;

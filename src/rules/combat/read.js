@@ -31,6 +31,11 @@ export const damageTypesIn = (text) => [...new Set((String(text).match(new RegEx
  */
 export const damageTypeIn = (text) => ((new RegExp(TYPES, 'i').exec(text) || [''])[0]).toLowerCase();
 
+/** Can't act or react. */
+export const INCAPACITATED = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified'];
+/** Is this creature out of the fight for whoever stands beside it: dead, or unable to act? @param {{ cond?: string[] }} token */
+export const outOfIt = (token) => (token.cond || []).some((c) => c === 'dead' || INCAPACITATED.includes(c));
+
 /** @returns {Defences} */
 export const noDefences = () => ({ res: [], imm: [], vul: [] });
 

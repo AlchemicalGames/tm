@@ -3,7 +3,7 @@
 // its token's conditions and lasting effects, and the uses it has spent. Outcomes take these facts, never the sheet.
 import { fxDef, fxImmune } from '../blocks/fx.js';
 import { characterHas, monsterHas, wardedFrom } from './features.js';
-import { DAMAGE_TYPES, addClause, characterDefences, conditionImmunities, legendaryResistance, monsterDefences } from './read.js';
+import { DAMAGE_TYPES, INCAPACITATED, addClause, characterDefences, conditionImmunities, legendaryResistance, monsterDefences } from './read.js';
 
 /**
  * @typedef {import('./read.js').Defences} Defences
@@ -14,8 +14,7 @@ import { DAMAGE_TYPES, addClause, characterDefences, conditionImmunities, legend
  * guard: what lets it take no damage from a Dexterity save it made, while its reaction is free.
  */
 
-/** Evasion is lost while incapacitated. */
-const INCAPACITATED = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified'];
+
 const HELPLESS = ['paralyzed', 'unconscious'];
 
 /**

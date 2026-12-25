@@ -221,7 +221,7 @@ export function rsTo(p, m) {
 export function rsPush(p, st) {
   if (!st) return;
   if (!p.tx) p.tx = createSender();
-  const view = withOwn(st, p.tok && tokById(p.tok));
+  const view = withOwn(st, p.tok && tokById(p.tok), !!scr.showDs);
   rsPics(p, view);
   const m = p.tx.next(view);
   if (m) rsTo(p, m);

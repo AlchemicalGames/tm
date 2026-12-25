@@ -22,7 +22,7 @@ function sourceFiles(folder) {
 test('schema: every message type sent anywhere in the code has a schema entry', () => {
   // the senders: to the TV / from the TV (tvSend), to remote players (rsTo, rsAll, rsToLv, rsMsg), from them (rpSend, c.send);
   // TM0.8's play plug-in: toPlayers (DM to every remote screen) and toDm (a player to the DM)
-  const SEND = /\b(tvSend|rsTo|rsAll|rsToLv|rpSend|send|toPlayers|toDm)\(\s*(?:[a-zA-Z.]+,\s*)?\{\s*t:\s*'([a-zA-Z]+)'/g;
+  const SEND = /\b(tvSend|rsTo|rsAll|rsToLv|rpSend|send|toPlayers|toPlayer|toDm)\(\s*(?:[a-zA-Z.]+,\s*)?\{\s*t:\s*'([a-zA-Z]+)'/g;
   const found = { down: new Set(), up: new Set() };
   for (const file of sourceFiles(SRC)) {
     const text = readFileSync(file, 'utf8');

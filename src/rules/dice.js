@@ -14,24 +14,24 @@ export function cleanRequest(q) {
   const bonus = (Array.isArray(q && q.bonus) ? q.bonus : [])
     .filter((b) => b && Number.isFinite(+b.v))
     .slice(0, MAX_BONUS)
-    .map((b) => ({ v: Math.max(-99, Math.min(99, Math.round(+b.v))), k: String(b.k || '').slice(0, 30) }));
+    .map((b) => ({ v: Math.max(-99, Math.min(99, Math.round(+b.v))), k: String(b.k || '').slice(0, 30), ...(Number.isInteger(b.t) && b.t > 0 && b.t < 6 ? { t: b.t } : {}) }));
   const adv = q && (q.adv === 1 || q.adv === -1) ? q.adv : 0;
   const label = String((q && q.label) || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Roll';
-  // TM1.0: who the roll is aimed at (a token id: the DM's apply bar picks it) and the save it answers (a save's id)
+  // who the roll is aimed at (a token id: the DM's apply bar picks it) and the save it answers (a save's id)
   const extra = {};
   if (q && typeof q.to === 'string' && /^[\w:-]{1,64}$/.test(q.to)) extra.to = q.to;
   if (q && typeof q.sid === 'string' && /^[a-z0-9]{1,24}$/i.test(q.sid)) extra.sid = q.sid;
-  // TM1.0.1: a roll that waits for the DM's verdict (an attack or damage with a target); its animation (`fx`: m melee,
+  // a roll that waits for the DM's verdict (an attack or damage with a target); its animation (`fx`: m melee,
   // r ranged, t thrown, s spell, with a damage type after a colon); a roll that adds to another (`of`: Precision, Lucky)
   if (q && q.pend) extra.pend = 1;
-  if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?(@[a-z0-9.]{1,20})?$/.test(q.fx)) extra.fx = q.fx; // TM1.0.7: "@recipe", the slot's own animation
+  if (q && typeof q.fx === 'string' && /^[mrts](:[a-z]{1,12})?(@[a-z0-9.]{1,20})?$/.test(q.fx)) extra.fx = q.fx; // "@recipe", the slot's own animation
   if (q && typeof q.of === 'string' && /^[a-z0-9]{1,24}$/i.test(q.of)) extra.of = q.of;
-  // TM1.0.2: dice that count against the total (Bane's d4), by their place in `dice`
+  // dice that count against the total (Bane's d4), by their place in `dice`
   if (q && Array.isArray(q.neg)) {
     const neg = [...new Set(q.neg.filter((i) => Number.isInteger(i) && i >= 0 && i < dice.length && dice[i] !== 20))].slice(0, 4);
     if (neg.length) extra.neg = neg;
   }
-  // TM1.12.0: rerolls (rollDice)
+  // rerolls (rollDice)
   if (q && Number.isInteger(q.rr) && q.rr >= 1 && q.rr <= 19) extra.rr = q.rr;
   if (q && Number.isInteger(q.rd) && q.rd >= 1 && q.rd <= 11) extra.rd = q.rd;
   if (q && Number.isInteger(q.mn) && q.mn >= 2 && q.mn <= 20) extra.mn = q.mn;
@@ -42,7 +42,14 @@ export function cleanRequest(q) {
   // an attack's lowest critical d20 (a Champion's 19), and what the damage comes from (combat/source.js): the DM's suggestion reads them
   if (q && Number.isInteger(q.cr) && q.cr >= 2 && q.cr <= 19) extra.cr = q.cr;
   if (q && typeof q.src === 'string' && /^[smva]{1,4}$/.test(q.src)) extra.src = q.src;
-  // advantage and disadvantage need one d20 to double; TM1.25.3: or `aa` (the dice bar's Adv. / Dis. on a roll with no
+  // damage: its types and which of them each die is (combat/parts.js), and how it was dealt: m melee, r ranged, t thrown, s spell
+  const types = q && Array.isArray(q.types) ? q.types.filter((x) => typeof x === 'string' && /^[a-z]{0,12}$/.test(x)).slice(0, 6) : [];
+  if (types.length && types.length === q.types.length) {
+    extra.types = types;
+    if (Array.isArray(q.dt) && q.dt.length === dice.length && q.dt.every((i) => Number.isInteger(i) && i >= 0 && i < types.length)) extra.dt = q.dt.slice();
+  }
+  if (q && typeof q.how === 'string' && /^[mrts]$/.test(q.how)) extra.how = q.how;
+  // advantage and disadvantage need one d20 to double; or `aa` (the dice bar's Adv. / Dis. on a roll with no
   // d20): the whole set is rolled twice and the better (worse) total kept
   if (adv && !dice.includes(20) && q.aa && dice.length && dice.length <= MAX_DICE / 2) extra.aa = 1;
   if (adv && !dice.includes(20) && !extra.aa) return { dice, bonus, adv: 0, label, ...extra };
@@ -59,18 +66,21 @@ export function rollDice(request, random = Math.random) {
   let drop = -1;
   let keep = -1;
   let neg = q.neg ? q.neg.slice() : null;
-  const half = q.aa ? dice.length : 0; // TM1.25.3: the second set starts here
+  const half = q.aa ? dice.length : 0; // the second set starts here
+  let dt = q.dt || null;
   if (q.aa) {
     dice.push(...dice.slice());
+    if (dt) dt = dt.concat(dt);
     if (neg) neg = neg.concat(neg.map((j) => j + half));
   } else if (q.adv) {
     const i = dice.indexOf(20);
     dice.splice(i + 1, 0, 20);
     keep = i;
     if (neg) neg = neg.map((j) => (j > i ? j + 1 : j));
+    if (dt) dt = [...dt.slice(0, i + 1), dt[i], ...dt.slice(i + 1)];
   }
   const res = dice.map((n) => rollDie(n, random));
-  // TM1.12.0 (reroll block): a d20 (`rr`) or a damage die (`rd`) showing that or less is rolled again once, the new one
+  // a reroll block: a d20 (`rr`) or a damage die (`rd`) showing that or less is rolled again once, the new one
   // staying (Halfling Lucky, Great Weapon Fighting); `mn`: a d20 under it counts as it (Reliable Talent)
   const rer = [];
   if (q.rr || q.rd)
@@ -101,10 +111,13 @@ export function rollDice(request, random = Math.random) {
   }
   const natural = res.reduce((sum, v, i) => (i === drop || (ds && ds.includes(i)) ? sum : neg && neg.includes(i) ? sum - v : sum + v), 0);
   const total = natural + q.bonus.reduce((sum, b) => sum + b.v, 0);
-  return { ...q, ...(neg ? { neg } : {}), ...(rer.length ? { rer } : {}), ...(ds ? { ds } : {}), dice, res, keep, drop, natural, total };
+  return { ...q, ...(neg ? { neg } : {}), ...(dt ? { dt } : {}), ...(rer.length ? { rer } : {}), ...(ds ? { ds } : {}), dice, res, keep, drop, natural, total };
 }
 
-/** Is die `i` of a roll one that doesn't count (advantage's other d20, or TM1.25.3's other set: `ds`)? */
+/** Is there anything in it to roll or land: dice, or (damage or a save's, which someone waits for) an amount with none ("20 radiant")? */
+export const worthRolling = (req) => req.dice.length > 0 || (!!(req.pend || req.sid) && req.bonus.some((b) => b.v));
+
+/** Is die `i` of a roll one that doesn't count (advantage's other d20, or the other set of `aa`: `ds`)? */
 export const dropped = (roll, i) => i === roll.drop || (Array.isArray(roll.ds) && roll.ds.includes(i));
 
 /** The main d20 of a roll (for nat 20 / nat 1), or null. */
@@ -129,10 +142,12 @@ export function breakdown(roll) {
 }
 
 /**
- * TM1.0.1: the same roll with dice faces that add up to a new total (the DM's "Modify and show"): the bonuses stay, the
+ * The same roll with dice faces that add up to a new total (the DM's "Modify and show"): the bonuses stay, the
  * dice that count change as little as they can, each within its sides. If no faces can make it, the nearest total.
  */
 export function forceTotal(roll, total) {
+  const all = Math.round(total);
+  if (!roll.dice.length) return { ...roll, bonus: [{ v: all, k: ((roll.bonus || [])[0] || {}).k || '' }], total: all }; // no dice: the amount itself
   const res = roll.res.slice();
   const counts = res.map((_, i) => !dropped(roll, i));
   const bonus = (roll.bonus || []).reduce((s, b) => s + b.v, 0);

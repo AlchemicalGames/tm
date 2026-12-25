@@ -368,6 +368,7 @@ function tick() {
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey) {
     B.turnKey = turnKey;
+    B.queue = []; // what was left of a Multiattack ends with its turn
     const { CB } = game;
     turnSeen(F, CB && CB.started && CB.ord ? CB.ord.slice(0, CB.pos + 1).map((o) => o.id) : []);
     const cur = F.on ? game.tokById(F.cur) : null;
@@ -748,6 +749,7 @@ function onClick(e) {
     return;
   }
   B.warned = '';
+  if (aiming()) B.queue = []; // something else instead
   use(A, t, B.tab);
 }
 function onRight(e) {

@@ -36,7 +36,7 @@ const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 30000; // item counts and charges are kept by long item ids
 // a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
 const dieList = arr(41, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n));
-const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k));
+const bonusList = arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k) && (b.t === undefined || int(0, 5)(b.t))); // t: which of the roll's damage types
 const pattern = (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v);
 const who = (w) => obj(w) && str(64)(w.id) && str(64)(w.nm) && str(4)(w.k) && nul(colour)(w.col ?? null) && (w.pat === undefined || pattern(w.pat));
 const rollMsg = (r) => obj(r) && str(40)(r.id) && who(r.who) && dieList(r.dice) && arr(41, int(1, 100))(r.res) &&
@@ -123,7 +123,7 @@ export const DOWN = {
   ann: shape({ who: id, act: str(80) }, { nm: str(64), ic: str(12) }),
   fx: shape({ kind: str(12) }, { from: id, to: id, fx: str(40), rid: str(40), tgts: arr(20, id), hold: flag, old: flag, ok: flag, half: flag, x: isNum, y: isNum, r: num(0, 1e5), dmg: str(20), sh: str(12), ft: num(0, 1000), ang: isNum, w: num(0, 100), ic: str(12), nm: str(40), end: str(12), tvOnly: flag }), // kind 'fin' + end — the finisher, to the in-person TV only
   reveal: shape({ r: rollMsg }),
-  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag', 'counter'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20) }), // rid — the roll it answers
+  prompt: shape({ kind: (v) => ['strike', 'reduce', 'slot', 'commander', 'shield', 'uncanny', 'deflect', 'shove', 'toll', 'death', 'drag', 'counter'].includes(v), id: str(64), nm: str(64) }, { d: int(0, 20), n: int(0, 9999), rid: str(40), sid: str(40), sn: str(64), on: str(20), stops: flag }), // rid — the roll it answers; stops — Shield's +5 AC would make it miss
   // your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
@@ -158,8 +158,8 @@ export const UP = {
   endturn: shape(),
   // a player rolls; the DM table decides the result (g: a group roll's id; insp: spend inspiration)
   roll: shape({ rid: str(24), dice: arr(40, (n) => [4, 6, 8, 10, 12, 20, 100].includes(n)), label: str(80) },
-    { bonus: arr(6, (b) => obj(b) && num(-99, 99)(b.v) && str(30)(b.k)), adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
-      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20), tri: flag, md: int(2, 4), mx: flag }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
+    { bonus: bonusList, adv: int(-1, 1), g: str(40), insp: flag, to: id, sid: str(24),
+      pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20), tri: flag, md: int(2, 4), mx: flag, types: arr(6, str(12)), dt: arr(40, int(0, 5)), how: str(1) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
   char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)

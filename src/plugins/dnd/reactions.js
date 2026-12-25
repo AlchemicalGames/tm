@@ -106,7 +106,7 @@ const T = (m, who, die) => ({
   reduce: [`${who} hit you`, `${esc(m.sn || 'Reaction')}? Reduce the damage by ${m.d ? 'd' + m.d : 'the roll'} (your reaction).`, esc(m.sn || 'Use it')],
   slot: [`${who}${MOMENT[m.on] || ''}`, `Use ${esc(m.sn || 'your reaction')}?`, 'Use it'],
   commander: [`${who}: Commander’s Strike`, `Make an attack with your reaction (+${die} damage).`, 'Attack'],
-  shield: m.on === 'missiles' ? [`${who}: magic missiles`, 'Shield? No damage from them, and +5 AC until your next turn (a 1st-level slot and your reaction).', 'Cast Shield'] : [`${who} hit you`, `Shield? +5 AC until your next turn (a 1st-level slot and your reaction)${m.n ? ` — the ${m.n} would then miss` : ''}.`, 'Cast Shield'],
+  shield: m.on === 'missiles' ? [`${who}: magic missiles`, 'Shield? No damage from them, and +5 AC until your next turn (a 1st-level slot and your reaction).', 'Cast Shield'] : [`${who} hit you`, `Shield? +5 AC until your next turn (a 1st-level slot and your reaction)${m.stops ? ' — it would then miss' : ''}.`, 'Cast Shield'],
   uncanny: [`${who} hit you`, `Uncanny Dodge? Halve the damage (${m.n}) with your reaction.`, 'Halve it'],
   deflect: [`${who}’s ranged attack hit you`, 'Deflect Missiles? Reduce the damage by 1d10 + your Dexterity + monk level (your reaction).', 'Deflect'],
   shove: [`You won the shove against ${who}`, 'Knock it prone, or push it 5 ft away?', 'Knock prone'],

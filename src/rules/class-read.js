@@ -222,7 +222,7 @@ export function barOf(s, L, c) {
     } else if (b.b === 'note') {
       if (b.tell && !o.nomech) o.nomech = 'tell';
       if (b.dm && !o.nomech) o.nomech = 'dm';
-    } else if (b.b === 'trigger') Object.assign(o, { trig: b.on }, b.size ? { trigSize: b.size } : {});
+    } else if (b.b === 'trigger') Object.assign(o, { trig: b.on }, b.size ? { trigSize: b.size } : {}, b.how ? { trigHow: b.how } : {});
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
       else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
@@ -325,6 +325,8 @@ export const spellPlus = (c, type, school = '') => [
   ...SPELL_MODS.plus(featuresOf(c), school).map((x) => ({ n: x.n, v: ab(c, x.ab) })).filter((x) => x.v > 0)];
 /** the d20 rerolls a pool pays for (Lucky): [{ n, res, what }]. */
 export const luckOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'reroll' && b.cost && /attack/.test(b.what || 'attack')).map((b) => ({ n: s.name, res: b.cost, what: b.what || '' })));
+/** Does a hit on someone already hurt give it something (Colossus Slayer)? */
+const onHurt = (c) => Object.values(barSlots(c)).flat().some((x) => (x.ride || []).some((r) => r.need === 'hurt'));
 /** the reaction slots a character has for one moment ('missed', 'damaged', 'ally attacked', 'enters reach'…). */
 export const reactsTo = (c, on) => barSlots(c).r.filter((t) => t.trig === on);
 /** whether this character's opportunity attacks stop a creature they hit (a speed-0 block on a hit: Sentinel),
@@ -343,4 +345,4 @@ export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
 const READ = { onHitBuffs, initPlus, hitDieMin, damageAgain, sneaksAlone, oaSpell, weaponAb, pierces: (c) => SPELL_MODS.pierces(featuresOf(c), `${(c && c.feats) || ''} ${(c && c.acts) || ''}`),
-  halfOn: (c) => SPELL_MODS.half(featuresOf(c)), spares: (c, school, slot) => SPELL_MODS.spares(featuresOf(c), school, slot), critDice, wears, backOn, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+  halfOn: (c) => SPELL_MODS.half(featuresOf(c)), spares: (c, school, slot) => SPELL_MODS.spares(featuresOf(c), school, slot), critDice, wears, backOn, onHurt, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

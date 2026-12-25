@@ -45,9 +45,9 @@ export function playerObjects(objects, secrets, rules) {
 /**
  * @param {object} S  the DM table's state for this level (tvSnap() shape, `lvl` = this level)
  * @param {{index: Map<number, number>, level: number, tokensSeen: Set<string>, tplsSeen: Set<string>,
- *   bloodied: Set<string>, looks?: Map<string, {ic?: string, mk?: string}>, gore?: object, scars?: object[], deathSaves?: boolean}} viewer
+ *   bloodied: Set<string>, say?: (text: string) => string, looks?: Map<string, {ic?: string, mk?: string}>, gore?: object, scars?: object[], deathSaves?: boolean}} viewer
  *   index: DM object number -> players' number (from playerObjects); tokensSeen / tplsSeen: ids the party can see;
- *   bloodied: monsters at half hit points or less; looks: the icon and picture key a monster token shows;
+ *   bloodied: monsters at half hit points or less; say: a text in the words the players may read (rules/player-words.js); looks: the icon and picture key a monster token shows;
  *   gore, scars: the blood and the burnt ground the party can see on this level; deathSaves: the DM shows their marks
  */
 export function playerView(S, viewer) {
@@ -60,7 +60,7 @@ export function playerView(S, viewer) {
     sprung: mapped(S.sprung),
     seeds: (S.seeds || []).filter((e) => ix.has(e[0])).map((e) => [ix.get(e[0]), e[1]]),
     tokens: (S.tokens || []).filter((t) => t.k === 'p' || viewer.tokensSeen.has(t.id)).map((t) => tokenForPlayers(t, viewer)),
-    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => keep(T, AREA.everyone, AREA, 'spell area')), // an illusion looks real
+    tpls: (S.tpls || []).filter((T) => T.lv === viewer.level && viewer.tplsSeen.has(T.id)).map((T) => areaForPlayers(T, viewer)), // an illusion looks real
   };
   // the words for the slot effects on the tokens this player sees (the effect popups), never a slot file
   const fxw = fxWords(out.tokens);
@@ -74,10 +74,17 @@ export function playerView(S, viewer) {
   return out;
 }
 
+const said = (viewer, text) => (viewer.say && typeof text === 'string' ? viewer.say(text) : text);
+function areaForPlayers(T, viewer) {
+  const r = keep(T, AREA.everyone, AREA, 'spell area');
+  for (const key of ['nm', 'by']) if (r[key]) r[key] = said(viewer, r[key]);
+  return r;
+}
 function tokenForPlayers(t, viewer) {
   const r = keep(t, TOKEN.everyone, TOKEN, 'token');
   if ((t.hpMax > 0 || t.hp !== undefined) && viewer.bloodied.has(t.id)) r.bl = 1;
   if (r.rsv && r.rsv.dc) r.rsv = (({ dc, ...o }) => (void dc, o))(r.rsv); // a repeat save's DC stays with the DM
+  if (r.rsv && r.rsv.why) r.rsv = { ...r.rsv, why: said(viewer, r.rsv.why) };
   if (t.k === 'p') {
     const ds = deathMarks(t, viewer.deathSaves);
     if (ds) r.sh = { ds };
@@ -89,16 +96,18 @@ function tokenForPlayers(t, viewer) {
   return r;
 }
 /** The death saves everyone may see of a character: all of them when the DM shows them, else only that they are stable. */
-function deathMarks(t, shown) {
+export function deathMarks(t, shown) {
   const ds = t.sh && Array.isArray(t.sh.ds) ? t.sh.ds : [0, 0];
   if (shown && (ds[0] || ds[1])) return ds;
   return ds[0] >= 3 ? [3, 0] : null;
 }
 
-/** playerView()'s state for one player: their own token (`mine`: the DM's copy of it) also says what is only theirs. */
-export function withOwn(view, mine) {
+/** playerView()'s state for one player: their own token (`mine`: the DM's copy of it) also says what is only theirs. `deathSaves`: the DM shows
+ *  the marks; else they are his, from their own player too. */
+export function withOwn(view, mine, deathSaves = true) {
   if (!mine) return view;
   const own = {};
   for (const key of TOKEN.own) if (mine[key] !== undefined) own[key] = mine[key];
+  if (own.sh && !deathSaves) own.sh = { ...own.sh, ds: deathMarks(mine, false) || [0, 0] };
   return { ...view, tokens: view.tokens.map((t) => (t.id === mine.id ? { ...t, ...own } : t)) };
 }

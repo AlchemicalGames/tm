@@ -10,19 +10,24 @@ import { log, sendSheet } from './dm.js';
 let api = null;
 export const drainStart = (/** @type {any} */ a) => (api = a);
 
-/** A damage roll → { by, tgt, n (the action), parts, res, again, total, d (its drain), landed, wait } */
+/** A damage roll → { by, tgt, n (the action), parts, res, again, total, d (its drain), landed, took (by type), wait } */
 const ROLLS = new Map();
 /** A monster's damage roll (bar-flow.js damage). `again`: how far on a critical hit rolled its dice again. */
 export function drains(roll, by, t, again, tgt = null) {
   ROLLS.set(roll.id, { by: by.id, tgt: tgt ? tgt.id : '', n: t.n, parts: t.parts || [], res: roll.res || [], again, total: roll.total, d: t.drain || null, landed: null, wait: [] });
   if (ROLLS.size > 40) ROLLS.delete(ROLLS.keys().next().value);
 }
-const part = (x, type, half) => drained(drainable(x.parts, x.res, type, x.again), x.total, x.landed, half);
+const part = (x, type, half) => {
+  if (!x.took) return drained(drainable(x.parts, x.res, type, x.again), x.total, x.landed, half);
+  const n = x.took.reduce((sum, p) => sum + (!type || p.type === type ? p.n : 0), 0); // each type came to its own
+  return Math.floor(Math.min(n, x.landed) / (half ? 2 : 1));
+};
 /** Damage landed (hooks.landed): what its roll heals, and what waited to know. */
 export function onLanded(t, dmg, roll) {
   const x = roll && roll.id && ROLLS.get(roll.id);
   if (!x || x.landed !== null) return;
   x.landed = dmg;
+  x.took = roll.took || null;
   if (x.d) heal(x.by, part(x, x.d.type, x.d.half));
   for (const fn of x.wait.splice(0)) fn();
 }

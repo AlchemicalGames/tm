@@ -3,7 +3,7 @@
 // Split button. It halves the hit points, makes the creature one size smaller, and puts the other half beside it and next in
 // the turn order. They are usually immune to that damage, so a hit that does nothing asks too (dm-verdict.js, dm-play.js).
 import { board, game, library } from '../table-api.js';
-import { dock } from '../play/index.js';
+import { dock, seenByPlayers } from '../play/index.js';
 import { B } from './bar-state.js';
 import { CELL } from '../../stamps/art/index.js';
 import { nextName, splitInto } from '../../rules/mon-after.js';
@@ -67,6 +67,6 @@ function split(/** @type {any} */ t, /** @type {string[]} */ types) {
     game.cbInsert({ id: two.id, init: at.init, tb: at.tb - 0.001 }); // straight after it
     game.cbChanged();
   }
-  api.log(t, [[t.nm || 'It', 1], [' splits in two']], !game.tokPlayers(t) || !!t.hide);
+  api.log(t, [[t.nm || 'It', 1], [' splits in two']], !seenByPlayers(t));
   game.tokChanged();
 }

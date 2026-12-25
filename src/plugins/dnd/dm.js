@@ -4,7 +4,7 @@
 // sheets for party tokens, roll buttons on monster stat cards with one-click damage, and in remote play each player's
 // own sheet, their action/bonus/reaction and movement this turn, rests and opportunity attack prompts.
 import { game, board, net, ui, library } from '../table-api.js';
-import { PL, loadLive, whoOf, dock } from '../play/index.js';
+import { PL, loadLive, whoOf, dock, seenByPlayers, toPlayer } from '../play/index.js';
 import { cleanCharacter, levelUp, mod, monsterDamage, newTurn, rest, sheetState, summaryLine, toHitOf } from '../../rules/character.js';
 import { initLive, liveTick, bindNow, turnEnded, unbindAll, saveSession, resumeSession } from './dm-live.js';
 import { resourcesOf, rangeOf, oaTrigger } from '../../rules/actions.js';
@@ -30,6 +30,8 @@ import { CLS } from '../../rules/blocks/cls.js';
 import { libraryMessage } from '../../library/github.js';
 import { campaign, cstore, paths, setParty } from './camp.js'; // the campaign's characters
 import { esc } from '../../ui/html.js';
+import { typedRoll } from '../../rules/combat/parts.js';
+import { deathMarks } from '../../net/player-view.js';
 
 const CH = new Map(); // id -> character
 const KEY = 'characters';
@@ -416,8 +418,13 @@ export function sendSheet(t) {
   const { RS, rsTo } = net;
   if (!RS || !RS.on || !rsTo) return;
   const c = CH.get(t.ch) || null;
+  const own = c && { ...c };
+  if (own) delete own.live; // its saved play state is the DM's (`st` has what they may know of it)
   const rx = rulesFor(c, t);
-  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c, hr: B.house, st: stOf(c || { hp: t.hpMax || 1 }, t), ...(rx && rx.length ? { rx } : {}), ...armouryFor(c, t) });
+  const st = stOf(c || { hp: t.hpMax || 1 }, t);
+  if (B.house.ds !== 1) st.sh = { ...st.sh, ds: deathMarks(t, false) || [0, 0] }; // secret death saves: the marks are the DM's
+
+  for (const p of RS.pl.values()) if (p.on && p.tok === t.id) rsTo(p, { t: 'sheet', c: own, hr: B.house, st, ...(rx && rx.length ? { rx } : {}), ...armouryFor(c, t) });
   seen.sig.set(t.id, sigOf(t));
 }
 const sigOf = (t) => [JSON.stringify(B.house), t.ch, t.hp, t.hpMax, t.thp, JSON.stringify(t.sh || null), (t.wear || []).join(), t.pc, (CH.get(t.ch) || {}).at].join('|');
@@ -475,6 +482,7 @@ export function fromPlayer(p, d) {
     if (d.hp !== undefined) patch.hp = d.hp;
     if (d.thp !== undefined) patch.thp = d.thp;
     if (d.sh) patch.sh = mergeSh(t, d.sh, d.gave);
+    if (d.sh && B.house.ds !== 1) patch.sh = { ...patch.sh, ds: sheetState(t.sh).ds }; // their page doesn't know the marks
     if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
       // damage counts what temporary HP soaked up too
       const diff = patch.hp + (patch.thp !== undefined ? patch.thp : t.thp || 0) - t.hp - (t.thp || 0);
@@ -486,10 +494,18 @@ export function fromPlayer(p, d) {
 }
 
 export { saveSession, resumeSession, unbindAll as mapOpened };
-export function log(t, text, secret = false) {
+export function log(t, text, secret = false, kind = 'other') {
   if (!PL.dm || !PL.dm.logEntry) return;
-  PL.dm.addLog(PL.dm.logEntry({ kind: 'other', who: whoOf(t.id), text, secret }));
+  PL.dm.addLog(PL.dm.logEntry({ kind, who: whoOf(t.id), text, secret }));
 }
+/** A condition came on or off: the log's one line about it (the play plug-in's watch over the table keeps quiet about this one). `why`: whose doing, or "time ran out". */
+export function logCond(t, c, on, why = '') {
+  const name = game.CONDMAP[c] ? game.CONDMAP[c][1] : c;
+  log(t, [[t.nm || 'Someone', 1], ...(on && c === 'dead' ? [[' died']] : [[on ? ' is now ' : ' is no longer '], [name, 1]]), ...(why ? [[` (${why})`]] : [])], !seenByPlayers(t), 'condition');
+  condSaid(t, c, on);
+}
+/** What was said of a condition in other words needs no line of its own either. */
+export const condSaid = (t, c, on) => PL.dm && PL.dm.condLogged(t.id, c, on);
 
 /** does this party token have a player on a screen right now? (otherwise the DM handles its pop-ups) */
 export function hasScreen(t) {
@@ -563,9 +579,9 @@ export function tick() {
         if (!pt || pt.lv !== t.lv || !(pt.hp > 0 || !(pt.hpMax > 0)) || !canReact(pt, sheetState(pt.sh).r)) continue;
         const c = charOf(pt);
         const ft = pcReach(c);
-        if (reach(from, pt, ft) && !reach(t, pt, ft) && (!dis || (CLS.read && CLS.read.oaStops(c)))) net.rsTo(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
+        if (reach(from, pt, ft) && !reach(t, pt, ft) && (!dis || (CLS.read && CLS.read.oaStops(c)))) toPlayer(p, { t: 'oa', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64) });
         const comes = !reach(from, pt, ft) && reach(t, pt, ft) && CLS.read ? CLS.read.reactsTo(c, 'enters reach').filter((x) => x.wpn) : [];
-        for (const x of comes) net.rsTo(p, { t: 'prompt', kind: 'strike', on: 'enters reach', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64), sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64) });
+        for (const x of comes) toPlayer(p, { t: 'prompt', kind: 'strike', on: 'enters reach', id: t.id, nm: String(t.nm || 'A creature').slice(0, 64), sid: String(x.id).slice(0, 40), sn: String(x.n).slice(0, 64) });
       }
       for (const pt of V.tokens) {
         if (pt.k !== 'p' || !pt.ch || pt.lv !== t.lv || hasScreen(pt) || !(pt.hp > 0) || !canReact(pt, sheetState(pt.sh).r)) continue;
@@ -623,7 +639,7 @@ function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;
   for (const fn of hooks.roll) if (fn(roll)) return; // a save round took it (a save, or a spell's damage for one)
-  if (roll.hold) return; // the DM's private roll: its own pop-up has the buttons (play plug-in reveal.js)
+  if (roll.hold || roll.own) return; // the DM's private roll: its own pop-up has the buttons (play plug-in reveal.js); or whatever rolled it applies it
   if (hooks.confirm.some((fn) => fn(roll))) return; // a player's attack or damage waits for the DM's verdict
   const dmg = /damage/i.test(roll.label) && roll.total > 0;
   const atk = !dmg && /attack/i.test(roll.label) && roll.dice.includes(20);
@@ -716,8 +732,8 @@ export function damage(t, dmg, roll) {
     if (!t.aw) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'arcward' });
     dmg -= r.soak;
   }
-  if (r.warded) log(t, [[t.nm || 'Someone', 1], [' would have dropped to 0: Death Ward keeps it at 1 HP']], t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide));
-  if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !game.tokPlayers(t) || !!t.hide);
+  if (r.warded) log(t, [[t.nm || 'Someone', 1], [' would have dropped to 0: Death Ward keeps it at 1 HP']], !seenByPlayers(t));
+  if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !seenByPlayers(t));
   else if (r.rule === 'character') {
     if (r.failed) log(t, [[t.nm, 1], [` is hit while down: ${r.failed > 1 ? 'two failed death saves' : 'a failed death save'}${r.failures >= 3 ? ' (three failures)' : ''}`]]);
     if (r.massive) massive(t, r.past);
@@ -727,7 +743,7 @@ export function damage(t, dmg, roll) {
   } else {
     game.hpShow(t, r);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]], true);
-    if (game.tokPlayers(t) && !t.hide) log(t, [[t.nm, 1], [roll && roll.who && roll.who.id !== 'dm' ? ` was hit by ${roll.who.nm}` : ' was hit']]);
+    if (seenByPlayers(t)) log(t, [[t.nm, 1], [roll && roll.who && roll.who.id !== 'dm' ? ` was hit by ${roll.who.nm}` : ' was hit']]);
   }
   for (const fn of hooks.landed) fn(t, dmg, roll); // the hit player sees it; everyone else a floating number
   refreshSheet();
@@ -756,9 +772,10 @@ export function decorateCard(C, m, t, pin) {
     const nm = name.replace(/\.$/, '');
     if (hit !== null) bar.append(btn(`Attack ${hit >= 0 ? '+' : ''}${hit}`, () => roll({ dice: [20], bonus: [{ v: hit, k: 'to hit' }], label: `${nm}: attack` })));
     if (dmgs.length) {
-      const all = { dice: dmgs.flatMap((d) => d.dice), bonus: dmgs.filter((d) => d.bonus).map((d) => ({ v: d.bonus, k: d.type ? d.type.replace(/^./, (x) => x.toUpperCase()) : 'damage' })) };
-      bar.append(btn('Damage', () => roll({ ...all, label: `${nm}: damage` })));
-      bar.append(btn('Crit', () => roll({ ...all, dice: all.dice.concat(all.dice), label: `${nm}: critical damage` })));
+      const how = hit === null || /spell attack/i.test(text) ? 's' : /ranged/i.test(text) && !/melee/i.test(text) ? 'r' : 'm';
+      const all = (times) => ({ how, ...typedRoll(dmgs[0].type, dmgs.flatMap((d) => Array(times).fill(d.dice).flat().map((n) => ({ n, ty: d.type }))), dmgs.filter((d) => d.bonus).map((d) => ({ v: d.bonus, k: d.type ? d.type.replace(/^./, (x) => x.toUpperCase()) : 'damage', ty: d.type }))) });
+      bar.append(btn('Damage', () => roll({ ...all(1), label: `${nm}: damage` })));
+      bar.append(btn('Crit', () => roll({ ...all(2), label: `${nm}: critical damage` })));
     }
     p.append(document.createElement('br'), bar);
   }

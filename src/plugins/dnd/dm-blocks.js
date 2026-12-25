@@ -7,7 +7,7 @@
 // entering, starting or ending a turn inside). Rules help, never enforce: every card has Skip, and the DM can undo
 // anything from the token menu. DM table only; loaded at the first spell cast (dm-spells.js blocks()).
 import { game, board, net, ui, library } from '../table-api.js';
-import { PL, loadLive, dock, whoOf } from '../play/index.js';
+import { PL, loadLive, dock, whoOf, seenByPlayers, toPlayer } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { slug } from '../../rules/slot-apply.js';
@@ -27,7 +27,7 @@ export function start(a) {
   api = a;
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
-const hidden = (t) => t.k !== 'p' && (!game.tokPlayers(t) || !!t.hide);
+const hidden = (t) => !seenByPlayers(t);
 const say = (t, text, secret = hidden(t)) => log(t, [[t.nm || 'Someone', 1], [text]], secret);
 const SZN = { T: 1, S: 1, M: 1, L: 2, H: 3, G: 4 };
 const crNum = (cr) => String(cr || '0').split('/').map(Number).reduce((a, b) => a / b);
@@ -36,7 +36,7 @@ const mine = (list) => (list || []).filter((b) => b && NEW.includes(b.b));
 const playerOf = (t) => (t && net.RS && net.RS.on ? [...net.RS.pl.values()].find((p) => p.on && p.tok === t.id) : null);
 const tell = (t, m) => {
   const p = playerOf(t);
-  if (p && net.rsTo) net.rsTo(p, { t: 'msg', m: String(m).slice(0, 300) });
+  if (p) toPlayer(p, { t: 'msg', m: String(m).slice(0, 300) });
 };
 
 /** A slot by its name (spells first), from the whole set: the SRD, the DM's books, the game's custom abilities. */

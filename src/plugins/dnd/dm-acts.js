@@ -7,7 +7,7 @@
 // as (item 17: a ring only the DM sees, the name above his bar).
 import { byName } from '../../rules/lookup.js';
 import { game, board, camera, net, ui, library, sound } from '../table-api.js';
-import { loadLive, fx, dock } from '../play/index.js';
+import { loadLive, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage, stepAt } from '../../rules/targeting.js';
 import { repeatAt, riderAt } from '../../rules/upcast.js';
@@ -125,7 +125,7 @@ export function castFor(me, d0) {
   const c = charOf(me);
   const sp = String(d.sp || '');
   if (!feat && !again && api.appears) api.appears(me, 'casts a spell'); // Invisibility ends
-  log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], me.k !== 'p' && (!game.tokPlayers(me) || !!me.hide));
+  log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], !seenByPlayers(me));
   // the use that ends the spell (Holy Weapon's burst) ends what it left behind first
   const last = again && I.again && I.again.ends;
   if (last && me.ccSp === sp) api.setCond(me, 'concentrating', 0, null);
@@ -144,7 +144,7 @@ export function castFor(me, d0) {
   const dc = (feat && t.dc) || (c && c.sc && c.sc.dc) || t.dc || 0;
   let targets = tgt ? [tgt] : tgts;
   if (I.gate) { // only a creature with few enough hit points left (Power Word Stun)
-    for (const x of targets) if ((x.hp || 0) > I.gate) log(x, [[x.nm || 'Someone', 1], [` isn’t affected by ${sp}`]], x.k !== 'p' && (!game.tokPlayers(x) || !!x.hide));
+    for (const x of targets) if ((x.hp || 0) > I.gate) log(x, [[x.nm || 'Someone', 1], [` isn’t affected by ${sp}`]], !seenByPlayers(x));
     targets = targets.filter((x) => (x.hp || 0) <= I.gate);
     if (!targets.length) return;
   }
@@ -318,19 +318,32 @@ export function smite(me, d) {
   smiteLands(tgt, { me, sp: String(d.sp), I: t.info, dc: (c && c.sc && c.sc.dc) || t.dc || 0, slot: d.slot || t.lv, dur: DUR(t.info.dur), cc: (me.ccSp === d.sp && me.ccId) || '', sid: d.sid || '' });
 }
 // ---- areas the DM places (a monster's breath, an NPC's spell): the same template a player's spell makes
-export function placeTpl(caster, S) {
+export function placeTpl(caster, S, wait = false) {
   const N = { id: game.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: board.DMGC && board.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
   if (S.fx && board.FX && board.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
   else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = S.o || caster.sz || 1; // from the edge of its space
-  if (caster.lv === mapScene.cur && sound.fxSound) {
-    sound.fxSound(N);
-    board.fxFire(N);
-  }
   board.V.tpls.push(N);
-  if (board.addScar) board.addScar(N);
+  if (wait) N.wait = 1; // somebody may still counter it: the players don't see it until areasUp()
+  else goesOff(N);
   game.tokChanged();
   return N;
+}
+function goesOff(T) {
+  if (T.lv === mapScene.cur && sound.fxSound) {
+    sound.fxSound(T);
+    board.fxFire(T);
+  }
+  if (board.addScar) board.addScar(T);
+}
+/** Nobody countered the spell: its areas (ids) are there for everyone. */
+export function areasUp(ids) {
+  const L = board.V.tpls.filter((T) => T.wait && ids.includes(T.id));
+  for (const T of L) {
+    delete T.wait;
+    goesOff(T);
+  }
+  if (L.length) game.tokChanged();
 }
 /**
  * an area's animation on every screen: its shape, who cast it, who is in it (the players hear only of those
@@ -343,8 +356,8 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
   const m = { kind: 'area', x: T.x + Math.cos(T.ang || 0) * h, y: T.y + Math.sin(T.ang || 0) * h, r: ((T.ft || 20) / 5) * CELL, dmg, sh: T.sh, ft: T.ft, ang: T.ang || 0, w: T.w || 5, from: by.id,
     ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(hold ? { hold: 1 } : {}), ...(sv && rid ? { ok: 1 } : {}), ...(T.fx ? { old: 1 } : {}), ...(rid ? { rid: String(rid).slice(0, 40) } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
-  const seen = targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide));
-  if (net.RS && net.RS.on) net.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+  const seen = targets.filter((x) => seenByPlayers(x));
+  if (net.RS && net.RS.on) toPlayers({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /**
  * a save spell aimed at creatures (Hold Person, Sacred Flame): every screen holds its animation until each save
@@ -353,15 +366,15 @@ function areaFx(T, by, targets, { dmg, anim, hold, rid, sv }) {
 export function saveFx(by, targets, { anim, rid, dmg, hold, half }) {
   const m = { kind: 'save1', from: by.id, rid: String(rid).slice(0, 40), ...(anim && anim.use ? { fx: '@' + String(anim.use).slice(0, 30) } : {}), ...(dmg ? { dmg: String(dmg).slice(0, 20) } : {}), ...(hold ? { hold: 1 } : {}), ...(half ? { half: 1 } : {}) };
   fx().then((f) => f.message({ t: 'fx', ...m, tgts: targets.slice(0, 20).map((x) => x.id) }));
-  const seen = targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide));
-  if (net.RS && net.RS.on && seen.length) net.tvSend({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
+  const seen = targets.filter((x) => seenByPlayers(x));
+  if (net.RS && net.RS.on && seen.length) toPlayers({ t: 'fx', ...m, tgts: seen.slice(0, 20).map((x) => x.id) });
 }
 /** A slot's own animation with no roll in it (a buff, a summons, a contest won), on every screen. */
 export function ownFx(by, targets, anim) {
   if (!anim || !anim.use) return;
   const m = { t: 'fx', kind: 'own', from: by.id, fx: '@' + String(anim.use).slice(0, 30), tgts: targets.slice(0, 20).map((x) => x.id) };
   fx().then((f) => f.message(m));
-  if (net.RS && net.RS.on && (by.k === 'p' || (game.tokPlayers(by) && !by.hide))) net.tvSend({ ...m, tgts: targets.filter((x) => x.k === 'p' || (game.tokPlayers(x) && !x.hide)).slice(0, 20).map((x) => x.id) });
+  if (net.RS && net.RS.on && seenByPlayers(by)) toPlayers({ ...m, tgts: targets.filter((x) => seenByPlayers(x)).slice(0, 20).map((x) => x.id) });
 }
 /** the recipe a creature's spell or ability plays (healing that lands plays its slot's own). */
 export const animOf = (me, sp) => {
@@ -373,7 +386,7 @@ export function saveRolled(sid, to, saved) {
   const m = { t: 'fx', kind: 'saved', rid: String(sid).slice(0, 40), to, ...(saved ? { ok: 1 } : {}) };
   fx().then((f) => f.message(m));
   const x = game.tokById(to);
-  if (net.RS && net.RS.on && x && (x.k === 'p' || (game.tokPlayers(x) && !x.hide))) net.tvSend(m); // only creatures the players can see
+  if (net.RS && net.RS.on && x && seenByPlayers(x)) toPlayers(m); // only creatures the players can see
 }
 /** A monster's area action (breath weapon, Frightful Presence): everyone inside saves; its damage is rolled secretly. */
 export function areaAction(mon, aslot, tplId, sid) {
@@ -406,7 +419,7 @@ export function push(from, tgt, squares, toward = false) {
   tgt.x = x;
   tgt.y = y;
   tgt.forced = 1; // moved by someone else: no opportunity attacks for it
-  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${moved * 5} ft`], [` (${from.nm || ''})`]], tgt.k !== 'p' && !game.tokPlayers(tgt));
+  log(tgt, [[tgt.nm || 'Someone', 1], [` is ${toward ? 'pulled' : 'pushed'} ${moved * 5} ft`], [` (${from.nm || ''})`]], !seenByPlayers(tgt));
   game.tokChanged();
   camera.draw();
   return moved;
@@ -452,7 +465,7 @@ export async function contest(from, msg) {
   if (p) {
     r.sent = 1;
     r.msg = { sid: msg.sid, why: why.slice(0, 80), opts: kind === 'escape' ? ['athletics'] : ['athletics', 'acrobatics'] };
-    net.rsTo(p, { t: 'contest', ...r.msg });
+    toPlayer(p, { t: 'contest', ...r.msg });
   } else if (to.k === 'p') r.dmWait = 1; // a party member with no screen: the DM presses Roll for them
   else await resist(r);
   draw();
@@ -508,7 +521,7 @@ function settle(r) {
   }
   if (r.kind === 'shove') {
     const p = playerOf(a);
-    if (p) net.rsTo(p, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) });
+    if (p) toPlayer(p, { t: 'prompt', kind: 'shove', id: d.id, nm: String(d.nm || 'It').slice(0, 64) });
     else shoveChoice(a, d);
   }
 }
@@ -580,7 +593,7 @@ function dragAsk(t, g, dx, dy) {
   ASKED.set(g.id, { x: (prev ? prev.x : g.x - dx), y: (prev ? prev.y : g.y - dy), by: t.id });
   if (prev) return; // still waiting for the answer to the first move
   const p = playerOf(t);
-  if (p) return void net.rsTo(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
+  if (p) return void toPlayer(p, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) });
   const el = document.createElement('div');
   el.className = 'round';
   el.innerHTML = `<h4>${esc(t.nm)} is holding ${esc(g.nm)}</h4><p class="hint">${halfSpeed(t, g) ? 'Dragging it halves the speed.' : 'It is two or more sizes smaller: full speed.'}</p><div class="row"><button class="primary" data-g="drag" title="Drag it along (the rope stays)">Drag ${esc(g.nm)}</button><button data-g="go" title="Let go: the grapple ends">Let go</button></div>`;

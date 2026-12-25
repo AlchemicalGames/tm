@@ -16,6 +16,8 @@ registerFx([{ id: 'test.ward', always: [{ b: 'buff', look: 'ward1280', n: 'Ward'
 const MONSTERS = Object.values((await unpack(SRD_GZ)).m);
 const facts = (monster, token = {}, used = {}) => creatureFacts({ token, monster, used });
 
+/** Damage of one type. */
+const one = (type, n = 10) => [{ type, n }];
 test('features: by class level, by name in the sheet, by trait', () => {
   assert.equal(characterHas({ cls: 'Rogue 7', lvl: 7 }, 'evasion'), true);
   assert.equal(characterHas({ cls: 'Rogue 6 / Fighter 1', lvl: 7 }, 'evasion'), false, 'the class’s level, not the character’s');
@@ -65,11 +67,11 @@ test('damage: each type by its own defence, halves rounded down one step at a ti
   assert.deepEqual(splitParts([{ dice: [10, 10], bonus: 8, type: 'piercing' }, { dice: [6], type: 'fire' }], { res: [3, 4, 5] }), [{ type: 'piercing', n: 15 }, { type: 'fire', n: 5 }]);
   assert.equal(splitParts([{ dice: [6], type: 'fire' }], { res: [3] }), null);
   assert.deepEqual(['apply', 'half', 'none', 'double'].map((v) => chosenDamage(7, v)), [7, 3, 0, 14]);
-  assert.equal(afterReactions(21, { reduce: 6, halve: true }), 7, 'Deflect Missiles first, then Uncanny Dodge');
-  assert.equal(afterReactions(5, { reduce: 9 }), 0);
-  assert.deepEqual(suggestDamage('cold', facts({ vu: 'cold' })), { v: 'double', why: 'vulnerable to cold' });
-  assert.deepEqual(suggestDamage('', facts({ vu: 'cold' })), { v: 'apply', why: '' });
-  assert.deepEqual(suggestDamage('cold', null), { v: 'apply', why: '' });
+  assert.deepEqual(afterReactions(one('fire', 21), { reduce: 6, halve: true }), one('fire', 7), 'Deflect Missiles first, then Uncanny Dodge');
+  assert.deepEqual(afterReactions(one('fire', 5), { reduce: 9 }), one('fire', 0));
+  assert.deepEqual(suggestDamage(one('cold'), facts({ vu: 'cold' })), { v: 'double', why: 'vulnerable to cold' });
+  assert.deepEqual(suggestDamage(one(''), facts({ vu: 'cold' })), { v: 'apply', why: '' });
+  assert.deepEqual(suggestDamage(one('cold'), null), { v: 'apply', why: '' });
 });
 
 test('attacks: natural 20 and 1, AC, a close hit on the helpless, Shield', () => {
@@ -136,7 +138,7 @@ test('every SRD monster and the test characters: the same numbers and words as t
     assert.equal(f.magicResistance, old.magicResistant(character, monster), name);
     assert.deepEqual(f.legendary, old.legendary(monster, used), name);
     for (const type of TYPES) {
-      assert.deepEqual(plain(suggestDamage(type, f)), plain(old.suggestDmg(type, token, character, monster)), name + type);
+      assert.deepEqual(plain(suggestDamage(one(type), f)), plain(old.suggestDmg(type, token, character, monster)), name + type);
       for (const a of ['dex', 'con']) for (const half of [true, false]) for (const always of [true, false]) for (const passed of [true, false]) {
         const whole = { a, half, always, type, dmgTotal: 27 };
         const split = { ...whole, parts: [{ type: 'piercing', n: 15 }, { type, n: 7 }, { type: 'fire', n: 1 }] };
@@ -159,7 +161,7 @@ test('every SRD monster: saves, skills, armour and Pack Tactics read as before',
   for (const text of ['+3 Fire Longsword: damage', 'Bite: damage', 'Cold piercing', 'Firebolt']) assert.equal(damageTypeIn(text), old.typeOf(text));
   const dmg = [{ dice: [10, 10], bonus: 8, type: 'piercing' }, { dice: [6], type: 'fire' }];
   for (const roll of [null, {}, { res: [3, 4, 5] }, { res: [3] }]) assert.deepEqual(splitParts(dmg, roll), old.splitParts(dmg, roll));
-  for (const total of [0, 7, 21]) for (const red of [0, 6, 40]) for (const uncanny of ['yes', 'no']) assert.equal(afterReactions(total, { reduce: red, halve: uncanny === 'yes' }), old.afterReactions({ red, uncanny }, total));
+  for (const total of [0, 7, 21]) for (const red of [0, 6, 40]) for (const uncanny of ['yes', 'no']) assert.equal(afterReactions(one('fire', total), { reduce: red, halve: uncanny === 'yes' })[0].n, old.afterReactions({ red, uncanny }, total));
   for (let n = 0; n < 60; n++) assert.equal(concentrationDC(n, 10), old.concDC(n, 10));
 });
 

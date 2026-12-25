@@ -197,11 +197,6 @@ function apply(by, t, tgt, list, cond = '', at = null) {
   game.tokChanged();
 }
 
-/** Hit for flat damage ("1 piercing"): nothing to roll, it lands as the DM's verdict on the hit. */
-export function flatHit(A, t, tgt, n) {
-  if (!tgt || !(n > 0)) return;
-  api.damage(tgt, n, { who: whoOf(A.t.id), label: t.n, types: (t.parts || []).map((p) => p.type) });
-}
 
 /** A grapple or web ends: what it held ends with it. */
 export function released(t) {

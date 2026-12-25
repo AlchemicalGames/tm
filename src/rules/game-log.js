@@ -36,8 +36,8 @@ export function addEntry(list, e) {
   return list;
 }
 
-/** What players may see. */
-export const forPlayers = (list) => list.filter((e) => !e.secret);
+/** What players may see, in the words they may read (`pl`: where those aren't the DM's). */
+export const forPlayers = (list) => list.filter((e) => !e.secret).map(({ pl, ...e }) => (pl ? { ...e, ...pl } : e));
 
 /**
  * Filter for the log panel. kind: 'all' or a kind; who: 'all', 'me', 'enemy', 'dm' or a creature id. me: the viewer's id.

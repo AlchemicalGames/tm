@@ -18,8 +18,8 @@ const TOOK = new Map();
 /** @type {Map<string, HTMLElement>} token id → its open card */
 const CARD = new Map();
 const dead = (t) => (t.cond || []).includes('dead');
-/** The types of a damage roll: said outright by a save round, else read from its words. */
-export const typesOf = (roll) => (roll && roll.types) || damageTypesIn(roll ? `${(roll.bonus || []).map((b) => b.k).join(' ')} ${roll.type || ''} ${roll.label || ''}` : '');
+/** The types of a damage roll: those that got through (`took`), those it or a save round says it has, else read from its words. */
+export const typesOf = (roll) => (roll && roll.took && roll.took.filter((p) => p.n > 0).map((p) => p.type).filter(Boolean)) || (roll && roll.types && roll.types.some(Boolean) && roll.types.filter(Boolean)) || damageTypesIn(roll ? `${(roll.bonus || []).map((b) => b.k).join(' ')} ${roll.type || ''} ${roll.label || ''}` : '');
 
 function card(t, html, onClick) {
   shut(t.id);

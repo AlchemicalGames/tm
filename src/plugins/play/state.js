@@ -3,6 +3,7 @@
 // Remote play only: the DM table (Remote screens ticked) and each remote player's page. The in-person TV never runs it.
 import { game, board, net } from '../table-api.js';
 import { DM_COLOUR, ENEMY_COLOUR, PLAYER_COLOURS } from '../../rules/players.js';
+import { forPlayers } from './names.js';
 
 export const PL = {
   role: '', // 'dm' or 'player'
@@ -74,9 +75,13 @@ export function stage() {
     });
   return PL.stageP;
 }
-/** A message to the players (DM) — it goes to every remote screen through the table's sender. */
+/** A message to the players (DM) — it goes to every remote screen through the table's sender, in the words they may read (names.js). */
 export function toPlayers(m) {
-  if (PL.role === 'dm') net.tvSend(m);
+  if (PL.role === 'dm') net.tvSend(forPlayers(m));
+}
+/** The same to one of them (`p`: the table's record of a remote player). */
+export function toPlayer(p, m) {
+  if (PL.role === 'dm' && net.rsTo) net.rsTo(p, forPlayers(m));
 }
 /** A request to the DM (a player). */
 export function toDm(m) {
@@ -88,7 +93,7 @@ export function pushState() {
 }
 
 // ---- rolls that wait for the DM's answer (their result stays up on this screen until it comes)
-const VERDICT_TEXT = { hit: 'Hit!', crit: 'Critical hit!', miss: 'Missed', apply: 'Applied', half: 'Half damage', double: 'Double damage', none: 'No damage', show: '', hide: '' };
+const VERDICT_TEXT = { hit: 'Hit!', crit: 'Critical hit!', miss: 'Missed', apply: 'Applied', half: 'Half damage', double: 'Double damage', none: 'No damage', each: 'Applied by type', show: '', hide: '' };
 const vText = (v) => (VERDICT_TEXT[v] !== undefined ? VERDICT_TEXT[v] : String(v || ''));
 /** A roll that stays up until release(id): resolves with the verdict's words ('' after 60 s, or when hidden here). */
 export function hold(id) {

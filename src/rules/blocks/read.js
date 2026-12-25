@@ -141,7 +141,7 @@ function spellRules(s) {
     ...(crit && crit.range ? { critOn: crit.range } : {}),
     ...(crit && crit.dice ? { critX: crit.dice } : {}),
     onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}) } : null,
-    smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
+    smite: smite ? { dice: dice(smite), type: smite.type || '', save: smite.save || '', cond: smite.cond || '', ...(smite.what ? { what: smite.what } : {}), ...(smite.push ? { push: smite.push } : {}), ...(smite.hit ? { hit: smite.hit } : {}) } : null,
     area: s.area ? { ...s.area } : null,
     ...('aim' in s ? { aim: s.aim || '' } : {}), // no aim in the slot keeps the one spellInfo works out (Produce Flame)
   };

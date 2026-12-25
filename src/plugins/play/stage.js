@@ -202,8 +202,9 @@ async function animate(start, result) {
   }
   const main = els[mainI];
   const nat = roll.mask ? 0 : d20Of(roll);
-  const showSum = dice.length > 1 && !adv && !roll.mask;
-  let total = roll.natural;
+  const flat = !dice.length; // an amount with no dice ("20 radiant"): just the total
+  const showSum = flat || (dice.length > 1 && !adv && !roll.mask);
+  let total = flat ? roll.total : roll.natural;
   if (nat === 20 && dice[mainI] === 20) natTwenty();
   else if (nat === 1 && dice[mainI] === 20) blip(110, 0.45, 'sine', 0.18);
   const tot = document.createElement('div');
@@ -218,7 +219,7 @@ async function animate(start, result) {
     tot.classList.add('show');
     blip(700, 0.15);
   }
-  for (const b of roll.bonus || []) {
+  for (const b of flat ? [] : roll.bonus || []) {
     await wait(300);
     const chip = document.createElement('div');
     chip.className = 'plBonus';
