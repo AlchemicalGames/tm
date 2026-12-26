@@ -1,7 +1,8 @@
 // @ts-check
 // Swallowed whole (a behir, a purple worm), on the DM table: the creature moves with whoever swallowed it and has total cover
 // from everyone outside; enough damage from inside in one turn makes the swallower save or spit out all it holds, prone
-// beside it; its death frees them. What it suffers in there (blinded, restrained, acid) are the slot's own blocks.
+// beside it; its death frees them. Engulfed (a gelatinous cube, a shambling mound) is the same without the save: an escape check
+// gets it out, and nothing is spat out prone. What it suffers in there (blinded, restrained, acid) are the slot's own blocks.
 import { game, board } from '../table-api.js';
 import { CELL } from '../../stamps/art/index.js';
 import { gapFt } from '../../rules/effects.js';
@@ -13,17 +14,21 @@ let api = null;
 export const swallowStart = (/** @type {any} */ a) => (api = a);
 const IN = ['blinded', 'restrained']; // what being inside does; it ends with it
 const has = (t, c) => (t.cond || []).includes(c);
-/** Whoever swallowed this creature, or null. */
-export const inside = (t) => (t && t.swb && has(t, 'swallowed') ? game.tokById(t.swb.by) || null : null);
-const heldIn = (by) => board.V.tokens.filter((x) => x.swb && x.swb.by === by.id && has(x, 'swallowed'));
+/** The marker that says it is inside something ('swallowed', 'engulfed'), or ''. */
+export const inMark = (/** @type {any} */ t) => ['swallowed', 'engulfed'].find((c) => has(t, c)) || '';
+/** Whoever has this creature inside it, out of everyone's reach, or null. */
+export const inside = (t) => (t && t.swb && !t.swb.open && inMark(t) ? game.tokById(t.swb.by) || null : null);
+const heldIn = (by) => board.V.tokens.filter((x) => x.swb && x.swb.by === by.id && inMark(x));
 
-/** `b`: the slot's block ({ n, dc, ft }). */
+/** `b`: the slot's block ({ how, n, dc, ft, open }). True when it is inside now. */
 export function swallow(by, tgt, b) {
-  if (has(tgt, 'swallowed')) return;
-  if (has(tgt, 'grappled')) api.setCond(tgt, 'grappled', 0, null);
-  if (!api.setCond(tgt, 'swallowed', 1, by)) return;
-  tgt.swb = { by: by.id, ...(b.n ? { n: b.n, dc: b.dc || 10 } : {}), ft: b.ft || 5 };
+  const how = b.how === 'engulfed' ? 'engulfed' : 'swallowed';
+  if (inMark(tgt)) return false;
+  if (how === 'swallowed' && has(tgt, 'grappled')) api.setCond(tgt, 'grappled', 0, null);
+  if (!api.setCond(tgt, how, 1, by)) return false;
+  tgt.swb = { by: by.id, ...(b.open ? { open: 1 } : {}), ...(b.n ? { n: b.n, dc: b.dc || 10 } : {}), ft: b.ft || 5 };
   follow(by);
+  return true;
 }
 function follow(by) {
   for (const x of heldIn(by)) Object.assign(x, { x: by.x, y: by.y, lv: by.lv, forced: 1 });
@@ -62,11 +67,10 @@ function beside(by, t, ft) {
 }
 function spit(by, why) {
   const L = heldIn(by);
-  for (const x of L) {
-    api.setCond(x, 'swallowed', 0, null);
-    api.setCond(x, 'prone', 1, null);
-  }
-  if (L.length) log(by, [[by.nm || 'It', 1], [` ${why}: ${L.map((x) => x.nm || 'someone').join(', ')} ${L.length > 1 ? 'are' : 'is'} out, prone`]]);
+  const prone = L.filter((x) => has(x, 'swallowed'));
+  for (const x of L) api.setCond(x, inMark(x), 0, null);
+  for (const x of prone) api.setCond(x, 'prone', 1, null);
+  if (L.length) log(by, [[by.nm || 'It', 1], [` ${why}: ${L.map((x) => x.nm || 'someone').join(', ')} ${L.length > 1 ? 'are' : 'is'} out${prone.length ? ', prone' : ''}`]]);
 }
 /** @type {Map<string, { k: string, n: number }>} a swallower → the damage from inside it this turn */
 const HURT = new Map();

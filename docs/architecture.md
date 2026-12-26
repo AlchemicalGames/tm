@@ -371,6 +371,11 @@ One short section per feature: who owns it, the main functions, the messages it 
   `apps/shared/look-stat.js` (the full one on the Bestiary and Rules pages).
 - **What a slot can say:** another of its actions (`invoke` → `refs`, asked by `pickOne` in `plugins/dnd/bar-mon.js`), a save the DM picks or rays rolled at random (`choose` with `with`, `each` and `n` → `picks`, `rays`),
   a condition that ends with the grapple (`escape` → `held`), someone it controls (`compel`), and `note`s, which go to the DM's log and a toast when the action is used.
+- **Traits that go with a hit** (dice added once a turn, Rampage, Relentless, an attack back, Displacement, absorbed damage, reactions beyond
+  the usual one) are read by `rules/mon-traits.js` and offered by `plugins/dnd/dm-mon-hits.js`; a hydra's heads are counted by
+  `plugins/dnd/dm-heads.js` (the counter `heads` in the monster's `rs`: the rest of its state starts afresh every turn). An engulfed creature is
+  held inside like a swallowed one (`dm-swallow.js` `inMark`). An action with nothing to roll says its own words when used (`says`,
+  `rules/monsters.js` `inWords`). Tests: `tests/unit/tm1426`, `tests/e2e/tm1426`.
 - **Traits that act by themselves** are read from the stat block by `rules/mon-traits.js` (a burst at death, a body that burns, a stench or gaze at the start of a turn, sunlight, a charge) and played by `plugins/dnd/dm-mon-traits.js`
   as cards the DM can close. Traits that only change a roll have an ID in `rules/combat/features.js`.
 - **A lowered hit point maximum:** `lowerMaxHp` keeps what was taken in `mxd` on the token (`mxk`: the part a long rest doesn't give back) with the marker `lifedrain`; `plugins/dnd/dm-drain.js` works out how much, from the damage that landed.

@@ -39,6 +39,7 @@ import { afterReactions, attackOutcome, chosenDamage, cutDamage, defenceAgainst,
 import { partsOf, sumOf } from '../../rules/combat/parts.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { answerHit } from './dm-guard.js';
+import { absorb, gotHit } from './dm-mon-hits.js';
 import { inside } from './dm-swallow.js';
 import { askEndCombat } from './end-ask.js';
 import { esc } from '../../ui/html.js';
@@ -160,7 +161,7 @@ function cardHTML(t, roll = null) {
     (roll && coverOf(t) && isAttack(roll) ? `<label class="ln" title="Its cover doesn’t help against this attack"><input type="checkbox" data-nocover="${esc(roll.id)}"${OPEN.has(roll.id) ? ' checked' : ''}> No cover from this attacker</label>` : '') +
     (roll && isAttack(roll) ? parryHTML(t, roll) : '') +
     (roll && isDamage(roll) && cutDamage(partsFor(roll, roll.total), factsOf(t), sourceFor(roll)).cut ? `<label class="ln" title="It takes this damage in full"><input type="checkbox" data-nocut="${esc(roll.id)}"${UNCUT.has(roll.id) ? ' checked' : ''}> No damage reduction this time</label>` : '') +
-    line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.join(', '), 'res') +
+    line('Resists', defenceWords(d, 'res'), 'res') + line('Immune', defenceWords(d, 'imm'), 'res') + line('Vulnerable', defenceWords(d, 'vul'), 'weak') + line('Can’t be', factsOf(t).immune.map((c) => ({ exhaustion: 'exhausted', prone: 'knocked prone' })[c] || c).join(', '), 'res') +
     line('Saves', saves) + '</div>';
 }
 const typeOf = (roll) => (roll.types || []).find(Boolean) || damageTypeIn((roll.bonus || []).map((b) => b.k).join(' ') + ' ' + roll.label);
@@ -172,7 +173,7 @@ export function suggestHit(roll, t) {
   const gut = inside(t);
   if (gut && from && from !== gut && inside(from) !== gut) return { v: /** @type {const} */ ('miss'), why: `inside ${gut.nm || 'a monster'}: total cover` };
   const close = from && t ? gapFt(from, t, CELL) <= 5 : !FAR.test(howOf(roll));
-  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20, sure: from && t ? fxCrit(from, aboutFoe(t)) : '' });
+  return attackOutcome({ natural: d20Of(roll), total: roll.total, ac: acOf(t, roll), close, facts: t ? factsOf(t) : null, critOn: roll.cr || 20, sure: from && t ? fxCrit(from, aboutFoe(t)) || (from.k !== 'p' && (t.cond || []).includes('surprised') && monsterHas(monOf(from), 'assassinate') ? 'Assassinate' : '') : '' });
 }
 /** What a damage roll comes from: the roll's own tag, or (from a stat card) the monster's Magic Weapons. */
 function sourceFor(roll) {
@@ -337,6 +338,7 @@ function blocks(t) {
 function landDamage(roll, v, t, total) {
   settled(roll.id);
   if (!t) return;
+  if (['none', 'each'].includes(v)) absorb(t, cutOf(roll, t, total).parts);
   if (v === 'none') return void (suggestDmg(roll, t).v === 'none' && api.hitBy && api.hitBy(t, typesOf(roll)));
   const { parts, n } = cutOf(roll, t, total);
   if (v !== 'each') return damage(t, chosenDamage(n, v), { ...roll, half: v === 'half' });
@@ -386,7 +388,11 @@ function verdict(roll, v, t) {
     if (t.k === 'p') offerSlots(t, 'hit', from, {}, how);
     offerAround('hit', from, t, {}, how);
   }
-  if (v !== 'miss' && t && from) answerHit(t, from, how === 'm' || (how === 's' && gapFt(from, t, CELL) <= 5));
+  if (v !== 'miss' && t && from) {
+    const close = how === 'm' || (how === 's' && gapFt(from, t, CELL) <= 5);
+    answerHit(t, from, close);
+    gotHit(t, from, close);
+  }
   // Shield — a hit on a player who has it prepared and a slot and reaction free (+5 AC may turn it into a miss)
   if (v !== 'miss' && t && t.k === 'p' && from && from.k !== 'p') {
     if (!RX.has(roll.id) && !(t.cond || []).includes('shielded') && d20Of(roll) !== 20) offer(t, 'shield', from, shieldWouldStop(roll.total, acOf(t, roll)) ? { stops: 1 } : {}, true);

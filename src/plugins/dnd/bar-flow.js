@@ -91,7 +91,7 @@ function packTactics(A, target) {
 const frenzied = (A, o) => !!o && o.hpMax > 0 && o.hp < o.hpMax && monsterHas(statBlock(A), 'blood-frenzy');
 /** Sunlight Sensitivity, on the surface by day (the DM's pick while aiming overrides it). */
 const inSun = (A) => !!DM.sunlit && monsterHas(statBlock(A), 'sunlight') && DM.sunlit(A.t);
-const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)), frenzy: frenzied(A, target), sun: inSun(A) }, target, atkSlot(t), ft);
+const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)), frenzy: frenzied(A, target), sun: inSun(A), ambush: A.kind === 'mon' && monsterHas(statBlock(A), 'assassinate') && /not acted/.test(aboutFoe(target)) }, target, atkSlot(t), ft);
 /** The weapon as it is used: thrown (picked, or too far to reach) it makes a ranged attack, so Rage, Reckless Attack and smites don't count. */
 const asThrown = (t, ft, tog = null) => (!t.ammo && !t.ranged && ((tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && ft > 5)) ? { ...t, ranged: true } : t);
 /** What the aim's label says: those, and the lasting effects withMods will count (Faerie Fire, Heat Metal, Reckless…). */
@@ -339,7 +339,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     else if (t.rider && tgt && B.role === 'dm' && !(t.parts && t.parts.length)) startSaveFor(A, t, tgt, t.rider.a, t.rider);
     // its damage rolls straight away (the DM's verdict as usual); its rider's save comes with the damage
     if (t.parts && t.parts.length && tgt && B.role === 'dm' && !t.save) damage(A, t, tgt, { dice: t.parts.flatMap((p) => p.dice), bonus: t.parts.reduce((s, p) => s + p.bonus, 0), type: t.parts[0].type, parts: t.parts }, false);
-    else if (t.on && tgt && A.kind === 'mon') hitEffects(A, t, tgt); // nothing to roll: engulfed, flung, reeled in
+    else if (t.on && (tgt || !t.aim) && A.kind === 'mon') hitEffects(A, t, tgt || A.t); // nothing to roll: engulfed, flung, reeled in
     // a save from a feature (Stunning Strike, Telekinetic): the sheet's DC (or 8 + proficiency + Wisdom for ki) goes
     // to the DM table, hidden from players
     if (t.save && tgt && B.role === 'player' && A.c && !t.turn) B.toDm({ t: 'act', k: 'cast', sp: t.n, to: tgt.id, a: t.save, dc: t.dc || 8 + (A.c.prof || 2) + Math.floor(((A.c.ab && A.c.ab[t.dcAb || 'wis']) || 10) / 2) - 5, c: t.cond || '' }); // dcAb
@@ -378,10 +378,12 @@ export function spellDie(A, t) {
 // Elemental Affinity: Charisma on one damage roll of a spell of the dragon ancestor's type; Empowered Evocation: Intelligence on one of its school
 const affinity = (A, t, type) => (t.k === 'spell' && A.kind === 'pc' && A.c && CLS.read && CLS.read.spellPlus ? CLS.read.spellPlus(A.c, type, t.school).map((x) => ({ v: x.v, k: x.n.slice(0, 30) })) : []);
 
+/** The level its cantrips go by: a character's, or a monster's spellcaster level. */
+export const casterLevel = (A, t) => (A.c ? A.c.lvl || 1 : t.clvl || 1);
 // ---- spells without an attack roll (item 19 steps 2, 3, 5, 6; item 22)
 async function spell(A, t, tab, tgt, slot, spot = {}) {
   const I = t.info || {};
-  const lvl = A.c ? A.c.lvl || 1 : 1;
+  const lvl = casterLevel(A, t);
   spend(A, t, tab, slot);
   if (t.onUse) t.onUse(); // an item: one fewer, or a charge, now that it is really used
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
@@ -537,7 +539,7 @@ export function onVerdict(m) {
   }
   const btns = [[crit ? 'Roll critical damage' : 'Roll damage', true, () => damage(A, t, tgt, d, crit, { ...extra, ...riders(t) })]];
   // a monster's other damage, a choice (bar-mon.js, DM table only)
-  if (A.kind === 'mon' && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders(t2) }), tgt);
+  if (A.kind === 'mon' && DM.altButtons) DM.altButtons(A, t, btns, crit, (t2, d2) => damage(A, t2, tgt, d2, crit, { ...extra, ...riders(t2) }), tgt, sneakWhy(A, tgt, P.r));
   // riders offered on a hit: Sneak Attack, Divine Smite (item 13); maneuvers (a superiority die each)
   const ons = [];
   if (A.kind === 'pc') {
@@ -602,12 +604,12 @@ export function spellRider(A, t) {
 // a spell attack's damage at this character's level (cantrips) or the slot it was cast with
 function spellDice(A, t, slot = 0) {
   if (t.info && t.info.dmg) {
-    const d = scaledDamage(t.info, slot || t.lv, A.c ? A.c.lvl || 1 : t.clvl || 1); // a monster's spellcaster level
+    const d = scaledDamage(t.info, slot || t.lv, casterLevel(A, t));
     const plus = spellRider(A, t);
     return { dice: d.dice, bonus: d.bonus + plus, type: d.type, ...(d.parts ? { parts: d.parts.map((p, i) => (i ? p : { ...p, bonus: p.bonus + plus })) } : {}) };
   }
   const d = parseDamage(t.dmg || t.dmgText || '');
-  if (t.k === 'spell' && !t.lv && d.dice.length && /increases|cantrip/i.test(t.f || '')) d.dice = Array(cantripTier(A.c ? A.c.lvl : t.clvl || 1)).fill(0).flatMap(() => d.dice);
+  if (t.k === 'spell' && !t.lv && d.dice.length && /increases|cantrip/i.test(t.f || '')) d.dice = Array(cantripTier(casterLevel(A, t))).fill(0).flatMap(() => d.dice);
   return d;
 }
 // one more of the weapon's dice for each step of Brutal Critical, on a melee weapon's critical hit
@@ -704,7 +706,7 @@ export async function damage(A, t, tgt, d, crit, extra = {}) {
 /** A weapon attack made with a cantrip hit: the cantrip's own damage, and what goes on to a creature next to it (Green-Flame Blade). */
 async function withSpell(A, t, tgt, crit) {
   const I = t.spw.info;
-  const lvl = A.c ? A.c.lvl || 1 : t.spw.clvl || 1;
+  const lvl = casterLevel(A, t.spw);
   if (I.dmg) {
     const d = scaledDamage(I, 0, lvl);
     if (d.dice.length) await apart(A, t, tgt, { dice: crit ? d.dice.concat(d.dice) : d.dice, label: `${t.spw.n}: ${crit ? 'critical ' : ''}damage (${d.type})`, type: d.type, src: 's' });
@@ -800,7 +802,7 @@ export function log(A, t, tgt, noRoll = false) {
 // a monster's save (bar-mon.js startSaveFor, the DM table only)
 export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);
 export function spend(A, t, tab, slot) {
-  if (t.notes && DM.noteUse) DM.noteUse(A, t); // what its slot tells the DM
+  if ((t.notes || t.says) && DM.noteUse) DM.noteUse(A, t); // what its slot tells the DM
   return BAR.spend(A, t, tab, slot);
 }
 export const patch = (A, fn) => BAR.patch(A, fn);

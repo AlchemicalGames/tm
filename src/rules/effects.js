@@ -137,7 +137,7 @@ export function reachOfMonster(m) {
 /** Slowed by the spell, a golem or a dragon's breath: no reactions, one attack a turn, an action or a bonus action. */
 export const slowedDown = (t) => has(t, 'slowed') || has(t, 'sluggish');
 /** Can this creature make an opportunity attack now? (its reaction free, not incapacitated, not dead) */
-export const canReact = (t, usedReaction) => !usedReaction && !slowedDown(t) && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0);
+export const canReact = (t, usedReaction) => !usedReaction && !slowedDown(t) && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead', 'noreact'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0);
 /** Feet between two tokens on the grid (space/way.js), 5 when they touch. */
 export const gapFt = feetApart;
 /**

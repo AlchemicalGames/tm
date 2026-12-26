@@ -112,7 +112,10 @@ const playerOf = (t) => {
 
 /** A creature's turn starts (prev: whose turn just ended): repeat saves for prev, aura saves for t. */
 export function onTurn(t, prev) {
-  if (prev && prev.rsv && (prev.rsv.when || 'end') === 'end') repeatSave(prev, 'end of turn');
+  if (prev && prev.rsv && (prev.rsv.when || 'end') === 'end') {
+    if (prev.rsv.wait) delete prev.rsv.wait; // it failed on this same turn: the save comes at the end of its next one
+    else repeatSave(prev, 'end of turn');
+  }
   if (t && t.rsv && t.rsv.when === 'start') repeatSave(t, 'start of turn');
   if (t) auraSaves(t, 'start');
   if (bk) bk.onTurn(t, prev);

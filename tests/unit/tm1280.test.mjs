@@ -58,7 +58,7 @@ test('facts: conditions and spent uses change them', () => {
   assert.equal(facts(dragon, {}, { [id]: 2 }).legendary.left, 1);
   assert.equal(facts(dragon, {}, { [id]: 9 }).legendary.left, 0);
   assert.deepEqual(facts(null, { cond: ['ward1280.fire'] }).defences, { res: ['fire'], imm: ['psychic'], vul: [] });
-  assert.deepEqual(creatureFacts({}), { defences: { res: [], imm: [], vul: [] }, immune: [], warded: false, evasion: false, magicResistance: false, legendary: null, helpless: false, cut: [], guard: '' });
+  assert.deepEqual(creatureFacts({}), { defences: { res: [], imm: [], vul: [] }, immune: [], warded: false, evasion: false, avoidance: false, magicResistance: false, steady: [], legendary: null, helpless: false, cut: [], guard: '' });
 });
 
 test('damage: each type by its own defence, halves rounded down one step at a time', () => {

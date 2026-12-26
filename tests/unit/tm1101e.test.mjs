@@ -61,7 +61,7 @@ test('failed saves that did nothing now do something: Chuul, Engulf, Whelm, Ston
   const ch = slot('Chuul', 'Tentacles').rider;
   assert.deepEqual([ch.cond, ch.also, ch.rep && ch.rep.when], ['poisoned', ['paralyzed'], 'end']);
   const gc = slot('Gelatinous Cube', 'Engulf').rider;
-  assert.equal(gc.cond, 'restrained');
+  assert.ok(gc.fx.some((b) => b.b === 'remove' && b.how === 'engulfed' && b.escape === 12)); // engulfed brings restrained with it (dm-riders.js)
   assert.equal(gc.dmg[0].dice.length, 3);
   assert.ok(gc.fx.some((b) => b.b === 'ongoing' && b.dice === '6d6'));
   assert.ok(slot('Water Elemental', 'Whelm (Recharge 4–6)').rider.fx.some((b) => b.b === 'ongoing'));

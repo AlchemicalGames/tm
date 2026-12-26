@@ -16,7 +16,8 @@ import { BLOCKS } from '../../rules/blocks/index.js';
 import { diceList, diceText } from '../../rules/blocks/dice.js';
 import { saveDamage, splitParts } from '../../rules/combat/outcome.js';
 import { drained, immuneAfter, immuneNoMore, immuneNow, immuneTo } from '../../rules/mon-after.js';
-import { factsOf, monOf } from './creature-facts.js';
+import { factsOf, kindOf, monOf } from './creature-facts.js';
+import { isKind } from '../../rules/mon-fx.js';
 import { selectTab } from './action-bar.js';
 import { slay } from './dm-cast.js';
 import { heal, lower, whenDealt } from './dm-drain.js';
@@ -96,7 +97,7 @@ export const riderSave = (by, t, R, at = null) => ({
   a: R.a, dc: R.dc, cond: R.cond, dur: !R.cond || R.cond === 'prone' ? 0 : R.cdur || R.dur || 0, till: R.ctill || '', dmg: R.dmg && R.dmg.length ? R.dmg : null, half: R.half,
   from: by.id, at0: R.at0 || '', repeat: R.rep || false, also: R.also || null, onFail: (R.fx && R.fx.length) || R.held || R.pass || R.drain ? (tok, bad) => onFail(by, t, tok, R, bad) : null,
   worse: worseOf(R), wakes: !!R.wakes, marks: R.marks || null, markDur: R.dur || 0,
-  onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass ? (tok) => immune(tok, by, t) : null,
+  onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass || R.not ? (tok) => (R.not && isKind(R.not, kindOf(tok)) ? 'kind' : immune(tok, by, t)) : null,
   onDamage: afterDamage(by, R),
   src: { k: 'rider', by: by.id, t: { n: t.n, aim: t.aim, area: t.area }, R, at }, // to make these again after a refresh (kept.js)
 });
@@ -139,7 +140,7 @@ export function noteUse(A, t) {
   const k = A.t.id + t.id;
   if (Date.now() - (said.get(k) || 0) < 20000) return;
   said.set(k, Date.now());
-  const txt = `${t.n}: ${t.parry ? `+${t.parry.n} AC ` : ''}${t.notes.join(' ')}`;
+  const txt = `${t.n}: ${t.parry ? `+${t.parry.n} AC ` : ''}${(t.notes || [t.says]).join(' ')}`;
   api.log(A.t, [[A.t.nm || 'Monster', 1], [' — ' + txt]], true);
   ui.toast(txt.slice(0, 300), true);
 }
@@ -165,9 +166,12 @@ function apply(by, t, tgt, list, cond = '', at = null) {
   if (!tgt || !list.length) return;
   const notes = [];
   // swallowed first: the grapple that held it ends, then what being inside does. Only what it holds, when the slot says so.
-  const sw = list.find((b) => b.b === 'remove' && b.how === 'swallowed');
-  if (sw && sw.held && tgt.gb !== by.id) list = list.filter((b) => b !== sw && !(b.b === 'ongoing' && b.while === 'swallowed') && !(b.b === 'condition' && ['blinded', 'restrained'].includes(b.cond)));
-  else if (sw) swallow(by, tgt, sw);
+  const sw = list.find((b) => b.b === 'remove' && ['swallowed', 'engulfed'].includes(b.how));
+  if (sw && sw.held && !(tgt.gb === by.id && (tgt.cond || []).includes('grappled'))) list = list.filter((b) => b !== sw && !(b.b === 'ongoing' && b.while === 'swallowed') && !(b.b === 'condition' && ['blinded', 'restrained'].includes(b.cond)));
+  else if (sw && swallow(by, tgt, sw) && sw.escape) {
+    api.setCond(tgt, 'restrained', 1, by);
+    for (const c of ['restrained', 'engulfed']) heldBy(tgt, by, escapeDc(tgt) || sw.escape, c); // getting out ends both
+  }
   for (const b of list) {
     if (b === sw) continue;
     if (b.b === 'condition' && !b.self) {
@@ -198,6 +202,7 @@ function apply(by, t, tgt, list, cond = '', at = null) {
       const from = at && (at.x !== tgt.x || at.y !== tgt.y) ? { ...by, x: at.x, y: at.y } : by;
       if (!api.push(from, tgt, Math.round(b.ft / 5), b.dir === 'toward') && b.stuck) api.setCond(tgt, b.stuck, 1, by);
     }
+    else if (b.b === 'end' && /concentration/i.test(b.what || '')) api.setCond(tgt, 'concentrating', 0, by);
     else if (BLOCKS[b.b]) notes.push(BLOCKS[b.b].say(b));
   }
   if (notes.length) {
@@ -214,6 +219,7 @@ export function released(t) {
   if (!t) return;
   const ends = new Set([...(t.gres ? ['restrained'] : []), ...((ESC.get(t.id) || {}).ends || [])]);
   delete t.gres;
+  if (!(t.cond || []).includes('grappled')) delete t.gb;
   ESC.delete(t.id); // first: ending one of them comes back here
   for (const c of ends) if ((t.cond || []).includes(c)) api.setCond(t, c, 0, null);
 }

@@ -85,13 +85,13 @@ const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefin
 export function slotsOf(m) {
   const T = monsterSlots(m, [], []);
   const out = [];
-  for (const list of ['a', 'r', 'l'])
+  for (const list of ['a', 'b', 'r', 'l'])
     for (const t of T[list]) {
       if (!/^[mrl]:/.test(t.id)) continue;
       const anim = monsterAnim(t);
       out.push({
         id: monsterSlotId(m, t), name: t.n, src: m.bk, kind: list === 'l' ? 'legendary' : t.k === 'atk' ? 'attack' : 'monster',
-        when: list === 'r' ? 'reaction' : list === 'l' ? 'legendary' : 'action', from: m.n, icon: t.i, for: 'monster',
+        when: list === 'r' ? 'reaction' : list === 'l' ? 'legendary' : list === 'b' ? 'bonus' : 'action', from: m.n, icon: t.i, for: 'monster',
         rules: pick(t, MONSTER_RULES),
         ...(anim ? { anim: { use: anim } } : {}),
       });

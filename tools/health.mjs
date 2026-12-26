@@ -48,6 +48,7 @@ const NOT_TOKENS = {
   'src/plugins/dnd/player.js': ['ME.st', 'pend'], // the player's own copy, shown until the DM's table answers
   'src/plugins/wind/tree-crowns.js': ['T'], // a tree's sway
   'src/rules/actions.js': ['t'], // an action bar tile
+  'src/rules/mon-traits.js': ['rider'], // a trait's save
   'src/rules/class-read.js': ['o'], // an action bar tile
 };
 

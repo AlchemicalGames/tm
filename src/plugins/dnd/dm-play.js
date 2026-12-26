@@ -31,6 +31,8 @@ import { trapsStart } from './dm-traps.js';
 import { freed, onLanded as insideLanded, onMoved as insideMoved, swallowStart } from './dm-swallow.js';
 import { onLanded as traitsLanded, onTurn as traitsTurn, sunlit, traitsStart } from './dm-mon-traits.js';
 import { hitBy, splitStart } from './dm-split.js';
+import { absorb, hitsStart, onLanded as hitsLanded, onMoved as hitsMoved, onTurn as hitsTurn } from './dm-mon-hits.js';
+import { headsStart, onLanded as headsLanded, onTurnEnd as headsTurn } from './dm-heads.js';
 import { concIdle, endOn } from './dm-ends.js';
 import { answered, counter, counteredBy } from './dm-counter.js';
 import { afterHeal, afterHit, wardUp } from './dm-guard.js';
@@ -82,6 +84,8 @@ export function dmPlayStart(kept) {
   swallowStart({ setCond, startSave });
   traitsStart({ startSave, damage });
   splitStart({ log, panel: actsPanel });
+  hitsStart({ setCond, healTok });
+  headsStart({ healTok });
   promptsStart();
   coverStart({ setCond, logUse, panel: actsPanel });
   trapsStart(actsPanel);
@@ -92,7 +96,7 @@ export function dmPlayStart(kept) {
   hooks.addTo.push(addTo, addToRound, (of, roll) => !!PL.addToOpen && PL.addToOpen(of, roll));
   hooks.roll.unshift(seenAttacking);
   hooks.roll.push(onRoll);
-  hooks.landed.push(relentless, regenLanded, drainLanded, insideLanded, traitsLanded, (t, dmg, roll) => dmg > 0 && hitBy(t, typesOf(roll)));
+  hooks.landed.push(relentless, regenLanded, drainLanded, insideLanded, traitsLanded, hitsLanded, headsLanded, (t, dmg, roll) => dmg > 0 && hitBy(t, typesOf(roll)));
   hooks.landed.push(afterDamage, worse);
   hooks.turn.push(onTurn);
   hooks.welcome.push(resend);
@@ -100,7 +104,7 @@ export function dmPlayStart(kept) {
   // the spells with lasting mechanics (dm-spells.js)
   spellsStart({ startSave, setCond, concTag, log, damage, placeTpl, charOf });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
-  hooks.moved.push(spellsMoved, ridersMoved);
+  hooks.moved.push(spellsMoved, ridersMoved, hitsMoved);
   hooks.moved.push(() => areaMarks());
   hooks.placed.push(insideMoved);
   setInterval(spellsTick, 1000);
@@ -201,7 +205,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
     delete t.nh;
     setCond(t, 'noheal', 0, null);
   }
-  if (!on && has && c === 'swallowed') freed(t);
+  if (!on && has && (c === 'swallowed' || c === 'engulfed')) freed(t);
   // what only comes with another condition ends with it (asleep while poisoned)
   if (!on && t.tie) for (const [x, main] of Object.entries(t.tie)) if (main === c || x === c) {
     const { [x]: _, ...left } = t.tie || {};
@@ -499,9 +503,10 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
     }
     const spared = spare && spare.ids.includes(t.id) ? spare.n : ''; // succeeds, and takes no damage
     const free = spared || (safe.includes(t.id) ? 'Careful Spell' : ''); // succeeds without a roll
-    if (immune && immune(t)) { // it saved against this before: nothing to roll, nothing happens to it
+    const past = immune && immune(t); // it saved against this before, or is of a 'kind' it does nothing to: nothing to roll
+    if (past) {
       r.rows.push({ id: t.id, st: 'skip', total: null, nat: null, auto: '', none: 'immune' });
-      log(t, [[t.nm || 'Someone', 1], [` is still immune to ${r.why.replace(/^.*?: /, '')}`]], t.k !== 'p');
+      log(t, [[t.nm || 'Someone', 1], [` ${past === 'kind' ? 'isn’t affected by' : 'is still immune to'} ${r.why.replace(/^.*?: /, '')}`]], t.k !== 'p');
       continue;
     }
     const auto = free ? '' : autoFails(t, a); // paralyzed, stunned…: nobody rolls (the DM can let it roll from the panel)
@@ -623,7 +628,7 @@ function settleRow(r, row, result) {
   // `repeat` may say when ({ when: 'end' | 'start' | 'dmg' | 'action', dmg }) and what a failed repeat does
   // (with no condition, the save ends a compulsion or the other effects)
   const also = [...(r.also || []), ...(r.marks || []).map((m) => m.c)];
-  if (t && failed && r.repeat && !row.imm && !(W && W.instead)) t.rsv = { c: r.cond, ...(also.length ? { also } : {}), ...(r.cc ? { cc: r.cc } : {}), ...(r.spell ? { spell: 1 } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}) };
+  if (t && failed && r.repeat && !row.imm && !(W && W.instead)) t.rsv = { c: r.cond, ...(also.length ? { also } : {}), ...(r.cc ? { cc: r.cc } : {}), ...(r.spell ? { spell: 1 } : {}), a: r.a, dc: r.dc, why: r.why, from: r.from, ...(typeof r.repeat === 'object' ? r.repeat : {}), ...(r.repeat.n === 1 && r.repeat.when === 'end' && turnNow() === t.id ? { wait: 1 } : {}) }; // "at the end of its next turn": not this one's
   if (t && result && r.endOn && !tally(t, saved) && saved) {
     for (const c of [r.endOn, ...(r.endAlso || [])]) if (c !== '*') setCond(t, c, 0, null);
     if (r.endOn === '*') delete t.cmp;
@@ -681,7 +686,7 @@ async function rollFor(r) {
     if (r.heavy === t.id) mo.dis.push('Heightened Spell');
     const dice = [20, ...mo.dice.map((d) => d.n)];
     const neg = mo.dice.map((d, i) => (d.sign < 0 ? i + 1 : -1)).filter((i) => i > 0);
-    const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell)], mo.dis);
+    const adv = advantage([...mo.adv, ...saveAdvantage(factsOf(t), r.spell, r.about)], mo.dis);
     for (const d of mo.dice) if (d.use) setCond(t, d.use, 0, null); // Resistance is used up
     live.dm.dmRoll({ dice, ...(neg.length ? { neg } : {}), adv, bonus: [...(v ? [{ v, k: 'Save' }] : []), ...(mo.bonus || [])].slice(0, 6), ...(mo.rr ? { rr: mo.rr } : {}), ...(mo.mn ? { mn: mo.mn } : {}), label: `${ABILITY_NAMES[r.a]} save (${r.why})${mo.dice.length ? ' + ' + mo.dice.map((d) => d.k).join(', ') : ''}`.slice(0, 80), who: t.id, sid: r.sid, secret: true, ...(PL.lab && r.dc ? { under: r.dc } : {}) }); // the results are on the panel, no Show/Hide box
   }
@@ -757,7 +762,10 @@ function applyDamage(r) {
     row.gotWhy = D.w;
     if (D.guard) useReaction(t, D.guard);
     const types = r.parts && r.parts.length ? r.parts.map((p) => p.type) : [r.type];
-    if (!D.n && (r.half || !passedOf(r, row))) hitBy(t, types); // immune to it, and it may still split
+    if (!D.n && (r.half || !passedOf(r, row))) {
+      hitBy(t, types); // immune to it, and it may still split
+      absorb(t, (r.parts && r.parts.length ? r.parts : [{ type: r.type || '', n: r.dmgTotal }]).map((p) => ({ type: p.type, n: Math.floor(p.n * (passedOf(r, row) ? 0.5 : 1)) })));
+    }
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why, types });
     if (D.n > 0 && r.onDamage) r.onDamage(D.n, t);
     if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, game.tokById(r.from) || undefined, r.dur || 3600); // a list (poisoned and paralyzed)
@@ -966,6 +974,8 @@ function onTurn(t) {
   regenTurn(t);
   ridersTurn(t, prev); // damage each turn from a monster's hit
   traitsTurn(t); // Stench, a gaze, sunlight
+  if (prev) headsTurn(prev);
+  hitsTurn(t, prev);
   legendaryOffer(prev, B, actAs);
 }
 let lastTurn = '';

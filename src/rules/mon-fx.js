@@ -4,6 +4,11 @@ import { parseDamage } from './character.js';
 
 const ABIL = { STR: 'str', DEX: 'dex', CON: 'con', INT: 'int', WIS: 'wis', CHA: 'cha', strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
 const COND_WORDS = ['prone', 'grappled', 'restrained', 'poisoned', 'paralyzed', 'stunned', 'frightened', 'charmed', 'blinded', 'deafened', 'incapacitated', 'unconscious', 'petrified'];
+/** Is a creature one of these kinds ("elf or undead", "demon")? By its name and type; a half-elf is no elf. @param {string} words @param {{ n?: string, t?: string } | null | undefined} who */
+export function isKind(words, who) {
+  const is = `${(who && who.n) || ''} ${(who && who.t) || ''}`.toLowerCase();
+  return String(words).toLowerCase().split(/ or | and |, |;/).map((w) => w.trim().replace(/^an? /, '')).some((w) => w && new RegExp(`(?<!half[- ])\\b${w}s?\\b`).test(is));
+}
 /** The first condition a text names ("asleep" is unconscious), leaving out what it says something is immune to. */
 function firstCond(text) {
   const t = text.replace(/(?:immune to|against)(?: being)?(?: magically)? \w+/gi, (x) => ' '.repeat(x.length)).replace(/\basleep\b/i, 'unconscious');
@@ -60,6 +65,7 @@ export function saveRider(text) {
   const after = t.slice(m.index + m[0].length, m.index + m[0].length + 220);
   if (/regurgitate|spit out/i.test(after)) return null; // the swallower's own save, not the bite's
   const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 500);
+  const not = /target is a creature other than an? ([\w ,]+?), it must/i.exec(t.slice(0, m.index)); // a ghoul's claws and an elf
   const cond = /\bswallowed\b/i.test(after) && /restrained/i.test(after) ? 'restrained' : firstCond(sansBad(rest).slice(0, 220));
   const dmg = [];
   // damage that comes later (once swallowed, at the start of each turn, every 10 minutes) isn't the save's
@@ -86,7 +92,7 @@ export function saveRider(text) {
   const more = [...new Set([...(/\bswallowed\b/i.test(after) && cond !== 'blinded' && /blinded/i.test(after) ? ['blinded'] : []), ...held.filter((c) => c !== cond), ...(cond && !at0 ? withCond(rest, cond) : [])])];
   const also = more.length ? { also: more } : {};
   const rep = (cond && !at0) || fx.some((b) => b.b === 'buff') ? repeatIn(rest) : null;
-  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], cond: at0 ? '' : cond, ...also, dmg, half: /half as much/i.test(after), dur, ...(till ? { ctill: till } : {}), ...(at0 ? { at0 } : {}), ...(fx.length ? { fx } : {}), ...(held.length ? { esc: +g[1], held } : {}), ...(rep ? { rep } : {}), ...(drain ? { drain: { type: '', half: false } } : {}), ...(cond === 'unconscious' && !at0 && /\b(?:damage|harm)[^.]*\bwakes\b/i.test(rest) ? { wakes: 1 } : {}) };
+  return { dc: +m[1], a: ABIL[m[2].toLowerCase()], ...(not ? { not: not[1].replace(/ or an? /, ' or ').toLowerCase() } : {}), cond: at0 ? '' : cond, ...also, dmg, half: /half as much/i.test(after), dur, ...(till ? { ctill: till } : {}), ...(at0 ? { at0 } : {}), ...(fx.length ? { fx } : {}), ...(held.length ? { esc: +g[1], held } : {}), ...(rep ? { rep } : {}), ...(drain ? { drain: { type: '', half: false } } : {}), ...(cond === 'unconscious' && !at0 && /\b(?:damage|harm)[^.]*\bwakes\b/i.test(rest) ? { wakes: 1 } : {}) };
 }
 // "until the troll's next turn": the monster's own turn starting ends it
 const FOE_TURN = /until (?:the start of )?the (?!target|creature|end of|start of)(?:(?!until)[\w' -])+?['’]s next turn/i;

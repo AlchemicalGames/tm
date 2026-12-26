@@ -187,7 +187,7 @@ function monActor(t, F) {
   const ms = stateOf(t);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, ...spdOf(t, null, false),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null, opts().rules) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, ...spdOf(t, null, false),
     ac: acM ? { ac: acWith(acM, am), how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* spells that leave something to do behind, as copies of the spell's own aslot at the slot it was cast with, costing no slot. A
@@ -579,8 +579,8 @@ function resRows(A) {
   if (A.kind === 'mon') {
     for (const r of DM.monsterResources ? DM.monsterResources(A.m) : []) {
       const u = A.st.sh.rs[r.id] || 0;
-      rows.push({ key: r.id, n: r.n, max: r.max, left: Math.max(0, r.max - u), cls: orbOf(r),
-        why: r.rc ? `${r.n}: recharges on ${r.rc === 'rest' ? 'a rest' : `${r.rc}–6 at the start of its turn`}` : r.id === 'lg' ? 'Legendary actions: 3 a round, back at the start of its turn' : r.slot ? `Spell slots, level ${r.slot}` : `${r.n}: per day` });
+      rows.push({ key: r.id, n: r.n, max: Math.max(r.max, r.max - u), left: Math.max(0, r.max - u), cls: orbOf(r), // (a hydra can grow more than it began with)
+        why: r.id === 'heads' ? `${r.n}: one attack of its Multiattack for each` : r.rc ? `${r.n}: recharges on ${r.rc === 'rest' ? 'a rest' : `${r.rc}–6 at the start of its turn`}` : r.id === 'lg' ? 'Legendary actions: 3 a round, back at the start of its turn' : r.slot ? `Spell slots, level ${r.slot}` : `${r.n}: per day` });
     }
     return rows;
   }

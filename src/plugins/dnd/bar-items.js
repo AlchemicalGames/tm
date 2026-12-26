@@ -5,10 +5,10 @@
 // attack) and counts it down; Ready picks the action its reaction will do; ammunition is counted (never blocking).
 import { creatures } from './creatures.js';
 import { PL } from '../play/index.js';
-import { board, ui } from '../table-api.js';
+import { board, game, library, ui } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
 import { DAMAGE_TYPES_SHORT, fxGrants } from '../../rules/blocks/fx.js';
-import { B, BAR, nm } from './bar-state.js';
+import { B, BAR, arms, nm } from './bar-state.js';
 import { gapFt } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
 import { rollDie } from '../../core/random.js';
@@ -56,22 +56,26 @@ export function useItem(A, t) {
  * Drink, throw or use an item: its blocks, then one fewer left (a consumable: a potion, a flask…; any other item stays) or
  * one charge spent. Counted when it happens, so a cancelled choice or aim keeps it.
  */
-/** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number }} item */
-export async function runItem(A, t, tab, { s, n, key, q }) {
+/** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number, raw?: string }} item */
+export async function runItem(A, t, tab, { s, n, key, q, raw }) {
   const set = B.aslots;
   const L = [...list(s.hit), ...list(s.always)];
-  if (s.charges && A.kind === 'pc') {
+  if (s.charges) {
     const used = (A.st.sh.rs && A.st.sh.rs[s.id]) || 0;
     if (used >= s.charges.n) return void ui.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
   }
   const count = () => {
-    if (A.kind !== 'pc') return;
     if (s.charges) patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: ((sh.rs || {})[s.id] || 0) + 1 }));
-    else if (key && set.consumable(s)) patch(A, (sh) => (sh.qn = { ...(sh.qn || {}), [key]: Math.max(0, (+q || 1) - 1) }));
+    else if (key && set.consumable(s) && A.kind === 'mon') { // what a monster or an NPC carries is on its token
+      const names = [raw, n, s.name].map((x) => String(x || '').toLowerCase());
+      const i = (A.t.gx || []).findIndex((x) => names.includes(String(x).toLowerCase()));
+      if (i >= 0) A.t.gx = A.t.gx.filter((_, j) => j !== i);
+      if (game.tokChanged) game.tokChanged();
+    } else if (key && set.consumable(s)) patch(A, (sh) => (sh.qn = { ...(sh.qn || {}), [key]: Math.max(0, (+q || 1) - 1) }));
   };
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
-    const w = { ...set.weaponSlot(s, A.c || {}, s.name), item: s.id, onUse: count };
+    const w = { ...set.weaponSlot(s, A.c || arms(library.srd && library.srd.m[A.t.mon]), s.name), item: s.id, onUse: count };
     return use(A, w, tab);
   }
   // one that acts on others, on a spot or calls something: aimed and carried out like a spell, with its own DC

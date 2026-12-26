@@ -12,7 +12,8 @@ import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { monsterHas } from '../../rules/combat/features.js';
 import { unequippedWeapons } from '../../rules/gear.js';
 import { CELL } from '../../stamps/art/index.js';
-import { B, hasStruck, stateOf } from './bar-state.js';
+import { B, hasStruck } from './bar-state.js';
+import { oaFree, oaTaken } from './dm-mon-hits.js';
 import { charOf, hooks } from './dm.js';
 import { monOf } from './creature-facts.js';
 import { actAs, monTurn } from './action-bar.js';
@@ -45,8 +46,7 @@ function moved(t, was, way) {
   if (t.k !== 'p' || slips) return;
   for (const m of creatures()) {
     if (!isHostile(m) || m.hide || m.lv !== from.lv || (free && hasStruck(t.id, m.id))) continue;
-    const ms = B.mon.get(m.id);
-    if (!canReact(m, m.npc ? sheetState(m.sh).r : ms && ms.r)) continue;
+    if (m.npc ? !canReact(m, sheetState(m.sh).r) : !oaFree(m)) continue;
     const left = leaves(m, from, way, reachOf(m));
     if (left && sees(m, left.at)) offerTo(m, t, left.ft);
   }
@@ -100,9 +100,7 @@ function dmBox(m, t, ft, L, pid) {
     shut();
     const k = +x.dataset.o;
     if (!take(m, pid, !!k)) return;
-    if (m.k !== 'p' && !m.npc) {
-      stateOf(m).r = 1;
-    }
+    if (m.k !== 'p' && !m.npc) oaTaken(m);
     actAs(m.id, true);
     setTimeout(() => reactAttack(t.id, { label: 'opportunity attack', w: L[k - 1] ? L[k - 1].id : '', ft }), 50);
   };

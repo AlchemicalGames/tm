@@ -83,7 +83,7 @@ const MON = slotFile('monster');
 const SPELLS = await loadSpells();
 const MONSTERS = JSON.parse(gunzipSync(Buffer.from(SRD_GZ, 'base64'))).m;
 // TM1.9.0: the slot's own icon (`ic`) comes only from the file, like its animation
-const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' || k === 'notes' ? undefined : v)));
+const noAnim = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'anim' || k === 'ic' || k === 'notes' || k === 'says' ? undefined : v)));
 // TM1.10.1: slots fixed on purpose from the audit (project notes: slot-audit.md); they no longer read like the SRD text
 export const FIXED = new Set(['Telekinesis', 'Heal', 'Moonbeam', 'Aid', 'Color Spray', 'Sleep', 'Conjure Elemental', 'Conjure Fey', 'Conjure Celestial', 'Mass Suggestion', 'Arcane Hand', // TM1.10.1 (S10): upcasts from the rule
   'Flame Strike', 'Ice Storm', 'Meteor Swarm', 'Modify Memory', 'Produce Flame', 'Vampiric Touch', 'Flame Blade',
@@ -130,7 +130,7 @@ const STAGE_D = new Set(['aboleth/l:Psychic Drain (Costs 2 Actions)', 'aboleth/m
   'solar/l:Blinding Gaze (Costs 3 Actions)', 'solar/l:Searing Burst (Costs 2 Actions)', 'sprite/m:Heart Sight',
   'storm-giant/m:Lightning Strike (Recharge 5–6)', 'water-elemental/m:Whelm (Recharge 4–6)']);
 // slots the text can't be read for, written by hand: what a hit swallows or engulfs, a throw, a leap, a roar that grows
-const BY_HAND = new Set(['bulette/m:Deadly Leap', 'giant-frog/m:Swallow', 'giant-toad/m:Swallow', 'roper/m:Tendril', 'roper/m:Reel', 'chain-devil/r:Unnerving Mask', 'stone-giant/r:Rock Catching',
+const BY_HAND = new Set(['bulette/m:Deadly Leap', 'giant-frog/m:Swallow', 'giant-toad/m:Swallow', 'roper/m:Tendril', 'roper/m:Reel', 'chain-devil/r:Unnerving Mask', 'stone-giant/r:Rock Catching', 'kraken/l:Lightning Storm (Costs 2 Actions)', 'mummy-lord/l:Channel Negative Energy (Costs 2 Actions)', 'unicorn/l:Shimmering Shield (Costs 2 Actions)',
   'vampire-vampire-form/l:Unarmed Strike', 'vampire-vampire-form/l:Bite (Costs 2 Actions)', 'vampire-bat-form/l:Bite (Costs 2 Actions)']);
 // what a success does, healing by the damage dealt, splitting, a parry, a healing touch, turning invisible: put in the slots by hand
 const AFTER = /"b":"(?:immune|drain|split|teleport|ac|heal|invisible)"|"stuck"|"pass"|"look":"sluggish"/;

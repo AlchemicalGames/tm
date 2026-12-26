@@ -222,7 +222,7 @@ export function clickItem(A, i) {
     return void ui.toast(`No ${r.n} left. Click again to use one anyway.`, true);
   }
   B.warned = '';
-  if (r.s) return void runItem(A, t, tab, { s: r.s, n: r.raw || r.n, key: r.key, q: r.q });
+  if (r.s) return void runItem(A, t, tab, { s: r.s, n: r.raw || r.n, raw: r.raw, key: r.key, q: r.q });
   spend(A, t, tab);
   log(A, { ...t, ann: `used ${r.raw || r.n} — tell the DM what you do` }, null, true);
 }

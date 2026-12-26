@@ -34,6 +34,11 @@ export function stateOf(t) {
   if (!B.mon.has(t.id)) B.mon.set(t.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, rs: {} });
   return B.mon.get(t.id);
 }
+const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+/** What a creature with a stat block swings a weapon with, as a character's sheet says it: its scores and its proficiency. */
+export function arms(m) {
+  return m && m.ab ? { ab: Object.fromEntries(AB.map((k, i) => [k, m.ab[i]])), prof: m.pb || 2 } : {};
+}
 /** A turn starts (action-bar.js): null out of a fight. `before`: those the DM table's order has had already (a page opened again mid-round). */
 export function turnSeen(F, before = []) {
   B.acted = !F.on ? null : F.round > 1 ? 'all' : new Set([...(B.acted instanceof Set ? B.acted : []), ...before, F.cur]);

@@ -149,6 +149,9 @@ export function spellSlot(s, srd, c, opts = {}) {
   if (own && opts.aslots && opts.aslots.apply) opts.aslots.apply(info, own, preset);
   // 1 minute, 10 minutes… — not a combat slot, unless the table works it out (Prayer of Healing)
   const summons = walksSummon(own || aslot || {}) && (own || /minute/i.test(info.time));
+  // how many it raises at each slot level (Animate Dead: 1 at 3rd, 3 at 4th), not how many it is cast on
+  const makes = ((own || aslot || {}).always || []).find((b) => b && b.b === 'summon' && /@/.test(String(b.n)));
+  if (makes) Object.assign(info, { makes: makes.n, multi: null });
   const works = info.heal || info.temp || summons || info.back || (info.buff && info.aim === 'ally'); // wards and glyphs work later, not on the cast
   const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
   if (!tab) return null;
@@ -373,6 +376,7 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(attacker, 'invisible') && unseen) plus.push('you are invisible');
   if (attacker && attacker.pack) plus.push('Pack Tactics');
   if (attacker && attacker.frenzy && !(aslot && aslot.ranged)) plus.push('Blood Frenzy');
+  if (attacker && attacker.ambush) plus.push('Assassinate');
   if (attacker && attacker.sun) minus.push('Sunlight Sensitivity');
   if (attacker && attacker.warded && has(target, 'warded')) minus.push('Protection from Evil and Good');
   if (has(attacker, 'poisoned')) minus.push('you are poisoned');

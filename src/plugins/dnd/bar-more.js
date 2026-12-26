@@ -21,7 +21,7 @@ import { ammo } from './bar-items.js';
 import { answerTo } from './reactions.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { countered, roll, withMods, act, use, isFoe, cast, heal, aid, cond, darts, saveNext, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { casterLevel, countered, roll, withMods, act, use, isFoe, cast, heal, aid, cond, darts, saveNext, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -51,9 +51,10 @@ export function chooseSlot(A, t, levels, then) {
   if (PL.lab) return then(levels[0]); // the Lab casts with the lowest free slot, without asking
   const I = t.info || {};
   const what = (L) => {
-    const d = I.dmg ? scaledDamage(I, L, A.c ? A.c.lvl : 1) : null;
+    const d = I.dmg ? scaledDamage(I, L, casterLevel(A, t)) : null;
     const h = I.heal ? scaledHeal(I, L, A.c) : null;
     const n = targetsAt(I, L);
+    if (I.makes) return `raises ${stepAt(I.makes, L)}`;
     if (I.up && I.up.area) return `${areaAt(I, L)} ft`;
     const w = I.again && I.again.wpn;
     if (w && w.n) return `${stepAt(w.n, L)}${w.dice.replace(/^1/, '')}`;
@@ -188,7 +189,7 @@ async function afterArea(A, t, tab, slot, areas, spot = null, tgts = null) {
   if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot, ...(spot || {}), ...(tgts ? { tgts } : {}) });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
   else log(A, t, null, true);
-  const lvl = A.c ? A.c.lvl || 1 : 1;
+  const lvl = casterLevel(A, t);
   // (damage that comes later, as creatures enter or start their turns, or by a die for each, isn't rolled now)
   if (I.later || I.rand || (I.again && I.again.only && !t.again)) return;
   if (I.dmg) {
@@ -248,7 +249,7 @@ export function missedAir(A, t, tab, slot) {
 export async function castMany(A, t, tab, picks, slot) {
   if (await countered(A, t, tab, slot)) return;
   const I = t.info || {};
-  const lvl = A.c ? A.c.lvl || 1 : 1;
+  const lvl = casterLevel(A, t);
   // spell attacks (Scorching Ray, Eldritch Blast's beams): one attack per pick, each waiting for the DM
   if (t.spellAtk) {
     const [first, ...rest] = picks;

@@ -144,6 +144,19 @@ export function legendaryResistance(m) {
   return { id: 'pd' + idOf(name), max: (perDay && +perDay[1]) || 3 };
 }
 /**
+ * What a stat block's traits give advantage on saves against: [{ n: 'Brave', about: ['frightened'] }] (Fey Ancestry, Two Heads…).
+ * @param {StatBlock | null | undefined} m
+ */
+export function steadyAgainst(m) {
+  const out = [];
+  for (const [n, text] of (m && m.tr) || []) {
+    const x = /advantage on [^.]*?(?:saving throws|saves) against being ([^.;]+)/i.exec(text);
+    const about = x ? (x[1].split(/,? and magic/i)[0].toLowerCase().match(/blinded|charmed|deafened|frightened|paralyzed|poisoned|stunned|unconscious/g) || []) : [];
+    if (about.length) out.push({ n: n.replace(/\s*\(.*\)$/, ''), about: [...about] });
+  }
+  return out;
+}
+/**
  * Does its armour or shield stop a blow (a miss then shows as Blocked)?
  * @param {StatBlock | null | undefined} m
  */

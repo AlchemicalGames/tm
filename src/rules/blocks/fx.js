@@ -69,7 +69,15 @@ FX.set('noheal', { n: 'Barred from healing', ends: '', lost: '', dur: 0, has: [{
 FX.set('sluggish', { n: 'Slowed down', ends: '', lost: '', dur: 0, has: [{ b: 'speed', times: 0.5 }], by: '', cls: '' });
 FX.set('lifedrain', { n: 'Life drained', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
 FX.set('lethargic', { n: 'Lethargic', ends: '', lost: '', dur: 0, has: [{ b: 'speed', zero: true }], by: '', cls: '' }); // after Haste
+FX.set('rooted', { n: 'Can’t move', ends: '', lost: '', dur: 0, has: [{ b: 'speed', zero: true }], by: '', cls: '' });
+FX.set('noreact', { n: 'No reactions', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' }); // effects.js canReact
+// a gold dragon's Weakening Breath
+FX.set('weakened', { n: 'Weakened', ends: '', lost: '', dur: 0, has: [{ b: 'advantage', dis: true, on: 'attacks by it', what: 'str' }, { b: 'advantage', dis: true, on: 'checks', what: 'str' }, { b: 'advantage', dis: true, on: 'saves', what: 'str' }], by: '', cls: '' });
+// a minotaur's Reckless (a barbarian's own slot says the same); dm-play.js ends it with the turn
+FX.set('reckless', { n: 'Reckless', ends: '', lost: '', dur: 0, has: [{ b: 'advantage', on: 'attacks by it', what: 'str', own: true }, { b: 'advantage', on: 'attacks against it' }], by: '', cls: '' });
+FX.set('displaced', { n: 'Displaced image', ends: '', lost: 'incapacitated or speed 0', dur: 0, has: [{ b: 'advantage', dis: true, on: 'attacks against it' }], by: '', cls: '' });
 FX.set('swallowed', { n: 'Swallowed', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
+FX.set('engulfed', { n: 'Engulfed', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
 
 /** marker → the one it leaves on its creature for a turn when it wears off (Haste: `leaves`). */
 export const LEAVES = new Map();
@@ -127,7 +135,7 @@ export function fits(what, ctx = {}) {
     (a && x === 'spells' && (a.k === 'spell' || !!a.spellAtk)) || (a && WEAPON_NAME.test(x) && isWeapon(a) && new RegExp(`\\b${x}\\b`).test(`${a.wid || ''} ${a.n || ''}`.toLowerCase())) ||
     x === ctx.ab || x === ctx.skill || (ctx.skill && SKILL_AB[ctx.skill] === x) || x === ctx.kind ||
     (a && x === 'melee' && !a.ranged && !a.spellAtk) || (a && x === 'ranged' && !!a.ranged) || (a && x === 'spell' && (a.k === 'spell' || !!a.spellAtk)) ||
-    (x === 'caster' && !!ctx.caster) || (x === 'proficient' && !!ctx.prof) || (a && x === 'weapon' && isWeapon(a)) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.ab !== 'dex' && (a.w !== undefined || !!(a.unarmedStrike || a.unarmed || a.flurry))));
+    (x === 'caster' && !!ctx.caster) || (x === 'proficient' && !!ctx.prof) || (a && x === 'weapon' && isWeapon(a)) || (a && props && props.includes(x)) || (a && x === 'str' && !a.ranged && !/finesse/.test(props) && a.ab !== 'dex' && (a.w !== undefined || a.ab === 'str' || !!(a.unarmedStrike || a.unarmed || a.flurry))));
 }
 const isWeapon = (a) => a.w !== undefined || (a.k === 'atk' && !a.spellAtk && !a.unarmedStrike && !a.flurry);
 // A bonus by the class's level ("2@1,3@9,4@16": Rage) or an ability's modifier ("cha": Sacred Weapon), for

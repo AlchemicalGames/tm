@@ -197,11 +197,13 @@ export function saveOutcome({ total, lr = false, auto = '', safe = '' }, dc) {
  */
 export const advantage = (adv, dis) => (adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0);
 /**
- * Why this creature has advantage on a save, beyond its conditions: Magic Resistance, against spells only.
+ * Why this creature has advantage on a save, beyond its conditions: Magic Resistance, against spells only; Brave, Fey Ancestry and
+ * the like, against the condition they name.
  * @param {Facts} facts
  * @param {boolean} spell
+ * @param {string} [about] what the save is against (effects.js saveAbout)
  */
-export const saveAdvantage = (facts, spell) => (spell && facts.magicResistance ? ['Magic Resistance'] : []);
+export const saveAdvantage = (facts, spell, about = '') => [...(spell && facts.magicResistance ? ['Magic Resistance'] : []), ...(facts.steady || []).filter((x) => x.about.some((c) => about.split(',').includes(c))).map((x) => x.n)];
 /**
  * A save round's damage on one creature, and the words for the panel. half: half damage on a success; always: the save
  * doesn't change the damage (Heat Metal). spare: what keeps this creature out of the damage once it has saved (Sculpt Spells). `guard` in what
@@ -213,9 +215,10 @@ export const saveAdvantage = (facts, spell) => (spell && facts.magicResistance ?
 export function saveDamage(round, facts, passed) {
   let share = passed && !round.always ? (round.half ? 0.5 : 0) : 1;
   const why = [];
-  if (round.half && round.a === 'dex' && facts.evasion && !round.always) {
+  const dodges = round.a === 'dex' && facts.evasion ? 'Evasion' : facts.avoidance ? 'Avoidance' : '';
+  if (round.half && dodges && !round.always) {
     share = passed ? 0 : 0.5;
-    why.push('Evasion');
+    why.push(dodges);
   }
   const spared = passed && !round.always && round.spare;
   const guard = share > 0 && !spared && passed && round.half && round.a === 'dex' && !round.always ? facts.guard : '';

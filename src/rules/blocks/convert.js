@@ -56,6 +56,7 @@ function saveBlock(r) {
   const out = { b: 'save', a: r.a, dc: r.dc };
   if (r.half) out.half = true;
   if (r.dur) out.dur = r.dur;
+  if (r.not) out.not = r.not;
   if (r.at0) out.at0 = r.at0;
   out.fail = fail;
   if (r.pass) out.pass = JSON.parse(JSON.stringify(r.pass));

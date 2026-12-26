@@ -12,7 +12,7 @@ const same = (a, b) => bare(a) === bare(b) || one(a) === one(b) || bare(a).repla
  */
 export function refsOf(text, acts) {
   const t = String(text || '');
-  if (!/^[^.]*?\b(?:makes|uses) (?:an? |one |its )/i.test(t)) return [];
+  if (!/^[^.]*?\b(?:makes|uses) (?:an? |one |its |[A-Z])/.test(t)) return []; // ("uses Lightning Storm")
   if (/\bmakes one attack\.?$/i.test(t.trim())) return acts.filter((a) => a.atk).map((a) => a.n);
   const out = [];
   const add = (name, atk) => {

@@ -143,7 +143,7 @@ export const reaching = (A, ft = 5) => attacksReaching(A.aslots.a, ft, A.kind ==
 const far = (A) => (A.kind === 'pc' && A.c ? reachOfCharacter(A.c, A.st.sh) : 5);
 const melee = (A) => reaching(A)[0] || A.aslots.a.find((x) => x.atk);
 /** An attack with the reaction against a creature (opportunity attack, Riposte, Sentinel, Commander's Strike). */
-export function reactAttack(targetId, { label = '', die = 0, cost = null, manName = '', nm: name = '', w: with_ = '', ft = 5 } = {}) {
+export function reactAttack(targetId, { label = '', die = 0, cost = null, manName = '', nm: name = '', w: with_ = '', ft = 5, adv = 0 } = {}) {
   const A = BAR.actor();
   // the creature may be out of this player's sight (a dark room): the DM table still knows it by its id
   const tgt = game.tokById(targetId) || (targetId ? { id: targetId, nm: name || 'A creature' } : null);
@@ -151,7 +151,7 @@ export function reactAttack(targetId, { label = '', die = 0, cost = null, manNam
   const w = (with_ && A.aslots.a.find((x) => x.id === with_)) || reaching(A)[0] || reaching(A, far(A))[0] || A.aslots.r.find((x) => A.kind === 'mon' && x.id === 'opportunity') || melee(A);
   if (!w) return false;
   if (cost) spend(A, { cost, free: 1 }, 'r');
-  act(A, { ...w, atk: 0, ...(/^opportunity/.test(label) ? { oa: 1 } : {}) }, 'r', { t: tgt, adv: 0, ft }, { label: `${w.n}: ${label || 'reaction attack'} vs ${nm(tgt)}`, die, manName });
+  act(A, { ...w, atk: 0, ...(/^opportunity/.test(label) ? { oa: 1 } : {}) }, 'r', { t: tgt, adv, ...(adv ? { forced: 1 } : {}), ft }, { label: `${w.n}: ${label || 'reaction attack'} vs ${nm(tgt)}`, die, manName });
   return true;
 }
 const T = (m, who, die) => ({

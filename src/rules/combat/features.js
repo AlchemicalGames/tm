@@ -7,7 +7,8 @@ import { classLevel } from '../character.js';
 /**
  * @typedef {'evasion' | 'magic-resistance' | 'legendary-resistance' | 'pack-tactics' | 'disciple-of-life' |
  *   'relentless-rage' | 'persistent-rage' | 'reliable-talent' | 'agonizing-blast' | 'two-weapon-fighting' |
- *   'magic-weapons' | 'ki-empowered-strikes' | 'blood-frenzy' | 'sunlight' | 'keen-senses' | 'flyby'} FeatureId
+ *   'magic-weapons' | 'ki-empowered-strikes' | 'blood-frenzy' | 'sunlight' | 'keen-senses' | 'flyby' |
+ *   'avoidance' | 'displacement' | 'assassinate'} FeatureId
  * @typedef {{ cls?: string, lvl?: number, feats?: string, notes?: string, def?: string }} Character
  * @typedef {{ ac?: string | number, re?: string, im?: string, vu?: string, ci?: string, t?: string, sv?: string, sk?: string, ab?: number[],
  *   tr?: [string, string][] }} StatBlock a monster's stat block: the SRD's, a book's or an NPC's (one shape)
@@ -36,7 +37,10 @@ export const wardedFrom = (m) => WARDED_FROM.test((m && m.t) || '');
 /** @type {Partial<Record<FeatureId, RegExp>>} the name of a monster's trait */
 const TRAITS = {
   evasion: /^evasion/i,
-  'magic-resistance': /^magic resistance/i,
+  avoidance: /^avoidance/i,
+  displacement: /^displacement/i,
+  assassinate: /^assassinate/i,
+  'magic-resistance': /^(magic resistance|limited magic immunity|antimagic shell)/i,
   'legendary-resistance': /^legendary resistance/i,
   'pack-tactics': /^pack tactics/i,
   'magic-weapons': /^(magic|hellish|angelic) weapons/i, // its weapon attacks are magical

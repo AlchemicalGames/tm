@@ -13,7 +13,7 @@ import { ICONS2, iconHtml, FILE_KIND } from './icons-more.js';
 import { GEAR_ICONS } from './icons-gear.js';
 import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
-import { DM } from './bar-state.js';
+import { DM, arms } from './bar-state.js';
 import './action-bar.js';
 import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
@@ -110,7 +110,7 @@ export function addTo(T, tok, ax, c = null) {
   for (const id of ax) {
     const s = slotOf(id);
     if (!s) continue;
-    const t = build(s, mon, c);
+    const t = build(s, mon, c, tok);
     if (!t || have.has(t.n.toLowerCase())) continue; // the sheet already has it
     const k = t.tab || tabOf(s, mon);
     const tab = k === 'l' && !out.l ? 'a' : k;
@@ -142,7 +142,7 @@ function moveIt(T, A, t, tab) {
 }
 
 const feat = (s, c) => featureBits(s, c);
-function build(s, mon, c) {
+function build(s, mon, c, tok) {
   const base = { add: s.id, ic: s.icon, fromCat: 1 };
   // a monster's action: built the way that monster's own bar builds it
   if (s.for === 'monster') {
@@ -150,13 +150,13 @@ function build(s, mon, c) {
     const key = SRD && Object.keys(SRD.m).find((k) => slug(SRD.m[k].n) === s.id.split('/')[0]);
     if (!key) return beastAttack(s, base); // a player's page (no monster data): Wild Shape's, Polymorph's attacks
     const m = SRD.m[key];
-    const T = monsterSlots(m, B.srd, library.SPELLS || [], B.aslots);
+    const T = monsterSlots(m, B.srd, library.SPELLS || [], B.aslots, B.rulesOf ? B.rulesOf() : null);
     for (const [tab, list] of Object.entries(T)) for (const t of list || []) if (t && t.id && monsterSlotId(m, t) === s.id) return { ...t, ...base, id: '+:' + s.id, tab };
     return null;
   }
   if (/^item\./.test(s.id) && s.for === 'feature' && B.aslots.itemAct && B.aslots.itemAct(s)) return { ...base, ...B.aslots.itemAct(s), id: '+:' + s.id, i: s.icon, k: 'abil', tab: tabOf(s, mon) }; // a potion's fire breath
   // a weapon, an improvised weapon or a throwable item: its attack with worked-out numbers
-  if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || {}, s.name), ...base, id: '+:' + s.id, tab: 'a', ...(s.for === 'item' ? { itemId: s.id } : {}) }; // (a flask: used as an item, so it counts down)
+  if (s.for !== 'spell' && s.for !== 'monster' && B.aslots.weaponSlot && (s.hit || []).some((b) => b && b.b === 'attack')) return { ...B.aslots.weaponSlot(s, c || (mon && library.srd ? arms(library.srd.m[tok.mon]) : {}), s.name), ...base, id: '+:' + s.id, tab: 'a', ...(s.for === 'item' ? { itemId: s.id } : {}) }; // (a flask: used as an item, so it counts down)
   // an item with no attack goes on the bar as that item
   if (s.for === 'item') return { ...base, id: '+:' + s.id, i: 'use', k: 'item', n: s.name, m: s.does || '', r: [], itemId: s.id, tab: 'a' };
   // a feature that puts a lasting effect on yourself (its marker, its duration), read as an action is

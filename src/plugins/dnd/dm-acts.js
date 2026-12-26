@@ -21,6 +21,7 @@ import { bringBack, castStart, noSave, sendOff, slay, teleport, underLimit } fro
 import { endOn, endsStart, spellNamed } from './dm-ends.js';
 import { guardStart, stronger, wardUp } from './dm-guard.js';
 import { areaHit, escapeDc, heldBy, riderSave } from './dm-riders.js';
+import { inMark } from './dm-swallow.js';
 import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, needsIt, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
@@ -101,7 +102,7 @@ function slotFor(me, sp, given) {
     if (it) return it;
   }
   const m = monOf(me);
-  if (m) return Object.values(monsterSlots(m, srd, library.SPELLS || [], B.aslots || null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
+  if (m) return Object.values(monsterSlots(m, srd, library.SPELLS || [], B.aslots || null, B.rulesOf ? B.rulesOf() : null)).flat().find((x) => x && x.n && x.n.toLowerCase() === name) || null;
   return null;
 }
 const inTpl = (tplId) => {
@@ -609,7 +610,7 @@ function drag(t, was, way) {
   };
   const open = (a, b) => openBetween(a, b, CELL, board.wallsFor({ ...a, sz: 1 }));
   for (const g of board.V.tokens) {
-    if (g.gb !== t.id || g.lv !== t.lv || !(g.cond || []).includes('grappled')) continue;
+    if (g.gb !== t.id || g.lv !== t.lv || !(g.cond || []).includes('grappled') || inMark(g)) continue; // (engulfed: it comes along by itself)
     const to = heldPlace(t, g, was, way.each, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, free, open });
     if (!to) continue; // no room for it anywhere beside them: it stays, and is out of reach
     const from = { x: g.x, y: g.y };
@@ -704,7 +705,7 @@ function tick() {
     const h = game.tokById(g.gb);
     if (h && !(settledDown(g) && settledDown(h))) continue; // one is on the move: what it holds comes along first
     const out = (x) => (x.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c));
-    if (!h || out(h) || out(g) /* either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
+    if (!h || out(h) || (g.cond || []).includes('dead') || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
       delete g.gb;
       api.setCond(g, 'grappled', 0, null);
     }

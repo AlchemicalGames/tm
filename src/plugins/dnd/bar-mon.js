@@ -8,6 +8,11 @@ import { use, roll, log, logUse, showNext } from './bar-flow.js';
 import { chooseSlot } from './bar-more.js';
 import { riderSave, woundGrows } from './dm-riders.js';
 import { chargeButton } from './dm-mon-traits.js';
+import { extraButtons } from './dm-mon-hits.js';
+import { headsNow } from './dm-heads.js';
+import { kindOf } from './creature-facts.js';
+import { isKind } from '../../rules/mon-fx.js';
+import { idOf } from '../../rules/monsters.js';
 import { slowedDown } from '../../rules/effects.js';
 import { rollDie } from '../../core/random.js';
 import { esc } from '../../ui/html.js';
@@ -32,12 +37,12 @@ async function attacks(A, t) {
   const chain = [];
   for (const c of t.chain) {
     let times = c.times;
-    // the violet fungus's 1d4 touches are rolled; the hydra bites once per head (5 unless the DM set them)
+    // the violet fungus's 1d4 touches are rolled; the hydra bites once per head (its counter, dm-heads.js)
     if (c.die) {
       const r = await roll(A, { dice: Array(c.dn || 1).fill(c.die), bonus: [], label: `${t.n}: how many ${c.n} attacks` });
       times = r ? Math.max(1, r.total) : 1;
     }
-    if (c.heads) times = Math.max(1, Math.min(12, A.t.heads || c.times));
+    if (c.heads) times = headsNow(A.t) || (A.st.sh.rs.heads ? 0 : c.times);
     chain.push({ n: c.n, times });
   }
   const aslots = [];
@@ -59,8 +64,9 @@ async function attacks(A, t) {
   use(A, { ...aslots[0], chainAtk: total }, 'a');
 }
 /** A monster's other damage ("with two hands", "while enlarged", a swarm at half its hit points) as buttons. */
-export function altButtons(A, t, btns, crit, hit, tgt = null) {
+export function altButtons(A, t, btns, crit, hit, tgt = null, sneak = '') {
   chargeButton(A, t, tgt, btns, crit, hit, (y) => use(A, { ...y, atk: 0 }, 'b'));
+  extraButtons(A, t, tgt, btns, crit, hit, sneak);
   for (const alt of t.alts || []) {
     const parts = t.parts.map((p, i) => (i === alt.i ? alt.part : p));
     const d2 = { dice: parts.flatMap((p) => p.dice), bonus: parts.reduce((s, p) => s + p.bonus, 0), type: parts[0].type, parts };
@@ -77,7 +83,7 @@ export function altButtons(A, t, btns, crit, hit, tgt = null) {
 export function pickOne(A, t, tab) {
   const ask = (L) => (L.length === 1 ? L[0][1]() : showNext(A, `${esc(t.n)}:`, [...L.map(([n, go], i) => [esc(n), !i, go]), ['Cancel', false, () => {}]]));
   if (t.refs) {
-    const own = t.refs.map((n) => A.aslots.a.find((y) => y.n === n)).filter(Boolean);
+    const own = t.refs.map((n) => [...A.aslots.a, ...A.aslots.b].find((y) => y.n === n)).filter(Boolean);
     const go = (y) => use(A, { ...y, id: t.id, cost: { ...y.cost, ...t.cost }, lgCost: t.lgCost, free: t.free }, tab);
     return own.length ? ask(own.map((y) => [y.n, () => go(y)])) : use(A, { ...t, refs: null }, tab);
   }
@@ -105,13 +111,18 @@ export function msSlot(A, t, tab) {
   const P = BAR.payInfo(A);
   const levels = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((L) => L >= +ms[1] && (P.max['ms' + L] || 0) > (P.res['ms' + L] || 0));
   if (!(levels.length && (levels[0] > +ms[1] || (levels.length > 1 && t.info && t.info.up)))) return false;
-  chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1 } }, tab, L));
+  const { ['ms' + ms[1]]: _, ...more } = t.cost; // (a legendary action's cost comes too)
+  chooseSlot(A, t, levels, (L) => use(A, { ...t, cost: { ['ms' + L]: 1, ...more } }, tab, L));
   return true;
 }
 
 // moved from bar-flow.js (the DM table only), reached through DM.saveFor
 export function startSaveFor(A, t, tgt, a, rider) {
   if (!DM.startSave || woundGrows(A.t, t, tgt, rider)) return;
+  if (rider && rider.not && isKind(rider.not, kindOf(tgt))) { // a ghoul's claws and an elf
+    log(A, { ann: `${t.n}: no save for ${tgt.nm || 'it'} (not ${rider.not})`, n: t.n }, null, true);
+    return void ui.toast(`${t.n} only hurts ${tgt.nm || 'it'}: no effect on ${rider.not}.`, true);
+  }
   const sid = DM.startSave({ dc: t.dc || 0, cond: t.cond || '', ...(rider ? riderSave(A.t, t, rider) : {}), a, targets: [tgt.id], why: `${A.t.nm || 'Monster'}: ${t.n}`, from: A.t.id });
   const dmg = rider && rider.dmg && rider.dmg[0];
   if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) });
@@ -123,7 +134,7 @@ export async function turnStarted(t, ms) {
   if (!m || !DM.logUse) return;
   for (const [n] of [...(m.ac2 || []), ...(m.tr || [])]) {
     const lo = +((/recharge (\d)/i.exec(n) || [0, 0])[1]);
-    const id = 'rc' + n.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '').slice(0, 6);
+    const id = 'rc' + idOf(n);
     if (!lo || !(ms.rs[id] > 0)) continue;
     const live = await loadLive();
     const r = live.dm.dmRoll({ dice: [6], bonus: [], label: `${n.replace(/\s*\(.*\)$/, '')}: recharge (${lo}–6)`, who: t.id, secret: true });

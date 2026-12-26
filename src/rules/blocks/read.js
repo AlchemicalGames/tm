@@ -182,6 +182,7 @@ function rider(sv) {
   if (marks.length) out.marks = marks;
   const fx = FX(fail).filter((x) => x !== c && x.b !== 'condition' && !(x.b === 'buff' && x.look));
   if (fx.length) out.fx = fx;
+  if (sv.not) out.not = sv.not;
   if (sv.at0) out.at0 = sv.at0;
   if (list(sv.pass).length) out.pass = list(sv.pass); // what a successful save does
   Object.assign(out, drainOf(fail));
