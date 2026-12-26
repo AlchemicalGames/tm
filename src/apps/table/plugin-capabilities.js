@@ -28,10 +28,10 @@ export function capabilities({ table: T, link, game, remote, page }) {
       get drag() { return scr.DRAG; },
       bldAt: T.bldAt, bldSeen: T.bldSeen, cellVisible: T.cellVisible, inRect: T.inRect, regionAt: T.regionAt,
       get held() { return scr.ptr && scr.ptr.mode === 'tok' && scr.ptr.moved ? scr.ptr.tok.id : ''; },
-      wallsFor: R.wallsFor || T.wallsFor, solidFor: R.solidFor, wayOf: R.wayOf, trapsUnder: R.trapsUnder, springTrap: T.springTrap,
+      wallsFor: R.wallsFor || T.wallsFor, solidFor: R.solidFor, tentOver: R.tentOver, wayOf: R.wayOf, trapsUnder: R.trapsUnder, springTrap: T.springTrap,
       showLevel: (lv) => T.vGo(lv, null, []),
       roofOn: T.roofOn, roofUp: T.roofUp, stampRoofUp: T.stampRoofUp, stampSeen: T.stampSeen, secretHid: T.secretHid, terrKey: T.terrKey,
-      tilePut: T.tilePut, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, tplVisible: T.tplVisible, fxFire: T.fxFire,
+      tilePut: T.tilePut, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, hides: T.fxHides, tplVisible: T.tplVisible, fxFire: T.fxFire,
       addScar: T.addScar, removeScar: T.removeScar, goreHit: T.goreHit, goreAsh: T.goreAsh, goreFade: T.goreFade, goreReset: T.goreReset,
     },
     camera: {

@@ -9,7 +9,9 @@ import { PL, loadLive, whoOf, seenByPlayers, toPlayer } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { stepsIn, wentIn } from '../../rules/space/area-reach.js';
 import { isMarker } from './creatures.js';
+import { cellsOf, inside, onceATurn, reachedBy } from './dm-area.js';
 import { spotsBy } from './dm-spots.js';
 import { CLS } from '../../rules/blocks/cls.js';
 
@@ -44,6 +46,8 @@ export function over(id, willing) {
 export const endOwn = (x, own, why) => BK().then((m) => m.endOwn(x, own, why));
 export const compel = (...x) => BK().then((m) => m.compelled(...x));
 export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
+/** What a failed save against a lasting area does, made again after a refresh (kept.js). */
+export const zoneAgain = (/** @type {any} */ src) => ({ onFail: (t) => BK().then((m) => m.zoneWork(src).onFail(t)), onSave: src.once ? (t) => BK().then((m) => (/** @type {any} */ (m.zoneWork(src))).onSave(t)) : null });
 /** logUse: an ability used from a bar (Wild Shape, a feature with a summons). */
 export function used(t, what) {
   if (/wild shape/i.test(what)) return void BK().then((m) => m.onCast(t, 'Wild Shape', {}, [t], 0));
@@ -53,25 +57,12 @@ export function used(t, what) {
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
 const key = (sp) => String(sp || '').toLowerCase().trim();
-const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
 /** The dice of an aura at the slot it was cast with. */
 export function auraDice(A, slot) {
   const d = A.dice.slice();
   for (let i = A.lvl; i < (slot || A.lvl); i++) d.push(...A.up);
   return d;
 }
-/** Squares (5 ft each) of a straight move from `a` to `b` that are inside `cells` (the square it starts in doesn't count). */
-export function squaresInside(a, b, cells) {
-  const x0 = Math.floor(a.x / CELL);
-  const y0 = Math.floor(a.y / CELL);
-  const x1 = Math.floor(b.x / CELL);
-  const y1 = Math.floor(b.y / CELL);
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  let k = 0;
-  for (let i = 1; i <= n; i++) if (cells.has(Math.round(x0 + ((x1 - x0) * i) / n) + ',' + Math.round(y0 + ((y1 - y0) * i) / n))) k++;
-  return k;
-}
-
 /**
  * A spell was cast (castFor, before the usual saves and markers). me: the caster; T: the spell's area on the map (if any).
  * Returns options for its save round: { repeat, always, spec } (or {}).
@@ -141,11 +132,13 @@ export function repeatSave(t, why) {
 /** A token was moved (was: where from): entering an aura, and Spike Growth's thorns along the way. */
 export function onMoved(t, was, way) {
   if (!t || !was) return;
-  auraSaves(t, 'enter', was);
+  const each = t.tp || !way ? [[was.x, was.y], [t.x, t.y]] : way.each; // a teleport is only where it lands
+  auraSaves(t, 'enter', each);
   if (bk) bk.onMoved(t, was, way);
   for (const T of board.V.tpls || []) {
-    if (key(T.nm) !== 'spike growth' || T.lv !== t.lv) continue;
-    const n = squaresInside(was, t, cellsOf(T));
+    if (t.tp || key(T.nm) !== 'spike growth' || T.lv !== t.lv) continue;
+    const cells = cellsOf(T);
+    const n = stepsIn(each, ([x, y]) => inside({ ...t, x, y }, cells));
     if (!n) continue;
     loadLive().then((live) => {
       const caster = game.tokById(T.own);
@@ -154,22 +147,18 @@ export function onMoved(t, was, way) {
     });
   }
 }
-function auraSaves(t, why, was) {
+function auraSaves(t, why, each) {
   if (isMarker(t) || (t.cond || []).includes('dead')) return;
-  const stamp = (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
   for (const T of board.V.tpls || []) {
     const A = AURAS[key(T.nm)];
     if (!A || T.lv !== t.lv) continue;
     const caster = game.tokById(T.tok || T.own);
-    if (caster && caster.id === t.id) continue;
+    if (T.tok === t.id) continue; // (the one it goes round; your own Moonbeam burns you)
     if (A.foes && caster && (caster.k === 'p') === (t.k === 'p')) continue;
-    const cells = cellsOf(T);
-    const inside = (o) => squaresOf(o, CELL).some((k) => cells.has(k)); // any of its squares
-    if (!inside(t)) continue;
-    if (why === 'enter' && was && inside({ ...t, x: was.x, y: was.y })) continue; // it was already inside
-    t.aur = t.aur || {};
-    if (t.aur[T.id] === stamp) continue; // once a turn
-    t.aur[T.id] = stamp;
+    const cells = reachedBy(T);
+    const at = ([x, y]) => inside({ ...t, x, y }, cells);
+    if (why === 'enter' ? !wentIn(each, at) : !inside(t, cells)) continue;
+    if (!onceATurn(t, T.id)) continue;
     const dice = auraDice(A, T.sl || A.lvl);
     api.startSave({ targets: [t.id], a: A.a, dc: T.dc || 13, why: `${(caster && caster.nm) || 'Someone'}: ${T.nm}`.slice(0, 70), half: true, from: caster ? caster.id : '',
       spellDmg: true, spell: true, spec: { dice, bonus: 0, type: A.type } });

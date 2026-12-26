@@ -68,7 +68,7 @@ export function rpSpellPanel() {
     const sp = SPELLS[+sel.value];
     if (sel.value === 'custom') {
       RPS.spell = { ...S, nm: '', fx: null };
-    } else if (sp) RPS.spell = { nm: sp[0], sh: sp[1], ft: sp[2], w: sp[3], dmg: sp[4], fx: sp[5] || null };
+    } else if (sp) RPS.spell = { nm: sp[0], sh: sp[1], ft: sp[2], w: sp[3], dmg: sp[4], fx: sp[5] || null, ...(sp[1] === 'line' && /\bwall\b|barrier/i.test(sp[0]) ? { free: 1 } : {}) };
     rpSpellPanel();
   };
   r1.append(sel);
@@ -112,8 +112,8 @@ export function rpSpellPanel() {
       'p',
       'hint',
       // with a mouse the area follows the pointer; a click casts it, a right-click cancels
-      matchMedia('(hover: hover)').matches ? (S.sh === 'emanation' ? 'It spreads out from your token: click the map to cast it.' : 'It follows your mouse' + (S.sh === 'cone' || S.sh === 'line' ? ' from your token' : '') + ': click to cast.') + ' Right-click or Cancel to stop.'
-        : S.sh === 'cone' || S.sh === 'line' ? 'It starts at your token: tap the map and drag to aim.' : S.sh === 'emanation' ? 'It spreads out from your token: tap the map to cast it.' : 'Tap where it goes (anywhere you can see), drag to aim, then Cast.',
+      matchMedia('(hover: hover)').matches ? (S.sh === 'emanation' ? 'It spreads out from your token: click the map to cast it.' : S.free ? 'Click where it starts, then which way it runs.' : 'It follows your mouse' + (S.sh === 'cone' || S.sh === 'line' ? ' from your token' : '') + ': click to cast.') + ' Right-click or Cancel to stop.'
+        : S.free ? 'Tap where it starts and drag the way it runs, then Cast.' : S.sh === 'cone' || S.sh === 'line' ? 'It starts at your token: tap the map and drag to aim.' : S.sh === 'emanation' ? 'It spreads out from your token: tap the map to cast it.' : 'Tap where it goes (anywhere you can see), drag to aim, then Cast.',
     ),
   );
   const rc = mkEl('div', 'row'),
@@ -148,7 +148,7 @@ export function rpCastNow() {
   if (!T) return;
   rpSend({
     t: 'spell',
-    T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null, ...(RPS.spell && RPS.spell.at ? { at: RPS.spell.at.id } : {}) }
+    T: { sh: T.sh, x: T.x, y: T.y, ang: T.ang, ft: T.ft, w: T.w, dmg: T.dmg, nm: T.nm, fx: T.fx || null, ...(T.o ? { o: T.o } : {}), ...(RPS.spell && RPS.spell.free ? { free: 1 } : {}), ...(RPS.spell && RPS.spell.at ? { at: RPS.spell.at.id } : {}) }
   });
   RPS.aim = null;
   if (scr.LIVE) scr.LIVE = { ...scr.LIVE, tpl: null };
@@ -156,6 +156,7 @@ export function rpCastNow() {
 }
 /**stop casting (the Cancel spell button, a right-click, Esc); rpMode drops the aimed area. */
 export const rpSpellCancel = () => rpMode('move');
+/** Is the aim kept as the pointer moves (it starts at your token, or, a wall, where you first click), and only turned? */
 export const spellAtTok = () => ['cone', 'line', 'emanation'].includes(RPS.spell && RPS.spell.sh) || !!(RPS.spell && RPS.spell.self);
 export function rpCastBar() {
   let P = $('rpCastP');
@@ -188,7 +189,7 @@ export function rpAimAt(p, first) {
   }
   const S = RPS.spell;
   const o = S.at || t; // it starts at the caster, or at what they made (Illusory Dragon's breath)
-  const atTok = S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation' || !!S.self; // a self-origin cube (Thunderwave) starts at the caster
+  const atTok = S.sh === 'cone' || (S.sh === 'line' && !S.free) || S.sh === 'emanation' || !!S.self; // a self-origin cube (Thunderwave) starts at the caster
   let T = RPS.aim;
   if (first || !T) {
     T = { id: 'aim', lv: mapScene.cur, sh: S.sh, x: o.x, y: o.y, ang: 0, ft: S.ft, w: S.w || 5, dmg: S.dmg, nm: S.nm };
@@ -204,6 +205,8 @@ export function rpAimAt(p, first) {
   }
   if (atTok) {
     if (S.sh !== 'emanation') T.ang = Math.atan2(p.y - o.y, p.x - o.x);
+  } else if (S.free && T.put) {
+    if (Math.hypot(p.x - T.x, p.y - T.y) > CELL * 0.3) T.ang = Math.atan2(p.y - T.y, p.x - T.x); // it stands where it was put: which way it runs
   } else if (S.sh === 'cube' && !first && !S.self) {
     const dx = p.x - T.x,
       dy = p.y - T.y;

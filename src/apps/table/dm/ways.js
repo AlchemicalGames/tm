@@ -5,6 +5,7 @@ import { isSolidCell, isTrap, mapScene, trapKind } from '../../../engine/scene/i
 import { wallStops } from '../../../rules/space/path.js';
 import { joinLegs, straightWay } from '../../../rules/space/way.js';
 import { CELL } from '../../../stamps/art/index.js';
+import { inShelter, shelterList, shelterShut } from '../../../viewer/roofs.js';
 import { V, lineFeet, pathGrid, pbFind, tokCells } from '../table.js';
 import { rsWith } from './host-actions.js';
 
@@ -56,6 +57,11 @@ export function solidFor(t) {
   const grid = groundOn(t.lv);
   return (x, y) => !!grid && x >= 0 && y >= 0 && x < grid.cols && y < grid.rows && !!grid.solid[y * grid.cols + x];
 }
+/** The shut tent over a place, on its own level: its number, or -1. */
+export const tentOver = (t) => rsWith(t.lv, () => {
+  const i = shelterList().find((k) => shelterShut(k) && inShelter(mapScene.objects[k], t));
+  return i === undefined ? -1 : i;
+}) ?? -1;
 /** The traps not yet sprung that a creature steps on along these places (the first is where it was): [{ i, name }]. */
 export function trapsUnder(t, each) {
   const seen = new Set(each.length ? tokCells(t, ...each[0]).map(String) : []);

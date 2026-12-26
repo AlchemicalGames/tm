@@ -133,7 +133,9 @@ export function rpPointer() {
         return;
       }
       if (e.button !== 0) return;
-      if (rpAimAt(p, !RPS.aim || !spellAtTok())) rpCastNow();
+      if (!rpAimAt(p, !RPS.aim || !spellAtTok())) return;
+      if (RPS.spell.free && !RPS.aim.put) RPS.aim.put = 1; // a wall: the next click says which way it runs
+      else rpCastNow();
       return;
     }
     const t = tokAt(p),
@@ -155,7 +157,8 @@ export function rpPointer() {
     if (P.mode === 'spell') {
       {
         const S = RPS.spell.sh;
-        P.aim = rpAimAt(p, !RPS.aim || !(S === 'cone' || S === 'line' || S === 'emanation'));
+        P.aim = rpAimAt(p, !RPS.aim || !!RPS.spell.free || !(S === 'cone' || S === 'line' || S === 'emanation'));
+        if (P.aim && RPS.spell.free) RPS.aim.put = 1; // the drag turns it
       }
       if (P.aim) rpPop(null);
     } else if (P.mode === 'ruler') {

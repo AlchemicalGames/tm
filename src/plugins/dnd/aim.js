@@ -45,6 +45,9 @@ function wire() {
   lbl = document.createElement('div');
   lbl.id = 'dnAimLbl';
   lbl.hidden = true;
+  lbl.addEventListener('click', (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest('.done')) enough();
+  });
   document.body.append(lbl);
   ban = document.createElement('div');
   ban.id = 'dnAimPop';
@@ -52,7 +55,7 @@ function wire() {
   ban.addEventListener('contextmenu', (e) => e.preventDefault());
   ban.addEventListener('click', (e) => {
     if (e.target.closest('.x')) return void (ban.hidden = true);
-    if (e.target.closest('.done') && A && A.picks && A.picks.length) return finish(A.picks[0]);
+    if (e.target.closest('.done')) return enough();
     // a choice before the attack (toggle blocks: two hands, throw); one with its own dice turns the others off
     const tg = e.target.closest('[data-tg]');
     if (tg && A && A.toggles) {
@@ -87,6 +90,7 @@ function wire() {
     if (e.button !== 0 && e.button !== 2) return;
     const p = camera.toWorldPt(e);
     ban.hidden = true;
+    if (A.choose) return e.button === 2 ? enough() : tick(candidateAt(p));
     if (e.button === 2) {
       const t = !A.area && A.aslot.aim !== 'area' && candidateAt(p);
       return t ? popAt(t, e) : cancelAim(); // on a creature, the pop-up; on the ground, back out
@@ -107,7 +111,7 @@ function wire() {
       pick({ t: null, x: p.x, y: p.y, ft }, null);
       return;
     }
-    if (!t) return;
+    if (!t) return void (unseenAt(p) && askSpot(p));
     pickAt(t, p);
   }, true);
   for (const type of ['pointerup', 'click', 'dblclick']) view.addEventListener(type, (e) => {
@@ -124,6 +128,11 @@ function wire() {
     }
   }, true);
   addEventListener('keydown', (e) => {
+    if (A && e.key === 'Enter' && (A.choose || A.picks.length)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return enough();
+    }
     if (A && e.key === 'Escape') {
       e.stopImmediatePropagation();
       cancelAim();
@@ -141,14 +150,26 @@ function popAt(t, e) {
     `<div class="adv"><button data-adv="1" class="ad" title="Roll with advantage whatever the rules say (the log says so)">▲ Advantage</button><button data-adv="-1" class="di" title="Roll with disadvantage whatever the rules say (the log says so)">▼ Disadvantage</button></div>` +
     (A.toggles ? A.toggles.map((g, i) => `<button data-tg="${i}" class="pw${g.on ? ' on' : ''}" title="${esc(g.label)}${g.dice ? ': ' + esc(g.dice) + ' damage' : ''}${g.thrown ? ': a thrown attack' : ''}">${esc(g.label)}</button>`).join('') : '') +
     (A.power ? `<button data-pw="1" class="pw${A.power.on ? ' on' : ''}" title="${esc(A.power.title)}">${esc(A.power.label)}</button>` : '') +
-    (many && A.picks.length ? `<button class="done" type="button">Done (${A.picks.length} picked)</button>` : '');
+    (many && A.picks.length ? DONE() : '');
   ban.hidden = false;
   popXY = [e.clientX, e.clientY];
   ban.style.left = e.clientX + 'px';
   ban.style.top = e.clientY + 'px';
 }
+/** The several picked so far are all of them. */
+function enough() {
+  if (!A) return;
+  if (A.choose) return A.done();
+  if (A.picks.length) finish(A.picks[0]);
+}
+const DONE = () => `<button class="done" type="button" title="These are all (Enter)">Done (${A.picks.length})</button>`;
 function pickAt(t, p = null) {
   {
+    // picked already: a second click takes it back
+    if ((A.count || 1) > 1 && !A.again && A.picks.some((q) => q.t.id === t.id)) {
+      A.picks = A.picks.filter((q) => q.t.id !== t.id);
+      return hover(p || A.hover);
+    }
     const v = verdict(t);
     if (!v.ok && A.warned !== t.id && !PL.lab) {
       A.warned = t.id;
@@ -156,9 +177,14 @@ function pickAt(t, p = null) {
       return;
     }
     const res = { t, ft: v.ft, adv: v.adv, forced: A.forced, why: v.why2, power: !!(A.power && A.power.on), tog: togOf(A.toggles) };
+    pickSeen(res, p);
+  }
+}
+/** One more picked; the last of them ends it. */
+function pickSeen(res, p = null) {
+  {
     // several targets — the same one again for darts, rays and beams
     if ((A.count || 1) > 1) {
-      if (!A.again && A.picks.some((q) => q.t.id === t.id)) return ui.toast(`${t.nm || 'That creature'} is already picked.`, true);
       A.picks.push(res);
       A.warned = '';
       if (A.picks.length < A.count) {
@@ -229,6 +255,8 @@ function verdict(t) {
   const m = A.mods ? A.mods(t, ft) : { adv: 0, why: [] };
   const adv = A.forced ? A.force : m.adv;
   if (!want) return { ok: false, ft, adv, why: aslot.aim === 'foe' ? (self ? 'That’s you' : 'Not an enemy') : 'Not an ally', why2: [] };
+  const first = A.near && A.picks[0];
+  if (first && feetBetween(first.t, t, CELL, board.V.diag === 'alt') > A.near) return { ok: false, ft, adv, why: `More than ${A.near} ft from the first one`, why2: [] };
   if (far) return { ok: false, ft, adv, why: `Out of range (${ft} / ${aslot.lng || aslot.rng || 5} ft)`, why2: m.why };
   return { ok: true, ft, adv, why: '', why2: A.forced ? ['picked by hand'] : m.why };
 }
@@ -251,7 +279,15 @@ function hover(p) {
     const r2 = (A.aslot.rng / 5) * CELL * camera.zoom + ((from.sz || 1) * CELL * camera.zoom) / 2;
     out += `<circle cx="${fx}" cy="${fy}" r="${r2}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="2 6" opacity=".8"/>`;
   }
+  out += rings();
   lbl.hidden = true;
+  if (A.choose) {
+    lbl.hidden = false;
+    lblDock();
+    lbl.innerHTML = `<b style="color:${col}">${esc(A.aslot.n)}</b> · click whom it takes in or leaves out${A.count < 24 ? ` · <b>${A.picks.length} of ${A.count}</b>` : ''}${DONE()}`;
+    svg.innerHTML = rings();
+    return;
+  }
   const t = p && candidateAt(p);
   if (t) {
     const v = verdict(t);
@@ -275,13 +311,64 @@ function hover(p) {
     // what is being aimed, by the cursor (the banner is gone)
     lbl.hidden = false;
     lblDock();
-    lbl.innerHTML = `<b style="color:${col}">${esc(A.aslot.n)}</b>${count()}<small> · right-click a target for ▲/▼</small>`;
+    lbl.innerHTML = `<b style="color:${col}">${esc(A.aslot.n)}</b>${count()}${unseenAt(p) ? '<small> · click to aim at something unseen here</small>' : '<small> · right-click a target for ▲/▼</small>'}`;
     out += `<g transform="translate(${x} ${y})" fill="none" stroke="${col}" stroke-width="2" opacity=".85"><circle r="12"/><path d="M0-18v8M0 10v8M-18 0h8M10 0h8"/></g>`;
   }
   svg.innerHTML = out;
 }
 
-const count = () => ((A.count || 1) > 1 ? ` · <b>${A.picks.length} of ${A.count}</b>` : '');
+const count = () => ((A.count || 1) > 1 ? ` · <b>${A.picks.length} of ${A.count}</b>${A.picks.length ? DONE() : ''}` : '');
+/** A ring round each creature picked (and, when choosing among those in an area, a dashed one round the rest). */
+function rings() {
+  const ring = (t, on) => {
+    const [x, y] = scr(t.x, t.y);
+    const r = Math.max(16, ((t.sz || 1) * CELL * camera.zoom) / 2 + 3);
+    return `<circle class="${on ? 'picked' : 'left'}" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${on ? '#7fe08a' : '#c9ced8'}" stroke-width="${on ? 3.5 : 2}"${on ? '' : ' stroke-dasharray="3 5"'}/>`;
+  };
+  const got = new Set(A.picks.map((q) => q.t.id));
+  return A.picks.map((q) => ring(q.t, 1)).join('') + (A.choose || []).filter((t) => !got.has(t.id)).map((t) => ring(t, 0)).join('');
+}
+/** Can this player only guess what is there (a square in a cloud or darkness)? The DM is asked. */
+const unseenAt = (p) => !!(A.blind && !A.asked && p && board.hides(p.x, p.y));
+function askSpot(p) {
+  const at = { id: '', nm: 'something unseen', lv: mapScene.cur, sz: 1, k: 'm', cond: [], x: (Math.floor(p.x / CELL) + 0.5) * CELL, y: (Math.floor(p.y / CELL) + 0.5) * CELL };
+  const ft = feetBetween(A.from, at, CELL, board.V.diag === 'alt');
+  const max = A.aslot.lng || A.aslot.rng || 5;
+  if (ft > max && A.warned !== 'spot' && !PL.lab) {
+    A.warned = 'spot';
+    return void ui.toast(`Out of range (${ft} / ${max} ft) — click again to do it anyway.`, true);
+  }
+  const mine = A;
+  A.asked = 1;
+  A.blind(at, (id) => {
+    if (A !== mine) return; // backed out meanwhile
+    A.asked = 0;
+    if (id) return pickSeen({ t: { ...at, id }, ft, adv: 0, forced: true, why: [], tog: togOf(A.toggles) });
+    if ((A.count || 1) > 1) return void ui.toast('Nothing is there: pick another, or Done.', true);
+    endAim();
+    mine.nobody();
+  });
+}
+/** Choosing among the creatures in an area that is down: tick one, or untick it. */
+function tick(t) {
+  if (!t || !A.choose.some((x) => x.id === t.id)) return;
+  if (A.picks.some((q) => q.t.id === t.id)) A.picks = A.picks.filter((q) => q.t.id !== t.id);
+  else if (A.picks.length >= A.count) return void ui.toast(`${A.aslot.n} takes in ${A.count} at most: click one to leave it out first.`, true);
+  else A.picks.push({ t });
+  hover(null);
+}
+/** opts: { from, n, inside (tokens), ticked (tokens), max, colour, pick(tokens) }: backing out takes those ticked. */
+export function startChoose(opts) {
+  const done = () => {
+    const L = A.picks.map((q) => q.t);
+    endAim();
+    opts.pick(L);
+  };
+  startAim({ from: opts.from, aslot: { n: opts.n, aim: 'any', rng: 0, k: 'spell' }, colour: opts.colour, isFoe: () => false, count: opts.max, choose: opts.inside, done, cancel: null });
+  A.picks = opts.ticked.slice(0, opts.max).map((t) => ({ t }));
+  A.cancel = () => opts.pick(opts.ticked.slice(0, opts.max));
+  hover(null);
+}
 function endAim() {
   A = null;
   endedAt = performance.now();
@@ -293,6 +380,7 @@ function endAim() {
 /** Back out: nothing is spent, and what was to follow (a Multiattack's other attacks) doesn't. */
 export function cancelAim() {
   if (!A) return;
+  if (A.choose) return A.done(); // the area is down already: with those ticked
   B.queue = [];
   backOut();
 }
@@ -315,11 +403,12 @@ export function startArea(opts) {
   banner();
   hover(null);
 }
-const fromCaster = (S) => S.self || S.sh === 'cone' || S.sh === 'line' || S.sh === 'emanation';
+const fromCaster = (S) => S.self || S.sh === 'cone' || (S.sh === 'line' && !S.free) || S.sh === 'emanation';
 function areaAt(p) {
   const S = A.shape;
   const f = A.from;
   if (!p) return { x: f.x, y: f.y, ang: 0 };
+  if (A.start) return { ...A.start, ang: Math.atan2(p.y - A.start.y, p.x - A.start.x) }; // a wall: where it starts, then which way it runs
   if (fromCaster(S)) return { x: f.x, y: f.y, ang: S.sh === 'emanation' ? 0 : Math.atan2(p.y - f.y, p.x - f.x) };
   return { x: p.x, y: p.y, ang: 0 };
 }
@@ -358,7 +447,7 @@ function areaHover(p) {
   }
   lbl.hidden = !p;
   lblDock();
-  lbl.innerHTML = far ? `<b style="color:${RED}">Out of range (${far} / ${A.rng} ft)</b>` : `<b style="color:${A.colour}">${esc(A.shape.nm)}</b> · ${A.shape.ft}-ft ${esc(A.shape.sh)}<small> · Esc or right-click to cancel</small>`;
+  lbl.innerHTML = far ? `<b style="color:${RED}">Out of range (${far} / ${A.rng} ft)</b>` : `<b style="color:${A.colour}">${esc(A.shape.nm)}</b> · ${A.shape.ft}-ft ${esc(A.shape.sh)}<small> · ${A.shape.free ? (A.start ? 'click which way it runs' : 'click where it starts') : 'Esc or right-click to cancel'}</small>`;
   svg.innerHTML = out;
 }
 function areaClick(p) {
@@ -367,6 +456,10 @@ function areaClick(p) {
     A.warned = 'area';
     ui.toast(`Out of range — click again to place it anyway.`, true);
     return;
+  }
+  if (A.shape.free && !A.start && !PL.lab) {
+    A.start = { x: q.x, y: q.y };
+    return areaHover(p);
   }
   const pick = A.pick;
   endAim();
@@ -379,6 +472,7 @@ body.dnAiming canvas{cursor:crosshair!important}
 #dnAimLbl{position:fixed;z-index:12;background:#181b22f2;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text);pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);zoom:var(--ui,1);font-size:14px;padding:6px 14px}
 #dnAimLbl b{color:var(--gold2)}
 #dnAimLbl small{color:var(--muted)}
+#dnAimLbl .done{pointer-events:auto;margin-left:10px;font:600 13px var(--font-body),system-ui,sans-serif;border:1px solid var(--accent);border-radius:7px;padding:4px 12px;cursor:pointer;color:var(--accent-ink);background:var(--accent)}
 /* The right-click pop-up over a target */
 #dnAimPop{position:fixed;z-index:34;transform:translate(-50%,calc(-100% - 14px)) scale(var(--ui,1));transform-origin:50% 100%;display:flex;flex-direction:column;gap:5px;padding:7px;min-width:150px;
   background:var(--panel);border:1px solid var(--kc,var(--line));border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:12.5px var(--font-body),system-ui,sans-serif;color:var(--text)}

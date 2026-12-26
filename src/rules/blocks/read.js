@@ -137,7 +137,7 @@ function spellRules(s) {
     half: !!R.half,
     buff: buff ? buff.look : '',
     ...(buff && buff.at ? { buffAt: buff.at } : {}),
-    ...(R.max ? { multi: { n: R.max, again: 0 } } : {}), // up to this many creatures
+    ...(R.max ? { multi: { n: R.max, again: 0, ...(R.near ? { near: R.near } : {}) } } : {}), // up to this many creatures
     ...(crit && crit.range ? { critOn: crit.range } : {}),
     ...(crit && crit.dice ? { critX: crit.dice } : {}),
     onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}), ...(extra.once ? { once: 1 } : {}) } : null,

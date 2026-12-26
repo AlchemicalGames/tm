@@ -12,10 +12,9 @@ import { CELL } from '../../stamps/art/index.js';
 import { loadSlots } from '../../rules/srd/load.js';
 import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
-import { upDice } from '../../rules/targeting.js';
-import { squaresOf } from '../../rules/effects.js';
 import { speedIn } from '../../rules/speed.js';
-import { heldBy } from './dm-riders.js';
+import { reachOf } from './dm-area.js';
+import { zonesStart, zonesTurn } from './dm-zones.js';
 import { spotsBy } from './dm-spots.js';
 import { rollDie } from '../../core/random.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -27,9 +26,11 @@ import './dm-play.js';
 import { esc } from '../../ui/html.js';
 
 export { endOwn, over } from './dm-over.js';
+export { pxmv, zoneWork, zonesMoved as onMoved } from './dm-zones.js';
 let api = null; // dm-play.js: startSave, setCond, concTag, damage, placeTpl
 export function start(a) {
   api = a;
+  zonesStart(a, slotNamed);
 }
 const now = () => (PL.clock ? PL.clock.s : 0);
 const hidden = (t) => !seenByPlayers(t);
@@ -72,7 +73,7 @@ export async function onCast(me, sp, d, targets, dc) {
   const s = await slotNamed(sp);
   const list = s ? mine(s.always) : /wild shape/i.test(sp) ? [WILD] : [];
   const T = d && d.tpl ? board.V.tpls.find((q) => q.id === d.tpl) : null;
-  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {}, held: heldBySpell(s, b, d || {}), item: !!s && s.for === 'item' });
+  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {}, held: heldBySpell(s, b, d || {}), area: s && s.area, item: !!s && s.for === 'item' });
 }
 /** A creature failed the save of a spell with fail-blocks (Polymorph, Command…). */
 export async function onFail(me, sp, t, dc, d = {}) {
@@ -161,7 +162,7 @@ const DO = {
   proxy({ b, me, sp, T, d, held, targets }) {
     if (/^spiritual weapon$/i.test(sp)) return; // its own token (dm-spells.js), as before
     const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, ...spotOf(d, targets, me), ...(board.FX && board.FX[b.what] ? { fx: b.what } : {}) });
-    Object.assign(N, { own: me.id, pm: b.move || 0, pe: held.dur ? now() + held.dur : 0, ...(held.cc ? { cc: held.cc } : {}) }); // it goes with its caster's concentration
+    Object.assign(N, { own: me.id, pm: b.move || 0, pw: b.when === 'action' ? 'a' : b.when === 'free' ? 'f' : 'b', pe: held.dur ? now() + held.dur : 0, ...(held.cc ? { cc: held.cc } : {}) }); // it goes with its caster's concentration
     if (board.FX && board.FX[b.what] && !N.fx) N.fx = b.what;
     game.tokChanged();
     if (b.move) say(me, `: ${sp} can be moved up to ${b.move} ft (from their bar)`);
@@ -213,9 +214,10 @@ const DO = {
     say(me, `: ${sp} — ${b.what || 'the ground changes'}${b.difficult ? ` (difficult terrain: each foot costs ${difOf(b)})` : ''}`);
     game.tokChanged();
   },
-  zone({ b, me, sp, T, dc, d }) {
+  zone({ b, me, sp, T, dc, d, area }) {
     if (!T) return;
     Object.assign(T, { zn: sp, own: T.own || me.id, dc: T.dc || dc || 13, sl: T.sl || d.slot || 0 });
+    if (reachOf(area)) T.znR = reachOf(area); // how it goes about walls (dm-area.js)
     if (b.near) T.znN = b.near; // being this near counts too (Flaming Sphere, Prismatic Wall)
     if (b.difficult) T.dif = difOf(b); // the zone's own ground and sight
     if (b.obscures === 'heavy') T.obs = 1; // creatures inside are hidden from the players (screen/spell-areas.js fxHides)
@@ -297,76 +299,9 @@ function illusionCard(T, me, b) {
 }
 
 // ---- turns, moves and time
-const cellsOf = (T) => new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
-/** The squares of an area and those within `ft` of it. */
-const wider = (cells, ft) => {
-  const n = Math.round(ft / 5);
-  const out = new Set();
-  for (const k of cells) {
-    const [x, y] = k.split(',').map(Number);
-    for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) out.add(x + dx + ',' + (y + dy));
-  }
-  return out;
-};
-/** Where a zone does its work: its squares, and those near it when it says so. */
-const zoneCells = (T) => (T.znN ? wider(cellsOf(T), T.znN) : cellsOf(T));
-const inside = (t, cells) => squaresOf(t, CELL).some((k) => cells.has(k));
-const stamp = () => (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
-/** Run a zone's list (enter / start / end) on a creature. */
-async function zoneRun(T, t, when) {
-  const s = await slotNamed(T.zn);
-  const z = s && mine(s.always).find((b) => b.b === 'zone');
-  const list = z && z[when];
-  if (!list || !list.length) return;
-  const by = game.tokById(T.own);
-  if (z.foes && by && (by.k === 'p') === (t.k === 'p')) return; // only creatures hostile to its caster
-  // (Prismatic Wall's light does nothing more to a creature it has blinded)
-  if (list.every((b) => b.b === 'save' && (b.fail || []).length && b.fail.every((x) => x.b === 'condition' && (t.cond || []).includes(x.cond)))) return;
-  t.zst = t.zst || {};
-  const k = T.id + when;
-  if (t.zst[k] === stamp()) return; // once a turn
-  t.zst[k] = stamp();
-  const why = `${(by && by.nm) || 'Someone'}: ${T.zn}`.slice(0, 70);
-  const cc = T.cc || ''; // what it puts on somebody ends with the area's concentration
-  const put = (x, c, ...how) => api.setCond(x, c, 1, by || undefined, ...how) && api.concTag(x, c, cc);
-  const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // cast higher, every turn's damage is too
-  for (const b of list) {
-    if (b.b === 'save') {
-      const dm = (b.fail || []).find((x) => x.b === 'damage');
-      const cd = (b.fail || []).find((x) => x.b === 'condition' && x.cond !== 'stopped');
-      const cur = game.CB && game.CB.started && game.CB.ord[game.CB.pos];
-      const beside = (b.fail || []).filter((x) => x.b === 'buff' || (x.b === 'condition' && x !== cd));
-      const onFail = !beside.length && !(cd && cd.escape) ? null : (x) => {
-        for (const y of beside) {
-          if (y.b === 'buff') put(x, y.look, y.dur || 0);
-          else if (y.cond === 'stopped') put(x, 'stopped', 6, { who: cur ? cur.id : x.id, at: 'end' }); // for the rest of this turn
-          else put(x, y.cond, y.dur || 0);
-        }
-        if (cd && cd.escape) setTimeout(() => heldBy(x, by || x, cd.escape, cd.cond), 0); // once the condition is on
-      };
-      const sprung = () => { // a trap has done its work, whoever saved
-        board.V.tpls = board.V.tpls.filter((q) => q !== T);
-        game.tokChanged();
-      };
-      api.startSave({ targets: [t.id], a: b.a, dc: b.dc || T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: s.for !== 'item', cc, onFail: z.once ? (x) => (onFail && onFail(x), sprung()) : onFail, onSave: z.once ? sprung : null, // until removed unless it says
-        ...(dm ? { spellDmg: true, spec: { dice: (diceList(dm.dice) || []).concat(up), bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
-      const note = (b.fail || []).find((x) => x.b === 'note');
-      if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
-    } else if (b.b === 'damage') {
-      const live = await loadLive();
-      const r = live.dm.dmRoll({ dice: (diceList(b.dice) || []).concat(up), bonus: b.bonus ? [b.bonus] : [], label: `${T.zn}: ${t.nm || 'someone'}`.slice(0, 80), who: by ? by.id : undefined, secret: true });
-      if (r && r.total > 0) api.damage(t, r.total, { who: whoOf(by ? by.id : 'dm'), label: T.zn });
-    }
-  }
-}
 /** A creature's turn starts (prev: whose turn just ended). */
 export function onTurn(t, prev) {
-  for (const T of board.V.tpls || []) {
-    if (!T.zn) continue;
-    const cells = zoneCells(T);
-    if (prev && prev.lv === T.lv && inside(prev, cells)) zoneRun(T, prev, 'end');
-    if (t && t.lv === T.lv && inside(t, cells)) zoneRun(T, t, 'start');
-  }
+  zonesTurn(t, prev);
   if (t && t.cmp) {
     const C = t.cmp;
     const by = game.tokById(C.by);
@@ -374,31 +309,6 @@ export function onTurn(t, prev) {
     ui.toast(text);
     if (t.k === 'p') tell(t, `${C.sp}: you ${C.cmd ? 'must ' + C.cmd : C.what.replace(/^is /, 'are ').replace(/^(obeys|follows|attacks|must)/, (m) => ({ obeys: 'obey', follows: 'follow', attacks: 'attack', must: 'must' })[m])}`);
   }
-}
-/** A token moved (was: where from; way: every square): zones it entered, and a line for the difficult ground of a spell it crossed (its path has counted that). */
-export function onMoved(t, was, way) {
-  if (!t || !was) return;
-  for (const T of board.V.tpls || []) {
-    if (T.lv !== t.lv || (!T.dif && !T.zn)) continue;
-    const near = zoneCells(T);
-    if (T.zn && inside(t, near) && !inside({ ...t, x: was.x, y: was.y }, near)) zoneRun(T, t, 'enter');
-    if (!T.dif || t.forced || !way) continue; // (a push or a teleport walks through nothing)
-    const cells = cellsOf(T);
-    const n = way.each.slice(1).filter(([x, y]) => inside({ ...t, x, y }, cells)).length;
-    if (!n) continue;
-    const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // Plant Growth and Wall of Thorns cost 4 ft per foot
-    say(t, ` crossed ${n * 5} ft of difficult ground (${T.nm}): +${ft} ft of movement`, true);
-  }
-}
-/** A player moved their proxy (act 'pxmv'), or the DM did from the bar. */
-export function pxmv(me, d) {
-  const T = board.V.tpls.find((q) => q.id === d.id);
-  if (!T || T.own !== me.id || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
-  const ft = Math.round((Math.max(Math.abs(d.x - T.x), Math.abs(d.y - T.y)) / CELL) * 5);
-  T.x = d.x;
-  T.y = d.y;
-  say(me, ` moves ${T.nm} ${ft} ft${T.pm && ft > T.pm + 2 ? ` (it can move ${T.pm})` : ''}`);
-  game.tokChanged();
 }
 /** Once a second: summons, movable effects, forms and compulsions that ran out; forms at 0 HP change back. */
 export function tick() {

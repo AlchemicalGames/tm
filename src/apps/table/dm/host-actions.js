@@ -523,7 +523,7 @@ export function rsSpell(p, t, T) {
   let x = +T.x,
     y = +T.y;
   const ang = isFinite(+T.ang) ? +T.ang : 0;
-  const atTok = T.sh === 'cone' || T.sh === 'line' || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // Self cube
+  const atTok = T.sh === 'cone' || (T.sh === 'line' && !T.free) || T.sh === 'emanation' || (T.sh === 'cube' && !!T.o); // Self cube
   // from a movable effect of their own on this level (the dragon a player's Illusory Dragon made), not from their token
   // or from the creature they gave a breath to (Dragon's Breath)
   const at = atTok && T.sh !== 'emanation' && T.at ? V.tpls.find((q) => q.id === T.at && q.own === t.id && q.lv === t.lv && q.pm !== undefined) || (Object.values(t.agn || {}).some((a) => a.to === T.at) && V.tokens.find((q) => q.id === T.at && q.lv === t.lv)) || null : null;

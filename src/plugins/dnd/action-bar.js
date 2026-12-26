@@ -729,7 +729,6 @@ function onClick(e) {
   const same = (x) => !!x && !!want && x.id === want.id && x.n === want.n;
   const t = same(now[+el.dataset.i]) ? now[+el.dataset.i] : now.find(same);
   if (!t) return;
-  if (t.run) return void t.run(A, t); // Move (a movable effect), bar-add.js
   const aimed = aimSlot(); // the slot being aimed, clicked again: back out
   if (aimed && aimed.n === t.n && (aimed.id || '') === (t.id || '')) return void cancelAim();
   document.getElementById('dnTip').hidden = true;
@@ -748,6 +747,7 @@ function onClick(e) {
   }
   B.warned = '';
   if (aiming()) B.queue = []; // something else instead
+  if (t.run) return void t.run(A, t, B.tab); // Move (a movable effect), bar-add.js
   use(A, t, B.tab);
 }
 function onRight(e) {

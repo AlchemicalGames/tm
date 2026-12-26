@@ -70,6 +70,9 @@ export function saveEnd(m) {
   for (const el of document.querySelectorAll('.dnSaveP,.oaB')) if (all || el.dataset.pid === m.sid || el.dataset.sid === m.sid) gone(el);
   for (const [sid, w] of all ? [...EARLY] : [[m.sid, EARLY.get(m.sid)]]) clearTimeout(w), EARLY.delete(sid);
   if (all) CLAIMS.clear();
+  const then = ASKED.get(m.sid);
+  ASKED.delete(m.sid);
+  if (then) return then(m);
   const c = CLAIMS.get(m.sid);
   if (!c) return;
   CLAIMS.delete(m.sid);
@@ -88,6 +91,9 @@ function gone(el) {
   else el.remove();
 }
 // ---- a "yes" to an offer: the DM table says first whether it still counts, and only then is anything spent
+/** Questions of this page the DM answers by hand (what is in that square?): id → what to do with the answer. @type {Map<string, (m: any) => void>} */
+const ASKED = new Map();
+export const answerTo = (/** @type {string} */ sid, /** @type {(m: any) => void} */ then) => void ASKED.set(sid, then);
 /** @type {Map<string, { go: () => void, timer: any }>} */
 const CLAIMS = new Map();
 const late = () => ui.toast('Too late for that: nothing was spent.', true);

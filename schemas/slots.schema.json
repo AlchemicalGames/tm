@@ -192,6 +192,22 @@
       },
       "from": {
        "type": "string"
+      },
+      "wall": {
+       "type": "integer",
+       "description": "1: a wall, which starts at a place of its own"
+      },
+      "spreads": {
+       "type": "integer",
+       "description": "1: it goes round corners (a gas, an explosion)"
+      },
+      "pick": {
+       "type": "integer",
+       "description": "creatures of the caster’s choice in it, at most this many"
+      },
+      "of": {
+       "type": "string",
+       "description": "only these creature types, with commas"
       }
      }
     },
@@ -224,6 +240,14 @@
       },
       "half": {
        "type": "boolean"
+      },
+      "max": {
+       "type": "integer",
+       "description": "up to this many creatures"
+      },
+      "near": {
+       "type": "integer",
+       "description": "each within this many feet of the first one"
       }
      }
     },

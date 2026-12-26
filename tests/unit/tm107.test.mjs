@@ -90,6 +90,8 @@ export const FIXED = new Set(['Telekinesis', 'Heal', 'Moonbeam', 'Aid', 'Color S
   'Blindness/Deafness', 'Hideous Laughter', 'Slow', 'Sunburst', 'Hold Person', 'Hold Monster', 'Phantasmal Killer', 'Weird', 'Dominate Beast', 'Dominate Person', 'Dominate Monster', 'Flesh to Stone', 'Sunbeam',
   'Plant Growth', 'Wall of Thorns', 'Cloudkill', 'Incendiary Cloud', 'Stinking Cloud', 'Web', 'Sleet Storm', 'Zone of Truth', 'Ray of Enfeeblement',
   // TM1.10.1 stage D: slot data fixed from the audit rows (tests/unit/tm1101d.test.mjs)
+  // who may be picked, and areas that go round corners (tests/unit/tm1425.test.mjs)
+  'Acid Splash', 'Plane Shift', 'Darkness', 'Fireball', 'Fog Cloud', 'Glyph of Warding', 'Insect Plague',
   'Bestow Curse', 'Black Tentacles', 'Blade Barrier', 'Call Lightning', 'Calm Emotions', 'Chain Lightning', 'Compulsion', 'Confusion',
   'Contagion', 'Control Water', 'Delayed Blast Fireball', 'Dimension Door', 'Divine Word', 'Earthquake', 'Enhance Ability', 'Enthrall',
   'Eyebite', 'Flaming Sphere', 'Greater Invisibility', 'Guardian of Faith', 'Gust of Wind', 'Holy Aura', 'Hypnotic Pattern',

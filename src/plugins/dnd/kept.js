@@ -5,6 +5,7 @@
 import { game } from '../table-api.js';
 import { castSaves, hitsBack, keepHits } from './dm-acts.js';
 import { landSaves } from './dm-land.js';
+import { zoneAgain } from './dm-spells.js';
 import { keepHolds, riderSave, useHolds } from './dm-riders.js';
 import { cardsBack, keepCards } from './dm-verdict.js';
 import { keepOffers, offersBack } from './dm-prompts.js';
@@ -24,6 +25,7 @@ function plainRound(/** @type {any} */ r) {
 }
 /** What its results do, from where it came from. */
 function workOf(/** @type {any} */ src) {
+  if (src && src.k === 'zone') return zoneAgain(src);
   const by = src && game.tokById(src.k === 'rider' ? src.by : src.cast.me);
   if (!by) return null;
   if (src.k === 'rider') {

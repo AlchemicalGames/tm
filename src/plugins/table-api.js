@@ -58,6 +58,7 @@
  * @property {string} held the token the DM has in hand right now ('' for none): it is nowhere yet
  * @property {(t: Token, sight?: boolean) => (x: number, y: number, dx: number, dy: number) => boolean} wallsFor does a wall or closed door stop its step? (sight: a look or a shot, which passes a window) On the DM table on any level, elsewhere on the open one
  * @property {(t: Token) => (x: number, y: number) => boolean} solidFor is this square solid rock, on its level? (the DM table)
+ * @property {(t: { x: number, y: number, lv: number }) => number} tentOver the shut tent over this place (its number on the map), or -1 (the DM table)
  * @property {(t: Token, was: { x: number, y: number }) => { each: number[][], ft: number }} wayOf the way it walked from there: every square's middle, the start first, and the feet it cost (the DM table)
  * @property {(t: Token, each: number[][]) => { i: number, name: string }[]} trapsUnder the unsprung traps it steps on along these places (the DM table)
  * @property {(i: number) => void} springTrap spring (or re-arm) a trap on the level on the screen
@@ -72,6 +73,7 @@
  * @property {Record<string, any>} DMGC damage type → colour
  * @property {Record<string, any>} FX
  * @property {(T: any) => any} tplCells
+ * @property {(x: number, y: number) => boolean} hides is this place inside a cloud or darkness that hides what is in it from the players?
  * @property {(T: any) => boolean} tplVisible
  * @property {(T: any) => any} fxFire
  * @property {(T: any) => any} addScar

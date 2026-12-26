@@ -76,7 +76,7 @@ export function dmPlayStart(kept) {
   B.role = 'dm';
   barBack(kept);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn, stopConc, changeBack }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn, stopConc, changeBack, pxmv }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, startSave });
   drainStart({ healTok });
   swallowStart({ setCond, startSave });
@@ -407,6 +407,7 @@ export function fromPlayer(p, d) {
   if (d.k === 'react' && d.c === 'counter') return void answered(me, d);
   if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'cover') return takeCover(me);
+  if (d.k === 'spot') return void import('./dm-spot.js').then((m) => m.whatIsThere(p, me, d, actsPanel()));
   if (d.k === 'unform') return me.tf && !me.tf.cc ? changeBack(me) : undefined; // (a shape a spell gave them ends with the spell)
   if (d.k === 'use') {
     if (/^Shield \(\+5 AC\)/.test(d.txt || '')) wardUp(me, 'abjuration', 1); // cast from its prompt
@@ -429,7 +430,7 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.k === 'smite') return smite(me, d);
-  if (d.k === 'cast') castOf(me, { ...d, tgts: d.tgts || [] });
+  if (d.k === 'cast') castOf(me, d);
 }
 /** A player's spell: an enemy who can counter it gets the chance first (the DM's card); what it rolls meanwhile waits with it. */
 function castOf(me, d) {
@@ -482,7 +483,7 @@ const askSave = (r) => ({ t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null), src = /** @type {any} */ (null) }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null), out = /** @type {Record<string, string>} */ ({}), src = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
     spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, worse, wakes, onSave, onDamage, immune, src, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
@@ -492,6 +493,10 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
     const t = game.tokById(tid);
     if (!t) continue;
     const p = playerOf(t);
+    if (out[t.id]) { // in the area, but it doesn't get there
+      r.rows.push({ id: t.id, st: 'skip', total: null, nat: null, auto: '', none: out[t.id] });
+      continue;
+    }
     const spared = spare && spare.ids.includes(t.id) ? spare.n : ''; // succeeds, and takes no damage
     const free = spared || (safe.includes(t.id) ? 'Careful Spell' : ''); // succeeds without a roll
     if (immune && immune(t)) { // it saved against this before: nothing to roll, nothing happens to it
@@ -509,7 +514,7 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
   setTimeout(() => {
     for (const row of r.rows) if (row.auto) autoFailed(r, row);
       else if (row.safe) settleRow(r, row, 'saved');
-      else if (row.none) saveRolled(r.sid, row.id, true);
+      else if (row.none === 'immune') saveRolled(r.sid, row.id, true);
     draw();
   }, 0);
   if (dmg && dmg.length) {
@@ -889,7 +894,7 @@ function draw() {
       // what the damage did to it (resists, immune, Evasion), and Legendary Resistance for a monster that failed
       const D = t && r.dmgTotal > 0 && row.st !== 'skip' ? (r.applied && row.got !== undefined ? { n: row.got, w: row.gotWhy || '' } : damageOf(r, row, t, pass === true)) : null;
       const L = pass === false && t && t.k !== 'p' ? factsOf(t).legendary : null;
-      const any = (row.auto || row.safe || row.none) && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${row.none ? 'It saved against this before, or the effect ended. Let it roll instead.' : row.safe ? `${row.safe}: this one succeeds without a roll. Let it roll instead.` : `The rules fail this save for a creature that is ${row.auto}. Let it roll instead.`}">Roll anyway</button>` : '';
+      const any = (row.auto || row.safe || row.none) && !row.lr && !r.applied ? `<button data-do="anyway" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${row.none ? (row.none === 'immune' ? 'It saved against this before, or the effect ended. Let it roll instead.' : 'The area doesn’t get to it. Let it roll anyway.') : row.safe ? `${row.safe}: this one succeeds without a roll. Let it roll instead.` : `The rules fail this save for a creature that is ${row.auto}. Let it roll instead.`}">Roll anyway</button>` : '';
       const ag = pass === false && !row.auto && !row.again && rerollWhy(t) ? `<button data-do="again" data-sid="${r.sid}" data-id="${esc(row.id)}" title="${rerollWhy(t)}: roll the failed save again (the new roll counts)">Reroll (${rerollWhy(t).split(' (')[0]})</button>` : '';
       const lr = L && L.left ? `<button data-do="lr" data-sid="${r.sid}" data-id="${esc(row.id)}" title="Legendary Resistance: succeed instead (${L.left} of ${L.max} left today)">Succeed instead</button>` : '';
       const got = D && (row.total !== null || row.auto || row.safe || r.applied) ? `<span class="got" title="${esc(D.w)}">${row.got ?? D.n}${D.w ? ' · ' + esc(D.w) : ''}</span>` : '';
@@ -968,7 +973,10 @@ let lastTurn = '';
 function fightOver() {
   lastTurn = '';
   const over = new Set([...OWN_END, ...fxEnding('start of your next turn'), ...fxEnding('end of your turn')]);
-  for (const t of board.V.tokens) for (const c of over) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);
+  for (const t of board.V.tokens) {
+    delete t.zst; // what an area did to it on a turn of that fight
+    for (const c of over) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);
+  }
 }
 /** Uses a feature gives back at a moment ('short' rest, 'initiative'): Sorcerous Restoration, Superior Inspiration. */
 export function comesBack(t, on) {

@@ -50,12 +50,12 @@ function pbEnemies(t) {
 }
 export function pbFind(t, from, to) {
   if (!V.loaded || !t || !PATHS) return null;
-  return PATHS.findPath(pathGrid(), from, to, { size: t.sz, alt: V.diag === 'alt', enemies: pbEnemies(t), cost: spellCost(), crawl: crawls(t) });
+  return PATHS.findPath(pathGrid(), from, to, { size: t.sz, alt: V.diag === 'alt', enemies: pbEnemies(t), cost: spellCost(t), crawl: crawls(t) });
 }
 /** The feet of a straight line on the level that is open, for a move no path was found for (through a wall): rough ground counts there too. */
 export function lineFeet(t, each) {
   const grid = pathGrid();
-  const cost = spellCost();
+  const cost = spellCost(t);
   const rough = (p) => Math.max(1, ...tokCells(t, p[0], p[1]).map(([x, y]) => {
     const i = y * mapScene.cols + x;
     const spell = cost.get(i);
@@ -63,10 +63,10 @@ export function lineFeet(t, each) {
   }));
   return feetAlong(each, { alt: V.diag === 'alt', crawl: crawls(t), rough });
 }
-/** What the spell areas on the open level make their squares cost. */
-function spellCost() {
+/** What the spell areas on the open level make their squares cost this creature. */
+function spellCost(t) {
   const cost = new Map();
-  for (const [k, m] of fxCostMap(mapScene.cur)) {
+  for (const [k, m] of fxCostMap(mapScene.cur, t.id)) {
     const [x, y] = k.split(',').map(Number);
     if (x >= 0 && y >= 0 && x < mapScene.cols && y < mapScene.rows) cost.set(y * mapScene.cols + x, m.m);
   }

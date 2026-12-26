@@ -115,7 +115,7 @@ export const DOWN = {
   oa: shape({ id, nm: str(64) }, { pid: str(24), ft: int(0, 100) }), // ft: how far away it was; pid: the offer's id
   // roll a saving throw (a spell or a monster's attack hit you): the DC stays on the DM table
   save: shape({ sid: str(24), a: (v) => ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(v), why: str(80) }, { dis: flag, ab: str(80) }), // dis: with disadvantage (Heightened Spell); ab: what it is against (spells, poison…), never its DC
-  saveEnd: shape({ sid: str(24) }, { ok: flag }), // also an offer's id: it is over ('*': every open one), or ok: whether their yes still counted
+  saveEnd: shape({ sid: str(24) }, { ok: flag, to: id }), // also an offer's id: it is over ('*': every open one), or ok: whether their yes still counted
   // the DM's verdict on a roll that waited (hit / crit / miss; apply / half / none / double), who and how (the
   // animation); damage or healing that landed (n is 0 for monsters: their HP never reaches players); an action without
   // a roll; an animation; a DM roll shown after he rolled it in private; a reaction offered at its moment; a dice picture
@@ -153,7 +153,7 @@ export const UP = {
   ping: shape({ x: num(-1e7, 1e7), y: num(-1e7, 1e7) }),
   ruler: shape({ pts: nul(arr(40, point)) }),
   spell: shape({ T: (T) => obj(T) && shape({ sh: str(20) },
-    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)), o: isNum, at: str(24) })(T) }),
+    { x: isNum, y: isNum, ang: isNum, ft: isNum, w: isNum, dmg: str(20), nm: str(80), fx: nul(str(40)), o: isNum, at: str(24), free: flag })(T) }),
   spellDel: shape({ id }),
   init: shape({ v: num(-100, 1000) }),
   endturn: shape(),
@@ -168,8 +168,8 @@ export const UP = {
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"
-  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit', 'sanct', 'smite', 'cover', 'unform'].includes(v) },
-    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(12, id), tpls: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // onhit: a slot's hit effects (txt: its id) // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
+  act: shape({ k: (v) => ['cast', 'cond', 'heal', 'use', 'nosave', 'cmd', 'contest', 'push', 'turn', 'react', 'pxmv', 'letgo', 'onhit', 'sanct', 'smite', 'cover', 'unform', 'spot'].includes(v) },
+    { sp: str(80), n: num(-999, 999), to: id, id, c: str(20), on: flag, tpl: id, sid: str(40), tab: str(1), txt: str(80), a: str(3), dc: int(0, 40), man: str(40), tgts: arr(24, id), tpls: arr(12, id), slot: int(0, 9), rid: str(40), x: num(-1e6, 1e6), y: num(-1e6, 1e6) }), // onhit: a slot's hit effects (txt: its id) // pxmv's spot // contests, pushes, Turn Undead; several targets; the slot cast with
   // a picture for this player's dice (shrunk to 128 × 128 in their browser)
   dicepic: shape({}, { d: nul(picture(60000)) }),
   // their token look (initials or a class icon) and theme colour, from the join card or the Sheet

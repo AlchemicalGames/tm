@@ -173,6 +173,8 @@ function apply(by, t, tgt, list, cond = '', at = null) {
     if (b.b === 'condition' && !b.self) {
       const landed = api.setCond(tgt, b.cond, 1, by, b.cond === 'prone' ? 0 : b.dur || 0, b.till || '');
       if (b.escape && landed) heldBy(tgt, by, b.escape, b.cond);
+    } else if (b.b === 'exhaustion') {
+      for (let i = 0; i < Math.abs(b.n || 1); i++) api.setCond(tgt, 'exhaustion', (b.n || 1) > 0 ? 1 : 0, by); // a level at a time
     } else if (b.b === 'noHeal') {
       if (b.until) notes.push(BLOCKS.noHeal.say(b)); // some healing still works
       else if (api.setCond(tgt, 'noheal', 1, by, b.dur || 0, b.till || '') && cond) tgt.nh = cond; // as long as the poison

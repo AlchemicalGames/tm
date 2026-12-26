@@ -7,16 +7,19 @@
 // sheet state (`sh.ax`) for characters and on the token (`t.ax`) for monsters, so a saved game keeps them.
 // Loaded at the first click or key (action-bar.js barMore), with the extra icons; never part of a first download.
 import { byName } from '../../rules/lookup.js';
-import { game, board, camera, net, ui as tableUi, library } from '../table-api.js';
+import { game, board, net, ui as tableUi, library } from '../table-api.js';
 import { ICONS } from './icons.js';
 import { ICONS2, iconHtml, FILE_KIND } from './icons-more.js';
 import { GEAR_ICONS } from './icons-gear.js';
 import { priceText } from '../../rules/armoury.js';
 // reaching all the bar reaches keeps the bundler from splitting the bar's first-download chunks (budgets.test.mjs)
+import { DM } from './bar-state.js';
 import './action-bar.js';
 import './style.js';
 import { loadSpells, loadSlots } from '../../rules/srd/load.js';
-import { spellSlot } from '../../rules/actions.js';
+import { KINDS, spellSlot } from '../../rules/actions.js';
+import { CELL } from '../../stamps/art/index.js';
+import { startAim } from './aim.js';
 import { featureBits } from '../../rules/slots.js';
 import { MAX_GIFTS } from '../../rules/sheet-state.js';
 import { monsterSlots } from '../../rules/monsters.js';
@@ -113,34 +116,29 @@ export function addTo(T, tok, ax, c = null) {
     const tab = k === 'l' && !out.l ? 'a' : k;
     out[tab] = [...(out[tab] || []), t];
   }
-  // a movable effect of theirs on the map (Flaming Sphere, Mage Hand…): Move it, on the bonus action tab
+  // a movable effect of theirs on the map (Flaming Sphere, Moonbeam…): Move it, on the tab of what moving it takes
   for (const T of tok ? board.V.tpls.filter((q) => q.own === tok.id && q.pm > 0) : []) {
-    out.b = [...(out.b || []), { id: 'px:' + T.id, i: 'teleport', k: 'abil', n: `Move ${T.nm || 'it'}`, m: `Move ${T.nm || 'it'} up to ${T.pm} ft: click where it goes.`, r: [['Moves', T.pm + ' ft']], ann: 1, run: () => moveIt(T) }];
+    const tab = T.pw === 'a' ? 'a' : 'b';
+    const cost = T.pw === 'f' ? 'part of using it' : tab === 'a' ? 'an action' : 'a bonus action';
+    out[tab] = [...(out[tab] || []), { id: 'px:' + T.id, i: 'teleport', k: 'abil', n: `Move ${T.nm || 'it'}`, m: `Move ${T.nm || 'it'} up to ${T.pm} ft (${cost}): click where it goes.`, r: [['Moves', T.pm + ' ft'], ['Takes', cost]], ann: 1, ...(T.pw === 'f' ? { free: 1 } : {}), run: (A, t, on) => moveIt(T, A, t, on) }];
   }
   return out;
 }
-// click a spot on the map: the effect goes there (a player's page asks the DM table, which moves it)
-function moveIt(T) {
-  tableUi.toast(`Click where ${T.nm || 'it'} goes (up to ${T.pm} ft). Esc cancels.`);
-  const off = () => {
-    removeEventListener('pointerdown', go, true);
-    removeEventListener('keydown', esc1, true);
-  };
-  const esc1 = (e) => e.key === 'Escape' && off();
-  const go = (e) => {
-    if (e.button !== 0 || e.target.closest('#dnBar,.dnCat,.round,button')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    off();
-    const p = camera.toWorldPt(e);
-    if (B.role === 'dm') {
-      T.x = p.x;
-      T.y = p.y;
-      game.tokChanged();
-    } else B.toDm({ t: 'act', k: 'pxmv', id: T.id, x: Math.round(p.x), y: Math.round(p.y) });
-  };
-  addEventListener('pointerdown', go, true);
-  addEventListener('keydown', esc1, true);
+/** The middle of a square, or a corner, as the area was first placed. */
+function placeFor(T, p) {
+  const n = T.sh === 'square' ? Math.max(1, Math.round(T.ft / 5)) : 0;
+  const at = (v) => (n ? (n % 2 ? (Math.floor(v / CELL) + 0.5) * CELL : Math.round(v / CELL) * CELL) : Math.round((v * 2) / CELL) * (CELL / 2));
+  return { x: at(p.x), y: at(p.y) };
+}
+// click a spot on the map: the effect goes there, and only then is the action spent (the DM table moves it)
+function moveIt(T, A, t, tab) {
+  startAim({ from: { x: T.x, y: T.y, lv: T.lv, sz: 1, id: '' }, aslot: { id: t.id, n: t.n, aim: 'point', rng: T.pm, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: () => false, label: () => '', cancel: () => {},
+    pick: (p) => {
+      const to = placeFor(T, p.t || p);
+      BAR.spend(A, t, tab);
+      if (B.role === 'dm') DM.pxmv(A.t, { id: T.id, ...to });
+      else B.toDm({ t: 'act', k: 'pxmv', id: T.id, ...to });
+    } });
 }
 
 const feat = (s, c) => featureBits(s, c);

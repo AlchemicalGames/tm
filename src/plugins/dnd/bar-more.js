@@ -14,12 +14,14 @@ import { CLS } from '../../rules/blocks/cls.js';
 import { areaAt, stepAt, scaledDamage, scaledHeal, targetsAt, presetOf } from '../../rules/targeting.js';
 import { diceText } from '../../rules/blocks/dice.js';
 import { fxFullHeal } from '../../rules/blocks/fx.js';
-import { betterEscape, gapFt, sizeWarning } from '../../rules/effects.js';
+import { betterEscape, gapFt, sizeWarning, squaresOf } from '../../rules/effects.js';
 import { CELL } from '../../stamps/art/index.js';
-import { startAim, startArea } from './aim.js';
+import { startAim, startArea, startChoose } from './aim.js';
+import { ammo } from './bar-items.js';
+import { answerTo } from './reactions.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveNext, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
+import { countered, roll, withMods, act, use, isFoe, cast, heal, aid, cond, darts, saveNext, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -67,7 +69,7 @@ export function placeArea(A, t, tab, slot, placed = []) {
   const a = t.area || { sh: 'sphere', ft: 20, w: 5, from: 'point' };
   const type = typeOf(t.dmgText || (t.parts && t.parts[0] && t.parts[0].type) || (t.info && t.info.dmg && t.info.dmg.type) || '');
   const preset = presetOf(t.n, B.presets); // Black Tentacles keeps its art
-  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft + ((t.info && t.info.area && areaAt(t.info, slot) - t.info.area.ft) || 0), w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation' };
+  const shape = { nm: String(t.n).slice(0, 40), sh: a.sh === 'cylinder' ? 'sphere' : a.sh === 'cube' && a.from !== 'self' ? 'square' : a.sh, ft: a.ft + ((t.info && t.info.area && areaAt(t.info, slot) - t.info.area.ft) || 0), w: a.w || 5, dmg: preset ? preset.dmg : type, fx: preset ? preset.fx : null, self: a.from === 'self' && a.sh !== 'emanation', ...(a.sh === 'line' && a.from === 'point' ? { free: 1 } : {}) }; // free: a wall starts at a spot of its own
   // several areas in one cast (Meteor Swarm's four): placed one after another, then one roll and one save for all of them
   const all = (t.info && t.info.area && !PL.lab && t.info.area.n) || 1;
   const put = [...placed];
@@ -88,7 +90,7 @@ export function placeArea(A, t, tab, slot, placed = []) {
       } });
     return;
   }
-  net.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self, ...(t.pxFrom ? { at: t.pxFrom } : {}) }; // (from the dragon, not from you)
+  net.RPS.spell = { nm: shape.nm, sh: shape.sh, ft: shape.ft, w: shape.w, dmg: shape.dmg, fx: shape.fx, self: shape.self, ...(shape.free ? { free: 1 } : {}), ...(t.pxFrom ? { at: t.pxFrom } : {}) }; // (from the dragon, not from you)
   const mine = new Set(board.V.tpls.filter((T) => T.own === net.RPS.tok).map((T) => T.id));
   ui.rpMode('spell');
   // on a phone the spell panel folds to a small bar while aiming, so the map is free to tap (a tap
@@ -135,7 +137,7 @@ function guide(from, shape, rng) {
     gsvg.id = 'dnAreaSvg';
     document.body.append(gsvg);
   }
-  if (!from || !rng || shape.self || shape.sh === 'emanation' || shape.sh === 'cone' || shape.sh === 'line') {
+  if (!from || !rng || shape.self || shape.sh === 'emanation' || shape.sh === 'cone' || (shape.sh === 'line' && !shape.free)) {
     gsvg.innerHTML = '';
     return;
   }
@@ -145,7 +147,7 @@ function guide(from, shape, rng) {
   const fy = b.top + camera.panY + from.y * camera.zoom;
   const R = (Math.min(rng, 600) / 5) * CELL * camera.zoom + ((from.sz || 1) * CELL * camera.zoom) / 2;
   const aim = net.RPS && net.RPS.aim;
-  const far = aim ? Math.max(Math.abs(aim.x - from.x), Math.abs(aim.y - from.y)) / CELL * 5 - ((from.sz || 1) * 5) / 2 > rng : false;
+  const far = aim && !aim.put ? Math.max(Math.abs(aim.x - from.x), Math.abs(aim.y - from.y)) / CELL * 5 - ((from.sz || 1) * 5) / 2 > rng : false;
   let html = `<circle cx="${fx}" cy="${fy}" r="${R}" fill="#5aa9ff0d" stroke="${far ? '#ff6a50' : '#5aa9ff'}" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   if (aim && far) {
     const ax = b.left + camera.panX + aim.x * camera.zoom;
@@ -155,7 +157,19 @@ function guide(from, shape, rng) {
   if (gsvg.innerHTML !== html) gsvg.innerHTML = html;
 }
 // the area is down: spend, tell the DM table (the save for everyone inside), then damage or healing to roll
-async function afterArea(A, t, tab, slot, areas, spot = null) {
+async function afterArea(A, t, tab, slot, areas, spot = null, tgts = null) {
+  // creatures of the caster's choice in it (Slow, Destructive Wave): the foes are ticked, a click changes that
+  const most = (!t.again && t.info && t.info.area && t.info.area.pick) || 0;
+  if (most && !tgts) {
+    const T = board.V.tpls.find((q) => q.id === areas[0]);
+    const cells = new Set(T ? board.tplCells(T).map(([x, y]) => x + ',' + y) : []);
+    const far = (x) => (x.x - T.x) ** 2 + (x.y - T.y) ** 2;
+    const inside = creatures().filter((x) => x.lv === A.t.lv && !(x.cond || []).includes('dead') && (x.id !== A.t.id || T.sh !== 'emanation') && squaresOf(x, CELL).some((k) => cells.has(k))).sort((x, y) => far(x) - far(y));
+    const ticked = inside.filter(isFoe(A));
+    const go = (L) => afterArea(A, t, tab, slot, areas, spot, L);
+    if (PL.lab || !inside.length) return go(ticked);
+    return startChoose({ from: A.t, n: t.n, inside, ticked, max: most, colour: KINDS.spell.c, pick: go });
+  }
   if (!spot && (await countered(A, t, tab, slot))) {
     board.V.tpls = board.V.tpls.filter((T) => !areas.includes(T.id));
     return void game.tokChanged();
@@ -164,14 +178,14 @@ async function afterArea(A, t, tab, slot, areas, spot = null) {
   // it takes its caster away (Thunder Step): where to?
   const to = t.info && t.info.tele && t.info.tele.on === 'always' && !t.again ? t.info.tele : null;
   if (to && !spot && !PL.lab) return startAim({ from: A.t, aslot: { n: `${t.n}: where to?`, aim: 'point', rng: to.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: () => false, label: () => '',
-    pick: (p) => afterArea(A, t, tab, slot, areas, p.t ? { x: p.t.x, y: p.t.y } : { x: p.x, y: p.y }), cancel: () => afterArea(A, t, tab, slot, areas, {}) });
+    pick: (p) => afterArea(A, t, tab, slot, areas, p.t ? { x: p.t.x, y: p.t.y } : { x: p.x, y: p.y }, tgts), cancel: () => afterArea(A, t, tab, slot, areas, {}, tgts) });
   const [tplId, ...tpls] = areas;
   const I = t.info || {};
   const id = sid();
   spend(BAR.actor() || A, t, tab, slot);
   if (t.onUse) t.onUse();
   if (I.feat) selfEffects(A, t);
-  if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot, ...(spot || {}) });
+  if (t.info) cast(A, t, null, { tpl: tplId, tpls, sid: id, slot, ...(spot || {}), ...(tgts ? { tgts } : {}) });
   else if (B.role === 'dm' && DM.areaAction) DM.areaAction(A.t, t, tplId, id); // a monster's breath, Frightful Presence…
   else log(A, t, null, true);
   const lvl = A.c ? A.c.lvl || 1 : 1;
@@ -210,6 +224,24 @@ export function leap(A, t, first, d) {
       const r = await roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: 'Spell mod' }] : [], label: `${t.n} → ${nm(p.t)}: damage (${d.type})`.slice(0, 80), to: p.t.id, pend: 1, how: 's', ...(d.type ? { types: [d.type] } : {}), src: 's' });
       if (r) B.pend.set(r.id, { A, t, tgt: p.t, r, kind: 'dmg' });
     }, cancel: () => {} });
+}
+
+// ---- aiming at a square inside a cloud or darkness: the DM says whether something is there
+/** `then(id)` with the creature the DM says is there, or '' for nobody. Nothing is spent until the DM answers. */
+export function askSpot(t, spot, then) {
+  const id = sid();
+  answerTo(id, (m) => then((m.ok && m.to) || ''));
+  B.toDm({ t: 'act', k: 'spot', sid: id, txt: String(t.n).slice(0, 80), x: spot.x, y: spot.y });
+  ui.toast('The DM is asked what is there.');
+}
+/** Nobody was there: the attack or the spell is used up all the same. */
+export function missedAir(A, t, tab, slot) {
+  if (t.ammo && A.kind === 'pc') ammo(A, t, false);
+  spend(A, t, tab, slot);
+  if (t.onUse) t.onUse();
+  B.toDm({ t: 'act', k: 'use', txt: `${t.n} at an empty square`.slice(0, 80), tab: B.tab });
+  ui.toast(`${t.n}: nothing was there.`, true);
+  BAR.redraw();
 }
 
 // ---- several targets (item 19 step 3)

@@ -171,7 +171,8 @@ export function use(A, t, tab, slot = 0) {
     BAR.redraw();
     const count = t.flurry ? 1 : targetsAt(t.info || { multi: t.multi, lvl: t.lv }, at); // Cause Fear's extra creatures
     startAim({ // (Help: an ally, or an enemy to distract)
-      from: (t.swFrom && game.tokById(t.swFrom)) || (t.pxFrom && { ...A.t, sz: 1, x: t.pxFrom.x, y: t.pxFrom.y }) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again),
+      from: (t.swFrom && game.tokById(t.swFrom)) || (t.pxFrom && { ...A.t, sz: 1, x: t.pxFrom.x, y: t.pxFrom.y }) || A.t, aslot: t.give === 'helped' ? { ...t, aim: 'any' } : t, colour: KINDS[t.k].c, title: B.role === 'dm' ? A.t.nm : '', isFoe: isFoe(A), count, again: !!(t.multi && t.multi.again), near: (t.multi && t.multi.near) || 0,
+      ...(B.role === 'player' && !t.contest && !t.give && t.aim !== 'ally' ? { blind: (spot, then) => more((m) => m.askSpot(t, spot, then)), nobody: () => (B.armed = null, more((m) => m.missedAir(A, t, tab, at))) } : {}),
       // spell attacks get the same advantage, disadvantage and automatic criticals as weapons
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => aimEdge(A, target, t, ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),

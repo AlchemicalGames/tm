@@ -11,7 +11,7 @@ import { draw } from '../../viewer/frame.js';
 import { inRect, refreshFrames, TB, useTiles, VC } from '../../viewer/tiles.js';
 import { $, cam, panning, view, viewRect, vScratch } from '../../viewer/view.js';
 import { levelSound, SND_TREE, terrKey } from '../table/screen/level-sound.js';
-import { DMGC, FX, tokById, tokPlayers, tplCells, tplVisible } from '../table/screen/spell-areas.js';
+import { DMGC, FX, fxHides, tokById, tokPlayers, tplCells, tplVisible } from '../table/screen/spell-areas.js';
 import { dmOn, dmStill, scr, TV } from '../table/screen/state.js';
 import { toast } from '../table/screen/toast.js';
 import { tvSend } from '../table/screen/tv-link.js';
@@ -41,8 +41,8 @@ export function tvCapabilities(page) {
       V, VC, TB, OPENABLE,
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
-      bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, held: '', solidFor: () => () => false, wayOf: () => ({ each: [], ft: 0 }), trapsUnder: () => [], springTrap: nothing, showLevel: async () => {}, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
-      tilePut, DMGC, FX, tplCells, tplVisible, fxFire: nothing,
+      bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, held: '', solidFor: () => () => false, tentOver: () => -1, wayOf: () => ({ each: [], ft: 0 }), trapsUnder: () => [], springTrap: nothing, showLevel: async () => {}, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
+      tilePut, DMGC, FX, tplCells, hides: fxHides, tplVisible, fxFire: nothing,
       addScar: nothing, removeScar: nothing, goreHit: nothing, goreAsh: nothing, goreFade: () => false, goreReset: nothing,
     },
     camera: {

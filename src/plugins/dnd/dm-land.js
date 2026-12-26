@@ -203,7 +203,7 @@ function inAndOut() {
   const areas = holds.map((T) => ({ T, by: game.tokById(T.tok || T.own), cells: new Set(board.tplCells(T).map(([x, y]) => x + ',' + y)) }));
   for (const t of board.V.tokens) {
     const want = new Map();
-    for (const { T, by, cells } of areas) if (T.lv === t.lv && !dead(t) && !(T.mkA && by && !sameSide(by, t)) && squaresOf(t, CELL).some((k) => cells.has(k))) for (const c of T.mk) want.set(c, by);
+    for (const { T, by, cells } of areas) if (T.lv === t.lv && !dead(t) && !(T.mkA && by && !sameSide(by, t)) && (squaresOf(t, CELL).some((k) => cells.has(k)) || (T.mkA && T.tok === t.id))) for (const c of T.mk) want.set(c, by);
     const had = t.tz || {};
     for (const c of Object.keys(had)) if (!want.has(c)) {
       if (had[c]) api.setCond(t, c, 0, null);

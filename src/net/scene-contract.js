@@ -31,8 +31,8 @@ export const TOKEN = {
 
 /** A spell area. */
 export const AREA = {
-  everyone: words('id lv sh x y ang ft w dmg nm by own fx tok o pm obs'),
-  dm: words('dc sl zn znN dif pe ill cc mk mkA wait'), // wait: somebody may still counter the spell, so no player sees it yet; its save's DC, the slot it was cast with, that it is an illusion, whose concentration holds it
+  everyone: words('id lv sh x y ang ft w dmg nm by own fx tok o pm pw obs'),
+  dm: words('dc sl zn znN znR dif pe ill cc mk mkA wait'), // wait: somebody may still counter the spell, so no player sees it yet; its save's DC, the slot it was cast with, that it is an illusion, whose concentration holds it
 };
 
 /** Who a message may go to. A type that isn't here goes to nobody. */

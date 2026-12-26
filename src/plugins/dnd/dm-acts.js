@@ -25,6 +25,7 @@ import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatte
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
+import { fades, reachOf, whoAreIn } from './dm-area.js';
 import { heldPlace, pushEnd } from '../../rules/push.js';
 import { openBetween } from '../../rules/combat/opportunity.js';
 import { charOf, damage, log, hooks, settledDown } from './dm.js';
@@ -109,6 +110,8 @@ const inTpl = (tplId) => {
   const cells = new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
   return creatures().filter((t) => t.lv === T.lv && !(t.cond || []).includes('dead') && squaresOf(t, CELL).some((k) => cells.has(k))); // any of its squares
 };
+/** Does this area do anything to that creature: not to its caster (one that starts at them, unless it says so), its own side or other kinds. */
+const affects = (I, me, x) => !(x.id === me.id && I.area && !I.area.me && (I.area.sh === 'emanation' || I.area.from === 'self')) && !(I.side === 'foes' && (x.k === 'p') === (me.k === 'p')) && (!(I.area && I.area.of) || I.area.of.split(/\s*,\s*/).some((k) => String((monOf(x) || { t: 'humanoid' }).t || '').toLowerCase().includes(k)));
 /**
  * A spell was cast: d = { sp, to, tgts: [ids], tpl, tpls, sid, slot, a, dc, c, man, x, y, n, on } (a player's message, or the DM's own):
  * tpls: its other areas (Meteor Swarm); x, y: the spot picked; n: the option picked (1 first); on: used again, no new cast.
@@ -134,7 +137,7 @@ export function castFor(me, d0) {
   const c = charOf(me);
   const sp = String(d.sp || '');
   if (!feat && !again && api.appears) api.appears(me, 'casts a spell'); // Invisibility ends
-  log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], !seenByPlayers(me));
+  log(me, [[me.nm || 'Someone', 1], [again || feat ? ' uses ' : ' cast '], [sp], ...(again ? [[' again']] : []), ...(d.slot && t && d.slot > t.lv ? [[` (${d.slot} level slot)`]] : []), ...(tgt ? [[' on '], [tgt.nm || 'someone', 1]] : tgts.length && !d.tpl ? [[' on '], [tgts.map((x) => x.nm || 'someone').join(', '), 1]] : [])], !seenByPlayers(me));
   // the use that ends the spell (Holy Weapon's burst) ends what it left behind first
   const last = again && I.again && I.again.ends;
   if (last && me.ccSp === sp) api.setCond(me, 'concentrating', 0, null);
@@ -165,8 +168,19 @@ export function castFor(me, d0) {
   }
   // a harmful spell ends its caster's own Sanctuary
   const endsSanct = () => (me.cond || []).includes('sanct') && (I.dmg || I.save) && targets.some((x) => x.id !== me.id && (x.k === 'p') !== (me.k === 'p')) && api.setCond(me, 'sanct', 0, null);
+  /** @type {Record<string, string>} in the area, but it doesn't get to them: id → why */
+  let out = {};
   if (d.tpl) {
-    targets = [...new Set(areas.flatMap(inTpl))].filter((x) => !(I.area && I.area.sh === 'emanation' && !I.area.me && x.id === me.id) && !(I.side === 'foes' && (x.k === 'p') === (me.k === 'p'))); // in two of its areas: hit once
+    const W = whoAreIn(areas, creatures().filter((x) => !(x.cond || []).includes('dead') && affects(I, me, x)), reachOf(I.area));
+    targets = W.hit;
+    out = W.out;
+    if (I.area && I.area.pick && d.tgts) { // creatures of the caster's choice; one they couldn't see is the DM's to add
+      for (const id in out) if (!d.tgts.includes(id)) delete out[id];
+      for (const x of targets) if (!d.tgts.includes(x.id) && me.k === 'p' && !seenByPlayers(x)) out[x.id] = 'unseen, not picked';
+      targets = targets.filter((x) => d.tgts.includes(x.id));
+    }
+    if (!I.save) for (const id in out) log(me, [[sp, 1], [` doesn’t get to ${(game.tokById(id) || {}).nm || 'someone'}: ${out[id]}`]], true);
+    if (!targets.length && /instant/i.test(I.dur || '')) fades(areas); // nobody in it: no save round clears it
     for (const T of board.V.tpls.filter((q) => areas.includes(q.id))) {
       if (/fire/i.test(I.dmg ? I.dmg.type : '') && board.goreAsh) {
         board.goreAsh(T);
@@ -200,11 +214,7 @@ export function castFor(me, d0) {
     for (const T of board.V.tpls) if (areas.includes(T.id) && T.tok === me.id) Object.assign(T, { x: me.x, y: me.y, sh: 'sphere', ft: T.ft + ((me.sz || 1) * 5) / 2, tok: undefined }); // the area stays behind
     teleport(me, I.tele, d, tgt || null);
   }
-  // an area that does nothing once it has been used
-  if (feat && areas.length && !I.save && /instant/i.test(I.dur || '')) setTimeout(() => {
-    board.V.tpls = board.V.tpls.filter((q) => !areas.includes(q.id));
-    game.tokChanged();
-  }, 3000);
+  if (feat && areas.length && !I.save && /instant/i.test(I.dur || '')) fades(areas); // it does nothing once it has been used
   // back from the dead (Revivify), or stable at 0 (Spare the Dying)
   if (I.back || I.stable) return void bringBack(targets, I.back || { how: 'stabilise' }, me, sp);
   // it can end what is on somebody, or on that spot (Dispel Magic)
@@ -253,7 +263,7 @@ export function castFor(me, d0) {
   const willing = I.willing && targets.length && targets.every((x) => (x.k === 'p') === (me.k === 'p'));
   if (willing) for (const x of targets) putMarks(x, I.marks && I.marks.fail, cast);
   // cast on yourself, the save is somebody else's: the creature a smite strikes, the mind you probe later
-  else if (I.save && targets.length && !selfCast) {
+  else if (I.save && (targets.length || Object.keys(out).length) && !selfCast) {
     const cond = I.buff && I.save ? I.buff : I.cond || '';
     // cast from the DM's bar (a monster, an NPC or anyone he acts as), the save panel rolls the damage
     // itself (the spell's dice, upcast for a higher slot) and lays it on; Thunderwave's push comes with a failed save
@@ -268,7 +278,7 @@ export function castFor(me, d0) {
     const half = !!I.half || (!feat && t.k === 'spell' && !t.lv && !!I.dmg && !!c && !!CLS.read && !!CLS.read.halfOn(c)); // Potent Cantrip
     const pushSq = pushed ? Math.round(pushed.ft / 5) : 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const ask = { targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: savedOf(cast), src: { k: 'cast', cast: { ...cast, me: me.id } }, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
+    const ask = { targets: [...targets.map((x) => x.id), ...Object.keys(out)], out, a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: savedOf(cast), src: { k: 'cast', cast: { ...cast, me: me.id } }, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
       tpls: /instant/i.test(I.dur || '') || (I.again && !I.again.use && I.dmg) ? areas : [] }; // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
@@ -322,7 +332,7 @@ export function placeTpl(caster, S, wait = false) {
   const N = { id: game.tokId(), lv: caster.lv, sh: S.sh, x: S.x, y: S.y, ang: S.sh === 'emanation' ? 0 : S.ang || 0, ft: S.ft, w: S.w || 5, dmg: board.DMGC && board.DMGC[S.dmg] ? S.dmg : 'other', nm: String(S.nm || '').slice(0, 40), by: 'DM', own: caster.id };
   if (S.fx && board.FX && board.FX[S.fx]) N.fx = S.fx;
   if (S.sh === 'emanation') N.tok = caster.id;
-  else if (S.self || S.sh === 'cone' || S.sh === 'line') N.o = S.o || caster.sz || 1; // from the edge of its space
+  else if (S.self || S.sh === 'cone' || (S.sh === 'line' && !S.free)) N.o = S.o || caster.sz || 1; // from the edge of its space
   board.V.tpls.push(N);
   if (wait) N.wait = 1; // somebody may still counter it: the players don't see it until areasUp()
   else goesOff(N);
@@ -410,15 +420,17 @@ const savedOf = (cast) => (!cast.I.saved && !(cast.I.again && cast.I.again.lande
 /** A cast's save round put back after a refresh (kept.js): what its results do, made again from the cast. */
 export const castSaves = (cast) => ({ onFail: failOf(cast, SP.blocks ? SP.blocks(cast.me, cast.sp, { on: 1, cc: cast.cc, dur: cast.dur, slot: cast.slot }, [], cast.dc) : null), onSave: savedOf(cast) });
 export function areaAction(mon, aslot, tplId, sid) {
-  const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
+  const { hit: targets, out } = whoAreIn([tplId], creatures().filter((x) => x.id !== mon.id && !(x.cond || []).includes('dead')), reachOf(aslot.area));
   const T = board.V.tpls.find((q) => q.id === tplId);
   if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId, sv: !!(aslot.rider && aslot.rider.a) });
   api.logUse(mon, aslot.n, null, 'burst');
   const R = aslot.rider;
-  if (!targets.length) return;
-  if (!R) return void areaHit(mon, aslot, targets);
+  const walled = Object.keys(out);
+  if (!R || !(targets.length || walled.length)) fades([tplId]); // no save round to clear it
+  if (!R) return void (targets.length && areaHit(mon, aslot, targets));
+  if (!targets.length && !walled.length) return;
   const at = T && T.sh === 'square' ? { x: T.x, y: T.y } : null; // where it was put (a bulette's landing)
-  api.startSave({ ...riderSave(mon, aslot, R, at), targets: targets.map((x) => x.id), why: `${mon.nm || 'Monster'}: ${aslot.n}`, sid: sid || tplId, tpls: [tplId] });
+  api.startSave({ ...riderSave(mon, aslot, R, at), targets: [...targets.map((x) => x.id), ...walled], out, why: `${mon.nm || 'Monster'}: ${aslot.n}`, sid: sid || tplId, tpls: [tplId] });
 }
 /** Mass Cure Wounds: one roll heals up to `max` creatures of the caster's side in the area. */
 export function healArea(caster, tplId, n, max, rid, spell) {

@@ -11,6 +11,8 @@ export const monsterSlotId = (m, t) => slug(m && m.n) + '/' + t.id;
 export const SPELL_RULES = ['lvl', 'time', 'range', 'dur', 'conc', 'rng', 'save', 'atk', 'dmg', 'heal', 'temp', 'cond', 'up', 'scale', 'half', 'buff', 'onHit', 'smite', 'marks', 'pick', 'rand', 'sub', 'land', 'again', 'later', 'willing', 'foes', 'sure', 'leap', 'critOn', 'critX', 'cdur', 'ctill', 'also', 'rep', 'tele', 'ends', 'back', 'under', 'pool', 'gate', 'wakes', 'buffAt', 'counters', 'multi'];
 /** …and its area and aim, which the table's presets and the DM's book rows replace. */
 export const SPELL_AREA = ['area', 'aim'];
+/** What only a slot says about an area: it goes round corners, the caster picks who, only these kinds. */
+const AREA_MORE = ['spreads', 'pick', 'of'];
 /** A monster action's rules. */
 export const MONSTER_RULES = ['hit', 'dmg', 'parts', 'rider', 'area', 'aim', 'rng', 'lng', 'ranged', 'alts', 'save', 'dc', 'on', 'critX', 'notes', 'refs', 'rays', 'picks', 'drain', 'info', 'parry', 'heal', 'ends', 'vanish'];
 
@@ -21,6 +23,11 @@ const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))
 export function applySpellSlot(info, slot, { fixedArea = false } = {}) {
   // a slot file holds only SPELL_RULES and SPELL_AREA, so every rule it has is applied
   let changed = false;
+  const more = fixedArea && info.area && slot && slot.rules && slot.rules.area;
+  if (more) for (const k of AREA_MORE) if (k in more && info.area[k] !== more[k]) {
+    info.area = { ...info.area, [k]: more[k] }; // a preset knows its shape, not this
+    changed = true;
+  }
   for (const [k, v] of Object.entries((slot && slot.rules) || {}))
     if (!(fixedArea && SPELL_AREA.includes(k)) && !same(info[k], v)) {
       info[k] = copy(v);

@@ -201,8 +201,9 @@ export function fxSeed(T) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0) % 100000;
 }
-export function fxCostMap(lv) {
-  const L = V.tpls.filter((T) => T.lv === lv && (T.dif || (fxOf(T) && (FX[T.fx].dt || FX[T.fx].blk))));
+/** What the areas on a level make a square cost. `mover`: a token's id; the wind it carries round itself doesn't slow it. */
+export function fxCostMap(lv, mover = '') {
+  const L = V.tpls.filter((T) => T.lv === lv && !(mover && T.tok === mover) && (T.dif || (fxOf(T) && (FX[T.fx].dt || FX[T.fx].blk))));
   const k =
     lv + '|' + L.map((T) => [T.id, T.x, T.y, T.ft, T.ang, T.sh, T.w, (T.gone || []).length, T.dif || 0].join(':')).join(';');
   if (k === FXCK && FXCM) return FXCM;

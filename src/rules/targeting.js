@@ -351,8 +351,9 @@ export function missingFields(aslot) {
 export function detailRows(info) {
   if (!info) return [];
   const A = info.area;
+  const many = info.multi && info.multi.n > 1;
   const where = info.aim === 'area' && A ? `${A.ft}-ft ${A.wall ? 'wall' : A.sh}${info.up && info.up.area ? ` (+${info.up.area} ft a slot level)` : ''}${A.from === 'self' ? ' from you' : ''}${info.rng ? ` · range ${info.rng} ft` : ''}`
-    : info.aim === '' ? 'Self' : info.aim === 'point' ? `A point within ${info.rng} ft` : `${info.multi ? `Up to ${info.multi.n}${info.multi.again ? ' (same one again allowed)' : ''}` : 'One'} ${info.aim === 'ally' ? 'ally' : info.aim === 'any' ? 'creature' : 'enemy'} within ${info.rng} ft`;
+    : info.aim === '' ? 'Self' : info.aim === 'point' ? `A point within ${info.rng} ft` : `${many ? `Up to ${info.multi.n}${info.multi.again ? ' (same one again allowed)' : ''}` : 'One'} ${(many ? ['allies', 'creatures', 'enemies'] : ['ally', 'creature', 'enemy'])[info.aim === 'ally' ? 0 : info.aim === 'any' ? 1 : 2]} within ${info.rng} ft`;
   const roll = info.atk === 'w' ? 'Your melee weapon’s attack' : info.atk ? `${info.atk === 'm' ? 'Melee' : 'Ranged'} spell attack` : info.save ? `${info.save.toUpperCase()} save${info.sure && info.dmg ? ' (the damage lands either way)' : info.half ? ' (half on a success)' : ''}` : info.dmg ? 'Hits automatically' : 'No roll';
   const wpn = info.again && info.again.wpn;
   const eff = [info.dmg ? dmgSay(info.dmg).trim() : '', wpn ? `a weapon: ${wpn.dice} ${wpn.type}${wpn.props ? ` (${wpn.props})` : ''}` : '',
