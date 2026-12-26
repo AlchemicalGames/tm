@@ -8,6 +8,9 @@
 /** @param {Token | null | undefined} t @param {string} c */
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 
+/** Conditions that set speed to 0 (the movement lock asks before moving). */
+export const SPEED_ZERO = ['grappled', 'restrained', 'paralyzed', 'stunned', 'petrified', 'unconscious'];
+
 /** A creature's exhaustion, 0 to 6. @param {Token | null | undefined} t */
 export const exhaustionOf = (t) => (t && has(t, 'exhaustion') ? Math.max(1, Math.min(6, Math.round(Number(t.exh)) || 1)) : 0);
 /** Its speed with that: halved from level 2, 0 from level 5. @param {Token | null | undefined} t @param {number} speed */

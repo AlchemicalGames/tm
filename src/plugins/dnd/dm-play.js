@@ -27,6 +27,7 @@ import { multiattack, altButtons, msSlot, pickOne, startSaveFor as saveFor, turn
 import { regenStart, onTurn as regenTurn, onLanded as regenLanded, typesOf } from './dm-regen.js';
 import { ridersStart, onHit, onFail, noteUse, released, saveUndone, woundsClose, onTurn as ridersTurn, onMoved as ridersMoved, legendaryOffer } from './dm-riders.js';
 import { drainStart, drains, onLanded as drainLanded } from './dm-drain.js';
+import { trapsStart } from './dm-traps.js';
 import { freed, onLanded as insideLanded, onMoved as insideMoved, swallowStart } from './dm-swallow.js';
 import { onLanded as traitsLanded, onTurn as traitsTurn, sunlit, traitsStart } from './dm-mon-traits.js';
 import { hitBy, splitStart } from './dm-split.js';
@@ -83,6 +84,7 @@ export function dmPlayStart(kept) {
   splitStart({ log, panel: actsPanel });
   promptsStart();
   coverStart({ setCond, logUse, panel: actsPanel });
+  trapsStart(actsPanel);
   regenStart({ startSave, healTok, log });
   featsStart({ startSave, setCond });
   actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, stopConc, woreOff, repeatSave, appears, comesBack }, []);
@@ -536,7 +538,7 @@ export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', 
 }
 function autoFailed(r, row) {
   const t = game.tokById(row.id);
-  if (t) log(t, [[t.nm || 'Someone', 1], [` is ${row.auto} and fails the ${ABILITY_NAMES[r.a]} save`]], !game.tokPlayers(t) || t.k !== 'p');
+  if (t) log(t, [[t.nm || 'Someone', 1], [` is ${row.auto} and fails the ${ABILITY_NAMES[r.a]} save`]], !seenByPlayers(t) || t.k !== 'p');
   settleRow(r, row, 'failed');
 }
 const diceText = (d) => {
@@ -947,7 +949,6 @@ function onTurn(t) {
   for (const c of new Set(['dodging', 'shielded', 'reckless', ...fxEnding('start of your next turn')])) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);
   // Disengage and Feinting last until the end of the turn they were used in (and the effects that say so)
   for (const o of board.V.tokens) if (o !== t) for (const c of new Set(['disengaged', 'dashing', 'feinting', ...fxEnding('end of your turn')])) if ((o.cond || []).includes(c)) setCond(o, c, 0, null);
-  if (t.forced) delete t.forced;
   offerDeath(t); // a downed character's turn starts with a death save
   // the one whose turn just ended repeats a Hold save; auras ask the new one for theirs
   const prev = lastTurn && lastTurn !== t.id ? game.tokById(lastTurn) : null;

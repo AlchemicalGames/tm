@@ -11,6 +11,7 @@ import { leavesReach, reachOfMonster, canReact, gapFt } from '../../rules/effect
 import { canSee, enemies as foes, openBetween, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { monsterHas } from '../../rules/combat/features.js';
 import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
+import { straightWay } from '../../rules/space/way.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { B, BAR, DM, hasStruck } from './bar-state.js';
@@ -48,34 +49,33 @@ export function dragWarnStart() {
 }
 const pt = (p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p && Number.isFinite(p.x) ? { x: p.x, y: p.y } : null);
 const monOf = (t) => (t && t.mon && library.srd && library.srd.m[t.mon]) || null;
+/** Every square a drag goes through, the start first. */
+const wayIn = (D) => (D.path && D.path.each ? D.path.each : D.from && D.to ? straightWay(D.from, D.to) : []).map(pt).filter(Boolean);
 /** The enemies a drag would leave: [{ t }], for the drag going on now (or none). */
 export function dragLeaves() {
   const D = (net.RPS && net.RPS.drag) || board.drag;
   if (!D || !document.body.classList.contains('hudOn')) return { D: null, out: [] };
   const mover = game.tokById(D.id);
   if (!mover || isMarker(mover) || slipsAway(mover) || (mover.mon && monsterHas(monOf(mover), 'flyby'))) return { D, out: [] };
-  const path = [pt(D.from), ...((D.path && D.path.pts) || []).map(pt), pt(D.to)].filter(Boolean);
+  const path = wayIn(D);
   const fighting = game.CB && ((game.CB.on && game.CB.started) || (game.CB.rx && game.CB.rx.st));
   if (!fighting) return { D, out: [] };
   const free = slipsFromStruck(mover); // from those it made a melee attack against
   const enemies = creatures().filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && foes(t, mover) && !(t.cond || []).includes('dead') && !t.hide)
     .filter((t) => canReact(t, t.k !== 'p' && B.role === 'dm' ? (B.mon.get(t.id) || {}).r : t.k === 'p' && t.sh ? t.sh.r : 0))
     .map((t) => ({ t, reach: reachOf(t), canSee: canSee(t, mover, gapFt(t, mover, CELL), ((monOf(t) || {}).se || (sheetOf(t) || {}).senses)), open: (p) => openBetween(t, { ...mover, ...p }, CELL, board.wallsFor({ ...t, sz: 1 })) }));
-  return { D, out: leavesReach(mover, path, enemies, CELL) };
+  return { D, out: leavesReach(mover, path, enemies, CELL, { alt: board.V.diag === 'alt' }) };
 }
 /** Squares (5 ft) of the drag that go through Spike Growth. */
 function spikes(D) {
-  const a = pt(D.from);
-  const b = pt(D.to);
   const mover = game.tokById(D.id);
-  if (!a || !b || !mover) return 0;
+  if (!mover) return 0;
+  const steps = wayIn(D).slice(1).map((p) => Math.floor(p.x / CELL) + ',' + Math.floor(p.y / CELL));
   let k = 0;
   for (const T of board.V.tpls || []) {
     if (!/^spike growth$/i.test(T.nm || '') || T.lv !== mover.lv) continue;
     const cells = new Set(board.tplCells(T).map(([x, y]) => x + ',' + y));
-    const x0 = Math.floor(a.x / CELL), y0 = Math.floor(a.y / CELL), x1 = Math.floor(b.x / CELL), y1 = Math.floor(b.y / CELL);
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let i = 1; i <= n; i++) if (cells.has(Math.round(x0 + ((x1 - x0) * i) / n) + ',' + Math.round(y0 + ((y1 - y0) * i) / n))) k++;
+    for (const s of steps) if (cells.has(s)) k++;
   }
   return k;
 }

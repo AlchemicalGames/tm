@@ -8,8 +8,7 @@ import { shrinkDicePic } from '../../ui/dice-pic.js';
 import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { startBar, savePrompt, saveEnd, prompt, oaPrompt, contestPrompt } from './action-bar.js';
 import { addStyle } from './style.js';
-import { SPEED_ZERO } from '../../rules/actions.js';
-import { exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
+import { SPEED_ZERO, exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
 import { setArmoury, setBookFeatures } from '../../rules/srd/load.js';
 import { B, BAR } from './bar-state.js';
 import { keepInTab } from './bar-kept.js';
@@ -147,7 +146,8 @@ function ask(t, stuck, prone) {
   }
   dock(el);
   const sh = DNs.sheet && DNs.sheet.c;
-  const spd = exhaustedSpeed(t, (sh && sh.speed) || t.spd || 30);
+  const A = BAR.actor && BAR.actor();
+  const spd = A ? A.spd : exhaustedSpeed(t, (sh && sh.speed) || t.spd || 30);
   const name = stuck === 'exhaustion' ? 'Exhausted' : stuck ? game.CONDMAP[stuck][1] : 'Prone';
   el.innerHTML = stuck
     ? `<h3>${name} — speed 0</h3><p>Your speed is 0 while you’re ${name.toLowerCase()}. Move anyway?</p><div class="row"><button type="button" class="primary" data-l="move">Move anyway</button><button type="button" data-l="no">Stay</button></div>`

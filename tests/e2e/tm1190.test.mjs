@@ -97,7 +97,7 @@ test('TM1.19.0 (C, A1, A2): deaths by kind, the remains stay the token, down and
   await run(page, "V.tokens.push({ id: 'g1', k: 'm', nm: 'Goblin', hp: 7, hpMax: 7, sz: 1, cond: ['grappled'], gb: 'p1', lv: S.cur, x: t.tokById('p1').x + 50, y: t.tokById('p1').y }); t.tokChanged(); t.draw();");
   const was = await run(page, "return t.tokById('g1').x");
   await run(page, 'await T.fx.dnd.startDmPlay()'); // the DM's play part (remote play starts it)
-  await run(page, "const p = t.tokById('p1'); const w = { x: p.x, y: p.y, lv: p.lv }; p.x += 50; for (const h of dm.hooks.moved) h(p, w);");
+  await run(page, "const p = t.tokById('p1'); const w = { x: p.x, y: p.y, lv: p.lv }; p.x += 50; for (const h of dm.hooks.moved) h(p, w, T.lent.board.wayOf(p, w));");
   assert.ok(await until(() => page.evaluate(() => /is holding Goblin/.test(document.body.textContent))), 'the DM is asked: drag or let go ' + JSON.stringify(await run(page, "const g = t.tokById('g1'); return [g.x, g.gb, g.cond, t.tokById('p1').x, !!document.getElementById('dnActs'), (document.getElementById('dnActs') || {}).outerHTML]")));
   await page.evaluate(() => [...document.querySelectorAll('[data-g="go"]')].at(-1).click());
   assert.ok(await until(() => run(page, "const g = t.tokById('g1'); return !g.gb && !(g.cond || []).includes('grappled')")), 'let go: the grapple ends');

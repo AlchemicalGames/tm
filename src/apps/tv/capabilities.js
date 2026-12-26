@@ -33,7 +33,7 @@ export function tvCapabilities(page) {
   return {
     game: {
       CB: { on: false, list: [] }, CONDMAP: {}, dispatch: undefined,
-      tokById, tokAt: nothing, tokId: () => '', tokPlayers, tokChanged: nothing, tokSetHp: nothing,
+      tokById, tokAt: nothing, tokId: () => '', tokPlayers, partySees: tokPlayers, tokChanged: nothing, tokSetHp: nothing,
       deathOf: nothing, hpShow: nothing, cbChanged: nothing, cbEndCombat: nothing, cbInsert: nothing, startPlace: nothing,
       ringTurn: nothing,
     },
@@ -41,7 +41,7 @@ export function tvCapabilities(page) {
       V, VC, TB, OPENABLE,
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
-      bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
+      bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, held: '', solidFor: () => () => false, wayOf: () => ({ each: [], ft: 0 }), trapsUnder: () => [], springTrap: nothing, showLevel: async () => {}, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
       tilePut, DMGC, FX, tplCells, tplVisible, fxFire: nothing,
       addScar: nothing, removeScar: nothing, goreHit: nothing, goreAsh: nothing, goreFade: () => false, goreReset: nothing,
     },

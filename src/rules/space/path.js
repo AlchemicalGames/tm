@@ -45,17 +45,24 @@ function edgeBlocks(o, open, facts) {
   return o.type === 'portcullis' || (o.type !== 'kerb' && (!!facts.stamps[o.type].wall || facts.blocksSight(o.type)));
 }
 
+/** Can you see (and shoot) through it: a window, a fence, a portcullis? */
+const seenThrough = (o, facts) => facts.windows.has(o.type) || o.type === 'portcullis' || (!facts.opens.has(o.type) && !facts.blocksSight(o.type));
+
 /** Lay one object on the grid: the squares and edges it blocks, or makes difficult. */
 function lay(grid, o, open, facts) {
   const { cols: C, rows: R, blk, dif, eh, ev } = grid;
   const d = facts.stamps[o.type];
   if (!d) return;
   if (edgeBlocks(o, open, facts)) {
+    const as = seenThrough(o, facts) ? 2 : 1; // 2: stops a step, not a look
     for (const [kind, x, y] of edgesOf(o, d)) {
       if (x < 0 || y < 0) continue;
-      if (kind === 'h' && x < C && y <= R) eh[y * C + x] = 1;
-      else if (kind === 'v' && x <= C && y < R) ev[y * (C + 1) + x] = 1;
-      else if (kind === 'd' && x < C && y < R) blk[y * C + x] = grid.slant[y * C + x] = 1;
+      if (kind === 'h' && x < C && y <= R) eh[y * C + x] = eh[y * C + x] === 1 ? 1 : as;
+      else if (kind === 'v' && x <= C && y < R) ev[y * (C + 1) + x] = ev[y * (C + 1) + x] === 1 ? 1 : as;
+      else if (kind === 'd' && x < C && y < R) {
+        blk[y * C + x] = 1;
+        grid.slant[y * C + x] = grid.slant[y * C + x] === 1 ? 1 : as;
+      }
     }
     return;
   }
@@ -93,20 +100,21 @@ function squaresUnder(o, d, slack, C, R) {
 
 /**
  * Everything about a level that never changes in play: blk (blocked squares), rock (no standing there at all), slant (a
- * diagonal wall runs through it), dif (what a square costs), eh and ev (walls on the top and left edges); `loose` lists the
- * objects that can change.
+ * diagonal wall runs through it), dif (what a square costs), eh and ev (walls on the top and left edges: 1, or 2 for one you
+ * can see through); `loose` lists the objects that can change.
  */
 export function groundOf(level, facts) {
   const { cols, rows, bg, terrain, objects } = level;
   const grid = {
     cols, rows, facts, objects, loose: [],
-    blk: new Uint8Array(cols * rows), rock: new Uint8Array(cols * rows), slant: new Uint8Array(cols * rows), dif: new Uint8Array(cols * rows).fill(1),
+    blk: new Uint8Array(cols * rows), rock: new Uint8Array(cols * rows), solid: new Uint8Array(cols * rows), slant: new Uint8Array(cols * rows), dif: new Uint8Array(cols * rows).fill(1),
     eh: new Uint8Array((rows + 1) * cols), ev: new Uint8Array(rows * (cols + 1)),
   };
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const ground = terrain[x + ',' + y] || bg;
       const i = y * cols + x;
+      if (ground === facts.solid) grid.solid[i] = 1;
       if (ground === facts.solid || NO_GROUND.has(ground)) grid.blk[i] = grid.rock[i] = 1;
       else if (ROUGH_GROUND.has(ground)) grid.dif[i] = 2;
     }
@@ -131,26 +139,29 @@ export function gridWith(ground, open, found) {
 }
 
 /** Is there a wall in the way of a step (dx, dy) out of square x, y? A diagonal one may not slip past the end of a wall at its corner. */
-function wallAt({ cols: C, eh, ev }, x, y, dx, dy) {
-  const side = (cx, cy) => ev[cy * (C + 1) + cx + (dx > 0 ? 1 : 0)];
-  const end = (cx, cy) => eh[(dy > 0 ? cy + 1 : cy) * C + cx];
+function wallAt({ cols: C, eh, ev }, x, y, dx, dy, sight = false) {
+  const stops = (v) => v === 1 || (v === 2 && !sight);
+  const side = (cx, cy) => stops(ev[cy * (C + 1) + cx + (dx > 0 ? 1 : 0)]);
+  const end = (cx, cy) => stops(eh[(dy > 0 ? cy + 1 : cy) * C + cx]);
   if (!dx) return end(x, y);
   if (!dy) return side(x, y);
   return side(x, y) || end(x, y) || end(x + dx, y) || side(x, y + dy);
 }
 /**
  * Does a wall, window or closed door stop a creature `size` squares wide, its top left square at x, y, from being pushed
- * one square (dx, dy)? Furniture and creatures don't: only what stands on the squares' edges, and diagonal walls.
+ * one square (dx, dy)? Furniture and creatures don't: only what stands on the squares' edges, and diagonal walls. With
+ * `sight`: does one stop a look (or a shot), which passes a window, a fence and a portcullis, but not solid rock?
  */
-export function wallStops(grid, size, x, y, dx, dy) {
+export function wallStops(grid, size, x, y, dx, dy, sight = false) {
   const { cols: C, rows: R, slant } = grid;
   const n = Math.max(1, Math.round(size || 1));
   for (let j = y; j < y + n; j++) {
     for (let i = x; i < x + n; i++) {
       if (i < 0 || j < 0 || i >= C || j >= R || i + dx < 0 || j + dy < 0 || i + dx >= C || j + dy >= R) continue; // the map's edge is the caller's
-      if (wallAt(grid, i, j, dx, dy)) return true;
+      if (wallAt(grid, i, j, dx, dy, sight)) return true;
       const own = i + dx >= x && i + dx < x + n && j + dy >= y && j + dy < y + n;
-      if (!own && slant[(j + dy) * C + i + dx]) return true;
+      const to = (j + dy) * C + i + dx;
+      if (!own && (sight ? slant[to] === 1 || grid.solid[to] : slant[to])) return true;
     }
   }
   return false;
@@ -199,12 +210,17 @@ const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
 
 /**
  * The cheapest way from one point to another (map pixels) for a creature `size` squares wide, or null when there is none.
+ * Where a creature of two squares or more has no way through at its full size, it squeezes: it goes where one a square
+ * smaller fits, and each foot it squeezes costs a foot more.
  * @param {object} how { size, alt (every second diagonal costs 10 ft), enemies (Set of squares, y * cols + x), cost (Map of
- *   squares to what a spell makes them cost; Infinity: no way through) }
- * @returns {{ pts: number[][], ft: number, dt: boolean, each?: number[][], cft?: number[] } | null} pts: the corners, for
- *   drawing; dt: does it cross difficult ground; each: every square's middle; cft: feet spent on reaching each
+ *   squares to what a spell makes them cost; Infinity: no way through), crawl (each foot costs a foot more) }
+ * @returns {{ pts: number[][], ft: number, dt: boolean, squeeze?: boolean, each?: number[][], cft?: number[] } | null} pts: the
+ *   corners, for drawing; dt: does it cross difficult ground; each: every square's middle; cft: feet spent on reaching each
  */
-export function findPath(grid, from, to, { size, alt = false, enemies = new Set(), cost = new Map() }) {
+export function findPath(grid, from, to, how) {
+  return cheapest(grid, from, to, how, false) || (Math.round(how.size || 1) > 1 ? cheapest(grid, from, to, how, true) : null);
+}
+function cheapest(grid, from, to, { size, alt = false, enemies = new Set(), cost = new Map(), crawl = false }, squeeze) {
   const { cols: C, rows: R, blk, rock, dif } = grid;
   const n = Math.max(1, Math.round(size || 1));
   const corner = (p) => [Math.round(p[0] / CELL - n / 2), Math.round(p[1] / CELL - n / 2)]; // its top left square
@@ -216,12 +232,12 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
 
   const W = C * R;
   const taken = (i) => blk[i] || enemies.has(i) || cost.get(i) === Infinity;
-  const everySquare = (x, y, test) => {
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (!test((y + j) * C + x + i, x + i, y + j)) return false;
+  const everySquare = (x, y, test, m = n) => {
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) if (!test((y + j) * C + x + i, x + i, y + j)) return false;
     return true;
   };
   // where it is dropped only has to be ground it can stand on
-  const canStand = (x, y) => fits(x, y) && everySquare(x, y, x === gx && y === gy ? (i) => !rock[i] : (i) => !taken(i));
+  const canStand = (x, y, ox = 0, oy = 0, m = n) => fits(x, y) && everySquare(x + ox, y + oy, x === gx && y === gy ? (i) => !rock[i] : (i) => !taken(i), m);
   const costOf = (x, y) => {
     let most = 1;
     everySquare(x, y, (i) => {
@@ -231,13 +247,15 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
     });
     return most;
   };
-  const canStep = (x, y, dx, dy) => {
-    if (!everySquare(x, y, (i, cx, cy) => !wallAt(grid, cx, cy, dx, dy))) return false;
-    if (!dx || !dy || n > 1) return true;
+  const canStep = (x, y, dx, dy, m = n) => {
+    if (!everySquare(x, y, (i, cx, cy) => !wallAt(grid, cx, cy, dx, dy), m)) return false;
+    if (!dx || !dy || m > 1) return true;
     const a = y * C + x + dx;
     const b = (y + dy) * C + x;
     return !rock[a] && !rock[b] && !(taken(a) && taken(b));
   };
+  // squeezed: the part of its space, a square smaller, that gets through
+  const narrow = (x, y, dx, dy) => [[0, 0], [1, 0], [0, 1], [1, 1]].some(([ox, oy]) => ((x === sx && y === sy) || canStand(x, y, ox, oy, n - 1)) && canStand(x + dx, y + dy, ox, oy, n - 1) && canStep(x + ox, y + oy, dx, dy, n - 1));
 
   // with alternating diagonals a square is two nodes: reached after an even or an odd number of them
   const nodes = alt ? 2 * W : W;
@@ -245,6 +263,7 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
   const feet = new Int32Array(nodes);
   const came = new Int32Array(nodes).fill(-1);
   const rough = new Uint8Array(nodes);
+  const tight = new Uint8Array(nodes);
   const done = new Uint8Array(nodes);
   // among equal ways, the one nearest the straight line
   const lx = gx - sx, ly = gy - sy;
@@ -271,17 +290,19 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
     if (++looked > MOST_SQUARES) break;
     for (const [dx, dy] of STEPS) {
       const nx = x + dx, ny = y + dy;
-      if (!canStand(nx, ny) || !canStep(x, y, dx, dy)) continue;
+      const whole = canStand(nx, ny) && canStep(x, y, dx, dy);
+      if (!whole && !(squeeze && narrow(x, y, dx, dy))) continue;
       const turn = alt && dx && dy;
       const next = (turn ? 1 - odd : odd) * W + ny * C + nx;
       if (done[next]) continue;
       const times = costOf(nx, ny);
-      const ft = (turn && odd ? 10 : 5) * times;
+      const ft = (turn && odd ? 10 : 5) * (times + (crawl ? 1 : 0) + (whole ? 0 : 1));
       const total = best[id] + ft + (dx && dy ? 1.414e-4 : 1e-4) + off(nx, ny) * 1e-5;
       if (total >= best[next]) continue;
       best[next] = total;
       feet[next] = feet[id] + ft;
       rough[next] = rough[id] || times > 1 ? 1 : 0;
+      tight[next] = tight[id] || !whole ? 1 : 0;
       came[next] = id;
       queue.push(total + atLeast(nx, ny), next);
     }
@@ -306,5 +327,5 @@ export function findPath(grid, from, to, { size, alt = false, enemies = new Set(
   const each = squares.map(middle);
   each[0] = from;
   each[each.length - 1] = to;
-  return { pts, ft: feet[goal], dt: !!rough[goal], each, cft };
+  return { pts, ft: feet[goal], dt: !!rough[goal], ...(tight[goal] ? { squeeze: true } : {}), each, cft };
 }

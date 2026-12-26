@@ -6,6 +6,7 @@ import { $, viewRect } from '../../../viewer/view.js';
 import { cbPub, cbRecv, cbRender, cbSync } from '../combat/turns.js';
 import { PICS, picSet } from '../tokens/pictures.js';
 import { V } from '../../../viewer/board.js';
+import { lightParty } from '../net-link.js';
 import { draw } from '../../../viewer/frame.js';
 import { refreshFrames, VC } from '../../../viewer/tiles.js';
 import { openMap, saveOpts } from './map-session.js';
@@ -98,7 +99,10 @@ export function tvSnap() {
 }
 export function tvPushNow() {
   clearTimeout(scr.tvPushT);
-  if (scr.ROLE === 'dm' && V.loaded) cbSync();
+  if (scr.ROLE === 'dm' && V.loaded) {
+    lightParty(); // the rooms the party is in
+    cbSync();
+  }
   if (scr.ROLE === 'dm' && V.loaded) tvSend({ t: 'state', s: tvSnap() });
 }
 scr.tvViewT = 0;
@@ -120,7 +124,8 @@ export function liveSend() {
   if (scr.ROLE !== 'dm') return;
   const go = () => {
     scr.liveAt = performance.now();
-    tvSend({ t: 'live', ruler: scr.RULER, drag: scr.DRAG, tpl: scr.TPLP, fxd: scr.FXD });
+    const D = scr.DRAG; // (the squares of its path are this table's own; the others draw its corners)
+    tvSend({ t: 'live', ruler: scr.RULER, drag: D && D.path ? { ...D, path: { ...D.path, each: undefined } } : D, tpl: scr.TPLP, fxd: scr.FXD });
   };
   clearTimeout(scr.liveT);
   if (performance.now() - scr.liveAt > 35) go();

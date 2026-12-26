@@ -23,14 +23,16 @@ export function startRegions() {
 }
 /**
  * The rooms lit on a level nobody has been to: outdoors, and the room the party arrives in (`at`: the stairs, ladder or
- * trapdoor they come out of). With no known way in, as when a map opens, the start rooms.
+ * trapdoor they come out of). With no known way in, as when a map opens, the start rooms. `look`: the DM only looks at the
+ * level, nobody arrives: outdoors alone.
  */
-export function firstLit(at) {
+export function firstLit(at, look = false) {
   const outside = board.rooms ? board.rooms.outside : [];
+  if (look) return new Set(outside);
   const r = at ? regionAt(at.x, at.y) : -1;
   return new Set([...outside, ...(r >= 0 ? [r] : startRegions())]);
 }
-export function resetExplore(at) {
+export function resetExplore(at, look = false) {
   V.found = new Set();
   V.sprung = new Set();
   V.seed = new Map();
@@ -41,7 +43,7 @@ export function resetExplore(at) {
   V.peekB = -1;
   V.peekO = null;
   V.peekM = null;
-  V.manual = firstLit(at);
+  V.manual = firstLit(at, look);
   if (mapScene.fogOn) {
     sceneVars.fogRev = new Set(V.fogStart || []);
     touchFog();

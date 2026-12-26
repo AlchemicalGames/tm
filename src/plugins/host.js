@@ -18,6 +18,7 @@
 //   soundRefresh(), soundStop(), soundApply(set), soundTest(kind) -> true    sound
 // What a plug-in offers the table (provide; the table reads `offered`, and does without one that isn't there):
 //   sessionSave()  Save session;   mapGate(name, go)  asks before another map opens;   actAs(tokenId), npcSheet(token)
+//   moveLeft(token) -> feet it can still go this turn (undefined: not known);
 //   fxClock() -> { now, combat }  the game clock, for an effect's "3 rounds left"
 // Layers, drawn in the frame back to front: crowns, animated, sky, water, creatures, air.
 import { bindTable } from './table-api.js';

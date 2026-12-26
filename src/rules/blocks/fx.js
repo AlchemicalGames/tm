@@ -218,6 +218,8 @@ export function fxSpeed(t, spd) {
   for (const [, e] of active(t)) for (const b of e.has) if (b && b.b === 'speed' && passive(b)) v = b.zero ? 0 : Math.min(b.max || Infinity, v * (b.times || 1) + (v ? b.add || 0 : 0));
   return Math.max(0, Math.floor(v));
 }
+/** The flying speed its markers give it (`spd`: its walking speed, for one that only says it flies), 0 for none. */
+export const fxFly = (t, spd) => Math.max(0, ...active(t).flatMap(([, e]) => e.has.filter((b) => b && b.b === 'speed' && b.mode === 'fly').map((b) => b.add || spd)));
 /** Other ways it moves, its size and what it sees while its markers last, in words for the sheet (`spd`: its walking speed): ["fly 30 ft", "one size larger"]. */
 export function fxWords(t, spd = 30) {
   const out = [];

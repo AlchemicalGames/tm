@@ -13,7 +13,9 @@
 // mechanic for it yet (item 14). On the DM table the bar follows the creature the DM picks — a monster, an NPC or a
 // player's character — with the same slots, orbs and flow as its owner (item 17); a monster's 4th tab is its Legendary
 // actions. What a click does is bar-flow.js; contests, several targets, heals and smites are bar-more.js.
-import { game, board, net, ui, library } from '../table-api.js';
+import { game, board, camera, net, ui, library } from '../table-api.js';
+import { provide } from '../host.js';
+import { mapScene } from '../../engine/scene/index.js';
 import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
@@ -21,11 +23,10 @@ import { sheetChange } from '../../rules/sheet-merge.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { inHand } from '../../rules/combat/opportunity.js';
-import { acMods, acWith, dragHalves, markCanMove, shapeAc, slowedDown, squaresOf } from '../../rules/effects.js';
-import { exhaustedSpeed } from '../../rules/condition-rules.js';
+import { acMods, acWith, markCanMove, shapeAc, slowedDown } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses, armouryIn } from '../../rules/srd/load.js';
-import { FX, fxSpeed } from '../../rules/blocks/fx.js';
+import { FX } from '../../rules/blocks/fx.js';
 import { againInfo } from '../../rules/blocks/choice.js';
 import { dmgSay, stepAt } from '../../rules/targeting.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -33,7 +34,8 @@ import { cancelAim, aiming, aimSlot, AIM_CSS } from './aim.js';
 import { ICONS } from './icons.js';
 import { BAR_CSS } from './bar-style.js';
 import { shortName, diceSummary } from './bar-words.js';
-import { B, DM, BAR, ORD, turnSeen } from './bar-state.js';
+import { B, DM, BAR, ORD, stateOf, turnSeen } from './bar-state.js';
+import { combat, moveLeft, speedNow } from './speed.js';
 import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
@@ -48,7 +50,6 @@ let more = null;
 export const barMore = () => (more ||= import('./bar-add.js').then((m) => (m.start(BAR, B), m)));
 const px = (t) => !!t && board.V.tpls.some((q) => q.own === t.id && q.pm > 0); // a movable effect of theirs
 const added = (T, t, ax, c) => ((ax && ax.length) || px(t) ? (barMore(), B.add ? B.add(T, t, ax || [], c) : T) : T);
-const monSpeed = (t, m) => (t.spd > 0 ? t.spd : +((/(\d+)\s*ft/.exec((m && m.sp) || '') || [0, 30])[1]));
 const SHAPE = {
   a: '<circle cx="8" cy="8" r="7" fill="var(--act)"/>',
   b: '<path d="M8 1.5 15 14.5H1z" fill="var(--bon)"/>',
@@ -72,6 +73,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   B.toDm = toDm;
   B.rulesOf = rules; // the private rules rows (name → row), or null
   B.presets = library.SPELLS || [];
+  provide({ moveLeft }); // the red part of a drag's path goes by the bar's own number
   Object.assign(BAR, { actor, actAs, draw, patch, spend, payInfo, resRows, redraw: () => { lastSig = ''; draw(); }, combat });
   const st = document.createElement('style');
   st.textContent = BAR_CSS + AIM_CSS;
@@ -126,6 +128,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
     const b = e.target.closest('[data-as]');
     if (!b) return;
     if (b.dataset.as === 'x') actAs('');
+    if (b.dataset.as === 'lv') goTo(actor());
     if (b.dataset.as === 'play') {
       if (B.playing.has(B.actAs)) B.playing.delete(B.actAs);
       else B.playing.add(B.actAs);
@@ -140,17 +143,6 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   dragWarnStart();
   setInterval(tick, 400);
   tick();
-}
-
-// ---- combat: the DM table's own order, or on a player's page what the table published (CB.rx)
-function combat() {
-  const { CB } = game;
-  if (!CB) return { on: false, cur: '', round: 0 };
-  if (B.role === 'player') {
-    const P = CB.rx;
-    return P && P.st && P.q && P.q[0] ? { on: true, cur: P.q[0].id, round: P.r } : { on: false, cur: '', round: 0 };
-  }
-  return CB.on && CB.started && CB.ord[CB.pos] ? { on: true, cur: CB.ord[CB.pos].id, round: CB.round } : { on: false, cur: '', round: 0 };
 }
 
 /** the DM acts as this creature (its id), or as nobody ('') — the bar follows the turn again. */
@@ -175,15 +167,12 @@ function pcActor(t, sheet, stIn, F) {
   const ac0 = c ? { ...acNow(c, st.sh, (t.cond || []).includes('marmor')), ...shapeAc(t) } : null; // Mage Armor; another shape's own
   const am = acMods(t, 0, ac0);
   const ac = ac0 ? { ...ac0, ac: acWith(ac0.ac, am), how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
-  const dragging = board.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, library.srd)); // not when two sizes smaller
-  let spd = Math.max(0, (t.shp ? t.shp.spd : (c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
-  if ((t.cond || []).includes('hasted')) spd *= 2;
-  if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
-  spd = exhaustedSpeed(t, spd);
-  spd = fxSpeed(t, spd);
-  if (inGuardians(t)) spd = Math.floor(spd / 2); // an enemy's Spirit Guardians halve the speed
-  return { kind: 'pc', t, c, st, aslots: withGrants(t, st.sh, summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c)), mine: !F.on || F.cur === t.id, fighting: F.on, spd, ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: withGrants(t, st.sh, summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c)), mine: !F.on || F.cur === t.id, fighting: F.on, ...spdOf(t, c, !!(ac && ac.slow)), ac, byDm: B.role === 'dm' };
 }
+const spdOf = (t, c, slow) => {
+  const { ft, how } = speedNow(t, c, slow);
+  return { spd: ft, spdHow: how };
+};
 /** The slots a lasting effect gives it (three breaths of fire), first on their tab. */
 function withGrants(t, sh, T) {
   const more = granted(t, sh);
@@ -192,13 +181,13 @@ function withGrants(t, sh, T) {
   for (const x of more) out[x.tab] = [x, ...(out[x.tab] || [])];
   return out;
 }
+/** A monster as the bar shows it. @returns {any} */
 function monActor(t, F) {
   const m = t.mon && library.srd && library.srd.m[t.mon];
-  if (!B.mon.has(t.id)) B.mon.set(t.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: t.x, py: t.y, rs: {} });
-  const ms = B.mon.get(t.id);
+  const ms = stateOf(t);
   const acM = m ? parseInt(m.ac, 10) : null;
   const am = acMods(t);
-  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(fxSpeed(t, exhaustedSpeed(t, monSpeed(t, m))) / (inGuardians(t) ? 2 : 1)),
+  return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, ...spdOf(t, null, false),
     ac: acM ? { ac: acWith(acM, am), how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
 /* spells that leave something to do behind, as copies of the spell's own aslot at the slot it was cast with, costing no slot. A
@@ -232,17 +221,6 @@ function summoned(t, aslots, c = null) {
       ...(G.when === 'free' ? { free: 1 } : {}), aim: G.dash || G.same ? '' : G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(G.same ? { to: on.to } : {}), ...(px ? { rng: G.rng || (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: G.rng || T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
   }
   return out;
-}
-/** Is this creature inside an enemy's Spirit Guardians? */
-function inGuardians(t) {
-  for (const T of board.V.tpls || []) {
-    if (!/^spirit guardians$/i.test(T.nm || '') || T.lv !== t.lv || T.tok === t.id) continue;
-    const caster = game.tokById(T.tok || T.own);
-    if (caster && (caster.k === 'p') === (t.k === 'p')) continue;
-    const sq = new Set(squaresOf(t, CELL)); // a Large creature is in it when any of its squares is
-    if (board.tplCells(T).some(([x, y]) => sq.has(x + ',' + y))) return true;
-  }
-  return false;
 }
 /** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), slots, mine (their turn), ac } or null. */
 function actor() {
@@ -359,6 +337,21 @@ function wantClasses(A) {
   if (A && A.kind === 'pc') go(A.c);
   if (B.role === 'dm' && DM.charOf) for (const t of board.V.tokens) if (t.k === 'p') go(DM.charOf(t));
 }
+/**
+ * A monster's turn starts on the DM table: its actions and movement come back, its spent uses stay, its recharges are
+ * rolled. Once a turn, whoever sees it first: the move check (dm-oa.js), so that a quick move counts, or the bar.
+ */
+export function monTurn() {
+  const F = combat();
+  const key = F.on ? F.round + ':' + F.cur : 'out';
+  if (B.role !== 'dm' || key === B.monKey || (key === 'out' && B.hold > Date.now())) return;
+  B.monKey = key;
+  const cur = F.on ? game.tokById(F.cur) : null;
+  if (!cur || cur.k === 'p') return;
+  const was = B.mon.get(cur.id);
+  B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, rs: was ? { ...was.rs, lg: 0 } : {} }); // legendary actions come back
+  if (DM.turnStarted) DM.turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
+}
 function tick() {
   const on = document.body.classList.contains('hudOn');
   const A = on ? actor() : null;
@@ -376,11 +369,7 @@ function tick() {
     const { CB } = game;
     turnSeen(F, CB && CB.started && CB.ord ? CB.ord.slice(0, CB.pos + 1).map((o) => o.id) : []);
     const cur = F.on ? game.tokById(F.cur) : null;
-    if (B.role === 'dm' && cur && cur.k !== 'p') {
-      const was = B.mon.get(cur.id);
-      B.mon.set(cur.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: cur.x, py: cur.y, rs: was ? { ...was.rs, lg: 0 } : {} }); // its uses stay; legendary actions come back
-      if (DM.turnStarted) DM.turnStarted(cur, B.mon.get(cur.id)); // Recharge 5–6 rolled at the start of its turn
-    }
+    monTurn();
     if (B.actWas !== null && !(B.next && B.next.dataset.stay)) { // a reaction he answered for somebody is over
       B.actAs = B.actWas;
       B.actWas = null;
@@ -401,16 +390,6 @@ function tick() {
     if (aiming()) cancelAim();
     return;
   }
-  // a monster's movement on its turn (the DM moves it): squares count 5 ft each
-  if (A && A.kind === 'mon') {
-    const ms = A.st.sh;
-    const cells = Math.round(Math.max(Math.abs(A.t.x - ms.px), Math.abs(A.t.y - ms.py)) / CELL);
-    if (cells) {
-      ms.ft += cells * 5;
-      ms.px = A.t.x;
-      ms.py = A.t.y;
-    }
-  }
   draw(A);
 }
 /** The buttons beside the effect icons: the creature lets its spell go ('conc'), or takes its own shape again ('shape'). */
@@ -419,14 +398,19 @@ function endIt(t, what) {
   else if (what === 'conc') DM.stopConc(t);
   else DM.changeBack(t);
 }
+/** The DM looks at the level a creature is on, with it in the middle. */
+function goTo(A) {
+  if (A) board.showLevel(A.t.lv).then(() => camera.centreOn(A.t));
+}
 // the name above the DM's bar: "Acting as: Vastemer" (the DM's screen only)
 function actAsLabel(A) {
   const el = document.getElementById('dnActAs');
-  const on = B.role === 'dm' && A && (B.actAs || A.t.k === 'p');
+  const on = B.role === 'dm' && A && (B.actAs || A.t.k === 'p' || A.t.lv !== mapScene.cur);
   el.hidden = !on;
   if (!on) return;
   const html = `<span class="av" style="background:${esc(A.t.pc || (A.t.k === 'p' ? '#c99a4b' : '#cc3333'))}">${esc(String(A.t.nm || '?').slice(0, 2).toUpperCase())}</span><span>Acting as: <b>${esc(A.t.nm || 'Creature')}</b></span>` +
     (A.t.k === 'p' ? `<button type="button" data-as="play" class="${B.playing.has(A.t.id) ? 'on' : ''}" title="Their turns jump to you while their player is away">${B.playing.has(A.t.id) ? 'DM plays this character ✓' : 'DM plays this character'}</button>` : '') +
+    (A.t.lv !== mapScene.cur ? '<button type="button" data-as="lv" title="Look at the level it is on; nobody else goes along">Go to its level</button>' : '') +
     (B.actAs ? '<button type="button" data-as="x" title="Back to the creature whose turn it is (Esc)">×</button>' : '');
   if (el.innerHTML !== html) el.innerHTML = html;
 }
@@ -569,7 +553,7 @@ function statHTML(A) {
   B.mv = { id: A.t.id, spd, left, on: A.fighting }; // the drag's preview (bar-move.js)
   const who = B.role === 'dm' && A.kind === 'mon' ? `<span class="who">${esc(A.t.nm || 'Monster')}<small>${A.m ? `CR ${esc(A.m.cr)}` : ''}</small></span>` : '';
   const hpPart = hpMax > 0 && (A.kind === 'mon' || A.c) ? `<span class="g hp" title="Hit points${thp ? ' (temporary HP in blue)' : ''}"><svg class="hpI" viewBox="0 0 24 24"><path d="${HEART}"/></svg><span class="lb">HP</span><span class="tr"><i class="h" style="width:${(hp / tot) * 100}%"></i><i class="t" style="left:${(hp / tot) * 100}%;width:${((thp || 0) / tot) * 100}%"></i></span><b>${hp}/${hpMax}${thp ? ` <em>+${thp}</em>` : ''}</b></span><span class="split"></span>` : '';
-  const mv = `<span class="g mv" title="Movement left this turn${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i><i class="g2"></i></span><b>${left} ft</b></span>`;
+  const mv = `<span class="g mv" title="Movement left this turn${A.spdHow ? ` (${esc(A.spdHow)})` : ''}${A.ac && A.ac.slow ? ' (heavy armour without the Strength: −10 ft)' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c94a" stroke-width="1.8" stroke-linecap="round"><path d="M8 4c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM6 15h4l-1 5H7zM16 7c2 0 3 2 3 4s-1 4-3 4-3-2-3-4 1-4 3-4zM14 17h4l-1 4h-2z"/></svg><span class="tr"><i style="width:${Math.min(100, (left / Math.max(1, spd)) * 100)}%"></i><i class="g2"></i></span><b>${left} ft</b></span>`;
   const ac = A.ac ? `<span class="split"></span><span class="g ac" title="Armour Class${A.kind === 'pc' ? ' from what you have equipped (Sheet → Gear): ' + esc(A.ac.how) : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="#c9c3b2" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg><span class="lb">AC</span><b class="${A.ac.lower ? 'low' : ''}">${A.ac.ac}</b></span>` : '';
   // prone — standing up costs half the creature's speed
   const up = (A.t.cond || []).includes('prone') ? `<button type="button" class="stand" title="Stand up: costs half your speed (${Math.floor(A.spd / 2)} ft)">Stand up (${Math.floor(A.spd / 2)} ft)</button>` : '';

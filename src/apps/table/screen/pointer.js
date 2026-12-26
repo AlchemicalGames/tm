@@ -1,7 +1,8 @@
 // The pointer on the map: click, drag, hover and wheel for every tool (doors, tokens, the ruler, spell areas, pings).
-import { linkAt, vGo } from './levels.js'; // first: as v63 ran (levels, the map session and the drawing over the map)
+import { climbers, linkAt, vGo } from './levels.js'; // first: as v63 ran (levels, the map session and the drawing over the map)
 import { emit } from '../../../plugins/host.js';
 import { cancelFrame, draw } from '../../../viewer/frame.js';
+import { walked } from '../net-link.js';
 import { lvPartner } from '../session.js';
 import { $, view, cam } from '../../../viewer/view.js';
 import { V, secretHid } from '../../../viewer/board.js';
@@ -18,7 +19,7 @@ import { doPing } from './quality.js';
 import { removeScar, scarAt } from './scars.js';
 import { fxDrop, fxGrab, fxMovAt, fxMoveTo, fxSnap, scarHover, tplDown, tplMove, tplPick, tplUp } from './spell-cast.js';
 import { clearRuler, rulerDown, rulerMove, rulerUp } from '../tokens/ruler.js';
-import { snapTok, tokAt, tokChanged } from '../tokens/place.js';
+import { onToken, snapTok, tokAt, tokChanged } from '../tokens/place.js';
 import { hideTokMenu, showTokMenu } from '../tokens/menu.js';
 import { renderTplPanel } from './spell-panel.js';
 import { liveSend } from './tv-window.js';
@@ -199,9 +200,12 @@ export const endPtr = (e) => {
           : [P.t0, [sx, sy]];
       goreMove(t, pp);
       liveSend();
+      walked(t, P.t0);
       tokChanged();
+      return;
     }
-    return;
+    if (onToken(t, p) || e.type === 'pointercancel' || P.btn !== 0) return;
+    // beside the token itself: a door, a chest or the stairs it stands next to
   }
   if (P.mode === 'ruler') {
     if (e.type !== 'pointercancel') rulerUp(p, P.moved);
@@ -303,7 +307,7 @@ export const endPtr = (e) => {
     const tg = linkTarget(o, p);
     if (tg === undefined) return;
     travelSfx({ ...o, to: tg }, tg > mapScene.cur);
-    vGo(tg, lvPartner(o, tg));
+    vGo(tg, lvPartner(o, tg), climbers(o));
     return;
   }
   const ci = chestAt(p);
@@ -318,6 +322,7 @@ export const endPtr = (e) => {
     springTrap(ti);
     return;
   }
+  if (P.mode === 'tok') return;
   const hi = hidAt(p, true);
   if (hi >= 0) {
     toggleHid(hi);

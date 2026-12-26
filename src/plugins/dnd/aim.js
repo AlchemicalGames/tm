@@ -9,10 +9,11 @@
 // target can still be picked after a second click (rules help, never enforce).
 import { isMarker } from './creatures.js';
 import { PL } from '../play/index.js';
-import { game, camera, ui } from '../table-api.js';
+import { game, board, camera, ui } from '../table-api.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { feetBetween } from '../../rules/actions.js';
+import { clearLine } from '../../rules/combat/opportunity.js';
 import { B } from './bar-state.js';
 import { esc } from '../../ui/html.js';
 
@@ -198,6 +199,7 @@ export function startAim(opts) {
   wire();
   if (A) backOut();
   A = { ...opts, warned: '', force: 0, forced: false, picks: [] };
+  elsewhere(A.from);
   document.body.classList.add('dnAiming');
   banner();
   hover(null);
@@ -209,11 +211,17 @@ function banner() {
 }
 /** The slot being aimed now (the bar: clicking it again backs out). */
 export const aimSlot = () => (A ? A.aslot : null);
+/** Aiming for a creature on a level the DM isn't looking at: nothing to click there, so say where it is. */
+function elsewhere(from) {
+  if (B.role === 'dm' && from && from.lv !== mapScene.cur) ui.toast(`${from.nm || 'It'} is on another level: “Go to its level” above the bar shows it.`, true);
+}
+/** Is there a wall or a closed door across the straight line to it? Only a note: the DM knows what the map doesn't. */
+const walled = (from, t) => t.id !== from.id && t.lv === from.lv && !clearLine(from, t, CELL, board.wallsFor({ ...from, sz: 1 }, true));
 function verdict(t) {
   const from = A.from;
   const aslot = A.aslot;
   const self = t.id === from.id;
-  const ft = self ? 0 : feetBetween(from, t, CELL);
+  const ft = self ? 0 : feetBetween(from, t, CELL, board.V.diag === 'alt');
   const foe = A.isFoe(t);
   // when the DM acts, any creature can be attacked (an NPC ally of the party, monsters fighting monsters)
   const want = aslot.aim === 'foe' ? !self && (foe || B.role === 'dm') : aslot.aim === 'any' || aslot.aim === 'point' ? true : self || !foe;
@@ -259,7 +267,8 @@ function hover(p) {
     else {
       const advTxt = v.adv === 1 ? ` · <span style="color:#7fe08a">▲ Adv${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : v.adv === -1 ? ` · <span style="color:${RED}">▼ Dis${v.why2.length ? ' (' + esc(v.why2.join(', ')) + ')' : ''}</span>` : '';
       const side = A.aslot.aim === 'foe' && !A.isFoe(t) ? ' · <i>its own side</i>' : '';
-      lbl.innerHTML = `<b>${name}</b>${side} · ${v.ft} ft${A.label ? A.label(t, v.ft) : ''}${advTxt}${count()}`;
+      const wall = walled(from, t) ? ` · <span class="wall" style="color:#ffd66e">a wall is in the way</span>` : '';
+      lbl.innerHTML = `<b>${name}</b>${side} · ${v.ft} ft${wall}${A.label ? A.label(t, v.ft) : ''}${advTxt}${count()}`;
     }
   } else if (p) {
     const [x, y] = scr(p.x, p.y);
@@ -301,6 +310,7 @@ export function startArea(opts) {
   wire();
   if (A) backOut();
   A = { ...opts, area: 1, aslot: { n: opts.shape.nm, aim: 'area' }, warned: '', picks: [] };
+  elsewhere(A.from);
   document.body.classList.add('dnAiming');
   banner();
   hover(null);

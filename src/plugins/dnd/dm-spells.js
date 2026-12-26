@@ -139,10 +139,10 @@ export function repeatSave(t, why) {
   api.startSave({ targets: [t.id], a: R.a, dc: R.dc, why: `${R.why} (${why})`.slice(0, 70), from: R.from, endOn: R.c || '*', endAlso: R.also || null, dmg: R.dmg || null, spell: !!R.spell });
 }
 /** A token was moved (was: where from): entering an aura, and Spike Growth's thorns along the way. */
-export function onMoved(t, was) {
+export function onMoved(t, was, way) {
   if (!t || !was) return;
   auraSaves(t, 'enter', was);
-  if (bk) bk.onMoved(t, was);
+  if (bk) bk.onMoved(t, was, way);
   for (const T of board.V.tpls || []) {
     if (key(T.nm) !== 'spike growth' || T.lv !== t.lv) continue;
     const n = squaresInside(was, t, cellsOf(T));

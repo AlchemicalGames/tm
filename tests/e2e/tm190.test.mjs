@@ -189,14 +189,17 @@ test('TM1.9.0: summons, Polymorph and back at 0 HP, Command, a movable sphere, d
   const vp = page.viewportSize();
   await page.mouse.click(Math.round(vp.width * 0.3), Math.round(vp.height * 0.3));
   assert.ok(await until(() => run(dm, 'return V.tpls.find((q) => q.id === arg.id).x !== arg.x0', { id: sph, x0 })), 'moved on the DM table');
-  // Spike Growth: walking through it costs double
+  // Spike Growth: walking through it costs double, on her turn in a fight (nobody counts feet outside one)
   const sp = await areaFor(dm, tok, 'Spike Growth', -4, 10);
   await cast(dm, tok, { sp: 'Spike Growth', tpl: sp });
   assert.ok(await until(() => run(dm, 'return V.tpls.find((q) => q.id === arg).dif === 2', sp)), 'difficult ground');
-  const ft0 = await run(dm, 'return (t.tokById(arg).sh || {}).ft || 0', tok);
+  await run(dm, 't.cbStart(); for (const id of [...t.CB.need.keys()]) t.cbInit(id, id === arg ? 40 : 5); let n = 0; while (t.CB.ord[t.CB.pos].id !== arg && n++ < 20) t.cbNext()', tok);
+  assert.ok(await until(() => run(dm, 'return t.CB.started && t.CB.ord[t.CB.pos].id === arg && !((t.tokById(arg).sh || {}).ft)', tok)), 'her turn');
+  const ft0 = 0;
   const at = await run(dm, 'const me = t.tokById(arg); return [me.x, me.y]', tok);
   await run(page, 'L.rpSend({ t: "move", id: arg.tok, x: arg.x, y: arg.y })', { tok, x: at[0] - 8 * 48, y: at[1] });
-  assert.ok(await until(() => run(dm, 'return ((t.tokById(arg.tok).sh || {}).ft || 0) > arg.ft0', { tok, ft0 })), 'extra feet used');
+  assert.ok(await until(() => run(dm, 'return ((t.tokById(arg.tok).sh || {}).ft || 0) > arg.straight', { tok, straight: ft0 + 35 })), 'extra feet used');
+  await run(dm, 't.cbEndCombat()');
   // Silent Image: the DM's card knows; the players' copy of the area doesn't
   const im = await areaFor(dm, tok, 'Silent Image', 3, 15);
   await cast(dm, tok, { sp: 'Silent Image', tpl: im });

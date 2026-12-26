@@ -4,7 +4,7 @@
 import { library } from '../table-api.js';
 import { creatureFacts } from '../../rules/combat/facts.js';
 import { charOf } from './dm.js';
-import { B } from './bar-state.js';
+import { B, stateOf } from './bar-state.js';
 
 /** A token's stat block (the SRD's or a book's), or null. */
 export const monOf = (t) => (t && t.mon && library.srd && library.srd.m[t.mon]) || null;
@@ -17,9 +17,8 @@ export function factsOf(t) {
 export function spendLegendary(t) {
   const { legendary } = factsOf(t);
   if (!legendary || !legendary.left) return false;
-  const state = B.mon.get(t.id) || { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: t.x, py: t.y, rs: {} };
+  const state = stateOf(t);
   const spent = state.rs || {};
   state.rs = { ...spent, [legendary.id]: (spent[legendary.id] || 0) + 1 };
-  B.mon.set(t.id, state);
   return true;
 }

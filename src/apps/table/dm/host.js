@@ -33,6 +33,7 @@ import {
   scr,
 } from '../table.js';
 import { liveSeen, seenNow } from '../seen-by-players.js';
+import { walked } from '../net-link.js';
 import { seedFromText } from '../../../core/random.js';
 import { ask, emit } from '../../../plugins/host.js';
 import { firstFree, isDicePattern, isPlayerColour } from '../../../rules/players.js';
@@ -341,6 +342,7 @@ export function rsData(ctx, d) {
         } catch { /* closed or gone: nothing to do */ }
       goreMove(t, pp || [f0, [sx, sy]]);
     }
+    walked(t, f0);
     tokChanged();
     return;
   }

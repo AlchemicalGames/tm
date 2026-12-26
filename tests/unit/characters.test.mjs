@@ -156,7 +156,7 @@ test('TM0.9.1: a move path splits at the movement left this turn (difficult terr
   assert.deepEqual(cut.beyond, [[180, 0], [300, 0]]);
   assert.equal(cut.over, 15);
   const srd = { m: { goblin: { sp: '30 ft.' }, eagle: { sp: '10 ft., fly 60 ft.' } } };
-  assert.equal(speedOf({ mon: 'eagle' }, srd), 10);
+  assert.equal(speedOf({ mon: 'eagle' }, srd), 60, 'the farther of walking and flying');
   assert.equal(speedOf({ spd: 25, mon: 'goblin' }, srd), 25);
   const CB = { on: true, started: true, ord: [{ id: 'a' }], pos: 0 };
   assert.equal(movementLeft({ id: 'a', spd: 30, sh: { ft: 20 } }, srd, CB), 10, 'what they moved this turn counts');

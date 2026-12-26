@@ -29,7 +29,7 @@ import { charOf, damage, log, hooks } from './dm.js';
 import { typesOf } from './dm-regen.js';
 import { offer, offerAround, offerDied, offerDropped, offerSlots } from './dm-offers.js';
 import { openFor, playerOf, settled } from './dm-prompts.js';
-import { B, aboutFoe, strike } from './bar-state.js';
+import { B, aboutFoe, stateOf, strike } from './bar-state.js';
 import { fxCrit } from '../../rules/blocks/fx.js';
 import { struck } from './dm-feats.js';
 import { finalBlow } from '../../rules/finisher.js';
@@ -39,7 +39,6 @@ import { afterReactions, attackOutcome, chosenDamage, cutDamage, defenceAgainst,
 import { partsOf, sumOf } from '../../rules/combat/parts.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { answerHit } from './dm-guard.js';
-import { stateOf } from './dm-mon-traits.js';
 import { inside } from './dm-swallow.js';
 import { askEndCombat } from './end-ask.js';
 import { esc } from '../../ui/html.js';

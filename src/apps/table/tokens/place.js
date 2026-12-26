@@ -78,6 +78,8 @@ export function tokAt(p) {
   const under = L.filter((t) => Math.hypot(p.x - t.x, p.y - t.y) <= tokR(t) + 5 / cam.zoom).reverse(); // the topmost first
   return under.find((t) => !(t.cond || []).includes('dead')) || under[0] || null; // whoever stands on a body is meant, not the body
 }
+/** Is this point on the token itself? (tokAt gives it a wider edge, to be easy to grab when zoomed out) */
+export const onToken = (t, p) => Math.hypot(p.x - t.x, p.y - t.y) <= tokR(t);
 export function freeSpots(cx, cy, n, skip) {
   const out = [],
     used = new Set(
@@ -107,8 +109,8 @@ export function tokChanged() {
   draw();
 }
 // the party travels together: party tokens follow the stairs to the new level
-export function tokFollow(from, at) {
-  const P = V.tokens.filter((t) => t.k === 'p' && t.lv === from);
+export function tokFollow(from, at, who = null) { // who: only these
+  const P = who || V.tokens.filter((t) => t.k === 'p' && t.lv === from);
   if (!P.length) return;
   const sp = freeSpots(at.x, at.y, P.length, new Set(P));
   P.forEach((t, j) => {

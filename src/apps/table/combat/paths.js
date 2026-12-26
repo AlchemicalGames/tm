@@ -1,10 +1,11 @@
 // Movement paths: the way a dragged token would go, its length, and where it runs past this turn's movement.
 import { mapScene } from '../../../engine/scene/index.js';
+import { feetAlong, straightWay } from '../../../rules/space/way.js';
+import { offered } from '../../../plugins/host.js';
 import { MONSTERS } from '../../../rules/monster-list.js';
 import { FACTS, V } from '../../../viewer/board.js';
 import { movementLeft, splitAt } from '../move-limit.js';
 import { fxCostMap, tokPlayers } from '../screen/spell-areas.js';
-import { feetOf } from '../screen/spell-cast.js';
 import { scr } from '../screen/state.js';
 import { tokCells } from '../tokens/place.js';
 import { CB } from './turns.js';
@@ -30,10 +31,10 @@ export function pathGrid() {
   if (kept.key !== key) Object.assign(kept, { key, grid: PATHS.gridWith(kept.ground, V.open, V.found) });
   return kept.grid;
 }
-/** For a push: does a wall or closed door stop this creature's step from a square ((x, y, dx, dy) => boolean)? Only on the open level. */
-export function wallsFor(t) {
+/** For a push: does a wall or closed door stop this creature's step from a square ((x, y, dx, dy) => boolean)? `sight`: does one stop a look or a shot. Only on the open level (the DM table knows the others too: dm/ways.js). */
+export function wallsFor(t, sight = false) {
   const grid = t.lv === mapScene.cur ? pathGrid() : null;
-  return grid ? (x, y, dx, dy) => PATHS.wallStops(grid, t.sz, x, y, dx, dy) : () => false;
+  return grid ? (x, y, dx, dy) => PATHS.wallStops(grid, t.sz, x, y, dx, dy, sight) : () => false;
 }
 // creatures in the way: party \u2194 monsters are enemies; NPCs are nobody's enemy; dead creatures never block
 function pbEnemies(t) {
@@ -49,25 +50,53 @@ function pbEnemies(t) {
 }
 export function pbFind(t, from, to) {
   if (!V.loaded || !t || !PATHS) return null;
+  return PATHS.findPath(pathGrid(), from, to, { size: t.sz, alt: V.diag === 'alt', enemies: pbEnemies(t), cost: spellCost(), crawl: crawls(t) });
+}
+/** The feet of a straight line on the level that is open, for a move no path was found for (through a wall): rough ground counts there too. */
+export function lineFeet(t, each) {
+  const grid = pathGrid();
+  const cost = spellCost();
+  const rough = (p) => Math.max(1, ...tokCells(t, p[0], p[1]).map(([x, y]) => {
+    const i = y * mapScene.cols + x;
+    const spell = cost.get(i);
+    return Math.max((grid && grid.dif[i]) || 1, spell && spell !== Infinity ? spell : 1);
+  }));
+  return feetAlong(each, { alt: V.diag === 'alt', crawl: crawls(t), rough });
+}
+/** What the spell areas on the open level make their squares cost. */
+function spellCost() {
   const cost = new Map();
   for (const [k, m] of fxCostMap(mapScene.cur)) {
     const [x, y] = k.split(',').map(Number);
     if (x >= 0 && y >= 0 && x < mapScene.cols && y < mapScene.rows) cost.set(y * mapScene.cols + x, m.m);
   }
-  return PATHS.findPath(pathGrid(), from, to, { size: t.sz, alt: V.diag === 'alt', enemies: pbEnemies(t), cost });
+  return cost;
+}
+const crawls = (t) => (t.cond || []).includes('prone');
+/** Feet it can still go this turn: the dnd plug-in's answer (speed.js: gear, effects, flying), or the table's own; null: no limit known. */
+function leftOf(t) {
+  const known = offered.moveLeft?.(t);
+  return known === undefined ? movementLeft(t, MONSTERS.data, CB) : known;
+}
+/** Would it end on somebody else's squares? The players read this too when they see the drag: it then says nothing of a creature they can't see. */
+function taken(t, to) {
+  const theirs = t.k === 'p' || tokPlayers(t);
+  const on = new Set(tokCells(t, to[0], to[1]).map(String));
+  return V.tokens.some((q) => q !== t && q.lv === t.lv && !q.sw && q.gb !== t.id && !(q.cond || []).includes('dead') && (!theirs || q.k === 'p' || tokPlayers(q)) && tokCells(q).some((c) => on.has(String(c))));
 }
 // the drag's path, worked out again only when the drop square changes
 export function pbFor(t, from, to) {
-  const k = t.id + '|' + from + '|' + to + '|' + V.diag + '|' + movementLeft(t, MONSTERS.data, CB);
+  const k = t.id + '|' + from + '|' + to + '|' + V.diag + '|' + leftOf(t) + '|' + crawls(t);
   if (pbFor.k === k) return pbFor.v;
   let v = null;
   try {
-    const r = pbFind(t, from, to);
-    v = r
-      ? { pts: r.pts, txt: r.ft + ' ft' + (r.dt ? ' \u00b7 difficult terrain' : '') }
-      : { pts: [from, to], txt: feetOf([from, to]) + ' ft \u00b7 no clear path' };
+    const r = pbFind(t, from, to),
+      each = straightWay(from, to),
+      ft = r ? r.ft : lineFeet(t, each);
+    const notes = [r && r.dt && 'difficult terrain', r && r.squeeze && 'squeezing', ft && crawls(t) && 'crawling', !r && 'no clear path', ft && taken(t, to) && 'occupied'];
+    v = { pts: r ? r.pts : [from, to], txt: [ft + ' ft', ...notes.filter(Boolean)].join(' \u00b7 '), each: r ? r.each || [from] : each };
     // past the creature's movement this turn, the rest of the path is red (a hint, never a stop)
-    const cut = r && splitAt(r.each, r.cft, movementLeft(t, MONSTERS.data, CB));
+    const cut = r && splitAt(r.each, r.cft, leftOf(t));
     if (cut) {
       v.pts = cut.within;
       v.over = cut.beyond;

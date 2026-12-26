@@ -13,7 +13,7 @@ import { applyDefences } from '../../rules/combat/outcome.js';
 import { burstOf, chargeOf, chargesWith, nearOf, ranAt, spared, sunHurts } from '../../rules/mon-traits.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { riderSave } from './dm-riders.js';
-import { B } from './bar-state.js';
+import { B, stateOf } from './bar-state.js';
 import { log } from './dm.js';
 import { esc } from '../../ui/html.js';
 
@@ -26,11 +26,6 @@ const name = (t) => t.nm || 'It';
 const near = (t, ft) => creatures().filter((o) => o !== t && o.lv === t.lv && !has(o, 'dead') && !has(o, 'swallowed') && gapFt(t, o, CELL) <= ft);
 /** Is this creature in sunlight: on the surface of an outdoor map, by day? (Shade is the DM's call.) */
 export const sunlit = (t) => !!t && (t.lv || 0) === 0 && outdoors() && !!PL.clock && DAYTIME.has(periodAt(PL.clock.s).k);
-/** What a monster has spent this turn (bar-state.js), made when it hasn't acted yet. */
-export function stateOf(t) {
-  if (!B.mon.has(t.id)) B.mon.set(t.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, px: t.x, py: t.y, rs: {} });
-  return B.mon.get(t.id);
-}
 
 /** @param {[string, () => void][]} btns the first one is the suggestion */
 function card(title, say, btns) {

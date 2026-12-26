@@ -19,6 +19,13 @@ export const forTv = (m) => impl.forTv?.(m) || null;
 export const rsSyncUI = () => impl.rsSyncUI?.();
 export const rsRosterAll = () => impl.rsRosterAll?.();
 export const rsWls = (k, c, n) => impl.rsWls?.(k, c, n);
+// the party on every level, and the way each token walked (dm/party-levels.js, dm/ways.js): the DM table only
+export const walked = (t, from) => impl.walked?.(t, from);
+export const lightParty = () => impl.lightParty?.();
+export const partyIn = (room) => !!impl.partyIn?.(room);
+export const partyLevels = () => impl.partyLevels?.() || null;
+/** Can the party see this creature, whichever level it is on? undefined off the DM table. */
+export const partySees = (t) => impl.partySees?.(t);
 export const rpTvSend = (m) => impl.rpTvSend?.(m);
 export const rpSend = (m) => impl.rpSend?.(m);
 export const rpInitPrompt = (P) => impl.rpInitPrompt?.(P);

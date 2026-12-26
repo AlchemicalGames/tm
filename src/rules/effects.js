@@ -3,6 +3,7 @@
 // Hands — contested checks (grapple, shove, escape), healing (never above max HP; temporary HP don't stack), who gets an
 // opportunity attack when a creature walks away, and which ongoing look a token shows for its conditions and markers.
 // D&D 5E 2014, pure functions. Rules help, never enforce: the callers only offer and show.
+import { feetApart } from './space/way.js';
 import { diceList } from './blocks/dice.js';
 import { autoFails, conditionDis } from './condition-rules.js';
 import { fxRoll, fxAc, fits, fxOf, SKILL_AB as SAB } from './blocks/fx.js';
@@ -137,20 +138,14 @@ export function reachOfMonster(m) {
 export const slowedDown = (t) => has(t, 'slowed') || has(t, 'sluggish');
 /** Can this creature make an opportunity attack now? (its reaction free, not incapacitated, not dead) */
 export const canReact = (t, usedReaction) => !usedReaction && !slowedDown(t) && !['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'surprised', 'dead'].some((c) => has(t, c)) && !(t.hpMax > 0 && t.hp <= 0);
-/** Feet between two tokens' edges on the grid (5-ft squares, diagonals 5 ft; sizes count), 0 when adjacent squares touch. */
-export function gapFt(a, b, cell) {
-  const ra = ((a.sz || 1) * cell) / 2;
-  const rb = ((b.sz || 1) * cell) / 2;
-  const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
-  const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
-  return (Math.round(Math.max(dx, dy) / cell) + 1) * 5;
-}
+/** Feet between two tokens on the grid (space/way.js), 5 when they touch. */
+export const gapFt = feetApart;
 /**
  * Item 4 / 21: the enemies whose reach a move leaves. `path`: the points the mover passes ([{x, y}], the start first),
  * `enemies`: [{ t, reach (ft), canSee, open(point): no wall between }]. A move leaves an enemy's reach when a point is inside it and a later one isn't.
  * No one when the mover took Disengage (or is moved by someone else: shove, teleport).
  */
-export function leavesReach(mover, path, enemies, cell, { disengaged = false, forced = false } = {}) {
+export function leavesReach(mover, path, enemies, cell, { disengaged = false, forced = false, alt = false } = {}) {
   if (disengaged || forced || !path || path.length < 2) return [];
   const out = [];
   for (const e of enemies) {
@@ -158,7 +153,7 @@ export function leavesReach(mover, path, enemies, cell, { disengaged = false, fo
     let inside = false;
     let last = null;
     for (const p of path) {
-      const here = gapFt({ ...mover, x: p.x, y: p.y }, e.t, cell) <= e.reach;
+      const here = gapFt({ ...mover, x: p.x, y: p.y }, e.t, cell, alt) <= e.reach;
       if (inside && !here && (!e.open || e.open(last))) {
         out.push(e.t);
         break;

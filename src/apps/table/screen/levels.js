@@ -16,6 +16,8 @@ import { CELL, STAMPS, TAU } from '../../../stamps/art/index.js';
 import { resetExplore } from './explore.js';
 import { toast } from './toast.js';
 import { dmOn, scr } from './state.js';
+import { tokById } from './spell-areas.js';
+import { CB } from '../combat/turns.js';
 export function linkAt(p) {
   let best = -1,
     bd = 1e9;
@@ -131,10 +133,22 @@ export function syncLvUI() {
   $('lvDnBtn').disabled = i >= L.length - 1;
 }
 scr.vGoing = false;
-export async function vGo(n, at) {
+/** In a fight with tokens for the party, a change of level is only the DM looking: the tokens go when their turn takes them. */
+const inFight = () => CB.on && V.tokens.some((t) => t.k === 'p');
+/** Who takes the stairs the DM clicks: outside a fight everybody (undefined); in one, the creature whose turn it is when it stands by them, else nobody. */
+export function climbers(o) {
+  if (!inFight()) return undefined;
+  const t = CB.started && CB.ord[CB.pos] ? tokById(CB.ord[CB.pos].id) : null;
+  const d = STAMPS[o.type];
+  const near = t && t.lv === mapScene.cur && Math.max(Math.abs(t.x - o.x), Math.abs(t.y - o.y)) <= ((Math.max(d.w, d.h) * o.scale + t.sz) / 2 + 1) * CELL;
+  return near ? [t] : [];
+}
+/** Open another level, arriving `at` its stairs. `who`: the tokens that go along; none given: the party; []: nobody, the DM only looks. */
+export async function vGo(n, at, who) {
   if (scr.vGoing || !V.loaded || n === mapScene.cur || !lvHas(n)) return;
   scr.vGoing = true;
   const fromLv = mapScene.cur;
+  const look = !!who && !who.length;
   const keep = V.lvs || {};
   keep[mapScene.cur] = vLvGet();
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -145,19 +159,19 @@ export async function vGo(n, at) {
     lvSwitch(n);
     V.fogStart = [...sceneVars.fogRev];
     buildRegions();
-    resetExplore(at);
+    resetExplore(at, look);
     V.lvs = keep;
     if (keep[n]) vLvPut(keep[n]);
     delete keep[n];
-    if (at && at.hid) {
+    if (at && at.hid && !look) {
       const fi = mapScene.objects.indexOf(at);
       if (fi >= 0) V.found.add(fi);
     }
     if (at) {
       const r = regionAt(at.x, at.y);
-      if (r >= 0) V.manual.add(r);
+      if (r >= 0 && !look) V.manual.add(r);
       V.camMv = vKeepInView(at);
-      tokFollow(fromLv, at);
+      if (!look) tokFollow(fromLv, at, who);
     }
     scr.hoverDoor = -1;
     scr.hoverTrap = -1;
@@ -181,7 +195,7 @@ export async function vGo(n, at) {
     scr.vGoing = false;
   }
   saveSession();
-  toast(lvLabel(n) + (V.camMv ? ' · view moved to show where you arrived' : ''));
+  toast(lvLabel(n) + (look ? ' · only your view changed' : '') + (V.camMv ? ' · view moved to show where you arrived' : ''));
   V.camMv = false;
   ambRefresh();
 }
@@ -203,7 +217,7 @@ export function vStep(d) {
       far = (o) => Math.hypot(o.x - p.x, o.y - p.y),
       ways = ((lvData(t) || {}).objects || []).filter((o) => isLink(o) && lkHas(o, mapScene.cur)),
       back = ways.reduce((best, o) => (best && far(best) <= far(o) ? best : o), null);
-    vGo(t, back ? { x: back.x, y: back.y } : null);
+    vGo(t, back ? { x: back.x, y: back.y } : null, inFight() ? [] : undefined);
   } else toast(d > 0 ? 'This is the top level.' : 'This is the bottom level.');
 }
 $('lvUpBtn').onclick = () => vStep(1);

@@ -261,7 +261,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     const fx = (tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5) ? 't' : fxOf(t);
     if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // an arrow, a bolt… (Ammo depletion)
     // the conditions as they are now: a second strike no longer has what the first used up. A reaction may not see its target.
-    const feet = pick.ft ?? (Number.isFinite(tgt.x) ? feetBetween(A.t, tgt, CELL) : 5);
+    const feet = pick.ft ?? (Number.isFinite(tgt.x) ? feetBetween(A.t, tgt, CELL, board.V.diag === 'alt') : 5);
     let req = { dice: [20], bonus, ...(pick.forced ? { adv: pick.adv } : { edge: attackEdge(A, tgt, t, feet) }), label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx, ...srcOf(A, t), ...(critOn(A, t) < 20 ? { cr: critOn(A, t) } : {}) };
     req = withMods(A, { ...req, about: aboutFoe(tgt) }, 'atk', '', tgt, t);
     if (!t.ranged && !t.spellAtk && slipsFromStruck(A.t)) strike(A.t.id, tgt.id);

@@ -7,7 +7,7 @@ import { lkDn, lkUp } from '../../shared/links.js';
 import { buildSample } from '../../shared/sample-map.js';
 import { goEditor, library } from '../files.js';
 import { cancelFrame, nextFrame, draw, playerPage } from '../../../viewer/frame.js';
-import { RP } from '../net-link.js';
+import { RP, partyIn } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { $, view, devPx, cam } from '../../../viewer/view.js';
 import { cbKept, cbRestore } from '../combat/turns.js';
@@ -387,6 +387,10 @@ export function toggleRoom(p) {
   if (r < 0) return;
   const was = shown();
   if (V.vis[r]) {
+    if (V.dark && partyIn(r)) {
+      toast('Somebody of the party is in there: that room stays lit.');
+      return;
+    }
     V.manual.delete(r);
     V.seen.delete(r);
     computeVisible();

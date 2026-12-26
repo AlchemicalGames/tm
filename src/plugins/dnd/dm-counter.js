@@ -25,7 +25,7 @@ const counters = () => [...(B.aslots ? B.aslots.values() : [])].flatMap((s) => (
 const nameOf = (s) => String(s.n).replace(/^zzz_\s*/i, '').trim().toLowerCase();
 
 function able(me) {
-  if (!game.tokPlayers(me) || me.hide || (me.cond || []).includes('invisible')) return []; // they must see it cast
+  if (!game.partySees(me) || me.hide || (me.cond || []).includes('invisible')) return []; // they must see it cast
   const C = counters();
   return board.V.tokens.flatMap((t) => {
     const c = t.k === 'p' && t.lv === me.lv && t.hp > 0 ? charOf(t) : null;

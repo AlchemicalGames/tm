@@ -12,10 +12,10 @@ import { takeNextAdv } from './next-adv.js';
 import { LOG_SEND, addEntry, forPlayers, makeEntry } from '../../rules/game-log.js';
 import { canRoll, groupResult, leaveOut, lockGroup, markRolling, newGroup } from '../../rules/group-roll.js';
 import { CELL, STAMPS } from '../../stamps/art/index.js';
-import { mapScene } from '../../engine/scene/index.js';
+import { mapScene, trapKind } from '../../engine/scene/index.js';
 
 // what the log and the clock have seen of the table so far
-const seen = { pos: new Map(), cond: new Map(), open: null, tpls: new Set(), cbOn: false, round: 0, uses: new Map(), lv: null };
+const seen = { pos: new Map(), cond: new Map(), open: null, sprung: /** @type {Set<number> | null} */ (null), tpls: new Set(), cbOn: false, round: 0, uses: new Map(), lv: null };
 let n = 0;
 const nextId = (p) => p + Date.now().toString(36) + (n++).toString(36);
 
@@ -23,7 +23,7 @@ const nextId = (p) => p + Date.now().toString(36) + (n++).toString(36);
 export function dmReset() {
   seen.pos.clear();
   seen.cond.clear();
-  seen.open = null;
+  seen.open = seen.sprung = null;
   seen.tpls.clear();
   seen.uses.clear();
   // a fight that was under way when the page closed goes on: nothing starts again
@@ -96,17 +96,18 @@ function track() {
   seen.lv = lv;
   // movement: 30 ft = 6 s out of combat; one log line per creature until someone else does something
   for (const t of V.tokens) {
+    if (t.id === board.held) continue; // still in the DM's hand
     const was = seen.pos.get(t.id);
     seen.pos.set(t.id, [t.x, t.y, t.lv]);
     const c = (t.cond || []).join(',');
     const wasC = seen.cond.get(t.id);
     seen.cond.set(t.id, c);
     if (!on || levelChanged) continue;
-    if (was && was[2] === t.lv) {
-      const cells = Math.round(Math.max(Math.abs(t.x - was[0]), Math.abs(t.y - was[1])) / CELL);
-      if (cells > 0) {
-        if (!fighting) creatureActed(clock, t.id, { ft: cells * 5 });
-        logMove(t, cells * 5);
+    if (was && was[2] === t.lv && !t.forced && !t.tp && (was[0] !== t.x || was[1] !== t.y)) { // (a push and a teleport say so themselves)
+      const { ft } = board.wayOf(t, { x: was[0], y: was[1] });
+      if (ft > 0) {
+        if (!fighting) creatureActed(clock, t.id, { ft });
+        logMove(t, ft);
       }
     }
     if (wasC !== undefined && wasC !== c) logConditions(t, wasC ? wasC.split(',') : [], t.cond || []);
@@ -135,6 +136,14 @@ function track() {
         addLog(entry({ kind: 'other', who, text: [[who.nm, 1], [` opened the ${what}`]], secret: !by }));
       }
   seen.open = open;
+  // traps that went off (its mechanism, not who stood on it)
+  const sprung = new Set(V.sprung);
+  if (seen.sprung && on && !levelChanged)
+    for (const i of sprung) {
+      const o = seen.sprung.has(i) ? null : mapScene.objects[i];
+      if (o) addLog(entry({ kind: 'other', who: DM_WHO, text: [[trapKind(o).name, 1], [' goes off']], secret: !board.cellVisible(o.x, o.y) }));
+    }
+  seen.sprung = sprung;
   if (on) applyLight(clock.s);
 }
 

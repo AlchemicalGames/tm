@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { attacksReaching, canSee, enemies, isHostile, leftReach, openBetween, reachOfCharacter } from '../../src/rules/combat/opportunity.js';
+import { attacksReaching, canSee, enemies, isHostile, leftAlong, openBetween, reachOfCharacter } from '../../src/rules/combat/opportunity.js';
 import { chosen, choiceOf } from '../../src/rules/blocks/choice.js';
 import { canReact, leavesReach } from '../../src/rules/effects.js';
 import { monsterSlots } from '../../src/rules/monsters.js';
 import { newTurn, sheetState } from '../../src/rules/sheet-state.js';
+import { straightWay } from '../../src/rules/space/way.js';
 import { riderAt } from '../../src/rules/upcast.js';
 import { useClasses, reactsTo } from '../../src/rules/class-read.js';
 
@@ -43,9 +44,10 @@ test('no attack through a wall; past its corner there is one', () => {
 });
 
 test('the reach left is the distance it was at; a long weapon in hand reaches further', () => {
-  assert.equal(leftReach(at(0, 0), at(1, 0), at(3, 0), 5, C), 5);
-  assert.equal(leftReach(at(0, 0), at(2, 0), at(3, 0), 5, C), 0);
-  assert.equal(leftReach(at(0, 0), at(2, 0), at(3, 0), 10, C), 10);
+  const left = (from, reach) => leftAlong(at(0, 0), at(from, 0), straightWay([from * C + 30, 30], [3 * C + 30, 30]), reach, C)?.ft || 0;
+  assert.equal(left(1, 5), 5);
+  assert.equal(left(2, 5), 0);
+  assert.equal(left(2, 10), 10);
   assert.equal(reachOfCharacter({ atk: [{ n: 'Glaive', hit: 5, notes: 'Heavy, Reach, Two-Handed' }] }), 10);
   assert.equal(reachOfCharacter({ atk: [{ n: 'Longbow', hit: 5, notes: 'Range (150/600)' }] }), 5);
 });

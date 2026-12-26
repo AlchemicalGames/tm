@@ -26,7 +26,8 @@
  * @property {(id: string) => Token} tokById
  * @property {(p: any) => Token} tokAt
  * @property {() => string} tokId a new token's id
- * @property {(t: Token, x?: number, y?: number) => boolean} tokPlayers
+ * @property {(t: Token, x?: number, y?: number) => boolean} tokPlayers may the players see it, on the level on the screen?
+ * @property {(t: Token, x?: number, y?: number) => boolean} partySees the same on whichever level it is (a level with nobody of the party on it: no)
  * @property {(...info: any[]) => void} tokChanged save, send and draw the tokens
  * @property {(t: Token, hp: number) => void} tokSetHp
  * @property {(t: Token) => any} deathOf
@@ -54,7 +55,13 @@
  * @property {(x: number, y: number) => boolean} cellVisible
  * @property {(o: any, r: Rect, m?: number) => boolean} inRect
  * @property {(px: number, py: number) => number} regionAt
- * @property {(t: Token) => (x: number, y: number, dx: number, dy: number) => boolean} wallsFor does a wall or closed door stop its step?
+ * @property {string} held the token the DM has in hand right now ('' for none): it is nowhere yet
+ * @property {(t: Token, sight?: boolean) => (x: number, y: number, dx: number, dy: number) => boolean} wallsFor does a wall or closed door stop its step? (sight: a look or a shot, which passes a window) On the DM table on any level, elsewhere on the open one
+ * @property {(t: Token) => (x: number, y: number) => boolean} solidFor is this square solid rock, on its level? (the DM table)
+ * @property {(t: Token, was: { x: number, y: number }) => { each: number[][], ft: number }} wayOf the way it walked from there: every square's middle, the start first, and the feet it cost (the DM table)
+ * @property {(t: Token, each: number[][]) => { i: number, name: string }[]} trapsUnder the unsprung traps it steps on along these places (the DM table)
+ * @property {(i: number) => void} springTrap spring (or re-arm) a trap on the level on the screen
+ * @property {(lv: number) => Promise<void>} showLevel the DM looks at another level; nobody goes along
  * @property {(bi: number) => boolean} roofOn
  * @property {(bi: number) => boolean} roofUp
  * @property {(o: any) => boolean} stampRoofUp

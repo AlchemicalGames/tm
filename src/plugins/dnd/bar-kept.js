@@ -34,7 +34,7 @@ function actorFor(/** @type {string} */ id) {
 /** Put back what keepBar kept: at once what the turn has seen, and the open attacks once the bar has its slots. */
 export function useBar(/** @type {any} */ K) {
   if (!K) return;
-  Object.assign(B, { turnKey: K.key || '', once: K.once || {}, smite: K.smite || null, acted: Array.isArray(K.acted) ? new Set(K.acted) : K.acted || null, struck: K.struck ? { k: K.struck.k, s: new Set(K.struck.s) } : null });
+  Object.assign(B, { turnKey: K.key || '', monKey: K.key || '', once: K.once || {}, smite: K.smite || null, acted: Array.isArray(K.acted) ? new Set(K.acted) : K.acted || null, struck: K.struck ? { k: K.struck.k, s: new Set(K.struck.s) } : null });
   if (B.role === 'dm') B.mon = new Map(K.mon || []);
   const open = [...(K.wait || []), ...(K.due ? [K.due] : [])];
   B.hold = K.key && K.key !== 'out' ? Infinity : 0;

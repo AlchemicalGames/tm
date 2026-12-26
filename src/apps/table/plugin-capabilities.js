@@ -18,7 +18,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
   return {
     game: {
       CB: T.CB, CONDMAP: T.CONDMAP, dispatch: game && game.dispatch,
-      tokById: T.tokById, tokAt: T.tokAt, tokId: T.tokId, tokPlayers: T.tokPlayers, tokChanged: T.tokChanged, tokSetHp: T.tokSetHp,
+      tokById: T.tokById, tokAt: T.tokAt, tokId: T.tokId, tokPlayers: T.tokPlayers, partySees: R.partySees || T.tokPlayers, tokChanged: T.tokChanged, tokSetHp: T.tokSetHp,
       deathOf: T.deathOf, hpShow: T.hpShow, cbChanged: T.cbChanged, cbEndCombat: T.cbEndCombat, cbInsert: T.cbInsert, startPlace: T.startPlace,
       ringTurn: (id) => void (scr.turnRing = id),
     },
@@ -26,7 +26,10 @@ export function capabilities({ table: T, link, game, remote, page }) {
       V: T.V, VC: T.VC, TB: T.TB, OPENABLE: T.OPENABLE,
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
-      bldAt: T.bldAt, bldSeen: T.bldSeen, cellVisible: T.cellVisible, inRect: T.inRect, regionAt: T.regionAt, wallsFor: T.wallsFor,
+      bldAt: T.bldAt, bldSeen: T.bldSeen, cellVisible: T.cellVisible, inRect: T.inRect, regionAt: T.regionAt,
+      get held() { return scr.ptr && scr.ptr.mode === 'tok' && scr.ptr.moved ? scr.ptr.tok.id : ''; },
+      wallsFor: R.wallsFor || T.wallsFor, solidFor: R.solidFor, wayOf: R.wayOf, trapsUnder: R.trapsUnder, springTrap: T.springTrap,
+      showLevel: (lv) => T.vGo(lv, null, []),
       roofOn: T.roofOn, roofUp: T.roofUp, stampRoofUp: T.stampRoofUp, stampSeen: T.stampSeen, secretHid: T.secretHid, terrKey: T.terrKey,
       tilePut: T.tilePut, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, tplVisible: T.tplVisible, fxFire: T.fxFire,
       addScar: T.addScar, removeScar: T.removeScar, goreHit: T.goreHit, goreAsh: T.goreAsh, goreFade: T.goreFade, goreReset: T.goreReset,

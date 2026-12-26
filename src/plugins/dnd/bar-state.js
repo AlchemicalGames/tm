@@ -3,7 +3,7 @@
 // parts — action-bar.js (the bar itself), bar-flow.js (what a click does), bar-more.js (contests, several targets, heals,
 // smites), reactions.js — share it without importing each other in a circle. action-bar.js fills in BAR at start.
 export const B = {
-  role: '', el: null, tab: 'a', turnKey: '', srd: [], mon: new Map(), next: null, warned: '', sheetOf: null, toDm: null, armed: null, pend: new Map(),
+  role: '', el: null, tab: 'a', turnKey: '', monKey: '', srd: [], mon: new Map(), next: null, warned: '', sheetOf: null, toDm: null, armed: null, pend: new Map(),
   power: false, queued: null, seen: null, seenKey: '', rules: null, presets: [],
   actAs: '', // the creature the DM acts as (a monster, an NPC or a player's character), or ''
   actWas: /** @type {string | null} */ (null), // who he acted as before he answered a reaction for somebody (action-bar.js actAs)
@@ -29,6 +29,11 @@ export function strike(from, to) {
   B.struck.s.add(from + '>' + to);
 }
 export const hasStruck = (from, to) => !!B.struck && B.struck.k === B.turnKey && B.struck.s.has(from + '>' + to);
+/** What a monster has spent this turn (action, bonus, reaction, feet moved, dashes, limited uses), made when it hasn't acted yet. */
+export function stateOf(t) {
+  if (!B.mon.has(t.id)) B.mon.set(t.id, { a: 0, b: 0, r: 0, x: 0, ft: 0, dsh: 0, rs: {} });
+  return B.mon.get(t.id);
+}
 /** A turn starts (action-bar.js): null out of a fight. `before`: those the DM table's order has had already (a page opened again mid-round). */
 export function turnSeen(F, before = []) {
   B.acted = !F.on ? null : F.round > 1 ? 'all' : new Set([...(B.acted instanceof Set ? B.acted : []), ...before, F.cur]);

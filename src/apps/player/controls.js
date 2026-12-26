@@ -78,10 +78,11 @@ export function rpPointer() {
     }
     const t = tokAt(p),
       mine = !!(t && t.id === RPS.tok),
-      h = t ? -1 : doorAt(p),
-      hl = t || h >= 0 ? -1 : linkAt(p),
+      on = t && !mine, // your own token: what is beside it can be clicked through it
+      h = on ? -1 : doorAt(p),
+      hl = on || h >= 0 ? -1 : linkAt(p),
       hlt = hl >= 0 ? linkTarget(mapScene.objects[hl], p) : undefined,
-      hc = t || h >= 0 || hl >= 0 ? -1 : chestAt(p);
+      hc = on || h >= 0 || hl >= 0 ? -1 : chestAt(p);
     if (h !== scr.hoverDoor || hl !== scr.hoverLink || hlt !== scr.hoverLinkT || hc !== scr.hoverChest) {
       scr.hoverDoor = h;
       scr.hoverLink = hl;
@@ -273,6 +274,7 @@ export function rpPointer() {
         t.x = D.to[0];
         t.y = D.to[1];
       }
+      if (!P.moved && !cancel && !P.alt) use(p); // a door, a chest or stairs it stands beside
       draw();
       return;
     }

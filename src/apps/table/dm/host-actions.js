@@ -262,8 +262,9 @@ export function rsWith(n, fn, save, at) {
     RG0 = board.rooms;
   for (const k of K) S0[k] = mapScene[k];
   for (const k of VK) V0[k] = V[k];
+  const was = RS_CUR; // one level swapped in from inside another
   try {
-    RS_CUR = cur;
+    RS_CUR = was ?? cur;
     const c = levelCells(M, n);
     Object.assign(mapScene, {
       bg: d.bg,
@@ -294,7 +295,7 @@ export function rsWith(n, fn, save, at) {
     }
     return r;
   } finally {
-    RS_CUR = null;
+    RS_CUR = was;
     const fc = sceneVars.fogVer !== FV;
     Object.assign(mapScene, S0);
     sceneVars.fogRev = F0;

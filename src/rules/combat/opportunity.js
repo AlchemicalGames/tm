@@ -79,8 +79,53 @@ export function openBetween(a, b, cell, stops) {
     return true;
   });
 }
-/** Whether a move from `was` to `now` leaves the reach (ft) of `q`: the distance it was at, or 0. @param {Token} q @param {Token} was @param {Token} now @param {number} reach @param {number} cell */
-export function leftReach(q, was, now, reach, cell) {
-  const ft = gapFt(was, q, cell);
-  return ft <= reach && gapFt(now, q, cell) > reach ? ft : 0;
+/**
+ * The straight line between two creatures, for a shot: no wall across it, from one of the first one's squares to one of the
+ * other's. `stops`: a wall stops a look over that step.
+ * @param {Token} a @param {Token} b @param {number} cell @param {Stops} stops
+ */
+export function clearLine(a, b, cell, stops) {
+  const at = (/** @type {Token} */ t) => squaresOf(t, cell).map((/** @type {string} */ s) => s.split(',').map(Number));
+  return at(a).some((p) => at(b).some((q) => {
+    let [x, y] = p;
+    const w = Math.abs(q[0] - x), h = Math.abs(q[1] - y);
+    const sx = Math.sign(q[0] - x), sy = Math.sign(q[1] - y);
+    let off = w - h;
+    while (x !== q[0] || y !== q[1]) {
+      const dx = 2 * off > -h ? sx : 0;
+      const dy = 2 * off < w ? sy : 0;
+      if (!open(stops, x, y, dx, dy)) return false;
+      off += (dx ? -h : 0) + (dy ? w : 0);
+      x += dx;
+      y += dy;
+    }
+    return true;
+  }));
+}
+/**
+ * Where a way (each square's middle) leaves the reach (ft) of `q`: { ft: how far off it was then, at: the mover there }, or
+ * null. Ways that only pass through count too. `clear(at)`: can q strike at it there (no wall between)?
+ * @param {Token} q @param {Token} mover @param {number[][]} each @param {number} reach @param {number} cell
+ * @param {{ alt?: boolean, clear?: (at: Token) => boolean }} [how] @returns {{ ft: number, at: Token } | null}
+ */
+export function leftAlong(q, mover, each, reach, cell, { alt = false, clear = () => true } = {}) {
+  /** @type {{ ft: number, at: Token } | null} */
+  let inside = null;
+  for (const [x, y] of each) {
+    const at = { ...mover, x, y };
+    const ft = gapFt(at, q, cell, alt);
+    if (ft <= reach) inside = { ft, at };
+    else if (inside && clear(inside.at)) return inside;
+    else inside = null;
+  }
+  return null;
+}
+/**
+ * Does a way come into the reach (ft) of `q` from outside it, with nothing between them there? Where it began doesn't count.
+ * @param {Token} q @param {Token} mover @param {number[][]} each @param {number} reach @param {number} cell
+ * @param {{ alt?: boolean, clear?: (at: Token) => boolean }} [how] @returns {boolean}
+ */
+export function cameAlong(q, mover, each, reach, cell, { alt = false, clear = () => true } = {}) {
+  const near = (/** @type {number[]} */ p) => gapFt({ ...mover, x: p[0], y: p[1] }, q, cell, alt) <= reach;
+  return each.some((p, i) => i > 0 && near(p) && !near(each[i - 1]) && clear({ ...mover, x: p[0], y: p[1] }));
 }

@@ -25,7 +25,7 @@ import { mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { askOverwrite, characterFileText, readCharacterFile } from './import.js';
-import { DM, B, BAR } from './bar-state.js';
+import { DM, B, BAR, stateOf } from './bar-state.js';
 import { creatures } from './creatures.js';
 import { loadRules, rulesFor, armouryFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -512,6 +512,19 @@ export function hasScreen(t) {
   return false;
 }
 // ---- turns, movement and opportunity attacks (called each time the table's state goes out)
+const same = (a, b) => a.lv === b.lv && a.x === b.x && a.y === b.y;
+const STAIRS = 5; // feet, for going to another level
+/** Has everything this creature did with its place been handled? Not while the DM has it in hand, or its last move waits for the next look. */
+export const settledDown = (t) => t.id !== board.held && !!seen.pos.get(t.id) && same(seen.pos.get(t.id), t);
+/** Movement spent on its own turn: on its sheet, or a monster's own count. */
+function countFeet(t, ft) {
+  if (!ft) return;
+  if (t.ch && (t.k === 'p' || t.npc)) {
+    const s = sheetState(t.sh);
+    s.ft += ft;
+    t.sh = s;
+  } else if (t.k !== 'p') stateOf(t).ft += ft;
+}
 export function tick() {
   const { V } = board, { CB } = game, { RS } = net;
   if (!V.loaded) return;
@@ -523,6 +536,7 @@ export function tick() {
     if (seen.turn) turnEnded(); // a turn ended: the changed characters are written
     seen.turn = cur;
     const t = cur && game.tokById(cur);
+    if (t && t.npc && t.k !== 'p') t.sh = newTurn(t.sh);
     if (t && t.k === 'p') {
       t.sh = newTurn(t.sh);
       sendSheet(t);
@@ -530,24 +544,21 @@ export function tick() {
     }
     for (const fn of hooks.turn) fn(t);
   }
-  const before = new Map(seen.pos);
-  for (const t of V.tokens) seen.pos.set(t.id, { x: t.x, y: t.y, lv: t.lv });
   for (const t of V.tokens) {
-    const was = before.get(t.id);
-    if (!was || (was.lv === t.lv && was.x === t.x && was.y === t.y)) continue;
-    const tele = t.tp && !t.forced; // it teleported: no ground crossed, no opportunity attacks, for this one move
-    if (tele) t.forced = 1;
-    for (const fn of hooks.placed) fn(t, was);
-    if (was.lv !== t.lv) continue;
-    // movement this turn (on their own turn in combat)
-    if (t.k === 'p' && t.ch && fighting && cur === t.id && !t.tp) {
-      const cells = Math.round(Math.max(Math.abs(t.x - was.x), Math.abs(t.y - was.y)) / CELL);
-      const s = sheetState(t.sh);
-      s.ft += cells * 5;
-      t.sh = s;
+    if (t.id === board.held) continue; // still in the DM's hand
+    const was = seen.pos.get(t.id);
+    const at = { x: t.x, y: t.y, lv: t.lv };
+    seen.pos.set(t.id, at);
+    if (was && !same(was, t)) {
+      const own = !t.forced && !t.tp; // on its own feet: not pushed, dragged along or teleported
+      if (t.tp) t.forced = 1; // it teleported: no opportunity attacks for this one move
+      const way = was.lv === t.lv ? board.wayOf(t, was) : null;
+      if (own && fighting && cur === t.id) countFeet(t, way ? way.ft : STAIRS);
+      for (const fn of hooks.placed) fn(t, was);
+      if (way) for (const fn of hooks.moved) fn(t, was, way); // a player walking away from a monster
+      if (!same(at, t)) continue; // moved on by one of those: that is a move of its own
     }
-    for (const fn of hooks.moved) fn(t, was); // a player walking away from a monster
-    if (tele) delete t.forced;
+    delete t.forced;
     delete t.tp;
   }
   // anything changed on a player's token goes to them
@@ -595,7 +606,7 @@ const queue = [];
 let lastTarget = '';
 // dm-play.js hears about rolls and landed damage through these. confirm (the DM decides a player's hit or
 // damage: dm-verdict.js), addTo (Precision Attack, a luck point), landed (damage reached a token: players see it)
-export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], placed: [], moved: [], welcome: [], rested: [] }; // placed(t, was) — a token is somewhere else, another level too; moved(t, was) — it moved on its level; oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
+export const hooks = { roll: [], turn: [], confirm: [], addTo: [], landed: [], placed: [], moved: [], welcome: [], rested: [] }; // placed(t, was) — a token is somewhere else, another level too; moved(t, was, way) — it moved on its level (way: every square's middle and the feet, board.wayOf); oaDm(pc, mover) — a party member with no screen may make an opportunity attack (the DM decides)
 function onRoll(roll) {
   if (roll.to && game.tokById(roll.to)) lastTarget = roll.to; // the target picked on the map
   if (roll.of && hooks.addTo.some((fn) => fn(roll.of, roll))) return;

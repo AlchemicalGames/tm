@@ -3,6 +3,7 @@
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
+import { feetApart } from './space/way.js';
 import { mod, parseDamage } from './character.js';
 import { sheetFeatures, norm, whenOf, featureIcon } from './features.js';
 import { spellInfo, detailRows, areaOf as areaOfText, presetOf, dmgSay } from './targeting.js';
@@ -351,14 +352,8 @@ function sheetSlot(a, c, opts = {}) {
 
 // Monsters' slots are rules/monsters.js (areas, second damage types, recharge, legendary, spellcasting).
 
-/** Feet between two tokens on the grid (5-ft squares, diagonals count 5 ft; their sizes count), 0 when touching. */
-export function feetBetween(a, b, cell) {
-  const ra = ((a.sz || 1) * cell) / 2;
-  const rb = ((b.sz || 1) * cell) / 2;
-  const dx = Math.max(0, Math.abs(a.x - b.x) - ra - rb);
-  const dy = Math.max(0, Math.abs(a.y - b.y) - ra - rb);
-  return (Math.round(Math.max(dx, dy) / cell) + 1) * 5;
-}
+/** Feet between two tokens on the grid (space/way.js), 5 when they touch. */
+export const feetBetween = feetApart;
 
 const has = (t, c) => !!(t && Array.isArray(t.cond) && t.cond.includes(c));
 /** Advantage (1), disadvantage (-1) or neither from every reason there is, and the reasons to show: any of each cancel out. */
@@ -420,9 +415,6 @@ export function canPay(aslot, { slots = [], res = {}, max: max0 = {} } = {}) {
   }
   return { ok: true };
 }
-
-/** Conditions that set speed to 0 (the movement lock asks before moving) and those that only slow you. */
-export const SPEED_ZERO = ['grappled', 'restrained', 'paralyzed', 'stunned', 'petrified', 'unconscious'];
 
 /** Durations the DM can pick for a condition, in seconds (6 s = 1 turn); 0 = until removed. */
 export const DURATIONS = [[0, 'Until removed'], [6, '1 turn'], [60, '1 minute'], [600, '10 minutes'], [3600, '1 hour'], [28800, '8 hours']];

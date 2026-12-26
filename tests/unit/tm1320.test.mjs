@@ -135,10 +135,11 @@ test('paths: difficult ground, diagonals, enemies, spells and big creatures', ()
   assert.equal(walk(level(3, 1, []), [0, 0], [2, 0], { enemies: new Set([1]) }), null);
   assert.equal(walk(level(3, 1, []), [0, 0], [2, 0], { cost: new Map([[1, Infinity]]) }), null);
   assert.equal(walk(level(3, 1, []), [0, 0], [2, 0], { cost: new Map([[1, 2]]) }).ft, 15);
-  // a gap one square wide: a Large creature doesn't fit
+  // a gap one square wide: a Large creature squeezes through, at double cost there
   const wall = level(8, 6, down(4, 0, 5, [2]));
   assert.ok(walk(wall, [1, 2], [6, 2]));
-  assert.equal(findPath(gridWith(groundOf(wall, facts), new Set(), new Set()), [120, 180], [360, 180], { size: 2 }), null);
+  const large = findPath(gridWith(groundOf(wall, facts), new Set(), new Set()), [120, 180], [360, 180], { size: 2 });
+  assert.deepEqual([large.ft, large.squeeze], [30, true]);
 });
 
 test('paths: hidden things never give themselves away; a secret door is a wall', () => {

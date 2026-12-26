@@ -141,6 +141,9 @@ One short section per feature: who owns it, the main functions, the messages it 
   `apps/table/prefs.js` (what this browser remembers). Rooms and roofs: [Rooms, sight and paths](#rooms-sight-and-paths).
 - **First visit to a level:** `firstLit(at)` (`apps/table/screen/explore.js`) lights outdoors and the room arrived in; only with no known way in, as when a map
   opens, the start rooms (Party start, else stairs). The DM's `vGo` and the remote `rsTravel` both use it.
+- **Every level with one of the party on it is played,** not only the one on the DM's screen: `apps/table/dm/party-levels.js` says which those are (`partyLevels`), whether the players see something
+  on any of them (`partySees`: use it for rules and the log; `tokPlayers` knows only the level on the screen) and lights a room or shut tent as soon as a party token is in it (`lightParty`, before each push).
+  In a fight the level buttons move only the DM's view (`vGo(n, at, [])`).
 - **Messages:** `map`, `nomap`, `view`, `center`, `goto`, `live`, `trap`, `spark`.
 - **Tests:** `tests/e2e/table-parity.test.mjs` (golden sessions), `tests/e2e/table.test.mjs`, `tests/e2e/tm1410.test.mjs`.
 - **Watch for:** sessions are kept per campaign (see [Campaigns](#campaigns)).
@@ -190,9 +193,13 @@ One short section per feature: who owns it, the main functions, the messages it 
   `apps/table/combat/paths.js` (a drag's path), `apps/table/combat/hp.js` (the DM's HP menu, HP bar, bloodied mark, what an HP change shows),
   `apps/table/tokens/pictures.js` (`PICS`: token and monster pictures), `apps/table/move-limit.js` (how far this turn),
   `apps/table/screen/gore-marks.js` (blood splats and footprints), `apps/table/prints.js` (prints while the clock runs), `plugins/dnd/drag-warn.js` (opportunity attack warning), `plugins/dnd/bar-move.js`.
+- **The way walked:** `apps/table/dm/ways.js` remembers each drop's path (`walked`) and hands every square and the feet of a move to whoever asks (`board.wayOf`; no path known: the straight line). `rules/space/way.js` counts feet
+  (every second diagonal, crawling). `plugins/dnd/dm.js` `tick` looks once a token is out of the DM's hand (`board.held`), counts the feet and calls `hooks.moved(t, was, way)`: opportunity attacks, held creatures, zones and
+  traps (`plugins/dnd/dm-traps.js`) all go by that one way. `forced` (pushed, dragged along) and `tp` (teleported) are marks for one move only: no feet, no opportunity attacks.
+- **Speed:** `rules/speed.js` (a stat block's words, what holds still) and `plugins/dnd/speed.js` (`speedNow`, `moveLeft`), for the bar, the path's red part and the limit alike.
 - **Messages:** up `move`, `drag`, `ruler`, `spell`, `spellDel`, `use`.
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/tm1352.test.mjs`, `tests/unit/tm1352.test.mjs`, `tests/e2e/tm1353.test.mjs`, `tests/unit/tm1353.test.mjs`, `tests/e2e/tm1190.test.mjs` (deaths),
-  `tests/e2e/tm1150.test.mjs` (badges).
+  `tests/e2e/tm1150.test.mjs` (badges), `tests/unit/tm1424.test.mjs`, `tests/e2e/tm1424.test.mjs` (ways, levels, pushes).
 - **Watch for:** a token is a plain object on `V.tokens`. HP and conditions change only through the [game coordinator](#game-state-hp-conditions-turns), which tells
   the screens itself; after any other change (position, size, look) call `tokChanged()`. The token, combat and monster modules reach the screen
   code (saving, opening a map, live and TV pushes, the token menu and panels) through `apps/table/screen-link.js`. The token menu is

@@ -23,7 +23,7 @@ test('the DM’s table and a player’s page lend what the contract says; a plug
   const { dm, link } = await R.host();
   const { page, tok } = await R.join('Aria', link);
   assert.deepEqual(await run(dm, MISSING), ['camera.rpCentre', 'camera.rpGlide', 'ui.rpMode'], 'only a player’s own tools are missing on the DM’s table');
-  assert.deepEqual(await run(page, MISSING), ['net.rsTo'], 'only the DM’s sending is missing on a player’s page');
+  assert.deepEqual(await run(page, MISSING), ['board.solidFor', 'board.trapsUnder', 'board.wayOf', 'net.rsTo'], 'only what the DM’s table alone works out or sends is missing on a player’s page');
   assert.deepEqual(await run(dm, 'return [T.lent.net.role, typeof T.lent.game.dispatch, T.lent.net.RS === L.RS]'), ['dm', 'function', true]);
   assert.deepEqual(await run(page, 'return [T.lent.net.role === t.scr.ROLE, T.lent.game.dispatch, T.lent.net.RPS === L.RPS]'), [true, null, true]);
   assert.equal(await run(dm, 'const was = t.cam.panX; try { T.lent.camera.panX = was + 5; } catch { /* refused */ } return t.cam.panX === was'), true, 'a plug-in can’t move the camera by writing to it');

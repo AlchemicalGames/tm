@@ -23,10 +23,11 @@ import { guardStart, stronger, wardUp } from './dm-guard.js';
 import { areaHit, escapeDc, heldBy, riderSave } from './dm-riders.js';
 import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, needsIt, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
-import { isSolidCell, mapScene } from '../../engine/scene/index.js';
+import { mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
-import { pushEnd } from '../../rules/push.js';
-import { charOf, damage, log, hooks } from './dm.js';
+import { heldPlace, pushEnd } from '../../rules/push.js';
+import { openBetween } from '../../rules/combat/opportunity.js';
+import { charOf, damage, log, hooks, settledDown } from './dm.js';
 import { B, hasStruck } from './bar-state.js';
 import { monsterSkill } from '../../rules/combat/read.js';
 import { factsOf, monOf } from './creature-facts.js';
@@ -426,11 +427,10 @@ export function healArea(caster, tplId, n, max, rid, spell) {
 }
 
 // ---- shoves and pushes: the token slides straight away, square by square, and stops at solid rock, walls, closed doors and
-// the map's edge (only the level on the DM's screen has its ground to hand; on another level nothing but the edge stops it).
+// the map's edge, on whichever level it is.
 // Returns how many squares it went.
 export function push(from, tgt, squares, toward = false) {
-  const solid = tgt.lv === mapScene.cur ? isSolidCell : () => false;
-  const { x, y, moved } = pushEnd(from, tgt, squares, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, solid, wall: board.wallsFor(tgt), toward });
+  const { x, y, moved } = pushEnd(from, tgt, squares, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, solid: board.solidFor(tgt), wall: board.wallsFor(tgt), toward });
   if (!moved) {
     if (!toward) ui.toast(`${tgt.nm || 'It'} can’t be pushed that way (a wall).`, true);
     return 0;
@@ -587,28 +587,32 @@ function draw() {
 export const contests = () => [...C.values()].map((r) => ({ ...r }));
 
 // ---- a grappler that moves drags what it holds along (its speed is already halved while it does)
-function drag(t, was) {
-  if (!t || !was || was.lv !== t.lv) return;
-  const dx = t.x - was.x;
-  const dy = t.y - was.y;
-  if (!dx && !dy) return;
+function drag(t, was, way) {
+  if (t.tp) return; // a teleport takes nobody along: out of reach, the hold ends
   let any = false;
+  const rock = board.solidFor(t);
+  const free = (at) => {
+    const on = new Set(squaresOf(at, CELL));
+    return !squaresOf(at, CELL).map((k) => k.split(',').map(Number)).some(([x, y]) => rock(x, y)) && !board.V.tokens.some((o) => o.id !== at.id && o.lv === at.lv && !o.sw && !(o.cond || []).includes('dead') && squaresOf(o, CELL).some((k) => on.has(k)));
+  };
+  const open = (a, b) => openBetween(a, b, CELL, board.wallsFor({ ...a, sz: 1 }));
   for (const g of board.V.tokens) {
     if (g.gb !== t.id || g.lv !== t.lv || !(g.cond || []).includes('grappled')) continue;
-    g.x += dx;
-    g.y += dy;
-    g.forced = 1; // being dragged provokes no opportunity attacks
+    const to = heldPlace(t, g, was, way.each, { cell: CELL, cols: mapScene.cols, rows: mapScene.rows, free, open });
+    if (!to) continue; // no room for it anywhere beside them: it stays, and is out of reach
+    const from = { x: g.x, y: g.y };
+    Object.assign(g, to, { forced: 1 }); // being dragged provokes no opportunity attacks
     any = true;
-    dragAsk(t, g, dx, dy);
+    dragAsk(t, g, from);
   }
   if (any) game.tokChanged();
 }
 // the grappler moved: drag the creature along (the rope stays; half speed unless it is two or more sizes
 // smaller), or let go (the grapple and the rope end, and it stays where it was). Asked of whoever moves the grappler.
 const ASKED = new Map(); // grappled id -> its place before this move (until answered)
-function dragAsk(t, g, dx, dy) {
+function dragAsk(t, g, from) {
   const prev = ASKED.get(g.id);
-  ASKED.set(g.id, { x: (prev ? prev.x : g.x - dx), y: (prev ? prev.y : g.y - dy), by: t.id });
+  ASKED.set(g.id, { x: (prev || from).x, y: (prev || from).y, by: t.id });
   if (prev) return; // still waiting for the answer to the first move
   askOf(t, { t: 'prompt', kind: 'drag', id: g.id, nm: String(g.nm || 'It').slice(0, 64), ...(halfSpeed(t, g) ? {} : { n: 1 }) }, { live: () => g.gb === t.id, panel: (pid) => dragBox(t, g, pid) });
 }
@@ -686,6 +690,7 @@ function tick() {
   for (const g of board.V.tokens) {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;
     const h = game.tokById(g.gb);
+    if (h && !(settledDown(g) && settledDown(h))) continue; // one is on the move: what it holds comes along first
     const out = (x) => (x.cond || []).some((c) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'].includes(c));
     if (!h || out(h) || out(g) /* either one */ || h.lv !== g.lv || gapFt(g, h, CELL) > (h.k === 'p' ? 5 : reachOfMonster(monOf(h)))) { // out of its reach
       delete g.gb;

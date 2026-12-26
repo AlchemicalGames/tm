@@ -9,7 +9,7 @@ import { sheetState, slotsLeft } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { canPay, readSheet, resourcesOf, supDie } from '../../rules/actions.js';
 import { canReact, gapFt, sizeRank } from '../../rules/effects.js';
-import { canSee, enemies, isHostile, reachOfCharacter } from '../../rules/combat/opportunity.js';
+import { cameAlong, canSee, enemies, isHostile, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { norm } from '../../rules/features.js';
 import { CELL } from '../../stamps/art/index.js';
 import { charOf } from './dm.js';
@@ -78,7 +78,7 @@ function answers(t, c, on) {
 /**
  * Offer a character every reaction it has for this moment: an attack with it ('strike': Riposte, Sentinel, Brace), a damage
  * reduction ('reduce': Parry) or anything else ('slot'). `other`: who did it; `how`: how it was attacked (m, r, t, s);
- * `came`: where the one that comes into `reach` was; `hurt`: the friend it happened to, when it wasn't them; `types`: the damage's types, for what answers damage before it lands.
+ * `came`: the way (every square) of the one that may have come into `reach`, and whether nothing is between them there; `hurt`: the friend it happened to, when it wasn't them; `types`: the damage's types, for what answers damage before it lands.
  */
 export function offerSlots(t, on, other, extra = {}, how = 'm', { hurt = null, types = null, live = null, came = null, reach = 5 } = {}) {
   const c = charOf(t);
@@ -92,10 +92,10 @@ export function offerSlots(t, on, other, extra = {}, how = 'm', { hurt = null, t
     const helps = !x.wpn && (/^ally|^damaged$/.test(on) && (!!hurt || x.trigAlly));
     const from = helps ? hurt || t : other;
     if ((x.trigFt || x.wpn) && !from) continue;
-    if (from && from !== t && x.trigFt && gapFt(t, from, CELL) > x.trigFt) continue;
-    if (x.wpn && gapFt(t, other, CELL) > reachOfCharacter(c, sheetState(t.sh))) continue;
-    // it came that near only now (`came`: where it was)
-    if (came && (gapFt(t, came, CELL) <= (x.trigFt || reach) || gapFt(t, other, CELL) > (x.trigFt || reach))) continue;
+    if (from && from !== t && x.trigFt && !came && gapFt(t, from, CELL) > x.trigFt) continue;
+    if (x.wpn && !came && gapFt(t, other, CELL) > reachOfCharacter(c, sheetState(t.sh))) continue;
+    // it came that near only now, somewhere along its way
+    if (came && !cameAlong(t, other, came.each, x.trigFt || reach, CELL, { alt: board.V.diag === 'alt', clear: came.clear })) continue;
     if ((x.wpn || x.spell) && other && !sees(t, other)) continue;
     if (x.cost && !canPayRes(t, c, x.cost)) continue;
     if (x.trigSize === 'large' && other && sizeRank(other, library.srd) < 3) continue; // Giant Killer

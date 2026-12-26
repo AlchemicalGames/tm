@@ -202,16 +202,16 @@ export function fxSeed(T) {
   return (h >>> 0) % 100000;
 }
 export function fxCostMap(lv) {
-  const L = V.tpls.filter((T) => T.lv === lv && fxOf(T) && (FX[T.fx].dt || FX[T.fx].blk));
+  const L = V.tpls.filter((T) => T.lv === lv && (T.dif || (fxOf(T) && (FX[T.fx].dt || FX[T.fx].blk))));
   const k =
-    lv + '|' + L.map((T) => [T.id, T.x, T.y, T.ft, T.ang, T.sh, T.w, (T.gone || []).length].join(':')).join(';');
+    lv + '|' + L.map((T) => [T.id, T.x, T.y, T.ft, T.ang, T.sh, T.w, (T.gone || []).length, T.dif || 0].join(':')).join(';');
   if (k === FXCK && FXCM) return FXCM;
   FXCK = k;
   FXCM = new Map();
   for (const T of L) {
-    const F = FX[T.fx],
-      m = F.blk ? Infinity : F.dt;
-    for (const [x, y] of fxCells(T)) {
+    const F = (fxOf(T) && FX[T.fx]) || { n: T.nm },
+      m = F.blk ? Infinity : Math.max(F.dt || 0, T.dif > 1 ? T.dif : T.dif ? 2 : 0); // Plant Growth and Wall of Thorns: 4 ft for each
+    for (const [x, y] of F.dt || F.blk ? fxCells(T) : tplCells(T)) {
       const key = x + ',' + y,
         o = FXCM.get(key);
       if (!o || m > o.m) FXCM.set(key, { m, nm: F.n });

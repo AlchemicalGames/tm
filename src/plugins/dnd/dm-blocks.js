@@ -14,6 +14,7 @@ import { slug } from '../../rules/slot-apply.js';
 import { diceList } from '../../rules/blocks/dice.js';
 import { upDice } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { speedIn } from '../../rules/speed.js';
 import { heldBy } from './dm-riders.js';
 import { spotsBy } from './dm-spots.js';
 import { rollDie } from '../../core/random.js';
@@ -256,8 +257,9 @@ function transform(t, key, sp, { cc, dur, l }) {
   game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp, aid: undefined } });
   // a character keeps their sheet; the beast's attacks join their bar (the DM's next sheet carries their rows)
   if (t.k === 'p') {
-    t.spd = parseInt(M.sp, 10) || 0;
-    t.shp = { n: M.n, ac: parseInt(M.ac, 10) || 10, spd: t.spd, ...(cc ? {} : { off: 1 }) }; // what its player's screen shows; off: they can change back
+    const best = speedIn(M.sp) || { ft: 30, by: '' };
+    t.spd = best.ft;
+    t.shp = { n: M.n, ac: parseInt(M.ac, 10) || 10, spd: t.spd, ...(best.by ? { by: best.by } : {}), ...(cc ? {} : { off: 1 }) }; // what its player's screen shows; off: they can change back
   }
   if (t.k === 'p' && t.sh) {
     const pre = slug(M.n) + '/';
@@ -373,33 +375,20 @@ export function onTurn(t, prev) {
     if (t.k === 'p') tell(t, `${C.sp}: you ${C.cmd ? 'must ' + C.cmd : C.what.replace(/^is /, 'are ').replace(/^(obeys|follows|attacks|must)/, (m) => ({ obeys: 'obey', follows: 'follow', attacks: 'attack', must: 'must' })[m])}`);
   }
 }
-/** A token moved (was: where from): difficult ground it crossed, zones it entered. */
-export function onMoved(t, was) {
+/** A token moved (was: where from; way: every square): zones it entered, and a line for the difficult ground of a spell it crossed (its path has counted that). */
+export function onMoved(t, was, way) {
   if (!t || !was) return;
   for (const T of board.V.tpls || []) {
     if (T.lv !== t.lv || (!T.dif && !T.zn)) continue;
     const near = zoneCells(T);
     if (T.zn && inside(t, near) && !inside({ ...t, x: was.x, y: was.y }, near)) zoneRun(T, t, 'enter');
-    if (!T.dif || t.tp) continue; // (a teleport crosses nothing)
-    const n = crossed(was, t, cellsOf(T));
+    if (!T.dif || t.forced || !way) continue; // (a push or a teleport walks through nothing)
+    const cells = cellsOf(T);
+    const n = way.each.slice(1).filter(([x, y]) => inside({ ...t, x, y }, cells)).length;
     if (!n) continue;
     const ft = n * 5 * ((T.dif > 1 ? T.dif : 2) - 1); // Plant Growth and Wall of Thorns cost 4 ft per foot
-    if (t.sh) {
-      t.sh = { ...t.sh, ft: (t.sh.ft || 0) + ft };
-      game.tokChanged();
-    }
     say(t, ` crossed ${n * 5} ft of difficult ground (${T.nm}): +${ft} ft of movement`, true);
   }
-}
-function crossed(a, b, cells) {
-  const x0 = Math.floor(a.x / CELL);
-  const y0 = Math.floor(a.y / CELL);
-  const x1 = Math.floor(b.x / CELL);
-  const y1 = Math.floor(b.y / CELL);
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  let k = 0;
-  for (let i = 1; i <= n; i++) if (cells.has(Math.round(x0 + ((x1 - x0) * i) / n) + ',' + Math.round(y0 + ((y1 - y0) * i) / n))) k++;
-  return k;
 }
 /** A player moved their proxy (act 'pxmv'), or the DM did from the bar. */
 export function pxmv(me, d) {

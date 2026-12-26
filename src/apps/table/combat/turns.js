@@ -8,7 +8,7 @@ import { V } from '../../../viewer/board.js';
 import { nextFrame } from '../../../viewer/frame.js';
 import { $ } from '../../../viewer/view.js';
 import { game } from '../game-link.js';
-import { RP, RPS, RS, rpInitPrompt, rpSend } from '../net-link.js';
+import { RP, RPS, RS, partyLevels, partySees, rpInitPrompt, rpSend } from '../net-link.js';
 import { screenLink } from '../screen-link.js';
 import { tokById, tokPlayers } from '../screen/spell-areas.js';
 import { scr } from '../screen/state.js';
@@ -25,7 +25,7 @@ import { PICS, picKey } from '../tokens/pictures.js';
    far right. Ties are settled at random once. Monsters placed or revealed mid-combat join where their number belongs. */
 export const CB = { on: false, started: false, round: 1, ord: [], pos: 0, wait: [], need: new Map(), rx: null };
 // CB is read everywhere; only the game coordinator writes it (src/game/turns.js has the rules). These ask it.
-export const cbVis = (t) => t.lv === mapScene.cur && tokPlayers(t);
+export const cbVis = (t) => partySees(t) ?? tokPlayers(t);
 export const cbRemote = (id) => RS && [...RS.pl.values()].find((p) => p.tok === id);
 export const cbDead = (t) => (t.cond || []).includes('dead');
 /** What a monster or NPC adds to its initiative: its stat block's Dexterity modifier. */
@@ -35,8 +35,11 @@ const dexOf = (t) => {
 };
 /** Those who take turns: every creature, but not a marker a spell moves about (Spiritual Weapon). */
 const inOrder = () => V.tokens.filter((t) => !t.sw);
-const fighters = () =>
-  inOrder().map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t), hidden: !!t.hide, mod: dexOf(t) }));
+/** A fight goes on wherever somebody of the party is, not on whatever level the DM looks at. */
+const fighters = () => {
+  const on = partyLevels() || new Set([mapScene.cur]);
+  return inOrder().map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: on.has(t.lv), seen: cbVis(t), hidden: !!t.hide, mod: dexOf(t) }));
+};
 export function cbStart() {
   if (!V.loaded) {
     toast('Open a map first.');
