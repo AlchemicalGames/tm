@@ -179,6 +179,7 @@ export function barOf(s, L, c) {
       if (b.convert) o.flex = 1;
       else if (b.n < 0) o.recover = b.res === 'pact' ? { pact: 1 } : { up: v(b.up) };
       else o.cost = { ...(o.cost || {}), [b.res]: b.n };
+      if (b.days) o.wait = { res: b.res, days: b.days, lvl: L };
     } else if (b.b === 'heal') {
       if (b.pool) o.loh = 1;
       else if (b.budget) o.preserve = v(b.budget);

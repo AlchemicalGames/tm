@@ -9,12 +9,12 @@
 //   match  the words a sheet's name must have to be this entry (default: its name)
 //   ref    an existing slot id (SRD gear and potions already slots): the entry adds its price and tab to that slot
 //   weapon:  base (a weapon slot id: 'weapon.longsword'), bonus (0–3), extra { dice, type } on a hit, props (text),
-//            range { ft, long }, rider { save, dc, cond, push } after a hit
+//            returns (true: thrown, it comes back by itself), range { ft, long }, rider { save, dc, cond, push } after a hit
 //   armour:  base (an armour key: 'padded' … 'plate'; a shield has none), bonus (magic), resist (a damage type)
 //   wear:    blocks that work while it is carried (bonus to ac / save / check, defence, speed, advantage, sense)
 //   use:     blocks when it is used (heal, tempHP, condition, buff, damage, save…), when ('action' | 'bonus' | 'free'),
 //            aim ('self' | 'ally' | 'foe' | 'point' | 'area'), area { sh, ft, w, from }, range { ft }, uses (1: used up), charges { n, per ('dawn' |
-//            'long' | 'short'), back (text, e.g. '1d6+1') }, cast (a spell's name: a scroll or wand casts it)
+//            'long' | 'short' | 'never'), back (text, e.g. '1d6+1'), days (a week: 7), most (this many at once) }, cast (a spell's name: a scroll or wand casts it)
 // No attunement (Hugh): an item works as soon as it is carried or worn.
 
 export const TYPES = ['weapon', 'armour', 'shield', 'item', 'consumable'];
@@ -76,6 +76,7 @@ export function checkEntry(e) {
   if (e.bonus !== undefined && !(Number.isInteger(+e.bonus) && +e.bonus >= 0 && +e.bonus <= 3)) out.push('bonus must be 0–3');
   if (e.extra && !/^\d*d\d+(\s*[+-]\s*\d+)?$/.test(String(e.extra.dice || ''))) out.push('extra damage needs dice like 1d6');
   if (e.charges && !(+e.charges.n > 0)) out.push('charges need a number');
+  if (e.charges && ![undefined, '', 'dawn', 'long', 'short', 'never'].includes(e.charges.per)) out.push('charges come back at dawn, on a long or short rest, or never');
   if (e.area && !(e.area.sh && e.area.ft > 0)) out.push('an area needs a shape and a size');
   for (const k of ['wear', 'use']) if (e[k] !== undefined && !Array.isArray(e[k])) out.push(k + ' must be a list of blocks');
   return out;
@@ -102,7 +103,7 @@ export function compile(e, slots = new Map()) {
   const wearFx = list(e.wear).length ? [{ b: 'buff', look: 'wear.' + e.id.replace(/^[a-z]+\./, ''), n: e.name, self: true, has: list(e.wear) }] : [];
   if (e.type === 'weapon') {
     const base = get(e.base) || {};
-    const hit = list(base.hit).map((b) => (b && b.b === 'attack' ? { ...b, ...(e.bonus ? { magic: +e.bonus } : {}), ...(e.props ? { props: e.props } : {}),
+    const hit = list(base.hit).map((b) => (b && b.b === 'attack' ? { ...b, ...(e.bonus ? { magic: +e.bonus } : {}), ...(e.props ? { props: e.props } : {}), ...(e.returns ? { returns: true } : {}),
       ...(e.range && e.range.ft ? { rng: +e.range.ft, ...(e.range.long ? { lng: +e.range.long } : {}) } : {}) } : b));
     if (!hit.length) hit.push({ b: 'attack', kind: 'melee', ab: 'str', dice: '1d6', type: 'slashing', ...(e.bonus ? { magic: +e.bonus } : {}) });
     const r = e.rider || null;
@@ -121,7 +122,7 @@ export function compile(e, slots = new Map()) {
   // an item or a consumable
   const use = list(e.use).slice();
   if (e.cast) use.push({ b: 'note', tell: true, say: `casts ${e.cast}` });
-  if (e.charges && +e.charges.n > 0) use.push({ b: 'resource', res: e.id, n: -1, max: String(+e.charges.n), per: e.charges.per || 'dawn', label: 'charges', red: true });
+  if (e.charges && +e.charges.n > 0) use.push({ b: 'resource', res: e.id, n: -1, max: String(+e.charges.n), per: e.charges.per === 'never' ? '' : e.charges.per || 'dawn', label: 'charges', red: true });
   // Hugh (2026-12-12): only a consumable counts down when used; any other item stays
   if (e.type === 'consumable' && !(e.charges && +e.charges.n > 0)) use.push({ b: 'resource', item: true, n: -1 });
   const hits = use.some((b) => b && b.b === 'attack'); // used by an attack roll: what follows is what a hit does
@@ -130,7 +131,7 @@ export function compile(e, slots = new Map()) {
   if (!always.length || (e.text && !use.some((b) => b.b !== 'resource'))) always.push({ b: 'note', tell: true, say: e.text ? `uses ${e.name} (Text only: the DM decides what it does)` : `uses ${e.name}` });
   return { ...own, kind: 'item', when: e.when || (use.some((b) => b.b !== 'resource' && b.b !== 'note') || e.cast ? 'action' : 'passive'), for: 'item', icon: e.icon || (e.type === 'consumable' ? 'potion' : 'use'),
     ...(e.aim ? { aim: e.aim } : {}), ...(e.range && e.range.ft ? { range: { ft: +e.range.ft } } : {}),
-    ...(e.charges && +e.charges.n > 0 ? { charges: { n: +e.charges.n, per: e.charges.per || 'dawn', ...(e.charges.back ? { back: e.charges.back } : {}) } } : {}),
+    ...(e.charges && +e.charges.n > 0 ? { charges: { n: +e.charges.n, per: e.charges.per || 'dawn', ...(e.charges.back ? { back: e.charges.back } : {}), ...(+e.charges.days > 1 ? { days: +e.charges.days } : {}), ...(+e.charges.most > 1 ? { most: +e.charges.most } : {}) } } : {}),
     ...(e.area && e.area.sh ? { area: { w: 5, from: 'point', ...e.area } } : {}), ...(e.cast ? { cast: e.cast } : {}), ...(hits ? { hit: use.filter((b) => !own2(b)) } : {}), always, ...(e.anim ? { anim: e.anim } : { anim: { use: e.type === 'consumable' ? 'curewounds' : 'buff' } }), ...meta };
 }
 
@@ -139,13 +140,16 @@ export function armourySlots(entries, slots) {
   return { file: 'armoury', slots: list(entries).filter((e) => e && e.id && e.name).map((e) => compile(e, slots)) };
 }
 
-/** What gear.js needs for armour, shields and worn items: name → { kind, a, bonus, wear } (lowercased names). */
+/** What gear.js needs to know what a carried thing is, and an armour's or shield's numbers. */
 export function gearTable(entries) {
   const out = [];
   for (const e of list(entries)) {
     if (!e || !e.name) continue;
-    if (e.src === 'SRD' && !e.rarity && !+e.bonus) continue; // plain SRD armour: gear.js's own table already knows it
-    if (e.type === 'armour' && ARMOUR_BASE[e.base]) out.push({ n: e.name, match: e.match || '', kind: 'armour', a: armourRow(e), bonus: +e.bonus || 0, id: e.id });
+    const worn = e.type === 'armour' || e.type === 'shield';
+    // plain SRD armour: gear.js's own table has its numbers; here so a Chain Mail is never the Chain
+    if (worn && e.src === 'SRD' && !e.rarity && !+e.bonus) out.push({ n: e.name, match: e.match || '', kind: 'plain' });
+    else if (!worn) out.push({ n: e.name, match: e.match || '', kind: e.type === 'weapon' ? 'weapon' : 'item', magic: !!e.rarity });
+    else if (e.type === 'armour' && ARMOUR_BASE[e.base]) out.push({ n: e.name, match: e.match || '', kind: 'armour', a: armourRow(e), bonus: +e.bonus || 0, id: e.id });
     else if (e.type === 'shield') out.push({ n: e.name, match: e.match || '', kind: 'shield', bonus: 2 + (+e.bonus || 0), id: e.id });
   }
   return out;

@@ -7,6 +7,7 @@
 // TM1.24.0 (C): in the home page's look (shared/look.js): six big kind tiles with counts, New item / Import / Export all
 // beside the title, the list grouped under headings with damage or properties under each name and the price on the right;
 // on the right the item card (four stat boxes, how it looks, Try it) and under it the editor, in its same column.
+import { backSay } from '../../rules/charges.js';
 import { el } from '../../ui/dom.js';
 import { mountShell } from '../../ui/shell.js';
 import { createSettings } from '../../core/settings.js';
@@ -389,7 +390,8 @@ function drawEditor() {
     if (more.length) fs.append(el('p', { class: 'arNote', text: 'Also: ' + more.map((x) => (BLOCKS[x.b] ? BLOCKS[x.b].say(x) : x.b)).join(', ') }));
     fs.append(field('Takes', pickOf('when', [['', 'an action'], ['bonus', 'a bonus action'], ['free', 'no action']])));
     fs.append(el('p', { class: 'arNote', text: e.type === 'consumable' ? 'Used up: one fewer each time it’s used (unless it has charges).' : 'Not used up: using it doesn’t count it down (charges, if any, come back).' }));
-    fs.append(field('Charges', el('div', { class: 'two' }, [inp('charges.n', 'number', num), pickOf('charges.per', [['', 'back at dawn'], ['long', 'back on a long rest'], ['short', 'back on a short rest']]), inp('charges.back')]), 'How many, when they come back, and how many come back (e.g. 1d6+1)'));
+    fs.append(field('Charges', el('div', { class: 'two' }, [inp('charges.n', 'number', num), pickOf('charges.per', [['', 'back at dawn'], ['long', 'back on a long rest'], ['short', 'back on a short rest'], ['never', 'never come back']]), inp('charges.back')]), 'How many, when they come back, and how many come back (e.g. 1d6+1)'));
+    fs.append(field('Days and most at once', el('div', { class: 'two' }, [inp('charges.days', 'number', num), inp('charges.most', 'number', num)]), 'Days before they come back (7: once a week), and how many can be spent in one use'));
     fs.append(field('Casts a spell', inp('cast'), 'A scroll or a wand: the spell’s name'));
     parts.push(fs);
   }
@@ -425,7 +427,7 @@ function drawPreview() {
     lines.unshift(`AC ${a[2] + (+e.bonus || 0)}${a[3] === 99 ? ' + Dex' : a[3] ? ' + Dex (max 2)' : ''}${a[4] ? ` · Str ${a[4]}` : ''}${a[5] ? ' · stealth disadvantage' : ''}`);
   }
   if (e.type === 'shield') lines.unshift(`+${2 + (+e.bonus || 0)} AC`);
-  if (e.charges && +e.charges.n) lines.push(`${e.charges.n} charges, back ${e.charges.per === 'long' ? 'on a long rest' : e.charges.per === 'short' ? 'on a short rest' : 'at dawn'}${e.charges.back ? ` (${e.charges.back})` : ''}`);
+  if (e.charges && +e.charges.n) lines.push(`${e.charges.n} charges, ${backSay(e.charges)}${e.charges.back ? ` (${e.charges.back})` : ''}`);
   if (e.cast) lines.push('Casts ' + e.cast);
   const card = el('div', { class: 'arCard', attrs: { title: 'What a player sees in their Items tab' } }, [
     el('h4', {}, [document.createTextNode(e.name || 'New item'), ...(e.text ? [el('span', { class: 'arTag', text: 'Text only' })] : [])]),

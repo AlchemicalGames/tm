@@ -74,7 +74,7 @@ test('TM1.18.0 (A–D): play state on another map, Save session, a level-up, res
   assert.deepEqual(await run(page, 'return t.tokById("p2").cond'), [], 'conditions cleared');
   await run(page, 'const p = t.tokById("p2"); p.cond = ["prone"]; t.tokChanged();');
   await page.evaluate(async () => (await window.tmTable).fx.play.PL.restHooks.forEach((f) => f('short')));
-  assert.deepEqual(await run(page, 'return t.tokById("p2").cond'), [], 'a short rest too');
+  assert.deepEqual(await run(page, 'return t.tokById("p2").cond'), ['prone'], 'a short rest leaves them alone');
   // a level-up (the same name, Overwrite): items and coins stay, the rest is fresh
   await run(page, 'const p = t.tokById("p2"); p.hp = 9; p.cond = ["poisoned"]; t.tokChanged(); dm.fromPlayer({ tok: "p2" }, { t: "char", c: { ...arg, cls: "Ranger 6", lvl: 6, hp: 52 } });', RANGER);
   assert.ok(await until(() => run(page, 'return t.tokById("p2").hp === 52')), 'full HP at the new max');
@@ -122,7 +122,7 @@ test('TM1.18.0 (H4): the Items tab counts: bottom left, ▲ ▼ on hover, 0 take
   const one = await F.evaluate(() => [...document.querySelectorAll('#dnSlots .aslot.it')].filter((b) => ![...b.querySelectorAll('.iq')].some((q) => q.textContent !== 'on')).map((b) => b.getAttribute('aria-label')));
   // TM1.19.0 (on purpose): one of a thing shows no count (no ×1), and the coin pouch moved to the common items row
   // TM1.20.0 (on purpose): worn armour shows an “on” badge, which isn't a count
-  assert.deepEqual(one, ['Chain Mail', 'Shield', 'Longsword', 'Heavy Crossbow', 'Potion of Giant Strength'], 'every item with more than one shows its count');
+  assert.deepEqual(one, ['Chain Mail', 'Shield', 'Longsword', 'Heavy Crossbow', 'Potion of Hill Giant Strength'], 'every item with more than one shows its count');
   await F.hover(potion);
   await F.click(potion + ' .qa.up');
   await F.waitForFunction((s) => document.querySelector(s + ' .iq')?.textContent === '×3', potion);

@@ -985,6 +985,7 @@ function fightOver() {
   const over = new Set([...OWN_END, ...fxEnding('start of your next turn'), ...fxEnding('end of your turn')]);
   for (const t of board.V.tokens) {
     delete t.zst; // what an area did to it on a turn of that fight
+    if (t.sh && t.sh.th) applySheet(t, { ...t.sh, th: undefined }); // every thrown weapon is picked up again
     for (const c of over) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);
   }
 }

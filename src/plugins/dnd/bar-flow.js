@@ -26,7 +26,8 @@ import { startAim, cancelAim, aiming } from './aim.js';
 import { B, DM, BAR, nm, fxOf, howOf, ORD, aboutFoe, strike } from './bar-state.js';
 // the rarer flows (contests, potions, slot levels, areas, Metamagic…) load on first use: a player's first download stays in budget
 const more = (f) => void import('./bar-more.js').then(f);
-import { useObject, useItem, readyPick, ammo } from './bar-items.js';
+import { useObject, useItem, readyPick, ammo, magicAmmo, threw } from './bar-items.js';
+import { allThrown, staysThrown } from '../../rules/thrown.js';
 import { esc } from '../../ui/html.js';
 
 // ---- rolling: a player's own roll, or the DM's (a monster's, or a character he acts for, shown as theirs)
@@ -177,7 +178,7 @@ export function use(A, t, tab, slot = 0) {
       mods: (t.hit !== undefined && t.hit !== null) || t.spellAtk ? (target, ft) => aimEdge(A, target, t, ft) : null,
       label: () => (t.hit !== undefined && t.hit !== null ? ` · ${t.hit >= 0 ? '+' : ''}${t.hit} to hit` : t.spellAtk && A.c && A.c.sc ? ` · +${A.c.sc.atk} to hit` : t.atkBonus ? ` · +${t.atkBonus} to hit` : ''),
       // the weapon's choices (two hands, throw), remembered per weapon
-      toggles: t.tog && t.tog.length ? t.tog.map((g) => ({ ...g, on: !!(B.tog && B.tog[t.n + ':' + g.label]) })) : null,
+      toggles: choicesOf(A, t),
       togSet: (L) => { B.tog = B.tog || {}; for (const g of L) B.tog[t.n + ':' + g.label] = !!g.on; },
       pick: (p, all) => {
         B.armed = null;
@@ -207,6 +208,18 @@ export async function countered(A, t, tab, slot) {
   hideNext();
   B.queue = [];
   return true;
+}
+/** A plea that has to come at or under the level (Divine Intervention): when it did, it is days before the next one. */
+function answered(A, t, total) {
+  const { res, days, lvl } = t.wait;
+  const yes = total <= lvl || lvl >= 20;
+  if (yes) patch(A, (sh) => { sh.dy = { ...(sh.dy || {}), [res]: days }; });
+  logUse(A, yes ? `${t.n}: answered! Not again for ${days} days` : `${t.n}: no answer this time`);
+}
+/** The choices beside the aim (two hands, throw, a magic arrow), as they were last left. */
+function choicesOf(A, t) {
+  const L = [...(t.tog || []), ...magicAmmo(A, t)];
+  return L.length ? L.map((g) => ({ ...g, on: !!((B.tog && B.tog[t.n + ':' + g.label]) ?? g.on) })) : null;
 }
 /** The cast itself does nothing but make it ready to use. */
 const only = (t) => !!(t.k === 'spell' && !t.again && t.info && t.info.again && t.info.again.only);
@@ -249,9 +262,12 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
   // an attack: d20 + to hit, with advantage or disadvantage from the conditions and range; then the DM decides
   const atkV = t.spellAtk ? (A.c && A.c.sc && A.c.sc.atk) || t.atkBonus || 0 : t.hit;
   if (((t.hit !== undefined && t.hit !== null) || t.spellAtk) && tgt) {
-    // with Ammo depletion on, no arrows (or no daggers left to throw): the weapon can't be used
-    const thrown = !t.ammo && !!((pick && pick.tog && pick.tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5));
-    if (A.kind === 'pc' && !extra.free && (t.ammo || thrown) && !ammo(A, t, thrown, true)) return;
+    const thrown = !t.ammo && !!((t.ranged && /thrown/i.test(t.props || '')) || (pick && pick.tog && pick.tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5));
+    const away = A.kind === 'pc' && A.fighting && !extra.free && staysThrown(t); // a weapon that leaves the hand when it is thrown
+    if (away && allThrown(A.c, A.st.sh, t.n)) return void ui.toast(`${t.n}: it’s lying where it was thrown. Click it to pick it up.`, true);
+    if (pick && pick.tog && pick.tog.ammo) t = { ...t, mg: 1, shot: pick.tog.ammo }; // a magic arrow
+    // with Ammo depletion on and no arrows left, the weapon can't be used
+    if (A.kind === 'pc' && !extra.free && t.ammo && !ammo(A, t, true)) return;
     if (!extra.free) spend(A, t, tab, extra.slot);
     if (t.onUse && !extra.free) t.onUse(); // a thrown flask is gone now, not when it was picked
     // a rider armed before the roll (+ to hit), a toggle picked while aiming (versatile, −5 / +10…)
@@ -260,7 +276,8 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     const label = (extra.label || `${t.n} ${t.spellAtk ? 'spell attack' : 'attack'} vs ${nm(tgt)}`).slice(0, 80);
     t = asThrown(t, pick.ft ?? 5, tog);
     const fx = (tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && pick && pick.ft > 5) ? 't' : fxOf(t);
-    if ((t.ammo || thrown) && A.kind === 'pc' && !extra.free) ammo(A, t, thrown); // an arrow, a bolt… (Ammo depletion)
+    if (t.ammo && A.kind === 'pc' && !extra.free) ammo(A, t); // an arrow, a bolt… (Ammo depletion)
+    if (away && thrown) threw(A, t);
     // the conditions as they are now: a second strike no longer has what the first used up. A reaction may not see its target.
     const feet = pick.ft ?? (Number.isFinite(tgt.x) ? feetBetween(A.t, tgt, CELL, board.V.diag === 'alt') : 5);
     let req = { dice: [20], bonus, ...(pick.forced ? { adv: pick.adv } : { edge: attackEdge(A, tgt, t, feet) }), label: /attack|riposte|sentinel/i.test(label) ? label : label + ' (attack)', ...to, pend: 1, fx, ...srcOf(A, t), ...(critOn(A, t) < 20 ? { cr: critOn(A, t) } : {}) };
@@ -326,7 +343,8 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
     selfEffects(A, t);
     // Divine Intervention…; Cutting Words' die comes off the roll it answers
-    if (t.rolls) roll(A, { dice: t.rolls, bonus: [], label: t.n, ...(t.trig === 'attacked' ? { neg: t.rolls.map((_, i) => i), ...(extra.of ? { of: extra.of } : {}) } : {}) });
+    const rolled = t.rolls && roll(A, { dice: t.rolls, bonus: [], label: t.n, ...(t.trig === 'attacked' ? { neg: t.rolls.map((_, i) => i), ...(extra.of ? { of: extra.of } : {}) } : {}) });
+    if (t.wait) rolled.then((r) => r && answered(A, t, r.total));
     if (t.vanish && DM.vanish) DM.vanish(A.t, t.n, t.vanish === 'stays');
     if (t.give === 'helped' && tgt && isFoe(A)(tgt)) cond(A, tgt, 'distracted', 1, { dur: 6 }); // Help against an enemy: the next attack on it has advantage
     else if (t.give && tgt) give(A, tgt, t);

@@ -23,6 +23,7 @@ import { sheetChange } from '../../rules/sheet-merge.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { inHand } from '../../rules/combat/opportunity.js';
+import { allThrown } from '../../rules/thrown.js';
 import { acMods, acWith, markCanMove, shapeAc, slowedDown } from '../../rules/effects.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses, armouryIn } from '../../rules/srd/load.js';
@@ -40,7 +41,7 @@ import { use, hideNext, onVerdict, cond } from './bar-flow.js';
 import { deathRoll } from './reactions.js';
 import { dragWarnStart } from './drag-warn.js';
 import { fxRow } from './bar-fx.js';
-import { granted } from './bar-items.js';
+import { granted, pickUp } from './bar-items.js';
 import { itemsHTML, itemTip, traitsHTML, traitTip, clickItem, stepItem, commonHTML, clickCommon } from './bar-itab.js';
 import { esc } from '../../ui/html.js';
 
@@ -167,7 +168,7 @@ function pcActor(t, sheet, stIn, F) {
   const ac0 = c ? { ...acNow(c, st.sh, (t.cond || []).includes('marmor')), ...shapeAc(t) } : null; // Mage Armor; another shape's own
   const am = acMods(t, 0, ac0);
   const ac = ac0 ? { ...ac0, ac: acWith(ac0.ac, am), how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
-  return { kind: 'pc', t, c, st, aslots: withGrants(t, st.sh, summoned(t, added(characterSlots(c, B.srd, opts()), t, st.sh.ax, c), c)), mine: !F.on || F.cur === t.id, fighting: F.on, ...spdOf(t, c, !!(ac && ac.slow)), ac, byDm: B.role === 'dm' };
+  return { kind: 'pc', t, c, st, aslots: withGrants(t, st.sh, summoned(t, added(characterSlots(c, B.srd, { ...opts(), sh: st.sh }), t, st.sh.ax, c), c)), mine: !F.on || F.cur === t.id, fighting: F.on, ...spdOf(t, c, !!(ac && ac.slow)), ac, byDm: B.role === 'dm' };
 }
 const spdOf = (t, c, slow) => {
   const { ft, how } = speedNow(t, c, slow);
@@ -482,8 +483,9 @@ function draw(A = actor()) {
       const icon = ICONS[t.ic] || ICONS[t.i] || ICONS.spell;
       const badge = (t.supDie || (t.cost && t.cost.sup)) && sup ? `<b class="c">d${sup}</b>` : ''; // locked: gold die badges only
       const orb = costOrb(t, rows, pay);
-      const cls = ['aslot', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}${STD.has(t.id) || FREE.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}">${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}"></i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
+      const lying = t.k === 'atk' && A.kind === 'pc' && allThrown(A.c, A.st.sh, t.n);
+      const cls = ['aslot', lying ? 'lying' : '', pay.ok ? '' : t.cost && t.cost.slot ? 'noslot' : 'cant', B.armed && B.armed.id === t.id ? 'aiming' : '', isNew(A, t) ? 'newf' : '', t.nomech ? 'nomech' : '', t.add ? 'ad' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}${STD.has(t.id) || FREE.has(t.id) ? ' std' : ''}" data-i="${i}" style="--kc:${KINDS[t.k].c}" aria-label="${esc(t.lbl || t.n)}"${lying ? ' title="Thrown: click to pick it up"' : ''}>${icon}<span>${esc(shortName(t.lbl || t.n))}</span>${badge}${orb}${t.nomech ? `<i class="mm" title="${t.nomech === 'tell' ? 'No game mechanic yet: tell the DM what you do' : 'No game mechanic yet: the DM handles it'}"></i>` : ''}${t.atk && A.st.sh.x && B.tab === 'a' && !used(A, 'a') && per > 1 ? `<b class="n">${A.st.sh.x}/${per}</b>` : ''}</button>`;
   };
   const own = [];
   const std = [];
@@ -732,6 +734,7 @@ function onClick(e) {
   const aimed = aimSlot(); // the slot being aimed, clicked again: back out
   if (aimed && aimed.n === t.n && (aimed.id || '') === (t.id || '')) return void cancelAim();
   document.getElementById('dnTip').hidden = true;
+  if (pickUp(A, t)) return; // thrown, and lying about
   // asks first when the Attack action's attacks are used, or the creature can't act
   const why = askWhy(A, t);
   if (why && !PL.lab && B.warned !== 'w:' + t.id && B.warned !== t.id) {

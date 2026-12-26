@@ -3,6 +3,7 @@
 // counters (ki, rage…); Extra Attack; distances; advantage and disadvantage from conditions; monster
 // attacks; spell areas from the SRD spell text. D&D 5E 2014, SRD 5.1. Rules help, never enforce: nothing here blocks
 // anything, the callers only show it.
+import { heldOf } from './thrown.js';
 import { feetApart } from './space/way.js';
 import { mod, parseDamage } from './character.js';
 import { sheetFeatures, norm, whenOf, featureIcon } from './features.js';
@@ -283,7 +284,7 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   T.a.push(...STANDARD.map((s) => ({ ...s, bon: s.chk ? (c.sk && c.sk[s.chk]) || 0 : undefined })));
   // two-weapon fighting: a bonus-action attack with the other light weapon
   const light = weapons.filter((w) => w.light && !w.ranged);
-  if (light.length >= 2 || (light.length === 1 && /\b2\b|two|pair|\(x2\)/i.test((c.atk[light[0].w] || {}).n || ''))) {
+  if (light.length >= 2 || (light.length === 1 && (heldOf(c, opts.sh, light[0].n) > 1 || /\b2\b|two|pair|\(x2\)/i.test((c.atk[light[0].w] || {}).n || '')))) {
     const w = light[light.length > 1 ? 1 : 0];
     const d = parseDamage(w.dmg);
     // Only the ability modifier comes off (a magic weapon's +1 stays); none with the Two-Weapon Fighting style
@@ -396,6 +397,7 @@ export function attackMods(attacker, target, aslot, ft) {
   for (const c of ['paralyzed', 'stunned', 'unconscious', 'petrified']) if (has(target, c)) plus.push('target ' + c);
   if (has(target, 'prone')) (ft <= 5 ? plus : minus).push(ft <= 5 ? 'target prone' : 'target prone (ranged)');
   if (aslot && aslot.lng && ft > aslot.rng && ft <= aslot.lng) minus.push('long range');
+  if (aslot && aslot.close && !aslot.ranged && ft <= aslot.close) minus.push(`target within ${aslot.close} ft`); // a lance
   if (aslot && aslot.ranged && attacker && attacker.near) minus.push('enemy within 5 ft');
   const crit = ft <= 5 && (has(target, 'paralyzed') || has(target, 'unconscious'));
   return { ...edgeOf(plus, minus), crit, plus, minus };

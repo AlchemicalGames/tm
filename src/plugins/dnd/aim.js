@@ -61,7 +61,7 @@ function wire() {
     if (tg && A && A.toggles) {
       const g = A.toggles[+tg.dataset.tg];
       g.on = !g.on;
-      if (g.on && g.dice) for (const o of A.toggles) if (o !== g && o.dice) o.on = false;
+      if (g.on) for (const o of A.toggles) if (o !== g && ((g.dice && o.dice) || (g.ammo && o.ammo))) o.on = false; // one kind of dice, one arrow
       if (A.togSet) A.togSet(A.toggles);
       banner();
       return;
@@ -219,7 +219,7 @@ function candidateAt(p) {
 function togOf(L) {
   const on = (L || []).filter((g) => g.on);
   if (!on.length) return null;
-  return { label: on.map((g) => g.label).join(' + ').slice(0, 30), hit: on.reduce((n, g) => n + (g.hit || 0), 0), bonus: on.reduce((n, g) => n + (g.bonus || 0), 0), ...(on.find((g) => g.dice) ? { dice: on.find((g) => g.dice).dice } : {}), ...(on.some((g) => g.thrown) ? { thrown: 1 } : {}) };
+  return { label: on.map((g) => g.label).join(' + ').slice(0, 30), hit: on.reduce((n, g) => n + (g.hit || 0), 0), bonus: on.reduce((n, g) => n + (g.bonus || 0), 0), ...(on.find((g) => g.ammo) ? { ammo: on.find((g) => g.ammo).ammo } : {}), ...(on.find((g) => g.dice) ? { dice: on.find((g) => g.dice).dice } : {}), ...(on.some((g) => g.thrown) ? { thrown: 1 } : {}) };
 }
 export function startAim(opts) {
   wire();

@@ -2,14 +2,17 @@
 // the DM hands items out. Right-click a token → Give item…, or Give item on the DM's
 // Items tab: an Armoury picker with search, the Armoury's tabs and a number (3 × Potion of Healing). The item goes in
 // what the creature carries (a character's `sh.gx`, a monster's or NPC's `t.gx`) and its player gets a card in the dock:
-// "The DM has given you a Flame Tongue". Take away (the Items tab's right-click, DM only) sets an item's count to 0.
+// "The DM has given you a Flame Tongue". Take away: the Items tab's right-click, DM only.
 import { game, net, ui } from '../table-api.js';
-import { DM, BAR } from './bar-state.js';
+import { B, DM, BAR } from './bar-state.js';
 import { sheetState } from '../../rules/character.js';
 import { MAX_GIFTS } from '../../rules/sheet-state.js';
-import { itemsOf } from '../../rules/gear.js';
+import { itemKind } from '../../rules/gear.js';
+import { given, taken } from '../../rules/item-give.js';
+import { matchSlot } from '../../rules/blocks/use.js';
+import { loadSlots } from '../../rules/srd/load.js';
 import { TABS, tabOf, priceText } from '../../rules/armoury.js';
-import { ARM, loadArmoury, entryFor } from './armoury-dm.js';
+import { ARM, loadArmoury } from './armoury-dm.js';
 import { esc } from '../../ui/html.js';
 
 const CSS = `#dnGive{position:fixed;right:calc(20px*var(--ui,1));top:calc(90px*var(--ui,1));width:calc(380px*var(--ui,1));max-height:70vh;display:flex;flex-direction:column;background:#1a1d24;border:1px solid #343a46;border-radius:12px;box-shadow:0 12px 30px #0009;z-index:60;color:#e8e3d6;font-size:calc(13px*var(--ui,1))}
@@ -28,22 +31,25 @@ function style() {
   document.head.append(s);
 }
 
-/** Put `q` of an item in what this token carries, and tell its player. */
-export function giveItem(t, name, q = 1) {
+const forSheet = (t) => !!((t.k === 'p' || t.npc) && DM.applySheet);
+/** What the slot files know of an item: its item slot and its weapon slot (each may be null). */
+async function slotsFor(name) {
+  const set = B.aslots || (await loadSlots(true).catch(() => null));
+  const all = set ? [...set.values()] : [];
+  return { slot: matchSlot(all, name, 'item'), weapon: itemKind(name).kind === 'weapon' ? matchSlot(all, name, 'weapon') : null };
+}
+
+/** Put `q` of an item in what this token carries, ready to use, and tell its player. */
+export async function giveItem(t, name, q = 1) {
   if (!t || !name) return;
   const n = Math.max(1, Math.min(99, Math.floor(+q) || 1));
-  const add = Array.from({ length: n }, () => name);
-  const e = entryFor(name);
-  if ((t.k === 'p' || t.npc) && DM.applySheet) {
+  const bits = await slotsFor(name);
+  if (forSheet(t)) {
     const sh = sheetState(t.sh);
     if ((sh.gx || []).length + n > MAX_GIFTS) return void ui.toast(`${t.nm || 'They'} can’t carry more: ${MAX_GIFTS} items have been added to this sheet. Take some off first.`, true);
-    sh.gx = [...(sh.gx || []), ...add];
-    if (sh.eq) sh.eq = [...sh.eq, ...itemsOf(DM.charOf ? DM.charOf(t) : null, sh).slice(-n).filter((g) => g.kind === 'weapon').map((g) => g.i)]; // a weapon is in hand from the start, as the sheet's own are
-    // a count set by hand (▲ ▼) would hide what was just given
-    if (sh.qn) for (const k of ['n:' + name.toLowerCase(), e && e.id, e && e.ref]) if (k && k in sh.qn) delete sh.qn[k];
-    DM.applySheet(t, sh);
+    DM.applySheet(t, { ...sh, ...given(sh, DM.charOf ? DM.charOf(t) : null, name, n, bits) });
   } else {
-    t.gx = [...(t.gx || []), ...add];
+    Object.assign(t, given(t, null, name, n, bits));
     if (game.tokChanged) game.tokChanged();
   }
   const RS = net.RS;
@@ -52,16 +58,15 @@ export function giveItem(t, name, q = 1) {
   ui.toast(`Gave ${n > 1 ? n + ' × ' : ''}${name} to ${t.nm || 'them'}.`);
 }
 
-/** Take an item away (a stolen ring): its count on the Items tab goes to 0. `key`: the Items tab row's key. */
-export function takeAway(t, key, name) {
-  if (!t || !key) return;
-  if ((t.k === 'p' || t.npc) && DM.applySheet) {
+/** Take an item away (a stolen ring), every one of them, with the attack it brought. */
+export async function takeAway(t, name) {
+  if (!t || !name) return;
+  const bits = { ...(await slotsFor(name)), all: true };
+  if (forSheet(t)) {
     const sh = sheetState(t.sh);
-    sh.qn = { ...(sh.qn || {}), [key]: 0 };
-    DM.applySheet(t, sh);
+    DM.applySheet(t, { ...sh, ...taken(sh, DM.charOf ? DM.charOf(t) : null, name, bits) });
   } else {
-    const i = (t.gx || []).findIndex((x) => String(x).toLowerCase() === String(name).toLowerCase());
-    if (i >= 0) t.gx = t.gx.filter((x) => String(x).toLowerCase() !== String(name).toLowerCase());
+    Object.assign(t, taken(t, null, name, bits));
     if (game.tokChanged) game.tokChanged();
   }
   if (BAR.redraw) BAR.redraw();

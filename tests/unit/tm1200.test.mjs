@@ -85,7 +85,7 @@ test('TM1.20.0: a magic weapon is its base weapon apart from what changed', () =
 
 test('TM1.20.0: magic armour and shields get their AC through gear.js; plain SRD armour keeps the old table', () => {
   const rows = gearTable([...SRD, { id: 'my.ward', name: 'Wardplate', type: 'armour', base: 'plate', bonus: 2, src: 'yours', price: 9000 }, { id: 'my.buckler', name: 'Bright Buckler', type: 'shield', bonus: 1, src: 'yours', price: 600 }]);
-  assert.ok(!rows.some((r) => r.n === 'Plate'), 'plain plate is gear.js\'s own');
+  assert.equal(rows.find((r) => r.n === 'Plate').kind, 'plain', 'plain plate is gear.js\'s own');
   setArmouryGear(rows);
   try {
     const k = itemKind('Wardplate');

@@ -111,7 +111,33 @@
      "type": "object"
     },
     "charges": {
-     "type": "object"
+     "type": "object",
+     "properties": {
+      "n": {
+       "type": "number"
+      },
+      "per": {
+       "enum": [
+        "dawn",
+        "long",
+        "short",
+        "never",
+        ""
+       ]
+      },
+      "back": {
+       "type": "string"
+      },
+      "days": {
+       "type": "number"
+      },
+      "most": {
+       "type": "number"
+      }
+     }
+    },
+    "returns": {
+     "type": "boolean"
     },
     "uses": {
      "type": "number"

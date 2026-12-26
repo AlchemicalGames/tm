@@ -5,6 +5,7 @@
 // time, the app picks the equipped set that matches the sheet's AC, and keeps any difference as "other bonuses" for that
 // state (armour on or off), so its numbers agree with D&D Beyond to start with.
 import { mod, classLevel } from './character.js';
+import { closest, known } from './item-name.js';
 
 /** SRD armour: [name pattern, kind, base AC, Dex cap (99 = none), Strength needed, stealth disadvantage]. */
 export const ARMOUR = [
@@ -18,23 +19,28 @@ export const armourIcon = (kind) => (kind === 'medium' || kind === 'heavy' ? 'ar
 const SHIELD = /\bshield\b/i;
 const WEAPON = /\b(club|dagger|greatclub|handaxe|javelin|light hammer|mace|quarterstaff|sickle|spear|crossbow|dart|shortbow|sling|battleaxe|flail|glaive|greataxe|greatsword|halberd|lance|longsword|maul|morningstar|pike|rapier|scimitar|shortsword|trident|war pick|warhammer|whip|blowgun|longbow|net|staff|sword|axe|bow|hammer)\b/i;
 
-// The Armoury's armour and shields (rules/armoury.js gearTable): [{ n, match, kind, a, bonus }], longest
-// names first, so "Mithral Plate" or "Dragonguard" get their own numbers before the SRD table's patterns
+// What the Armoury says each thing is (rules/armoury.js gearTable): [{ n, match, kind, a, bonus, magic }]. It is asked first, so
+// "Mithral Plate" gets its own numbers, a Flame Tongue is a weapon and a Staff of Healing isn't
 let ARMOURY = [];
-const wordsOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim().split(' ').filter(Boolean);
+const KINDS = new Map(); // each name's answer: the bar asks for every item at every draw
 export function setArmouryGear(rows) {
-  ARMOURY = (Array.isArray(rows) ? rows : []).filter((r) => r && r.n).map((r) => ({ ...r, w: wordsOf(r.match || r.n) })).sort((a, b) => b.w.length - a.w.length);
+  KINDS.clear();
+  ARMOURY = (Array.isArray(rows) ? rows : []).filter((r) => r && r.n).map((r) => known(r, { name: r.n, match: r.match, magic: r.magic, strict: r.kind === 'armour' || r.kind === 'shield' }));
 }
 function armouryKind(n) {
-  if (!ARMOURY.length) return null;
-  const have = new Set(wordsOf(n));
-  const r = ARMOURY.find((x) => x.w.length && x.w.every((w) => have.has(w)));
-  return r ? (r.kind === 'shield' ? { kind: 'shield', bonus: r.bonus || 2, arm: r.id } : { kind: 'armour', a: r.a, bonus: r.bonus || 0, arm: r.id }) : null;
+  const r = closest(ARMOURY, n);
+  if (!r || r.kind === 'plain') return null; // plain armour: the table above has it
+  if (r.kind === 'weapon' || r.kind === 'item') return { kind: r.kind };
+  return r.kind === 'shield' ? { kind: 'shield', bonus: r.bonus || 2, arm: r.id } : { kind: 'armour', a: r.a, bonus: r.bonus || 0, arm: r.id };
 }
 
 /** What an item is: { kind: 'armour' | 'shield' | 'weapon' | 'item', a: the armour row } */
 export function itemKind(name) {
   const n = String(name || '');
+  if (KINDS.size > 2000) KINDS.clear();
+  return KINDS.get(n) || KINDS.set(n, readKind(n)).get(n);
+}
+function readKind(n) {
   const own = armouryKind(n);
   if (own) return own;
   if (SHIELD.test(n) && !/shield (?:spell|of)\b/i.test(n)) return { kind: 'shield', bonus: 2 + magic(n) };
@@ -88,10 +94,11 @@ export function acFrom(c, items, eq) {
 }
 
 /** The set equipped when the player hasn't chosen one: every weapon, plus the armour/shield set that best matches the
- *  sheet's AC (exactly if it can; otherwise the best armour and a shield). */
+ *  sheet's AC (exactly if it can; otherwise the best armour and a shield). What was added at the table is only carried
+ *  until it is put on: the sheet's AC knows nothing of it. */
 export function startSet(c, items) {
-  const armours = items.filter((g) => g.kind === 'armour');
-  const shields = items.filter((g) => g.kind === 'shield');
+  const armours = items.filter((g) => g.kind === 'armour' && !g.added);
+  const shields = items.filter((g) => g.kind === 'shield' && !g.added);
   const weapons = items.filter((g) => g.kind === 'weapon').map((g) => g.i);
   const tries = [];
   for (const a of [null, ...armours]) for (const s of [null, ...shields]) tries.push([a, s]);
@@ -141,14 +148,14 @@ function acBase(c, sh) {
   };
 }
 
-/** Weapon rows (the sheet's attacks) whose item is in the gear list but not equipped: dimmed on the bar (still usable). */
+/** The names of weapons that are carried but not equipped, as the sheet's attacks and the items call them: dimmed on the bar (still usable). */
 export function unequippedWeapons(c, sh) {
-  const items = itemsOf(c, sh);
-  const eq = new Set(sh && Array.isArray(sh.eq) ? sh.eq : startSet(c, items));
+  const items = itemsOf(c, sh).filter((g) => g.kind === 'weapon');
+  const eq = new Set(sh && Array.isArray(sh.eq) ? sh.eq : startSet(c, itemsOf(c, sh)));
   const off = new Set();
-  for (const w of (c && c.atk) || []) {
-    const mine = items.filter((g) => g.kind === 'weapon' && same(g.n, w.n));
-    if (mine.length && !mine.some((g) => eq.has(g.i))) off.add(w.n);
+  for (const n of [...((c && c.atk) || []).map((w) => w.n), ...items.map((g) => g.n)]) {
+    const mine = items.filter((g) => same(g.n, n));
+    if (mine.length && !mine.some((g) => eq.has(g.i))) off.add(n);
   }
   return off;
 }

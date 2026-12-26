@@ -237,7 +237,7 @@ export function askSpot(t, spot, then) {
 }
 /** Nobody was there: the attack or the spell is used up all the same. */
 export function missedAir(A, t, tab, slot) {
-  if (t.ammo && A.kind === 'pc') ammo(A, t, false);
+  if (t.ammo && A.kind === 'pc') ammo(A, t);
   spend(A, t, tab, slot);
   if (t.onUse) t.onUse();
   B.toDm({ t: 'act', k: 'use', txt: `${t.n} at an empty square`.slice(0, 80), tab: B.tab });
@@ -403,20 +403,23 @@ export function recover(A, t, tab) {
     BAR.patch(A, (sh) => { sh.ps = 0; });
     return log(A, t, null, true);
   }
+  const one = !!t.recover.one; // one slot of up to that level (a Pearl of Power)
   let left = t.recover.up;
   let paid = false;
   const used = Object.fromEntries(slotsLeft(A.c, A.st.sh).filter((x) => !x.pact).map((x) => [x.lvl, x.used]));
   const step = () => {
     const can = Object.keys(used).map(Number).filter((L) => used[L] > 0 && L <= Math.min(5, left));
     if (!can.length) return paid ? log(A, t, null, true) : ui.toast(`${t.n}: no spent slot of ${Math.min(5, left)}th level or lower.`, true);
-    showNext(A, `${esc(t.n)}: ${left} level${left > 1 ? 's' : ''} to get back`, [...can.map((L) => [`${ORD[L]} (${used[L]} spent)`, false, () => {
+    showNext(A, one ? `${esc(t.n)}: which slot?` : `${esc(t.n)}: ${left} level${left > 1 ? 's' : ''} to get back`, [...can.map((L) => [`${ORD[L]} (${used[L]} spent)`, false, () => {
       if (!paid) spend(A, t, tab);
+      if (!paid && t.onUse) t.onUse();
       paid = true;
       used[L] -= 1;
       left -= L;
       BAR.patch(A, (sh) => { sh.sl[L] = Math.max(0, (sh.sl[L] || 0) - 1); });
+      if (one) return void log(A, t, null, true);
       setTimeout(step, 50);
-    }]), ['Done', true, () => paid && log(A, t, null, true)]]);
+    }]), [one ? 'Cancel' : 'Done', true, () => paid && log(A, t, null, true)]]);
   };
   step();
 }

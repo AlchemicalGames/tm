@@ -6,41 +6,19 @@
 import { mod } from '../../core/ability.js';
 import { iconsFor } from '../attack-icon.js';
 import { CLS } from './cls.js';
+import { closest, known, magicOf, words } from '../item-name.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const blocks = (s) => [...list(s && s.hit), ...list(s && s.always)];
-// plural to singular, loosely: "Torches" → torch, "Pouches" → pouch, "Arrows" → arrow (never "Handaxes" → handax)
-const one = (w) => (w.length > 4 && /(ch|sh|ss)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
-const words = (n) => String(n || '').toLowerCase().replace(/\+\s*\d/g, ' ').replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map(one);
-// the numbers that tell items apart: "+2", "5th" (never "(20)" or "50 feet")
-const marks = (n) => [...String(n || '').matchAll(/\+\s*(\d)\b(?!d)|\b(\d)(?:st|nd|rd|th)\b/gi)].map((m) => (m[1] ? '+' + m[1] : m[2]));
-/** "+1" in a name ("Longsword +1", "+2 Shield") → 1. */
-export const magicOf = (n) => +((/\+\s*(\d)\b(?!d)/.exec(String(n || '')) || [])[1] || 0);
 
 /**
  * The slot a name means among these slots of one `for` (weapon, item): every word of the slot's name (or `match`) is in
- * it and none of its `not` words (the Hammer item never takes a Light Hammer); the longest wins. A slot for another number
- * ("+2", "5th level") than the name's is never it; between equals, the one with the name's own number, then one without any.
+ * it and none of its `not` words (the Hammer item never takes a Light Hammer); between several, rules/item-name.js.
  */
 export function matchSlot(slots, name, kind = 'weapon') {
-  const have = new Set(words(name));
-  const nums = marks(name);
-  let best = null;
-  let n = 0;
-  let fit = -1;
-  for (const s of slots) {
-    if (!s || s.for !== kind) continue;
-    if (s.not && words(s.not).some((x) => have.has(x))) continue;
-    const w = words((s.match || s.name));
-    if (!w.length || w.length < n || !w.every((x) => have.has(x))) continue;
-    const own = marks(s.name);
-    const same = own.some((x) => nums.includes(x));
-    if (own.length && nums.length && !same) continue;
-    const f = same ? 2 : own.length ? 0 : 1;
-    if (w.length > n || f > fit) (best = s), (n = w.length), (fit = f);
-  }
-  return best;
+  return closest(slots.filter((s) => s && s.for === kind).map((s) => WORDS.get(s) || WORDS.set(s, known(s, { name: s.name, match: s.match, not: s.not, magic: !!s.rarity })).get(s)), name);
 }
+const WORDS = new WeakMap(); // each slot's words, read once
 
 /** A slot's attack block (a weapon, unarmed strike, an improvised weapon, a flask). */
 export const attackOf = (s) => blocks(s).find((b) => b && b.b === 'attack') || null;
@@ -70,6 +48,8 @@ export function weaponBits(s, name = '') {
   const ranged = a.kind === 'ranged'; // a Dart or a Net too: thrown is the only way it is used
   const out = { wid: s.id, props, light: /\blight\b/.test(props), ranged, rng: ranged || thrown ? a.rng || 5 : a.reach || 5, lng: ranged || thrown ? a.lng || 0 : 0, ic: s.icon };
   if (a.ammo) out.ammo = a.ammo;
+  if (a.close) out.close = a.close;
+  if (a.returns) out.returns = 1;
   if (a.crit) out.critOn = a.crit;
   if (s.rarity) out.mg = 1; // an Armoury weapon with a rarity is a magic one, also without a +N
   const tg = toggles(s);

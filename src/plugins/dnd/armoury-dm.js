@@ -9,13 +9,13 @@ import { DM } from './bar-state.js';
 import { setArmoury, loadSrdArmoury } from '../../rules/srd/load.js';
 import { acNow, itemsOf, startSet } from '../../rules/gear.js';
 import { sheetState } from '../../rules/character.js';
+import { closest, known } from '../../rules/item-name.js';
 import { fxOf } from '../../rules/blocks/fx.js';
 import { gapFt } from '../../rules/effects.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { CELL } from '../../stamps/art/index.js';
 
 export const ARM = { all: [], byId: new Map(), loaded: null };
-const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim().split(' ').filter(Boolean);
 
 async function readEntries(gh, path) {
   try {
@@ -34,8 +34,7 @@ export function loadArmoury(gh = library.github) {
     for (const l of lists) for (const e of l) if (e && e.id && e.name) by.set(e.id, e);
     ARM.byId = by;
     ARM.all = [...by.values()];
-    // longest match first, so "Flame Tongue Longsword" is the Flame Tongue, not the longsword
-    ARM.match = ARM.all.map((e) => ({ e, w: words(e.match || e.name) })).filter((x) => x.w.length).sort((a, b) => b.w.length - a.w.length);
+    ARM.match = rowsOf(ARM.all);
     await setArmoury(ARM.all);
     return ARM.all;
   })();
@@ -46,16 +45,12 @@ export async function addEntries(list) {
   await (ARM.loaded || loadArmoury());
   for (const e of list || []) if (e && e.id && e.name) ARM.byId.set(e.id, e);
   ARM.all = [...ARM.byId.values()];
-  ARM.match = ARM.all.map((e) => ({ e, w: words(e.match || e.name) })).filter((x) => x.w.length).sort((a, b) => b.w.length - a.w.length);
+  ARM.match = rowsOf(ARM.all);
   await setArmoury(ARM.all);
 }
-/** The Armoury entry an item's name is (all of the entry's words in the name), or null. */
-export function entryFor(name) {
-  if (!ARM.match) return null;
-  const have = new Set(words(name));
-  const hit = ARM.match.find((x) => x.w.every((w) => have.has(w)));
-  return hit ? hit.e : null;
-}
+const rowsOf = (all) => all.map((e) => known(e, { name: e.name, match: e.match, magic: !!e.rarity }));
+/** The Armoury entry an item's name means (rules/item-name.js), or null. */
+export const entryFor = (name) => (ARM.match ? closest(ARM.match, name) : null);
 const carried = (c, t) => [...(c ? itemsOf(c, t.sh || {}) : []), ...(!c || t.k !== 'p' ? (Array.isArray(t.gx) ? t.gx : []).map((n) => ({ n, kind: 'item' })) : [])];
 /** What a creature carries: names (its sheet's gear and anything given, or a monster's or NPC's t.gx). */
 function carriedNames(c, t) {

@@ -10,7 +10,8 @@ import { STANDARD, OPPORTUNITY, READIED, actionSlot, characterSlots, attackMods,
 import { rollMods, acMods } from '../../src/rules/effects.js';
 import { slotSet } from '../../src/rules/slots.js';
 import { checkAll, BLOCKS, statusOf } from '../../src/rules/blocks/index.js';
-import { matchSlot, weaponAttack, poolOf, triggered, carried, ammoLeft, magicOf } from '../../src/rules/blocks/use.js';
+import { matchSlot, weaponAttack, poolOf, triggered, carried, ammoLeft } from '../../src/rules/blocks/use.js';
+import { magicOf } from '../../src/rules/item-name.js';
 import { sheetState } from '../../src/rules/character.js';
 import RECIPES from '../../src/engine/anim/recipes.js';
 import * as OLD from '../fixtures/tm1120-old-actions.mjs';

@@ -28,7 +28,8 @@ import { rowOf } from '../../rules/blocks/row.js';
 import { statusOf } from '../../rules/blocks/index.js';
 import { barAction } from '../../rules/blocks/act-read.js';
 import { diceList } from '../../rules/blocks/dice.js';
-import { MENUS, SUBS, menuList, menuStart, onMenu, subStart, weaponAttack } from '../../rules/add-menus.js';
+import { MENUS, SUBS, menuList, menuStart, onMenu, subStart } from '../../rules/add-menus.js';
+import { given, taken } from '../../rules/item-give.js';
 import { sidePanel } from '../../ui/side-panel.js';
 import { iconSvg } from '../../ui/icons.js';
 import { esc } from '../../ui/html.js';
@@ -361,30 +362,15 @@ const itemId = (n) => (entries().find((e) => (e.arm || e.k === 'item') && e.n.to
 export function setItem(A, name, on) {
   if (!name) return;
   if (on && A.kind !== 'mon' && (A.st.sh.gx || []).length >= MAX_GIFTS) return void tableUi.toast(`${MAX_GIFTS} items have been added to this sheet already: take some off first.`, true);
-  const next = (gx) => {
-    const g = [...(gx || [])];
-    const i = g.findIndex((n) => n.toLowerCase() === name.toLowerCase());
-    if (on) g.push(name);
-    else if (i >= 0) g.splice(i, 1);
-    return g;
-  };
-  // a weapon brings its attack onto the bar (unless it's there already); its last one going takes it off,
-  // if the weapon put it there
-  const ws = slotOf(itemId(name));
-  const arms = (o) => {
-    if (!ws || ws.for !== 'weapon') return;
-    const gx = next(o.gx);
-    const left = gx.filter((n) => n.toLowerCase() === name.toLowerCase()).length;
-    if (!on && left) return;
-    const have = on && Object.values(A.aslots || {}).filter(Array.isArray).flat().some((t) => t && !t.add && t.n && t.n.toLowerCase() === String(ws.name).toLowerCase());
-    Object.assign(o, weaponAttack(o, ws.id, on, have));
-  };
+  // a weapon brings its attack onto the bar (unless the sheet has it); its last one going takes it off again
+  const s = slotOf(itemId(name));
+  const bits = { slot: s && s.for === 'item' ? s : null, weapon: s && s.for === 'weapon' ? s : null };
+  const next = (o, c) => Object.assign(o, on ? given(o, c, name, 1, bits) : taken(o, c, name, bits));
   if (A.kind === 'mon') {
-    arms(A.t);
-    A.t.gx = next(A.t.gx);
+    next(A.t, null);
     if (game.tokChanged) game.tokChanged();
     BAR.redraw();
-  } else BAR.patch(A, (sh) => (arms(sh), (sh.gx = next(sh.gx))));
+  } else BAR.patch(A, (sh) => void next(sh, A.c));
   // the DM's + on someone's Items tab gives it them: their player gets the card
   const RS = net.RS;
   if (on && B.role === 'dm' && RS && RS.on && net.rsTo) for (const p of RS.pl.values()) if (p.on && p.tok === A.t.id) net.rsTo(p, { t: 'gift', n: String(name).slice(0, 80), q: 1 });
@@ -401,9 +387,9 @@ function onRight(e) {
   if (it && !it.coin && B.role === 'dm' && !it.added) {
     e.preventDefault();
     e.stopPropagation();
-    return void menuAt(e, `Take ${it.n} away`, () => import('./give.js').then((g) => g.takeAway(A.t, it.key, it.n)));
+    return void menuAt(e, `Take ${it.n} away`, () => import('./give.js').then((g) => g.takeAway(A.t, it.raw || it.n)));
   }
-  const t = it ? (it.added ? { n: it.n, item: 1 } : null) : (A.aslots[B.tab] || [])[+el.dataset.i];
+  const t = it ? (it.added ? { n: it.raw || it.n, item: 1 } : null) : (A.aslots[B.tab] || [])[+el.dataset.i];
   if (!t || !(t.add || t.item)) return;
   e.preventDefault();
   e.stopPropagation();

@@ -64,13 +64,15 @@ test('a wand asks for its save, a bead of the necklace burns an area, a kit stab
 
   await fresh(dm);
   await slot(page, 'i', 'Necklace of Fireballs');
+  await page.click('#dnNext button:text-is("3")'); // beads at once: 8d6, and 1d6 for each one more
   await clickMap(page, 'g2');
   await page.click('.dnSaveP [data-s="1"]'); // the hero is in it too
   assert.ok(await until(async () => /Dexterity/.test(await dm.locator('#dnSaves .round').last().textContent())));
   await page.click('#dnNext button:text-is("Roll damage")');
   await dm.locator('#dnSaves .round').last().locator('[data-do="roll"]').click();
   await dm.locator('#dnSaves .round').last().locator('[data-do="dmg"]').click();
-  assert.ok(await until(async () => (await tokenOf(dm, 'g2')).hp <= 400 - 4), 'burnt');
+  assert.ok(await until(async () => (await tokenOf(dm, 'g2')).hp <= 400 - 5), 'burnt');
+  assert.equal((await tokenOf(dm, tok)).sh.rs['arm.necklace-of-fireballs'], 3, 'three beads gone');
 
   await fresh(dm);
   await run(dm, 'const p = t.tokById("pal"); p.hp = 0; p.cond = ["unconscious"]; V.tpls.length = 0; t.tokChanged()');

@@ -44,7 +44,7 @@ export const BAR_CSS = `
 #dnSlots .aslot .c{position:absolute;top:0;right:2px;font-size:8.5px;font-weight:700;color:#f0b84a}
 #dnSlots .aslot .n{position:absolute;top:0;left:2px;font-size:8.5px;font-weight:700;color:var(--hi)}
 #dnSlots .aslot .mm{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px #000a}
-#dnSlots .aslot.cant,#dnSlots .aslot.noslot{opacity:.35}#dnSlots .aslot.off{opacity:.5;filter:saturate(.5)}
+#dnSlots .aslot.lying{opacity:.35;filter:grayscale(1)}#dnSlots .aslot.cant,#dnSlots .aslot.noslot{opacity:.35}#dnSlots .aslot.off{opacity:.5;filter:saturate(.5)}
 #dnSlots .aslot.newf::after{content:'NEW';position:absolute;top:3px;right:3px;font:700 6.5px var(--font-body),system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--hi);border-radius:3px;padding:0 2px;line-height:9px}
 #dnSlots.dim .aslot{opacity:.32;filter:saturate(.3)}
 /* TM1.0.2 (item 9): what a slot costs — the resource's orb (TM1.0.6: top-left, off the name); a spell slot's shows its level */

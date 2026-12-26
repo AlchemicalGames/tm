@@ -67,8 +67,8 @@ export function dmStart() {
   }
   panel = document.getElementById('rulesPanel');
   if (panel && !ui.PANELS.includes('rulesPanel')) ui.PANELS.push('rulesPanel'); // Esc and the other panels close it
-  PL.restHooks.push(onRest);
   PL.rollHooks.push(onRoll);
+  import('./dm-rest.js').then((m) => m.restStart()).catch((e) => console.error('rests', e));
   initLive({ CH, dirty, pushRepo, saveLocal, syncToken });
   setParty(() => [...CH.values()]);
   syncRepo();
@@ -314,7 +314,7 @@ function drawSheet(body) {
     drawPanel();
   };
 }
-function refreshSheet() {
+export function refreshSheet() {
   if (!sheetUi || !open || !open.id || panel.hidden) return;
   const c = CH.get(open.id);
   const t = open.tok ? game.tokById(open.tok) : tokOf(open.id);
@@ -570,29 +570,6 @@ export function tick() {
       refreshSheet();
     }
   }
-}
-
-const shortCharges = (id) => { const s = B.aslots && B.aslots.get(id); return !!(s && s.charges && s.charges.per === 'short'); };
-/** The DM's short and long rests (play plug-in's clock): characters on the map get HP, slots and hit dice back. */
-function onRest(kind) {
-  for (const t of board.V.tokens) {
-    const c = t.k === 'p' && charOf(t);
-    if (!c) continue;
-    if (kind !== 'short' && (t.cond || []).includes('aided')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'aided' });
-    if (kind !== 'short' && t.mxd) game.dispatch({ type: 'restoreMaxHp', tokenId: t.id, rest: true });
-    const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
-    t.sh = r.sh;
-    if (kind !== 'short') delete t.aw;
-    delete t.rrN; // Relentless Rage starts at DC 10 again
-    // both rests clear every condition but these (Aid outlasts a short one, on its own clock); a long rest takes off one level of exhaustion
-    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion' || (k === 'lifedrain' && t.mxd) || (k === 'aided' && kind === 'short')) } });
-    if (kind !== 'short' && exhaustionOf(t) && !(t.cond || []).includes('dead')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'exhaustion' });
-    setCharHp(t, t.mxd ? Math.min(r.hp, t.hpMax) : r.hp, r.thp);
-    if (kind === 'short') hooks.rested.forEach((fn) => fn(t));
-    sendSheet(t);
-  }
-  game.tokChanged();
-  refreshSheet();
 }
 
 // ---- rolls: the DM's own (monster cards, sheets) and "apply damage" after any damage roll

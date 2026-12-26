@@ -5,7 +5,7 @@ import { COINS, sheetState } from './sheet-state.js';
 
 const FLAGS = ['a', 'b', 'r', 'sg']; // used or not: the value itself
 const COUNTS = ['x', 'ft', 'ps', 'hd', 'dsh'];
-const MAPS = ['sl', 'rs', 'hk', 'iu', 'as', 'qn'];
+const MAPS = ['sl', 'rs', 'hk', 'iu', 'as', 'qn', 'dy', 'th'];
 const LISTS = ['gx', 'eq', 'ax', 'axw'];
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 

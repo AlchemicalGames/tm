@@ -115,7 +115,8 @@
     {
      "b": "resource",
      "res": "di",
-     "n": 1
+     "n": 1,
+     "days": 7
     },
     {
      "b": "note",

@@ -69,7 +69,14 @@ export function sheetState(s) {
     for (const k of Object.keys(o.qn).slice(0, 300)) if (k.length <= ITEM_CHARS + 2) qn[k] = clampInt(o.qn[k], 0, 9999, 0);
     if (Object.keys(qn).length) out.qn = qn;
   }
-  // ammunition and thrown weapons spent since the last Recover ammo (item key → how many)
+  // days (long rests) until something is back (rules/charges.js); weapons thrown this fight and not picked up (rules/thrown.js)
+  for (const [key, most] of [['dy', 400], ['th', 99]]) {
+    if (!o[key] || typeof o[key] !== 'object') continue;
+    const m = {};
+    for (const k of Object.keys(o[key]).slice(0, 40)) if (k.length <= ITEM_CHARS + 2 && clampInt(o[key][k], 0, most, 0)) m[k] = clampInt(o[key][k], 0, most, 0);
+    if (Object.keys(m).length) out[key] = m;
+  }
+  // ammunition spent since the last Recover ammo (item key → how many)
   if (o.as && typeof o.as === 'object') {
     const as = {};
     for (const k of Object.keys(o.as).slice(0, 12)) if (k.length <= ITEM_CHARS + 2 && clampInt(o.as[k], 0, 999, 0)) as[k] = clampInt(o.as[k], 0, 999, 0);

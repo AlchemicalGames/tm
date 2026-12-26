@@ -14,7 +14,7 @@ import { startAim } from './aim.js';
 import { B, BAR, DM, ORD, nm } from './bar-state.js';
 import { chosen } from '../../rules/blocks/choice.js';
 import { act, withMods, isFoe, withNear, spend, cond, heal, roll, patch, showNext } from './bar-flow.js';
-import { unequippedWeapons } from '../../rules/gear.js';
+import { notInHand } from '../../rules/thrown.js';
 import { attacksReaching, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { oaShow, oaClear } from './drag-warn.js';
@@ -139,7 +139,7 @@ export function contestPrompt(m) {
 
 // ---- reactions offered at their moment (the DM table sends `prompt`; an opportunity attack sends `oa`)
 /** The melee attacks an actor could make now against something this far away (ft), its first choice first. */
-export const reaching = (A, ft = 5) => attacksReaching(A.aslots.a, ft, A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : null);
+export const reaching = (A, ft = 5) => attacksReaching(A.aslots.a, ft, A.kind === 'pc' && A.c ? notInHand(A.c, A.st.sh) : null);
 const far = (A) => (A.kind === 'pc' && A.c ? reachOfCharacter(A.c, A.st.sh) : 5);
 const melee = (A) => reaching(A)[0] || A.aslots.a.find((x) => x.atk);
 /** An attack with the reaction against a creature (opportunity attack, Riposte, Sentinel, Commander's Strike). */

@@ -283,7 +283,7 @@ export function cleanCharacter(c) {
 
 /** TM1.18.0 (A): the lasting conditions a character keeps between maps (not spell markers someone concentrates on). */
 export const LIVE_CONDS = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'dead'];
-const TURN_KEYS = ['a', 'b', 'r', 'ft', 'x', 'dsh'];
+const TURN_KEYS = ['a', 'b', 'r', 'ft', 'x', 'dsh', 'th'];
 /**
  * TM1.18.0 (A): a character's play state, { hp, thp, cond, sh, at }: HP and temporary HP, its lasting conditions and the
  * sheet state (slots, hit dice, uses, coins, items) with this turn's counters left out. null when there is none.
@@ -328,7 +328,7 @@ export function liveForToken(t, c, keep = null) {
 export function levelUp(old, fresh, now = Date.now()) {
   const s = sheetState(old.live && old.live.sh);
   const keep = {};
-  for (const k of ['gx', 'eq', 'iu', 'ax', 'qn']) if (s[k] !== undefined) keep[k] = s[k];
+  for (const k of ['gx', 'eq', 'iu', 'ax', 'axw', 'qn']) if (s[k] !== undefined) keep[k] = s[k];
   // the new PDF's coins when they changed on D&D Beyond since the last one; else the coins as the table left them
   const same = (x, y) => COINS.every((k) => ((x && x[k]) || 0) === ((y && y[k]) || 0));
   keep.coins = fresh.coins && !same(fresh.coins, old.coins) ? fresh.coins : s.coins || old.coins;

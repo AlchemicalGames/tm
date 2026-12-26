@@ -9,7 +9,8 @@ import { B, BAR } from './bar-state.js';
 import { ICONS } from './icons.js';
 import { itemsOf, startSet, armourIcon } from '../../rules/gear.js';
 import { runItem, recoverAmmo } from './bar-items.js';
-import { spend, log, patch } from './bar-flow.js';
+import { spend, log, logUse, patch } from './bar-flow.js';
+import { backSay, chargesOf } from '../../rules/charges.js';
 import { esc } from '../../ui/html.js';
 import { attackIcon } from '../../rules/attack-icon.js';
 
@@ -23,8 +24,8 @@ function blocks() {
 const POTION = /\b(potion|philter|elixir)\b/i;
 const isAmmo = (r) => !r.coin && /\b(arrows?|bolts?|needles?|bullets?)\b/i.test(String(r.raw || r.n));
 
-/** What this creature carries: [{ key, n, raw, s (its item slot or null), q (left), kind, coin }] */
-export function itemRows(A) {
+/** What this creature carries: [{ key, n, raw, s (its item slot or null), q (left), kind, coin }]; `all`: also what is used up. */
+export function itemRows(A, all = false) {
   if (!A) return [];
   const slots = B.aslots ? [...B.aslots.values()] : [];
   const sh = (A.st && A.st.sh) || {};
@@ -44,7 +45,7 @@ export function itemRows(A) {
   // count for items nobody has set by hand. At 0 an item is gone.
   const qn = sh.qn || {};
   for (const r of out) if (!r.coin) r.q = qn[r.key] !== undefined ? qn[r.key] : r.s ? Math.max(0, r.q - ((sh.iu && sh.iu[r.s.id]) || 0)) : r.q;
-  return out.filter((r) => r.coin || r.q > 0);
+  return all ? out : out.filter((r) => r.coin || r.q > 0);
 }
 
 B.itemRow = (A, i) => itemRows(A)[i]; // bar-add.js: right-click → Remove on an item added by hand
@@ -87,7 +88,7 @@ export function itemsHTML(A) {
     const icon = r.coin ? COIN : ICONS[ik] || ICONS[(r.s && r.s.icon) || ''] || ICONS.use || ICONS.spell;
     const nm = m && !mech(r) ? '<i class="mm" title="No game mechanic yet: tell the DM what you do"></i>' : '';
     if (isAmmo(r) && !(B.house && B.house.ammo)) return `<button type="button" class="aslot it" data-it="${i}" style="--kc:#9d998c" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span><b class="iq" title="Never runs out (Settings → Rules: Ammo depletion is off)">∞</b></button>`;
-    const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (back ${r.s.charges.per === 'long' ? 'on a long rest' : r.s.charges.per === 'short' ? 'on a short rest' : 'at dawn'})">${Math.max(0, r.s.charges.n - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${r.s.charges.n}</b>` : '';
+    const ch = r.s && r.s.charges && A.kind === 'pc' ? `<b class="iq" title="Charges left (they ${backSay(r.s.charges)})">${Math.max(0, chargesOf(r.s, r.q) - ((A.st.sh.rs && A.st.sh.rs[r.s.id]) || 0))}/${chargesOf(r.s, r.q)}</b>` : '';
     const q = r.coin ? '' : `${ch}${r.q !== 1 ? `<b class="iq">×${r.q}</b>` : ''}${A.kind === 'pc' && A.c ? '<i class="qa up" data-q="1" title="One more">▲</i><i class="qa dn" data-q="-1" title="One fewer (at 0 it’s gone)">▼</i>' : ''}`;
     const kc = r.coin ? '#ffd84a' : '#9d998c'; // items are grey; the coin pouch stays gold
     return `<button type="button" class="aslot it${r.s && !r.q ? ' cant' : ''}${B.armed && r.s && B.armed.id === r.s.id ? ' aiming' : ''}${nm ? ' nomech' : ''}${equipped(A, r) ? ' eq' : ''}" data-it="${i}" style="--kc:${kc}" aria-label="${esc(r.n)}">${icon}<span>${esc(r.n)}</span>${badge}${nm}${q}</button>`;
@@ -118,7 +119,7 @@ const COMMON_RE = /^(bedrolls?|backpacks?|tinderbox(es)?|waterskins?|mess ?kits?
 export function commonHTML(A) {
   if (!(A.kind === 'pc' && A.c)) return '';
   const spent = B.house && B.house.ammo && !A.fighting && Object.keys((A.st && A.st.sh && A.st.sh.as) || {}).length;
-  const rec = spent ? '<button type="button" class="cm rec" data-cm="recover" title="Recover ammo: after the fight, half of the arrows, bolts and thrown weapons spent can be found" aria-label="Recover ammo">' + svg('<path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3"/>') + '</button>' : '';
+  const rec = spent ? '<button type="button" class="cm rec" data-cm="recover" title="Recover ammo: after the fight, half of the arrows and bolts spent can be found" aria-label="Recover ammo">' + svg('<path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3"/>') + '</button>' : '';
   return `<div class="itCommon">${rec}${COMMON.map(([k, n, ic]) => `<button type="button" class="cm" data-cm="${k}" title="${k === 'coin' ? 'Coin Pouch: your coins' : n + ': tell the others you’re using it'}" aria-label="${n}">${k === 'coin' ? COIN : ic}</button>`).join('')}</div>`;
 }
 /** Click a common item: the coin pouch opens; the others tell everyone it's being used. */
@@ -176,6 +177,7 @@ export function wearToggle(A, r) {
   if (on) eq.add(g.i);
   else eq.delete(g.i);
   patch(A, (sh) => (sh.eq = [...eq]));
+  if (A.fighting) logUse(A, `${on ? 'puts on' : 'takes off'} ${r.n}`); // it takes minutes: the DM sees it
   ui.toast(`${r.n} ${on ? 'on' : 'off'}.`, true);
 }
 /**

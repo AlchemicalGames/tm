@@ -10,7 +10,7 @@ import { canReact, reachOfMonster } from '../../rules/effects.js';
 import { attacksReaching, isHostile, leftAlong, openBetween, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { monsterHas } from '../../rules/combat/features.js';
-import { unequippedWeapons } from '../../rules/gear.js';
+import { notInHand } from '../../rules/thrown.js';
 import { CELL } from '../../stamps/art/index.js';
 import { B, hasStruck } from './bar-state.js';
 import { oaFree, oaTaken } from './dm-mon-hits.js';
@@ -75,7 +75,7 @@ function fromParty(t, from, way, slips, free) {
 function attacksOf(m, ft) {
   const A = actorOf(m);
   if (!A || !A.aslots) return [];
-  return attacksReaching(A.aslots.a, ft, A.kind === 'pc' && A.c ? unequippedWeapons(A.c, A.st.sh) : null);
+  return attacksReaching(A.aslots.a, ft, A.kind === 'pc' && A.c ? notInHand(A.c, A.st.sh) : null);
 }
 function offerTo(m, t, ft) {
   const L = attacksOf(m, ft).slice(0, 6);

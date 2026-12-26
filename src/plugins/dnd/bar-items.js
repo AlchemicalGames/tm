@@ -14,6 +14,9 @@ import { CELL } from '../../stamps/art/index.js';
 import { rollDie } from '../../core/random.js';
 import { itemRows, itemCost } from './bar-itab.js';
 import { act, use, roll, healRoll, heal, cond, spend, log, showNext, patch, logUse } from './bar-flow.js';
+import { backSay, chargesOf, spendCharges, withCharges } from '../../rules/charges.js';
+import { magicOf } from '../../rules/item-name.js';
+import { allThrown, thrownKey } from '../../rules/thrown.js';
 import { esc } from '../../ui/html.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -56,16 +59,24 @@ export function useItem(A, t) {
  * Drink, throw or use an item: its blocks, then one fewer left (a consumable: a potion, a flask…; any other item stays) or
  * one charge spent. Counted when it happens, so a cancelled choice or aim keeps it.
  */
-/** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number, raw?: string }} item */
-export async function runItem(A, t, tab, { s, n, key, q, raw }) {
+/** @param {any} A @param {any} t @param {string} tab @param {{ s: any, n: string, key?: string, q?: number, raw?: string, spent?: number }} item (`spent`: how many charges at once) */
+export async function runItem(A, t, tab, item) {
+  const { n, key, q, raw } = item;
+  let s = item.s;
+  let spent = item.spent || 1;
   const set = B.aslots;
-  const L = [...list(s.hit), ...list(s.always)];
   if (s.charges) {
     const used = (A.st.sh.rs && A.st.sh.rs[s.id]) || 0;
-    if (used >= s.charges.n) return void ui.toast(`${s.name}: no charges left (back ${s.charges.per === 'short' ? 'on a short rest' : s.charges.per === 'long' ? 'on a long rest' : 'at dawn'}).`, true);
+    const left = chargesOf(s, q) - used;
+    if (left <= 0) return void ui.toast(`${s.name}: no charges left (they ${backSay(s.charges)}).`, true);
+    const most = Math.min(s.charges.most || 1, left);
+    if (most > 1 && !item.spent && !PL.lab) return showNext(A, `${esc(s.name)}: how many charges? <small>${left} left</small>`, [...Array.from({ length: most }, (_, i) => [String(i + 1), i === 0, () => runItem(A, t, tab, { ...item, spent: i + 1 })]), ['Cancel', false, () => {}]]);
+    spent = Math.min(spent, left);
+    s = withCharges(s, spent);
   }
+  const L = [...list(s.hit), ...list(s.always)];
   const count = () => {
-    if (s.charges) patch(A, (sh) => (sh.rs = { ...(sh.rs || {}), [s.id]: ((sh.rs || {})[s.id] || 0) + 1 }));
+    if (s.charges) patch(A, (sh) => void spendCharges(sh, s, spent));
     else if (key && set.consumable(s) && A.kind === 'mon') { // what a monster or an NPC carries is on its token
       const names = [raw, n, s.name].map((x) => String(x || '').toLowerCase());
       const i = (A.t.gx || []).findIndex((x) => names.includes(String(x).toLowerCase()));
@@ -75,15 +86,17 @@ export async function runItem(A, t, tab, { s, n, key, q, raw }) {
   };
   if (L.some((b) => b.b === 'attack') && set.weaponSlot) {
     // a flask or a vial: a ranged attack (the DM decides the hit); what a hit does besides damage goes to the DM's table
-    const w = { ...set.weaponSlot(s, A.c || arms(library.srd && library.srd.m[A.t.mon]), s.name), item: s.id, onUse: count };
+    const w = { ...set.weaponSlot(s, A.c || arms(library.srd && library.srd.m[A.t.mon]), s.name), item: s.id, atk: 0, onUse: count }; // (atk 0: using an item is its own action, not one of Extra Attack's)
     return use(A, w, tab);
   }
   // one that acts on others, on a spot or calls something: aimed and carried out like a spell, with its own DC
   const out = set.itemAct && set.itemAct(s);
   const drunk = !!(out && !out.aim && out.info.save && !out.area); // a save for whoever drinks it (Potion of Poison)
   if (out && !drunk) return use(A, { ...out, free: t.free, onUse: count }, tab);
+  const slot = L.find((b) => b.b === 'resource' && b.res === 'slot' && b.n < 0); // a spell slot back (Pearl of Power)
+  if (slot && A.kind === 'pc' && A.c) return void import('./bar-more.js').then((m) => m.recover(A, { ...t, n: s.name, ann: `used ${s.name}`, recover: { up: +slot.up || 1, one: slot.one }, onUse: count }, tab));
   const ch = L.find((b) => b.b === 'choose' && b.of === 'damage type');
-  const to = (tgt) => (drunk ? act(A, { ...out, free: tgt ? 0 : t.free, onUse: count }, tgt ? 'a' : tab, { t: tgt || A.t, ft: 5 }) : ch ? showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count, tgt)])) : apply(A, t, tab, s, n, L, '', count, tgt));
+  const to = (tgt) => (drunk ? act(A, { ...out, free: tgt ? 0 : t.free, onUse: count }, tgt ? 'a' : tab, { t: tgt || A.t, ft: 5 }) : ch ? showNext(A, esc(ch.say || 'Which damage type?'), DAMAGE_TYPES_SHORT.map((d, i) => [d, i === 0, () => apply(A, t, tab, s, n, L, d, count, tgt, spent)])) : apply(A, t, tab, s, n, L, '', count, tgt, spent));
   // a potion can be given to a friend within reach (an action, whatever drinking one costs)
   const near = /\bpotion|elixir|antitoxin|philter/i.test(s.name) ? friends(A.t) : [];
   if (!near.length || PL.lab) return to(null);
@@ -97,7 +110,7 @@ const lasts = (b) => {
   return h ? Array.from({ length: +h[1] || 1 }, () => rollDie(+h[2])).reduce((x, y) => x + y, 0) * 3600 : b.dur || 0;
 };
 /** Its blocks on whoever uses it, or on `tgt`, the friend it was given to. */
-async function apply(A, t0, tab0, s, n, L, pickd, count, tgt = null) {
+async function apply(A, t0, tab0, s, n, L, pickd, count, tgt = null, spent = 1) {
   const t = tgt ? { ...t0, free: 0 } : t0;
   const who = tgt || A.t;
   let time = '';
@@ -119,7 +132,7 @@ async function apply(A, t0, tab0, s, n, L, pickd, count, tgt = null) {
     } else if (b.b === 'condition' && b.self) cond(A, who, b.cond, 1, { dur: b.dur || 0, brk: b.cond === 'invisible' ? 1 : 0 });
   }
   const say = L.find((b) => b.b === 'note' && b.say);
-  log(A, { ...t, n: `used ${s.name}`, ann: say && !tgt ? say.say : `${tgt ? 'gave' : 'used'} ${n || s.name}${tgt ? ` to ${nm(tgt)}` : ''}${pickd ? ` (${pickd})` : ''}${time}` }, tgt, true);
+  log(A, { ...t, n: `used ${s.name}`, ann: say && !tgt ? say.say + (spent > 1 ? ` (${spent} charges)` : '') : `${tgt ? 'gave' : 'used'} ${n || s.name}${tgt ? ` to ${nm(tgt)}` : ''}${pickd ? ` (${pickd})` : ''}${time}` }, tgt, true);
 }
 /** What a lasting effect lets a creature do while it lasts, as bar slots, until its uses are spent (Potion of Fire Breathing: three breaths). */
 export function granted(t, sh) {
@@ -155,17 +168,16 @@ export function readyPick(A, t, tab) {
 }
 
 /**
- * One arrow, bolt, needle or bullet shot, or a thrown weapon gone (A5). With Settings → Rules "Ammo depletion"
- * off (the default) ammunition never runs out (the Items tab shows ∞). On, each shot takes one from the Items tab's count
- * (an arrow from the Arrows, a thrown dagger from the Daggers) and remembers it for Recover ammo; at none left the
- * weapon can't be used (returns false before the roll; the DM or the player can set the count back by hand).
+ * One arrow, bolt, needle or bullet shot. With Settings → Rules "Ammo depletion" off (the default) ammunition never runs
+ * out (the Items tab shows ∞). On, each shot takes one from the Items tab's count and remembers it for Recover ammo; at
+ * none left the weapon can't be used (returns false before the roll; the DM or the player can set the count back by hand).
  */
-export function ammo(A, t, thrown = false, dry = false) {
+export function ammo(A, t, dry = false) {
   if (!(B.house && B.house.ammo) || !A || A.kind !== 'pc' || !A.c) return true;
-  const row = ammoRow(A, t, thrown);
+  const row = ammoRow(A, t);
   if (!row) return true; // nothing on the sheet to count
   if (row.q <= 0) {
-    ui.toast(`${A.t.nm || 'You'}: no ${row.n} left. (After the fight, Recover ammo on the Items tab.)`, true);
+    ui.toast(`${A.t.nm || 'You'}: no ${row.raw || row.n} left. (After the fight, Recover ammo on the Items tab.)`, true);
     return false;
   }
   if (dry) return true;
@@ -173,20 +185,41 @@ export function ammo(A, t, thrown = false, dry = false) {
     sh.qn = { ...(sh.qn || {}), [row.key]: row.q - 1 };
     sh.as = { ...(sh.as || {}), [row.key]: ((sh.as || {})[row.key] || 0) + 1 };
   });
-  if (row.q - 1 === 0) logUse(A, `${t.n}: that was the last of the ${row.n}`);
+  if (row.q - 1 === 0) logUse(A, `${t.n}: that was the last of the ${row.raw || row.n}`);
   return true;
 }
 const AMMO_OF = [[/arrow/, /\barrows?\b/], [/bolt/, /\bbolts?\b/], [/needle/, /\bneedles?\b/], [/bullet/, /\bbullets?\b/]];
-/** The Items tab row that a shot uses: the weapon's ammunition, or the weapon itself when thrown. */
-export function ammoRow(A, t, thrown) {
-  const rows = itemRows(A);
-  if (thrown) {
-    const base = String(t.n || '').toLowerCase().replace(/ \(.*\)$/, '').replace(/^off-hand /, '').replace(/s$/, '');
-    return rows.find((r) => r.kind === 'weapon' && String(r.raw || r.n).toLowerCase().includes(base)) || null;
-  }
-  const w = String(t.ammo || '').toLowerCase();
-  const m = AMMO_OF.find(([k]) => k.test(w));
-  return m ? rows.find((r) => !r.coin && m[1].test(String(r.raw || r.n).toLowerCase())) || null : null;
+const plus = (r) => magicOf(r.n) || magicOf(r.raw);
+/** Every Items tab row this weapon can shoot, used up or not. */
+function ammoRows(A, t) {
+  const m = AMMO_OF.find(([k]) => k.test(String(t.ammo || '').toLowerCase()));
+  return m ? itemRows(A, true).filter((r) => !r.coin && (!r.kind || r.kind === 'item') && m[1].test(String(r.raw || r.n).toLowerCase())) : [];
+}
+/** The row that a shot uses: the magic ammunition picked while aiming, else the plain kind (one with some left first). */
+export function ammoRow(A, t) {
+  const rows = ammoRows(A, t);
+  const plain = rows.filter((r) => !plus(r) && !(r.s && r.s.rarity)); // (an Arrow of Slaying is used from the Items tab)
+  return (t.shot && rows.find((r) => r.key === t.shot)) || plain.find((r) => r.q > 0) || plain[0] || null;
+}
+/** Magic ammunition carried for this weapon, as choices beside the aim; ready picked when there is no other. */
+export function magicAmmo(A, t) {
+  if (!t.ammo || A.kind !== 'pc' || !A.c) return [];
+  const rows = ammoRows(A, t).filter((r) => r.q > 0);
+  const only = rows.every(plus);
+  return rows.filter(plus).map((r, i) => ({ label: r.n.slice(0, 30), hit: plus(r), bonus: plus(r), ammo: r.key, on: only && i === 0 }));
+}
+/** A weapon thrown in a fight: out of the hand until it is picked up or the fight ends (rules/thrown.js). */
+export function threw(A, t) {
+  const k = thrownKey(t.n);
+  patch(A, (sh) => { sh.th = { ...(sh.th || {}), [k]: ((sh.th || {})[k] || 0) + 1 }; });
+}
+/** A click on a weapon that lies where it was thrown picks one up. True when it did. */
+export function pickUp(A, t) {
+  if (A.kind !== 'pc' || t.k !== 'atk' || !allThrown(A.c, A.st.sh, t.n)) return false;
+  const k = thrownKey(t.n);
+  patch(A, (sh) => { sh.th = { ...sh.th, [k]: Math.max(0, ((sh.th || {})[k] || 0) - 1) }; });
+  ui.toast(`${t.n.replace(/^Off-hand /, '')} picked up.`, true);
+  return true;
 }
 /** after a fight, half of what was spent comes back (rounded down), as in the rules. */
 export function recoverAmmo(A) {
@@ -201,5 +234,5 @@ export function recoverAmmo(A) {
     sh.as = {};
   });
   ui.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
-  logUse(A, total ? `recovered ${total} spent ammunition and thrown weapons` : 'searched for spent ammunition');
+  logUse(A, total ? `recovered ${total} spent ammunition` : 'searched for spent ammunition');
 }
