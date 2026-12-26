@@ -3,7 +3,6 @@
 // from character.js so it loads with the section (plugins/dnd/bar-class.js), not in the table's first download. Pure.
 import { CLASSES } from './character.js';
 
-const KNOWN = [...CLASSES, 'artificer'];
 /**
  * "Fighter 3 (Champion) / Monk 2" → [{ k: 'fighter', n: 'Fighter', lvl: 3, sub: 'Champion' }, { k: 'monk', n: 'Monk',
  * lvl: 2, sub: '' }], highest level first. The subclass is the text in brackets after the class (the player or DM types
@@ -19,7 +18,7 @@ export function classLevels(cls, total = 0) {
     const lv = (/(\d+)/.exec(head) || [])[1];
     if (!name && !lv) continue;
     const w = name.split(/\s+/)[0].toLowerCase();
-    out.push({ k: KNOWN.includes(w) ? w : '', n: name, lvl: lv ? Math.max(1, Math.min(20, +lv)) : 0, sub: sub.trim() });
+    out.push({ k: CLASSES.includes(w) ? w : '', n: name, lvl: lv ? Math.max(1, Math.min(20, +lv)) : 0, sub: sub.trim() });
   }
   if (out.length === 1 && !out[0].lvl) out[0].lvl = Math.max(1, Math.min(20, total || 1));
   return out.filter((c) => c.lvl > 0).sort((a, b) => b.lvl - a.lvl);

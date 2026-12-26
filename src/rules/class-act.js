@@ -18,11 +18,11 @@ export function scaledBlock(b, s, L, c) {
   if (!b || typeof b !== 'object') return b;
   if (Array.isArray(b.fail)) return { ...b, fail: b.fail.map((x) => scaledBlock(x, s, L, c)) };
   if (b.b !== 'damage' && b.b !== 'ongoing') return b;
-  const { n, die, lvl, ab, ...plain } = b;
+  const { n, die, lvl, ab, prof, ...plain } = b;
   let dice = diceList(b.dice) || [];
   if (die) dice = dice.map(() => at(die, s, L) || 4);
   if (n) dice = Array(at(n, s, L)).fill(dice).flat();
-  const bonus = (b.bonus || 0) + (lvl ? L * lvl : 0) + (ab ? abOf(c, ab) : 0);
+  const bonus = (b.bonus || 0) + (lvl ? L * lvl : 0) + (ab ? abOf(c, ab) : 0) + (prof ? (c && c.prof) || 2 : 0);
   return { ...plain, dice: diceText(dice), bonus };
 }
 const scaledSlot = (s, L, c) => ({ ...s, ...Object.fromEntries(['hit', 'fail', 'save', 'always'].filter((k) => s[k]).map((k) => [k, s[k].map((b) => scaledBlock(b, s, L, c))])) });
@@ -40,7 +40,7 @@ function featureInfo(z) {
   delete R.smite; // riders have their own way (class-read.js rideOf)
   delete R.onHit;
   const saved = list(z.save).filter((b) => b.b === 'damage').map((b) => ({ dice: diceList(b.dice) || [], bonus: b.bonus || 0, type: b.type || '' }));
-  return { ...R, n: z.name, lvl: 0, heal: null, temp: null, up: null, scale: '', dur: '', conc: false, feat: 1,
+  return { ...R, n: z.name, lvl: 0, heal: null, temp: null, up: null, scale: '', dur: '', conc: false, feat: 1, ...(z.by ? { by: z.by } : {}),
     ...(saved.length ? { saved } : {}), // damage on a success only (Quivering Palm)
     ...(list(z.fail).some((b) => b.b === 'kill' && !b.below && !b.pool) ? { kill: 1 } : {}),
     ...(z.roll && z.roll.side ? { side: z.roll.side } : {}) }; // 'foes': creatures of your choice, or hostile ones

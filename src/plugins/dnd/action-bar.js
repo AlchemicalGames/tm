@@ -209,7 +209,8 @@ function summoned(t, aslots, c = null) {
     const to = on.to ? game.tokById(on.to) : null; // whoever it was cast on
     if (on.to && (!to || (to.cond || []).includes('dead') || (G.while && !(to.cond || []).includes(G.while)))) continue;
     const px = G.theirs ? to : (board.V.tpls || []).find((q) => q.own === t.id && q.nm === T.n && q.lv === t.lv && q.pm !== undefined); // from the hand, the sword, the hound
-    const info = { ...againInfo(T.info, on.pk ?? -1), multi: null };
+    const many = (T.info.multi && T.info.multi.each && T.info.multi) || null; // as many attacks as its cast made (Blade of Disaster)
+    const info = { ...againInfo(T.info, on.pk ?? -1), multi: many };
     if (info.area && info.area.n && on.n) info.area = { ...info.area, n: Math.min(info.area.n, on.n) }; // the last meteor
     const tab = G.when === 'bonus' ? 'b' : 'a';
     // a weapon in the caster's hand (Shadow Blade): a weapon like any other, its dice by the slot
@@ -218,9 +219,15 @@ function summoned(t, aslots, c = null) {
       continue;
     }
     const own = G.use ? { area: info.area, save: info.save, spellAtk: info.atk ? 1 : 0, dmgText: info.dmg ? dmgSay(info.dmg) : '' } : {};
-    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${to ? `${to.nm || 'Its target'}${T.m ? ' · ' : ''}` : ''}${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: null, again: 1, meta: 'none',
+    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${to ? `${to.nm || 'Its target'}${T.m ? ' · ' : ''}` : ''}${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: many, again: 1, meta: 'none',
       ...(G.when === 'free' ? { free: 1 } : {}), aim: G.dash || G.same ? '' : G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(G.same ? { to: on.to } : {}), ...(px ? { rng: G.rng || (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: G.rng || T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
   }
+  // what a companion of theirs does on their word (a cannon, a steel defender): from where it stands, while there is one
+  for (const k of ['a', 'b', 'r']) if ((out[k] || []).some((x) => x.by)) out[k] = out[k].flatMap((x) => {
+    if (!x.by) return [x];
+    const pal = board.V.tokens.find((o) => o.pal === `${t.id}|${x.by}` && o.lv === t.lv && !(o.cond || []).includes('dead'));
+    return pal ? [{ ...x, pxFrom: { id: pal.id, x: pal.x, y: pal.y } }] : [];
+  });
   return out;
 }
 /** { kind: 'pc' | 'mon', t (token), c (character), st, m (SRD monster), slots, mine (their turn), ac } or null. */
@@ -258,6 +265,7 @@ function outOf(A) {
 }
 function askWhy(A, t) {
   if (outOf(A)) return outOf(A); // no legendary actions (or items) either
+  if (t.k === 'spell' && t.verbal && !t.again && (A.t.cond || []).includes('silenced')) return `${A.t.nm || 'They'} can’t speak in the silence, and ${t.n} needs words`;
   if (t.atk && B.tab === 'a' && A.fighting && used(A, 'a') && !t.chainAtk) {
     const per = A.kind === 'pc' ? attacksPerAction(A.c) : 1;
     return `Your Attack action’s ${per > 1 ? per + ' attacks are' : 'attack is'} used`;
@@ -334,7 +342,7 @@ function wantSpells(A) {
 }
 // the class files of every character this screen shows (a player: their own; the DM: each party member's)
 function wantClasses(A) {
-  const go = (c) => { const p = c && needClasses(c); if (p) p.then(() => { lastSig = ''; draw(); }); };
+  const go = (c) => { const p = c && needClasses(c); if (p) p.then(() => { addConds(); lastSig = ''; draw(); }); }; // (their lasting effects get their names too)
   if (A && A.kind === 'pc') go(A.c);
   if (B.role === 'dm' && DM.charOf) for (const t of board.V.tokens) if (t.k === 'p') go(DM.charOf(t));
 }
@@ -422,7 +430,7 @@ let pressed = false; // a mouse button or finger is down on the bar
 function draw(A = actor()) {
   if (!B.el || pressed) return;
   if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), ui.showDeathSaves(B.house.ds === 1); // the DM's D&D rules (death saves shown?)
-  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
+  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && board.V.tokens.filter((o) => o.pal && o.pal.startsWith(A.t.id + '|')).map((o) => [o.pal, o.id, o.x, o.y, o.lv, (o.cond || []).includes('dead')]), A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
   if (sig === lastSig) return;
   lastSig = sig;
   // new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)

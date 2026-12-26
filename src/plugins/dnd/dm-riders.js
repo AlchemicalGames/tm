@@ -194,7 +194,7 @@ function apply(by, t, tgt, list, cond = '', at = null) {
       const og = (tgt.og || []).filter((x) => x !== was);
       const dice = b.grow && was ? [was.dice, b.dice].filter(Boolean).join('+') : b.dice || '';
       // cc, u: whose concentration (an id) holds it, and when a spell's time is up
-      og.push({ n: ogName(t), by: by.id, dice, ...(t.cc ? { cc: t.cc } : {}), ...(t.until ? { u: t.until } : {}), ...(b.healed ? { hl: 1 } : {}), ...(b.max ? { mx: b.max } : {}), ...(b.dc ? { a: b.a || 'con', dc: b.dc } : {}), bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      og.push({ n: ogName(t), by: by.id, dice, ...(t.cc ? { cc: t.cc } : {}), ...(t.until ? { u: t.until } : {}), ...(b.healed ? { hl: 1 } : {}), ...(b.max ? { mx: b.max } : {}), ...(b.dc ? { a: b.a || 'con', dc: b.dc } : {}), bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.over ? { ov: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'buff' && b.look) api.setCond(tgt, b.look, 1, by, b.dur || 0, b.till || ''); // oil on whoever the flask hit
     else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
@@ -236,6 +236,13 @@ export function onTurn(t, prev) {
     }
   }
 }
+/** A save ended damage each turn for good, and with it the spell it came from (Searing Smite). */
+function putOut(tok, o, by) {
+  tok.og = (tok.og || []).filter((x) => x.n !== o.n || x.by !== o.by);
+  if (!tok.og.length) delete tok.og;
+  if (by && o.cc && by.ccId === o.cc) api.setCond(by, 'concentrating', 0, null);
+  game.tokChanged();
+}
 const CARDS = new WeakMap(); // what waits for a move → its card, so a second step doesn't ask twice
 /** A token moved: damage that waits for that (Booming Blade; Mental Prison also when it is pushed). */
 export function onMoved(t, was) {
@@ -263,7 +270,7 @@ function card(tok, o) {
     if (o.once && o.c && o.w === 'when it moves') api.setCond(tok, o.c, 0, null); // it moved: that was what held it
     const dice = left;
     // a save each time it comes keeps it off (a shambling mound's grip)
-    if (o.dc) return void api.startSave({ targets: [tok.id], a: o.a, dc: o.dc, why: `${by ? by.nm || 'Monster' : 'It'}: ${o.n}`, from: o.by, dmg: [{ dice, bonus: o.bonus || 0, type: o.type }] });
+    if (o.dc) return void api.startSave({ targets: [tok.id], a: o.a, dc: o.dc, why: `${by ? by.nm || 'Monster' : 'It'}: ${o.n}`, from: o.by, dmg: [{ dice, bonus: o.bonus || 0, type: o.type }], onSave: o.ov ? () => putOut(tok, o, by) : null });
     if (!dice.length) return void (o.bonus > 0 && api.damage(tok, o.bonus, { who: whoOf(o.by), label: o.n, types: [o.type] }));
     const live = await loadLive();
     const r = live.dm.dmRoll({ dice, bonus: o.bonus ? [{ v: o.bonus, k: o.type || 'damage' }] : [], label: `${o.n}: ${tok.nm || 'it'}`.slice(0, 80), who: o.by, secret: true });

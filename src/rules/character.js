@@ -15,6 +15,15 @@ export { COINS, cleanCoins, mod, newTurn, sheetState, signed };
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const ABILITY_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+/** What the sheet adds to a roll the DM named in words ("Dexterity saving throw", "Perception check"); null when the words name none. */
+export function bonusFor(c, label) {
+  const s = String(label || '').toLowerCase();
+  const has = (n) => new RegExp(`\\b${n}\\b`).test(s);
+  const skill = SKILLS.find(([, n]) => has(n.toLowerCase()));
+  if (skill) return c.sk[skill[0]];
+  const a = Object.entries({ str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom', cha: 'charisma' }).find(([, n]) => has(n));
+  return !a ? null : /\bsav(?:e|ing)\b/.test(s) ? c.sv[a[0]] : mod(c.ab[a[0]]);
+}
 export const SKILLS = [
   ['acrobatics', 'Acrobatics', 'dex'], ['animal', 'Animal Handling', 'wis'], ['arcana', 'Arcana', 'int'], ['athletics', 'Athletics', 'str'],
   ['deception', 'Deception', 'cha'], ['history', 'History', 'int'], ['insight', 'Insight', 'wis'], ['intimidation', 'Intimidation', 'cha'],
@@ -23,8 +32,8 @@ export const SKILLS = [
   ['sleight', 'Sleight of Hand', 'dex'], ['stealth', 'Stealth', 'dex'], ['survival', 'Survival', 'wis'],
 ];
 const SKILL = Object.fromEntries(SKILLS.map(([k, n, a]) => [k, { n, a }]));
-export const CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
-const HIT_DIE = { barbarian: 12, fighter: 10, paladin: 10, ranger: 10, bard: 8, cleric: 8, druid: 8, monk: 8, rogue: 8, warlock: 8, sorcerer: 6, wizard: 6 };
+export const CLASSES = ['artificer', 'barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
+const HIT_DIE = { artificer: 8, barbarian: 12, fighter: 10, paladin: 10, ranger: 10, bard: 8, cleric: 8, druid: 8, monk: 8, rogue: 8, warlock: 8, sorcerer: 6, wizard: 6 };
 
 /** Proficiency bonus by total level (2014). */
 export const profByLevel = (level) => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
@@ -62,7 +71,7 @@ export function classesOf(classText, total = 0) {
 /** A class's level in a character ("Fighter 3 / Barbarian 1", 'barbarian' → 1), 0 when they have none. */
 export const classLevel = (c, k) => classesOf(c && c.cls, c && c.lvl).filter((x) => x.k === k).reduce((s, x) => s + x.lvl, 0);
 
-// multiclass spell slots (2014 PHB p.165): full casters count their levels, half casters half (rounded down), the
+// multiclass spell slots (2014 PHB p.165): full casters count their levels, half casters half (rounded down, an artificer up), the
 // Eldritch Knight and Arcane Trickster a third; warlocks keep their own pact magic
 const SLOT_TABLE = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
   [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
@@ -70,8 +79,8 @@ const SLOT_TABLE = [[], [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3
 /** Spell slots for a list of classes (classesOf): { 1: 4, 2: 3, … }. One full caster gets its own table too. */
 export function multiclassSlots(classes, thirds = []) {
   let L = 0;
-  const casters = classes.filter((c) => ['bard', 'cleric', 'druid', 'sorcerer', 'wizard', 'paladin', 'ranger'].includes(c.k) || thirds.includes(c.k));
-  for (const c of casters) L += ['paladin', 'ranger'].includes(c.k) ? (casters.length > 1 ? Math.floor(c.lvl / 2) : c.lvl >= 2 ? Math.ceil(c.lvl / 2) : 0) : thirds.includes(c.k) ? Math.floor(c.lvl / 3) : c.lvl;
+  const casters = classes.filter((c) => ['bard', 'cleric', 'druid', 'sorcerer', 'wizard', 'paladin', 'ranger', 'artificer'].includes(c.k) || thirds.includes(c.k));
+  for (const c of casters) L += c.k === 'artificer' ? Math.ceil(c.lvl / 2) : ['paladin', 'ranger'].includes(c.k) ? (casters.length > 1 ? Math.floor(c.lvl / 2) : c.lvl >= 2 ? Math.ceil(c.lvl / 2) : 0) : thirds.includes(c.k) ? Math.floor(c.lvl / 3) : c.lvl;
   const row = SLOT_TABLE[Math.max(0, Math.min(20, L))] || [];
   return Object.fromEntries(row.map((n, i) => [i + 1, n]));
 }
@@ -478,7 +487,8 @@ function hitDiceBack(c, s) {
  */
 export function rest(c, { hp, thp, sh }, kind, shortIds = null) {
   const s = sheetState(sh);
-  // TM1.0: class counters come back too (ki, Channel Divinity… on a short rest; everything on a long one). TM1.0.1: the
+  delete s.sg; // (a bard's Song of Rest helps again)
+  // class counters come back too (ki, Channel Divinity… on a short rest; everything on a long one). TM1.0.1: the
   // caller passes the counters a short rest gives back (rules/actions.js resourcesOf knows the ones read from the sheet)
   const shortOnes = new Set(shortIds || resourcesOfShort(c));
   if (kind === 'short') return { hp, thp, sh: { ...s, ps: 0, rs: Object.fromEntries(Object.entries(s.rs).filter(([k]) => !shortOnes.has(k))) } };

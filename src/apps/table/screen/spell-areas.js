@@ -281,6 +281,7 @@ export function tokPlayers(t, x, y) {
   if (t.lv !== mapScene.cur) return false;
   if (t.k === 'p') return true;
   if (t.hide) return false;
+  if (t.pal && t.k === 'n') return true; // a character's companion: its maker always knows where it stands, and acts from it
   if (fxHides(x === undefined ? t.x : x, y === undefined ? t.y : y)) return false;
   return cellVisible(x === undefined ? t.x : x, y === undefined ? t.y : y);
 }

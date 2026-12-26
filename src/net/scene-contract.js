@@ -21,12 +21,12 @@ export const STATE = {
 export const TOKEN = {
   everyone: words(`id k nm sz col cond hide lv x y pic pc pd lk
     bl ic mk rch dn dk dkc
-    cc ccId ccSp cdu cte exh rsv gb mkBy sw wear dmgT dmgL`),
-  // bl bloodied, ic/mk the icon and picture it shows, rch a monster's reach when it is longer than 5 ft, dn knocked down, dk/dkc how it died; then what its effects' pop-up says
+    cc ccId ccSp cdu cte exh rsv gb mkBy sw pal wear dmgT dmgL`),
+  // bl bloodied, ic/mk the icon and picture it shows, rch a monster's reach when it is longer than 5 ft, dn knocked down, dk/dkc how it died; pal: whose companion it is (their bar acts from it); then what its effects' pop-up says
   own: words('sh spd insp bi ew gd agn shp'), // shp: the other shape they have, for their own bar and sheet
   // hit points, the stat block, its sheet, what the DM table keeps for running it, and a disguised form's real numbers
   dm: words(`hp hpMax exHp mxd mxk swb tie thp mon ch npc pid foe tf aid cmp own sum sumEnd sumCc suml sumHo swl swEnd zst aur forced rrN tdm ff og gres
-    red shield uncanny deflect ax gx tht tz ivb imu spl ccL rtl aw wk nh tp`), // mxd, mxk: maximum hit points drained, and those a long rest leaves; swb: who swallowed it; tie: conditions that end with another; nh: the condition its bar on healing ends with; ccL: the slot its concentration spell was cast with; rtl: levels above its own of what hits back; aw: Arcane Ward's hit points; wk: what any damage ends; tp: it just teleported; ax, gx: actions and items the DM added to a monster or NPC; imu: what it can't be affected by again yet; spl: how often it split
+    red shield uncanny deflect ax gx tht tz ivb imu spl ccL rtl aw wk nh tp sanDc`), // mxd, mxk: maximum hit points drained, and those a long rest leaves; swb: who swallowed it; tie: conditions that end with another; nh: the condition its bar on healing ends with; ccL: the slot its concentration spell was cast with; rtl: levels above its own of what hits back; aw: Arcane Ward's hit points; wk: what any damage ends; tp: it just teleported; sanDc: the save DC of the Sanctuary on it; ax, gx: actions and items the DM added to a monster or NPC; imu: what it can't be affected by again yet; spl: how often it split
 };
 
 /** A spell area. */

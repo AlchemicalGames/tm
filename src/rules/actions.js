@@ -153,7 +153,7 @@ export function spellSlot(s, srd, c, opts = {}) {
   // how many it raises at each slot level (Animate Dead: 1 at 3rd, 3 at 4th), not how many it is cast on
   const makes = ((own || aslot || {}).always || []).find((b) => b && b.b === 'summon' && /@/.test(String(b.n)));
   if (makes) Object.assign(info, { makes: makes.n, multi: null });
-  const works = info.heal || info.temp || summons || info.back || (info.buff && info.aim === 'ally'); // wards and glyphs work later, not on the cast
+  const works = info.heal || info.temp || summons || info.back || ((info.buff || info.marks) && info.aim === 'ally'); // wards and glyphs work later, not on the cast
   const tab = tabOfTime(info.time) || (/\b(minute|hour)/i.test(info.time) && works ? 'a' : '');
   if (!tab) return null;
   const sc = c && c.sc;
@@ -169,7 +169,7 @@ export function spellSlot(s, srd, c, opts = {}) {
     f: srd ? String(srd.text || '').slice(0, 220) + (String(srd.text || '').length > 220 ? '…' : '') : info.does,
     aim: info.aim, rng: info.rng || 5, area, save: info.save, spellAtk: info.atk && info.atk !== 'w' ? 1 : 0, conc: info.conc,
     cost: s.lvl ? { slot: s.lvl } : null, heal: info.heal ? [info.heal.dice[0] || 0, sc && c.ab ? mod(c.ab[(sc.ab || 'wis').toLowerCase()] || 10) : 0, info.heal.dice.length] : null,
-    dmgText, info, school: String((srd && srd.school) || (own && own.school) || '').toLowerCase(), multi: info.multi, buff: info.buff, cond: info.cond,
+    dmgText, info, ...(/\bV\b/.test(String((srd && srd.comp) || (own && own.components) || (aslot && aslot.components) || '')) ? { verbal: 1 } : {}), school: String((srd && srd.school) || (own && own.school) || '').toLowerCase(), multi: info.multi, buff: info.buff, cond: info.cond,
     mark: info.buff === 'marked' || info.buff === 'hexed' || info.buff === 'blessed' ? info.buff : '',
     nomech: !summons && !info.atk && !info.save && !info.dmg && !info.heal && !info.temp && !info.cond && !info.buff && !info.marks && !info.pick && !info.tele && !info.ends && !info.back && !info.under && !info.counters && !area && !info.conc ? 'dm' : '',
     ...(own && own.anim ? { anim: own.anim } : aslot && aslot.anim ? { anim: aslot.anim } : {}),
@@ -267,7 +267,19 @@ export function characterSlots(c, srdSpells = [], opts = {}) {
   const unarmed = rows.map(([, w]) => w).filter((w) => /^unarmed strike/i.test(w.n)).sort((x, y) => (y.hit || 0) - (x.hit || 0))[0] || (ownUnarmed && ownUnarmed.dice.length ? ownUnarmed : null);
   // A class slot that attacks with a melee weapon (Frenzy, Retaliation, Giant Killer) uses the first one carried
   const melee = weapons.find((w) => !w.ranged);
-  const armed = (t) => (t.wpn && melee ? { ...melee, ...t, k: 'atk', atk: 0, i: t.i } : t);
+  // (or the first of the weapons it names), with dice of its own when it has them (a polearm's butt end)
+  const armed = (t) => {
+    if (!t.wpn) return t;
+    const of = String(t.wpnOf || '').toLowerCase().split(/\s*,\s*/).filter(Boolean);
+    const w = weapons.find((x) => of.some((n) => x.n.toLowerCase().includes(n))) || (t.wpn === 'ranged' ? weapons.find((x) => x.ranged) : melee);
+    if (!w) return t;
+    const out = { ...w, ...t, k: 'atk', atk: 0, i: t.i };
+    if (!t.wpnDmg) return out;
+    const d = parseDamage(t.wpnDmg.dice);
+    const plus = parseDamage(w.dmg).bonus;
+    const dmg = `${t.wpnDmg.dice}${plus ? (plus > 0 ? '+' : '') + plus : ''} ${t.wpnDmg.type}`.trim();
+    return { ...out, dice: d.dice, dmg, tog: null, r: [w.r[0], ['Damage', dmg]] };
+  };
   for (const t of ct.a) push('a', fromPdf(armed(t)));
   // what only the sheet knows: maneuvers, features, feats' actions
   const extra = { a: [], b: [], r: [] };
@@ -396,9 +408,10 @@ export function attackMods(attacker, target, aslot, ft) {
   if (has(target, 'restrained')) plus.push('target restrained');
   for (const c of ['paralyzed', 'stunned', 'unconscious', 'petrified']) if (has(target, c)) plus.push('target ' + c);
   if (has(target, 'prone')) (ft <= 5 ? plus : minus).push(ft <= 5 ? 'target prone' : 'target prone (ranged)');
-  if (aslot && aslot.lng && ft > aslot.rng && ft <= aslot.lng) minus.push('long range');
+  const steady = (attacker && attacker.steady) || {}; // what a feat makes nothing of
+  if (aslot && aslot.lng && ft > aslot.rng && ft <= aslot.lng && !(steady.long && aslot.k !== 'spell')) minus.push('long range');
   if (aslot && aslot.close && !aslot.ranged && ft <= aslot.close) minus.push(`target within ${aslot.close} ft`); // a lance
-  if (aslot && aslot.ranged && attacker && attacker.near) minus.push('enemy within 5 ft');
+  if (aslot && aslot.ranged && attacker && attacker.near && !steady.close) minus.push('enemy within 5 ft');
   const crit = ft <= 5 && (has(target, 'paralyzed') || has(target, 'unconscious'));
   return { ...edgeOf(plus, minus), crit, plus, minus };
 }

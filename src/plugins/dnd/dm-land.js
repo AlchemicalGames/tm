@@ -39,11 +39,11 @@ export function keepSave(x, c, { me, sp, I, dc, cc }) {
   if (I.rep && I.rep.a) x.rsv = { ...I.rep, c, dc, why: `${me.nm || 'Someone'}: ${sp}`.slice(0, 70), from: me.id, spell: 1, ...(cc ? { cc } : {}) };
 }
 /** Damage each turn, pushes and pulls (blocks), with the dice a higher slot or the caster's level adds. */
-export function landBlocks(x, blocks, { me, sp, I, slot, lvl, cc, dur }) {
+export function landBlocks(x, blocks, { me, sp, I, dc, slot, lvl, cc, dur }) {
   const up = upAfter(I, slot);
-  const L = list(blocks).map((b) => (b.n ? { ...b, dice: diceText(Array(stepAt(b.n, lvl)).fill(diceList(b.dice) || []).flat()) } : b)).map((b) => (b.b === 'ongoing' && up.length ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
-  // a pull is toward what the spell left on the map, when it did (Grasping Vine), else toward the caster
-  const from = board.V.tpls.find((T) => T.own === me.id && T.nm === sp && T.pm !== undefined);
+  const L = list(blocks).map((b) => (b.n ? { ...b, dice: diceText(Array(stepAt(b.n, lvl)).fill(diceList(b.dice) || []).flat()) } : b)).map((b) => (b.b === 'ongoing' && b.a && !b.dc && dc ? { ...b, dc } : b)).map((b) => (b.b === 'ongoing' && up.length && !b.flat ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
+  // a pull is toward what the spell left on the map, when it did (Grasping Vine), else toward the caster; a companion's shot pushes away from the companion
+  const from = (I.by && board.V.tokens.find((o) => o.pal === `${me.id}|${I.by}`)) || board.V.tpls.find((T) => T.own === me.id && T.nm === sp && T.pm !== undefined);
   if (L.length) rider(me, { n: sp, cc, ...(dur ? { until: now() + dur } : {}) }, x, { fx: L, ...(from ? { at: { x: from.x, y: from.y } } : {}) });
 }
 const nearTo = (x, ft) => creatures().filter((o) => o.lv === x.lv && !dead(o) && (o.id === x.id || gapFt(x, o, CELL) <= ft));
@@ -81,6 +81,7 @@ function after(x, { me, sp, I, dc, slot, dur, cc }) {
 /** An armed smite struck: its save, on the creature it hit (Hail of Thorns: and those next to it, whose damage is the save's). */
 export function smiteLands(x, cast) {
   const { me, sp, I, dc, slot, dur, cc, sid } = cast;
+  landBlocks(x, I.land && I.land.hit, cast); // it burns (Searing Smite)
   if (I.sub) after(x, cast);
   if (!I.save) return;
   const S = I.smite || {};

@@ -31,6 +31,7 @@ import { trapsStart } from './dm-traps.js';
 import { freed, onLanded as insideLanded, onMoved as insideMoved, swallowStart } from './dm-swallow.js';
 import { onLanded as traitsLanded, onTurn as traitsTurn, sunlit, traitsStart } from './dm-mon-traits.js';
 import { hitBy, splitStart } from './dm-split.js';
+import { hiddenStart } from './dm-hidden.js';
 import { absorb, hitsStart, onLanded as hitsLanded, onMoved as hitsMoved, onTurn as hitsTurn } from './dm-mon-hits.js';
 import { headsStart, onLanded as headsLanded, onTurnEnd as headsTurn } from './dm-heads.js';
 import { concIdle, endOn } from './dm-ends.js';
@@ -87,6 +88,7 @@ export function dmPlayStart(kept) {
   hitsStart({ setCond, healTok });
   headsStart({ healTok });
   promptsStart();
+  hiddenStart({ setCond });
   coverStart({ setCond, logUse, panel: actsPanel });
   trapsStart(actsPanel);
   regenStart({ startSave, healTok, log });
@@ -330,7 +332,7 @@ function endConc(t, quiet = false) {
  * stays: `kind` 'temp'), Aid raises max and current HP ('max'). Undead and constructs ignore Cure Wounds and Healing
  * Word (a warning to the DM). `rid`: the healing roll, so the "+N" waits for its dice on every screen (item 16).
  */
-export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '', exact = false } = {}) {
+export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '', exact = false, slot = 0, half = false } = {}) {
   if (!t || !(amount > 0)) return;
   if (kind === 'heal' && (t.cond || []).includes('noheal')) return void log(t, [[t.nm || 'Someone', 1], [' can’t regain hit points now']], hiddenFrom(t));
   const m = monOf(t);
@@ -339,7 +341,11 @@ export function healTok(t, amount, by, { kind = 'heal', rid = '', spell = '', ex
   const bc = by && charOf(by);
   if (kind === 'heal' && spell && !exact && characterHas(bc, 'disciple-of-life')) {
     const s = bc.spells.find((x) => x.n.toLowerCase() === spell.toLowerCase());
-    if (s) amount += discipleOfLife(s.lvl);
+    if (s) amount += discipleOfLife(s.lvl && Math.max(s.lvl, slot)); // the slot it was cast with
+  }
+  if (half) { // no further than half its maximum (Preserve Life)
+    amount = Math.min(amount, Math.floor((t.hpMax || 0) / 2) - (t.hp || 0));
+    if (!(amount > 0)) return void log(by || t, [[spell || 'It', 1], [` does nothing for ${t.nm || 'them'}: already at half their hit points or more`]], hiddenFrom(t));
   }
   const { gained = 0, rule, dead } = game.dispatch({ type: 'applyHealing', tokenId: t.id, amount, kind });
   if (dead) return void ui.toast(`${t.nm || 'They'} is dead: healing does nothing. A reviving spell brings them back, or take Dead off in the token menu.`, true);
@@ -377,10 +383,11 @@ export function fromPlayer(p, d) {
   const tgt = d.to ? game.tokById(d.to) : null;
   if (d.k === 'cond') {
     const t = game.tokById(d.id);
-    // (a lasting effect with a choice, "resp.fire", gets its name in setCond the first time)
-    if (!t || !(game.CONDMAP[d.c] || (/^[a-z]+\.[a-z]+$/.test(d.c || '') && fxOf(d.c)))) return;
+    // (a lasting effect of a slot gets its name in setCond the first time)
+    if (!t || !(game.CONDMAP[d.c] || fxOf(d.c || ''))) return;
     if (d.c === 'concentrating' && !d.on && t === me) return stopConc(me);
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
+    if (d.on && d.to && t === me && fxOf(d.c)) t.mkBy = { ...(t.mkBy || {}), [d.c]: String(d.to) }; // only against that one (Vow of Enmity)
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // du — an item's own duration
     if (d.c === 'invisible' && d.on && d.n && (t.cond || []).includes('invisible')) t.ivb = 1; // a potion's or a ring's: until it attacks or casts
@@ -390,7 +397,7 @@ export function fromPlayer(p, d) {
     const t = game.tokById(d.id);
     const n = Math.max(0, Math.min(999, Math.round(d.n || 0)));
     if (d.tpl) return healArea(me, d.tpl, n, 6, d.sid || '', d.sp || '');
-    if (t) healTok(t, n, me, { kind: d.c === 'temp' ? 'temp' : d.c === 'max' ? 'max' : 'heal', rid: d.sid || '', spell: d.sp || '' });
+    if (t) healTok(t, n, me, { kind: d.c === 'temp' ? 'temp' : d.c === 'max' ? 'max' : 'heal', half: d.c === 'half', slot: d.slot || 0, rid: d.sid || '', spell: d.sp || '' });
     return;
   }
   // a contest (grapple, shove, escape), a push or the shove's choice, Turn Undead
@@ -487,10 +494,10 @@ const askSave = (r) => ({ t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null), out = /** @type {Record<string, string>} */ ({}), src = /** @type {any} */ (null) }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null), out = /** @type {Record<string, string>} */ ({}), src = /** @type {any} */ (null), low = 0 }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, worse, wakes, onSave, onDamage, immune, src, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, worse, wakes, onSave, onDamage, immune, src, low, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
   r.source = spell ? { spell: true, pierce: pierceOf(game.tokById(from)) } : {}; // (a type its caster is adept in)
   r.about = saveAbout({ alone, spell, type: r.type, conds: [cond, ...[].concat(also || [])].filter(Boolean), why: r.why }); // for what helps only against some (an antitoxin, a Mantle of Spell Resistance)
   for (const tid of targets) {
@@ -758,6 +765,7 @@ function applyDamage(r) {
     const t = game.tokById(row.id);
     if (!t || row.st === 'skip') continue;
     const D = damageOf(r, row, t, passedOf(r, row)); // resistances, Evasion (Heat Metal lands anyway)
+    if (r.low) D.n = Math.min(D.n, Math.max(0, (t.hp || 0) + (t.thp || 0) - r.low)); // it leaves this many (Harm)
     row.got = D.n;
     row.gotWhy = D.w;
     if (D.guard) useReaction(t, D.guard);
@@ -767,7 +775,7 @@ function applyDamage(r) {
       absorb(t, (r.parts && r.parts.length ? r.parts : [{ type: r.type || '', n: r.dmgTotal }]).map((p) => ({ type: p.type, n: Math.floor(p.n * (passedOf(r, row) ? 0.5 : 1)) })));
     }
     if (D.n > 0) damage(t, D.n, { who: whoOf(r.from || 'dm'), label: r.why, types });
-    if (D.n > 0 && r.onDamage) r.onDamage(D.n, t);
+    if (D.n > 0 && r.onDamage) r.onDamage(D.n, t, passedOf(r, row));
     if (r.at0 && D.n > 0 && (t.hp || 0) <= 0) for (const c of [].concat(r.at0)) setCond(t, c, 1, game.tokById(r.from) || undefined, r.dur || 3600); // a list (poisoned and paralyzed)
   }
   r.applied = true;
@@ -940,7 +948,9 @@ function afterDamage(t, dmg) {
 const concDC = () => ((/** @type {any} */ (ACTION_SLOTS).find((s) => s.id === 'action.concentration') || {}).always || []).reduce((n, b) => (b.b === 'save' && b.dc) || n, 10);
 /** Conditions that end with this turn's start or end (rules/turn-ends.js), on every creature. */
 function endWithTurn(who, at) {
+  const gone = (/** @type {any} */ e) => at === 'start' && e && !(game.CB.ord || []).some((/** @type {any} */ x) => x.id === e.who); // its turn never comes again
   for (const o of board.V.tokens) {
+    for (const c of Object.keys(o.cte || {})) if (gone(o.cte[c])) setCond(o, c, 0, null);
     const { over, next } = atTurn(o, who, at);
     for (const c of over) setCond(o, c, 0, null);
     if (next.length) o.cte = { ...o.cte, ...Object.fromEntries(next.map((c) => [c, { who, at }])) }; // it had this turn to sit out

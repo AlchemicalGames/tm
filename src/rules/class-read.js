@@ -6,6 +6,7 @@
 // functions; rules help, the DM decides.
 import { classesOf, mod } from './character.js';
 import { norm } from './features.js';
+import { onSheet, sheetNames } from './sheet-names.js';
 import { registerFx } from './blocks/fx.js';
 import { actionRules } from './blocks/act-read.js';
 import { CLS } from './blocks/cls.js';
@@ -57,8 +58,18 @@ const BOOKS = { slots: [] };
 
 // ---- which features a character has
 const memo = new Map(); // a few characters' features (a party's turns take turns, so one remembered isn't enough)
-const sheetText = (c) => ' ' + norm(`${(c && c.feats) || ''} ${(c && c.acts) || ''}`) + ' ';
-const named = (s, T) => [s.name, ...list(s.aka)].some((n) => T.includes(' ' + norm(n) + ' '));
+// the headings a slot's name can't stand under: a feat isn't a race's trait of that name, a trait isn't a feat
+const NOT = { feat: ['species'], trait: ['feat'], ability: ['species'] };
+const ofRace = (s, c) => norm(c && c.race).includes(norm(s.from).replace(/ \d+$/, ''));
+/** Is this slot named on the sheet, and is it that one? A name a feat and a trait share, under no heading: the race's own first. */
+function named(s, c, rivals = []) {
+  const names = [s.name, ...list(s.aka)];
+  if (!onSheet(c, names, [...(NOT[s.kind] || []), ...(s.opt === 'style' ? ['box'] : [])])) return false;
+  const either = (x) => x.kind === 'feat' || x.kind === 'trait';
+  const twin = either(s) && rivals.find((r) => either(r) && r.kind !== s.kind && names.some((n) => norm(n) === norm(r.name)));
+  if (!twin || onSheet(c, names, ['other', 'box', ...NOT[s.kind]])) return true;
+  return s.kind === 'trait' ? ofRace(s, c) : !ofRace(twin, c);
+}
 // a subclass's own words, without what every subclass of its class is called ("Path of the Berserker" → berserker)
 const FILLER = /^(the|of|a|path|college|domain|circle|way|oath|school|archetype|bloodline|patron|tradition|origin|warrior|otherworldly|martial|roguish|ranger|primal|sacred|monastic|sorcerous)$/;
 const core = (text) => norm(text).split(' ').filter((w) => w && !FILLER.test(w));
@@ -69,30 +80,32 @@ const isSub = (typed, ...names) => {
 };
 /** The subclass typed for each class: { fighter: 'Champion' }. */
 const subsOf = (c) => Object.fromEntries(classLevels(c && c.cls, c && c.lvl).filter((x) => x.sub).map((x) => [x.k, x.sub]));
-/** Has this character the book feature: named on their sheet, or their typed subclass brings it at their level? */
-function hasBook(s, c, T, subs, cl) {
-  if (named(s, T)) return true;
-  const k = s.sub && s.lvl && !s.opt && subs[s.cls] && cl.find((x) => x.k === s.cls);
-  return !!k && k.lvl >= s.lvl && s.sub.split(',').some((n) => isSub(subs[s.cls], n));
+/** Does the sheet name this subclass (a heading or a pick of its own, not a word in another feature's name)? */
+const saysSub = (c, name) => { const S = core(name).join(' '); return !!S && [...sheetNames(c).keys()].some((n) => core(n).join(' ') === S); };
+/** Has this character the book feature: named on their sheet, or their typed subclass brings it at their level? A class's
+ *  own feature needs that class, unless a feat gives it. */
+function hasBook(s, c, subs, cl, all) {
+  const k = s.cls && cl.find((x) => x.k === s.cls);
+  if (named(s, c, all) && (!s.cls || k || !cl.some((x) => x.k) || onSheet(c, [s.name, ...list(s.aka)], ['species', 'class', 'other', 'box']))) return true;
+  return !!(k && s.sub && s.lvl && !s.opt && subs[s.cls]) && k.lvl >= s.lvl && s.sub.split(',').some((n) => isSub(subs[s.cls], n));
 }
 /** [{ s: slot, L: its class's level, k: class }] for every class feature this character has. */
 export function featuresOf(c) {
-  const key = (c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}` : '') + '|' + BOOKS.slots.length;
+  const key = (c ? `${c.cls}|${c.lvl}|${c.feats || ''}|${c.acts || ''}|${c.race || ''}` : '') + '|' + BOOKS.slots.length;
   const hit = memo.get(key);
   if (hit) return hit;
   const out = [];
-  const T = sheetText(c);
   const subs = subsOf(c);
   for (const { k, lvl: L } of classesOf(c && c.cls, c && c.lvl)) {
     const f = FILES.get(k);
     if (!f) continue;
-    const sub = T.includes(' ' + norm(f.subName) + ' ') || isSub(subs[k], f.subName) || f.slots.some((s) => s.sub && s.lvl <= L && named(s, T));
-    for (const s of f.slots) if (s.lvl <= L && (!s.sub || sub) && (!s.opt || named(s, T))) out.push({ s, L, k });
+    const sub = saysSub(c, f.subName) || isSub(subs[k], f.subName) || f.slots.some((s) => s.sub && s.lvl <= L && named(s, c));
+    for (const s of f.slots) if (s.lvl <= L && (!s.sub || sub) && (!s.opt || named(s, c))) out.push({ s, L, k });
   }
   // a book feature when the sheet names it, at its class's level (else the character's)
   const cl = classLevels(c && c.cls, c && c.lvl);
   for (const s of BOOKS.slots) {
-    if (s.base || !hasBook(s, c, T, subs, cl)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
+    if (s.base || !hasBook(s, c, subs, cl, BOOKS.slots)) continue; // a recipe on a class slot (Divine Strike for any domain) acts through it
     const k = s.cls && cl.find((x) => x.k === s.cls);
     out.push({ s, L: k ? k.lvl : (c && c.lvl) || 1, k: s.cls || 'books' });
   }
@@ -103,8 +116,8 @@ export function featuresOf(c) {
 
 /** Which of these book features the character has (the rows a player is sent with their sheet). */
 export function booksOf(slots, c) {
-  const [T, subs, cl] = [sheetText(c), subsOf(c), classLevels(c && c.cls, c && c.lvl)];
-  return list(slots).filter((s) => hasBook(s, c, T, subs, cl));
+  const [subs, cl] = [subsOf(c), classLevels(c && c.cls, c && c.lvl)];
+  return list(slots).filter((s) => hasBook(s, c, subs, cl, list(slots)));
 }
 
 // ---- pools
@@ -145,8 +158,8 @@ function rideOf(r, s, L, c) {
   const dice = n && d.length ? Array(n).fill(d[0]) : d;
   const o = { n: s.name, dice, type: r.type || '', what: r.what || '' };
   for (const k of ['once', 'need', 'perSlot', 'vs', 'save', 'cond', 'push', 'note', 'label', 'auto', 'mark', 'own']) if (r[k]) o[k] = r[k];
-  if (r.bonus) o.bonus = typeof r.bonus === 'number' ? r.bonus : ab(c, r.bonus);
-  if (r.lvl) o.bonus = (o.bonus || 0) + r.lvl * L;
+  if (r.bonus) o.bonus = typeof r.bonus === 'number' ? r.bonus : r.bonus === 'prof' ? (c && c.prof) || 2 : ab(c, r.bonus);
+  if (r.lvl) o.bonus = (o.bonus || 0) + Math.floor(r.lvl * L);
   if (r.save) o.dc = dcOf(c, s.dcAb);
   if (r.dice === 'sup') o.sup = 1; // a superiority die (the bar rolls the next one left)
   if (r.when === 'before the roll') o.pre = 1; // added to the attack roll while the DM decides (Precision Attack)
@@ -171,12 +184,14 @@ export function barOf(s, L, c) {
   if (s.rolls === 'sup') o.supRoll = 1;
   else if (s.rolls) o.rolls = [+(s.rolls === 'die' ? v('die') : s.rolls)];
   if (s.aka) o.aka = s.aka;
+  if (s.by) o.by = s.by; // its companion does it
   if (s.anim) o.anim = s.anim;
   let look = '';
   for (const b of list(s.always)) {
     if (b.b === 'resource') {
       if (b.max) continue;
       if (b.convert) o.flex = 1;
+      else if (b.n < 0 && b.on) continue; // comes back by itself at its moment (backOn): using the feature gives nothing
       else if (b.n < 0) o.recover = b.res === 'pact' ? { pact: 1 } : { up: v(b.up) };
       else o.cost = { ...(o.cost || {}), [b.res]: b.n };
       if (b.days) o.wait = { res: b.res, days: b.days, lvl: L };
@@ -184,14 +199,18 @@ export function barOf(s, L, c) {
       if (b.pool) o.loh = 1;
       else if (b.budget) o.preserve = v(b.budget);
       else {
-        const d = sides(b.dice);
-        const bonus = (b.lvl ? L * b.lvl : 0) + (String(b.bonus || '').startsWith('@') ? +v(b.bonus.slice(1)) : +(b.bonus || 0));
+        const d = b.die ? [+v(b.die.slice(1)) || 4] : sides(b.dice);
+        if (b.n) d.push(...Array(Math.max(1, poolMax(b.n, c, L)) - 1).fill(d[0])); // a number of them (a proficiency bonus of d4s)
+        const bonus = (b.lvl ? L * b.lvl : 0) + (b.ab ? ab(c, b.ab) : 0) + (b.prof ? (c && c.prof) || 2 : 0) + (String(b.bonus || '').startsWith('@') ? +v(b.bonus.slice(1)) : +(b.bonus || 0));
         o.heal = d.length > 1 ? [d[0], bonus, d.length] : [d[0] || 0, bonus];
+        if (bonus && !b.lvl) o.healBy = b.ab || b.prof ? 'Modifier' : 'Bonus'; // what the roll calls it
       }
     } else if (b.b === 'tempHP') {
       if (b.dice === 'sup') o.supTemp = ab(c, b.ab || 'cha'); // Rally: the superiority die + Charisma
+      else if (b.dice) Object.assign(o, { temp: b.ab ? ab(c, b.ab) : 0, tempDice: Array(b.n ? +v(b.n.slice(1)) : 1).fill(sides(b.dice)).flat() }); // rolled once for all of them
       else o.temp = Math.max(1, (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0));
       if (b.each) o.party = b.each;
+      if (b.ft) o.partyFt = b.ft;
     }
     else if (b.b === 'spellMod' && b.max) o.over = b.lvl || 9; // armed, for the next spell
     else if (b.b === 'buff') {
@@ -227,11 +246,11 @@ export function barOf(s, L, c) {
     else if (b.b === 'revive' && b.how === 'drop to 1') o.upTo = 1; // Relentless Endurance
     else if (b.b === 'damageReduce') {
       if (b.half) o.halve = 1;
-      else o.reduce = { dice: b.dice === 'sup' ? [] : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
+      else o.reduce = { dice: b.dice === 'sup' ? [] : b.die ? Array(b.n ? +v(b.n.slice(1)) : 1).fill(+v(b.die.slice(1)) || 6) : b.n ? Array(+v(b.n.slice(1)) || 1).fill(sides(b.dice)[0]) : sides(b.dice), ...(b.dice === 'sup' ? { sup: 1 } : {}), bonus: (b.ab ? ab(c, b.ab) : 0) + (b.lvl ? L : 0) };
     } else if (b.b === 'end' && s.aim) o.info = { n: s.name, lvl: 0, dur: '', feat: 1, ...o.info, ends: [{ what: endWords(b.what), on: 'always', ...(b.n ? { n: b.n } : {}) }] };
     else if (b.b === 'teleport') Object.assign(o, { aim: s.aim || 'point', rng: b.ft || 5, info: { n: s.name, lvl: 0, dur: '', feat: 1, ...o.info, tele: { ft: b.ft || 5, who: b.who || 'self', on: 'always' } } });
     else if (b.b === 'end') o.cure = String(b.what).split(',');
-    else if (b.b === 'attack') o.wpn = b.kind || 'melee';
+    else if (b.b === 'attack') Object.assign(o, { wpn: b.kind || 'melee' }, b.of ? { wpnOf: b.of } : {}, b.dice ? { wpnDmg: { dice: b.dice, type: b.type || '' } } : {});
     else if (b.b === 'condition' && !b.self) o.cond = b.cond;
   }
   const rides = list(s.hit).filter((b) => b.b === 'rider' && !b.auto).map((r) => rideOf(r, s, L, c));
@@ -286,6 +305,10 @@ export const wears = (c, gear = () => null) => featuresOf(c).flatMap(({ s, L }) 
   c: b.look + (b.worn === 'shield' ? '.' + (gear().sb || 0) : b.ab ? '.' + Math.max(1, ab(c, b.ab)) : b.die ? '.' + atLevel((s.scale || {})[String(b.die).slice(1)], L) : ''), k: b.look, n: b.n || s.name, aura: b.aura ? +atLevel((s.scale || {})[String(b.aura).slice(1)], L) || +b.aura || 0 : 0,
 })));
 const wearing = (what, g) => !!g && (what === 'shield' ? !!g.shield : !!g.heavy);
+/** What doesn't trouble its ranged attacks: { long (their long range), close (an enemy beside it) }. */
+export const steadyOf = (c) => featuresOf(c).flatMap(({ s }) => list(s.always)).filter((b) => b.b === 'steady').reduce((o, b) => ({ long: o.long || !!b.long, close: o.close || !!b.close }), { long: false, close: false });
+/** The highest challenge rating of the undead its Turn Undead destroys (Destroy Undead), 0 for none. */
+export const destroysTo = (c) => featuresOf(c).filter(({ s }) => /destroy-undead$/.test(s.id) && s.scale && s.scale.cr).reduce((n, { s, L }) => Math.max(n, +atLevel(s.scale.cr, L) || 0), 0);
 /** The markers a hit on this character puts on them (Multiattack Defense): [look]. */
 export const onHitBuffs = (c) => featuresOf(c).flatMap(({ s }) => list(s.always).filter((b) => b.b === 'buff' && b.on === 'hit').map((b) => b.look));
 /** What the features add to initiative that the sheet's own number doesn't have yet (a D&D Beyond sheet does): { v, k }, or null. */
@@ -347,4 +370,4 @@ export const bookFeatures = () => BOOKS.slots;
 export const allClassSlots = () => [...FILES.values()].flatMap((f) => f.slots);
 
 const READ = { onHitBuffs, initPlus, hitDieMin, damageAgain, sneaksAlone, oaSpell, weaponAb, pierces: (c) => SPELL_MODS.pierces(featuresOf(c), `${(c && c.feats) || ''} ${(c && c.acts) || ''}`),
-  halfOn: (c) => SPELL_MODS.half(featuresOf(c)), spares: (c, school, slot) => SPELL_MODS.spares(featuresOf(c), school, slot), critDice, wears, backOn, onHurt, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };
+  halfOn: (c) => SPELL_MODS.half(featuresOf(c)), spares: (c, school, slot) => SPELL_MODS.spares(featuresOf(c), school, slot), critDice, wears, backOn, onHurt, turnHeal, spellPlus, booksOf, asksSave, oaStops, critOn, steady: steadyOf, destroys: destroysTo, toggles: togglesOf, luck: luckOf, reactsTo, books: () => BOOKS.slots, bar: barSlots, pools: poolsOf, attacks: attacksOf, autoRides, metas: metasOf, martialDie, saveRerolls, reacts, features: featuresOf, recipe };

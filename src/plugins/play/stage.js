@@ -341,7 +341,10 @@ export function boardChanged() {
   const shown = (w) => G.r[w.id] && !PL.landing.has(G.r[w.id].rid);
   const key = JSON.stringify([G, G.who.map(shown), dm]);
   if (key === boardKey && boardEl.contains(document.activeElement)) return;
-  const keepBonus = boardEl.querySelector('#plGBonus') ? boardEl.querySelector('#plGBonus').value : '';
+  const own = PL.bonusFor ? PL.bonusFor(G.label) : null;
+  const typed = boardEl.dataset.g === G.id ? boardEl.querySelector('#plGBonus') : null; // a new roll starts from the sheet again
+  const keepBonus = typed ? typed.value : own === null ? '' : String(own);
+  boardEl.dataset.g = G.id;
   boardKey = key;
   boardEl.classList.toggle('locked', !!G.locked);
   const done = G.who.filter(shown).length; // a die still flying to the board isn't counted yet

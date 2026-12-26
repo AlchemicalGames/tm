@@ -152,7 +152,7 @@ test('a class or book feature rated full has no block the table doesn’t read',
     registerFx([s]);
     const who = c(s);
     const read = [barSlots, poolsOf, autoRides, wears, critDice, turnHeal, togglesOf, luckOf, saveRerolls, oaStops, critOn].map((fn) => fn(who));
-    return JSON.stringify([read, backOn(who, 'short'), backOn(who, 'initiative'), backOn(who, 'rage'), ...feats({ ...who, feats: `${s.name} (Fire)` }), spellPlus({ ...who, feats: who.feats + '\nDragon Ancestor: Red' }, 'fire')]) + JSON.stringify([...FX]);
+    return JSON.stringify([read, backOn(who, 'short'), backOn(who, 'initiative'), backOn(who, 'rage'), backOn(who, 'conjuration spell'), ...feats({ ...who, feats: `${s.name} (Fire)` }), spellPlus({ ...who, feats: who.feats + '\nDragon Ancestor: Red' }, 'fire')]) + JSON.stringify([...FX]);
   };
   // …and what a feat or a subclass changes in the rolls, spells and saves around it
   const feats = (w) => ['onHitBuffs', 'initPlus', 'hitDieMin', 'damageAgain', 'sneaksAlone', 'oaSpell', 'weaponAb', 'pierces', 'halfOn'].map((k) => CLS.read[k]({ ...w, ab: { ...w.ab, int: 16, con: 14, cha: 16 }, init: mod(w.ab.dex) })).concat([CLS.read.spares(w, 'evocation', 1), spellPlus({ ...w, ab: { ...w.ab, int: 16 } }, 'cold', 'evocation')]);

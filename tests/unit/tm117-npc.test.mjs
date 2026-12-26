@@ -109,8 +109,6 @@ test('known cases, exactly', () => {
 });
 
 test('the class features show as the table reads them: every class slot to that level, the subclass, the picks', () => {
-  // Aura of Protection names the Protection fighting style too (as on any sheet that lists it)
-  const EXTRA = { paladin: ['Protection'] };
   for (const k of KEYS.filter((x) => x !== 'commoner')) for (const L of LEVELS) {
     const c = cleanCharacter(npcSheet({ name: 'Npc', race: 'human', cls: k, level: L }));
     const C = NPC_CLASSES[k];
@@ -120,7 +118,7 @@ test('the class features show as the table reads them: every class slot to that 
     for (const s of FILE[k].slots) {
       if (s.lvl > L) continue;
       const named = [s.name, ...(s.aka || [])].some((n) => picked.has(norm(n)));
-      const want = s.opt ? named || (EXTRA[k] || []).includes(s.name) && L >= 6 : !s.sub || L >= C.sub;
+      const want = s.opt ? named : !s.sub || L >= C.sub;
       assert.equal(have.has(s.name), !!want, `${why}: ${s.name}`);
       if (!s.opt) assert.ok(named, `${why}: ${s.name} is listed by name`);
     }

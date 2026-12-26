@@ -81,6 +81,16 @@ test('TM1.13.0: the Lab’s class and level picker; rage, a rider, Metamagic and
   const q = F.locator('#dnNext button:has-text("Quickened")');
   await q.waitFor({ timeout: 10000 });
   await q.click();
+  // the points go with the cast, not with the choice: a spell called off costs nothing
+  await F.waitForFunction(() => document.body.classList.contains('dnAiming'), null, { timeout: 10000 });
+  assert.equal(await F.evaluate(() => ((window.tmTableNow.table.tokById('F').sh || {}).rs || {}).sp || 0), 0);
+  const [qx, qy] = await F.evaluate(() => {
+    const T = window.tmTableNow.table;
+    const t = T.tokById('O');
+    const v = T.view.getBoundingClientRect();
+    return [v.left + t.x * T.cam.zoom + T.cam.panX, v.top + t.y * T.cam.zoom + T.cam.panY];
+  });
+  await page.mouse.click(box.x + qx, box.y + qy);
   await F.waitForFunction(() => ((window.tmTableNow.table.tokById('F').sh || {}).rs || {}).sp === 2, null, { timeout: 10000 });
   // a 17th-level monk: Flurry of Blows, Deflect Missiles and the level-17 features
   assert.equal(await page.evaluate(() => window.tmLab.table().party('monk', 17)), 'Monk 17');

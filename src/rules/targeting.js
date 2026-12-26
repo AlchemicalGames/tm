@@ -293,16 +293,17 @@ export const areaAt = (info, slot) => (info.area ? info.area.ft + ((info.up && i
 /** The dice a spell rolls for damage cast at `slot` by a character of `level`: { dice, bonus, type, darts }. */
 export function scaledDamage(info, slot, level) {
   if (!info.dmg) return null;
+  const on = info.dmg.more && info.upOn > 0 ? info.upOn - 1 : -1; // the extra dice are another of its types (Flame Strike's radiant)
   let dice = info.dmg.dice.slice();
   let darts = info.multi && info.multi.again ? info.multi.n : 1;
   if (info.scale === 'c' && info.n.toLowerCase() !== 'eldritch blast') dice = Array(cantripTier(level)).fill(0).flatMap(() => info.dmg.dice);
   if (info.dmg.by) dice = Array(stepAt(info.dmg.by, level)).fill(info.dmg.dice).flat();
   const above = Math.max(0, (slot || info.lvl) - info.lvl);
-  dice = dice.concat(upDice(info, slot));
+  if (on < 0) dice = dice.concat(upDice(info, slot));
   if (info.up && info.up.per === 'darts') darts += above;
   const bonus = info.dmg.bonus + (info.up && info.up.per === 'dmg' && info.up.add ? info.up.add * above : 0);
-  // TM1.10.1 (S2): a second damage type (Flame Strike's radiant) is its own part; the upcast goes on the first
-  const parts = info.dmg.more && [{ dice, bonus, type: info.dmg.type }, ...info.dmg.more];
+  // a second damage type (Flame Strike's radiant) is its own part; the upcast goes on the first unless the caster picks the other
+  const parts = info.dmg.more && [{ dice, bonus, type: info.dmg.type }, ...info.dmg.more.map((p, i) => (i === on ? { ...p, dice: p.dice.concat(upDice(info, slot)) } : p))];
   const all = parts || [{ dice, bonus }];
   return { dice: all.flatMap((p) => p.dice).slice(0, 40), bonus: all.reduce((n, p) => n + p.bonus, 0), type: info.dmg.type, darts, ...(parts && { parts }) };
 }

@@ -16,6 +16,7 @@ export function partySees(t, x, y) {
   if (t.lv === mapScene.cur) return tokPlayers(t, x, y);
   if (t.k === 'p') return true;
   if (t.hide || !partyLevels().has(t.lv)) return false;
+  if (t.pal && t.k === 'n') return true;
   if (RS_CUR !== null) return !!SEEN.get(t.lv)?.ids.has(t.id); // another level is swapped in: what was seen last
   if (x !== undefined) return !!rsWith(t.lv, () => tokPlayers(t, x, y));
   const here = V.tokens.filter((q) => q.lv === t.lv && q.k !== 'p');

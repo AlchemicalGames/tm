@@ -126,7 +126,7 @@ export function featureBits(s, c) {
   if (c && /^[mr]$/.test(R.attack || '')) {
     const m = ab(R.ab || (R.attack === 'r' ? 'dex' : 'str'));
     const d = list(s.hit).find((b) => b.b === 'damage') || {};
-    const b = (d.bonus || 0) + m;
+    const b = (d.bonus || 0) + (R.nomod ? 0 : m);
     Object.assign(out, { k: 'atk', aim: 'foe', rng: out.rng || 5, ranged: R.attack === 'r', hit: (c.prof || 2) + m, dmg: `${d.dice || ''}${b ? (b > 0 ? '+' : '') + b : ''} ${d.type || ''}`.trim(), spellAtk: 0, info: null, atk: 0 });
   }
   return out;

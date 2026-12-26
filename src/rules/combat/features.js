@@ -3,6 +3,7 @@
 // block's traits and the class levels that bring a feature are read here and nowhere else (npm run health checks it).
 // Small on purpose: the Action bar asks it, so it is in the players' first download.
 import { classLevel } from '../character.js';
+import { onSheet } from '../sheet-names.js';
 
 /**
  * @typedef {'evasion' | 'magic-resistance' | 'legendary-resistance' | 'pack-tactics' | 'disciple-of-life' |
@@ -14,13 +15,13 @@ import { classLevel } from '../character.js';
  *   tr?: [string, string][] }} StatBlock a monster's stat block: the SRD's, a book's or an NPC's (one shape)
  */
 
-/** @type {Partial<Record<FeatureId, RegExp>>} the feature's name in a character's features text */
+/** @type {Partial<Record<FeatureId, string[]>>} the feature's name on a character's sheet */
 const SHEET = {
-  evasion: /\bevasion\b/i,
-  'magic-resistance': /\bmagic resistance\b/i,
-  'disciple-of-life': /disciple of life/i,
-  'agonizing-blast': /agonizing blast/i,
-  'two-weapon-fighting': /two-weapon fighting/i,
+  evasion: ['Evasion'],
+  'magic-resistance': ['Magic Resistance'],
+  'disciple-of-life': ['Disciple of Life', 'Life Domain'],
+  'agonizing-blast': ['Agonizing Blast'],
+  'two-weapon-fighting': ['Two-Weapon Fighting'],
 };
 /** @type {Partial<Record<FeatureId, [string, number][]>>} the class levels that bring it, whatever the text says */
 const LEVELS = {
@@ -58,9 +59,11 @@ const TRAITS = {
 export function characterHas(c, id) {
   if (!c) return false;
   if ((LEVELS[id] || []).some(([cls, level]) => classLevel(c, cls) >= level)) return true;
-  const name = SHEET[id];
-  // an invocation may be in the notes instead
-  return !!name && name.test(String(c.feats || '') + (id === 'agonizing-blast' ? ' ' + String(c.notes || '') : ''));
+  const names = SHEET[id];
+  if (!names) return false;
+  // an invocation may be in the notes instead; a subclass may be typed in the class box
+  return onSheet({ feats: c.feats }, names) || (id === 'agonizing-blast' && /agonizing blast/i.test(String(c.notes || '')))
+    || (id === 'disciple-of-life' && /cleric[^/,;]*\([^)]*\blife\b/i.test(String(c.cls || '')));
 }
 /**
  * The name of the monster's trait that is this feature ("Legendary Resistance (3/Day)"), or ''.

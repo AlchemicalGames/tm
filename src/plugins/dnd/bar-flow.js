@@ -92,7 +92,7 @@ function packTactics(A, target) {
 const frenzied = (A, o) => !!o && o.hpMax > 0 && o.hp < o.hpMax && monsterHas(statBlock(A), 'blood-frenzy');
 /** Sunlight Sensitivity, on the surface by day (the DM's pick while aiming overrides it). */
 const inSun = (A) => !!DM.sunlit && monsterHas(statBlock(A), 'sunlight') && DM.sunlit(A.t);
-const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), pack: packTactics(A, target), warded: wardedFrom(statBlock(A)), frenzy: frenzied(A, target), sun: inSun(A), ambush: A.kind === 'mon' && monsterHas(statBlock(A), 'assassinate') && /not acted/.test(aboutFoe(target)) }, target, atkSlot(t), ft);
+const attackEdge = (A, target, t, ft) => attackMods({ ...withNear(A.t), steady: A.kind === 'pc' && A.c && CLS.read ? CLS.read.steady(A.c) : null, pack: packTactics(A, target), warded: wardedFrom(statBlock(A)), frenzy: frenzied(A, target), sun: inSun(A), ambush: A.kind === 'mon' && monsterHas(statBlock(A), 'assassinate') && /not acted/.test(aboutFoe(target)) }, target, atkSlot(t), ft);
 /** The weapon as it is used: thrown (picked, or too far to reach) it makes a ranged attack, so Rage, Reckless Attack and smites don't count. */
 const asThrown = (t, ft, tog = null) => (!t.ammo && !t.ranged && ((tog && tog.thrown) || (t.lng && /thrown|melee or ranged/i.test((t.m || '') + ' ' + (t.props || '')) && ft > 5)) ? { ...t, ranged: true } : t);
 /** What the aim's label says: those, and the lasting effects withMods will count (Faerie Fire, Heat Metal, Reckless…). */
@@ -151,6 +151,8 @@ export function use(A, t, tab, slot = 0) {
     const levels = [...new Set(slotsLeft(A.c, A.st.sh).filter((s) => s.lvl >= t.cost.slot && s.used < s.n).map((s) => s.lvl))];
     if (levels.length > 1) return more((m) => m.chooseSlot(A, t, levels, (L) => use(A, t, tab, L)));
   }
+  // the extra dice of a higher slot, when they can be either of its types (Flame Strike)
+  if (t.info && t.info.up && t.info.up.either && t.info.dmg.more && t.info.upOn === undefined && slot > t.lv && !PL.lab) return showNext(A, `${esc(t.n)}: the extra dice?`, [t.info.dmg, ...t.info.dmg.more].map((p, i) => [esc(cap(p.type)), i === 0, () => use(A, { ...t, info: { ...t.info, upOn: i } }, tab, slot)]));
   if (A.kind === 'mon' && !slot && DM.msSlot && DM.msSlot(A, t, tab)) return; // which of its slots (bar-mon.js)
   const at = slot || (t.cost && t.cost.slot) || (t.again && t.lv) || 0; // used again: at the slot it was cast with
   // a spell whose cast only makes it ready (Flame Blade, Crown of Stars): nothing to aim at yet
@@ -293,7 +295,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     for (const c of fxSpent(tgt, t)) cond(A, tgt, c, 0); // Guiding Bolt's too
     const r = await roll(A, req);
     if (t.spw) cast(A, t.spw, tgt); // the spell this weapon attack is part of
-    if (t.casts) selfEffects(A, t);
+    if (t.casts) selfEffects(A, t, tgt);
     if ((t.k === 'spell' && !t.noCast) || t.casts) cast(A, t, tgt, { slot: extra.slot || (t.again ? t.lv : 0) }); // a Spiritual Weapon's later attacks cast nothing
     if (r) waitVerdict(A, t, tgt, r, { ...(t.k === 'spell' ? { first: !extra.free } : {}), ...extra, ...(tog ? { tog: { ...tog, dice: tog.dice ? parseDamage(tog.dice).dice : null } } : {}) });
     // Flurry of Blows: the second unarmed strike follows once this one is settled
@@ -314,7 +316,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
   if (t.heal || t.temp) {
     // a flat amount (Wholeness of Body) or temporary HP (Dark One's Blessing) rolls nothing
     const [sides, bonus, count] = t.heal || [0, t.temp];
-    const r = sides ? await roll(A, { dice: Array(count || 1).fill(sides), bonus: bonus ? [{ v: bonus, k: 'Level' }] : [], label: `${t.n}: healing` }) : null;
+    const r = sides ? await roll(A, { dice: Array(count || 1).fill(sides), bonus: bonus ? [{ v: bonus, k: t.healBy || 'Level' }] : [], label: `${t.n}: healing` }) : null;
     if (r || !sides) heal(A, tgt || A.t, r ? r.total : bonus, { rid: r && r.id, temp: !!t.temp, spell: sides ? '' : t.n });
     if (t.ends && DM.endOn) DM.endOn([tgt || A.t], { what: t.ends }, { me: A.t, sp: t.n }); // a unicorn's touch also cures
     log(A, t, tgt, true);
@@ -341,7 +343,7 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
     if (t.dash) patch(A, (sh) => { sh.dsh = Math.min(4, (sh.dsh || 0) + 1); });
     if (t.dash) cond(A, A.t, 'dashing', 1); // the trail on every move this turn (apps/table/tokens/death.js moveSeen)
     if (t.dis || t.id === 'disengage') cond(A, A.t, 'disengaged', 1); // no opportunity attacks this turn (items 4, 21)
-    selfEffects(A, t);
+    selfEffects(A, t, tgt);
     // Divine Intervention…; Cutting Words' die comes off the roll it answers
     const rolled = t.rolls && roll(A, { dice: t.rolls, bonus: [], label: t.n, ...(t.trig === 'attacked' ? { neg: t.rolls.map((_, i) => i), ...(extra.of ? { of: extra.of } : {}) } : {}) });
     if (t.wait) rolled.then((r) => r && answered(A, t, r.total));
@@ -373,8 +375,9 @@ export async function act(A, t0, tab, pick, extraIn = {}) {
 }
 
 /** What using it does to whoever uses it: its marker (Patient Defense's Dodge), conditions put on or ended (Empty Body, Stillness of Mind). */
-export function selfEffects(A, t) {
-  if (t.self) cond(A, A.t, t.self, 1);
+/** `tgt`: whom it was used on, for an effect that only counts against them (Vow of Enmity). */
+export function selfEffects(A, t, tgt = null) {
+  if (t.self) cond(A, A.t, t.self, 1, tgt && tgt.id !== A.t.id ? { at: tgt.id } : null);
   for (const x of t.selfs || []) cond(A, A.t, x, 1);
   for (const x of t.cure || []) cond(A, A.t, x, 0);
   if (t.info && t.info.feat && t.temp) heal(A, A.t, t.temp, { temp: 1, spell: t.n });
@@ -406,12 +409,12 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
   if (t.onUse) t.onUse(); // an item: one fewer, or a charge, now that it is really used
   const sid = 'c' + Math.random().toString(36).slice(2, 9);
   const at = slot || t.lv || 0;
-  if (I.feat) selfEffects(A, t);
+  if (I.feat) selfEffects(A, t, tgt);
   if (I.again && I.again.dash) dash(A);
   if (only(t)) return cast(A, t, null, { slot: at, ...spot });
   if (I.smite) {
     // a smite: armed now, its dice (upcast) go on the next weapon hit; so does its save, on the creature struck
-    B.smite = { ...scaledSmite(I, at), n: t.n, t, at, asks: !!(I.save || I.sub), burst: !!(I.save && I.half) };
+    B.smite = { ...scaledSmite(I, at), n: t.n, t, at, asks: !!(I.save || I.sub || (I.land && I.land.hit)), burst: !!(I.save && I.half) };
     cast(A, t, null, { slot: at });
     ui.toast(`${t.n} is ready: it goes on your next ${B.smite.what || 'weapon'} hit.`, true);
     return;
@@ -422,7 +425,7 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
   if (I.heal && (tgt || t.aim === '')) {
     const h = scaledHeal(I, at, A.c);
     const r = h.dice.length ? await healRoll(A, tgt || A.t, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n} on ${nm(tgt || A.t)}: healing` }) : null;
-    heal(A, tgt || A.t, r ? r.total : h.bonus, { rid: r && r.id, spell: t.n });
+    heal(A, tgt || A.t, r ? r.total : h.bonus, { rid: r && r.id, spell: t.n, slot: at });
   }
   if (I.temp && !I.temp.turns) { // (Heroism's come at the start of each turn)
     const m = I.temp.mod && A.c && A.c.sc && A.c.ab ? mod(A.c.ab[(A.c.sc.ab || 'wis').toLowerCase()] || 10) : 0;
@@ -767,7 +770,7 @@ function smiteHit(A, sm, tgt) {
 // ---- things the DM table carries out
 export function cast(A, t, tgt, o = {}) {
   const pk = t.info && t.info.pk;
-  const tg = { ...(o.tgts ? { tgts: o.tgts.map((x) => x.id) } : tgt ? { to: tgt.id } : {}), ...(pk >= 0 ? { n: pk + 1 } : {}), ...(t.again ? { on: 1 } : {}), ...(o.tpls && o.tpls.length ? { tpls: o.tpls } : {}), ...(Number.isFinite(o.x) ? { x: o.x, y: o.y } : {}) };
+  const tg = { ...(o.tgts ? { tgts: o.tgts.map((x) => x.id) } : tgt ? { to: tgt.id } : {}), ...(pk >= 0 ? { n: pk + 1 } : t.info && t.info.upOn !== undefined ? { n: t.info.upOn + 1 } : {}), ...(t.again ? { on: 1 } : {}), ...(o.tpls && o.tpls.length ? { tpls: o.tpls } : {}), ...(Number.isFinite(o.x) ? { x: o.x, y: o.y } : {}) };
   if (t.mx && B.over === A.t.id) more((m) => m.overPaid(A, t, o.slot || t.lv || 1)); // Overchannel is used by this cast
   const how = /^(careful|heightened|extended)$/.test(t.meta || '') ? { man: t.meta } : {}; // Metamagic the DM's table carries out
   if (B.role === 'player') {
@@ -777,19 +780,20 @@ export function cast(A, t, tgt, o = {}) {
   if (DM.castFor) DM.castFor(A.t, { sp: t.n, ...tg, slot: o.slot || 0, sid: o.sid || '', tpl: o.tpl || '', aslot: t, byDm: 1, ...how }); // the DM's own bar
   else if (t.conc) cond(A, A.t, 'concentrating', 1);
 }
-/** `more`: { dur, gd: who goaded it, brk: it ends when the creature attacks or casts (an invisibility potion) }. */
+/** `more`: { dur, gd: who goaded it, at: whom alone it counts against, brk: it ends when the creature attacks or casts (an invisibility potion) }. */
 export function cond(A, tok, c, on, more = null) {
-  if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tok.id, c, on: on ? 1 : 0, ...(more && more.gd ? { to: more.gd } : {}), ...(more && more.dur ? { du: more.dur } : {}), ...(more && more.brk ? { n: 1 } : {}) });
+  if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tok.id, c, on: on ? 1 : 0, ...(more && (more.gd || more.at) ? { to: more.gd || more.at } : {}), ...(more && more.dur ? { du: more.dur } : {}), ...(more && more.brk ? { n: 1 } : {}) });
   else if (DM.setCond) {
     if (more && more.gd) tok.gd = more.gd;
+    if (more && more.at) tok.mkBy = { ...(tok.mkBy || {}), [c]: more.at };
     DM.setCond(tok, c, on, A.t, (more && more.dur) || 0); // a lasting effect's own duration
     if (more && more.brk) tok.ivb = 1;
   }
 }
 /** Healing, temporary HP or Aid's extra max HP for a creature: { temp, max, rid (the roll it waits for: item 16), spell }. */
 export function heal(A, tok, n, o = {}) {
-  if (B.role === 'player') B.toDm({ t: 'act', k: 'heal', id: tok.id, n, ...(o.temp ? { c: 'temp' } : o.max ? { c: 'max' } : {}), ...(o.rid ? { sid: o.rid } : {}), ...(o.spell ? { sp: o.spell } : {}) });
-  else if (DM.healTok) DM.healTok(tok, n, A.t, { kind: o.temp ? 'temp' : o.max ? 'max' : 'heal', rid: o.rid || '', spell: o.spell || '' });
+  if (B.role === 'player') B.toDm({ t: 'act', k: 'heal', id: tok.id, n, ...(o.temp ? { c: 'temp' } : o.max ? { c: 'max' } : o.half ? { c: 'half' } : {}), ...(o.slot ? { slot: o.slot } : {}), ...(o.rid ? { sid: o.rid } : {}), ...(o.spell ? { sp: o.spell } : {}) });
+  else if (DM.healTok) DM.healTok(tok, n, A.t, { kind: o.temp ? 'temp' : o.max ? 'max' : 'heal', half: !!o.half, slot: o.slot || 0, rid: o.rid || '', spell: o.spell || '' });
 }
 function give(A, tgt, t) {
   if (B.role === 'player') B.toDm({ t: 'act', k: 'cond', id: tgt.id, c: t.give, on: 1, ...(t.die ? { n: t.die } : {}) });
@@ -821,6 +825,7 @@ export function log(A, t, tgt, noRoll = false) {
 export const startSaveFor = (...x) => DM.saveFor && DM.saveFor(...x);
 export function spend(A, t, tab, slot) {
   if ((t.notes || t.says) && DM.noteUse) DM.noteUse(A, t); // what its slot tells the DM
+  if (t.metaSay) log(A, { ...t, n: t.metaSay, ann: t.metaSay }, null, true); // Metamagic: its points go with the spell's own cost
   return BAR.spend(A, t, tab, slot);
 }
 export const patch = (A, fn) => BAR.patch(A, fn);

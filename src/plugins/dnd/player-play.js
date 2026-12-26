@@ -3,7 +3,7 @@
 // panels, saving-throw pop-ups, a small pulse when a condition lands on a token they can see, and the movement lock
 // (a grappled, restrained… or prone character asks before moving: rules help, never enforce).
 import { game, board, camera, net, ui } from '../table-api.js';
-import { hudPanel, dock, hudSettings, loadDiceLook } from '../play/index.js';
+import { PL, hudPanel, dock, hudSettings, loadDiceLook } from '../play/index.js';
 import { shrinkDicePic } from '../../ui/dice-pic.js';
 import { setTheme, themeSwatches } from '../../ui/play-look.js';
 import { startBar, savePrompt, saveEnd, prompt, oaPrompt, contestPrompt } from './action-bar.js';
@@ -12,7 +12,7 @@ import { SPEED_ZERO, exhaustedSpeed, exhaustionOf } from '../../rules/condition-
 import { setArmoury, setBookFeatures } from '../../rules/srd/load.js';
 import { B, BAR } from './bar-state.js';
 import { keepInTab } from './bar-kept.js';
-import { sheetState } from '../../rules/character.js';
+import { bonusFor, sheetState } from '../../rules/character.js';
 import { pulse } from './pulse.js';
 import { sideWrap } from '../../ui/side-panel.js';
 
@@ -56,6 +56,7 @@ export function playerPlayStart(DN, loadPlayer) {
     return rx;
   };
   B.role = 'player';
+  PL.bonusFor = (/** @type {string} */ label) => (DN.sheet && DN.sheet.c ? bonusFor(DN.sheet.c, label) : null); // the group roll board fills in the sheet's own bonus
   keepInTab(); // an attack still waiting, damage still to roll: a refresh of the page keeps them
   startBar('player', { sheetOf: sheet, toDm: (m) => net.rpSend(m), rules: rulesOf });
   hudPanel('sheet', {

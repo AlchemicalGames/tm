@@ -150,8 +150,8 @@ body.hudPhone #plDiceB{display:flex;align-items:center;gap:6px;font:600 13px var
 body.hudPhone #plDice,body.hudPhone #plTray .side{display:none}
 body.hudPhone #plStack.open #plDice{display:grid;position:absolute;left:0;bottom:60px;height:108px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 body.hudPhone #plStack.open #plTray .side{display:flex;left:162px;bottom:66px;height:47px}
-body.hudPhone #plLast{width:auto;flex-direction:row;gap:6px;margin-left:6px;padding:0 8px}
-body.hudPhone #plLast .w{display:none}body.hudPhone #plLast .v{font-size:20px}body.hudPhone #plLast .k{font-size:9px}
+body.hudPhone #plLast{width:auto;margin-left:4px;padding:0 2px 0 6px}body.hudPhone #plAdv{margin-bottom:2px}body.hudPhone #plStack #plAdv button{padding:4px 6px}body.hudPhone #plAdv button svg{display:none}body.hudPhone #plDiceB span{display:none}
+body.hudPhone #plLast .w,body.hudPhone #plLast .k{display:none}body.hudPhone #plLast .v{font-size:15px}
 body.hudPhone #plRollPop{bottom:auto;top:-112px}
 body.hudPhone #plStack.open #plRollPop{top:-170px}
 body.hudPhone #hudBtns{position:fixed;right:8px;top:auto;bottom:8px;height:52px;zoom:1;padding:5px;gap:4px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}body.hudPhone #hudBtns .hudBig{width:40px;height:40px}body.hudPhone #bar #hudBtns::before{display:none}

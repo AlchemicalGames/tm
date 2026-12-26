@@ -121,7 +121,8 @@ function spellRules(s) {
     rng: (s.range && s.range.ft) || (s.aim === 'point' && (blocksOf(s).find((x) => x && x.b === 'teleport') || {}).ft) || 0,
     save: R.save || '',
     atk: R.attack || '',
-    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...grows(dmg), ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
+    dmg: dmg ? { n: dice(dmg).length, dice: dice(dmg), bonus: dmg.bonus || 0, type: dmg.type || '', ...grows(dmg), ...(dmg.self ? { self: 1, give: dmg.give || 0 } : {}), ...(dmg.low ? { low: dmg.low } : {}), ...(more.length ? { more: more.map(part) } : {}) } : null,
+    ...(R.save && list(s.fail).some((b) => b.b === 'maxHP' && b.dealt) ? { drains: { until: list(s.fail).find((b) => b.b === 'maxHP' && b.dealt).until || '' } } : {}),
     ...(dmg && R.save && list(s.always).includes(dmg) ? { sure: 1 } : {}), // the save doesn't change the damage (Feeblemind)
     ...(leap ? { leap: { ...part(leap), ...grows(leap), ft: leap.near } } : {}),
     heal: heal ? pool(heal) : null,
@@ -137,7 +138,7 @@ function spellRules(s) {
     half: !!R.half,
     buff: buff ? buff.look : '',
     ...(buff && buff.at ? { buffAt: buff.at } : {}),
-    ...(R.max ? { multi: { n: R.max, again: 0, ...(R.near ? { near: R.near } : {}) } } : {}), // up to this many creatures
+    ...(R.max ? { multi: { n: R.max, again: R.same ? 1 : 0, ...(R.same ? { each: 1 } : {}), ...(R.near ? { near: R.near } : {}) } } : {}), // up to this many creatures
     ...(crit && crit.range ? { critOn: crit.range } : {}),
     ...(crit && crit.dice ? { critX: crit.dice } : {}),
     onHit: extra ? { dice: dice(extra), type: extra.type || '', ...(extra.what ? { what: extra.what } : {}), ...(extra.n ? { n: extra.n } : {}), ...(extra.hit ? { hit: 1 } : {}), ...(extra.once ? { once: 1 } : {}) } : null,

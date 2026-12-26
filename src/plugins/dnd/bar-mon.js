@@ -10,6 +10,7 @@ import { riderSave, woundGrows } from './dm-riders.js';
 import { chargeButton } from './dm-mon-traits.js';
 import { extraButtons } from './dm-mon-hits.js';
 import { headsNow } from './dm-heads.js';
+import { noticed } from './dm-hidden.js';
 import { kindOf } from './creature-facts.js';
 import { isKind } from '../../rules/mon-fx.js';
 import { idOf } from '../../rules/monsters.js';
@@ -124,6 +125,7 @@ export function startSaveFor(A, t, tgt, a, rider) {
     return void ui.toast(`${t.n} only hurts ${tgt.nm || 'it'}: no effect on ${rider.not}.`, true);
   }
   const sid = DM.startSave({ dc: t.dc || 0, cond: t.cond || '', ...(rider ? riderSave(A.t, t, rider) : {}), a, targets: [tgt.id], why: `${A.t.nm || 'Monster'}: ${t.n}`, from: A.t.id });
+  noticed(A.t, t.n);
   const dmg = rider && rider.dmg && rider.dmg[0];
   if (sid && DM.saveFx) DM.saveFx(A.t, [tgt], { anim: t.anim, rid: sid, dmg: dmg ? dmg.type || 'other' : '', hold: !!dmg, half: !!(rider && rider.half) });
 }

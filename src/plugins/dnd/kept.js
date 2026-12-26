@@ -3,7 +3,7 @@
 // waiting for the DM, the offers nobody has answered, and what the bar had in hand. It travels in the session (and in a
 // saved game) as plain data; what a save's result does is made again from the slot it came from (`src`).
 import { game } from '../table-api.js';
-import { castSaves, hitsBack, keepHits } from './dm-acts.js';
+import { castSaves, destroyWork, hitsBack, keepHits } from './dm-acts.js';
 import { landSaves } from './dm-land.js';
 import { zoneAgain } from './dm-spells.js';
 import { keepHolds, riderSave, useHolds } from './dm-riders.js';
@@ -26,6 +26,7 @@ function plainRound(/** @type {any} */ r) {
 /** What its results do, from where it came from. */
 function workOf(/** @type {any} */ src) {
   if (src && src.k === 'zone') return zoneAgain(src);
+  if (src && src.k === 'undead') return destroyWork(src);
   const by = src && game.tokById(src.k === 'rider' ? src.by : src.cast.me);
   if (!by) return null;
   if (src.k === 'rider') {

@@ -302,6 +302,10 @@
     "scale": {
      "type": "object"
     },
+    "by": {
+     "type": "string",
+     "description": "The companion that does it (a summon block with own): the slot shows while there is one, and starts from it"
+    },
     "cost": {
      "type": "string"
     },

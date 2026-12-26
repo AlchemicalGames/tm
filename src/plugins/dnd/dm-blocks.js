@@ -16,8 +16,10 @@ import { speedIn } from '../../rules/speed.js';
 import { reachOf } from './dm-area.js';
 import { zonesStart, zonesTurn } from './dm-zones.js';
 import { spotsBy } from './dm-spots.js';
+import { creatures } from './creatures.js';
 import { rollDie } from '../../core/random.js';
 import { CLS } from '../../rules/blocks/cls.js';
+import { mod } from '../../rules/character.js';
 import { MOST, countOf, crNum, fits, limits, wildShape } from '../../rules/summoning.js';
 import { dismiss, revert } from './dm-over.js';
 import { charOf, log } from './dm.js';
@@ -141,11 +143,13 @@ const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${esc(libra
 
 
 const DO = {
-  summon({ b, me, sp, d, held, item: slotted }) {
+  summon({ b, me, sp, T, d, held, item: slotted }) {
     library.srdLoad().then(() => {
       const L = limitsOf(b, me, held.slot);
       const keys = choices(b, L);
       if (!keys.length || (!b.list && !b.type && b.cr === undefined && b.what && slotted)) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
+      const spot = Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : b.own && T ? { lv: me.lv, x: T.x, y: T.y } : null;
+      if (b.own) return summon(me, keys[0], 1, b, sp, held, spot); // their own companion: there is nothing to choose
       const many = Math.min(MOST, b.dice ? (diceList(b.dice) || []).reduce((s, x) => s + rollDie(x), 0) : countOf(L, library.srd.m[keys[0]].cr)); // a Horn of Valhalla's spirits
       const el = card(`<h4>${esc(me.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Summons ${esc(b.what || 'a creature')}. It appears beside them, on their side, and acts after them.</div>
 <div class="row"><select class="w">${options(keys)}</select><label>How many <input class="n" type="number" min="1" max="${MOST}" value="${many}" style="width:52px"></label></div>
@@ -153,7 +157,7 @@ const DO = {
         if (k !== 'go' || late(held.cc, sp)) return;
         const key = el.querySelector('.w').value;
         const n = Math.max(1, Math.min(MOST, +el.querySelector('.n').value || 1));
-        summon(me, key, n, b, sp, held, Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : null);
+        summon(me, key, n, b, sp, held, spot);
       });
       // the weaker they are, the more of them come
       if (L.each.length) el.querySelector('.w').onchange = (e) => (el.querySelector('.n').value = countOf(L, library.srd.m[e.target.value].cr));
@@ -231,15 +235,26 @@ const spotOf = (d, targets, me) => (Number.isFinite(d.x) && Number.isFinite(d.y)
 const difOf = (b) => (b.cost > 2 ? Math.min(8, b.cost) : 2);
 
 // ---- summons
+/** A companion's hit points go by its maker's level in the class it comes from (a steel defender); anything else has its stat block's. */
+function hpOf(b, me, sp, M) {
+  const c = charOf(me);
+  if (!b.hpLvl || !c || !CLS.read) return M.hp;
+  const f = CLS.read.features(c).find(({ s }) => s.name === sp);
+  return Math.max(1, (b.hpPlus || 0) + (b.hpAb ? mod((c.ab && c.ab[b.hpAb]) || 10) : 0) + b.hpLvl * ((f && f.L) || c.lvl || 1));
+}
 function summon(me, key, n, b, sp, held, spot = null) {
   const M = library.srd.m[key];
   const sz = SZN[M.z] || 1;
   const side = me.k === 'm' ? 'm' : 'n';
   const end = held.dur ? now() + held.dur : 0;
+  const hp = hpOf(b, me, sp, M);
+  const pal = b.own ? `${me.id}|${M.n}` : '';
+  if (pal) dismiss(board.V.tokens.filter((o) => o.pal === pal), 'another takes its place');
   const CB = game.CB;
   const at = CB && CB.started ? CB.ord.find((o) => o.id === me.id) : null;
-  (spot ? [[spot.x, spot.y], ...spotsBy(spot, n - 1)] : spotsBy(me, n)).forEach(([x, y], i) => {
-    const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end, ...(held.cc ? { sumCc: held.cc } : {}), ...(held.l ? { suml: held.l } : {}), ...(b.stays === 'hostile' ? { sumHo: 1 } : {}) };
+  const taken = spot && creatures().some((o) => o.lv === spot.lv && Math.abs(o.x - spot.x) < CELL && Math.abs(o.y - spot.y) < CELL && !(o.cond || []).includes('dead'));
+  (spot && !taken ? [[spot.x, spot.y], ...spotsBy(spot, n - 1)] : spotsBy(spot || me, n)).forEach(([x, y], i) => {
+    const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp, hpMax: hp, own: me.id, ...(pal ? { pal } : {}), sum: sp, sumEnd: end, ...(held.cc ? { sumCc: held.cc } : {}), ...(held.l ? { suml: held.l } : {}), ...(b.stays === 'hostile' ? { sumHo: 1 } : {}) };
     board.V.tokens.push(t);
     if (at && game.cbInsert) game.cbInsert({ id: t.id, init: at.init, tb: at.tb - 0.001 * (i + 1) }); // straight after the caster
   });

@@ -273,7 +273,7 @@ export async function castMany(A, t, tab, picks, slot) {
     const h = scaledHeal(I, slot, A.c);
     const r = await roll(A, { dice: h.dice, bonus: h.bonus ? [{ v: h.bonus, k: 'Spell mod' }] : [], label: `${t.n}: healing` });
     const each = h.pool ? Math.floor((r ? r.total : h.bonus) / tgts.length) : r ? r.total : h.bonus; // Mass Heal: the pool is shared
-    for (const x of tgts) heal(A, x, !h.pool && fxFullHeal(x) ? h.dice.reduce((n, d) => n + d, h.bonus) : each, { rid: r && r.id, spell: t.n });
+    for (const x of tgts) heal(A, x, !h.pool && fxFullHeal(x) ? h.dice.reduce((n, d) => n + d, h.bonus) : each, { rid: r && r.id, spell: t.n, slot });
   }
   aid(A, t, tgts, slot);
   const id = sid();
@@ -325,8 +325,10 @@ export function layOnHands(A, t, tab, tgt) {
   const who = tgt || A.t;
   const pres = t.preserve ? (B.pres && B.pres.k === B.turnKey + A.t.id ? B.pres : (B.pres = { k: B.turnKey + A.t.id, left: t.preserve, paid: false })) : null;
   const r = !pres && A.c && resourcesOf(A.c).find((x) => x.id === 'loh');
-  const left = pres ? Math.min(pres.left, Math.max(0, Math.floor((who.hpMax || 0) / 2) - (who.hp || 0))) : r ? Math.max(0, r.max - (A.st.sh.rs.loh || 0)) : 0;
-  const el = showNext(A, `${esc(t.n)} on ${esc(nm(who))}: <span class="keep"><input type="number" min="1" max="${left}" value="${Math.min(left, Math.max(1, (who.hpMax || 0) - (who.hp || 0)) || 5)}" aria-label="Points from the pool"></span> of ${left} left`,
+  // (a player's screen doesn't know a friend's hit points: the DM's table stops at half of them)
+  const blind = who.hp === undefined;
+  const left = pres ? (blind ? pres.left : Math.min(pres.left, Math.max(0, Math.floor((who.hpMax || 0) / 2) - (who.hp || 0)))) : r ? Math.max(0, r.max - (A.st.sh.rs.loh || 0)) : 0;
+  const el = showNext(A, `${esc(t.n)} on ${esc(nm(who))}: <span class="keep"><input type="number" min="1" max="${left}" value="${Math.min(left, Math.max(1, (who.hpMax || 0) - (who.hp || 0)) || 5)}" aria-label="Points from the pool"></span> of ${left} left${pres && blind ? ' (up to half their maximum)' : ''}`,
     [['Heal', true, (box) => go(+box.querySelector('input').value, false)], ...(pres ? [] : [['Cure (5)', false, () => go(5, true)]]), ['Cancel', false, () => {}]]);
   const go = (n, cure) => {
     n = Math.max(0, Math.min(left, Math.round(n || 0)));
@@ -335,7 +337,7 @@ export function layOnHands(A, t, tab, tgt) {
       if (!pres.paid) spend(A, t, tab);
       pres.paid = true;
       pres.left -= n;
-      heal(A, who, n, { spell: t.n });
+      heal(A, who, n, { spell: t.n, half: 1 });
       log(A, t, who, true);
       if (pres.left > 0) ui.toast(`${t.n}: ${pres.left} HP left to share this turn (click it again for another creature).`, true);
       return;
@@ -379,11 +381,10 @@ export function metamagic(A, t, tab, slot) {
   const opts = CLS.read.metas(A.c).map((m) => ({ ...m, cost: m.sp || Math.max(1, t.lv || 0) })).filter((m) => fit[m.k] && m.cost <= left);
   if (!opts.length) return false;
   showNext(A, `${esc(t.n)}: Metamagic?`, [['None', true, () => use(A, { ...t, meta: 'none' }, tab, slot)], ...opts.map((m) => [`${m.n.replace(/ Spell$/, '')} (${m.cost} SP)`, false, () => {
-    BAR.patch(A, (sh) => { sh.rs.sp = (sh.rs.sp || 0) + m.cost; });
-    const t2 = { ...t, meta: m.k, n: t.n };
+    // its points are part of the spell's cost, so a cast that is called off costs nothing
+    const t2 = { ...t, meta: m.k, metaSay: `${m.n}: ${t.n}`, n: t.n, cost: { ...(t.cost || {}), sp: ((t.cost && t.cost.sp) || 0) + m.cost } };
     if (m.k === 'distant') t2.rng = (t.rng || 5) <= 5 ? 30 : t.rng * 2;
     if (m.k === 'twinned') t2.info = { ...I, multi: { n: 2 } };
-    log(A, { ...t, n: `${m.n}: ${t.n}`, ann: `${m.n}: ${t.n}` }, null, true);
     use(A, t2, m.k === 'quickened' ? 'b' : tab, slot);
   }])]);
   return true;

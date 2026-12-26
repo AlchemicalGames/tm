@@ -16,17 +16,20 @@ import { againInfo, chosen } from '../../rules/blocks/choice.js';
 import { mod } from '../../rules/character.js';
 import { slipsAway, slipsFromStruck } from '../../rules/blocks/fx.js';
 import { monsterSlots } from '../../rules/monsters.js';
+import { crNum } from '../../rules/summoning.js';
 import { contestWinner, reachOfMonster, canReact, gapFt, squaresOf } from '../../rules/effects.js';
 import { bringBack, castStart, noSave, sendOff, slay, teleport, underLimit } from './dm-cast.js';
 import { endOn, endsStart, spellNamed } from './dm-ends.js';
 import { guardStart, stronger, wardUp } from './dm-guard.js';
 import { areaHit, escapeDc, heldBy, riderSave } from './dm-riders.js';
+import { lower } from './dm-drain.js';
 import { inMark } from './dm-swallow.js';
 import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, needsIt, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
 import { fades, reachOf, whoAreIn } from './dm-area.js';
+import { noticed } from './dm-hidden.js';
 import { heldPlace, pushEnd } from '../../rules/push.js';
 import { openBetween } from '../../rules/combat/opportunity.js';
 import { charOf, damage, log, hooks, settledDown } from './dm.js';
@@ -131,6 +134,7 @@ export function castFor(me, d0) {
   const t = slotFor(me, d.sp, d.aslot);
   const again = !!d.on;
   let I = extended((again ? againInfo : chosen)((t && t.info) || {}, (d.n || 0) - 1), d.man);
+  if (I.up && I.up.either && d.n) I = { ...I, upOn: d.n - 1 }; // which of its damage types the extra dice are (Flame Strike)
   if (I.buffAt) I = { ...I, buff: `${I.buff}.${stepAt(I.buffAt, d.slot || t.lv)}` }; // stronger with a higher slot (Magic Weapon)
   const feat = !!I.feat;
   const tgt = d.to ? game.tokById(d.to) : null;
@@ -279,12 +283,13 @@ export function castFor(me, d0) {
     const half = !!I.half || (!feat && t.k === 'spell' && !t.lv && !!I.dmg && !!c && !!CLS.read && !!CLS.read.halfOn(c)); // Potent Cantrip
     const pushSq = pushed ? Math.round(pushed.ft / 5) : 0;
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
-    const ask = { targets: [...targets.map((x) => x.id), ...Object.keys(out)], out, a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: savedOf(cast), src: { k: 'cast', cast: { ...cast, me: me.id } }, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
+    const ask = { targets: [...targets.map((x) => x.id), ...Object.keys(out)], out, a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: savedOf(cast), ...drainOf(cast), src: { k: 'cast', cast: { ...cast, me: me.id } }, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
       tpls: /instant/i.test(I.dur || '') || (I.again && !I.again.use && I.dmg) ? areas : [] }; // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), to: targets[0].id, cast, ask });
     const sid = api.startSave(ask);
+    noticed(me, sp);
     if (sid && !d.tpl && !I.atk) saveFx(me, targets, { anim: t.anim, rid: sid, dmg: I.dmg ? I.dmg.type || 'other' : '', hold: !!I.dmg, half });
   } else if (SP.onCast) SP.onCast(me, sp, d, I, targets, dc, d.slot || t.lv); // Spiritual Weapon, Spike Growth…
   // a spell with no roll and no save (a buff, a ward, a summons) plays its own animation; healing plays
@@ -320,6 +325,8 @@ async function savedHurt(x, parts, me, sp) {
   const n = r.total + parts.reduce((s, p) => s + p.bonus, 0);
   damage(x, applyDefences([{ type: parts[0].type, n }], factsOf(x).defences).n, { who: { id: me.id, nm: me.nm || '' }, label: `${sp} (${parts[0].type})` });
 }
+/** What a spell's damage does to its target's maximum on a failed save, and how low it can take it (Harm). */
+const drainOf = ({ I }) => ({ ...(I.dmg && I.dmg.low ? { low: I.dmg.low } : {}), ...(I.drains ? { onDamage: (n, x, passed) => !passed && lower(x, n, I.drains.until) } : {}) });
 /** An armed smite hit: d = { sp, to, slot, sid } (the creature it struck). Its save, bursts and what a failed save brings. */
 export function smite(me, d) {
   const t = slotFor(me, d.sp, d.aslot);
@@ -419,12 +426,13 @@ const savedOf = (cast) => (!cast.I.saved && !(cast.I.again && cast.I.again.lande
   needsIt(cast, 'the save succeeded');
 });
 /** A cast's save round put back after a refresh (kept.js): what its results do, made again from the cast. */
-export const castSaves = (cast) => ({ onFail: failOf(cast, SP.blocks ? SP.blocks(cast.me, cast.sp, { on: 1, cc: cast.cc, dur: cast.dur, slot: cast.slot }, [], cast.dc) : null), onSave: savedOf(cast) });
+export const castSaves = (cast) => ({ ...drainOf(cast), onFail: failOf(cast, SP.blocks ? SP.blocks(cast.me, cast.sp, { on: 1, cc: cast.cc, dur: cast.dur, slot: cast.slot }, [], cast.dc) : null), onSave: savedOf(cast) });
 export function areaAction(mon, aslot, tplId, sid) {
   const { hit: targets, out } = whoAreIn([tplId], creatures().filter((x) => x.id !== mon.id && !(x.cond || []).includes('dead')), reachOf(aslot.area));
   const T = board.V.tpls.find((q) => q.id === tplId);
   if (T) areaFx(T, mon, targets, { dmg: T.dmg || 'other', anim: aslot.anim, hold: !!(aslot.rider && aslot.rider.dmg && aslot.rider.dmg.length), rid: sid || tplId, sv: !!(aslot.rider && aslot.rider.a) });
   api.logUse(mon, aslot.n, null, 'burst');
+  if (aslot.rider) noticed(mon, aslot.n);
   const R = aslot.rider;
   const walled = Object.keys(out);
   if (!R || !(targets.length || walled.length)) fades([tplId]); // no save round to clear it
@@ -464,8 +472,19 @@ export function turnUndead(cleric, dc, name = '') {
   const near = board.V.tokens.filter((x) => x.lv === cleric.lv && x.k !== 'p' && kinds.test((monOf(x) || {}).t || '') && gapFt(cleric, x, CELL) <= 30 && !(x.cond || []).includes('dead'));
   api.logUse(cleric, n, null, 'sun');
   if (!near.length) return ui.toast(`${n}: no ${n === 'Turn Undead' ? 'undead' : 'fiends or undead'} within 30 ft.`, true);
-  api.startSave({ targets: near.map((x) => x.id), a: 'wis', dc, why: `${cleric.nm || 'Someone'}: ${n}`, cond: 'turned', dur: 60, from: cleric.id });
+  const c = charOf(cleric);
+  const cr = n === 'Turn Undead' && c && CLS.read ? CLS.read.destroys(c) : 0;
+  const work = cr ? { k: 'undead', by: cleric.id, cr } : null;
+  api.startSave({ targets: near.map((x) => x.id), a: 'wis', dc, why: `${cleric.nm || 'Someone'}: ${n}`, cond: 'turned', dur: 60, from: cleric.id, ...(work ? { src: work, ...destroyWork(work) } : {}) });
 }
+/** Destroy Undead: one weak enough that fails its save is gone (made again from `src` after a refresh, kept.js). */
+export const destroyWork = ({ by, cr }) => ({ onFail: (x) => {
+  const M = monOf(x);
+  const me = game.tokById(by);
+  if (!me || !M || crNum(M.cr) > cr) return;
+  log(x, [[x.nm || 'It', 1], [' is destroyed (Destroy Undead)']], !seenByPlayers(x));
+  slay(x, me, 'Destroy Undead');
+} });
 
 // ---- contested checks (item 18)
 const C = new Map(); // sid -> { kind, a (attacker id), d (defender id), at, dt, ab }
@@ -592,7 +611,7 @@ function draw() {
     const d = game.tokById(r.d);
     const el = document.createElement('div');
     el.className = 'round ct';
-    el.innerHTML = `<h4>${esc(a && a.nm)}: ${esc(r.kind)} ${r.kind === 'escape' ? '' : 'vs ' + esc(d && d.nm)}</h4><div class="sr"><span class="nm">${esc(a && a.nm)}</span><span class="v">${r.at ?? 'rolling…'}</span></div><div class="sr"><span class="nm">${esc(d && d.nm)}</span><span class="v">${r.dt ?? (r.dmWait ? 'yours to roll' : 'rolling…')}</span></div><div class="sub">A tie goes to ${esc(d && d.nm)}.</div>${r.dmWait ? '<div class="row"><button class="primary" data-ct="1">Roll for them</button></div>' : ''}`;
+    el.innerHTML = `<h4>${esc(a && a.nm)}: ${esc(r.kind)} ${r.kind === 'escape' ? '' : 'vs ' + esc(d && d.nm)}</h4><div class="sr"><span class="nm">${esc(a && a.nm)}</span><span class="v">${r.at ?? 'rolling…'}</span></div><div class="sr"><span class="nm">${r.dc ? 'The hold’s DC' : esc(d && d.nm)}</span><span class="v">${r.dc ? r.dt + 1 : r.dt ?? (r.dmWait ? 'yours to roll' : 'rolling…')}</span></div>${r.dc ? '' : `<div class="sub">A tie goes to ${esc(d && d.nm)}.</div>`}${r.dmWait ? '<div class="row"><button class="primary" data-ct="1">Roll for them</button></div>' : ''}`;
     if (r.dmWait) el.querySelector('[data-ct]').onclick = () => resist(r).then(draw);
     b.append(el);
   }
