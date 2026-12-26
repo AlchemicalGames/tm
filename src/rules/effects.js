@@ -54,6 +54,8 @@ export function rollMods(roller, kind, ab = '', target = null, aslot = null, c =
 /** What a save is against, for the effects that only help against some: 'spells', 'poison', the conditions it brings, keeping concentration,
  *  'only you' (`alone`: it targets one creature, with no area)… */
 export const saveAbout = ({ spell = false, type = '', conds = /** @type {string[]} */ ([]), why = '', alone = false }) => [/: concentration$/.test(why) ? 'concentration' : '', alone ? 'only you' : '', spell ? 'spells' : '', type === 'poison' || conds.includes('poisoned') ? 'poison' : '', /\bbreath\b/i.test(why) ? 'dragon breath weapons' : '', ...conds].filter(Boolean).join(',').slice(0, 80);
+/** The armour class of the other shape a character has now (`shp`: Wild Shape, Polymorph), in the fields of acNow (gear.js). */
+export const shapeAc = (t) => (t && t.shp ? { ac: t.shp.ac, how: t.shp.n, slow: false, lower: false } : {});
 /** AC changes on top of the armour: { v, why }: Shield +5, Shield of Faith +2, Haste +2, Slow −2, Evasive Footwork. `gear`, `aslot`, `by`: blocks/fx.js fxAc. */
 export function acMods(t, footwork = 0, gear = null, aslot = null, by = '') {
   let v = 0;

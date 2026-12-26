@@ -30,6 +30,7 @@ export const MARKER_WORDS = {
   sfaith: '+2 AC.',
   marmor: 'AC is 13 + Dexterity modifier when not wearing armour.',
   hasted: '+2 AC, double speed, advantage on Dexterity saves and one extra limited action each turn. When it ends: a turn without moving or acting.',
+  lethargic: 'Haste has just ended: it can’t move or take actions until its next turn is over.',
   slowed: '−2 AC and Dexterity saves, half speed, no reactions, and only an action or a bonus action each turn.',
   outlined: 'Glows: attacks against it have advantage, and it can’t be invisible.',
   helped: 'The next ability check, or the next attack against the chosen enemy, has advantage.',

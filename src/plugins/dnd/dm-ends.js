@@ -9,9 +9,10 @@ import { mod } from '../../rules/character.js';
 import { CELL } from '../../stamps/art/index.js';
 import { B } from './bar-state.js';
 import { charOf, log } from './dm.js';
+import { endOwn } from './dm-spells.js';
 import { esc } from '../../ui/html.js';
 
-/** @type {any} dm-play.js: setCond */
+/** @type {any} dm-play.js: setCond, woreOff */
 let api = {};
 export const endsStart = (a) => (api = a);
 const unseen = (t) => !seenByPlayers(t);
@@ -25,14 +26,16 @@ export function spellNamed(name) {
 const levelOf = (name) => (spellNamed(name) || {}).level;
 /** Nothing is left of what this concentration (an id) holds: its caster can stop. */
 export function concIdle(cc) {
-  if (!cc || board.V.tpls.some((T) => T.cc === cc) || board.V.tokens.some((x) => Object.values(x.cc || {}).includes(cc) || (x.cmp && x.cmp.cc === cc))) return;
+  if (!cc || board.V.tpls.some((T) => T.cc === cc) || board.V.tokens.some((x) => Object.values(x.cc || {}).includes(cc) || (x.cmp && x.cmp.cc === cc) || (x.tf && x.tf.cc === cc) || x.sumCc === cc || (x.og || []).some((o) => o.cc === cc))) return;
   const by = board.V.tokens.find((x) => x.ccId === cc);
   if (by) api.setCond(by, 'concentrating', 0, null);
 }
 function endOne(x, e) {
+  if (e.own) return void endOwn(x, e.own); // (its caster stops when it held nothing else)
   for (const c of e.cs) {
     if (x.rsv && x.rsv.c === c) delete x.rsv;
     api.setCond(x, c, 0, null);
+    api.woreOff(x, c);
   }
   concIdle(e.cc);
 }

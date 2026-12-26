@@ -17,12 +17,16 @@ import { squaresOf } from '../../rules/effects.js';
 import { heldBy } from './dm-riders.js';
 import { spotsBy } from './dm-spots.js';
 import { rollDie } from '../../core/random.js';
-import { charOf, log, setCharHp } from './dm.js';
+import { CLS } from '../../rules/blocks/cls.js';
+import { MOST, countOf, crNum, fits, limits, wildShape } from '../../rules/summoning.js';
+import { dismiss, revert } from './dm-over.js';
+import { charOf, log } from './dm.js';
 // reaching all dm-play.js reaches keeps the bundler from splitting the DM table's chunks (budgets.test.mjs)
 import './dm-play.js';
 import { esc } from '../../ui/html.js';
 
-let api = null; // dm-play.js: startSave, setCond, damage, placeTpl
+export { endOwn, over } from './dm-over.js';
+let api = null; // dm-play.js: startSave, setCond, concTag, damage, placeTpl
 export function start(a) {
   api = a;
 }
@@ -30,7 +34,6 @@ const now = () => (PL.clock ? PL.clock.s : 0);
 const hidden = (t) => !seenByPlayers(t);
 const say = (t, text, secret = hidden(t)) => log(t, [[t.nm || 'Someone', 1], [text]], secret);
 const SZN = { T: 1, S: 1, M: 1, L: 2, H: 3, G: 4 };
-const crNum = (cr) => String(cr || '0').split('/').map(Number).reduce((a, b) => a / b);
 const NEW = ['summon', 'proxy', 'transform', 'illusion', 'compel', 'terrain', 'zone'];
 const mine = (list) => (list || []).filter((b) => b && NEW.includes(b.b));
 const playerOf = (t) => (t && net.RS && net.RS.on ? [...net.RS.pl.values()].find((p) => p.on && p.tok === t.id) : null);
@@ -54,22 +57,31 @@ const failList = (s) => {
 // Wild Shape with no slot of its own (a sheet's feature): the druid's own beast, CR by level
 const WILD = { b: 'transform', into: 'a beast you have seen', type: 'beast', cr: 'druid', self: true, dur: 3600 };
 
-/** A spell or ability was used (castFor, logUse): its always-blocks. */
+/** What a cast's effects carry: whose concentration (an id) holds them, how long they last, its slot; `l`: its level, when Dispel Magic can end it. */
+const heldBySpell = (s, b, d) => ({ cc: d.cc || '', dur: d.dur || b.dur || 0, slot: d.slot || (s && s.level) || 0, l: s && s.kind === 'spell' && !/instant/i.test(s.dur || '') ? d.slot || s.level || 0 : 0 });
+/** The concentration that would have held it is already gone (the DM pressed the card too late). */
+function late(cc, sp) {
+  if (!cc || board.V.tokens.some((o) => o.ccId === cc)) return false;
+  ui.toast(`${sp}: its caster is no longer concentrating, so nothing happens.`, true);
+  return true;
+}
+
+/** A spell or ability was used (castFor, logUse): its always-blocks. `d`: with `cc`, `dur` and `slot` of the cast. */
 export async function onCast(me, sp, d, targets, dc) {
   const s = await slotNamed(sp);
   const list = s ? mine(s.always) : /wild shape/i.test(sp) ? [WILD] : [];
   const T = d && d.tpl ? board.V.tpls.find((q) => q.id === d.tpl) : null;
-  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {}, item: !!s && s.for === 'item' });
+  for (const b of list) DO[b.b]({ b, me, sp: (s && s.name) || sp, T, targets: targets || [], dc, d: d || {}, held: heldBySpell(s, b, d || {}), item: !!s && s.for === 'item' });
 }
 /** A creature failed the save of a spell with fail-blocks (Polymorph, Command…). */
-export async function onFail(me, sp, t, dc) {
+export async function onFail(me, sp, t, dc, d = {}) {
   const s = await slotNamed(sp);
-  for (const b of s ? failList(s) : []) DO[b.b]({ b, me, sp: s.name, T: null, targets: [t], dc, d: {} });
+  for (const b of s ? failList(s) : []) DO[b.b]({ b, me, sp: s.name, T: null, targets: [t], dc, d: {}, held: heldBySpell(s, b, d) });
 }
 
 /** A monster's action controls it (Enslave, Possession): the same card and reminders, until `cond` ends. */
 export function compelled(me, sp, t, b, cond) {
-  DO.compel({ b, me, sp, targets: [t] });
+  DO.compel({ b, me, sp, targets: [t], held: heldBySpell(null, b, {}) });
   if (cond && t.cmp) t.cmp.c = cond;
 }
 
@@ -100,54 +112,69 @@ const lvlOf = (t) => {
   const M = t && t.mon && library.srd && library.srd.m[t.mon];
   return M ? Math.max(1, Math.round(crNum(M.cr))) : 1;
 };
-const druidCr = (t) => {
+/** A druid's Wild Shape: by their druid level and circle, or (a creature with no sheet) by its level. */
+function druid(t) {
+  const c = charOf(t);
+  const W = c && CLS.read ? wildShape(CLS.read.features(c)) : null;
+  if (W) return W;
   const L = lvlOf(t);
-  return L >= 8 ? 1 : L >= 4 ? 0.5 : 0.25;
-};
-function choices(b, by, of = by) {
+  return { cr: L >= 8 ? 1 : L >= 4 ? 0.5 : 0.25, dur: Math.max(1, Math.floor(L / 2)) * 3600, still: L >= 8 ? '' : L >= 4 ? 'fly' : 'fly,swim' };
+}
+/** What a block allows, cast with this slot; `of`: whose level counts. */
+function limitsOf(b, by, slot, of = by) {
+  if (b.cr === 'druid') {
+    const W = druid(by);
+    return limits({ ...b, cr: W.cr }, { still: W.still });
+  }
+  const M = !charOf(of) && of && of.mon && library.srd ? library.srd.m[of.mon] : null;
+  return limits(b, { slot, level: M ? 0 : lvlOf(of), cr: M ? crNum(M.cr) : 0 });
+}
+function choices(b, L) {
   const SRD = library.srd;
   if (!SRD) return [];
   if (b.list) return b.list.split(/\s*,\s*/).map((n) => library.srdByName.get(n.toLowerCase())).filter(Boolean);
-  const max = b.cr === 'level' ? lvlOf(of) : b.cr === 'druid' ? druidCr(by) : b.cr !== undefined && b.cr !== '' ? +crNum(b.cr) : 30;
-  return Object.keys(SRD.m).filter((k) => (!b.type || SRD.m[k].t === b.type) && crNum(SRD.m[k].cr) <= max).sort((x, y) => SRD.m[x].n.localeCompare(SRD.m[y].n));
+  return Object.keys(SRD.m).filter((k) => fits(L, SRD.m[k])).sort((x, y) => SRD.m[x].n.localeCompare(SRD.m[y].n));
 }
 const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${esc(library.srd.m[k].n)} (CR ${esc(library.srd.m[k].cr)})</option>`).join('');
 
 
 const DO = {
-  summon({ b, me, sp, d, item: slotted }) {
+  summon({ b, me, sp, d, held, item: slotted }) {
     library.srdLoad().then(() => {
-      const keys = choices(b, me);
+      const L = limitsOf(b, me, held.slot);
+      const keys = choices(b, L);
       if (!keys.length || (!b.list && !b.type && b.cr === undefined && b.what && slotted)) return say(me, `: ${sp} — the DM places ${b.what || 'the creature'}`, true);
-      const many = Math.min(20, b.dice ? (diceList(b.dice) || []).reduce((s, x) => s + rollDie(x), 0) : b.n || 1); // a Horn of Valhalla's spirits
-      card(`<h4>${esc(me.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Summons ${esc(b.what || 'a creature')}. It appears beside them, on their side, and acts after them.</div>
-<div class="row"><select class="w">${options(keys)}</select><label>How many <input class="n" type="number" min="1" max="20" value="${many}" style="width:52px"></label></div>
+      const many = Math.min(MOST, b.dice ? (diceList(b.dice) || []).reduce((s, x) => s + rollDie(x), 0) : countOf(L, library.srd.m[keys[0]].cr)); // a Horn of Valhalla's spirits
+      const el = card(`<h4>${esc(me.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Summons ${esc(b.what || 'a creature')}. It appears beside them, on their side, and acts after them.</div>
+<div class="row"><select class="w">${options(keys)}</select><label>How many <input class="n" type="number" min="1" max="${MOST}" value="${many}" style="width:52px"></label></div>
 <div class="row"><button class="primary" data-k="go" title="Put it on the map">Summon</button><button data-k="x" title="The DM places it himself">Skip</button></div>`, (k, el) => {
-        if (k !== 'go') return;
+        if (k !== 'go' || late(held.cc, sp)) return;
         const key = el.querySelector('.w').value;
-        const n = Math.max(1, Math.min(20, +el.querySelector('.n').value || 1));
-        summon(me, key, n, b, sp, Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : null);
+        const n = Math.max(1, Math.min(MOST, +el.querySelector('.n').value || 1));
+        summon(me, key, n, b, sp, held, Number.isFinite(d.x) && Number.isFinite(d.y) ? { lv: me.lv, x: d.x, y: d.y } : null);
       });
+      // the weaker they are, the more of them come
+      if (L.each.length) el.querySelector('.w').onchange = (e) => (el.querySelector('.n').value = countOf(L, library.srd.m[e.target.value].cr));
     });
   },
-  proxy({ b, me, sp, T, d, targets }) {
+  proxy({ b, me, sp, T, d, held, targets }) {
     if (/^spiritual weapon$/i.test(sp)) return; // its own token (dm-spells.js), as before
     const N = T || api.placeTpl(me, { sh: 'cube', ft: 5, nm: sp, ...spotOf(d, targets, me), ...(board.FX && board.FX[b.what] ? { fx: b.what } : {}) });
-    Object.assign(N, { own: me.id, pm: b.move || 0, pe: b.dur ? now() + b.dur : 0, ...(me.ccSp === sp && me.ccId ? { cc: me.ccId } : {}) }); // it goes with its caster's concentration
+    Object.assign(N, { own: me.id, pm: b.move || 0, pe: held.dur ? now() + held.dur : 0, ...(held.cc ? { cc: held.cc } : {}) }); // it goes with its caster's concentration
     if (board.FX && board.FX[b.what] && !N.fx) N.fx = b.what;
     game.tokChanged();
     if (b.move) say(me, `: ${sp} can be moved up to ${b.move} ft (from their bar)`);
   },
-  transform({ b, me, sp, targets }) {
+  transform({ b, me, sp, held, targets }) {
     const who = b.self ? [me] : targets.filter(Boolean);
     if (!who.length) return;
     library.srdLoad().then(() => {
       for (const t of who) {
-        const keys = choices(b, me, t);
+        const keys = choices(b, limitsOf(b, me, held.slot, t));
         card(`<h4>${esc(t.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">Turns into ${esc(b.into || 'another form')}. At 0 HP it changes back.</div>
 <div class="row"><select class="w">${options(keys)}</select></div>
 <div class="row"><button class="primary" data-k="go" title="Change the token into it">Transform</button><button data-k="x" title="No change">Skip</button></div>`, (k, el) => {
-          if (k === 'go') transform(t, el.querySelector('.w').value, b, sp);
+          if (k === 'go' && !late(held.cc, sp)) transform(t, el.querySelector('.w').value, sp, { ...held, dur: b.cr === 'druid' ? druid(me).dur : held.dur });
         });
       }
     });
@@ -162,9 +189,9 @@ const DO = {
     game.tokChanged();
     illusionCard(N, me, b);
   },
-  compel({ b, me, sp, targets }) {
+  compel({ b, me, sp, held, targets }) {
     for (const t of targets.filter(Boolean)) {
-      t.cmp = { by: me.id, sp, what: b.what || '', end: b.dur ? now() + b.dur : 0, ctl: !!b.control, cmd: '', ...(me.ccSp === sp && me.ccId ? { cc: me.ccId } : {}) };
+      t.cmp = { by: me.id, sp, what: b.what || '', end: held.dur ? now() + held.dur : 0, ctl: !!b.control, cmd: '', ...(held.cc ? { cc: held.cc } : {}) };
       game.tokChanged();
       card(`<h4>${esc(t.nm || 'Someone')}: ${esc(sp)}</h4><div class="sub">${esc(t.nm || 'It')} ${esc(b.what || 'is compelled')}.${b.control ? ' You run its turns as the caster says.' : ''}</div>
 <div class="row"><input class="c" type="text" maxlength="160" placeholder="The command (only you${playerOf(me) ? ' and ' + esc(me.nm) : ''} see it)"></div>
@@ -201,15 +228,15 @@ const spotOf = (d, targets, me) => (Number.isFinite(d.x) && Number.isFinite(d.y)
 const difOf = (b) => (b.cost > 2 ? Math.min(8, b.cost) : 2);
 
 // ---- summons
-function summon(me, key, n, b, sp, spot = null) {
+function summon(me, key, n, b, sp, held, spot = null) {
   const M = library.srd.m[key];
   const sz = SZN[M.z] || 1;
   const side = me.k === 'm' ? 'm' : 'n';
-  const end = b.dur ? now() + b.dur : 0;
+  const end = held.dur ? now() + held.dur : 0;
   const CB = game.CB;
   const at = CB && CB.started ? CB.ord.find((o) => o.id === me.id) : null;
   (spot ? [[spot.x, spot.y], ...spotsBy(spot, n - 1)] : spotsBy(me, n)).forEach(([x, y], i) => {
-    const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end };
+    const t = { id: game.tokId(), k: side, nm: M.n, mon: key, sz, col: null, cond: [], hide: !!me.hide, lv: me.lv, x, y, hp: M.hp, hpMax: M.hp, own: me.id, sum: sp, sumEnd: end, ...(held.cc ? { sumCc: held.cc } : {}), ...(held.l ? { suml: held.l } : {}), ...(b.stays === 'hostile' ? { sumHo: 1 } : {}) };
     board.V.tokens.push(t);
     if (at && game.cbInsert) game.cbInsert({ id: t.id, init: at.init, tb: at.tb - 0.001 * (i + 1) }); // straight after the caster
   });
@@ -218,16 +245,20 @@ function summon(me, key, n, b, sp, spot = null) {
   game.tokChanged();
 }
 
-// ---- transform: the token takes the creature's statistics; its own come back at 0 HP or when it ends
-function transform(t, key, b, sp) {
+// ---- transform: the token takes the creature's statistics; its own come back at 0 HP or when it ends (dm-over.js)
+function transform(t, key, sp, { cc, dur, l }) {
   const M = library.srd.m[key];
   if (!M) return;
-  if (!t.tf) t.tf = { mon: t.mon || null, hp: t.hp, hpMax: t.hpMax, sz: t.sz, ax: t.sh && t.sh.ax ? t.sh.ax.slice() : null };
-  Object.assign(t.tf, { sp, end: b.dur ? now() + b.dur : 0, into: key });
+  if (!t.tf) t.tf = { mon: t.mon || null, hp: t.hp, hpMax: t.hpMax, sz: t.sz, ax: t.sh && t.sh.ax ? t.sh.ax.slice() : null, ...(t.aid ? { aid: t.aid } : {}), ...(t.spd ? { spd: t.spd } : {}) };
+  Object.assign(t.tf, { sp, end: dur ? now() + dur : 0, into: key, cc: cc || '', l: l || 0, past: 0 });
   t.mon = key;
   t.sz = SZN[M.z] || 1;
-  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp } });
+  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: M.hp, hp: M.hp, aid: undefined } });
   // a character keeps their sheet; the beast's attacks join their bar (the DM's next sheet carries their rows)
+  if (t.k === 'p') {
+    t.spd = parseInt(M.sp, 10) || 0;
+    t.shp = { n: M.n, ac: parseInt(M.ac, 10) || 10, spd: t.spd, ...(cc ? {} : { off: 1 }) }; // what its player's screen shows; off: they can change back
+  }
   if (t.k === 'p' && t.sh) {
     const pre = slug(M.n) + '/';
     loadSlots(true).then((set) => {
@@ -237,25 +268,6 @@ function transform(t, key, b, sp) {
     });
   }
   say(t, ` turns into ${/^[aeiou]/i.test(M.n) ? 'an' : 'a'} ${M.n} (${sp})`);
-  game.tokChanged();
-}
-function revert(t, why) {
-  const F = t.tf;
-  if (!F) return;
-  const over = Math.max(0, -(t.hp || 0));
-  const fell = (t.cond || []).includes('unconscious'); // the shape was knocked out, not its owner
-  delete t.tf;
-  t.mon = F.mon || undefined;
-  if (!t.mon) delete t.mon;
-  t.sz = F.sz || 1;
-  const own = Math.max(0, (F.hp || 0) - over);
-  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: F.hpMax } });
-  if (t.k === 'p') {
-    setCharHp(t, own);
-    t.sh = { ...(t.sh || {}), ax: F.ax || [] };
-  }
-  game.dispatch({ type: 'setStats', tokenId: t.id, stats: { ...(t.k === 'p' ? {} : { hp: own }), cond: (t.cond || []).filter((c) => c !== 'dead' && c !== 'unconscious' && !(c === 'prone' && fell)) } });
-  say(t, ` changes back to their own form${why ? ' (' + why + ')' : ''}`);
   game.tokChanged();
 }
 
@@ -313,6 +325,8 @@ async function zoneRun(T, t, when) {
   if (t.zst[k] === stamp()) return; // once a turn
   t.zst[k] = stamp();
   const why = `${(by && by.nm) || 'Someone'}: ${T.zn}`.slice(0, 70);
+  const cc = T.cc || ''; // what it puts on somebody ends with the area's concentration
+  const put = (x, c, ...how) => api.setCond(x, c, 1, by || undefined, ...how) && api.concTag(x, c, cc);
   const up = upDice({ up: s.scale && s.scale.slot, lvl: s.level || 0 }, T.sl); // cast higher, every turn's damage is too
   for (const b of list) {
     if (b.b === 'save') {
@@ -322,9 +336,9 @@ async function zoneRun(T, t, when) {
       const beside = (b.fail || []).filter((x) => x.b === 'buff' || (x.b === 'condition' && x !== cd));
       const onFail = !beside.length && !(cd && cd.escape) ? null : (x) => {
         for (const y of beside) {
-          if (y.b === 'buff') api.setCond(x, y.look, 1, by || undefined, y.dur || 0);
-          else if (y.cond === 'stopped') api.setCond(x, 'stopped', 1, by || undefined, 6, { who: cur ? cur.id : x.id, at: 'end' }); // for the rest of this turn
-          else api.setCond(x, y.cond, 1, by || undefined, y.dur || 0);
+          if (y.b === 'buff') put(x, y.look, y.dur || 0);
+          else if (y.cond === 'stopped') put(x, 'stopped', 6, { who: cur ? cur.id : x.id, at: 'end' }); // for the rest of this turn
+          else put(x, y.cond, y.dur || 0);
         }
         if (cd && cd.escape) setTimeout(() => heldBy(x, by || x, cd.escape, cd.cond), 0); // once the condition is on
       };
@@ -332,7 +346,7 @@ async function zoneRun(T, t, when) {
         board.V.tpls = board.V.tpls.filter((q) => q !== T);
         game.tokChanged();
       };
-      api.startSave({ targets: [t.id], a: b.a, dc: b.dc || T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: s.for !== 'item', onFail: z.once ? (x) => (onFail && onFail(x), sprung()) : onFail, onSave: z.once ? sprung : null, // until removed unless it says
+      api.startSave({ targets: [t.id], a: b.a, dc: b.dc || T.dc || 13, why, half: !!b.half, from: by ? by.id : '', cond: cd ? cd.cond : '', dur: cd && cd.cond !== 'prone' ? cd.dur || 0 : 0, spell: s.for !== 'item', cc, onFail: z.once ? (x) => (onFail && onFail(x), sprung()) : onFail, onSave: z.once ? sprung : null, // until removed unless it says
         ...(dm ? { spellDmg: true, spec: { dice: (diceList(dm.dice) || []).concat(up), bonus: dm.bonus || 0, type: dm.type || '' } } : {}) });
       const note = (b.fail || []).find((x) => x.b === 'note');
       if (note) say(t, ` must save against ${T.zn} (on a fail: ${note.say})`, true);
@@ -401,11 +415,7 @@ export function pxmv(me, d) {
 export function tick() {
   const t0 = now();
   let ch = false;
-  const gone = board.V.tokens.filter((o) => o.sumEnd && o.sumEnd <= t0);
-  if (gone.length) {
-    board.V.tokens = board.V.tokens.filter((o) => !gone.includes(o));
-    ch = true;
-  }
+  dismiss(board.V.tokens.filter((o) => o.sumEnd && o.sumEnd <= t0), 'its time is up');
   const out = board.V.tpls.filter((T) => T.pe && T.pe <= t0);
   if (out.length) {
     board.V.tpls = board.V.tpls.filter((T) => !out.includes(T));
@@ -414,7 +424,7 @@ export function tick() {
   }
   for (const t of board.V.tokens) {
     if (t.tf && (t.hp || 0) <= 0) revert(t, '0 hit points');
-    else if (t.tf && t.tf.end && t.tf.end <= t0) revert(t, 'the spell ended');
+    else if (t.tf && t.tf.end && t.tf.end <= t0) revert(t, 'its time is up');
     if (t.cmp && t.cmp.end && t.cmp.end <= t0) {
       delete t.cmp;
       ch = true;

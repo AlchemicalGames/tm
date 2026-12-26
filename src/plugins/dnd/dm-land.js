@@ -39,10 +39,12 @@ export function keepSave(x, c, { me, sp, I, dc, cc }) {
   if (I.rep && I.rep.a) x.rsv = { ...I.rep, c, dc, why: `${me.nm || 'Someone'}: ${sp}`.slice(0, 70), from: me.id, spell: 1, ...(cc ? { cc } : {}) };
 }
 /** Damage each turn, pushes and pulls (blocks), with the dice a higher slot or the caster's level adds. */
-export function landBlocks(x, blocks, { me, sp, I, slot, lvl }) {
+export function landBlocks(x, blocks, { me, sp, I, slot, lvl, cc, dur }) {
   const up = upAfter(I, slot);
   const L = list(blocks).map((b) => (b.n ? { ...b, dice: diceText(Array(stepAt(b.n, lvl)).fill(diceList(b.dice) || []).flat()) } : b)).map((b) => (b.b === 'ongoing' && up.length ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
-  if (L.length) rider(me, { n: sp }, x, { fx: L });
+  // a pull is toward what the spell left on the map, when it did (Grasping Vine), else toward the caster
+  const from = board.V.tpls.find((T) => T.own === me.id && T.nm === sp && T.pm !== undefined);
+  if (L.length) rider(me, { n: sp, cc, ...(dur ? { until: now() + dur } : {}) }, x, { fx: L, ...(from ? { at: { x: from.x, y: from.y } } : {}) });
 }
 const nearTo = (x, ft) => creatures().filter((o) => o.lv === x.lv && !dead(o) && (o.id === x.id || gapFt(x, o, CELL) <= ft));
 
@@ -59,6 +61,13 @@ export function hitLands(x, cast, hit = true) {
     game.tokChanged();
   }
   if (I.sub && (hit || I.sub.on === 'always')) after(x, cast);
+  if (!hit) needsIt(cast, 'it missed');
+}
+/** A spell whose later turns need its cast to have landed (Witch Bolt, Enervation) is over when it didn't. */
+export function needsIt({ me, sp, I, cc, on }, why) {
+  if (on || !I.again || !I.again.landed) return;
+  againUsed(me, sp, 1);
+  if (cc && me.ccId === cc) api.stopConc(me, why);
 }
 /** The save a spell asks after its attack: the target (Ray of Sickness), or everyone near it (Ice Knife's burst). */
 function after(x, { me, sp, I, dc, slot, dur, cc }) {
@@ -112,21 +121,23 @@ export async function scatter(targets, { me, sp, I, dc, slot, dur, cc }, tpls = 
   }
 }
 
-// ---- using a spell again while it lasts: { spell: { l: its slot, end, n: times left, pk: the option picked, cc } } on the caster
+// ---- using a spell again while it lasts: { spell: { l: its slot, end, n: times left, pk: the option picked, cc, to: whoever it was cast on } } on the caster
 const keyOf = (sp) => String(sp || '').toLowerCase().slice(0, 40);
-/** A spell that can be used again was cast. */
-export function againFrom({ me, sp, I, slot, dur, cc }, pk) {
+/** A spell that can be used again was cast. `to`: the creature it was on; `areas`: how many it placed. */
+export function againFrom({ me, sp, I, slot, dur, cc }, pk, to = '', areas = 0) {
   const A = I.again;
-  me.agn = { ...(me.agn || {}), [keyOf(sp)]: { l: slot, end: now() + (dur || 60), ...(A.n ? { n: A.n + (A.up || 0) * Math.max(0, slot - (I.lvl || 0)) } : {}), ...(pk >= 0 ? { pk } : {}), ...(cc ? { cc } : {}) } };
+  const n = A.n ? A.n + (A.up || 0) * Math.max(0, slot - (I.lvl || 0)) - (A.each ? areas : 0) : 0;
+  if (A.n && n <= 0) return;
+  me.agn = { ...(me.agn || {}), [keyOf(sp)]: { l: slot, end: now() + (dur || 60), ...(n ? { n } : {}), ...(to && (A.same || A.theirs) ? { to } : {}), ...(pk >= 0 ? { pk } : {}), ...(cc ? { cc } : {}) } };
   game.tokChanged();
 }
-/** It was used again: one time fewer, when they're counted; none after the `last`. */
-export function againUsed(me, sp, last = 0) {
+/** It was used again: one time fewer (or `used`), when they're counted; none after the `last`. */
+export function againUsed(me, sp, last = 0, used = 1) {
   const k = keyOf(sp);
   const a = me.agn && me.agn[k];
   if (!a || (!a.n && !last)) return;
   const { [k]: _, ...rest } = me.agn;
-  me.agn = a.n > 1 && !last ? { ...rest, [k]: { ...a, n: a.n - 1 } } : rest;
+  me.agn = a.n > used && !last ? { ...rest, [k]: { ...a, n: a.n - used } } : rest;
   game.tokChanged();
 }
 /** What a caster's lost concentration takes with it, besides its conditions and areas. */
@@ -135,6 +146,8 @@ export function concOver(id) {
     if (x.agn && Object.values(x.agn).some((a) => a.cc === id)) x.agn = Object.fromEntries(Object.entries(x.agn).filter(([, a]) => a.cc !== id));
     if (x.cmp && x.cmp.cc === id) delete x.cmp;
     if (x.rsv && x.rsv.cc === id) delete x.rsv;
+    if (x.og) x.og = x.og.filter((o) => o.cc !== id); // damage each turn
+    if (x.og && !x.og.length) delete x.og;
   }
 }
 

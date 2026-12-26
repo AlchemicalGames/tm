@@ -60,7 +60,7 @@ export function onFail(by, t, tok, rider, bad = false) {
   for (const c of (rider && rider.held) || []) heldBy(tok, by, rider.esc, c);
   const own = !!(rider && rider.dmg && rider.dmg.length); // damage of its own: what follows from it comes with it (riderSave)
   const fx = ((rider && rider.fx) || []).filter((b) => b.b !== 'worse' && !(own && b.b === 'maxHP' && b.dealt));
-  apply(by, t, tok, bad ? [...fx, ...worseOf(rider).rest] : fx, (rider && rider.cond) || '');
+  apply(by, t, tok, bad ? [...fx, ...worseOf(rider).rest] : fx, (rider && rider.cond) || '', (rider && rider.at) || null);
   if (rider && rider.drain && !own) whenDealt(by, t, tok, rider.drain.type, (n) => heal(by.id, rider.drain.half ? Math.floor(n / 2) : n));
   // "a creature whose effect ends is immune": from when the condition goes
   const over = ((rider && rider.pass) || []).find((b) => b.b === 'immune' && b.over);
@@ -187,7 +187,8 @@ function apply(by, t, tgt, list, cond = '', at = null) {
       const was = (tgt.og || []).find((x) => x.by === by.id && x.n === ogName(t)); // hit again: the wound gets worse, or starts over
       const og = (tgt.og || []).filter((x) => x !== was);
       const dice = b.grow && was ? [was.dice, b.dice].filter(Boolean).join('+') : b.dice || '';
-      og.push({ n: ogName(t), by: by.id, dice, ...(b.healed ? { hl: 1 } : {}), ...(b.max ? { mx: b.max } : {}), ...(b.dc ? { a: b.a || 'con', dc: b.dc } : {}), bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
+      // cc, u: whose concentration (an id) holds it, and when a spell's time is up
+      og.push({ n: ogName(t), by: by.id, dice, ...(t.cc ? { cc: t.cc } : {}), ...(t.until ? { u: t.until } : {}), ...(b.healed ? { hl: 1 } : {}), ...(b.max ? { mx: b.max } : {}), ...(b.dc ? { a: b.a || 'con', dc: b.dc } : {}), bonus: b.bonus || 0, type: b.type || '', w: b.when || 'start of its turn', ...(b.while ? { c: b.while } : {}), ...(b.once ? { once: 1 } : {}), ...(b.less ? { less: b.less } : {}), ...(b.forced ? { fm: 1 } : {}), ...(b.ends ? { ends: String(b.ends).slice(0, 60) } : {}) });
       tgt.og = og;
     } else if (b.b === 'buff' && b.look) api.setCond(tgt, b.look, 1, by, b.dur || 0, b.till || ''); // oil on whoever the flask hit
     else if (b.b === 'compel' && api.compel) api.compel(by, t.n, tgt, b, cond);
@@ -219,7 +220,7 @@ export function released(t) {
 export function onTurn(t, prev) {
   for (const tok of board.V.tokens) {
     if (!tok.og || !tok.og.length) continue;
-    tok.og = tok.og.filter((o) => !(o.c && !(tok.cond || []).includes(o.c)) && !(tok.cond || []).includes('dead'));
+    tok.og = tok.og.filter((o) => !(o.u && o.u <= now()) && !(o.c && !(tok.cond || []).includes(o.c)) && !(tok.cond || []).includes('dead'));
     if (!tok.og.length) delete tok.og;
     for (const o of tok.og || []) {
       const due = (o.w === 'start of its turn' && t && t.id === tok.id) || (o.w === 'end of its turn' && prev && prev.id === tok.id) || (o.w === "start of the attacker's turn" && t && t.id === o.by);

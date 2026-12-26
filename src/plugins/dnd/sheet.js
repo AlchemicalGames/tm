@@ -6,7 +6,7 @@
 import { byName } from '../../rules/lookup.js';
 import { ABILITIES, ABILITY_NAMES, SKILLS, classKeyOf, deathSave, hitDice, mod, rollRequest, sheetState, signed, slotsLeft, spendHitDie } from '../../rules/character.js';
 import { applyHp } from '../../rules/hit-points.js';
-import { acMods, acWith, rollMods } from '../../rules/effects.js';
+import { acMods, acWith, rollMods, shapeAc } from '../../rules/effects.js';
 import { withScores } from '../../rules/scores.js';
 import { fxWords } from '../../rules/blocks/fx.js';
 import { ITEM_CHARS, MAX_GIFTS } from '../../rules/sheet-state.js';
@@ -121,11 +121,12 @@ export function mountSheet(root, o) {
   };
   // the AC with everything that changes it now (a ring, Shield of Faith…), as the Action bar shows it
   function acOf() {
-    const g = acNow(c, sh(), mageOn());
     const t = o.tok && o.tok();
+    const g = { ...acNow(c, sh(), mageOn()), ...shapeAc(t) };
     const m = t ? acMods(t, 0, g) : { v: 0, why: [] };
     return { ...g, ac: acWith(g.ac, m), how: g.how + (m.why.length ? ' · ' + m.why.join(', ') : '') };
   }
+  const shape = () => ((o.tok && o.tok()) || {}).shp || null; // Wild Shape, Polymorph
   function hdr() {
     const s = sh();
     const ac = acOf();
@@ -143,7 +144,7 @@ export function mountSheet(root, o) {
 <div class="who"><h3>${esc(c.nm)}</h3><div class="sub" style="margin:0">${esc([c.cls, c.race, c.bg].filter(Boolean).join(' · '))}</div></div>
 ${o.edit || o.upload || o.save ? `<button class="ic" data-f="menu" title="Edit sheet, New PDF, Save as file" aria-label="Sheet menu" aria-expanded="${!!ui.menu}">${I.edit}</button>` : ''}${ui.menu ? `<div class="pmenu" role="menu">${o.edit ? '<button data-f="edit" role="menuitem">Edit sheet</button>' : ''}${o.upload ? '<button data-f="upload" role="menuitem" title="Read a new D&amp;D Beyond PDF (after a level-up)">New PDF…</button>' : ''}${o.save ? '<button data-f="save" role="menuitem">Save as file</button>' : ''}</div>` : ''}</div>
 <div class="top"><div class="stat" title="${esc(ac.how)} (Gear tab)"><b${ac.lower ? ' style="color:#ff8a6a"' : ''}>${ac.ac}</b><small>AC</small></div><div class="stat roll" data-r="init" title="Roll initiative" role="button" tabindex="0"><b>${signed(c.init + (initMore(c) || { v: 0 }).v)}</b><small>Init ${I.d20s}</small></div>
-<div class="stat"><b>${c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
+<div class="stat"><b>${shape() ? shape().spd : c.speed}</b><small>Speed ft</small></div><div class="stat"><b>${signed(c.prof)}</b><small>Prof.</small></div></div>
 <div class="hp"><div class="hpRow" style="justify-content:space-between"><span class="hpNum">${st.hp}<small> / ${st.hpMax} HP${st.thp ? ` · +${st.thp} temporary` : ''}</small></span>
 <span class="hd">Hit dice ${hitDice(c, s).map((x) => `${x.left}/${x.n} d${x.d}`).join(' · ')}</span></div>
 <div class="hpBar"><i style="width:${hpPct}%"></i><u style="left:${hpPct}%;width:${tPct}%"></u></div>

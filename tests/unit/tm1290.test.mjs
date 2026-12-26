@@ -71,7 +71,8 @@ test('conditions: on, off, their time left; unknown tokens and commands', () => 
 });
 
 // ---- the code before TM1.29.0 (tokens changed in place), with the rules TM1.39.1 changed on purpose: the dead stay dead,
-// the unconscious are prone, stable ends with damage, a monster's temporary HP goes first
+// the unconscious are prone, stable ends with damage, a monster's temporary HP goes first; and with Aid's marker, which holds
+// what it added: a second Aid adds only what is more
 const oldMonster = (t, hp) => {
   if (!(t.hpMax > 0)) return;
   const was = t.hp;
@@ -107,11 +108,17 @@ const oldDamage = (t, dmg, crit) => {
 };
 const oldHeal = (t, n, kind) => {
   if (t.k === 'p' && t.cond.includes('dead')) return;
+  if (kind === 'max') {
+    n -= t.aid || 0;
+    if (n <= 0) return;
+    t.aid = (t.aid || 0) + n;
+  }
   const r = heal({ hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0 }, n, kind);
   if (t.k !== 'p' && kind === 'temp') return void (t.thp = r.thp);
   if (kind === 'max') t.hpMax = r.hpMax;
   if (t.k === 'p') oldCharacter(t, r.hp, r.thp);
   else oldMonster(t, r.hp);
+  if (kind === 'max' && !t.cond.includes('aided')) t.cond.push('aided');
 };
 
 test('HP: 4,000 random hits, heals and typed numbers give what the old code gave', () => {

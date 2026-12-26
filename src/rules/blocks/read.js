@@ -82,14 +82,14 @@ function beside(s) {
 }
 /** Using a spell again: when and how often; `use`, the rules of what it does then when that isn't what the cast did; `wpn`,
  *  the weapon it is (an attack block). */
-const AGAIN_USE = ['save', 'half', 'atk', 'dmg', 'cond', 'cdur', 'ctill', 'also', 'rep', 'marks', 'land', 'area'];
+const AGAIN_USE = ['save', 'half', 'atk', 'dmg', 'cond', 'cdur', 'ctill', 'also', 'rep', 'marks', 'land', 'area', 'up'];
 function againRules(s, again) {
-  const { save, half, sh, ft, from, hit, fail, ...when } = again;
+  const { save, half, sh, ft, from, hit, fail, sure, atk, grow, ...when } = again;
   delete when.b;
   const wpn = list(hit).find((x) => x && x.b === 'attack');
   if (wpn) return { ...when, wpn: { ...wpn } };
   if (!list(hit).length && !list(fail).length) return when;
-  const R = spellRules({ ...s, roll: { ...(save ? { save, half: !!half } : { attack: (s.roll || {}).attack }) }, hit, fail, save: [], always: [], area: sh ? { sh, ft, w: 5, from: from || 'self' } : undefined });
+  const R = spellRules({ ...s, roll: { ...(save ? { save, half: !!half } : sure ? {} : { attack: atk || (s.roll || {}).attack }) }, scale: grow ? { slot: { dice: diceList(grow), per: 'dmg', every: 1 } } : {}, hit, fail, save: [], always: [], area: sh ? { sh, ft, w: 5, from: from || 'self' } : undefined });
   return { ...when, use: Object.fromEntries(AGAIN_USE.filter((k) => k in R).map((k) => [k, R[k]])) };
 }
 

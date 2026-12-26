@@ -154,6 +154,11 @@ export function use(A, t, tab, slot = 0) {
   const at = slot || (t.cost && t.cost.slot) || (t.again && t.lv) || 0; // used again: at the slot it was cast with
   // a spell whose cast only makes it ready (Flame Blade, Crown of Stars): nothing to aim at yet
   if (only(t) && t.aim !== 'point') return act(A, t, tab, null, { slot: at });
+  if (t.to) { // it goes on at the creature it was cast on (Witch Bolt)
+    const x = game.tokById(t.to);
+    if (!x) return void ui.toast(`${t.n}: its target is gone.`, true);
+    return act(A, t, tab, { t: x }, { slot: at });
+  }
   if (t.aim === 'area') return more((m) => m.placeArea(A, t, tab, at));
   // a maneuver that rides on a hit (Trip, Pushing…), Sneak Attack, Divine Smite: offered at their moment
   if (t.when === 'hit' || t.when === 'atk') {

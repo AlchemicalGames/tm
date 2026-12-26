@@ -13,7 +13,7 @@ import { sheetState } from '../rules/sheet-state.js';
  *   cdu?: Record<string, number>, cte?: Record<string, import('../rules/turn-ends.js').TurnEnd>, cc?: Record<string, string>, dk?: string, dkc?: string, dn?: number, dmgT?: number, dmgL?: number, [field: string]: any }} Creature
  * @typedef {'character' | 'creature'} Rule
  *   cdu: when a condition ends on the clock, cte: with whose turn (rules/turn-ends.js); exh: exhaustion's level; exHp: the maximum hit points it took off (rules/condition-rules.js);
- *   mxd: the maximum hit points drained away, mxk: how many of them a long rest doesn't give back.
+ *   aid: what Aid added to the maximum (tf.aid: to its own, while it has another shape); mxd: the maximum hit points drained away, mxk: how many of them a long rest doesn't give back.
  * @typedef {{ dk?: string, dkc?: string }} Death how it would die and the colour it burns away in (apps/table/tokens/death.js), for every screen
  * @typedef {{ fields: Partial<Creature>, info: Record<string, any> }} Outcome
  */
@@ -70,7 +70,7 @@ export function setHp(t, { hp, thp, rule = ruleOf(t), death = {} }) {
  * @param {Creature} t @param {{ hpMax: number, death?: Death }} to @returns {Outcome}
  */
 export function setMaxHp(t, { hpMax, death }) {
-  const typed = { ...(t.exHp ? { exHp: undefined } : {}), ...(t.mxd ? { mxd: undefined, mxk: undefined, cond: without(t, 'lifedrain') } : {}) }; // the number typed is the one it has now, exhausted or not
+  const typed = { ...(t.exHp ? { exHp: undefined } : {}), ...(t.aid ? { aid: undefined } : {}), ...(t.mxd ? { mxd: undefined, mxk: undefined, cond: without(t, 'lifedrain') } : {}) }; // the number typed is the one it has now, exhausted or not
   if (!(hpMax > 0)) return { fields: { ...typed, hp: undefined, hpMax: undefined, cond: without(t, 'dead', 'lifedrain') }, info: {} };
   const full = !(Number(t.hpMax) > 0) || Number(t.hp) >= Number(t.hpMax);
   const sized = { ...t, ...typed, hpMax, hp: full ? hpMax : Math.min(Number(t.hp), hpMax) };
@@ -126,19 +126,22 @@ export function applyDamage(t, { amount, critical = false, death }) {
 }
 
 /**
- * Healing (`kind` 'heal'), temporary HP ('temp': the higher stays) or Aid ('max': max and current HP both go up).
+ * Healing (`kind` 'heal'), temporary HP ('temp': the higher stays) or Aid ('max': max and current HP both go up, until its
+ * marker 'aided' comes off; a second Aid adds only what is more than the first).
  * `gained` is what it really did.
  * @param {Creature} t @param {{ amount: number, kind?: 'heal' | 'temp' | 'max' }} by @returns {Outcome}
  */
 export function applyHealing(t, { amount, kind = 'heal' }) {
   const rule = ruleOf(t);
   if (rule === 'character' && has(t, 'dead')) return { fields: {}, info: { rule, gained: 0, dead: true } };
+  if (kind === 'max') amount = Math.max(0, amount - (t.aid || 0));
+  if (kind === 'max' && !amount) return { fields: {}, info: { rule, gained: 0 } };
   const r = heal({ hp: Number(t.hp), hpMax: rule === 'character' ? Number(t.hpMax) : t.hpMax || Number(t.hp) + amount, thp: t.thp || 0 }, amount, kind);
   const info = { rule, gained: r.gained };
   if (rule === 'creature' && kind === 'temp') return { fields: { thp: r.thp }, info };
-  const raised = kind === 'max' && Number.isFinite(r.hpMax) ? { hpMax: r.hpMax } : {};
+  const raised = kind === 'max' && Number.isFinite(r.hpMax) ? { hpMax: r.hpMax, aid: (t.aid || 0) + amount } : {};
   const out = setHp({ ...t, ...raised }, { hp: r.hp, rule, ...(rule === 'character' ? { thp: r.thp } : {}) });
-  return { fields: { ...raised, ...out.fields }, info };
+  return { fields: { ...raised, ...out.fields, ...(kind === 'max' ? { cond: plus(out.fields.cond || t.cond || [], 'aided') } : {}) }, info };
 }
 
 /**
@@ -172,6 +175,21 @@ export function restoreMaxHp(t, { rest = false } = {}) {
     fields: { hpMax: max.hpMax, ...(t.exHp || max.exHp ? { exHp: max.exHp || undefined } : {}), mxd: left || undefined, mxk: left || undefined, ...(left ? {} : { cond: without(t, 'lifedrain') }) },
     info: { back },
   };
+}
+
+/** Aid is over: the maximum it raised drops again (its own, when it has another shape), and hit points over it are gone. @param {Creature} t @returns {Partial<Creature>} */
+function aidOver(t) {
+  /** @type {Partial<Creature>} */
+  const fields = {};
+  if (t.aid) {
+    const max = exhaustedMax(t, Math.max(1, Number(t.hpMax) + (t.exHp || 0) - t.aid));
+    Object.assign(fields, { aid: undefined, hpMax: max.hpMax, ...(t.exHp || max.exHp ? { exHp: max.exHp || undefined } : {}), hp: Math.min(Number(t.hp), max.hpMax) });
+  }
+  if (t.tf && t.tf.aid) {
+    const { aid, ...tf } = t.tf;
+    fields.tf = { ...tf, hpMax: Math.max(1, tf.hpMax - aid), hp: Math.min(tf.hp, Math.max(1, tf.hpMax - aid)) };
+  }
+  return fields;
 }
 
 /**
@@ -230,12 +248,13 @@ export function removeCondition(t, { cond }) {
     else Object.assign(fields, { cond: plus(without(t, 'dead'), 'unconscious', 'prone'), dn: 1, sh: { ...sheetState(t.sh), ds: [0, 0] } });
   }
   if (had && cond === 'lifedrain') fields = { ...fields, ...restoreMaxHp(t).fields };
+  if (had && cond === 'aided') Object.assign(fields, aidOver(t));
   if (t.cdu && cond in t.cdu) fields.cdu = less(t.cdu, cond);
   if (t.cte && cond in t.cte) fields.cte = less(t.cte, cond);
   return { fields, info };
 }
 
-const STATS = ['hp', 'hpMax', 'thp', 'cond', 'sh', 'exh', 'exHp'];
+const STATS = ['hp', 'hpMax', 'thp', 'cond', 'sh', 'exh', 'exHp', 'aid'];
 /**
  * What it has, replaced as given with no rule run: a stat block linked to it, another shape taken, a character's saved
  * play state, a rest. Only the fields given change.

@@ -17,8 +17,9 @@ export const knownEnds = (what) => partsOf(what).length > 0 && partsOf(what).len
 
 /**
  * @typedef {{ id: string, cond?: string[], cc?: Record<string, string>, rsv?: any, exh?: number, [field: string]: any }} Token
- * @typedef {{ n: string, cs: string[], cc?: string, lvl?: number, spell?: boolean }} Ending one thing that can be ended: its name, the
- *   conditions and markers that go with it, whose concentration (an id) holds it, its spell level when that is known
+ * @typedef {{ n: string, cs: string[], cc?: string, lvl?: number, spell?: boolean, own?: 'shape' | 'summons' }} Ending one thing that can be ended: its name, the
+ *   conditions and markers that go with it, whose concentration (an id) holds it, its spell level when that is known; `own`: the
+ *   creature's other shape, or the creature itself (a spell summoned it)
  */
 
 /**
@@ -61,6 +62,10 @@ export function endable(t, what, { tokens = [], nameOf = (c) => c, levelOf = () 
     const lvl = (by && by.ccL) || (sp ? levelOf(sp) : undefined);
     if (was) was.cs.push(c);
     else spells.set(key, { n: name, cs: [c], ...(cc ? { cc } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(sp ? { spell: true } : {}) });
+  }
+  if (what.includes('spell')) {
+    if (t.tf && t.tf.l) out.push({ n: t.tf.sp, cs: [], ...(t.tf.cc ? { cc: t.tf.cc } : {}), lvl: t.tf.l, spell: true, own: 'shape' });
+    if (t.sum && t.suml) out.push({ n: t.sum, cs: [], ...(t.sumCc ? { cc: t.sumCc } : {}), lvl: t.suml, spell: true, own: 'summons' });
   }
   if (what.includes('exhaustion') && (t.exh || conds.includes('exhaustion')) && !used.has('exhaustion')) out.push({ n: 'One level of exhaustion', cs: ['exhaustion'] });
   return [...out, ...spells.values()];

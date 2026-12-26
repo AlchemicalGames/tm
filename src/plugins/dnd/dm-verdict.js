@@ -137,7 +137,7 @@ export function acOf(t, roll = null) {
   if (!t) return null;
   if (roll && OPEN.has(roll.id)) t = withoutCover(t);
   const c = charOf(t);
-  const g = c ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor
+  const g = c && !t.tf ? acNow(c, sheetState(t.sh), (t.cond || []).includes('marmor')) : null; // Mage Armor; in another shape, that one's stat block
   const plus = acMods(t, 0, g, roll ? { k: 'atk', ranged: FAR.test(howOf(roll)) } : null, (roll && roll.who && roll.who.id) || ''); // Shield, Shield of Faith, Haste, Slow, Barkskin
   const parry = (roll && (PARRY.get(roll.id) || {}).n) || 0;
   if (g) return acWith(g.ac, plus) + parry;

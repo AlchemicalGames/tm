@@ -8,7 +8,7 @@
 import { creatures } from './creatures.js';
 import { byName } from '../../rules/lookup.js';
 import { game, board, camera, net, ui, library, sound } from '../table-api.js';
-import { loadLive, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
+import { PL, loadLive, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage, stepAt } from '../../rules/targeting.js';
 import { repeatAt, riderAt } from '../../rules/upcast.js';
@@ -21,7 +21,7 @@ import { bringBack, castStart, noSave, sendOff, slay, teleport, underLimit } fro
 import { endOn, endsStart, spellNamed } from './dm-ends.js';
 import { guardStart, stronger, wardUp } from './dm-guard.js';
 import { areaHit, escapeDc, heldBy, riderSave } from './dm-riders.js';
-import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, tempEach, areaHolds } from './dm-land.js';
+import { landStart, keepSave, putMarks, landBlocks, hitLands, smiteLands, scatter, againFrom, againUsed, needsIt, tempEach, areaHolds } from './dm-land.js';
 import { CELL } from '../../stamps/art/index.js';
 import { isSolidCell, mapScene } from '../../engine/scene/index.js';
 import { conditionDis } from '../../rules/condition-rules.js';
@@ -41,7 +41,7 @@ import { esc } from '../../ui/html.js';
 
 let api = {}; // dm-play.js: setCond, startSave, healTok, logUse, announce
 let srd = [];
-const DUR = (d) => (/(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
+const DUR = (d) => (/(\d+)\s*day/i.test(d || '') ? +/(\d+)\s*day/i.exec(d)[1] * 86400 : /(\d+)\s*hour/i.test(d || '') ? +/(\d+)\s*hour/i.exec(d)[1] * 3600 : /(\d+)\s*minute/i.test(d || '') ? +/(\d+)\s*minute/i.exec(d)[1] * 60 : /1 round/i.test(d || '') ? 6 : 0);
 /** how long a failed save's condition lasts: its own time, else until removed. Prone lasts until it stands. */
 export const condDur = (c, dur) => (!c || c === 'prone' ? 0 : dur || 0);
 /** What waits on an attack spell's hit, by caster: { at, to (the target's id), cast, ask (the save it calls then, or null) }. A miss or a minute passing drops it. */
@@ -138,7 +138,7 @@ export function castFor(me, d0) {
   const last = again && I.again && I.again.ends;
   if (last && me.ccSp === sp) api.setCond(me, 'concentrating', 0, null);
   // a concentration spell gets an id its effects carry; a second one ends the first
-  const cc = last ? '' : again ? (me.ccSp === sp && me.ccId) || '' : (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
+  const cc = last ? '' : again ? (me.ccSp === sp && me.ccId) || '' : (t && t.conc) || I.conc ? (api.concStart ? api.concStart(me, sp, DUR(I.dur)) : (api.setCond(me, 'concentrating', 1, null), '')) : '';
   const tag = (x, c) => cc && api.concTag && api.concTag(x, c, cc);
   if (cc && !again) me.ccL = d.slot || t.lv || 0; // (Dispel Magic asks)
   const areas = d.tpl ? [d.tpl, ...(d.tpls || [])] : [];
@@ -180,16 +180,18 @@ export function castFor(me, d0) {
   const dur = DUR(I.dur);
   const slot = d.slot || t.lv;
   const lvl = (c && c.lvl) || (d.aslot && d.aslot.clvl) || monLevel(me);
-  const cast = { me, sp, I, dc, slot, dur, cc, sid: d.sid || '', lvl };
-  if (again) againUsed(me, sp, last);
-  else if (I.again) againFrom(cast, (d.n || 0) - 1);
+  const cast = { me, sp, I, dc, slot, dur, cc, sid: d.sid || '', lvl, ...(again ? { on: 1 } : {}) };
+  if (again) againUsed(me, sp, last, (I.again && I.again.each && areas.length) || 1);
+  else if (I.again) againFrom(cast, (d.n || 0) - 1, targets.length ? targets[0].id : '', areas.length);
+  // an area that lasts goes when the spell's time is up (one held by concentration, with that)
+  if (dur && !cc && !again) for (const T of board.V.tpls) if (areas.includes(T.id) && !T.pe) T.pe = (PL.clock ? PL.clock.s : 0) + dur;
   const school = !feat && !again && t.cost && me.k === 'p' ? String((spellNamed(sp) || {}).school || '').toLowerCase() : '';
   const of = String(t.school || (spellNamed(sp) || {}).school || '').toLowerCase();
   if (school) { // what a feature does as one of its school is cast
     wardUp(me, school, slot);
     if (school === 'conjuration' && api.comesBack) api.comesBack(me, 'conjuration spell');
   }
-  const blocksFail = SP.blocks ? SP.blocks(me, sp, d, targets, dc) : null; // summons, forms, compulsions, zones
+  const blocksFail = SP.blocks ? SP.blocks(me, sp, { ...d, cc, dur, slot }, targets, dc) : null; // summons, forms, compulsions, zones
   const pushed = pushOf(I);
   const onFail = failOf(cast, blocksFail);
   // it moves its user, once whoever is round it has been counted (Thunder Step)
@@ -267,7 +269,7 @@ export function castFor(me, d0) {
     const mine = (x) => x.id !== me.id && (x.k === 'p') === (me.k === 'p');
     const ask = { targets: targets.map((x) => x.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: condDur(cond, I.cdur || dur || (feat && !I.ctill ? 6 : 0)), till: I.ctill || '', half, alone: targets.length === 1 && !d.tpl && !I.area, from: me.id, sid: d.sid || d.tpl || '', spellDmg: !!I.dmg && !I.atk, spell: !feat, ...saveMeta(me, c, targets, d.man), spare: feat || !I.dmg ? null : sparing(me, c, targets, of, slot), onSave: savedOf(cast), src: { k: 'cast', cast: { ...cast, me: me.id } }, type: I.dmg ? I.dmg.type || '' : '', // an attack spell's damage comes from its hit
       spec, parts: I.dmg && I.dmg.more ? (spec || scaledDamage(I, d.slot || t.lv, lvl)).parts || null : null, also: I.also || null, push: pushSq ? { from: me.id, sq: pushSq } : null, own: targets.filter(mine).length, repeat: repeatAt(I, d.slot) || !!more.repeat, always: !!more.always || !!I.sure, cc, onFail, marks: (I.marks && I.marks.fail) || null, markDur: dur,
-      tpls: /instant/i.test(I.dur || '') || (I.again && I.dmg) ? areas : [] }; // an instant area, or one bolt of many, goes with its round
+      tpls: /instant/i.test(I.dur || '') || (I.again && !I.again.use && I.dmg) ? areas : [] }; // an instant area, or one bolt of many, goes with its round
     // an attack spell's save (Plane Shift, Contagion) waits for the DM to call the attack a hit
     if (I.atk) return void HIT.set(me.id, { at: Date.now(), to: targets[0].id, cast, ask });
     const sid = api.startSave(ask);
@@ -400,9 +402,12 @@ const failOf = (cast, blocksFail) => (x) => {
   for (const e of I.ends || []) if (e.on === 'fail') endOn([x], e, { me, sp, slot });
   if (I.tele && I.tele.on === 'fail') sendOff(x, I.tele, sp);
 };
-const savedOf = ({ me, sp, I }) => (I.saved ? (x) => savedHurt(x, I.saved, me, sp) : null);
+const savedOf = (cast) => (!cast.I.saved && !(cast.I.again && cast.I.again.landed) ? null : (x) => {
+  if (cast.I.saved) savedHurt(x, cast.I.saved, cast.me, cast.sp);
+  needsIt(cast, 'the save succeeded');
+});
 /** A cast's save round put back after a refresh (kept.js): what its results do, made again from the cast. */
-export const castSaves = (cast) => ({ onFail: failOf(cast, SP.blocks ? SP.blocks(cast.me, cast.sp, { on: 1 }, [], cast.dc) : null), onSave: savedOf(cast) });
+export const castSaves = (cast) => ({ onFail: failOf(cast, SP.blocks ? SP.blocks(cast.me, cast.sp, { on: 1, cc: cast.cc, dur: cast.dur, slot: cast.slot }, [], cast.dc) : null), onSave: savedOf(cast) });
 export function areaAction(mon, aslot, tplId, sid) {
   const targets = inTpl(tplId).filter((x) => x.id !== mon.id);
   const T = board.V.tpls.find((q) => q.id === tplId);

@@ -5,7 +5,7 @@
 // sound when a condition lands. Rules help, never enforce: everything here can be undone from the token menu.
 import { RULES } from './dm-rules.js';
 import { game, board, net, ui } from '../table-api.js';
-import { fxEnding, fxOf } from '../../rules/blocks/fx.js';
+import { LEAVES, fxEnding, fxOf } from '../../rules/blocks/fx.js';
 import { PL, loadLive, whoOf, hudPanel, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { ABILITY_NAMES, sheetState } from '../../rules/character.js';
 import { acNow } from '../../rules/gear.js';
@@ -33,7 +33,7 @@ import { hitBy, splitStart } from './dm-split.js';
 import { concIdle, endOn } from './dm-ends.js';
 import { answered, counter, counteredBy } from './dm-counter.js';
 import { afterHeal, afterHit, wardUp } from './dm-guard.js';
-import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
+import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, endOwn, over as spellOver, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
 import { verdictStart, pierceOf, healed, addTo, reactedFrom, sayAgain, answersChanged, dropSpell } from './dm-verdict.js';
 import { commander, offerAround, offerDeath, offerSlots } from './dm-offers.js';
 import { answeredBy, openFor, openOffers, playerOf, promptsStart, resendTo, settled, take } from './dm-prompts.js';
@@ -75,7 +75,7 @@ export function dmPlayStart(kept) {
   B.role = 'dm';
   barBack(kept);
   startBar('dm', { rules: () => RULES.rows });
-  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
+  setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn, stopConc, changeBack }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, startSave });
   drainStart({ healTok });
   swallowStart({ setCond, startSave });
@@ -85,7 +85,7 @@ export function dmPlayStart(kept) {
   coverStart({ setCond, logUse, panel: actsPanel });
   regenStart({ startSave, healTok, log });
   featsStart({ startSave, setCond });
-  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, repeatSave, appears, comesBack }, []);
+  actsStart({ setCond, startSave, healTok, logUse, announce, concStart, concTag, stopConc, woreOff, repeatSave, appears, comesBack }, []);
   verdictStart({ setCond, owns: (sid) => R.has(sid) || OVER.has(sid), hitBy }); // the DM decides hits and damage (not the save panel’s)
   hooks.addTo.push(addTo, addToRound, (of, roll) => !!PL.addToOpen && PL.addToOpen(of, roll));
   hooks.roll.unshift(seenAttacking);
@@ -96,7 +96,7 @@ export function dmPlayStart(kept) {
   hooks.welcome.push(resend);
   hooks.rested.push((t) => comesBack(t, 'short'));
   // the spells with lasting mechanics (dm-spells.js)
-  spellsStart({ startSave, setCond, log, damage, placeTpl, charOf });
+  spellsStart({ startSave, setCond, concTag, log, damage, placeTpl, charOf });
   Object.assign(SP, { onCast, AURAS, blocks, pxmv });
   hooks.moved.push(spellsMoved, ridersMoved);
   hooks.moved.push(() => areaMarks());
@@ -120,6 +120,12 @@ export function dmPlayStart(kept) {
 export function tokMenu(t, menu) {
   lastTok = t.id;
   import('./give.js').then((g) => g.giveMenu(t, menu)).catch(() => {}); // Give item…
+  if (t.tf) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change back', title: `End ${t.tf.sp || 'its other shape'}: its own shape and hit points again` });
+    b.dataset.unform = '1';
+    b.onclick = () => { changeBack(t); b.remove(); };
+    menu.append(b);
+  }
   // how long a condition added now lasts (on the game clock; "until removed" by default)
   const row = document.createElement('div');
   row.className = 'row dnDurRow';
@@ -244,7 +250,8 @@ function dropConc(t) {
 }
 let ccN = 0;
 const hiddenFrom = (t) => !seenByPlayers(t);
-export function concStart(me, sp) {
+/** `dur`: the spell's own time in seconds (0: until it is ended). */
+export function concStart(me, sp, dur = 0) {
   if (me.ccId) {
     const old = me.ccSp;
     endConc(me, true);
@@ -252,17 +259,40 @@ export function concStart(me, sp) {
   }
   me.ccId = 'c' + Date.now().toString(36) + (ccN++).toString(36);
   me.ccSp = String(sp || 'a spell').slice(0, 40);
-  setCond(me, 'concentrating', 1, null);
+  if (me.cdu) delete me.cdu.concentrating; // the old spell's time
+  if (me.cte) delete me.cte.concentrating;
+  setCond(me, 'concentrating', 1, null, dur);
   return me.ccId;
 }
 /** Mark a condition on a creature as part of a concentration spell (cc: the cast's id). */
 export function concTag(x, c, cc) {
-  if (cc && x && c) x.cc = { ...(x.cc || {}), [c]: cc };
+  if (cc && x && c && c !== 'prone') x.cc = { ...(x.cc || {}), [c]: cc };
 }
 /** The Wisdom save Sanctuary asks of whoever goes for the creature it protects (its caster's DC, kept on the DM's table). */
 function sanctSave(me, tgt) {
   if (!tgt || !(tgt.cond || []).includes('sanct')) return;
   startSave({ targets: [me.id], a: 'wis', dc: tgt.sanDc || 0, why: `Sanctuary: attack ${tgt.nm || 'it'}?`, spell: true });
+}
+let letGo = ''; // why the concentration ending now does: its caster stops it, or its time is up ('': it is broken)
+/** The caster lets the spell go (their End button): it isn't broken, so what it summoned goes too. */
+export function stopConc(t, why = 'let go') {
+  letGo = why;
+  try {
+    setCond(t, 'concentrating', 0, null);
+  } finally {
+    letGo = '';
+  }
+}
+/** An effect of a spell has run out: what it leaves on its creature for a turn (Haste's lethargy). */
+export function woreOff(t, c) {
+  const next = LEAVES.get(c);
+  if (next && !(t.cond || []).includes('dead')) setCond(t, next, 1, null, ONE_TURN, 'end of its next turn');
+}
+/** Its own shape again, when it wants to: a druid's bonus action, or the DM's menu. */
+function changeBack(t) {
+  if (!t.tf) return;
+  if (t.tf.cc && t.tf.cc === t.ccId) return stopConc(t);
+  endOwn(t, 'shape', 'by choice');
 }
 function endConc(t, quiet = false) {
   const id = t.ccId;
@@ -276,14 +306,17 @@ function endConc(t, quiet = false) {
       delete x.cc[c];
       if (x.rsv && x.rsv.c === c) delete x.rsv;
       if (x.mkBy && x.mkBy[c] === t.id) delete x.mkBy[c];
+      const had = (x.cond || []).includes(c);
       setCond(x, c, 0, null);
+      if (had) woreOff(x, c);
     }
   }
   concOver(id);
+  spellOver(id, !!letGo);
   const T = board.V.tpls;
   for (let i = T.length - 1; i >= 0; i--) if (T[i].cc === id) T.splice(i, 1);
   areaMarks();
-  if (!quiet) log(t, [[t.nm || 'Someone', 1], [` loses concentration: ${sp || 'the spell'} ends`]], hiddenFrom(t));
+  if (!quiet) log(t, [[t.nm || 'Someone', 1], [letGo ? `: ${sp || 'the spell'} ends (${letGo})` : ` loses concentration: ${sp || 'the spell'} ends`]], hiddenFrom(t));
   game.tokChanged();
 }
 /**
@@ -340,6 +373,7 @@ export function fromPlayer(p, d) {
     const t = game.tokById(d.id);
     // (a lasting effect with a choice, "resp.fire", gets its name in setCond the first time)
     if (!t || !(game.CONDMAP[d.c] || (/^[a-z]+\.[a-z]+$/.test(d.c || '') && fxOf(d.c)))) return;
+    if (d.c === 'concentrating' && !d.on && t === me) return stopConc(me);
     if (d.c === 'inspired' && d.on && d.n) t.bi = Math.max(4, Math.min(12, d.n)); // Bardic Inspiration's die
     if (d.c === 'goaded' && d.on && d.to) t.gd = d.to; // who goaded it (its attacks against others have disadvantage)
     setCond(t, d.c, !!d.on, me, d.c === 'inspired' ? 600 : d.c === 'helped' || d.c === 'disengaged' || d.c === 'dashing' ? 6 : Math.max(0, Math.min(86400, +d.du || 0))); // du — an item's own duration
@@ -371,6 +405,7 @@ export function fromPlayer(p, d) {
   if (d.k === 'react' && d.c === 'counter') return void answered(me, d);
   if (d.k === 'react') return reactedFrom(me, d); // Shield / Uncanny Dodge / Deflect answered
   if (d.k === 'cover') return takeCover(me);
+  if (d.k === 'unform') return me.tf && !me.tf.cc ? changeBack(me) : undefined; // (a shape a spell gave them ends with the spell)
   if (d.k === 'use') {
     if (/^Shield \(\+5 AC\)/.test(d.txt || '')) wardUp(me, 'abjuration', 1); // cast from its prompt
     logUse(me, String(d.txt || 'an action'), tgt, d.c || '');
@@ -544,7 +579,9 @@ function addToRound(of, roll) {
 }
 /** A save's result is known: what comes with it (its condition, a push, the damage that waited for it). */
 function settleRow(r, row, result) {
-  const failed = result === 'failed';
+  // the caster stopped concentrating while the save was being made: its damage still lands, the rest doesn't
+  const gone = !!r.cc && !board.V.tokens.some((x) => x.ccId === r.cc);
+  const failed = result === 'failed' && !gone;
   const saved = result === 'saved';
   if (result) saveRolled(r.sid, row.id, saved); // its animation can play; any save's
   // a failed save: the condition lands (or concentration ends) — the DM can undo it from the token menu
@@ -968,6 +1005,7 @@ function tick() {
     }
   }
   for (const t of V.tokens) {
+    let timeUp = '';
     const was = seen.get(t.id) || [];
     const cur = t.cond || [];
     const added = cur.filter((c) => !was.includes(c) && c !== 'dead' && c !== 'bloodied');
@@ -985,12 +1023,18 @@ function tick() {
         game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: c });
         if (c === 'exhaustion' && exhaustionOf(t)) continue; // one level less
         logCond(t, c, 0, 'time ran out');
+        woreOff(t, c);
+        if (c === 'concentrating' && t.ccId) timeUp = 'its time is up';
       }
     }
     for (const c of Object.keys(t.cte || {})) if (!cur.includes(c)) delete t.cte[c];
     // concentration gone another way (its time ran out, the DM's token menu, hit points typed to 0)
     if (t.ccId) dropConc(t);
-    if (t.ccId && !(t.cond || []).includes('concentrating')) endConc(t);
+    if (t.ccId && !(t.cond || []).includes('concentrating')) {
+      letGo = timeUp;
+      endConc(t);
+      letGo = '';
+    }
     seen.set(t.id, (t.cond || []).slice());
   }
   // a player who dropped out while their save waits: it moves to the DM (he presses Roll for them)

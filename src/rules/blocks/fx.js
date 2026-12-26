@@ -68,17 +68,22 @@ FX.set('noheal', { n: 'Barred from healing', ends: '', lost: '', dur: 0, has: [{
 // or a bonus action (effects.js slowedDown); a lowered hit point maximum; inside a monster (plugins/dnd/dm-drain.js, dm-swallow.js)
 FX.set('sluggish', { n: 'Slowed down', ends: '', lost: '', dur: 0, has: [{ b: 'speed', times: 0.5 }], by: '', cls: '' });
 FX.set('lifedrain', { n: 'Life drained', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
+FX.set('lethargic', { n: 'Lethargic', ends: '', lost: '', dur: 0, has: [{ b: 'speed', zero: true }], by: '', cls: '' }); // after Haste
 FX.set('swallowed', { n: 'Swallowed', ends: '', lost: '', dur: 0, has: [], by: '', cls: '' });
 
+/** marker → the one it leaves on its creature for a turn when it wears off (Haste: `leaves`). */
+export const LEAVES = new Map();
 /** Register every lasting effect (a buff block with a marker) in these slots. Returns the markers it found. */
 export function registerFx(slots) {
   const out = [];
   const go = (L, s, k) => {
-    for (const b of buffsOf(s, k, L))
+    for (const b of buffsOf(s, k, L)) {
+      if (b.leaves) LEAVES.set(b.look, b.leaves);
       if (list(b.has).length || b.ends || b.lost || b.n || b.not) {
         FX.set(b.look, { n: b.n || b.look, ends: b.ends || '', lost: b.lost || '', dur: b.dur || 0, has: list(b.has), by: s.id, cls: s.cls || '', ...(s.for === 'spell' && b.aura ? { aura: +b.aura } : {}), ...(b.not ? { not: b.not } : {}) });
         out.push(b.look);
       }
+    }
     for (const b of list(L)) {
       if (b && b.b === 'save') go(b.fail, s, k);
       if (b && b.b === 'choose') go(b.with, s, k);

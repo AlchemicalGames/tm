@@ -21,7 +21,7 @@ import { sheetChange } from '../../rules/sheet-merge.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { inHand } from '../../rules/combat/opportunity.js';
-import { acMods, acWith, dragHalves, markCanMove, slowedDown, squaresOf } from '../../rules/effects.js';
+import { acMods, acWith, dragHalves, markCanMove, shapeAc, slowedDown, squaresOf } from '../../rules/effects.js';
 import { exhaustedSpeed } from '../../rules/condition-rules.js';
 import { norm } from '../../rules/features.js';
 import { loadSpells, loadSlots, loadGear, needClasses, armouryIn } from '../../rules/srd/load.js';
@@ -172,11 +172,11 @@ const opts = () => ({ presets: B.presets, rules: B.rulesOf ? B.rulesOf() : null,
 function pcActor(t, sheet, stIn, F) {
   const c = withScores(sheet, t, stIn && stIn.sh); // a belt of giant strength, a headband of intellect…
   const st = { hp: 0, hpMax: 0, thp: 0, ...(stIn || {}), sh: sheetState(stIn && stIn.sh) };
-  const ac0 = c ? acNow(c, st.sh, (t.cond || []).includes('marmor')) : null; // Mage Armor
+  const ac0 = c ? { ...acNow(c, st.sh, (t.cond || []).includes('marmor')), ...shapeAc(t) } : null; // Mage Armor; another shape's own
   const am = acMods(t, 0, ac0);
   const ac = ac0 ? { ...ac0, ac: acWith(ac0.ac, am), how: ac0.how + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null;
   const dragging = board.V.tokens.some((o) => o.gb === t.id && (o.cond || []).includes('grappled') && dragHalves(t, o, library.srd)); // not when two sizes smaller
-  let spd = Math.max(0, ((c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
+  let spd = Math.max(0, (t.shp ? t.shp.spd : (c && c.speed) || t.spd || 30) - (ac && ac.slow ? 10 : 0));
   if ((t.cond || []).includes('hasted')) spd *= 2;
   if ((t.cond || []).includes('slowed') || dragging) spd = Math.floor(spd / 2);
   spd = exhaustedSpeed(t, spd);
@@ -201,9 +201,8 @@ function monActor(t, F) {
   return { kind: 'mon', t, m, st: { hp: t.hp, hpMax: t.hpMax, thp: t.thp || 0, sh: ms }, aslots: withGrants(t, ms, summoned(t, added({ t: [], l: [], ...(DM.monsterSlots ? DM.monsterSlots(m, B.srd, B.presets, B.aslots || null) : {}) }, t, t.ax))), mine: !F.on || F.cur === t.id || B.actAs === t.id, fighting: F.on, spd: Math.floor(fxSpeed(t, exhaustedSpeed(t, monSpeed(t, m))) / (inGuardians(t) ? 2 : 1)),
     ac: acM ? { ac: acWith(acM, am), how: 'Stat block' + (am.why.length ? ' · ' + am.why.join(', ') : '') } : null };
 }
-/* spells that leave a bonus action behind. A Spiritual Weapon on the map gives its caster a bonus-action
-   attack (spell attack, 1d8 + modifier force, upcast); Heat Metal on a creature gives "Heat Metal again" (the damage and the
-   save for holding on). Both are copies of the spell's own aslot, at the slot it was cast with, costing no slot. */
+/* spells that leave something to do behind, as copies of the spell's own aslot at the slot it was cast with, costing no slot. A
+   Spiritual Weapon on the map gives its caster a bonus-action attack (spell attack, 1d8 + modifier force, upcast). */
 function summoned(t, aslots, c = null) {
   const all = [].concat(...Object.values(aslots).filter(Array.isArray));
   const find = (re) => all.find((x) => x.k === 'spell' && re.test(String(x.n)));
@@ -211,17 +210,17 @@ function summoned(t, aslots, c = null) {
   const sw = board.V.tokens.find((x) => x.sw === t.id);
   const swT = sw && find(/^spiritual weapon$/i);
   if (swT) add.push({ ...swT, id: 'sw-again', n: 'Spiritual Weapon: attack', m: 'Your spiritual weapon attacks (bonus action). Drag it up to 20 ft first.', tab: 'b', cost: null, lv: sw.swl || swT.lv, noCast: 1, aim: 'foe', rng: 25, swFrom: sw.id }); // from the weapon: 20 ft move, then 5 ft
-  const hot = t.hmT && game.tokById(t.hmT);
-  const hmT = hot && (hot.cond || []).includes('heated') && find(/^heat metal$/i);
-  if (hmT) add.push({ ...hmT, id: 'hm-again', n: 'Heat Metal again', m: `${hot.nm || 'The target'}: the damage again, and its save to keep holding on (bonus action).`, tab: 'b', cost: null, lv: t.hmL || hmT.lv });
   const out = { ...aslots, b: [...add, ...(aslots.b || [])] };
   // every other spell that can be used again while it lasts (its `again` block): a button beside the rest, costing no slot
   for (const [key, on] of Object.entries(t.agn || {})) {
     const T = all.find((x) => x.k === 'spell' && String(x.n).toLowerCase() === key && x.info && x.info.again);
     if (!T) continue;
     const G = T.info.again;
-    const px = (board.V.tpls || []).find((q) => q.own === t.id && q.nm === T.n && q.lv === t.lv && q.pm !== undefined); // from the hand, the sword, the hound
+    const to = on.to ? game.tokById(on.to) : null; // whoever it was cast on
+    if (on.to && (!to || (to.cond || []).includes('dead') || (G.while && !(to.cond || []).includes(G.while)))) continue;
+    const px = G.theirs ? to : (board.V.tpls || []).find((q) => q.own === t.id && q.nm === T.n && q.lv === t.lv && q.pm !== undefined); // from the hand, the sword, the hound
     const info = { ...againInfo(T.info, on.pk ?? -1), multi: null };
+    if (info.area && info.area.n && on.n) info.area = { ...info.area, n: Math.min(info.area.n, on.n) }; // the last meteor
     const tab = G.when === 'bonus' ? 'b' : 'a';
     // a weapon in the caster's hand (Shadow Blade): a weapon like any other, its dice by the slot
     if (G.wpn) {
@@ -229,8 +228,8 @@ function summoned(t, aslots, c = null) {
       continue;
     }
     const own = G.use ? { area: info.area, save: info.save, spellAtk: info.atk ? 1 : 0, dmgText: info.dmg ? dmgSay(info.dmg) : '' } : {};
-    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: null, again: 1, meta: 'none',
-      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.dash ? '' : G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(px ? { rng: (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
+    out[tab] = [{ ...T, id: 'again:' + key, lbl: `${T.n}: ${G.say || 'again'}`, m: `${to ? `${to.nm || 'Its target'}${T.m ? ' · ' : ''}` : ''}${T.m || ''}${on.n ? `${T.m ? ' · ' : ''}${on.n} left` : ''}`, tab, cost: null, lv: on.l || T.lv, info, ...own, multi: null, again: 1, meta: 'none',
+      ...(G.when === 'free' ? { free: 1 } : {}), aim: G.dash || G.same ? '' : G.aim || (T.aim === 'area' ? 'area' : 'foe'), ...(G.same ? { to: on.to } : {}), ...(px ? { rng: G.rng || (px.pm || 0) + 5, pxFrom: { id: px.id, x: px.x, y: px.y } } : { rng: G.rng || T.rng || T.info.rng || (G.aim === 'ally' && T.area ? T.area.ft : 5) }) }, ...(out[tab] || [])];
   }
   return out;
 }
@@ -368,7 +367,7 @@ function tick() {
   const show = on && (B.role === 'player' ? !!A : true);
   B.el.hidden = !show;
   actAsLabel(show ? A : null);
-  fxRow(show && A ? A.t : null); // the effect icons above the bar
+  fxRow(show && A ? A.t : null, true, endIt); // the effect icons above the bar, and what they can end
   const F = combat();
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
   if (turnKey !== B.turnKey && !(turnKey === 'out' && B.hold > Date.now())) {
@@ -413,6 +412,12 @@ function tick() {
     }
   }
   draw(A);
+}
+/** The buttons beside the effect icons: the creature lets its spell go ('conc'), or takes its own shape again ('shape'). */
+function endIt(t, what) {
+  if (B.role === 'player') B.toDm(what === 'conc' ? { t: 'act', k: 'cond', id: t.id, c: 'concentrating', on: 0 } : { t: 'act', k: 'unform' });
+  else if (what === 'conc') DM.stopConc(t);
+  else DM.changeBack(t);
 }
 // the name above the DM's bar: "Acting as: Vastemer" (the DM's screen only)
 function actAsLabel(A) {

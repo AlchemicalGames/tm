@@ -357,9 +357,10 @@ function syncToken(t, fresh) {
   const c = charOf(t);
   if (!c) return;
   let was = t.hpMax;
-  t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
+  if (!t.tf) t.spd = c.speed; // its move path turns red past this (minus what it has moved this turn)
   if (fresh && bindNow(t, c)) was = -1; // it starts from its character's play state
-  const max = exhaustedMax(t, Math.max(1, c.hp - (t.mxd || 0)));
+  if (t.tf) t.tf = { ...t.tf, hpMax: c.hp + (t.tf.aid || 0) }; // its own hit points wait while it has another shape
+  const max = t.tf ? { hpMax: t.hpMax, exHp: 0 } : exhaustedMax(t, Math.max(1, c.hp + (t.aid || 0) - (t.mxd || 0)));
   const full = was !== -1 && (!(t.hp >= 0) || (fresh && !(was > 0)) || t.hp > max.hpMax);
   game.dispatch({ type: 'setStats', tokenId: t.id, stats: { hpMax: max.hpMax, ...(max.exHp || t.exHp ? { exHp: max.exHp || undefined } : {}), ...(full ? { hp: max.hpMax } : {}) } });
   if (!t.pc && c.pc) t.pc = c.pc;
@@ -566,13 +567,14 @@ function onRest(kind) {
   for (const t of board.V.tokens) {
     const c = t.k === 'p' && charOf(t);
     if (!c) continue;
+    if (kind !== 'short' && (t.cond || []).includes('aided')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'aided' });
     if (kind !== 'short' && t.mxd) game.dispatch({ type: 'restoreMaxHp', tokenId: t.id, rest: true });
     const r = rest(c, { hp: t.hp, thp: t.thp || 0, sh: t.sh }, kind, [...resourcesOf(c).filter((x) => x.per === 'short').map((x) => x.id), ...Object.keys(sheetState(t.sh).rs).filter((k) => /^us[0-9a-z]{6}$/.test(k) || shortCharges(k))]); // features' short-rest uses, items' charges
     t.sh = r.sh;
     if (kind !== 'short') delete t.aw;
     delete t.rrN; // Relentless Rage starts at DC 10 again
-    // both rests clear every condition but these; a long rest takes off one level of exhaustion
-    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion' || (k === 'lifedrain' && t.mxd)) } });
+    // both rests clear every condition but these (Aid outlasts a short one, on its own clock); a long rest takes off one level of exhaustion
+    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: (t.cond || []).filter((k) => k === 'dead' || k === 'exhaustion' || (k === 'lifedrain' && t.mxd) || (k === 'aided' && kind === 'short')) } });
     if (kind !== 'short' && exhaustionOf(t) && !(t.cond || []).includes('dead')) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'exhaustion' });
     setCharHp(t, t.mxd ? Math.min(r.hp, t.hpMax) : r.hp, r.thp);
     if (kind === 'short') hooks.rested.forEach((fn) => fn(t));
@@ -675,11 +677,12 @@ export function damage(t, dmg, roll) {
     if (!t.aw) game.dispatch({ type: 'removeCondition', tokenId: t.id, cond: 'arcward' });
     dmg -= r.soak;
   }
+  if (t.tf && t.hp <= 0) t.tf.past = Math.max(0, r.rule === 'character' ? r.past || 0 : r.lost - r.was); // it goes on to its own hit points (dm-over.js)
   if (r.warded) log(t, [[t.nm || 'Someone', 1], [' would have dropped to 0: Death Ward keeps it at 1 HP']], !seenByPlayers(t));
   if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !seenByPlayers(t));
   else if (r.rule === 'character') {
     if (r.failed) log(t, [[t.nm, 1], [` is hit while down: ${r.failed > 1 ? 'two failed death saves' : 'a failed death save'}${r.failures >= 3 ? ' (three failures)' : ''}`]]);
-    if (r.massive) askDead(t, { title: 'Massive damage', why: `${r.past} damage past 0 HP, with ${t.hpMax} maximum HP: by the rules that’s instant death.`, how: 'massive damage' });
+    if (r.massive && !t.tf) askDead(t, { title: 'Massive damage', why: `${r.past} damage past 0 HP, with ${t.hpMax} maximum HP: by the rules that’s instant death.`, how: 'massive damage' });
     if (board.goreHit) board.goreHit(t, r.was - t.hp, r.was); // a blood flag on the character's feet
     sendSheet(t);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]]);

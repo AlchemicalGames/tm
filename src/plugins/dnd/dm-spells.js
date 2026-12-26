@@ -3,8 +3,7 @@
 // enforce). Hold Person / Hold Monster repeat their save at the end of each of the target's turns; Spiritual Weapon puts a
 // weapon on the map (its bonus-action attack is on the caster's bar, action-bar.js); Spirit Guardians and Moonbeam ask
 // for a save from a creature that enters them or starts its turn in them; Spike Growth hurts for every 5 ft moved
-// through it; Heat Metal marks the creature holding the hot metal (disadvantage on its attacks; "again" on the caster's
-// bar); Toll the Dead tells the caster's screen to roll d12s against a creature missing HP. Loaded with dm-play.js.
+// through it; Heat Metal marks the creature holding the hot metal (disadvantage on its attacks); Toll the Dead tells the caster's screen to roll d12s against a creature missing HP. Loaded with dm-play.js.
 import { game, board, net } from '../table-api.js';
 import { PL, loadLive, whoOf, seenByPlayers, toPlayer } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -32,11 +31,17 @@ export function spellsStart(a) {
 // spell or when a saved game has some)
 let bk = null;
 const BK = () => import('./dm-blocks.js').then((m) => (bk || (m.start(api), (bk = m)), m));
-/** castFor: a spell's blocks; returns what its save round does with a failed save. */
+/** castFor: a spell's blocks (`d` with the cast's `cc`, `dur` and `slot`); returns what its save round does with a failed save. */
 export function blocks(me, sp, d, targets, dc) {
   if (!d.on) BK().then((m) => m.onCast(me, sp, d, targets, dc));
-  return (t) => BK().then((m) => m.onFail(me, sp, t, dc));
+  return (t) => BK().then((m) => m.onFail(me, sp, t, dc, d));
 }
+/** A concentration (its id) is over: the shapes and summoned creatures it held (dm-over.js). */
+export function over(id, willing) {
+  if (board.V.tokens.some((o) => o.sumCc === id || (o.tf && o.tf.cc === id))) BK().then((m) => m.over(id, willing));
+}
+/** End a creature's other shape, or send a summoned one away. */
+export const endOwn = (x, own, why) => BK().then((m) => m.endOwn(x, own, why));
 export const compel = (...x) => BK().then((m) => m.compelled(...x));
 export const pxmv = (me, d) => BK().then((m) => m.pxmv(me, d));
 /** logUse: an ability used from a bar (Wild Shape, a feature with a summons). */
@@ -83,9 +88,7 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
   if (d.on) return {}; // used again: what it left on the map is there already
   if (k === 'spiritual weapon') summon(me, targets[0], slot || 2, d);
   if (k === 'heat metal' && targets[0]) {
-    me.hmT = targets[0].id;
-    me.hmL = slot || 2;
-    api.setCond(targets[0], 'heated', 1, me, 60);
+    if (api.setCond(targets[0], 'heated', 1, me, 60) && me.ccSp === sp) api.concTag(targets[0], 'heated', me.ccId);
   }
   if (k === 'toll the dead' && targets[0]) {
     const hurt = targets[0].hpMax > 0 && targets[0].hp < targets[0].hpMax;
