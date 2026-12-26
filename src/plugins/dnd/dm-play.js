@@ -937,7 +937,10 @@ ${r.hand ? '<div class="dm ff">This page was opened again: what else a failed sa
 function afterDamage(t, dmg) {
   afterHit(t);
   if (!(dmg > 0)) return;
-  if (t.wk) setCond(t, t.wk, 0, null); // Sleep
+  if (t.wk === 'unconscious' && t.hpMax > 0 && !(t.hp > 0)) { // asleep, now dying: no longer the spell's to end, by damage or by its time
+    delete t.wk;
+    t.cdu = Object.fromEntries(Object.entries(t.cdu || {}).filter(([k]) => k !== 'unconscious'));
+  } else if (t.wk) setCond(t, t.wk, 0, null); // Sleep
   if ((t.cond || []).includes('turned')) setCond(t, 'turned', 0, null); // any damage ends Turn Undead
   dropConc(t);
   if (t.rsv && t.rsv.when === 'dmg' && !(t.cond || []).includes('dead')) repeatSave(t, 'damaged'); // Hideous Laughter, the Charms

@@ -64,6 +64,7 @@ test('a companion stands on the map with its maker’s hit points, and their bar
   const [pal] = await pals();
   assert.equal(pal.hp, 2 + 4 + 5 * 5, '2 + Intelligence + 5 for each level');
   assert.equal(pal.pal, `${tok}|Mastiff`);
+  assert.ok(await until(async () => !!(await tokenOf(page, pal.id))), 'its maker sees it');
   assert.equal((await tokenOf(page, pal.id)).hp, undefined, 'its hit points stay on the DM’s screen');
 
   // its bite reaches what is beside it, though its maker is far away (and even where the party can't see)
@@ -153,5 +154,28 @@ test('on a phone the dice row stands clear of the buttons; a group roll starts f
   await page.fill('#plGBonus', '7');
   await page.click('#plGroup [data-g="roll"]');
   assert.ok(await until(() => run(dm, 'const P = { ...T.fx.play, ...(await T.fx.play.loadLive()) }; const r = P.PL.group.r[arg]; return !!r && r.tot - r.nat === 7', tok), 15000), 'and it can be changed');
+  await done(page, dm);
+});
+
+test('damage wakes a sleeper, but one it drops to 0 hit points stays unconscious', async () => {
+  const { dm, page, tok } = await start(CLERIC);
+  const asleep = () => run(dm, 'const x = t.tokById(arg); return [(x.cond || []).includes("unconscious"), x.wk || "", (x.cdu || {}).unconscious || 0]', tok);
+  const hit = async (n) => {
+    await table(dm, 'const P = await T.fx.play.loadLive(); P.dm.dmRoll({ who: g.id, to: me.id, pend: 1, dice: [4], bonus: [{ v: arg, k: "Slashing" }], label: "Claw: damage", fx: "m" })', n);
+    await dm.locator('#plReveal .plConfirm [data-v="apply"]').last().click();
+  };
+  const sleep = async () => {
+    await table(dm, 'me.hp = 20; m.castFor(g, { sp: "Sleep", slot: 9, tgts: [me.id], byDm: 1 })');
+    await table(dm, 'if (!(me.cond || []).includes("unconscious")) { m.setCond(me, "unconscious", 1, g, 60); me.wk = "unconscious"; }');
+    assert.ok((await asleep())[0], 'asleep');
+  };
+  await sleep();
+  await hit(3);
+  assert.ok(await until(async () => !(await asleep())[0]), 'a blow wakes it');
+  await sleep();
+  await hit(60);
+  assert.ok(await until(async () => (await tokenOf(dm, tok)).hp === 0));
+  assert.ok(await until(async () => (await asleep())[1] === ''), 'the spell lets go');
+  assert.deepEqual(await asleep(), [true, '', 0], 'still down, with no end by the clock');
   await done(page, dm);
 });
