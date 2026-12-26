@@ -1,11 +1,11 @@
 // A remote player's own state (RPS) and sending requests to the DM table. The bottom of the player's files: it imports
-// none of them. Two things it can't import without a ring are filled in by the files that have them (`later`).
+// none of them. Some things it can't import without a ring are filled in by the files that have them (`later`).
 // drop. Every action is a request; the DM table checks it and applies it, and the page shows what the DM table sends back.
 import { toast } from '../table/table.js';
 import { createReceiver } from '../../net/patch.js';
 // (dragging their token, doors and chests within reach, ruler, ping, pinch and wheel zoom).
 /** Set as the files load: connect (connection.js), lobby (connection.js), recv (messages.js). */
-export const later = { connect: () => {}, lobby: () => {}, recv: () => {} };
+export const later = { connect: () => {}, take: () => {}, lobby: () => {}, recv: () => {} };
 /* ----- player side (#join=<code>): the TV view plus a toolbar. Players move only their own token, open doors, windows
    and chests and use stairs when standing right next to them, cast spell areas, measure, ping, follow the DM's view,
    roll initiative and end their turn. Every action is a request; the DM window checks it and applies it. ----- */

@@ -10,6 +10,7 @@
 // What the DM picks goes to the players: `verdict` (the roller's result plays out; everyone sees the hit land or the
 // miss fly past), and when damage lands `hit` (the hit player sees it, everyone else a floating number; monsters' HP
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
+import { creatures } from './creatures.js';
 import { game, board, camera, net, ui, library } from '../table-api.js';
 import { PL, fx, loadReveal, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { sheetState } from '../../rules/character.js';
@@ -46,6 +47,8 @@ import { esc } from '../../ui/html.js';
 let api = {};
 let host = null;
 const boxes = [];
+/** What the DM last said of players' attacks, for a page that was away when he said it: roll id → the message. */
+const SAID = new Map();
 let lastTarget = '';
 
 export function verdictStart(fns) {
@@ -202,7 +205,7 @@ const dmgButtons = (s) => [...(s.v === 'each' ? [[`By type (${s.n})`, 'each', tr
 const isAttack = (roll) => !/damage/i.test(roll.label) && /attack|riposte|sentinel/i.test(roll.label) && roll.dice.includes(20);
 const isDamage = (roll) => /damage/i.test(roll.label) && roll.total > 0;
 const candidates = (from) => {
-  const here = board.V.tokens.filter((t) => t.lv === mapScene.cur && (t.hpMax > 0 || t.k === 'p') && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
+  const here = creatures().filter((t) => t.lv === mapScene.cur && (t.hpMax > 0 || t.k === 'p') && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
   if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
   return here;
 };
@@ -253,6 +256,25 @@ function open(roll, kind) {
   draw(box);
   follow(); // the target's ring shows with the pop-up, not up to 50 ms later
   if (PL.lab) setTimeout(() => boxes.includes(box) && choose(box, kind === 'atk' ? 'hit' : 'apply'), 300); // the Lab
+}
+/** The cards on show and what was last said, kept through a refresh of the page (kept.js). */
+export const keepCards = () => ({ open: boxes.map(({ roll, kind, tgt, extra }) => ({ roll, kind, to: tgt ? tgt.id : '', extra })), said: [...SAID.values()] });
+export function cardsBack(K) {
+  for (const box of [...boxes]) close(box);
+  SAID.clear();
+  for (const m of (K && K.said) || []) SAID.set(m.rid, m);
+  for (const { roll, kind, to, extra } of (K && K.open) || []) {
+    open(roll, kind);
+    const box = boxes[boxes.length - 1];
+    if (!box) continue;
+    Object.assign(box, { extra: extra || 0, tgt: game.tokById(to) || box.tgt });
+    draw(box);
+  }
+}
+/** A player's page is back and asks what became of an attack of theirs. */
+export function sayAgain(p, me, rid) {
+  const m = SAID.get(rid);
+  if (m && m.from === me.id) toPlayer(p, m);
 }
 function draw(box) {
   const { roll, kind, tgt } = box;
@@ -336,6 +358,10 @@ function sendVerdict(roll, v, t) {
   if (net.RS && net.RS.on) {
     if (!('full' in mine)) toPlayers({ t: 'verdict', ...m });
     else for (const p of net.RS.pl.values()) if (p.on) toPlayer(p, p.tok === from.id ? mine : m);
+  }
+  if (from && from.k === 'p') {
+    SAID.set(roll.id, { ...mine, t: 'verdict' });
+    if (SAID.size > 40) SAID.delete(SAID.keys().next().value);
   }
   dispatchEvent(new CustomEvent('tm1:verdict', { detail: mine })); // the DM's own Action bar (a monster's attack)
   if (['hit', 'crit', 'miss'].includes(v) && m.from && m.to) fx().then((f) => f.verdict(m));

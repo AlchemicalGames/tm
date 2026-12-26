@@ -7,6 +7,7 @@
 // condition that needs no save (Invisibility, Sleep…); anything the game has no mechanic for still spends what it costs
 // and is announced and logged (item 14). The same flow runs for a player, for the DM acting as anyone (item 17) and for
 // a monster on its turn, so they can't drift.
+import { creatures } from './creatures.js';
 import { game, board, ui, library } from '../table-api.js';
 import { PL, loadLive, nudges } from '../play/index.js';
 import { resourcesOf, canPay, attackMods, edgeOf, feetBetween, supDie, KINDS } from '../../rules/actions.js';
@@ -65,7 +66,7 @@ const allied = (a, b) => a.k !== 'n' && b.k !== 'n' && (a.k === 'p') === (b.k ==
 const opposed = (a, b) => a.k !== 'n' && b.k !== 'n' && (a.k === 'p') !== (b.k === 'p');
 // a ranged attacker has disadvantage with an enemy next to it that can act
 export function withNear(t) {
-  const near = board.V.tokens.some((o) => o.id !== t.id && o.lv === t.lv && opposed(o, t) && !outOfIt(o) && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= CELL * 1.05 * ((o.sz || 1) + (t.sz || 1)) / 2 + 2 && (game.tokPlayers ? game.tokPlayers(o) || B.role === 'dm' : true));
+  const near = creatures().some((o) => o.id !== t.id && o.lv === t.lv && opposed(o, t) && !outOfIt(o) && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= CELL * 1.05 * ((o.sz || 1) + (t.sz || 1)) / 2 + 2 && (game.tokPlayers ? game.tokPlayers(o) || B.role === 'dm' : true));
   return { ...t, near };
 }
 /** the superiority die just spent (the bigger ones go first). */
@@ -83,7 +84,7 @@ function srcOf(A, t) {
 // Pack Tactics — advantage when one of its allies (not incapacitated) is within 5 ft of the target
 function packTactics(A, target) {
   if (!target || !monsterHas(statBlock(A), 'pack-tactics')) return false;
-  return board.V.tokens.some((o) => o.id !== A.t.id && o.id !== target.id && o.lv === target.lv && allied(o, A.t) && !outOfIt(o) && gapFt(o, target, CELL) <= 5);
+  return creatures().some((o) => o.id !== A.t.id && o.id !== target.id && o.lv === target.lv && allied(o, A.t) && !outOfIt(o) && gapFt(o, target, CELL) <= 5);
 }
 /** Every reason an attack has advantage or disadvantage before its lasting effects: conditions, range, Pack Tactics. */
 /** Blood Frenzy: the target has lost some hit points (only the DM's page knows). */
@@ -428,9 +429,14 @@ async function spell(A, t, tab, tgt, slot, spot = {}) {
     const d = scaledDamage(I, at, lvl);
     // Toll the Dead rolls d12s against a creature missing any HP (the DM table says which)
     const toll = () => (/^toll the dead$/i.test(t.n) ? (B.role === 'dm' ? (tgt.hpMax > 0 && tgt.hp < tgt.hpMax ? 12 : 8) : B.toll && B.toll.sid === sid ? B.toll.d : 8) : 0);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, [['Roll damage', true, () => saveDamage(A, t, d, sid, toll() ? d.dice.map(() => toll()) : d.dice)], ['Done', false, () => noDamage(A, sid)]]);
+    saveNext(A, t, d, sid, `${esc(t.n)}: ${I.save.toUpperCase()} save called`, () => (toll() ? d.dice.map(() => toll()) : d.dice));
   }
   if (!I.heal && !I.temp && !I.dmg && !I.cond && !I.buff && !I.save && !tgt && !t.item) log(A, t, null, true);
+}
+/** A save has been called: its damage is still to roll (kept through a refresh, bar-kept.js). `dice`: the ones it comes to when it is rolled. */
+export function saveNext(A, t, d, sid, head, dice = () => d.dice) {
+  showNext(A, head, [['Roll damage', true, () => saveDamage(A, t, d, sid, dice())], ['Done', false, () => noDamage(A, sid)]]).dataset.due = sid;
+  B.due = { id: sid, kind: 'save', A, t, d, head, dice };
 }
 /** Done, with no damage rolled: the DM's card for these saves stops waiting for it. */
 export const noDamage = (A, sid) => (B.role === 'player' ? B.toDm({ t: 'act', k: 'react', c: 'nodmg', sid }) : DM.noDamage && DM.noDamage(A.t, sid));
@@ -459,7 +465,7 @@ export async function darts(A, t, groups, d) {
 }
 
 // ---- A1: after an attack the DM decides; the result stays up until he does
-function waitVerdict(A, t, tgt, r, extra) {
+export function waitVerdict(A, t, tgt, r, extra) {
   B.pend.set(r.id, { A, t, tgt, r, extra, kind: 'atk' });
   const btns = [];
   // Precision Attack: add the superiority die to the roll while the DM decides
@@ -540,6 +546,8 @@ export function onVerdict(m) {
   }
   showNext(A, `${esc(t.n)}${tgt ? ' vs ' + esc(nm(tgt)) : ''}: <b>${crit ? 'Critical hit!' : 'Hit!'}</b>${smiteFor(t) ? ` <i>+ ${esc(B.smite.n)}</i>` : ''}`, btns, '', ons.length ? ons : null, B.queued && ons.some((o) => o[2] === B.queued) ? ons.find((o) => o[2] === B.queued)[0] : null);
   B.queued = null;
+  B.next.dataset.due = m.rid;
+  B.due = { id: m.rid, kind: 'hit', P, m };
 }
 // whether a rider fits this attack ('weapon', 'melee weapon', 'finesse,ranged', 'flurry', 'eldritch blast'…)
 function rideFits(R, t) {
@@ -561,8 +569,8 @@ function sneakWhy(A, tgt, r) {
   const duel = tgt && A.c && CLS.read && CLS.read.sneaksAlone ? CLS.read.sneaksAlone(A.c) : '';
   // by id: a token that moved since the attack is a new object
   const near = (o) => o.id !== A.t.id && o.lv === A.t.lv && !(o.cond || []).includes('dead') && gapFt(o, A.t, CELL) <= 5;
-  if (duel && near(tgt) && !board.V.tokens.some((o) => o.id !== tgt.id && near(o))) return ` (applies: ${duel})`;
-  const ally = tgt && board.V.tokens.find((o) => o.id !== A.t.id && o.id !== tgt.id && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !outOfIt(o) && gapFt(o, tgt, CELL) <= 5);
+  if (duel && near(tgt) && !creatures().some((o) => o.id !== tgt.id && near(o))) return ` (applies: ${duel})`;
+  const ally = tgt && creatures().find((o) => o.id !== A.t.id && o.id !== tgt.id && o.lv === tgt.lv && (o.k === 'p') === (A.t.k === 'p') && !outOfIt(o) && gapFt(o, tgt, CELL) <= 5);
   return ally ? ` (applies: ${ally.nm || 'an ally'} is next to it)` : ' (no advantage or ally next to it: DM’s call)';
 }
 const weaponHit = (t) => t.k === 'atk' && !t.spellAtk;

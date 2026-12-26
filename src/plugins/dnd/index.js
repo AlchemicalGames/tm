@@ -23,6 +23,7 @@ export const DN = {
   sent: '', // a player: the join (token) it was sent for
   sheet: null, // a player: the latest 'sheet' message (kept until the sheet part is loaded)
   btn: null, // a player: unused since TM1.0 (the Sheet button is the screen layout's)
+  kept: /** @type {any} */ (null), // the DM: the open play a refresh of the page left (kept.js), until the play part takes it
   custom: null, // TM1.9.0, the DM: the custom abilities loaded into this game (custom.js)
 };
 // the Sheet button is the screen layout's (play plug-in, bottom-right); its right-hand panel is the sheet. The
@@ -39,7 +40,8 @@ let dmPlay = null;
 let dmPlayReady = null;
 function startDmPlay() {
   dmPlay ||= loadDm().then(() => import('./dm-play.js')).then((m) => {
-    m.dmPlayStart();
+    m.dmPlayStart(DN.kept);
+    m.putBack(DN.kept);
     dmPlayReady = m;
     return m;
   });
@@ -55,6 +57,7 @@ let playerPart = null;
 export function loadDm() {
   dmPart ||= import('./dm.js').then((m) => {
     m.dmStart();
+    if (DN.kept) m.setTurnBegun(DN.kept.turn);
     dmReady = m;
     return m;
   });
@@ -183,9 +186,16 @@ export const plugin = {
   },
   hooks: {
     // the custom abilities loaded into this game go in its saves and come back with them
-    session: () => (DN.role === 'dm' && DN.custom ? { custom: DN.custom } : {}),
+    session: () => {
+      if (DN.role !== 'dm') return {};
+      const kept = dmPlayReady ? dmPlayReady.keep() : DN.kept;
+      return { ...(DN.custom ? { custom: DN.custom } : {}), ...(kept ? { dnd: kept } : {}) };
+    },
     open: (S) => {
       if (DN.role !== 'dm') return;
+      DN.kept = (S && S.dnd) || null;
+      if (DN.kept && dmReady) dmReady.setTurnBegun(DN.kept.turn);
+      if (DN.kept && dmPlayReady) setTimeout(() => dmPlayReady.barBack(DN.kept) || dmPlayReady.putBack(DN.kept), 0); // once the tokens are there
       if (S && S.custom) import('./custom.js').then((m) => m.useCustom(S.custom, DN));
       // the tokens take their characters' play state again (the DM part loads when any token has one)
       if (library.campaign && library.campaign()) camp().then((m) => m.mapOpened()); // the campaign's map in progress

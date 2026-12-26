@@ -13,18 +13,20 @@ import { withScores } from '../../rules/scores.js';
 import { slipsAway } from '../../rules/blocks/fx.js';
 import { monsterHas } from '../../rules/combat/features.js';
 import { autoFails, conditionDis, exhaustedMax, exhaustionOf } from '../../rules/condition-rules.js';
-import { acNow } from '../../rules/gear.js';
+import { acNow, coinsOf } from '../../rules/gear.js';
+import { changeSheet, mergeEdit } from '../../rules/sheet-merge.js';
 import { CELL } from '../../stamps/art/index.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { addStyle } from './style.js';
 import { DM_CSS } from './dm-style.js';
 import { attachTips, markRules } from './tips.js';
-import { secretDeathSave } from './dm-death.js';
+import { askDead, secretDeathSave } from './dm-death.js';
 import { mountSheet } from './sheet.js';
 import { mountEditor } from './sheet-edit.js';
 import { libraryView } from './library.js';
 import { askOverwrite, characterFileText, readCharacterFile } from './import.js';
 import { DM, B, BAR } from './bar-state.js';
+import { creatures } from './creatures.js';
 import { loadRules, rulesFor, armouryFor } from './dm-rules.js';
 import { CLS } from '../../rules/blocks/cls.js';
 import { libraryMessage } from '../../library/github.js';
@@ -42,6 +44,9 @@ let sheetUi = null;
 const seen = { turn: null, pos: new Map(), sig: new Map() };
 let n = 0;
 const newId = () => 'c' + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
+/** Whose turn has begun: kept through a refresh of the page, so that it doesn't begin again. */
+export const turnBegun = () => seen.turn;
+export const setTurnBegun = (id) => (seen.turn = id || null);
 export function dmStart() {
   addStyle();
   try {
@@ -257,7 +262,8 @@ function drawSheet(body) {
     mountEditor(body.querySelector('#dnEd'), c || cleanCharacter({ nm: 'New character', src: 'sheet' }), {
       save: (nc) => {
         const id = open.id || newId();
-        store({ ...nc, id, pc: c ? c.pc : '' });
+        const now = CH.get(id);
+        store(now && c ? { ...mergeEdit(c, nc, now), id } : { ...nc, id, pc: c ? c.pc : '' }); // its player may have edited it meanwhile
         const t = tokOf(id);
         if (t) syncToken(t, true);
         open = { id };
@@ -383,25 +389,11 @@ export function setHouse(h) {
 }
 /** the DM spent or gave back something on a player's character from his bar (acting as them). */
 export function applySheet(t, sh) {
-  t.dmAt = Date.now();
-  applyPatch(t, { sh }, true);
-}
-// two people spending at once (the DM acting for a player who is also clicking): for a few seconds after the DM's own
-// change, a counter only ever goes up from the player's side, so neither spend is lost
-// (`gave`: the counters that player gave back on purpose, by Action Surge or a refund)
-function mergeSh(t, sh, gave = []) {
-  if (!t.dmAt || Date.now() - t.dmAt > 8000) return sh;
-  const cur = sheetState(t.sh);
-  const out = sheetState(sh);
-  for (const k of ['a', 'b', 'r', 'x', 'ps', 'ft', 'dsh']) if (!gave.includes(k)) out[k] = Math.max(out[k] || 0, cur[k] || 0);
-  for (const L in cur.sl) out.sl[L] = Math.max(out.sl[L] || 0, cur.sl[L]);
-  for (const k in cur.rs) out.rs[k] = Math.max(out.rs[k] || 0, cur.rs[k]);
-  if (cur.coins) out.coins = cur.coins; // coins the DM just moved win
-  return out;
+  applyPatch(t, { sh: sheetState(sh) }, true);
 }
 function applyPatch(t, patch, byDm) {
   if (patch.sh) logAdded(t, sheetState(t.sh).ax || [], sheetState(patch.sh).ax || []);
-  if (patch.sh) t.sh = sheetState({ ...sheetState(t.sh), ...patch.sh });
+  if (patch.sh) t.sh = sheetState(patch.sh); // the whole state: what isn't in it any more is gone
   if (patch.hp !== undefined || patch.thp !== undefined) setCharHp(t, patch.hp !== undefined ? patch.hp : t.hp, patch.thp);
   game.tokChanged();
   sendSheet(t);
@@ -469,7 +461,7 @@ export function fromPlayer(p, d) {
     const old = (t.ch && CH.get(t.ch)) || [...CH.values()].find((x) => x.nm.toLowerCase() === c.nm.toLowerCase());
     const id = old ? old.id : newId();
     // a same-name character is a level-up (the player said Overwrite): items and added features stay
-    if (old && d.ed) store({ ...c, id, pc: old.pc || c.pc, pd: old.pd || c.pd, lk: old.lk || c.lk, live: old.live }); // their own sheet edit
+    if (old && d.ed) store({ ...mergeEdit(cleanCharacter(d.was) || c, c, old), id }); // their own sheet edit: only what it changed
     else store(old ? levelUp(old, { ...c, pc: t.pc || c.pc, pd: t.pd || c.pd, lk: t.lk || old.lk }) : { ...c, id, pc: t.pc || c.pc, pd: t.pd || c.pd, lk: t.lk || c.lk });
     t.ch = id;
     syncToken(t, !(old && d.ed));
@@ -478,12 +470,15 @@ export function fromPlayer(p, d) {
     return;
   }
   if (d.t === 'chset') {
+    /** @type {any} */
     const patch = {};
     if (d.hp !== undefined) patch.hp = d.hp;
     if (d.thp !== undefined) patch.thp = d.thp;
-    if (d.sh) patch.sh = mergeSh(t, d.sh, d.gave);
-    if (d.sh && !d.sh.rd) patch.sh = { ...patch.sh, rd: '' }; // what they had readied is used
-    if (d.sh && B.house.ds !== 1) patch.sh = { ...patch.sh, ds: sheetState(t.sh).ds }; // their page doesn't know the marks
+    if (d.ch) {
+      const { sh, short } = changeSheet(t.sh, d.ch, { purse: coinsOf(charOf(t), null) }); // what they changed, on the sheet as it is now
+      patch.sh = B.house.ds !== 1 ? { ...sh, ds: sheetState(t.sh).ds } : sh; // (their page doesn't know the marks)
+      if (short) net.rsTo(p, { t: 'msg', m: 'Those coins aren’t there any more: nothing was changed.' });
+    }
     if (t.hpMax > 0 && patch.hp !== undefined && patch.hp !== t.hp) {
       // damage counts what temporary HP soaked up too
       const diff = patch.hp + (patch.thp !== undefined ? patch.thp : t.thp || 0) - t.hp - (t.thp || 0);
@@ -635,7 +630,7 @@ function showQueue() {
   dock(applyBar);
   const { roll, kind } = item;
   const from = roll.who && roll.who.id !== 'dm' ? game.tokById(roll.who.id) : null;
-  const here = board.V.tokens.filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
+  const here = creatures().filter((t) => t.lv === mapScene.cur && t.hpMax > 0 && (!from || t.id !== from.id) && !(t.cond || []).includes('dead'));
   if (from) here.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
   const target = here.find((t) => t.id === lastTarget) || here.find((t) => from && (t.k === 'p') !== (from.k === 'p')) || here[0];
   const opt = (t) => {
@@ -671,22 +666,6 @@ ${sel ? '<button class="primary" data-k="1">Apply</button><button data-k="0.5" t
   };
 }
 export const queued = () => queue.length;
-// massive damage — the DM decides (rules help, never enforce)
-function massive(t, past) {
-  const el = document.createElement('div');
-  el.className = 'dnSaveP dnMassive';
-  el.innerHTML = `<h3>Massive damage: ${esc(t.nm || 'They')} dead?</h3><p>${past} damage past 0 HP, with ${t.hpMax} maximum HP: by the rules that’s instant death.</p><div class="row"><button type="button" class="primary" data-m="1">Dead</button><button type="button" data-m="0">No, just down</button></div>`;
-  el.onclick = (e) => {
-    const b = e.target.closest('[data-m]');
-    if (!b) return;
-    el.remove();
-    if (b.dataset.m !== '1') return;
-    game.dispatch({ type: 'setStats', tokenId: t.id, stats: { cond: [...(t.cond || []).filter((c) => c !== 'unconscious'), 'dead'] } });
-    sendSheet(t);
-    log(t, [[t.nm || 'Someone', 1], [' died (massive damage)']]);
-  };
-  dock(el);
-}
 /** Damage to a token (src/game/creature.js has the rules), with what the log and the map say of it. Monsters' numbers stay
  *  out of the players' log. */
 export function damage(t, dmg, roll) {
@@ -700,7 +679,7 @@ export function damage(t, dmg, roll) {
   if (r.rule === 'dummy') log(t, [[t.nm || 'Training Dummy', 1], [` took ${dmg} damage (${r.total} in all)`]], !seenByPlayers(t));
   else if (r.rule === 'character') {
     if (r.failed) log(t, [[t.nm, 1], [` is hit while down: ${r.failed > 1 ? 'two failed death saves' : 'a failed death save'}${r.failures >= 3 ? ' (three failures)' : ''}`]]);
-    if (r.massive) massive(t, r.past);
+    if (r.massive) askDead(t, { title: 'Massive damage', why: `${r.past} damage past 0 HP, with ${t.hpMax} maximum HP: by the rules that’s instant death.`, how: 'massive damage' });
     if (board.goreHit) board.goreHit(t, r.was - t.hp, r.was); // a blood flag on the character's feet
     sendSheet(t);
     log(t, [[t.nm, 1], [` took ${dmg} damage`]]);

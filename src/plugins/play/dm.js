@@ -26,10 +26,12 @@ export function dmReset() {
   seen.open = null;
   seen.tpls.clear();
   seen.uses.clear();
-  seen.cbOn = false;
-  seen.round = 0;
+  // a fight that was under way when the page closed goes on: nothing starts again
+  seen.round = (PL.kept && PL.kept.round) || 0;
+  seen.cbOn = !!seen.round;
   seen.lv = null;
 }
+dmReset();
 
 /** The clock as the screens get it (in the state). */
 function publicClock() {

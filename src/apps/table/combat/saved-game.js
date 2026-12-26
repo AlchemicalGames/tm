@@ -12,7 +12,7 @@ import { tvSend } from '../screen/tv-link.js';
 import { mkEl, szNear } from '../tokens/kinds.js';
 import { PICS, picSet } from '../tokens/pictures.js';
 import { tokChanged } from '../tokens/place.js';
-import { CB, cbRestore } from './turns.js';
+import { CB, cbKept, cbRestore } from './turns.js';
 
 
 export const TME_VER = '63';
@@ -37,17 +37,7 @@ export function gameSnap0(name) {
     cast: [...CASTN].filter((e) => ids.has(e[0])),
     pics,
     party: scr.PARTY,
-    cb: CB.on
-      ? {
-          on: true,
-          started: CB.started,
-          round: CB.round,
-          ord: CB.ord,
-          pos: CB.pos,
-          wait: CB.wait,
-          need: [...CB.need.keys()],
-        }
-      : null,
+    cb: cbKept(),
   };
 }
 export const gameSlug = (n) =>

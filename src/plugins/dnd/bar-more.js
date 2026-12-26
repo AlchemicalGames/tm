@@ -5,6 +5,7 @@
 // Ray's rays, Bless, Bane, Aid, Mass Healing Word: step 3), which slot to cast with (step 6), contested checks (grapple,
 // shove, escape: item 18), Lay on Hands and potions (item 22). Preserve Life, Metamagic, getting spell slots
 // back (Arcane Recovery, Natural Recovery, Eldritch Master) and Flexible Casting.
+import { creatures } from './creatures.js';
 import { PL } from '../play/index.js';
 import { game, board, camera, net, ui, library } from '../table-api.js';
 import { KINDS, resourcesOf } from '../../rules/actions.js';
@@ -18,7 +19,7 @@ import { CELL } from '../../stamps/art/index.js';
 import { startAim, startArea } from './aim.js';
 import './action-bar.js'; // (loaded already wherever this is: keeps the bar's files in one chunk for players, not two)
 import { B, DM, BAR, nm, ORD, typeOf } from './bar-state.js';
-import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveDamage, selfEffects, showNext, hideNext, spend, log, nextQueued, noDamage } from './bar-flow.js';
+import { countered, roll, withMods, act, use, cast, heal, aid, cond, darts, saveNext, selfEffects, showNext, hideNext, spend, log, nextQueued } from './bar-flow.js';
 import { esc } from '../../ui/html.js';
 
 /**
@@ -178,7 +179,7 @@ async function afterArea(A, t, tab, slot, areas, spot = null) {
   if (I.later || I.rand || (I.again && I.again.only && !t.again)) return;
   if (I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => noDamage(A, id)]]);
+    saveNext(A, t, d, id, `${esc(t.n)} is cast${I.save ? ` · ${I.save.toUpperCase()} save for everyone inside` : ''}`);
   } else if (I.heal) {
     // Mass Cure Wounds: one roll heals up to six creatures in the area (the DM table picks the caster's side inside)
     const h = scaledHeal(I, slot, A.c);
@@ -203,7 +204,7 @@ export function withWeapon(A, t, tab) {
 /** What jumps from the creature hit to another one near it: the caster picks which (nobody near: nothing). */
 export function leap(A, t, first, d) {
   if (!d.dice.length && !(d.bonus > 0)) return;
-  if (PL.lab || !board.V.tokens.some((o) => o !== first && o !== A.t && o.lv === first.lv && !(o.cond || []).includes('dead') && gapFt(first, o, CELL) <= d.ft)) return;
+  if (PL.lab || !creatures().some((o) => o !== first && o !== A.t && o.lv === first.lv && !(o.cond || []).includes('dead') && gapFt(first, o, CELL) <= d.ft)) return;
   startAim({ from: first, aslot: { n: `${t.n}: another creature`, aim: 'foe', rng: d.ft, k: 'spell' }, colour: KINDS.spell.c, title: '', isFoe: (x) => x !== first && (A.kind === 'pc' ? x.k !== 'p' : x.k === 'p'), label: () => '',
     pick: async (p) => {
       const r = await roll(A, { dice: d.dice, bonus: d.bonus ? [{ v: d.bonus, k: 'Spell mod' }] : [], label: `${t.n} → ${nm(p.t)}: damage (${d.type})`.slice(0, 80), to: p.t.id, pend: 1, how: 's', ...(d.type ? { types: [d.type] } : {}), src: 's' });
@@ -246,7 +247,7 @@ export async function castMany(A, t, tab, picks, slot) {
   cast(A, t, null, { tgts, slot, sid: id });
   if (I.save && I.dmg) {
     const d = scaledDamage(I, slot, lvl);
-    showNext(A, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`, [['Roll damage', true, () => saveDamage(A, t, d, id)], ['Done', false, () => noDamage(A, id)]]);
+    saveNext(A, t, d, id, `${esc(t.n)}: ${I.save.toUpperCase()} saves called`);
   }
 }
 

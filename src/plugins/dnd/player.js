@@ -5,6 +5,8 @@
 import { game, net, ui } from '../table-api.js';
 import { loadLive, PL } from '../play/index.js';
 import { blankCharacter, sheetState } from '../../rules/character.js';
+import { coinsOf } from '../../rules/gear.js';
+import { sheetChange } from '../../rules/sheet-merge.js';
 import { addStyle } from './style.js';
 import { attachTips } from './tips.js';
 import { mountSheet } from './sheet.js';
@@ -125,12 +127,13 @@ function draw() {
       roll: async (req) => (await loadLive()).playerRoll(req),
       set: (patch) => {
         // shown at once; the DM table's answer follows
+        const was = ME.st.sh;
         if (patch.sh) ME.st.sh = sheetState({ ...ME.st.sh, ...patch.sh });
         if (patch.hp !== undefined) ME.st.hp = pend.hp = patch.hp;
         if (patch.thp !== undefined) ME.st.thp = pend.thp = patch.thp;
         if (patch.hp !== undefined || patch.thp !== undefined) pend.at = Date.now();
         sheetUi.update(ME.c, ME.st);
-        net.rpSend({ t: 'chset', ...(patch.hp !== undefined ? { hp: patch.hp } : {}), ...(patch.thp !== undefined ? { thp: patch.thp } : {}), ...(patch.sh ? { sh: ME.st.sh } : {}) });
+        net.rpSend({ t: 'chset', ...(patch.hp !== undefined ? { hp: patch.hp } : {}), ...(patch.thp !== undefined ? { thp: patch.thp } : {}), ...(patch.sh ? { ch: sheetChange(was, ME.st.sh, { purse: coinsOf(ME.c, null) }) } : {}) });
       },
       edit: () => edit(ME.c),
       upload: () => pick(),
@@ -159,7 +162,7 @@ function edit(c) {
   penSync();
   mountEditor(pane.querySelector('#dnEdit'), c, {
     save: (nc) => {
-      net.rpSend({ t: 'char', c: nc, ed: 1 }); // an edit, not a level-up (the play state stays)
+      net.rpSend({ t: 'char', c: nc, ed: 1, was: c }); // an edit, not a level-up (the play state stays), and of which sheet: only what it changed counts
       ME.c = nc;
       draw();
     },

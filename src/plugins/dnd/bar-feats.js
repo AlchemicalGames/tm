@@ -2,6 +2,7 @@
 // What a character's feats and features do from the bar beside a slot's own blocks: temporary hit points for those near (Inspiring
 // Leader), a spell armed to do its most (Overchannel) and what that costs, a weapon's damage dice rolled again (Savage Attacker).
 // Reached through bar-more.js, so it loads with the first thing that needs it.
+import { creatures } from './creatures.js';
 import { board, ui } from '../table-api.js';
 import { PL } from '../play/index.js';
 import { gapFt } from '../../rules/effects.js';
@@ -12,7 +13,7 @@ import { esc } from '../../ui/html.js';
 
 /** Temporary hit points for the user and those of its side within 30 ft, as many as the feature reaches, whoever has the fewest first. */
 export function party(A, t) {
-  const near = board.V.tokens.filter((x) => x !== A.t && x.lv === A.t.lv && !x.hide && (x.k === 'p') === (A.t.k === 'p') && !(x.cond || []).some((c) => c === 'dead' || c === 'unconscious') && gapFt(A.t, x, CELL) <= 30)
+  const near = creatures().filter((x) => x !== A.t && x.lv === A.t.lv && !x.hide && (x.k === 'p') === (A.t.k === 'p') && !(x.cond || []).some((c) => c === 'dead' || c === 'unconscious') && gapFt(A.t, x, CELL) <= 30)
     .sort((a, b) => (a.thp || 0) - (b.thp || 0));
   const who = [A.t, ...near].slice(0, t.party);
   for (const x of who) heal(A, x, t.temp, { temp: 1, spell: t.n });

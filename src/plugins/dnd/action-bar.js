@@ -17,6 +17,7 @@ import { game, board, net, ui, library } from '../table-api.js';
 import { PL, loadLive, hudPanel } from '../play/index.js';
 import { characterSlots, attacksPerAction, resourcesOf, canPay, supDie, KINDS, TAB_NAMES } from '../../rules/actions.js';
 import { slotsLeft, sheetState } from '../../rules/character.js';
+import { sheetChange } from '../../rules/sheet-merge.js';
 import { withScores } from '../../rules/scores.js';
 import { acNow, coinsOf, coinTotalGp, unequippedWeapons } from '../../rules/gear.js';
 import { inHand } from '../../rules/combat/opportunity.js';
@@ -370,7 +371,7 @@ function tick() {
   fxRow(show && A ? A.t : null); // the effect icons above the bar
   const F = combat();
   const turnKey = F.on ? F.round + ':' + F.cur : 'out';
-  if (turnKey !== B.turnKey) {
+  if (turnKey !== B.turnKey && !(turnKey === 'out' && B.hold > Date.now())) {
     B.turnKey = turnKey;
     B.queue = []; // what was left of a Multiattack ends with its turn
     const { CB } = game;
@@ -467,7 +468,7 @@ function draw(A = actor()) {
     const marks = (n, c) => [0, 1, 2].map((i) => `<i class="ds${i < n ? ' ' + c : ''}"></i>`).join('');
     const hid = B.role === 'player' && B.house.ds !== 1; // only the DM sees the marks (Settings → Rules)
     box.className = 'aslots down';
-    box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 && !hid ? 'stable' : 'death save'}</b>${hid ? '' : ` <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>`}${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
+    box.innerHTML = `<p class="wait"><b>Unconscious — ${s >= 3 ? 'stable' : 'death save'}</b>${hid ? '' : ` <span title="Successes">${marks(s, 'ok')}</span> <span title="Failures">${marks(f, 'no')}</span>`}${s >= 3 || f >= 3 ? '' : ' <button type="button" class="dsRoll primary" title="Roll a death save (d20: 10 or more succeeds)">Roll death save</button>'}</p>`;
     return;
   }
   const list = tabList(A, B.tab);
@@ -826,8 +827,7 @@ function patch(A, fn) {
     } else {
       const cur = B.sheetOf();
       if (cur && cur.st) cur.st.sh = sh; // shown at once; the DM's answer follows
-      const gave = ['a', 'b', 'r', 'x'].filter((k) => sh[k] < was[k] || (given instanceof Set && given.has(k))); // given back on purpose (Action Surge, a refund)
-      B.toDm({ t: 'chset', sh, ...(gave.length ? { gave } : {}) });
+      B.toDm({ t: 'chset', ch: sheetChange(was, sh, { given: given instanceof Set ? [...given] : [], purse: coinsOf(A.c, null) }) });
     }
   }
   lastSig = '';

@@ -10,6 +10,8 @@ import { PL, loadLive, whoOf, seenByPlayers, toPlayer } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
 import { scaledDamage } from '../../rules/targeting.js';
 import { squaresOf } from '../../rules/effects.js';
+import { isMarker } from './creatures.js';
+import { spotsBy } from './dm-spots.js';
 import { CLS } from '../../rules/blocks/cls.js';
 
 /** Spells whose failed save keeps a condition until a later save (end of each of the target's turns). */
@@ -99,8 +101,10 @@ export function onCast(me, sp, d, I, targets, dc, slot) {
 }
 function summon(me, near, slot, d) {
   const spot = !near && Number.isFinite(d.x) && Number.isFinite(d.y); // where the player clicked
-  const at = near || (spot ? { x: d.x - CELL, y: d.y } : me);
-  const t = { id: game.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x: at.x + CELL, y: at.y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
+  // the nearest free square to its target (or the one clicked, when nobody stands there)
+  const free = spot && !board.V.tokens.some((o) => o.lv === me.lv && squaresOf(o, CELL).includes(Math.floor(d.x / CELL) + ',' + Math.floor(d.y / CELL)));
+  const [[x, y] = [me.x + CELL, me.y]] = free ? [[d.x, d.y]] : spotsBy(near || (spot ? { ...me, x: d.x, y: d.y, sz: 1 } : me), 1);
+  const t = { id: game.tokId(), k: 'n', nm: `${String(me.nm || 'Someone').slice(0, 24)}’s weapon`, sz: 1, col: '#e6c84a', x, y, lv: me.lv, sw: me.id, swl: slot, swEnd: now() + 60 };
   for (const o of board.V.tokens) if (o.sw === me.id) o.swEnd = 0; // a new one replaces the old one
   board.V.tokens.push(t);
   api.log(me, [[me.nm || 'Someone', 1], [' summons a spiritual weapon (bonus action: attack with it; it can move 20 ft)']], !seenByPlayers(me));
@@ -148,7 +152,7 @@ export function onMoved(t, was) {
   }
 }
 function auraSaves(t, why, was) {
-  if ((t.cond || []).includes('dead')) return;
+  if (isMarker(t) || (t.cond || []).includes('dead')) return;
   const stamp = (game.CB && game.CB.round) + ':' + (game.CB && game.CB.ord && game.CB.ord[game.CB.pos] ? game.CB.ord[game.CB.pos].id : '');
   for (const T of board.V.tpls || []) {
     const A = AURAS[key(T.nm)];
@@ -168,12 +172,16 @@ function auraSaves(t, why, was) {
       spellDmg: true, spell: true, spec: { dice, bonus: 0, type: A.type } });
   }
 }
-/** Once a second: Spiritual Weapons whose minute is over go away. */
+const casterGone = (id) => {
+  const by = game.tokById(id);
+  return !by || (by.cond || []).includes('dead');
+};
+/** Once a second: Spiritual Weapons whose minute is over, or whose caster is dead, go away. */
 export function tick() {
   if (bk) bk.tick();
   else if (board.V.tokens.some((o) => o.tf || o.cmp || o.sumEnd) || board.V.tpls.some((T) => T.zn || T.dif || T.pe)) BK(); // a saved game's
   const L = board.V.tokens;
-  const gone = L.filter((o) => o.sw && (o.swEnd || 0) <= now());
+  const gone = L.filter((o) => o.sw && ((o.swEnd || 0) <= now() || casterGone(o.sw)));
   if (!gone.length) return;
   board.V.tokens = L.filter((o) => !gone.includes(o));
   game.tokChanged();

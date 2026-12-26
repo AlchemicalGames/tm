@@ -171,11 +171,21 @@ function oldQueue(map, dice) {
   const sync = () => {
     if (!CB.on) return;
     const gone = (id) => !by(id) || (!by(id).party && by(id).dead);
+    const left = CB.started && CB.ord[CB.pos] && gone(CB.ord[CB.pos].id);
     for (let j = CB.ord.length - 1; j >= 0; j--) if (gone(CB.ord[j].id)) {
       CB.ord.splice(j, 1);
       if (j < CB.pos) CB.pos--;
     }
-    if (CB.pos >= CB.ord.length) CB.pos = 0;
+    // the one whose turn it was left: the round counts at the end, dead characters are passed by (the old queue did neither)
+    const some = CB.ord.some((e) => !by(e.id).dead);
+    for (;;) {
+      if (CB.pos >= CB.ord.length) {
+        CB.pos = 0;
+        if (left && CB.ord.length) CB.round++;
+      }
+      if (!left || !some || !by(CB.ord[CB.pos].id).dead) break;
+      CB.pos++;
+    }
     CB.wait = CB.wait.filter((e) => !gone(e.id));
     for (const id of [...CB.need.keys()]) if (!by(id)) CB.need.delete(id);
     for (const f of map) {

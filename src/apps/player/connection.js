@@ -54,7 +54,7 @@ export function rpConnect() {
   if (!RPS.peer || RPS.peer.destroyed) rpPeerNew();
   else if (RPS.peer.open) rpDial();
 }
-export function rpJoinSend(c) {
+export function rpJoinSend(c, take = 0) {
   try {
     c.send({
       t: 'join',
@@ -64,6 +64,7 @@ export function rpJoinSend(c) {
       pic: RPS.pic,
       ver: APP_VERSION,
       proto: PROTOCOL,
+      ...(take ? { take: 1 } : {}), // yes, move the character here from the other device
       ...(RPS.claim ? { claim: RPS.claim } : {}),
       ...(!RPS.claim && RPS.who === 'ddb' ? { ddb: 1 } : {}), // the DM may let only D&D Beyond characters in
       ...(RPS.col && !RPS.claim ? { col: RPS.col } : {}),
@@ -170,4 +171,5 @@ export function rpFail() {
   }, ms);
 }
 later.connect = rpConnect;
+later.take = () => RPS.conn && rpJoinSend(RPS.conn, 1);
 later.lobby = rpLobby;

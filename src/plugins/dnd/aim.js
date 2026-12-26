@@ -7,6 +7,7 @@
 // and the log says so) and the slot's choices (two hands, a throw, a power attack); right-click on empty ground, Esc or
 // clicking the same slot again backs out with nothing spent. Only a help: an out-of-range
 // target can still be picked after a second click (rules help, never enforce).
+import { isMarker } from './creatures.js';
 import { PL } from '../play/index.js';
 import { game, camera, ui } from '../table-api.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -180,7 +181,7 @@ function finish(res) {
 /** Tokens a target can be: on this level and seen on this screen. */
 function candidateAt(p) {
   const t = game.tokAt(p);
-  return t && t.lv === mapScene.cur ? t : null;
+  return t && !isMarker(t) && t.lv === mapScene.cur ? t : null;
 }
 
 /**

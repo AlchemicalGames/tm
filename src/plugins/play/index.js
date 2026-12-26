@@ -61,6 +61,22 @@ setInterval(() => {
   if (!live && PL.role && active()) loadLive();
 }, 1000);
 
+/** The DM's private rolls that were still undecided when the page closed: asked again once the D&D part is there to judge them. */
+let backT = null;
+function revealsBack() {
+  clearInterval(backT);
+  if (!PL.kept.reveals.length) return;
+  backT = setInterval(() => {
+    if (!dm || !PL.revealHooks.length) return;
+    clearInterval(backT);
+    const list = PL.kept.reveals;
+    loadReveal().then((m) => {
+      PL.kept.reveals = [];
+      m.askAgain(list);
+    });
+  }, 300);
+}
+
 export const plugin = {
   name: 'play',
   roles: ['dm', 'player'],
@@ -85,9 +101,12 @@ export const plugin = {
       PL.log = Array.isArray(session && session.log) ? session.log.filter((e) => e && e.who && Array.isArray(e.text)).slice(-200) : [];
       PL.group = null;
       PL.tplSeen = {};
+      const cb = session && session.cb;
+      PL.kept = { round: cb && cb.on && cb.started ? cb.round : 0, reveals: (session && session.reveals) || [] };
       if (dm) dm.dmReset();
+      revealsBack();
     },
-    session: () => (PL.role === 'dm' && PL.clock ? { clock: { s: PL.clock.s }, log: PL.log.slice(-200) } : {}),
+    session: () => (PL.role === 'dm' && PL.clock ? { clock: { s: PL.clock.s }, log: PL.log.slice(-200), reveals: [...((PL.kept && PL.kept.reveals) || []), ...(PL.openReveals ? PL.openReveals() : [])] } : {}),
     tvPack: () => {
       if (PL.role !== 'dm' || !PL.clock) return {};
       if (dm) return dm.dmPack();

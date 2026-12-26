@@ -18,6 +18,7 @@ import { monOf } from './creature-facts.js';
 import { actAs } from './action-bar.js';
 import { reactAttack } from './reactions.js';
 import { actorOf, askOf, take } from './dm-prompts.js';
+import { creatures, isMarker } from './creatures.js';
 import { offerSlots, sees } from './dm-offers.js';
 import { oaShow, oaClear } from './drag-warn.js';
 import { esc } from '../../ui/html.js';
@@ -32,14 +33,14 @@ const openWay = (a, b) => openBetween(a, b, CELL, board.wallsFor({ ...a, sz: 1 }
 function moved(t, was) {
   const { CB } = game;
   // only a creature moving on its own turn: one that is pushed, dragged or teleported (or that the DM moves at another time) provokes nothing
-  if (!(CB.on && CB.started) || !t || t.forced || (t.cond || []).includes('dead')) return;
+  if (!(CB.on && CB.started) || !t || isMarker(t) || t.forced || (t.cond || []).includes('dead')) return;
   if (!CB.ord[CB.pos] || CB.ord[CB.pos].id !== t.id || !oaTrigger(B.aslots)) return;
   const from = { ...t, x: was.x, y: was.y };
   const slips = slipsAway(t) || (t.k !== 'p' && monsterHas(monOf(t), 'flyby'));
   const free = slipsFromStruck(t); // from those it made a melee attack against this turn
   if (isHostile(t)) return void (net.RS && net.RS.on && fromParty(t, from, slips, free));
   if (t.k !== 'p' || slips) return;
-  for (const m of board.V.tokens) {
+  for (const m of creatures()) {
     if (!isHostile(m) || m.hide || m.lv !== t.lv || (free && hasStruck(t.id, m.id))) continue;
     const ms = B.mon.get(m.id);
     if (!canReact(m, m.npc ? sheetState(m.sh).r : ms && ms.r)) continue;

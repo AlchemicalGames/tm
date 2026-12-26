@@ -126,7 +126,7 @@ test('the in-app sheet: a blank character, and saves and skills worked out from 
   assert.equal(cleanCharacter('Riza'), null);
   assert.equal(cleanCharacter({ nm: 'x'.repeat(90) }).nm.length, 40);
   assert.ok(!validate('up', { t: 'char', c: { nm: 'a', feats: 'x'.repeat(70000) } }), 'an oversized character is dropped');
-  assert.ok(validate('up', { t: 'chset', hp: 4, sh: { a: 1 } }));
+  assert.ok(validate('up', { t: 'chset', hp: 4, ch: { set: { a: 1 } } }));
   assert.ok(validate('down', { t: 'sheet', c: null, st: { hp: 3 } }));
   assert.ok(validate('down', { t: 'oa', id: 'g1', nm: 'Goblin' }));
 });

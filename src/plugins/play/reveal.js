@@ -89,6 +89,18 @@ export function ask(roll, { batch = '', entry = null, add = null } = {}) {
   }
   if (PL.lab) labDecide(box);
 }
+/** The rolls still being decided, as plain data, and those of before a refresh of the page asked about again. */
+PL.openReveals = () => [...open.values()].map(({ key, rolls, entries, mode, total }) => ({ key, rolls, entries, mode, total }));
+export function askAgain(list) {
+  for (const b of list) {
+    if (open.has(b.key)) continue;
+    for (const [i, roll] of b.rolls.entries()) ask(roll, { batch: b.rolls.length > 1 || b.key !== roll.id ? b.key : '', entry: b.entries[i] });
+    const box = open.get(b.key);
+    if (!box) continue;
+    Object.assign(box, { total: b.total, mode: b.mode });
+    draw(box);
+  }
+}
 // the Lab's table decides by itself (every attack hits, damage is applied), once the dnd buttons are in
 function labDecide(box, tries = 0) {
   setTimeout(() => {

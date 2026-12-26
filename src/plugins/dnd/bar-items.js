@@ -3,6 +3,7 @@
 // slots from items.slots.json, with how many are left; the DM's and the Lab's bars can pick any item), drinking or
 // throwing one carries out its blocks (healing, temporary HP, a lasting effect, a condition, a slot it grants, an
 // attack) and counts it down; Ready picks the action its reaction will do; ammunition is counted (never blocking).
+import { creatures } from './creatures.js';
 import { PL } from '../play/index.js';
 import { board, ui } from '../table-api.js';
 import { itemsOf } from '../../rules/gear.js';
@@ -85,7 +86,7 @@ export async function runItem(A, t, tab, { s, n, key, q }) {
   return showNext(A, `${esc(s.name)}:`, [['Drink it', true, () => to(null)], ...near.slice(0, 4).map((x) => [`Give to ${esc(nm(x))}`, false, () => to(x)])]);
 }
 /** Its own side within 5 ft, the worst hurt first. */
-const friends = (me) => board.V.tokens.filter((x) => x !== me && x.lv === me.lv && !x.hide && (x.k === 'p') === (me.k === 'p') && !(x.cond || []).includes('dead') && gapFt(me, x, CELL) <= 5).sort((a, b) => ((b.cond || []).includes('unconscious') ? 1 : 0) - ((a.cond || []).includes('unconscious') ? 1 : 0));
+const friends = (me) => creatures().filter((x) => x !== me && x.lv === me.lv && !x.hide && (x.k === 'p') === (me.k === 'p') && !(x.cond || []).includes('dead') && gapFt(me, x, CELL) <= 5).sort((a, b) => ((b.cond || []).includes('unconscious') ? 1 : 0) - ((a.cond || []).includes('unconscious') ? 1 : 0));
 /** A lasting effect's seconds: its own, or its hours rolled now (Potion of Growth: 1d4). */
 const lasts = (b) => {
   const h = /^(\d*)d(\d+)$/.exec(b.hours || '');
@@ -193,7 +194,7 @@ export function recoverAmmo(A) {
     const qn = { ...(sh.qn || {}) };
     for (const [k, n] of back) qn[k] = (qn[k] || 0) + n;
     sh.qn = qn;
-    sh.as = {}; // empty, not left out: the DM table keeps what a change leaves out
+    sh.as = {};
   });
   ui.toast(total ? `${A.t.nm || 'You'} found ${total} of what was spent.` : 'Nothing could be found this time.');
   logUse(A, total ? `recovered ${total} spent ammunition and thrown weapons` : 'searched for spent ammunition');

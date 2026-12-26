@@ -5,6 +5,7 @@
 // enemies that can react (not incapacitated; for monsters the DM knows its reaction is free) — and nobody after the
 // mover took Disengage. A warning, never a block (rules help, never enforce); when the move is dropped, the DM table
 // offers the opportunity attacks (dm-acts.js, item 4).
+import { creatures, isMarker } from './creatures.js';
 import { game, board, camera, net, library } from '../table-api.js';
 import { leavesReach, reachOfMonster, canReact, gapFt } from '../../rules/effects.js';
 import { canSee, enemies as foes, openBetween, reachOfCharacter } from '../../rules/combat/opportunity.js';
@@ -52,12 +53,12 @@ export function dragLeaves() {
   const D = (net.RPS && net.RPS.drag) || board.drag;
   if (!D || !document.body.classList.contains('hudOn')) return { D: null, out: [] };
   const mover = game.tokById(D.id);
-  if (!mover || slipsAway(mover) || (mover.mon && monsterHas(monOf(mover), 'flyby'))) return { D, out: [] };
+  if (!mover || isMarker(mover) || slipsAway(mover) || (mover.mon && monsterHas(monOf(mover), 'flyby'))) return { D, out: [] };
   const path = [pt(D.from), ...((D.path && D.path.pts) || []).map(pt), pt(D.to)].filter(Boolean);
   const fighting = game.CB && ((game.CB.on && game.CB.started) || (game.CB.rx && game.CB.rx.st));
   if (!fighting) return { D, out: [] };
   const free = slipsFromStruck(mover); // from those it made a melee attack against
-  const enemies = board.V.tokens.filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && foes(t, mover) && !(t.cond || []).includes('dead') && !t.hide)
+  const enemies = creatures().filter((t) => t.lv === mover.lv && !(free && hasStruck(mover.id, t.id)) && foes(t, mover) && !(t.cond || []).includes('dead') && !t.hide)
     .filter((t) => canReact(t, t.k !== 'p' && B.role === 'dm' ? (B.mon.get(t.id) || {}).r : t.k === 'p' && t.sh ? t.sh.r : 0))
     .map((t) => ({ t, reach: reachOf(t), canSee: canSee(t, mover, gapFt(t, mover, CELL), ((monOf(t) || {}).se || (sheetOf(t) || {}).senses)), open: (p) => openBetween(t, { ...mover, ...p }, CELL, board.wallsFor({ ...t, sz: 1 })) }));
   return { D, out: leavesReach(mover, path, enemies, CELL) };

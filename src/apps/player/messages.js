@@ -6,7 +6,7 @@ import { lookMsg } from './join-look.js';
 import { rpRoster } from './join-card.js';
 import { RPS, later, rpSend } from './state.js';
 import { rpChip, rpShowCard, rpSndChip, rpStat } from './status.js';
-import { rpEnd } from './page.js';
+import { rpEnd, rpTwin } from './page.js';
 import { ask } from '../../plugins/host.js';
 import { RP } from '../table/net-link.js';
 import { cbRender } from '../table/combat/turns.js';
@@ -32,6 +32,9 @@ export function rpRecv(m) {
       return;
     case 'wait': // the DM asks before letting players in
       rpStat('Waiting for the DM to let you in\u2026');
+      return;
+    case 'twin':
+      rpTwin();
       return;
     case 'roster':
       if (RPS.lobby) rpRoster(m.list, m.taken, m.camp, m.nameOk === true);

@@ -4,6 +4,7 @@
 // (Prismatic Spray), areas whose effect is on whoever stands in them (Silence, Holy Aura), temporary hit points each turn
 // (Heroism), and which spells their caster can use again without a slot. castFor (dm-acts.js) decides when; the DM
 // can undo any of it from the token menu.
+import { creatures } from './creatures.js';
 import { game, board } from '../table-api.js';
 import { PL, loadLive, dock } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -43,7 +44,7 @@ export function landBlocks(x, blocks, { me, sp, I, slot, lvl }) {
   const L = list(blocks).map((b) => (b.n ? { ...b, dice: diceText(Array(stepAt(b.n, lvl)).fill(diceList(b.dice) || []).flat()) } : b)).map((b) => (b.b === 'ongoing' && up.length ? { ...b, dice: [b.dice, ...up.map((d) => '1d' + d)].filter(Boolean).join('+') } : b));
   if (L.length) rider(me, { n: sp }, x, { fx: L });
 }
-const nearTo = (x, ft) => board.V.tokens.filter((o) => o.lv === x.lv && !dead(o) && (o.id === x.id || gapFt(x, o, CELL) <= ft));
+const nearTo = (x, ft) => creatures().filter((o) => o.lv === x.lv && !dead(o) && (o.id === x.id || gapFt(x, o, CELL) <= ft));
 
 /** An attack spell hit (or missed): what comes with the hit, and the save that follows it. */
 export function hitLands(x, cast, hit = true) {
@@ -79,8 +80,10 @@ export function smiteLands(x, cast) {
   const push = list(I.land && I.land.fail).find((b) => b.b === 'forcedMove' && b.dir !== 'toward');
   api.startSave({ targets: (burst && I.area ? nearTo(x, I.area.ft) : [x]).map((o) => o.id), a: I.save, dc, why: `${me.nm || 'Someone'}: ${sp}`, cond, dur: cond === 'prone' ? 0 : I.cdur || dur, till: I.ctill || '', also: I.also || null, marks: (I.marks && I.marks.fail) || null, markDur: dur,
     half: burst, from: me.id, sid: sid || '', spellDmg: burst, spell: true, type: burst ? S.type || '' : '', cc, repeat: repeatAt(I, slot) || false, push: push ? { from: me.id, sq: Math.round(push.ft / 5) } : null,
-    onFail: (t) => landBlocks(t, list(I.land && I.land.fail).filter((b) => b !== push), cast) });
+    ...landSaves({ list: list(I.land && I.land.fail).filter((b) => b !== push), cast }) });
 }
+/** What a failed save of a smite does besides its condition, and what it is made again from after a refresh (kept.js). */
+export const landSaves = ({ list: L, cast }) => ({ onFail: (t) => landBlocks(t, L, cast), src: { k: 'land', list: L, cast: { ...cast, me: cast.me.id } } });
 
 /** A die picks what happens to each creature (Prismatic Spray): one save round for each ray, two rays roll twice more. */
 export async function scatter(targets, { me, sp, I, dc, slot, dur, cc }, tpls = []) {

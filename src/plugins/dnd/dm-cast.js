@@ -9,6 +9,7 @@ import { squaresOf } from '../../rules/effects.js';
 import { damage, log } from './dm.js';
 import { factsOf, monOf } from './creature-facts.js';
 import { spotsBy } from './dm-spots.js';
+import { askDead } from './dm-death.js';
 import { startAim } from './aim.js';
 import { esc } from '../../ui/html.js';
 
@@ -105,20 +106,22 @@ export function bringBack(targets, { how, full = 0 }, me, sp) {
 }
 
 // ---- by the hit points it has left
-/** Killed outright: a character drops to 0 hit points (the DM says whether that is the end). Death Ward undoes it. */
-export function slay(x, me, sp) {
+/** Down to 0 hit points at once. `dead`: the spell says it dies, so for a character the DM is asked. Death Ward undoes it. */
+export function slay(x, me, sp, dead = false) {
   if (has(x, 'dward')) {
     api.setCond(x, 'dward', 0, null);
     log(x, [[x.nm || 'Someone', 1], [' is saved by Death Ward']], unseen(x));
-  } else if (x.k === 'p') damage(x, (x.hp || 0) + (x.thp || 0), { who: whoOf(me.id), label: sp });
-  else game.tokSetHp(x, 0);
+  } else if (x.k === 'p') {
+    if (x.hp > 0) damage(x, x.hp + (x.thp || 0), { who: whoOf(me.id), label: sp });
+    if (dead) askDead(x, { title: sp, why: 'The spell kills outright: no death saves.', how: sp });
+  } else game.tokSetHp(x, 0);
 }
 /** The first limit it is under (they come lowest first): dead, or its conditions. */
 export function underLimit(x, limits, { me, sp }) {
   const hp = x.hp || 0;
   const L = limits.find((l) => hp <= l.below);
   if (!L) return void log(x, [[x.nm || 'Someone', 1], [` has too many hit points for ${sp}`]], true);
-  if (!L.cond) return slay(x, me, sp);
+  if (!L.cond) return slay(x, me, sp, true);
   for (const c of L.cond) api.setCond(x, c, 1, me, L.dur || 0);
 }
 /** Is it one of those a pool of hit points passes over? A condition it has, its kind, or "immune to …". */
@@ -146,7 +149,7 @@ export async function noSave(cast, targets, land) {
     }
   }
   for (const x of who) {
-    if (I.cond === 'dead') slay(x, me, sp);
+    if (I.cond === 'dead') slay(x, me, sp, true);
     else if (land(x) && I.wakes) x.wk = I.cond; // any damage ends it
   }
 }

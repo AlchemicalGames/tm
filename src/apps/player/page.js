@@ -5,7 +5,7 @@ import { rpFail } from './connection.js';
 import { rpShowCard, rpSndChip, rpStat } from './status.js';
 import { rpCentre, rpGlide, rpPointer } from './controls.js';
 import { rpDmvSync } from './modes.js';
-import { RPS, rpSend } from './state.js';
+import { RPS, later, rpSend } from './state.js';
 import { rpMode } from './modes.js';
 import CAMP_PICTURE from './join-bg.webp';
 import { emit } from '../../plugins/host.js';
@@ -161,6 +161,31 @@ body.rp #toast{bottom:auto;top:max(12px,env(safe-area-inset-top))}body.rp.cbOn #
   });
   rpPointer();
 }
+/** This name is already playing from another device: move it here, or go back and pick another name. */
+export function rpTwin() {
+  rpShowCard(false);
+  rpStat(`${RPS.name} is already playing from another device.`);
+  const yes = $('rpAgain');
+  const no = document.createElement('button');
+  no.type = 'button';
+  no.textContent = 'Another name';
+  no.title = 'Go back and join as someone else';
+  yes.textContent = 'Take over here';
+  yes.hidden = false;
+  yes.after(' ', no);
+  yes.onclick = () => {
+    no.remove();
+    yes.hidden = true;
+    later.take();
+  };
+  no.onclick = () => {
+    no.remove();
+    try {
+      sessionStorage.removeItem('tm1:rp-' + RP.code);
+    } catch { /* nothing more to do */ }
+    rpForm();
+  };
+}
 export function rpEnd(why) {
   RPS.ended = true;
   RPS.dropped = false;
@@ -183,6 +208,7 @@ export function rpEnd(why) {
   const T = {
     ended: 'The DM has ended the session.',
     removed: 'The DM removed you from the table.',
+    elsewhere: 'Your character moved to another device. Join again to bring it back here.',
     away: 'The DM didn\u2019t let you in.', // Join again asks again
     newlink: 'The DM made a new link for this session. Ask them for it.',
     nameonly: 'The DM wants a D&D Beyond character. Join again with yours, or ask the DM to let players join with just a name.',

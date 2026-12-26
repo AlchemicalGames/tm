@@ -224,8 +224,10 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `game/turns.js` (the rules), `apps/table/combat/turns.js` (`CB`: the live queue to read, its bar and the DM's initiative box), `apps/table/combat/saved-game.js` (save and load a game), `plugins/play/turns.js` (banners), `plugins/dnd/end-ask.js` (end combat?),
   `rules/finisher.js` (`finalBlow`).
 - **Messages:** down `live` carries the queue; up `init`, `endturn`.
-- **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`.
-- **Initiative:** monsters add their Dexterity (`mod` on the fighter); players' own rolls carry theirs.
+- **Tests:** `tests/e2e/tm08.test.mjs`, `tests/e2e/tm1220-finisher.test.mjs`, `tests/e2e/tm1253.test.mjs`, `tests/unit/tm1422.test.mjs`, `tests/e2e/tm1422.test.mjs`.
+- **Initiative:** monsters add their Dexterity (`mod` on the fighter); players' own rolls carry theirs. The DM clicks a number to change it (`changeInitiative`); a lower one on the creature's own turn delays it.
+- **Who has no turn:** a dead character (`out` in `nextTurn`: passed by, back when revived), a monster the DM hides again (it waits with its number), a spell's marker (`sw`).
+- **Through a refresh:** the fight (`cbKept`) is in the session (`apps/table/screen/map-session.js`, written on `pagehide` too). The D&D part goes with it: `plugins/dnd/kept.js` (save rounds, attack cards, offers, holds), `plugins/dnd/bar-kept.js` (what an Action bar has in hand: on a player's page in the tab's `sessionStorage`), and the DM's undecided private rolls (`askAgain` in `plugins/play/reveal.js`). A save round is kept as plain data; one whose results do more says where that comes from in `src`, so it can be made again: give a new kind of round a `src` and a line in `workOf`. A player's page that was away asks for a verdict it missed (`act` `react` `verdict`).
 - **Watch for:** hidden monsters roll but stay out of the queue and off every player's screen until seen.
 
 ## TV
@@ -253,7 +255,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   `playerView`, `withOwn`: the filter), `net/join-gate.js`. `apps/table/seen-by-players.js` works out what the party can see.
 - **Names players may read:** a creature they can't see is "a creature" in every message, prompt and log line. The play plug-in's `toPlayers` and `toPlayer` do it on the way out (`plugins/play/names.js`, words in `rules/player-words.js`); send texts to players only through them. The scene goes through the same words in `player-view.js`. A log line keeps the players' version in `pl`.
 - **Secret death saves:** the marks leave the DM's page in no message while the setting is off (`deathMarks`).
-- **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
+- **Changing device:** a name that is still connected elsewhere gets `twin` ("take over?") and joins again with `take`. The old device is told (`end` `elsewhere`); `RS.moved` remembers it, so one that was asleep doesn't come back as somebody new.
+- **Messages:** down `welcome`, `snap`, `patch`, `roster`, `wait`, `twin`, `end`, `pic`; up `hello`, `join`, `bye`, `need`, `hb`.
 - **Tests:** `tests/e2e/remote.test.mjs`, `tests/e2e/tm1200.test.mjs` (the gate), `tests/unit/net.test.mjs`, `tests/unit/tm1330.test.mjs` (privacy). Rig: `tests/helpers/remote-rig.mjs`.
 - **After a drop:** the page reconnects with growing waits (1.5 s doubling to 15 s), refuses patches until the fresh snapshot the
   DM table sends on rejoining, and shows an initiative roll as not sent. Nothing is queued: a request made while down is not sent and the player is
@@ -277,6 +280,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `rules/character.js` (`cleanCharacter`, `rollRequest`, `levelUp`, live play state), `rules/features.js` (reading the sheet's feature text), `rules/gear.js` (AC),
   `library/pdf-fields.js` (the PDF's boxes), `plugins/dnd/import.js`, `plugins/dnd/sheet.js` (shown on both sides), `plugins/dnd/sheet-edit.js`, `plugins/dnd/dm-live.js`
   (play state kept between maps).
+- **Two screens, one sheet:** a player's page sends what changed, never the whole state (`ch` on `chset`: `sheetChange` and `changeSheet` in `rules/sheet-merge.js`; counters as more or less, lists as on and off, coins as how many). An edited sheet goes with the copy it began from (`was`), and only the fields it changed are stored (`mergeEdit`).
 - **Messages:** down `sheet`; up `char`, `chset`, `look`.
 - **Tests:** `tests/unit/characters.test.mjs`, `tests/unit/features.test.mjs`, `tests/e2e/tm09.test.mjs`, `tests/e2e/tm1180b.test.mjs`.
 - **Watch for:** PDFs are read in the player's own browser. Never commit a real one; tests build theirs in `tests/helpers/ddb-pdf.mjs`.
@@ -330,6 +334,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Offers and prompts:** what a creature may do in answer to something. `plugins/dnd/dm-offers.js` decides who is offered what (can it react, has it the slot, does it see it, is it near enough), `plugins/dnd/dm-oa.js` does so for opportunity attacks (who, which attack reaches: `rules/combat/opportunity.js`, pure), and `plugins/dnd/dm-prompts.js` keeps every open question: it withdraws one that no longer matters (`saveEnd`), sends it again after a reload and refuses a late answer before anything is paid. Every question to a player goes through it. The player's box is `plugins/dnd/reactions.js`. Tests: `tm1421`.
 - **Damage that waits:** a save round's damage waits up to 20 seconds for an answer that changes it (`soaks` in `dm-play.js`, `soak` in `dm-verdict.js`). A player's spell waits for the DM when an enemy may counter it (`counteredBy` in `dm-counter.js`).
 - **Readied:** the slot's id is `rd` on the sheet (`rules/sheet-state.js`): gone when used or at the next turn.
+- **What ends by itself:** `fightOver` in `dm-play.js` (Dodge, Reckless and the like end with the fight), `plugins/dnd/dm-rage.js` (a rage at 0 HP, or after an idle turn: the DM is asked). `plugins/dnd/dm-death.js` has the one "dead?" card (massive damage, three failures, a spell that kills outright).
+- **Who is a creature:** `plugins/dnd/creatures.js`. Scan `creatures()`, not `V.tokens`, for whoever can be hit, saved, provoked or given a condition: a spiritual weapon is only a marker.
 - **Areas that wait:** a spell's area has `wait` until nobody countered it (`areasUp` in `dm-acts.js`); players don't get it and it isn't logged. Tests: `tm1420`.
 - **Defences with a clause** ("from nonmagical attacks not made with silvered weapons") are in `defences.when`. They're asked about the attack's
   source, the `src` letters on a roll (`rules/combat/source.js`). `cr` on a roll is the lowest d20 that is a critical.

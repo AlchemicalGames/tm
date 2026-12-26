@@ -33,8 +33,10 @@ const dexOf = (t) => {
   const m = t.k !== 'p' && monOf(t);
   return m && m.ab ? mod(m.ab[1] || 10) : 0;
 };
+/** Those who take turns: every creature, but not a marker a spell moves about (Spiritual Weapon). */
+const inOrder = () => V.tokens.filter((t) => !t.sw);
 const fighters = () =>
-  V.tokens.map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t), mod: dexOf(t) }));
+  inOrder().map((t) => ({ id: t.id, party: t.k === 'p', dead: cbDead(t), here: t.lv === mapScene.cur || !!cbRemote(t.id), seen: cbVis(t), hidden: !!t.hide, mod: dexOf(t) }));
 export function cbStart() {
   if (!V.loaded) {
     toast('Open a map first.');
@@ -49,26 +51,34 @@ export function cbStart() {
 }
 export const cbInsert = (entry) => game.dispatch({ type: 'insertTurn', entry });
 export const cbInit = (tokenId, value) => game.dispatch({ type: 'setInitiative', tokenId, value });
+/** The DM puts a number right, or delays the turn going on (game/turns.js changeInitiative). */
+export const cbChange = (tokenId, value) => game.dispatch({ type: 'changeInitiative', tokenId, value });
 export const cbStartNow = () => game.dispatch({ type: 'beginTurns' });
 export function cbEndCombat() {
   game.dispatch({ type: 'endCombat' });
   toast('Combat over.');
 }
 /** The next turn. tokenId: only if it is that token's turn (a player ending their own). */
-export const cbNext = (tokenId) => game.dispatch({ type: 'nextTurn', tokenId });
-export const cbRestore = (saved) => game.dispatch({ type: 'restoreTurns', saved, ids: V.tokens.map((t) => t.id) });
+export const cbNext = (tokenId) => game.dispatch({ type: 'nextTurn', tokenId, out: V.tokens.filter((t) => t.k === 'p' && cbDead(t)).map((t) => t.id) });
+/** The fight as it is kept with the session and in a saved game (null: none), and put back from there. */
+export const cbKept = () => (CB.on ? { on: true, started: CB.started, round: CB.round, ord: CB.ord, pos: CB.pos, wait: CB.wait, need: [...CB.need.keys()] } : null);
+export const cbRestore = (saved) => game.dispatch({ type: 'restoreTurns', saved, ids: inOrder().map((t) => t.id) });
 // keep the queue in step with the map: gone tokens leave, new monsters roll, hidden ones join once seen
 export function cbSync() {
   if (scr.ROLE === 'dm' && CB.on && V.loaded) game.dispatch({ type: 'syncTurns', fighters: fighters() });
 }
 /** The coordinator changed the queue: every screen shows it. */
-export const cbShow = (result) => (result.type === 'syncTurns' ? cbRender() : cbChanged());
+export function cbShow(result) {
+  if (result.type !== 'syncTurns') return cbChanged();
+  screenLink.saveSession();
+  cbRender();
+}
 export function cbChanged() {
   cbSync();
   cbRender();
   dispatchEvent(new Event('tm1:combat')); // the toolbar's combat button follows
   if (scr.ROLE === 'dm') {
-    screenLink.tvPush();
+    screenLink.saveSession(); // the fight is part of it; the other screens hear too
     if (!$('tokPanel').hidden) screenLink.renderTokPanel();
   }
 }
@@ -116,8 +126,42 @@ export function cbAv(e, big) {
   d.dataset.id = e.id;
   return d;
 }
+/** The DM's number on an icon: a click makes it a box to type another in. A lower one on the turn going on delays it. */
+function numberOf(e, name, icon) {
+  const b = mkEl('button', 'cbN', String(e.init));
+  b.type = 'button';
+  b.title = 'Change ' + (name || 'their') + '’s initiative (lower, on their own turn: they go later)';
+  b.onclick = (ev) => {
+    ev.stopPropagation();
+    const box = mkEl('input', 'cbEd');
+    box.type = 'number';
+    box.min = -10;
+    box.max = 60;
+    box.value = e.init;
+    box.setAttribute('aria-label', 'Initiative for ' + name);
+    let open = true;
+    const done = (keep) => {
+      if (!open) return;
+      open = false;
+      const v = box.value;
+      box.remove();
+      if (keep) cbChange(e.id, v);
+      cbRender();
+    };
+    box.onkeydown = (k) => {
+      k.stopPropagation(); // the table's own keys
+      if (k.key === 'Enter') done(true);
+      if (k.key === 'Escape') done(false);
+    };
+    box.onblur = () => done(true);
+    icon.after(box);
+    box.select();
+  };
+  return b;
+}
 export function cbRender() {
   let B = $('cbBar');
+  if (B && B.querySelector('.cbEd')) return; // a number is being typed: drawn again after it
   const dm = scr.ROLE === 'dm',
     P = dm ? cbPub() : CB.rx;
   if (!B) {
@@ -147,10 +191,7 @@ export function cbRender() {
       const d = cbAv(e, k === 0);
       if (dm) {
         const E = CB.ord.find((q) => q.id === e.id);
-        if (E) {
-          const b = mkEl('b', 'cbN', String(E.init));
-          d.append(b);
-        }
+        if (E) d.append(numberOf(E, e.nm, d));
       }
       row.append(d);
     });
@@ -169,7 +210,7 @@ export function cbRender() {
           const t = tokById(e.id);
           if (!t) continue;
           const a = cbAv({ id: t.id, nm: t.nm, k: t.k, col: t.col }, false);
-          a.append(mkEl('b', 'cbN', String(e.init)));
+          a.append(numberOf(e, t.nm, a));
           a.title = t.nm + ' (hidden, rolled ' + e.init + ')';
           w.append(a);
         }
@@ -285,7 +326,7 @@ body:not(.tv) #cbBar{top:64px}
 #cbBar .cbI{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid #e8f5d8;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff8ea;font-weight:700;font-size:12px;box-shadow:0 0 0 1.5px #14110c}
 #cbBar .cbI.cur{width:50px;height:50px;font-size:16px;box-shadow:0 0 0 2px #14110c,0 0 0 5px #f3c76a,0 0 14px #f3c76a;margin-right:6px}
 #cbBar .cbI img{width:100%;height:100%;object-fit:cover}
-#cbBar .cbN{position:absolute;right:-2px;bottom:-2px;background:#14110c;color:var(--gold2);font-size:10px;line-height:1;padding:2px 3px;border-radius:6px}
+#cbBar .cbN{position:absolute;left:50%;transform:translateX(-50%);bottom:0;background:#14110c;color:var(--gold2);font:inherit;font-size:11px;line-height:1;padding:2px 6px;border:0;border-radius:6px;cursor:pointer}#cbBar .cbI.cur .cbN{bottom:5px}#cbBar .cbN:hover{background:var(--accent);color:var(--accent-ink)}body.hudOn #cbBar .cbWait{margin-top:16px}#cbBar .cbEd{width:52px;flex:none;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--accent);background:var(--field);color:#fff}
 #cbBar .cbNm{background:rgba(20,22,28,.86);border-radius:8px;padding:2px 10px;font-weight:600}
 #cbBar .cbBtn{pointer-events:auto;font:600 13px var(--font-body),system-ui,sans-serif;padding:8px 14px;border-radius:20px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;white-space:nowrap;margin-left:6px}
 #cbBar .cbWait{display:flex;align-items:center;gap:5px;opacity:.55;pointer-events:auto;font-size:12px}#cbBar .cbWait .cbI{width:24px;height:24px;font-size:9px}

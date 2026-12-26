@@ -2,6 +2,7 @@
 // The traits of a stat block that act by themselves, on the DM table (rules/mon-traits.js reads their words): a burst when it
 // dies, a save or damage for whoever starts a turn near it, sunlight that burns it, and a charge's extra damage, save and
 // follow-up attack. Saves are asked at once; damage and reactions wait on a card. The DM can skip or undo all of it.
+import { creatures } from './creatures.js';
 import { game, board } from '../table-api.js';
 import { PL, loadLive, outdoors, whoOf, dock } from '../play/index.js';
 import { CELL } from '../../stamps/art/index.js';
@@ -22,7 +23,7 @@ export const traitsStart = (/** @type {any} */ a) => (api = a);
 const has = (t, c) => (t.cond || []).includes(c);
 const OUT = ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified', 'dead'];
 const name = (t) => t.nm || 'It';
-const near = (t, ft) => board.V.tokens.filter((o) => o !== t && o.lv === t.lv && !has(o, 'dead') && !has(o, 'swallowed') && gapFt(t, o, CELL) <= ft);
+const near = (t, ft) => creatures().filter((o) => o !== t && o.lv === t.lv && !has(o, 'dead') && !has(o, 'swallowed') && gapFt(t, o, CELL) <= ft);
 /** Is this creature in sunlight: on the surface of an outdoor map, by day? (Shade is the DM's call.) */
 export const sunlit = (t) => !!t && (t.lv || 0) === 0 && outdoors() && !!PL.clock && DAYTIME.has(periodAt(PL.clock.s).k);
 /** What a monster has spent this turn (bar-state.js), made when it hasn't acted yet. */

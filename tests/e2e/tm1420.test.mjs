@@ -217,7 +217,7 @@ test('Shield’s question gives no total; an area waits for a Counterspell; secr
   // marks the DM keeps: not in the player's sheet, not in the scene, and not lost when their page sends its own back
   await run(dm, 'const q = t.tokById(arg); q.sh = { ...q.sh, ds: [1, 2] }; T.game.dispatch({ type: "setHp", tokenId: arg, hp: 0, rule: "character" }); q.sh = { ...q.sh, ds: [1, 2] }; t.tokChanged()', tok);
   assert.ok(await until(async () => (await tokenOf(page, tok)).cond.includes('unconscious')));
-  await run(page, 'L.rpSend({ t: "chset", sh: { ds: [0, 0], b: 1 } })');
+  await run(page, 'L.rpSend({ t: "chset", ch: { set: { ds: [0, 0], b: 1 } } })');
   assert.ok(await until(async () => (await tokenOf(dm, tok)).sh.b === 1));
   assert.deepEqual((await tokenOf(dm, tok)).sh.ds, [1, 2]);
   assert.deepEqual(await heard(page, /"ds":\[1,2\]/), []);

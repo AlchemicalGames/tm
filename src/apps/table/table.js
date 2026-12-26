@@ -51,7 +51,7 @@ export { confirmTwice, renderTokPanel, syncTvUI, szSelect, useCreatures } from '
 export { useBarMenus } from './screen/toolbar.js';
 export { hideTokMenu, showTokMenu } from './tokens/menu.js';
 export { renderTplPanel } from './screen/spell-panel.js';
-export { CB, cbAv, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbNext, cbPanelRow, cbPub, cbRecv, cbRemote, cbRender, cbRestore, cbShow, cbStart, cbStartNow, cbSync, cbVis } from './combat/turns.js';
+export { CB, cbAv, cbChange, cbChanged, cbDead, cbDlg, cbEndCombat, cbInit, cbInsert, cbKept, cbNext, cbPanelRow, cbPub, cbRecv, cbRemote, cbRender, cbRestore, cbShow, cbStart, cbStartNow, cbSync, cbVis } from './combat/turns.js';
 export { PICS, PIMG, monPicImg, mpSlug, picImg, picKey, picSet, rsPic } from './tokens/pictures.js';
 export { GAME_VER, TME_VER, gameFilePick, gameLoad, gameLoad0, gameRow, gameSave, gameSlug, gameSnap, gameSnap0, isGameText } from './combat/saved-game.js';
 export { deathOf, hpMenu, hpShow, tokHpBar, tokSetHp, tokSetHp0, tokWound } from './combat/hp.js';

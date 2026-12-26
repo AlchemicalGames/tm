@@ -34,7 +34,7 @@ import { concIdle, endOn } from './dm-ends.js';
 import { answered, counter, counteredBy } from './dm-counter.js';
 import { afterHeal, afterHit, wardUp } from './dm-guard.js';
 import { spellsStart, repeatSave, onCast, AURAS, blocks, compel, pxmv, used, onTurn as spellsTurn, onMoved as spellsMoved, tick as spellsTick } from './dm-spells.js';
-import { verdictStart, pierceOf, healed, addTo, reactedFrom, answersChanged, dropSpell } from './dm-verdict.js';
+import { verdictStart, pierceOf, healed, addTo, reactedFrom, sayAgain, answersChanged, dropSpell } from './dm-verdict.js';
 import { commander, offerAround, offerDeath, offerSlots } from './dm-offers.js';
 import { answeredBy, openFor, openOffers, playerOf, promptsStart, resendTo, settled, take } from './dm-prompts.js';
 import { characterHas } from '../../rules/combat/features.js';
@@ -45,6 +45,10 @@ import { cantHave } from '../../rules/combat/facts.js';
 import { ONE_TURN, atTurn, turnCounts, turnEnd, untilWords } from '../../rules/turn-ends.js';
 import { factsOf, monOf, spendLegendary } from './creature-facts.js';
 import { featsStart, worse } from './dm-feats.js';
+import { barBack, keptStart } from './kept.js';
+import { isMarker } from './creatures.js';
+import { dyingTick } from './dm-death.js';
+import { rageStart, rageTick, rageTurnOver } from './dm-rage.js';
 import { esc } from '../../ui/html.js';
 void actAs;
 
@@ -60,10 +64,16 @@ const sidOf = () => 's' + Date.now().toString(36).slice(-5) + (n++).toString(36)
 
 export { castFor, smite, placeTpl, areasUp, push as pushNow, openOffers }; // for tests and the console
 export const ridersNow = () => import('./dm-riders.js'); // for tests and the console
-export function dmPlayStart() {
+export { barBack, keep, putBack } from './kept.js';
+/** `kept`: what a refresh of the page left (kept.js), or null. */
+export function dmPlayStart(kept) {
   const st = document.createElement('style');
   st.textContent = SAVES_CSS + ACTS_CSS;
   document.head.append(st);
+  rageStart({ setCond, rounds: R });
+  keptStart({ rounds: R, draw, last: () => lastTurn, setLast: (id) => (lastTurn = id) });
+  B.role = 'dm';
+  barBack(kept);
   startBar('dm', { rules: () => RULES.rows });
   setDmApi({ takeCover, fromPlayer, setCond, healTok, logUse, startSave, saveFx, announce, charOf, hpMoved, applySheet, castFor, smite, placeTpl, areasUp, areaAction, healArea, push, turnUndead, contest, commander, sanctSave, counter, monsterSlots, monsterResources, multiattack, altButtons, msSlot, pickOne, take, noDamage, onHit, onFail, noteUse, saveFor, turnStarted, drains, sunlit, vanish, endOn }); // monsters' bars: the DM table only
   ridersStart({ setCond, push, damage, log, compel, startSave });
@@ -163,7 +173,7 @@ export function setCond(t, c, on, by, dur0 = 0, till = /** @type {any} */ ('')) 
   const fe = fxOf(c); // a slot's lasting effect: its marker (Flying, Resistance (fire)…) and how long it lasts
   if (fe && !game.CONDMAP[c]) game.CONDMAP[c] = [c, fe.n + (c.includes('.') ? ` (${c.split('.')[1]})` : ''), fe.n.slice(0, 2), '#9fe0c0'];
   const dur = dur0 || (on && fe && fe.dur) || (on && c === 'goaded' ? ONE_TURN : 0);
-  if (!t || !game.CONDMAP[c]) return false;
+  if (!t || !game.CONDMAP[c] || (on && by !== null && isMarker(t))) return false;
   const immune = on && by !== null && by !== t ? cantHave(factsOf(t), c, monOf(by)) || (fe && fe.not && cantHave(factsOf(t), fe.not, monOf(by))) : '';
   if (immune) {
     log(t, [[t.nm || 'Someone', 1], [` is ${immune}`], [' (the token menu can still add it)']], t.k !== 'p');
@@ -355,6 +365,7 @@ export function fromPlayer(p, d) {
   if (d.k === 'turn') return turnUndead(me, d.dc || 0, String(d.sp || '')); // Turn the Unholy by its name
   if (d.k === 'letgo') return void dragAnswer(me, String(d.to || ''), !!d.n); // drag along or let go
   if (d.k === 'pxmv') return void pxmv(me, d); // a player moved their Flaming Sphere, Mage Hand…
+  if (d.k === 'react' && d.c === 'verdict') return sayAgain(p, me, d.rid);
   if (d.k === 'react' && d.c === 'nodmg') return noDamage(me, d.sid);
   if (d.k === 'react' && d.c === 'take') return answeredBy(me, d), answersChanged(); // may they still? before their page spends anything
   if (d.k === 'react' && d.c === 'counter') return void answered(me, d);
@@ -434,10 +445,10 @@ const askSave = (r) => ({ t: 'save', sid: r.sid, a: r.a, why: r.why, ...(r.about
  * The DC never reaches players; pass/fail shows only here. A condition lands on a fail (cond '-concentrating' ends one);
  * damage (a monster's rider, rolled now and secretly, or a spell's, rolled by its caster) goes on with Apply damage.
  */
-export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null) }) {
+export function startSave({ targets, a, dc, why, cond = '', dur = 0, till = '', dmg = null, half = false, from = '', sid = '', spellDmg = false, spec = null, push = null, own = 0, repeat = false, always = false, endOn = '', spell = false, type = '', at0 = '', up1 = '', cc = '', tpls = /** @type {string[]} */ ([]), onFail = null, parts = null, also = null, endAlso = null, marks = null, markDur = 0, alone = false, spare = /** @type {{ n: string, ids: string[] } | null} */ (null), safe = /** @type {string[]} */ ([]), heavy = '', worse = /** @type {any} */ (null), wakes = false, onSave = /** @type {any} */ (null), onDamage = /** @type {any} */ (null), immune = /** @type {any} */ (null), src = /** @type {any} */ (null) }) {
   const id = sid || sidOf();
   const r = { sid: id, a, dc, why: String(why).slice(0, 70), cond, dur, till, half, from, rows: [], dmgTotal: null, spellDmg, spec, push, own, repeat, always, endOn, at: Date.now(),
-    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, worse, wakes, onSave, onDamage, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
+    spell, at0, up1, cc, tpls, onFail, dparts: parts, also, endAlso, marks, markDur, heavy, worse, wakes, onSave, onDamage, immune, src, type: type || (spec && spec.type) || (dmg && dmg[0] && dmg[0].type) || '', about: '' }; // the damage type, and whether it's a spell (Magic Resistance)
   r.source = spell ? { spell: true, pierce: pierceOf(game.tokById(from)) } : {}; // (a type its caster is adept in)
   r.about = saveAbout({ alone, spell, type: r.type, conds: [cond, ...[].concat(also || [])].filter(Boolean), why: r.why }); // for what helps only against some (an antitoxin, a Mantle of Spell Resistance)
   for (const tid of targets) {
@@ -850,7 +861,7 @@ function draw() {
     const dmg = r.dmgTotal !== null ? `<div class="dm">Damage <b>${r.dmgTotal}</b>${r.half ? ' (half on a save)' : ''}${r.applied ? ' · applied' : r.pend ? ' · held until every save is in' : ''}</div>` : own ? `<div class="dm">Damage: ${diceText(r.spec)}${r.half ? ', half on a save' : ''}</div>` : r.spellDmg ? '<div class="dm">Waiting for the caster’s damage roll…</div>' : '';
     const ff = r.own ? `<div class="dm ff">Friendly fire: ${r.own === 1 ? 'one of its own side is' : r.own + ' of its own side are'} in it.</div>` : '';
     return `<div class="round"><h4>${esc(r.why)}</h4><div class="sub">${ABILITY_NAMES[r.a]} save${r.dc ? ` · DC ${r.dc}` : ''}${r.cond ? ` · on a fail: ${esc(r.cond.replace(/^-/, 'ends '))}` : ''}</div>${rows}${dmg}${ff}
-<div class="row">${needDm ? `<button data-do="roll" data-sid="${r.sid}" class="primary">Roll for them</button>` : ''}${own ? `<button data-do="rolldmg" data-sid="${r.sid}" class="${needDm ? '' : 'primary'}">Roll damage</button>` : ''}${r.dmgTotal > 0 && !r.applied && !r.pend ? `<button data-do="dmg" data-sid="${r.sid}" class="primary">Apply damage</button>` : ''}<button data-do="close" data-sid="${r.sid}">Done</button></div></div>`;
+${r.hand ? '<div class="dm ff">This page was opened again: what else a failed save does is yours to put on.</div>' : ''}<div class="row">${needDm ? `<button data-do="roll" data-sid="${r.sid}" class="primary">Roll for them</button>` : ''}${own ? `<button data-do="rolldmg" data-sid="${r.sid}" class="${needDm ? '' : 'primary'}">Roll damage</button>` : ''}${r.dmgTotal > 0 && !r.applied && !r.pend ? `<button data-do="dmg" data-sid="${r.sid}" class="primary">Apply damage</button>` : ''}<button data-do="close" data-sid="${r.sid}">Done</button></div></div>`;
   }).join('');
   // a finished round closes itself a few seconds after its last result (unless the DM may still
   // spend a Legendary Resistance on it)
@@ -885,11 +896,12 @@ function endWithTurn(who, at) {
 }
 // a creature's turn starts: its Dodge ends
 function onTurn(t) {
-  if (!t) return void (lastTurn = ''); // the fight is over: what ends with a turn goes by the clock now
+  if (!t) return fightOver(); // what a spell put on for a turn goes by the clock now
   if (!lastTurn) for (const o of game.CB.ord || []) comesBack(game.tokById(o.id), 'initiative'); // the fight's first turn
   if (lastTurn && lastTurn !== t.id) {
     endWithTurn(lastTurn, 'end');
     const late = game.tokById(lastTurn);
+    rageTurnOver(late);
     if (late) noDamage(late); // their Roll damage button went with the turn
     if (late && (late.cond || []).includes('surprised')) setCond(late, 'surprised', 0, null); // over with its first turn
   }
@@ -914,6 +926,12 @@ function onTurn(t) {
   legendaryOffer(prev, B, actAs);
 }
 let lastTurn = '';
+/** The fight has ended: what lasts until somebody's next turn, or to the end of one, is over (there isn't another). */
+function fightOver() {
+  lastTurn = '';
+  const over = new Set([...OWN_END, ...fxEnding('start of your next turn'), ...fxEnding('end of your turn')]);
+  for (const t of board.V.tokens) for (const c of over) if ((t.cond || []).includes(c) && !(t.cte && t.cte[c])) setCond(t, c, 0, null);
+}
 /** Uses a feature gives back at a moment ('short' rest, 'initiative'): Sorcerous Restoration, Superior Inspiration. */
 export function comesBack(t, on) {
   const c = t && t.k === 'p' && CLS.read && CLS.read.backOn ? charOf(t) : null;
@@ -938,6 +956,8 @@ function tick() {
   if (!V.loaded) return;
   const now = PL.clock ? PL.clock.s : 0;
   landTick();
+  rageTick();
+  dyingTick();
   // Mage Armor ends when armour is put on
   for (const t of V.tokens) {
     if (!(t.cond || []).includes('marmor')) continue;

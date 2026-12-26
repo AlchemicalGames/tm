@@ -18,6 +18,8 @@ export const B = {
   /** @type {Set<string> | 'all' | null} */
   acted: null,
   overTo: 5,
+  hold: 0, // after a refresh, until when "no fight" may only mean that the turn order hasn't arrived yet (bar-kept.js)
+  due: /** @type {any} */ (null), // a hit, or a save called, whose damage is still to roll (bar-flow.js; kept through a refresh)
   over: '', // the token whose next spell does the most damage (Overchannel)
   once: {}, // slot id → the turn its once-a-turn rider was used in (Sneak Attack, Divine Strike…)
 };

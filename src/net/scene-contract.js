@@ -25,7 +25,7 @@ export const TOKEN = {
   // bl bloodied, ic/mk the icon and picture it shows, rch a monster's reach when it is longer than 5 ft, dn knocked down, dk/dkc how it died; then what its effects' pop-up says
   own: words('sh spd insp bi ew gd hmT agn'),
   // hit points, the stat block, its sheet, what the DM table keeps for running it, and a disguised form's real numbers
-  dm: words(`hp hpMax exHp mxd mxk swb tie thp mon ch npc pid foe dmAt tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
+  dm: words(`hp hpMax exHp mxd mxk swb tie thp mon ch npc pid foe tf cmp own sum sumEnd swl swEnd zst aur forced rrN tdm ff og gres hmL
     red shield uncanny deflect ax gx tht tz ivb imu spl ccL rtl aw wk nh tp`), // mxd, mxk: maximum hit points drained, and those a long rest leaves; swb: who swallowed it; tie: conditions that end with another; nh: the condition its bar on healing ends with; ccL: the slot its concentration spell was cast with; rtl: levels above its own of what hits back; aw: Arcane Ward's hit points; wk: what any damage ends; tp: it just teleported; ax, gx: actions and items the DM added to a monster or NPC; imu: what it can't be affected by again yet; spl: how often it split
 };
 
@@ -40,7 +40,7 @@ export const AUDIENCE = {
   everyone: words('nomap map snap patch live ping spark trap wl prul wind wx wxf fx hb'),
   tv: words('view center dmhello'),
   players: words('goto pic wls roll log reveal verdict hit ann dicepic'),
-  one: words('welcome roster wait end msg sheet oa save saveEnd prompt contest coins gift cat'), // never broadcast
+  one: words('welcome roster wait twin end msg sheet oa save saveEnd prompt contest coins gift cat'), // never broadcast
 };
 
 const told = new Set();

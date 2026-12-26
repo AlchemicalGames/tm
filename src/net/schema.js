@@ -103,6 +103,7 @@ export const DOWN = {
   roster: shape({ list: arr(40, (q) => obj(q) && id(q.id) && str(64)(q.nm || '') && str(80)(q.sub || '') && (q.pic === null || q.pic === undefined || picture(300000)(q.pic))) }, { taken: arr(20, colour), nameOk: (v) => typeof v === 'boolean', camp: (v) => obj(v) && str(60)(v.nm) && str(24)(v.ic || '') }), // the campaign's name and icon (never its description)
   msg: shape({ m: str(300) }),
   wait: shape(), // waiting for the DM to let you in (nothing about the game comes until then)
+  twin: shape(), // that name is playing from another device: move it here? (the join comes again with `take`)
   end: shape({ why: str(20) }),
   hb: shape(),
   // a roll every remote screen plays (the DM decided it), and the game log (all of it, or new entries)
@@ -142,7 +143,7 @@ export const UP = {
   noop: shape(),
   // remote players
   join: shape({ pid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), ver: str(40) },
-    { name: str(200), pic: nul(picture(180000)), claim: id, ddb: int(1, 1), bid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
+    { name: str(200), pic: nul(picture(180000)), claim: id, ddb: int(1, 1), take: flag, bid: (v) => typeof v === 'string' && /^[a-z0-9]{12,40}$/.test(v), proto: int(0, 1000), col: colour, pat: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v) }),
   roster: shape({}, { ver: str(40) }),
   hb: shape(),
   need: shape(),
@@ -162,8 +163,8 @@ export const UP = {
       pend: flag, fx: str(40), of: str(24), neg: arr(4, int(0, 40)), ct: str(24), cr: int(2, 19), src: str(4), rr: int(1, 19), rd: int(1, 11), mn: int(2, 20), tri: flag, md: int(2, 4), mx: flag, types: arr(6, str(12)), dt: arr(40, int(0, 5)), how: str(1) }), // waits for the DM's verdict; its animation; adds to another roll. dice that count against it (Bane); a contest's id
   // a player sends their character (a D&D Beyond PDF read on their page, the in-app sheet or a file), and changes
   // to their own sheet in play (HP, temporary HP, slots spent, death saves, action/bonus/reaction used)
-  char: shape({ c: character }, { ed: int(0, 1) }), // ed = the player's own sheet edit (not a level-up)
-  chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), sh: sheetSt, gave: arr(4, (k) => ['a', 'b', 'r', 'x'].includes(k)) }),
+  char: shape({ c: character }, { ed: int(0, 1), was: character }), // ed = the player's own sheet edit (not a level-up); was = the sheet that edit began from
+  chset: shape({}, { hp: int(0, 9999), thp: int(0, 9999), ch: sheetSt }), // ch: what changed on the sheet's state (rules/sheet-merge.js)
   // what a player did from the Action bar that the DM table carries out (rules help: the DM can undo any of it):
   // cast a spell (concentration, a mark, a save for its target or area), a condition or marker (Dodge, getting up from
   // prone), healing, a plain action for the log, or "I don't roll that save"

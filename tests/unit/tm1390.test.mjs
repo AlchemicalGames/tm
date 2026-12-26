@@ -27,7 +27,7 @@ test('item charges stay in the sheet state, beside the class counters', () => {
   const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['arm.w' + i, 1]));
   assert.equal(Object.keys(sheetState({ rs: { ...many, ki: 1 } }).rs).length, 25, 'capped, and never at the class counters’ cost');
   const qn = Object.fromEntries(Array.from({ length: 70 }, (_, i) => [`item.a-rather-long-item-name-${i}`, 3]));
-  assert.equal(validate('up', { t: 'chset', sh: sheetState({ rs: many, qn }) }), true, 'a full pack still reaches the DM table');
+  assert.equal(validate('up', { t: 'chset', ch: { add: { rs: many, qn } } }), true, 'a full pack still reaches the DM table');
 });
 
 test('only a consumable counts down: the Armoury’s type wins, also over a basic item slot’s own tag', () => {

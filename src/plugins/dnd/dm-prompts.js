@@ -82,6 +82,7 @@ export function withdraw(pid) {
   OPEN.delete(pid);
   if (e.where === 'panel') return void (e.shut && e.shut());
   if (e.where === 'dm') return void closeBox({ sid: pid });
+  if (e.where === 'back') return;
   const p = playerOf(game.tokById(e.tok));
   if (p) toPlayer(p, { t: 'saveEnd', sid: pid });
 }
@@ -142,6 +143,20 @@ export function resendTo(p, t) {
     e.where = 'player';
     toPlayer(p, e.msg);
   }
+}
+/** The offers still open, as plain data (kept.js); one that goes by something only this page knows (`live`) isn't kept. */
+export const keepOffers = () => [...OPEN.values()].filter((e) => !e.live).map(({ live: _l, panel, shut: _s, where: _w, ...e }) => ({ ...e, ...(panel ? { box: 1 } : {}) }));
+/** Open again after a refresh: each waits a moment for its player to be back, then goes to the DM. */
+export function offersBack(list) {
+  for (const e of [...OPEN.values()]) withdraw(e.pid);
+  for (const e of list || []) OPEN.set(e.pid, { ...e, live: null, panel: null, shut: null, where: 'back' });
+  setTimeout(() => {
+    for (const e of [...OPEN.values()]) if (e.where === 'back') {
+      const t = game.tokById(e.tok);
+      if (!t || e.box) OPEN.delete(e.pid); // (the DM's own box for it can't be made again)
+      else put(e, t);
+    }
+  }, 20000);
 }
 export function promptsStart() {
   setInterval(sweep, 400);

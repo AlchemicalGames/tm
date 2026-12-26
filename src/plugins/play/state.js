@@ -25,6 +25,8 @@ export const PL = {
   holds: new Map(), // rolls whose result stays up until the DM answers: id -> { done(text), text }
   pics: new Map(), // dice pictures by token id (data URLs, sent once to each screen)
   revealHooks: [], // extra buttons on the private roll's pop-up: fn(roll) -> { buttons, choose(key, mode) } | null
+  openReveals: /** @type {null | (() => any[])} */ (null), // DM: the private rolls whose pop-up is still up (reveal.js), for the session
+  kept: /** @type {any} */ (null), // DM: what the session kept of the table's play until the live part takes it: { round, reveals }
   addToOpen: null, // DM: something changes a private roll whose pop-up is still up: fn(roll id, the roll that does) -> found (reveal.js)
   lab: null, // the Lab's table: { step }, told of every step of play (dnd/bar-lab.js); nothing asks twice there
   restHooks: [], // told of the DM's short and long rests: fn('short' | 'long')

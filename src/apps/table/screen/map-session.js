@@ -10,6 +10,7 @@ import { cancelFrame, nextFrame, draw, playerPage } from '../../../viewer/frame.
 import { RP } from '../net-link.js';
 import { prefs } from '../prefs.js';
 import { $, view, devPx, cam } from '../../../viewer/view.js';
+import { cbKept, cbRestore } from '../combat/turns.js';
 import { gameFilePick, gameLoad, isGameText } from '../combat/saved-game.js';
 import { goreReset } from './gore-marks.js';
 import { computeVisible, doorShown, shelterAt, shown } from '../../../viewer/roofs.js';
@@ -98,8 +99,26 @@ export function sessObj() {
     tpls: V.tpls,
     ...gather('session'), // wind and weather (plug-ins)
     gore: V.gore,
+    cb: cbKept(),
   };
 }
+let keptAt = 0; // when the table last changed, as of the last write
+/** Put it in this browser now. */
+function writeSession(at = Date.now()) {
+  try {
+    const s = sessObj();
+    s.at = keptAt = at; // the home page's Continue opens the newer of this and the last Save session
+    prefs.setItem(VKEY, JSON.stringify(s));
+  } catch {
+    // storage or the file may be unavailable: carry on without it
+  }
+}
+// closed or refreshed: what changed in the last moments (a turn, a save still open) is kept too
+addEventListener('pagehide', () => {
+  if (scr.ROLE !== 'dm' || !V.loaded || !(scr.saveT || keptAt)) return;
+  clearTimeout(scr.saveT);
+  writeSession(scr.saveT ? undefined : keptAt);
+});
 export function saveSession(withMap) {
   if (scr.ROLE === 'tv') return;
   scr.changedAt = Date.now(); // "Not saved" until the next Save session
@@ -107,11 +126,10 @@ export function saveSession(withMap) {
   clearTimeout(scr.saveT);
   scr.saveT = setTimeout(
     () => {
+      scr.saveT = 0;
       if (!V.loaded) return;
+      writeSession();
       try {
-        const s = sessObj();
-        s.at = Date.now(); // the home page's Continue opens the newer of this and the last Save session
-        prefs.setItem(VKEY, JSON.stringify(s));
         if (withMap) prefs.setItem(VKEY + '-map', V.raw);
       } catch {
         // storage or the file may be unavailable: carry on without it
@@ -150,6 +168,7 @@ export function restore(skipMap) {
     sndSync();
     if (!skipMap && s && m && openMap(m, s.name, s)) {
       scr.libId = s.libId || null;
+      cbRestore(s.cb);
       return true;
     }
   } catch {

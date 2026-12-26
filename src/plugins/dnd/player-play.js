@@ -11,7 +11,8 @@ import { addStyle } from './style.js';
 import { SPEED_ZERO } from '../../rules/actions.js';
 import { exhaustedSpeed, exhaustionOf } from '../../rules/condition-rules.js';
 import { setArmoury, setBookFeatures } from '../../rules/srd/load.js';
-import { BAR } from './bar-state.js';
+import { B, BAR } from './bar-state.js';
+import { keepInTab } from './bar-kept.js';
 import { sheetState } from '../../rules/character.js';
 import { pulse } from './pulse.js';
 import { sideWrap } from '../../ui/side-panel.js';
@@ -55,6 +56,8 @@ export function playerPlayStart(DN, loadPlayer) {
     }
     return rx;
   };
+  B.role = 'player';
+  keepInTab(); // an attack still waiting, damage still to roll: a refresh of the page keeps them
   startBar('player', { sheetOf: sheet, toDm: (m) => net.rpSend(m), rules: rulesOf });
   hudPanel('sheet', {
     open: () => loadPlayer().then((m) => m.toggle(true)),
@@ -165,7 +168,7 @@ function ask(t, stuck, prone) {
         const s = sheetState(DNs.sheet.st.sh);
         s.ft = (s.ft || 0) + Math.floor(spd / 2);
         DNs.sheet.st.sh = s;
-        net.rpSend({ t: 'chset', sh: s });
+        net.rpSend({ t: 'chset', ch: { add: { ft: Math.floor(spd / 2) } } });
       }
       allowUntil = Date.now() + 15000;
     }

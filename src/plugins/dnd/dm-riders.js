@@ -37,6 +37,12 @@ export function heldBy(t, by, dc, cond) {
   else if (cond === 'restrained') t.gres = 1; // until the grapple ends (or, with no grapple, until it escapes the web)
   game.tokChanged();
 }
+/** Those holds, kept through a refresh of the page (kept.js). */
+export const keepHolds = () => [...ESC].map(([id, e]) => [id, { dc: e.dc, ends: [...e.ends] }]);
+export function useHolds(list) {
+  ESC.clear();
+  for (const [id, e] of list || []) ESC.set(id, { dc: e.dc, ends: new Set(e.ends) });
+}
 /** api: { setCond, push, damage, log, compel, startSave }. */
 export const ridersStart = (a) => (api = a);
 
@@ -92,6 +98,7 @@ export const riderSave = (by, t, R, at = null) => ({
   worse: worseOf(R), wakes: !!R.wakes, marks: R.marks || null, markDur: R.dur || 0,
   onSave: R.pass ? onPass(by, t, R.pass, at) : null, immune: R.pass ? (tok) => immune(tok, by, t) : null,
   onDamage: afterDamage(by, R),
+  src: { k: 'rider', by: by.id, t: { n: t.n, aim: t.aim, area: t.area }, R, at }, // to make these again after a refresh (kept.js)
 });
 /** What a successful save does; damage of its own is rolled once for everyone who saved. */
 function onPass(by, t, pass, at) {

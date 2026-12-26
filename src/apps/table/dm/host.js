@@ -63,6 +63,7 @@ export const RS = {
   liveT: 0,
   liveM: null,
   lob: new Set(),
+  moved: new Set(), // player IDs whose character moved on to another device: they don't come back by themselves
 };
 export const rsOn = () => !!(RS && RS.on && [...RS.pl.values()].some((p) => p.on));
 export const rsCodeNew = newCode;
@@ -78,7 +79,7 @@ export function rsSave() {
   try {
     const toks = {};
     for (const [pid, p] of RS.pl) if (p.tok) toks[pid] = { tok: p.tok, name: p.name, who: p.who || '' };
-    prefs.setItem(RS_KEY, JSON.stringify(RS.on ? { on: true, code: RS.code, toks } : { on: false }));
+    prefs.setItem(RS_KEY, JSON.stringify(RS.on ? { on: true, code: RS.code, toks, moved: [...RS.moved].slice(-40) } : { on: false }));
   } catch { /* closed or gone: nothing to do */ }
 }
 /* ----- DM side ----- */
@@ -94,6 +95,7 @@ export async function rsStart(fresh) {
   RS.on = true;
   RS.pl = new Map();
   RS.away = new Set();
+  RS.moved = new Set(!fresh && sv.code === RS.code && Array.isArray(sv.moved) ? sv.moved : []);
   RS.sentId = '';
   if (!fresh && sv.code === RS.code && sv.toks && typeof sv.toks === 'object')
     for (const pid in sv.toks) {
@@ -349,6 +351,12 @@ export function rsData(ctx, d) {
     console.error(e);
   }
 }
+/** This player goes on at another device: this one is told, and doesn't try again. */
+function elsewhere(c) {
+  if (!c) return;
+  try { c.send({ t: 'end', why: 'elsewhere' }); } catch { /* closed or gone: nothing to do */ }
+  setTimeout(() => { try { c.close(); } catch { /* closed or gone: nothing to do */ } }, 400);
+}
 export async function rsJoin(ctx, d) {
   const pid = String(d.pid || '');
   if (!/^[a-z0-9]{12,40}$/.test(pid)) {
@@ -357,6 +365,7 @@ export async function rsJoin(ctx, d) {
     } catch { /* closed or gone: nothing to do */ }
     return;
   }
+  if (RS.moved.has(pid)) return elsewhere(ctx.c); // it was asleep when its player moved on
   if (String(d.ver) !== APP_VERSION) {
     try { ctx.c.send({ t: 'end', why: 'version' }); } catch { /* closed or gone: nothing to do */ }
     setTimeout(() => { try { ctx.c.close(); } catch { /* closed or gone: nothing to do */ } }, 400);
@@ -384,27 +393,32 @@ export async function rsJoin(ctx, d) {
   }
   const sub = typeof d.claim === 'string' ? (rsRosterList().find((q) => q.id === d.claim) || {}).nm || '' : ''; // Ask before letting them in
   if (!LET_IN.has(d) && !(await (await import('./host-gate.js')).gate(ctx, d, { code: RS.code, known: RS.pl.has(pid), name, sub, go: () => rsJoin(ctx, letIn(d)), onChange: rsSyncUI }))) return; // not a field a player could send
+  // The same name from another browser or device takes back the token (and character) they had. One still in use there
+  // is asked about first (a second device, or two players with one name)
+  const nm = name.toLowerCase();
+  const old = RS.pl.has(pid) || typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
+  if (old && old.on && !RS.away.has(old.tok) && !d.take) {
+    ctx.pl = null;
+    try { ctx.c.send({ t: 'twin' }); } catch { /* closed or gone: nothing to do */ }
+    return;
+  }
   let p = RS.pl.get(pid);
   let back = !!p;
   if (p) {
     if (p.conn && p.conn !== ctx.c) {
       const o = p.conn;
       p.conn = null;
-      try {
-        o.close();
-      } catch { /* closed or gone: nothing to do */ }
+      elsewhere(o);
     }
     if (!p.tok || !V.loaded || !tokById(p.tok)) p.name = name; // Their character's name stays
   } else {
     p = { pid, name, tok: null, conn: null, on: false, last: 0, pic: null, mapSig: '', tx: createSender() };
     RS.pl.set(pid, p);
-    // The same name from another browser or device takes back the token (and character) they had
-    const nm = name.toLowerCase();
-    const old = typeof d.claim === 'string' ? null : [...RS.pl.values()].find((q) => q !== p && (!q.on || RS.away.has(q.tok)) && q.tok && (!V.loaded || tokById(q.tok)) && [q.who, q.name].some((s) => String(s || '').toLowerCase() === nm));
     if (old) {
-      const oc = old.conn; // a screen that went quiet (a phone asleep) is replaced by this one
+      const oc = old.conn;
       old.conn = null;
-      if (oc) setTimeout(() => { try { oc.close(); } catch { /* closed or gone: nothing to do */ } }, 0);
+      elsewhere(oc);
+      RS.moved.add(old.pid);
       p.tok = old.tok;
       p.name = old.name;
       if (old.pc) p.pc = old.pc;
