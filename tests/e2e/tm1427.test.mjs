@@ -112,7 +112,7 @@ test('charges: two wands, how many to spend, rolled back at dawn; a magic arrow;
   await give(dm, tok, 'Arrow, +1');
   const wand = 'arm.wand-of-magic-missiles';
   assert.ok(await until(() => tab(page, 'i').then(() => page.isVisible(at('Wand of Magic Missiles')))));
-  assert.match(await page.textContent(at('Wand of Magic Missiles')), /14\/14/, 'each wand has its own');
+  assert.ok(await until(async () => /14\/14/.test(await page.textContent(at('Wand of Magic Missiles')))), 'each wand has its own'); // the count comes once the item's own data has loaded
   await page.click(at('Wand of Magic Missiles'));
   await page.locator('#dnNext button', { hasText: /^3$/ }).click();
   assert.ok(await until(async () => (await sheet(dm, tok)).rs[wand] === 3), 'three charges');

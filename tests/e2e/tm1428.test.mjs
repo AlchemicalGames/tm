@@ -150,7 +150,7 @@ test('on a phone the dice row stands clear of the buttons; a group roll starts f
 
   await run(dm, 'const P = { ...T.fx.play, ...(await T.fx.play.loadLive()) }; P.dm.dmAskGroup("Dexterity saving throw", [arg])', tok);
   await page.locator('#plGBonus').waitFor();
-  assert.equal(await page.inputValue('#plGBonus'), '2', 'from the sheet');
+  assert.ok(await until(async () => (await page.inputValue('#plGBonus')) === '2'), 'from the sheet');
   await page.fill('#plGBonus', '7');
   await page.click('#plGroup [data-g="roll"]');
   assert.ok(await until(() => run(dm, 'const P = { ...T.fx.play, ...(await T.fx.play.loadLive()) }; const r = P.PL.group.r[arg]; return !!r && r.tot - r.nat === 7', tok), 15000), 'and it can be changed');
