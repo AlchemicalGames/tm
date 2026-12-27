@@ -6,7 +6,7 @@
 import { frameTime } from '../../viewer/draw-frame.js';
 import { bldAt, bldSeen, board, OPENABLE, regionAt, roofOn, roofUp, secretHid, stampRoofUp, stampSeen, V } from '../../viewer/board.js';
 import { cellVisible } from '../../viewer/roofs.js';
-import { tilePut, wantFrame } from '../../viewer/still.js';
+import { tileObjs, tilePut, wantFrame } from '../../viewer/still.js';
 import { draw } from '../../viewer/frame.js';
 import { inRect, refreshFrames, TB, useTiles, VC } from '../../viewer/tiles.js';
 import { $, cam, panning, view, viewRect, vScratch } from '../../viewer/view.js';
@@ -42,7 +42,7 @@ export function tvCapabilities(page) {
       get rooms() { return board.rooms; },
       get drag() { return scr.DRAG; },
       bldAt, bldSeen, cellVisible, inRect, regionAt, wallsFor: () => () => false, held: '', solidFor: () => () => false, tentOver: () => -1, wayOf: () => ({ each: [], ft: 0 }), trapsUnder: () => [], springTrap: nothing, showLevel: async () => {}, roofOn, roofUp, stampRoofUp, stampSeen, secretHid, terrKey,
-      tilePut, DMGC, FX, tplCells, hides: fxHides, tplVisible, fxFire: nothing,
+      tilePut, tileObjs, DMGC, FX, tplCells, hides: fxHides, tplVisible, fxFire: nothing,
       addScar: nothing, removeScar: nothing, goreHit: nothing, goreAsh: nothing, goreFade: () => false, goreReset: nothing,
     },
     camera: {

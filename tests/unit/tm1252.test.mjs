@@ -19,9 +19,10 @@ const cmp = (a, b) => {
 test('the version in the code is the newest release (its own browser test is the newest)', () => {
   assert.match(APP_VERSION, /^TM1\.\d+\.\d+$/);
   const own = 'tm' + APP_VERSION.slice(2).replace(/\./g, '');
-  const e2e = readdirSync(REPO + 'tests/e2e').filter((f) => /^tm1\d{3}(-|\.)/.test(f)).map((f) => f.slice(0, 6)); // the TM1.10+ names
+  const e2e = readdirSync(REPO + 'tests/e2e').map((f) => /^tm1\d{3,4}(?=-|\.)/.exec(f)?.[0]).filter(Boolean); // the TM1.10+ names
+  const version = (f) => `TM1.${f.slice(3, 5)}.${f.slice(5)}`; // tm14210: TM1.42.10
   assert.ok(e2e.includes(own), `tests/e2e/${own}.test.mjs is the release's own browser test`);
-  for (const f of e2e) assert.ok(f <= own, `${f} is newer than ${APP_VERSION}: bump src/core/version.js`);
+  for (const f of e2e) assert.ok(cmp(version(f), APP_VERSION) <= 0, `${f} is newer than ${APP_VERSION}: bump src/core/version.js`);
 });
 
 test('where the private notes sit beside this repo, the newest plan or notes is this version', (t) => {

@@ -10,7 +10,7 @@ import { blob } from './wear-details.js';
 import { fxPuff } from './traps.js';
 import { ANIM_STILL, WIND } from './animated.js';
 import { ST41, V41_KEYS, blit41, spr41 } from './lairs-dungeon.js';
-import { millArms41, millBody41 } from './curios-mills.js';
+import { millArms41, millBody41, millCap, millTail, millTower } from './curios-mills.js';
 import { BUB, PORT, RIVER, bubbleFrame, fade41, halo41, mistFrame, riverFrame, sprayFrame } from './flames-effects.js';
 import { hash2 } from '../kit/tables.js';
 
@@ -257,8 +257,32 @@ export const MILLA = [
   { n: 'Smock mill, cloth sails', k: 2, v: 0, sp: 5200 },
   { n: 'Tower mill, strong wind', k: 0, v: 0, sp: 2300 },
 ];
+// how far a live mill's cap is turned from the way it was placed, so its sails (local +y) face into the wind
+function millTurn(o) {
+  let a = WIND.mill - (o.rot * Math.PI) / 180;
+  if (o.flip) a = Math.PI - a;
+  return Math.atan2(Math.cos(a), -Math.sin(a));
+}
 export function sailsFrame(g, v, t, sd) {
-  const M = MILLA[(v || 0) % MILLA.length];
+  const M = MILLA[(v || 0) % MILLA.length],
+    o = artVars.WIND_O;
+  if (WIND.live && o && t !== ANIM_STILL) {
+    const turn = millTurn(o),
+      part = (name, draw) => blit41(g, spr41(name, 5, 5, draw)),
+      turned = (draw) => {
+        g.save();
+        g.rotate(turn);
+        draw();
+        g.restore();
+      };
+    turned(() => part('milltail', millTail));
+    if (M.k !== 1) part('milltower' + M.k, (gg) => millTower(gg, M.k));
+    turned(() => {
+      part('millcap' + M.k, (gg) => millCap(gg, M.k));
+      millArms41(g, M.v, WIND.mt / M.sp + sd, false, turn);
+    });
+    return;
+  }
   blit41(
     g,
     spr41('millbody' + M.k, 5, 5, (gg) => millBody41(gg, M.k)),

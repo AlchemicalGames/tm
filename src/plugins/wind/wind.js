@@ -138,7 +138,7 @@ export function windOnOpen(s) {
   }
   WD.next = Date.now() + 60000;
   WIND.s = WLV[windEff()];
-  WIND.a = WD.ta;
+  WIND.a = WIND.mill = WD.ta;
   WD.prevE = -1;
   setTimeout(syncWindUI, 0);
 }
@@ -177,6 +177,7 @@ export function windToggle() {
       : 'Wind off: no sway, no blowing leaves.',
   );
 }
+const MILL_SPEED = 0.3; // radians a second: a windmill's cap is heavy, half a turn takes about ten seconds
 export function windStep(now) {
   const dt = Math.min(0.25, Math.max(0, (now - (WD.last || now)) / 1000));
   WD.last = now;
@@ -193,6 +194,9 @@ export function windStep(now) {
   if (Math.abs(ts - WIND.s) < 0.002) WIND.s = ts;
   WIND.a += wlAng(WIND.a, WD.ta) * Math.min(1, dt / 3);
   WIND.mt += dt * 1000 * (0.35 + WIND.s * 2.6);
+  const turn = wlAng(WIND.mill, WIND.a),
+    most = dt * MILL_SPEED;
+  WIND.mill += Math.max(-most, Math.min(most, turn));
   return Math.abs(ts - WIND.s) > 0.002 || Math.abs(wlAng(WIND.a, WD.ta)) > 0.01;
 }
 export function windShelter() {
@@ -339,7 +343,7 @@ export function load() {
     if (Number.isInteger(o.trees) && o.trees > 0) WD.trees = o.trees;
   } catch (e) {}
   WIND.live = true;
-  WIND.a = WD.ta;
+  WIND.a = WIND.mill = WD.ta;
   sceneVars.SWAY_ON = false;
   sceneVars.SWAY_LIVE = false;
   SWAYK = new Set(Object.keys(sound.SND_TREE).filter((k) => sound.SND_TREE[k] >= 0.3 && STAMPS[k]));

@@ -36,7 +36,7 @@ export { fxSound } from './sound/effects.js';
 export { fxCtx } from './tokens/effect-hover.js';
 export { peekDark, SDOOR } from '../../viewer/board.js';
 export { cellVisible } from '../../viewer/roofs.js';
-export { MOODC, moodLayers, SCR, scrDraw, tilePut, tileSig, wantFrame, WF } from '../../viewer/still.js';
+export { MOODC, moodLayers, SCR, scrDraw, tileObjs, tilePut, tileSig, wantFrame, WF } from '../../viewer/still.js';
 export { doPing, drawTvRect, rqSet } from './screen/quality.js';
 export { elevStepsG } from '../../viewer/tiles.js';
 export { rqF, vDpr } from '../../viewer/view.js';

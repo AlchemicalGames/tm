@@ -23,7 +23,8 @@ export const ANIM_STILL = 2600;
    stamps only read it through windL(). In the editor and in still frames WIND.live is false and wind-driven stamps show a
    steady light breeze. WIND_O = the animated stamp being drawn (set by drawObj) so windL() can turn the wind into its
    own rotated/flipped space and ask the viewer whether it stands somewhere sheltered (WIND.at). ---------- */
-export const WIND = { s: 0, a: 0, live: false, mt: 0, at: null };
+// mill: the way windmills face the wind; it follows `a` slowly (the wind plug-in turns it)
+export const WIND = { s: 0, a: 0, live: false, mt: 0, mill: 0, at: null };
 export const windT = () => (Date.now() % 1e7) / 1000;
 export function windGust(x, y) {
   const s = WIND.s;

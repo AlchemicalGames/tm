@@ -14,11 +14,39 @@ import { ST41, blit41, ell41, spr41 } from './lairs-dungeon.js';
    edge-on and foreshortened (its length on the map = L·cos(angle)); upper arms are drawn over lower ones and cast a shadow. */
 export const MILL_L = 2.25;
 export const MILL_HUB = 1.2;
+// The mill in three parts, bottom to top: the tail pole, the tower, and the cap (a post mill's whole body is its cap).
+// The animated mill turns the tail and the cap to the wind and leaves the tower standing.
 export function millBody41(g, kind) {
-  const wdd = '#2a1a0c';
+  millTail(g);
+  millTower(g, kind);
+  millCap(g, kind);
+}
+const wdd = '#2a1a0c';
+export function millTail(g) {
   L(g, 0, -0.6, 0, -2.05, '#5e4024', 0.07);
   RR(g, -0.24, -2.22, 0.48, 0.14, 0.04, '#7a5530', '#2a1a0c', 0.02);
   for (const x of [-0.16, 0, 0.16]) L(g, x, -2.21, x, -2.09, '#3a2414', 0.014);
+}
+export function millTower(g, kind) {
+  if (kind === 1) return;
+  if (kind === 2) {
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + TAU / 16;
+      pts.push([Math.cos(a) * 1.02, Math.sin(a) * 1.02]);
+    }
+    P(g, pts, '#a8a08e', wdd, 0.045);
+    for (const [x, y] of pts) L(g, x * 0.62, y * 0.62, x, y, 'rgba(40,30,20,.4)', 0.014);
+  } else {
+    C(g, 0, 0, 1.02, '#9a958a', '#2a2723', 0.045);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * TAU;
+      L(g, Math.cos(a) * 0.7, Math.sin(a) * 0.7, Math.cos(a) * 1, Math.sin(a) * 1, 'rgba(40,35,30,.3)', 0.012);
+    }
+  }
+  for (const s of [-1, 1]) RR(g, s * 0.98 - 0.07, -0.15, 0.14, 0.3, 0.02, '#3a2a1a', null);
+}
+export function millCap(g, kind) {
   if (kind === 1) {
     RR(g, -0.3, -1.55, 0.6, 0.75, 0.03, '#6e4a2a', wdd, 0.025);
     for (let i = 1; i < 5; i++) L(g, -0.28, -1.55 + i * 0.15, 0.28, -1.55 + i * 0.15, '#3a2414', 0.02);
@@ -41,22 +69,6 @@ export function millBody41(g, kind) {
     }
     RR(g, -0.2, 0.77, 0.4, 0.12, 0.02, '#5e4024', wdd, 0.02);
   } else {
-    if (kind === 2) {
-      const pts = [];
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU + TAU / 16;
-        pts.push([Math.cos(a) * 1.02, Math.sin(a) * 1.02]);
-      }
-      P(g, pts, '#a8a08e', wdd, 0.045);
-      for (const [x, y] of pts) L(g, x * 0.62, y * 0.62, x, y, 'rgba(40,30,20,.4)', 0.014);
-    } else {
-      C(g, 0, 0, 1.02, '#9a958a', '#2a2723', 0.045);
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * TAU;
-        L(g, Math.cos(a) * 0.7, Math.sin(a) * 0.7, Math.cos(a) * 1, Math.sin(a) * 1, 'rgba(40,35,30,.3)', 0.012);
-      }
-    }
-    for (const s of [-1, 1]) RR(g, s * 0.98 - 0.07, -0.15, 0.14, 0.3, 0.02, '#3a2a1a', null);
     P(g, ell41(0.62, 0.82, 20), kind === 2 ? '#7a5a3a' : '#6e5a40', wdd, 0.035);
     P(
       g,
@@ -93,7 +105,10 @@ export function arm41(gg, v) {
   }
   gg.restore();
 }
-export function millArms41(g, v, th, broken) {
+// turn: how far the mill is turned (radians); the sails' shadow still falls the same way as every other one
+export function millArms41(g, v, th, broken, turn = 0) {
+  const tc = Math.cos(turn),
+    ts = Math.sin(turn);
   g.save();
   g.translate(0, MILL_HUB);
   const arms = [];
@@ -104,8 +119,10 @@ export function millArms41(g, v, th, broken) {
   if (!artVars.NOGLOW)
     for (const A of arms) {
       const len = (broken && A.i === 1 ? 0.5 : 1) * MILL_L,
-        dx = 0.32 + A.s * 0.35,
-        dy = 0.42 + A.s * 0.35;
+        ex = 0.32 + A.s * 0.35,
+        ey = 0.42 + A.s * 0.35,
+        dx = ex * tc + ey * ts,
+        dy = ey * tc - ex * ts;
       g.fillStyle = 'rgba(20,14,8,.16)';
       g.beginPath();
       g.rect(Math.min(0, A.c * len) + dx, dy - 0.04, Math.abs(A.c * len), 0.22);

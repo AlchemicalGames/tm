@@ -6,6 +6,7 @@ import { moodCache } from '../engine/mood-cache.js';
 import { sceneVars } from '../engine/scene/index.js';
 import { V, peekDark } from './board.js';
 import { CAM, camDraw, camPicture } from './camera.js';
+import { crispGrid, gridStretched } from './crisp-grid.js';
 import { frameBeat, requestRender as draw } from './frame.js';
 import { cellVisible } from './roofs.js';
 import { VC, useTiles } from './tiles.js';
@@ -25,8 +26,22 @@ export function tileSig(v) {
   }
   return r;
 }
-// one tile onto G (m: undefined = picture+darkness, 1 = picture only, 2 = darkness only)
-export function tilePut(G, t, m, s, dpr, v, shx, shy, fa) {
+const tilePic = (t, c) => ({ c, k: t.k, ox: TB - t.x * t.k, oy: TB - t.y * t.k, x: t.x, y: t.y, w: t.w, h: t.h });
+// a tile's stamp layer (grid and stamps, see-through) onto g, with the map's corner at ox, oy; v: the part of the map wanted
+export function tileObjs(g, t, s, ox, oy, v) {
+  const x = t.x * s + ox,
+    y = t.y * s + oy,
+    w = t.w * s,
+    h = t.h * s,
+    crisp = gridStretched(t.k, s),
+    twin = crisp && t.twin?.objs && t.twin.stage > 0 ? t.twin : null;
+  g.clearRect(x, y, w, h);
+  if (!t.objs) return;
+  g.drawImage((twin || t).objs, TB, TB, t.cw - 2 * TB, t.ch - 2 * TB, x, y, w, h);
+  if (crisp) crispGrid(g, tilePic(t, t.objs), s, ox, oy, v, !!twin, !twin);
+}
+// one tile onto G (m: undefined = picture+darkness, 1 = picture only, 2 = darkness only; soft: leave a stretched tile's grid soft)
+export function tilePut(G, t, m, s, dpr, v, shx, shy, fa, soft) {
   if (t.stage < 3) return;
   if (t.x + t.w < v.x || t.x > v.x + v.w || t.y + t.h < v.y || t.y > v.y + v.h) return;
   const dx = (cam.panX + t.x * cam.zoom) * dpr + shx,
@@ -37,7 +52,12 @@ export function tilePut(G, t, m, s, dpr, v, shx, shy, fa) {
     sh = t.ch - 2 * TB;
   if (m !== 2) {
     G.imageSmoothingQuality = 'medium'; // 'high' when drawn smaller could make the graphics card build mipmaps each time
-    G.drawImage(t.frame, TB, TB, sw, sh, dx, dy, dw, dh);
+    const crisp = !soft && gridStretched(t.k, s),
+      twin = crisp && t.twin && t.twin.stage === 2 ? t.twin : null; // the overview without its grid (tiles.js twinStep)
+    G.drawImage((twin || t).frame, TB, TB, sw, sh, dx, dy, dw, dh);
+    if (crisp) {
+      crispGrid(G, tilePic(t, t.frame), s, cam.panX * dpr + shx, cam.panY * dpr + shy, v, !!twin);
+    }
   }
   if (m === 1) return;
   if (V.dark && !t.empty) {
@@ -181,9 +201,13 @@ export function scrHeld(vg, s, dpr, v, TSIG) {
   vg.fillStyle = '#000';
   vg.fillRect(0, 0, view.width, view.height);
   vg.imageSmoothingEnabled = true;
-  tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0);
-  if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0);
+  const P = CAM.pic,
+    held = { c: P.c, k: P.s, ox: P.ox0, oy: P.oy0, x: -P.ox0 / P.s, y: -P.oy0 / P.s, w: P.c.width / P.s, h: P.c.height / P.s },
+    covers = held.x <= v.x && held.y <= v.y && held.x + held.w >= v.x + v.w && held.y + held.h >= v.y + v.h;
+  tilePut(vg, VC.ov, undefined, s, dpr, v, 0, 0, 0, covers); // no need for crisp lines under a picture that covers them
+  if (useTiles()) for (const t of VC.tiles.values()) tilePut(vg, t, undefined, s, dpr, v, 0, 0, 0, covers);
   camDraw(vg, s, cam.panX * dpr, cam.panY * dpr);
+  crispGrid(vg, held, s, cam.panX * dpr, cam.panY * dpr, v);
 }
 /* ---------- 3. animated stamps: never drawn from scratch every frame ----------
    Fire and glow stamps (candles, torches, campfires, braziers, magic flames, glow, bubbles) play a pre-recorded 12-frame

@@ -346,13 +346,23 @@ export function tintCtx(ctx, tint) {
 }
 /**
  * Can the party see this animal? Every screen draws only these, the DM's too, and only these are sent: none in fog or
- * in a dark room (board.cellVisible), birds high overhead included. Birds on a roof need only the roof's cell
- * uncovered by fog (the room under it may be dark); cloud shadows aren't animals and always show.
+ * in a dark room (board.cellVisible). Birds on a roof or flying over one are above the rooms under it, so those may be
+ * dark: they need only the roof's cell uncovered by fog. Cloud shadows aren't animals and always show.
  */
+const fogClear = (c) => !mapScene.fogOn || sceneVars.fogRev.has(Math.floor(c.x / CELL) + ',' + Math.floor(c.y / CELL));
+const aloft = (c) => c.L === 'h' || (c.k === 'bird' && (c.z || 0) >= 0.25);
+// a bird in the air over a building the party can see from outside, or over a tent whose ground they can see
+function overRoof(c) {
+  const bi = board.bldAt(c);
+  if (bi >= 0) return board.bldSeen(bi);
+  const { V } = board,
+    r = board.regionAt(c.x, c.y);
+  return !V.dark || !V.vis || r < 0 || !!V.vis[r];
+}
 export function wlSeen(c) {
   if (c.L === 'c') return true;
-  if (c.st === 'roof') return !mapScene.fogOn || sceneVars.fogRev.has(Math.floor(c.x / CELL) + ',' + Math.floor(c.y / CELL));
-  if (!board.cellVisible(c.x, c.y)) return false;
+  if (c.st === 'roof') return fogClear(c);
+  if (aloft(c) ? !fogClear(c) || !overRoof(c) : !board.cellVisible(c.x, c.y)) return false;
   return c.L === 'h' || !isSolidCell(Math.floor(c.x / CELL), Math.floor(c.y / CELL));
 }
 export function wlDraw(vg, s, dpr, shx, shy, list, now) {

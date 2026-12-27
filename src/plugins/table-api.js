@@ -70,6 +70,7 @@
  * @property {(i: any) => boolean} secretHid
  * @property {(x: number, y: number) => string} terrKey
  * @property {any} tilePut
+ * @property {any} tileObjs
  * @property {Record<string, any>} DMGC damage type → colour
  * @property {Record<string, any>} FX
  * @property {(T: any) => any} tplCells

@@ -102,15 +102,16 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** the viewer core, `viewer/` (a layer between plug-ins and apps; it never imports v63): `view.js` (the camera `cam`, the three canvases,
   picture quality), `board.js` (`V`, the rooms, doors, secret doors), `roofs.js` (roofs, tents, `computeVisible`, `cellVisible`), `tiles.js` (overview,
-  tiles, frames and darkness, `rebuildAll`, `refreshFrames`, `viewChanged`), `still.js` (the still picture, slid during a pan), `draw-frame.js`
-  (`drawNow`, the layer order), `frame.js` (the one `draw()`), `camera.js` (smooth wheel zoom), `tile-farm.js` and `tile-worker.js` (tiles drawn off
+  tiles, frames and darkness, `rebuildAll`, `refreshFrames`, `viewChanged`), `still.js` (the still picture, slid during a pan), `crisp-grid.js`
+  (thin grid lines on a stretched picture), `draw-frame.js` (`drawNow`, the layer order), `frame.js` (the one `draw()`), `camera.js` (smooth wheel zoom), `tile-farm.js` and `tile-worker.js` (tiles drawn off
   the page), `fog-soft.js`; `engine/tile-base.js` (`baseSteps`: what a tile's ground picture is made of). What every table screen draws over the map
   (`drawOver` in `apps/table/screen/over.js`: scars, blood, spell areas, rulers, pings, door and link tags; the DM table hands in its tokens,
   hover badges and DM marks through hooks from `apps/table/screen/over-frame.js` and `quality.js`) and the few table parts the
   viewer calls are handed in by each app: `useOverlay` (`viewer/draw-frame.js`: the edge, the over-the-map drawing, traps done) and
   `onBoard` (`viewer/tiles.js`: saved, view moved).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
-- **Watch for:** tiles are built in small slices while panning. The tile worker must draw exactly what the page draws. Force both speed paths in
+- **Watch for:** tiles are built in small slices while panning. The grid is baked into each tile; one shown at another scale has it laid again. The
+  overview keeps a `twin` without the grid for that (`twinStep`), made last. The tile worker must draw exactly what the page draws. Force both speed paths in
   the test browser with `tm1:layers` and `tm1:tileWorker` set to `'1'`.
 
 ## Preparing the map before play

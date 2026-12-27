@@ -160,7 +160,7 @@ function* baseStepsRaw(t, dpr = 1) {
     G.clearRect(0, 0, t.cw, t.ch);
     step();
   } else t.objs = null;
-  if (mapScene.grid.show) drawGrid(G, s, dpr); // grid on the ground, under every stamp
+  if (mapScene.grid.show && !t.noGrid) drawGrid(G, s, dpr); // grid on the ground, under every stamp
   const jws = objs.filter((o) => JOINW.has(o.type) && inRect(o, R, CELL * 2));
   let jDone = false;
   for (const o of objs) {

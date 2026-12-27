@@ -31,7 +31,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
       wallsFor: R.wallsFor || T.wallsFor, solidFor: R.solidFor, tentOver: R.tentOver, wayOf: R.wayOf, trapsUnder: R.trapsUnder, springTrap: T.springTrap,
       showLevel: (lv) => T.vGo(lv, null, []),
       roofOn: T.roofOn, roofUp: T.roofUp, stampRoofUp: T.stampRoofUp, stampSeen: T.stampSeen, secretHid: T.secretHid, terrKey: T.terrKey,
-      tilePut: T.tilePut, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, hides: T.fxHides, tplVisible: T.tplVisible, fxFire: T.fxFire,
+      tilePut: T.tilePut, tileObjs: T.tileObjs, DMGC: T.DMGC, FX: T.FX, tplCells: T.tplCells, hides: T.fxHides, tplVisible: T.tplVisible, fxFire: T.fxFire,
       addScar: T.addScar, removeScar: T.removeScar, goreHit: T.goreHit, goreAsh: T.goreAsh, goreFade: T.goreFade, goreReset: T.goreReset,
     },
     camera: {

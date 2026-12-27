@@ -9,6 +9,7 @@ import { drawMood, drawObj, drawPaper, drawWallNet, floorClip, fogMask, isSolidC
 import { CELL, JOINW, STAMPS } from '../stamps/art/index.js';
 import { CHESTS, CLICK, OPENABLE, V, WINDOWS, bldAt, board, isTree, maskType, roofOn, secretHid, stampRoofShown } from './board.js';
 import { CAM, camHold, camMoving, camReset } from './camera.js';
+import { gridStretched } from './crisp-grid.js';
 import { softFill } from './fog-soft.js';
 import { requestRender as draw } from './frame.js';
 import { PREP, prepHook } from './prep-hook.js';
@@ -534,9 +535,34 @@ export function pump() {
       }
     }
   }
+  if (!more) twinSoon(TWIN_WAIT);
   busy(more && screenMissing());
   draw();
   if (more) VC.job = setTimeout(pump, moving ? 12 : 0);
+}
+// The overview once more without its grid, made when there is nothing else to do: stretched far under tiles still to come, it
+// gets crisp grid lines of its own (crisp-grid.js), and there must be no soft ones under them. In small slices with rests
+// between, and one drawing at the end, so whatever loads or plays meanwhile isn't slowed.
+const TWIN_WAIT = 1500;
+const TWIN_REST = 40;
+let twinT = 0;
+function twinSoon(ms) {
+  clearTimeout(twinT);
+  if (VC.ov.twin?.stage !== 2 && mapScene.grid.show && mapScene.grid.style !== 'dots') twinT = setTimeout(twinStep, ms);
+}
+function twinStep() {
+  const { ov } = VC;
+  if (!V.loaded || !ov) return;
+  if (VC.job || camMoving()) return twinSoon(TWIN_WAIT); // tiles first
+  ov.twin ||= Object.assign(newTile(ov.k, ov.x, ov.y, ov.w, ov.h), { noGrid: true });
+  const t = ov.twin;
+  sceneVars.TILE_DL = performance.now() + 6;
+  while (t.stage < 2 && performance.now() < sceneVars.TILE_DL) stepTile(t);
+  if (t.stage < 2) return twinSoon(TWIN_REST);
+  // the still picture is drawn again with it, if the stretched overview is in sight now
+  if (!gridStretched(ov.k, cam.zoom * vDpr()) || (useTiles() && !screenMissing())) return;
+  ov.v = (ov.v || 0) + 1;
+  draw();
 }
 export function schedule() {
   if (!VC.job) VC.job = setTimeout(pump, 0);
@@ -580,7 +606,7 @@ export async function rebuildAll() {
     fitK = Math.min((view.clientWidth * dpr) / MW, (view.clientHeight * dpr) / MH),
     k = Math.min(fitK, Math.sqrt(OV_CAP / (MW * MH)));
   const ov = newTile(k, 0, 0, MW, MH);
-  if (!(await runSliced(baseSteps(ov), alive))) return;
+  if (!(await runSliced(baseSteps(ov, dpr), alive))) return;
   buildFrame(ov);
   buildDark(ov);
   VC.ov = ov;
@@ -621,6 +647,8 @@ export function refreshFrames(fade, was) {
     touched = areas && ((t) => touches(areas, tRect(t))),
     waiting = VC.redo || new Set(); // tiles still showing what was there before an earlier change
   VC.redo = new Set();
+  if (VC.ov.twin?.stage === 2) Object.assign(VC.ov.twin, { stage: 1, fit: null }); // it shows the old state: made again last (twinStep)
+  else if (VC.ov.twin) VC.ov.twin.fit = null;
   for (const t of new Set(all)) {
     if (t.stage < 1) continue;
     if (touched && t.stage === 3 && !waiting.has(t) && !touched(t)) {

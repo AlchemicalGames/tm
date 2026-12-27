@@ -216,12 +216,7 @@ function cutUnder(g, o, s, ri, R) {
   mg.clearRect(0, 0, sz, sz);
   mg.imageSmoothingEnabled = true;
   for (const t of tilesUnder(o, R, pageTiles())) {
-    const dx = (t.x - o.x) * s + ri,
-      dy = (t.y - o.y) * s + ri,
-      dw = t.w * s,
-      dh = t.h * s;
-    mg.clearRect(dx, dy, dw, dh);
-    if (t.objs) mg.drawImage(t.objs, board.TB, board.TB, t.cw - 2 * board.TB, t.ch - 2 * board.TB, dx, dy, dw, dh);
+    board.tileObjs(mg, t, s, ri - o.x * s, ri - o.y * s, { x: o.x - ri / s, y: o.y - ri / s, w: sz / s, h: sz / s });
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'destination-out';

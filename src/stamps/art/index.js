@@ -242,7 +242,7 @@ export {
   web41,
 } from './lairs-dungeon.js';
 export { BARW, keg41, mug41 } from './interiors-town.js';
-export { MILL_HUB, MILL_L, arm41, millArms41, millBody41, wheel41 } from './curios-mills.js';
+export { MILL_HUB, MILL_L, arm41, millArms41, millBody41, millCap, millTail, millTower, wheel41 } from './curios-mills.js';
 export { cactus41 } from './workshops-graves.js';
 export {
   ARC,
