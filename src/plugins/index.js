@@ -26,7 +26,7 @@ const wet = (x) => !!x && (!!x.tg && x.tg !== 'clear' || x.wet > 0 || x.snow > 0
 const WANTS = {
   wind: { open: () => false, tvApply: (S) => blowing(S && S.wind), tvMessage: (m) => m.t === 'wind' && blowing(m.w) },
   weather: { open: () => false, tvApply: (S) => wet(S && S.wx), tvMessage: (m) => (m.t === 'wx' && wet(m.w)) || m.t === 'wxf', remoteMessage: (m) => m.t === 'wxf' },
-  wildlife: { open: () => false, tvMessage: (m) => m.t === 'wl' && !!m.c && m.c.length > 0, remoteMessage: (m) => m.t === 'wls' },
+  wildlife: { tvApply: (S) => !!S && !!S.wl && !!S.wl.on }, // the DM's Wildlife switch is on: this page makes its own animals
 };
 const ROLES = { wind: ['dm', 'tv', 'player'], weather: ['dm', 'tv', 'player'], wildlife: ['dm', 'tv', 'player'] };
 

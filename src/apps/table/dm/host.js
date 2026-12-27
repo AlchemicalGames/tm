@@ -617,8 +617,9 @@ export function rsFwd(m) {
     }
     case 'spark':
     case 'ping':
-    case 'wl':
       rsToLv(mapScene.cur, m);
+      return;
+    case 'wl': // the TV's animals: a player's page makes its own
       return;
     case 'prul':
       rsToLv(m.lv, m);

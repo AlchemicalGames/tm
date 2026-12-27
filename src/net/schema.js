@@ -66,7 +66,7 @@ const viewState = (s) =>
       found: indexList, open: indexList, sprung: indexList, entered: indexList, seen: indexList, manual: indexList,
       seeds: arr(200000, (e) => Array.isArray(e) && e.length === 2), fog: nul(arr(1e6, str(16))),
       dark: flag, sticky: flag, grid: flag, anim: flag, diag: str(20), look: obj,
-      tokens: arr(2000, obj), tpls: arr(2000, obj), scars: arr(5000, any), wind: any, wx: any, cb: any, gore: any,
+      tokens: arr(2000, obj), tpls: arr(2000, obj), scars: arr(5000, any), wind: any, wx: any, wl: obj, cb: any, gore: any,
       shown: arr(200000, (e) => Array.isArray(e) && e.length === 2 && int(0, 1e7)(e[0]) && obj(e[1])),
     },
   )(s);
@@ -93,7 +93,6 @@ export const DOWN = {
   spark: shape({ x: isNum, y: isNum }, { r: isNum, seed: isNum, small: flag, dl: isNum }),
   trap: shape({ i: int(0, 1e7), seed: isNum }, { o: obj }), // o: the trap itself, for the TV
   wl: shape({}, { lv: level, c: arr(5000, any) }),
-  wls: shape({ k: str(40), x: isNum, y: isNum }, { n: any }),
   wind: shape({ w: any }),
   wx: shape({ w: any }),
   wxf: shape(),

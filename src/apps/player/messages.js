@@ -93,9 +93,6 @@ export function rpRecv(m) {
       else PRUL.delete(m.k);
       draw();
       return;
-    case 'wls':
-      ask('remoteMessage', m); // the wildlife plug-in
-      return;
     case 'view':
     case 'center':
     case 'dmhello':

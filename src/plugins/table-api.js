@@ -114,7 +114,7 @@
 /**
  * The other screens.
  * Reads: `role`, `RS` (the DM's table: joined players), `RP` and `RPS` (a player's page: its link and state), `TV`, `rsOn`, `dmOn`.
- * Changes: nothing here; `rsTo` (DM → one player), `rpSend` (player → DM), `tvSend` (DM → every screen), `tvPush` and `rsWls` send.
+ * Changes: nothing here; `rsTo` (DM → one player), `rpSend` (player → DM), `tvSend` (DM → every screen), `tvPush` (the state again) send.
  * @typedef {object} Net
  * @property {'dm' | 'tv' | 'player'} role
  * @property {any} RS
@@ -127,7 +127,6 @@
  * @property {(m: any) => void} rpSend
  * @property {(m: any) => void} tvSend
  * @property {() => void} tvPush
- * @property {(k: any, c: any, n?: any) => void} rsWls
  */
 
 /**

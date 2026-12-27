@@ -5,7 +5,7 @@ import * as part1 from './wildlife.js';
 import * as part4 from './animal-art.js';
 import * as part5 from './wildlife-frame.js';
 import * as part6 from './shelter.js';
-import { board } from '../table-api.js';
+import { board, camera, net } from '../table-api.js';
 import { WL, wlPick } from './wildlife.js';
 import { wlSnd } from './animal-art.js';
 import { wlFrame, wlRecv } from './wildlife-frame.js';
@@ -36,7 +36,17 @@ export const plugin = {
       WL.mouse = { x: p.x, y: p.y, t: performance.now() };
     },
     tvMessage: (m) => m.t === 'wl' && (board.V.loaded && wlRecv(m), true),
-    remoteMessage: (m) => m.t === 'wls' && (board.V.loaded && wlSnd(m.k, { x: +m.x, y: +m.y }, m.n), true),
+    tvPack: () => ({ wl: { on: WL.on ? 1 : 0, amt: WL.amt } }), // the DM's switch and How many, for players' own animals
+    tvApply(S) {
+      if (!net.RP || !S || !S.wl) return;
+      const on = !!S.wl.on,
+        amt = +S.wl.amt > 0 && +S.wl.amt <= 3 ? +S.wl.amt : 1;
+      if (on === WL.on && amt === WL.amt) return;
+      WL.on = on;
+      if (amt !== WL.amt) WL.sig = ''; // made again with the new number
+      WL.amt = amt;
+      camera.draw();
+    },
     soundTest(kind) {
       if (kind !== 'wildlife') return false;
       WL.sndAt = {};

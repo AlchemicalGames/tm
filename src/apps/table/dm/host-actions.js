@@ -579,18 +579,7 @@ export function rsSpell(p, t, T) {
   tokChanged();
   if (!$('tplPanel').hidden) renderTplPanel();
 }
-// Sounds for remote screens: the animals' calls happen in the DM window, so they're passed on (players play them themselves)
-export const RS_WLS = {};
-export function rsWls(k, c, n) {
-  if (scr.ROLE === 'dm' && k && c && rsOn()) {
-    const now = performance.now();
-    if (now - (RS_WLS[k] || 0) < 900) return;
-    RS_WLS[k] = now;
-    rsToLv(mapScene.cur, { t: 'wls', k, x: c.x, y: c.y, n });
-  }
-}
-// was a wrapper round wlSnd (no monkey-patching): wlSnd calls it through net-link.js
-linkRemote({ rs: RS, rsOn, rsFwd, rsSyncUI, rsRosterAll, rsWls });
+linkRemote({ rs: RS, rsOn, rsFwd, rsSyncUI, rsRosterAll });
 
 // "Joining: The Lost Mine": the hosted campaign's name and icon (its description may hold secrets: never sent)
 export function rsCamp() {

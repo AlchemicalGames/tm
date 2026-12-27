@@ -12,7 +12,7 @@ const words = (text) => new Set(text.split(/\s+/).filter(Boolean));
 /** The table's state (one level, as a screen gets it). */
 export const STATE = {
   everyone: words(`id lvl found open sprung seeds entered seen manual fog dark sticky grid look anim diag
-    tokens tpls scars gore cb wind wx ck gr fxw`),
+    tokens tpls scars gore cb wind wx wl ck gr fxw`),
   tv: words('shown'), // the hidden things found and the traps sprung so far: [[number, object]]
   dm: words(''),
 };
@@ -37,9 +37,9 @@ export const AREA = {
 
 /** Who a message may go to. A type that isn't here goes to nobody. */
 export const AUDIENCE = {
-  everyone: words('nomap map snap patch live ping spark trap wl prul wind wx wxf fx hb'),
-  tv: words('view center dmhello'),
-  players: words('goto pic wls roll log reveal verdict hit ann dicepic'),
+  everyone: words('nomap map snap patch live ping spark trap prul wind wx wxf fx hb'),
+  tv: words('view center dmhello wl'),
+  players: words('goto pic roll log reveal verdict hit ann dicepic'),
   one: words('welcome roster wait twin end msg sheet oa save saveEnd prompt contest coins gift cat'), // never broadcast
 };
 

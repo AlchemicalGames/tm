@@ -777,6 +777,7 @@ export function wlActiveTest() {
 
 /** v63's load-time code for this part, in its order: run once when the plug-in starts. */
 export function load() {
+  if (net.RP) return; // a player's page (its role is 'tv', with RP) follows the DM's switch (tvApply), not a DM's setting in this browser
   try {
     const o = JSON.parse(ui.prefs.getItem('wl') || '{}');
     if (typeof o.on === 'boolean') WL.on = o.on;

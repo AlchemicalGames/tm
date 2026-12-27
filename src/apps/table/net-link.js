@@ -18,7 +18,6 @@ export const rsFwd = (m) => impl.rsFwd?.(m);
 export const forTv = (m) => impl.forTv?.(m) || null;
 export const rsSyncUI = () => impl.rsSyncUI?.();
 export const rsRosterAll = () => impl.rsRosterAll?.();
-export const rsWls = (k, c, n) => impl.rsWls?.(k, c, n);
 // the party on every level, and the way each token walked (dm/party-levels.js, dm/ways.js): the DM table only
 export const walked = (t, from) => impl.walked?.(t, from);
 export const lightParty = () => impl.lightParty?.();

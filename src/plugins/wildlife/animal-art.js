@@ -45,9 +45,8 @@ export function wlRevealed(old, H) {
     }
   }
 }
-/* ---------- sounds (DM computer only, Wildlife slider) ---------- */
+/* ---------- sounds (the DM's computer and players' pages, each for its own animals; Wildlife slider) ---------- */
 export function wlSnd(kind, c, n) {
-  net.rsWls(kind, c, n); // v63 wrapped wlSnd to pass animal calls on to remote screens (the remote code's own limits apply)
   if (!kind || (net.role === 'tv' && !net.RP)) return;
   const now = performance.now();
   if (now - (WL.sndAt[kind] || 0) < 900) return;

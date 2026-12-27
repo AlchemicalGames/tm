@@ -398,11 +398,11 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `plugins/wind/`, `plugins/weather/`, `plugins/wildlife/`, `plugins/ambience/`, `plugins/animated/`, run by `plugins/host.js` (the hooks and layers are listed at its top),
   added in `plugins/index.js`.
-- **Messages:** `wind`, `wx`, `wxf`, `wl`, `wls`.
+- **Messages:** `wind`, `wx`, `wxf`, `wl` (the TV's animals); `wl` in the state (the DM's switch and How many).
 - **Tests:** `tests/e2e/effects.test.mjs` (golden, frame by frame), `tests/unit/plugins.test.mjs`, `tests/e2e/tm071.test.mjs`,
   `tests/e2e/tm1382.test.mjs` (wildlife on players' pages).
-- **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). Only the DM's window runs the animals; the TV and players draw
-  what it sends (`wl`). Every screen draws, and the DM sends, only animals the party can see (`wlSeen`: fog and dark rooms). A player's
+- **Watch for:** a player's page loads them late (`plugins/host-lazy.js`). The DM's window runs the animals and the TV draws
+  what it sends (`wl`). A player's page runs its own, so they go on whatever the DM's window does. Every screen draws only animals the party can see (`wlSeen`: fog and dark rooms). A player's
   Settings → Animals hides them on that screen only (`core/animals.js`); the DM's switch is Settings → World. Wind never stops while the camera moves. Which trees sway is fixed per tree and zoom
   (`plugins/wind/sway-pick.js`, drawn by `tree-crowns.js`), so the tiles can leave them out.
 

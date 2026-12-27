@@ -15,7 +15,8 @@ The lists are code: `src/net/scene-contract.js` (which fields, which messages, a
 | `patch` | What changed since `seq - 1`: `v`, `seq`, `d` | yes | yes |
 | `view`, `center` | Where the DM is looking | yes | as `goto` |
 | `live` | The ruler, a drag, an area being aimed | what the party can see | what the party can see |
-| `trap`, `spark`, `ping`, `wl`, `prul`, `wind`, `wx`, `wxf`, `fx` | Moments | yes (`fx`: only the finisher) | yes |
+| `trap`, `spark`, `ping`, `prul`, `wind`, `wx`, `wxf`, `fx` | Moments | yes (`fx`: only the finisher) | yes |
+| `wl` | The DM window's animals | yes | no: a player's page makes its own |
 | `pic` | A token's picture | no (it draws no tokens) | the first time they see that creature |
 | Rolls, the log, verdicts, hits | What happened | no | yes, never a secret one |
 | `sheet`, `save`, `prompt`, `gift`, `coins`, `msg`… | One player's own business | no | that player only, never broadcast |

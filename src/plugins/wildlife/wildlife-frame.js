@@ -427,13 +427,9 @@ export function wlDraw(vg, s, dpr, shx, shy, list, now) {
 }
 /* ---------- the frame hook ---------- */
 export function wlFrame(vg, s, dpr, shx, shy, now) {
-  // The DM's window runs the animals; the TV and players' pages draw what it sends, so everyone sees the same ones.
-  // A player can hide them on their own screen (Settings → Animals).
-  if (net.role !== 'dm') {
-    if (net.role === 'player' && !animalsShown()) {
-      WL.rx.clear();
-      return;
-    }
+  // The TV draws the animals the DM's window sends. A player's page runs its own, so they never depend on the DM's window
+  // (minimised, on another level, zoomed out); theirs are in other places than the DM's.
+  if (net.role === 'tv' && !net.RP) {
     const sg = wlSig();
     if (WL.sig !== sg) {
       WL.sig = sg;
@@ -451,7 +447,8 @@ export function wlFrame(vg, s, dpr, shx, shy, now) {
     return;
   }
   if (camera.dmStill()) return; // v56: the DM window runs the animals on a timer for the TV (wlStepOnly) and doesn't draw them
-  if (!WL.on || !sceneVars.ANIM_ON || !board.V.loaded) {
+  // off: the DM's Wildlife switch; for a player also their own (Settings → Animals), whatever the DM's animation setting
+  if (!WL.on || !(net.RP ? animalsShown() : sceneVars.ANIM_ON) || !board.V.loaded) {
     if (WL.list.length || WL.sig) {
       WL.list = [];
       WL.groups = [];
@@ -502,7 +499,7 @@ export function wlPack(c) {
   ];
 }
 export function wlSendTv(now, force) {
-  if (net.role !== 'dm' || !(net.TV.linked || net.rsOn())) return;
+  if (net.role !== 'dm' || !net.TV.linked) return;
   if (!force && now - WL.tvAt < 90) return;
   WL.tvAt = now;
   const v = camera.viewRect(),
@@ -512,10 +509,7 @@ export function wlSendTv(now, force) {
     (c) =>
       active(c) &&
       wlSeen(c) &&
-      (net.rsOn() ||
-        c.L === 'c' ||
-        c.L === 'h' ||
-        (c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad)),
+      (c.L === 'c' || c.L === 'h' || (c.x > v.x - pad && c.y > v.y - pad && c.x < v.x + v.w + pad && c.y < v.y + v.h + pad)),
   );
   net.tvSend({ t: 'wl', lv: mapScene.cur, c: L.map(wlPack) });
 }
@@ -610,6 +604,7 @@ export function wlToggle() {
     WL.groups = [];
     wlSendTv(performance.now(), true);
   }
+  net.tvPush(); // players' pages follow the switch
   camera.draw();
   ui.toast(
     WL.on
@@ -654,6 +649,7 @@ export function load() {
         WL.amt = +e.target.value || 1;
         wlSave();
         WL.sig = '';
+        net.tvPush();
         camera.draw();
       };
     camera.view.addEventListener('pointerleave', () => {

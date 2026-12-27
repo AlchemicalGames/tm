@@ -63,7 +63,7 @@ export function tvCapabilities(page) {
     net: {
       get role() { return /** @type {'dm' | 'tv' | 'player'} */ (scr.ROLE); },
       RS: null, RP: null, RPS: null, TV, rsOn: () => false, dmOn,
-      rsTo: undefined, rpSend: nothing, tvSend, tvPush: nothing, rsWls: nothing,
+      rsTo: undefined, rpSend: nothing, tvSend, tvPush: nothing,
     },
     ui: {
       $, toast, prefs: page.prefs, uiScale: page.uiScale, PANELS: [],

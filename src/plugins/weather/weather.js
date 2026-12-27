@@ -111,7 +111,7 @@ export function wxNow() {
   return b;
 }
 export function wxWild() {
-  if (wxUnder()) return 0;
+  if (!wxUnder || wxUnder()) return 0; // not set: a player's page whose weather hasn't started (none yet), while its animals ask
   const n = wxNow();
   return n === 'storm' || n === 'hail' || n === 'blizzard' ? 5 : n === 'rain' || n === 'snow' ? 4 : 0;
 }

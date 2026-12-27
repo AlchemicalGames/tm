@@ -53,7 +53,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
     net: {
       get role() { return /** @type {'dm' | 'player' | 'tv'} */ (scr.ROLE); },
       RS: link.RS, RP: link.RP, RPS: link.RPS, TV: T.TV, rsOn: link.rsOn, dmOn: T.dmOn,
-      rsTo: R.rsTo, rpSend: link.rpSend, tvSend: T.tvSend, tvPush: T.tvPush, rsWls: link.rsWls,
+      rsTo: R.rsTo, rpSend: link.rpSend, tvSend: T.tvSend, tvPush: T.tvPush,
     },
     ui: {
       $: T.$, toast: T.toast, prefs: page.prefs, uiScale: page.uiScale, PANELS: T.PANELS,
