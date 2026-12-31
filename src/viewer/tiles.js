@@ -105,14 +105,17 @@ function* frameStepsRaw(t) {
   // swaying trees the players can't see (dark rooms, fog) stand at rest in the tile, under its darkness; the live
   // layer draws only the ones they can see. The frame is redone when that changes (refreshFrames).
   const SS = sceneVars.SWAYSET;
-  if (SS && SS.size) {
-    sceneVars.SWAY_LIVE = true;
-    try {
-      for (const o of SS) if (inRect(o, R) && sceneVars.swayHidden(o.x, o.y)) drawObj(g, o, 1, ppc);
-    } finally {
-      sceneVars.SWAY_LIVE = false;
+  if (SS)
+    for (const o of SS) {
+      if (!inRect(o, R) || !sceneVars.swayHidden(o.x, o.y)) continue;
+      sceneVars.SWAY_LIVE = true;
+      try {
+        drawObj(g, o, 1, ppc);
+      } finally {
+        sceneVars.SWAY_LIVE = false;
+      }
+      if (late()) yield;
     }
-  }
   for (let i = 0; i < objs.length; i++) {
     const o = objs[i];
     if (!CHESTS.has(o.type) || (o.hid && !V.found.has(i)) || !inRect(o, R)) continue;
@@ -171,6 +174,7 @@ function* frameStepsRaw(t) {
           drawObj(g, o, 1, ppc);
           sceneVars.SWAY_LIVE = false;
         }
+        if (late()) yield;
       }
   }
   g.restore();
@@ -492,7 +496,7 @@ export function tileFor(n) {
 }
 export const useTiles = () => !!VC.ov && VC.k > VC.ov.k * 1.15;
 // at (about) the overview's scale, the overview is all we need
-// do tile work for ~12 ms, then let the page breathe; repeats until every needed tile is finished
+// do tile work for ~6 ms, then let the page breathe; repeats until every needed tile is finished
 export const screenMissing = () =>
   useTiles() && neededTiles(VC.k).some((n) => n.inV && ((VC.tiles.get(n.key) || {}).stage || 0) < 3);
 export function pump() {
@@ -500,9 +504,10 @@ export function pump() {
   if (!V.loaded || !VC.ov) return;
   const worked = fpWork('map tiles');
   const t0 = performance.now();
-  // while the camera moves: about 4 ms of tile work, once a frame (the old tile shows meanwhile); when still, 12 ms
+  // while the camera moves: about 4 ms of tile work, once a frame (the old tile shows meanwhile); when still, 6 ms at a
+  // time, one after the other: a frame that comes due waits no longer than that
   const moving = camMoving(),
-    budget = moving ? 4 : 12;
+    budget = moving ? 4 : 6;
   sceneVars.TILE_DL = t0 + budget;
   let more = redoSome(t0);
   if (screenMissing()) busy(true);
@@ -637,7 +642,7 @@ export function refreshState(fade, was) {
   ON.saved?.();
   draw();
 }
-export function refreshFrames(fade, was, budget = REDO_MS) {
+export function refreshFrames(fade, was, budget = fade ? NOTHING_NOW : REDO_MS) {
   fade = fade && V.dark && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   VC.prev = null; // old-zoom tiles would show the old state
   const order = useTiles() ? neededTiles(VC.k).filter((n) => n.inV).map((n) => n.key) : [],
@@ -663,6 +668,7 @@ export function refreshFrames(fade, was, budget = REDO_MS) {
     t.re = null;
     if (t === VC.ov || need.has(t.key)) {
       if (performance.now() - t0 > budget && t.stage === 3 && (t !== VC.ov || !screenMissing())) {
+        t.old = null; // an earlier fade ends here
         VC.redo.add(t);
         continue;
       }
@@ -674,7 +680,7 @@ export function refreshFrames(fade, was, budget = REDO_MS) {
       t.stage = 1;
     }
   }
-  VC.fade = fade ? { t0: performance.now(), dur: 650 } : null;
+  VC.fade = fade ? { t0: performance.now(), dur: 650, wait: VC.redo.size ? performance.now() + 400 : 0 } : null;
   if (PREP.stale) PREP.stale(touched);
   schedule();
   worked();
@@ -720,13 +726,16 @@ export function buildFrame(t) {
 }
 /* ---------- tiles redone in the background after a door opens (refreshFrames) ---------- */
 export const REDO_MS = 25;
-// ...and when the pointer only passes over a roof or a mill, which happens all the time
-const PEEK_MS = 4;
+// a change that fades in (a door, a light), or a roof or mill lifting under the pointer, is drawn wholly in the background: a whole tile at once was a 25 ms hitch, and
+// the fade starts when the first tile is ready (VC.fade.wait: until then, or that time at the latest)
+const NOTHING_NOW = -1;
 // a copy of the tile (sharing its ground picture) gets the new frame and darkness in steps; then they swap in
 export function redoStep(t) {
   if (!t.re) t.re = { ...t, frame: null, dark: null, old: null, fit: null, re: null, stage: 1 };
   stepTile(t.re);
   if (t.re.stage < 3) return false;
+  if (VC.fade?.wait) Object.assign(VC.fade, { t0: performance.now(), wait: 0 });
+  releaseTile({ frame: t.frame, dark: VC.fade ? t.old : t.dark }); // for the next tile
   t.old = VC.fade ? t.dark : null;
   t.frame = t.re.frame;
   t.dark = t.re.dark;
@@ -818,7 +827,7 @@ export function millPeek(p) {
     }
   if (m === (V.peekM || null)) return;
   V.peekM = m;
-  if (V.loaded && VC.ov) refreshFrames(false, null, PEEK_MS);
+  if (V.loaded && VC.ov) refreshFrames(false, null, NOTHING_NOW);
   draw();
 }
 export function setPeek(r) {
@@ -830,7 +839,7 @@ export function setPeek(r) {
   V.peekB = b;
   V.peekO = o;
   V.peekS = si;
-  if (V.loaded && VC.ov) refreshFrames(false, was, PEEK_MS);
+  if (V.loaded && VC.ov) refreshFrames(false, was, NOTHING_NOW);
   draw();
 }
 // raised ground outlines worked out a few ms at a time while a map opens (was one long freeze on maps with raised ground)

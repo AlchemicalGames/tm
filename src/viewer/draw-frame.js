@@ -120,6 +120,7 @@ export function drawFrame(fp) {
     v = viewRect();
   let fa = 0;
   if (VC.fade) {
+    if (VC.fade.wait > performance.now()) VC.fade.t0 = now; // its first tile is still being made (tiles.js)
     const t = (now - VC.fade.t0) / VC.fade.dur;
     if (t >= 1) VC.fade = null;
     else fa = 1 - t * t * (3 - 2 * t);

@@ -15,6 +15,12 @@ function echoTo(A, bus) {
   return cv;
 }
 
+/** Makes the echoes ahead (behind the loading bar): the first bird call of a game used to hold up its frame. */
+export function echoesAhead() {
+  const A = sfxCtx();
+  if (A) for (const cat of ['doors', 'stairs', 'spells', 'weather', 'wildlife']) if (sndGain(cat)) echoTo(A, sndBus(cat));
+}
+
 /** One sound of kind cat at volume vol, with wet of echo; null when it would not be heard. */
 export function sfxKit(vol, wet, cat) {
   if (!sndGain(cat)) return null;

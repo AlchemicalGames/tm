@@ -185,6 +185,8 @@ export function sprite(type, res, v, sk, jl) {
       og.drawImage(sil, 0, 0);
       og.restore();
     } else og.drawImage(sil, 0, 0);
+    // done with: given back now. Left to the browser, hundreds of them were cleared up at once, a pause of up to 300 ms
+    art.width = sil.width = 0;
   }
   if (jl) {
     inkC = mk();

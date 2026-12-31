@@ -110,7 +110,7 @@ One short section per feature: who owns it, the main functions, the messages it 
   viewer calls are handed in by each app: `useOverlay` (`viewer/draw-frame.js`: the edge, the over-the-map drawing, traps done) and
   `onBoard` (`viewer/tiles.js`: saved, view moved).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
-- **Watch for:** the graphics card is shared by every page: long bursts of drawing stall them all, even from the worker, so it draws a tile in slices with rests
+- **Watch for:** give a canvas back when done with it (`width = 0`, or `releaseTile`): left to the browser, thousands are cleared up at once, a pause of up to 300 ms. Never key kept pictures on objects made each frame. The graphics card is shared by every page: long bursts of drawing stall them all, even from the worker, so it draws a tile in slices with rests
   (`tile-worker.js`) and makes the level's ground textures when the level comes (`warmUp`). While it is busy a tile waits for it (`farmWaits`). Never read a big canvas
   back (`getImageData`): stamps over 384 px find their pen slips on a small copy (`ringOf`). Tiles are built in small slices while panning. The grid is baked into each tile; one shown at another scale has it laid again. The
   overview keeps a `twin` without the grid for that (`twinStep`), made last. The tile worker must draw exactly what the page draws. Force both speed paths in
@@ -121,7 +121,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 - **Owner:** `viewer/prepare.js` (the bar, every tile of the level, zoom steps while still, the memory budget), reached through the adapter
   `viewer/prep-hook.js`; the setting is in `core/prepare.js`.
 - **Tests:** `tests/e2e/tm1261.test.mjs`, `tests/unit/tm1261.test.mjs`.
-- **Watch for:** on by default everywhere except automated browsers. Prepared tiles are the table's own tiles, never a second copy.
+- **Watch for:** the bar also draws the next two zoom steps in (`zoomsIn`) and every look of a token (`tokens`): a kind of drawing the graphics card meets for the first time can stall it 200 ms. On by default everywhere except automated browsers. Prepared tiles are the table's own tiles, never a second copy.
 
 ## Map editor
 

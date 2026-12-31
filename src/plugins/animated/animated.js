@@ -232,7 +232,7 @@ function growScratch(n) {
 }
 // the last loop of each animated stamp kind made at any zoom (a stand-in while the loop is made at a new zoom)
 export const ALS = new Map();
-export const AB = { dl: 0, late: false };
+export const AB = { dl: 0, late: false, s: 0, zoomed: -1e9 }; // s, zoomed: the zoom drawn last and when it changed
 const UND = [],
   OVR = [];
 export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
@@ -242,7 +242,9 @@ export function animPass(vg, s, dpr, shx, shy, v, now, TSIG) {
   und.length = ovr.length = 0;
   for (const o of animObjs()) if (o !== board.V.peekM && board.inRect(o, v) && animShown(o)) (STAMPS[o.type].under ? und : ovr).push(o);
   if (!und.length && !ovr.length) return;
-  AB.dl = performance.now() + 10;
+  // in the middle of a zoom every picture is out of date at every step: mostly the last ones, scaled, until it settles
+  if (s !== AB.s) (AB.s = s), (AB.zoomed = performance.now());
+  AB.dl = performance.now() + (performance.now() - AB.zoomed < 120 ? 2 : 5); // the rest next frame
   AB.late = false;
   const still = !sceneVars.ANIM_ON || camera.dmStill(),
     ox = camera.panX * dpr + shx,

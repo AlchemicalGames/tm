@@ -40,6 +40,12 @@ function peekAt(e) {
   if (camMoving() || panning()) peekT = setTimeout(() => !scr.vTool && peekAt(e), 60);
   else setPeek(roofAt(toWorldPt(e)));
 }
+let millT = 0;
+function millAt(e) {
+  clearTimeout(millT);
+  if (camMoving() || panning()) millT = setTimeout(() => millAt(e), 60);
+  else millPeek(toWorldPt(e));
+}
 
 view.addEventListener('contextmenu', (e) => e.preventDefault());
 view.addEventListener('pointerdown', (e) => {
@@ -144,7 +150,7 @@ view.addEventListener('pointermove', (e) => {
     return;
   }
   scarHover(p);
-  if (e.pointerType === 'mouse') millPeek(p);
+  if (e.pointerType === 'mouse') millAt(e);
   if (scr.vTool === 'ruler') {
     rulerMove(p);
     return;
@@ -358,6 +364,7 @@ view.addEventListener('pointerleave', () => {
   }
   clearTimeout(peekT);
   setPeek(null);
+  clearTimeout(millT);
   millPeek(null);
   if (scr.vTool === 'tpl' && scr.TPLHOV) {
     scr.TPLHOV = null;

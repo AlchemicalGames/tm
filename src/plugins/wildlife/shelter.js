@@ -262,6 +262,7 @@ export function wlRoofMask(M) {
 }
 // each animal that overlaps a crown / roof / boat is drawn on a small canvas with the cover cut out; the rest straight onto the screen
 const WLCUT = new WeakMap(); // animal -> its kept cut-out picture
+const CUT_MS = 2; // ...made again for at most this long a layer; the others show their last one, scaled, for a frame more
 export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripples) {
   const M = WL.masks && WL.masks.sig === WL.sig ? WL.masks : null;
   g.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
@@ -272,7 +273,8 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
     return;
   }
   const R = roof ? wlRoofMask(M) : null,
-    masks = keys.map((k) => M[k]).filter(Boolean);
+    masks = keys.map((k) => M[k]).filter(Boolean),
+    until = performance.now() + CUT_MS;
   if (R) masks.push(R);
   const k = M.k,
     MW = M.W,
@@ -307,6 +309,13 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
     // pixel, the same 100 ms step of its art, the same masks and zoom); v63 and TM0.4.1 made it again every frame
     const ck = [s, Math.floor(now / 100), M.sig, R ? pv.WLR.key : 0, pv.WLTINT || '', px].join('|');
     let P = WLCUT.get(c);
+    if (P && P.k !== ck && performance.now() > until) {
+      const f = s / P.s;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(P.c, ox + camera.panX * dpr + shx, oy + camera.panY * dpr + shy, P.c.width * f, P.c.height * f);
+      g.setTransform(s, 0, 0, s, camera.panX * dpr + shx, camera.panY * dpr + shy);
+      continue;
+    }
     if (!P || P.k !== ck || Math.abs(P.ox - ox) >= 1 || Math.abs(P.oy - oy) >= 1) {
       const C = P && P.c.width === px ? P.c : document.createElement('canvas');
       if (C.width !== px) C.width = C.height = px;
@@ -321,7 +330,7 @@ export function wlLayer(g, name, list, keys, roof, s, dpr, shx, shy, now, ripple
       for (const m of masks)
         x.drawImage(m, (c.x - r) * k, (c.y - r) * k, 2 * r * k, 2 * r * k, c.x - r, c.y - r, 2 * r, 2 * r);
       x.globalCompositeOperation = 'source-over';
-      WLCUT.set(c, (P = { c: C, k: ck, ox, oy }));
+      WLCUT.set(c, (P = { c: C, k: ck, s, ox, oy }));
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(P.c, P.ox + camera.panX * dpr + shx, P.oy + camera.panY * dpr + shy);

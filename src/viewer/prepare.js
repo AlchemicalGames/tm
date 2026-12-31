@@ -189,11 +189,13 @@ export async function opened(alive) {
       showBar('Glows and fire loops', 0.1);
       glows();
       loops();
+      await tokens();
       await tick();
       showBar('Ground', 0.12);
       for (let i = 0; i < 400 && live() && !BAR.skipped && T.farmWarming(); i++) await new Promise((ok) => setTimeout(ok, 25)); // 10 s at most
     }
     if (live()) await tilePass(live, withBar);
+    if (live() && withBar) await zoomsIn(live);
   } catch (error) {
     console.warn('Preparing the map stopped:', error);
   } finally {
@@ -233,9 +235,12 @@ async function pictures(live) {
 
 /** The table's sounds are made, not files: the noise and echo they are made from, once the sound is running. */
 function sounds() {
-  const A = T.snd.SFX_CTX;
-  if (!A) return;
+  // browsers let a page make sound only after a click or a key
+  if (!T.snd.SFX_CTX && !(T.echoesAhead && navigator.userActivation?.hasBeenActive)) return;
   try {
+    T.echoesAhead?.();
+    const A = T.snd.SFX_CTX;
+    if (!A) return;
     T.noiseBuf(A);
     T.noiseBuf(A, true);
     T.verbIR(A);
@@ -261,6 +266,29 @@ function glows() {
     g.setTransform(s, 0, 0, s, 0, 0);
     glowRing(g, 0, 0, R * 1.34, { stroke: 'rgba(240,184,74,.95)', shadow: 'rgba(243,200,90,.9)', w: Math.max(R * 0.09, 2.5 / s), blur: 10 / s });
   }
+}
+
+/**
+ * Every look a token can have, once, out of sight. The first time the graphics card meets a new kind of drawing (the dashed
+ * ring of a monster the players can't see, above all) it stopped every page for 200 ms; now it does so behind the bar.
+ */
+async function tokens() {
+  if (!T.drawTok) return; // the TV has none
+  const s = scale(),
+    R = CELL * 0.44,
+    c = document.createElement('canvas');
+  c.width = c.height = Math.ceil(CELL * 4 * s);
+  const g = c.getContext('2d');
+  g.setTransform(s, 0, 0, s, 0, 0);
+  const looks = [{}, { fade: true }, { away: true }, { hot: true, hit: '#fff' }, { turn: true }];
+  for (const k of ['p', 'm', 'n'])
+    for (const look of looks)
+      T.drawTok(g, s, { id: '', k, nm: 'Ab', sz: 1, cond: ['prone', 'poisoned'], hp: 4, hpMax: 10 }, CELL * 2, CELL * 2, { label: true, hp: k !== 'p', ...look });
+  // the drag path and the rulers are dashed lines too
+  g.setLineDash([R * 0.2, R * 0.2]);
+  g.strokeStyle = '#fff';
+  g.strokeRect(CELL, CELL, CELL * 2, CELL * 2);
+  (await createImageBitmap(c)).close(); // has it drawn now, not at the next look
 }
 
 /** The 12-frame loops of the fire and glow stamps at this zoom (the animated plug-in records them on first draw). */
@@ -357,7 +385,7 @@ function idleSlice() {
 async function zoomPass(live) {
   const VC = T.VC;
   const k0 = VC.k;
-  const steps = [(k0 * 0.87) / 1.7, Math.min(T.KMAX, k0 * 1.15 * 1.7)].filter((k) => VC.ov && k > VC.ov.k * 1.15 && !fits(k0, k));
+  const steps = [(k0 * 0.87) / 1.7, Math.min(T.KMAX, k0 * 1.15 * 1.7)].filter((k) => VC.ov && k > VC.ov.k * 1.15 && !fits(k0, k)).map(storedNear);
   for (const k of steps) {
     if (!live() || VC.k !== k0) return;
     let set = store.get(k);
@@ -396,6 +424,51 @@ async function zoomPass(live) {
         sceneVars.TILE_DL = performance.now() + 6;
         T.stepTile(t);
       }
+}
+
+/** With the bar: every tile of the level for the first two zoom steps in, as far as memory goes and for at most AHEAD_MS. */
+const AHEAD_MS = 20000;
+// a stored zoom within 2% of k, or k: the same steps worked out from another zoom differ by a hair, and were stored twice
+const storedNear = (k) => [...store.keys()].find((q) => Math.abs(q / k - 1) < 0.02) ?? k;
+async function zoomsIn(live) {
+  const VC = T.VC,
+    k0 = VC.k,
+    until = performance.now() + AHEAD_MS,
+    going = () => live() && VC.k === k0 && !BAR.skipped && performance.now() < until;
+  let k = k0;
+  for (let n = 1; n <= 2; n++) {
+    k = Math.min(T.KMAX, k * 1.15 * 1.7);
+    if (!VC.ov || k <= VC.ov.k * 1.15 || fits(k0, k) || store.has(storedNear(k))) continue;
+    const set = { k, gen: VC.gen, lv: mapScene.cur, tiles: new Map() };
+    store.set(k, set);
+    let used = usedBytes();
+    const list = [];
+    for (const at of levelTiles(k, mapScene.cols, mapScene.rows, viewNow(), T.TS)) {
+      if (used > room()) break;
+      const t = T.newTile(k, at.x, at.y, at.w, at.h);
+      t.key = at.key;
+      set.tiles.set(at.key, t);
+      list.push(t);
+      used += t.cw * t.ch * 4 * 3;
+    }
+    for (let done = 0; done < list.length; ) {
+      if (!going() || store.get(k) !== set) return;
+      const end = performance.now() + 30;
+      sceneVars.TILE_DL = end;
+      done = 0;
+      let waiting = false;
+      for (const t of list) {
+        if (t.stage === 0 && performance.now() < end && (T.farmIt(t, () => set.tiles.get(t.key) === t) || T.farmWaits(t))) {
+          waiting = true;
+          continue;
+        }
+        while (t.stage < 3 && performance.now() < end) T.stepTile(t);
+        if (t.stage >= 3) done++;
+      }
+      showBar(`Zoom step ${n}: ${done} / ${list.length}`, (done / Math.max(1, list.length) + n - 1) / 2);
+      await (waiting && performance.now() < end ? new Promise((ok) => setTimeout(ok, 8)) : tick());
+    }
+  }
 }
 
 /** The view zoomed far enough for new tiles: the tiles of the old zoom wait in the store, and a stored zoom that fits

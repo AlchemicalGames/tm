@@ -17,7 +17,7 @@ export { buildFrame, farmIt, farmWaits, farmWarming, onBoard, redoSome } from '.
 export { draw } from '../../viewer/frame.js';
 export { hoverBadge } from './screen/over-frame.js';
 export { AMB_KINDS, SND_DEF, SND_KINDS, lvlWet, noiseBuf, sfxCtx, snd, sndApply, sndBus, sndGain, sndWave, sndWaveAt, verbIR } from './sound/mixer.js';
-export { sfxKit, sfxKitTo } from './sound/kit.js';
+export { echoesAhead, sfxKit, sfxKitTo } from './sound/kit.js';
 export { doorSfx, pingSfx, sparkleSfx, spellSfx, trapSfx, travelSfx } from './sound/effects.js';
 export { SND_TEST, ambRefresh, setSound, showSndPanel, sndBuild, sndLoad, sndRow, sndSync } from './sound/panel.js';
 export { blindSecretAt, chestGlints, glintAt, hidAt, hidBadge, revealSecret, sparkleAt, toggleHid, vHidMarks } from './screen/hidden.js';

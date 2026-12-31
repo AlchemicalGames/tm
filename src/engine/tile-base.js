@@ -57,7 +57,11 @@ export function releaseTile(t) {
   for (const n of ['base', 'frame', 'dark', 'old']) {
     const c = t[n];
     t[n] = null;
-    if (!c || !c.getContext || seen.has(c) || POOL.length >= POOL_MAX) continue;
+    if (!c || !c.getContext || seen.has(c)) continue;
+    if (POOL.length >= POOL_MAX) {
+      c.width = 0; // its memory goes back now, not in one long clean-up later
+      continue;
+    }
     seen.add(c);
     POOL.push(c);
   }

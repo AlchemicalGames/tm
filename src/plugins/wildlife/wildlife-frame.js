@@ -569,6 +569,9 @@ export function wlRecv(m) {
   WL.rxAt = now;
   camera.draw();
 }
+// the animals as shown, one for each received one and the same from frame to frame: their pictures are kept by object
+// (shelter.js), and new objects each frame meant thousands of pictures made and thrown away in a minute
+const SHOWN = new WeakMap();
 export function wlTvList(now) {
   if (!WL.rx.size) return [];
   if (now - WL.rxAt > 2000) {
@@ -584,7 +587,8 @@ export function wlTvList(now) {
     let dp = c.tph - c.pph;
     if (dp < -0.5) dp += 1;
     c.dph = c.pph + dp * u;
-    const o = { ...c, x: c.dx, y: c.dy, a: c.da, ph: c.dph };
+    const o = Object.assign(SHOWN.get(c) || {}, c, { x: c.dx, y: c.dy, a: c.da, ph: c.dph });
+    SHOWN.set(c, o);
     if (c.k === 'snake') {
       const T = c.trail || (c.trail = []);
       if (!T.length || Math.hypot(T[0].x - o.x, T[0].y - o.y) > CELL * 0.035) {

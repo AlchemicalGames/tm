@@ -263,7 +263,7 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
     sceneVars.SWAY_LIVE = true;
     const dl0 = sceneVars.spriteDeadline,
       df0 = sceneVars.spriteDeferred;
-    sceneVars.spriteDeadline = performance.now() + 15;
+    sceneVars.spriteDeadline = performance.now() + CROWN_MS;
     sceneVars.spriteDeferred = false;
     try {
       if (!mood) {
@@ -318,6 +318,8 @@ export function swayLive(vg, s, dpr, shx, shy, moving) {
 }
 // crowns at rest straight onto g (screen pixels): from their mood pictures if made (never making new ones mid-move), else drawn
 function crownsAtRest(g, list, s, ox, oy, mood) {
+  const dl0 = sceneVars.spriteDeadline;
+  sceneVars.spriteDeadline = performance.now() + CROWN_MS; // past it, the same crown at another size (objects.js)
   sceneVars.SWAY_LIVE = true;
   swayRest();
   try {
@@ -326,6 +328,7 @@ function crownsAtRest(g, list, s, ox, oy, mood) {
       crownOnto(g, T, s, ox, oy, mood ? swayCrownPic(T, s, -1) : null);
     }
   } finally {
+    sceneVars.spriteDeadline = dl0;
     sceneVars.SWAY_LIVE = false;
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -386,7 +389,7 @@ export function swayCutPic(T, s0) {
 export const SWCP = new Map();
 export const PICLRU = new Map();
 export const PIC_TREES = 150;
-export const CROWN_MS = 6;
+export const CROWN_MS = 3;
 export const crownScale = (s) => 2 ** (Math.round(Math.log2(s) * 4) / 4);
 export function swayCrownPic(T, s0, budget) {
   const base = [mapScene.mood.type, mapScene.mood.strength, mapScene.season, mapScene.cur].join('|'),
