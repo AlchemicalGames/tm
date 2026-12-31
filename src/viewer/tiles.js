@@ -12,10 +12,12 @@ import { CAM, camHold, camMoving, camReset } from './camera.js';
 import { gridStretched } from './crisp-grid.js';
 import { softFill } from './fog-soft.js';
 import { requestRender as draw } from './frame.js';
+import { fpWork } from './frame-parts.js';
 import { PREP, prepHook } from './prep-hook.js';
 import { drawBuildingRoof } from './roof-draw.js';
 import { computeVisible, doorLit, doorShown, inStamp, roofPath, shelterObj, shown } from './roofs.js';
-import { farmTile, farmWarm } from './tile-farm.js';
+export { farmWarming } from './tile-farm.js';
+import { farmFull, farmTile, farmWarm } from './tile-farm.js';
 import { $, PAN_REST, cam, devPx, runSliced, vDpr, view, viewRect, wantK } from './view.js';
 import { changedAreas, touches } from './what-changed.js';
 
@@ -496,6 +498,7 @@ export const screenMissing = () =>
 export function pump() {
   VC.job = 0;
   if (!V.loaded || !VC.ov) return;
+  const worked = fpWork('map tiles');
   const t0 = performance.now();
   // while the camera moves: about 4 ms of tile work, once a frame (the old tile shows meanwhile); when still, 12 ms
   const moving = camMoving(),
@@ -509,7 +512,7 @@ export function pump() {
     for (const n of need) {
       const t = tileFor(n);
       // the ground picture from the tile worker when it can (its answer schedules the next pump)
-      if (t.stage === 0 && farmIt(t)) {
+      if (t.stage === 0 && (farmIt(t) || farmWaits(t))) {
         pend = true;
         continue;
       }
@@ -539,6 +542,7 @@ export function pump() {
   busy(more && screenMissing());
   draw();
   if (more) VC.job = setTimeout(pump, moving ? 12 : 0);
+  worked();
 }
 // The overview once more without its grid, made when there is nothing else to do: stretched far under tiles still to come, it
 // gets crisp grid lines of its own (crisp-grid.js), and there must be no soft ones under them. In small slices with rests
@@ -633,13 +637,14 @@ export function refreshState(fade, was) {
   ON.saved?.();
   draw();
 }
-export function refreshFrames(fade, was) {
+export function refreshFrames(fade, was, budget = REDO_MS) {
   fade = fade && V.dark && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   VC.prev = null; // old-zoom tiles would show the old state
   const order = useTiles() ? neededTiles(VC.k).filter((n) => n.inV).map((n) => n.key) : [],
     need = new Set(order),
     all = [...order.map((k) => VC.tiles.get(k)).filter(Boolean), VC.ov, ...VC.tiles.values()],
-    t0 = performance.now();
+    t0 = performance.now(),
+    worked = fpWork('doors, light or roofs changed');
   // the tiles on screen are redone nearest the middle first for up to REDO_MS (the overview last when tiles
   // cover the screen); the rest keep showing until their new pictures are made in the background (pump), then swap in,
   // joining the fade. v63 redid every one at once, a long pause on big screens.
@@ -657,7 +662,7 @@ export function refreshFrames(fade, was) {
     }
     t.re = null;
     if (t === VC.ov || need.has(t.key)) {
-      if (performance.now() - t0 > REDO_MS && t.stage === 3 && (t !== VC.ov || !screenMissing())) {
+      if (performance.now() - t0 > budget && t.stage === 3 && (t !== VC.ov || !screenMissing())) {
         VC.redo.add(t);
         continue;
       }
@@ -672,6 +677,7 @@ export function refreshFrames(fade, was) {
   VC.fade = fade ? { t0: performance.now(), dur: 650 } : null;
   if (PREP.stale) PREP.stale(touched);
   schedule();
+  worked();
 }
 export function viewChanged() {
   cam.panX = devPx(cam.panX);
@@ -714,6 +720,8 @@ export function buildFrame(t) {
 }
 /* ---------- tiles redone in the background after a door opens (refreshFrames) ---------- */
 export const REDO_MS = 25;
+// ...and when the pointer only passes over a roof or a mill, which happens all the time
+const PEEK_MS = 4;
 // a copy of the tile (sharing its ground picture) gets the new frame and darkness in steps; then they swap in
 export function redoStep(t) {
   if (!t.re) t.re = { ...t, frame: null, dark: null, old: null, fit: null, re: null, stage: 1 };
@@ -744,9 +752,10 @@ export function redoSome() {
 }
 // a tile's ground picture from the tile worker (tile-farm.js) when it can; the page draws it otherwise.
 // Not for upper levels (their ground shows the level below, a picture the worker doesn't have).
-export function farmIt(t) {
+// `mine`: is the tile still wanted when the picture comes (prepare.js keeps tiles of other zooms in its own store)?
+export function farmIt(t, mine = () => VC.tiles.get(t.key) === t) {
   if (t.pend) return true;
-  if (t.stage !== 0 || t.it || LVPIC.has(mapScene.cur)) return false;
+  if (!farmTakes(t)) return false;
   const set = sceneVars.SWAY_ON && sceneVars.swaySetFor(t.k); // the trees this tile leaves out
   t.sway = set ? set.idx : null;
   const ok = farmTile(
@@ -755,8 +764,13 @@ export function farmIt(t) {
     VC.ov,
     farmScene,
     (base, objs) => {
+      const freed = !t.pend; // dropped while the worker drew it
       t.pend = 0;
-      if (VC.tiles.get(t.key) !== t || t.stage !== 0) return;
+      if (freed || !mine() || t.stage !== 0) {
+        base.close?.();
+        objs?.close?.();
+        return;
+      }
       t.base = base;
       t.objs = objs;
       t.stage = 1;
@@ -770,6 +784,9 @@ export function farmIt(t) {
   if (ok) t.pend = 1;
   return ok;
 }
+const farmTakes = (t) => t.stage === 0 && !t.it && !LVPIC.has(mapScene.cur);
+/** The worker draws tiles like this one but has all it can take: the page waits instead of drawing it in one long go. */
+export const farmWaits = (t) => farmTakes(t) && farmFull();
 function farmScene() {
   const S = sceneVars;
   return {
@@ -801,7 +818,7 @@ export function millPeek(p) {
     }
   if (m === (V.peekM || null)) return;
   V.peekM = m;
-  if (V.loaded && VC.ov) refreshFrames(false);
+  if (V.loaded && VC.ov) refreshFrames(false, null, PEEK_MS);
   draw();
 }
 export function setPeek(r) {
@@ -813,7 +830,7 @@ export function setPeek(r) {
   V.peekB = b;
   V.peekO = o;
   V.peekS = si;
-  if (V.loaded && VC.ov) refreshFrames(false, was);
+  if (V.loaded && VC.ov) refreshFrames(false, was, PEEK_MS);
   draw();
 }
 // raised ground outlines worked out a few ms at a time while a map opens (was one long freeze on maps with raised ground)

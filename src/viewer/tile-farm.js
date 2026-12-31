@@ -5,7 +5,7 @@
 // Plain functions: the table passes in what they need.
 const MAX_IN_FLIGHT = 3;
 const QUIET_MS = 15000;
-const F = { worker: null, dead: false, ready: false, ver: 0, ov: null, next: 1, waiting: new Map(), url: null };
+const F = { worker: null, dead: false, ready: false, warm: 0, ver: 0, ov: null, next: 1, waiting: new Map(), url: null };
 
 /** Is the tile worker in use? (No on the single-file backup, or when it failed.) */
 export const farmOn = () => !F.dead && !!workerUrl();
@@ -54,6 +54,7 @@ function start() {
   F.worker.onmessage = (event) => {
     const m = event.data;
     if (m.t === 'ready') F.ready = true;
+    else if (m.t === 'warm') F.warm = m.ver;
     else if (m.t === 'error') fail(m.message);
     else if (m.t === 'tile') {
       const w = F.waiting.get(m.id);
@@ -73,6 +74,12 @@ function sendScene(ov, scene) {
   const S = scene();
   F.worker.postMessage({ t: 'scene', ver: F.ver, scene: S.scene, vars: S.vars });
 }
+
+/** Is the worker still getting the level ready (its ground textures)? The loading bar waits for it. */
+export const farmWarming = () => !!F.worker && !F.dead && F.warm !== F.ver;
+
+/** Is the worker running with all it can take for now? Then a tile waits for it (its next answer starts the pump again). */
+export const farmFull = () => farmOn() && F.waiting.size >= MAX_IN_FLIGHT;
 
 /** A map or level was opened (a new overview): start the worker on it now, so it is ready when tiles are wanted. */
 export function farmWarm(ov, scene) {

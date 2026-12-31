@@ -167,6 +167,7 @@ export const SLY = { k: '', t: 0, c: null, held: false, restT: -1e9, drawn: null
 export const SWAY_BLEND = 300;
 const smooth = (u) => u * u * (3 - 2 * u);
 export function swayLive(vg, s, dpr, shx, shy, moving) {
+  if (moving) PRE.moved = performance.now();
   const SC = swayPrep(s, dpr, shx, shy),
     L = SC.live;
   WD.swN = SC.sway;
@@ -435,8 +436,9 @@ export function swayCrownPic(T, s0, budget) {
 }
 /* the crowns' mood pictures for every set tree within one screen of the view are made ahead, in idle time (at most
    PRE_MS a go), so crowns coming on screen during a camera move (drawn at rest from them) and after a zoom never wait. */
-export const PRE = { on: false, k: '' };
+export const PRE = { on: false, k: '', moved: -1e9 }; // moved: when the camera last did
 export const PRE_MS = 6;
+const PRE_REST = 40; // between two goes: each picture is a lot of work for the graphics card, and back to back they made pans stutter
 const idle = (f) =>
   typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50);
 export function swayPremake(s) {
@@ -449,7 +451,8 @@ export function swayPremake(s) {
     key = [sb, ks.join(','), Math.round(v.x / CELL), Math.round(v.y / CELL), SWS.ver, mapScene.mood.type].join('|');
   if (PRE.k === key) return;
   PRE.on = true;
-  idle(() => {
+  const go = () => {
+    if (performance.now() - PRE.moved < 300) return void setTimeout(() => idle(go), 150); // never while the camera moves
     PRE.on = false;
     if (crownScale(camera.zoom * dpr) !== sb) return; // zoomed since: the next drawing asks again
     const t0 = performance.now(),
@@ -458,13 +461,15 @@ export function swayPremake(s) {
       y0 = v.y - v.h,
       x1 = v.x + 2 * v.w,
       y1 = v.y + 2 * v.h;
-    let done = true;
+    let done = true,
+      near = 0;
     sceneVars.moodKeep = {};
     sceneVars.SWAY_LIVE = true;
     try {
       for (const T of swayList()) {
         const o = T.o;
         if (o.x < x0 || o.x > x1 || o.y < y0 || o.y > y1 || !sets.some((S) => S.has(o))) continue;
+        if (++near > PIC_TREES) break; // more than are kept: the rest would push out the first, for ever
         const E = SWCP.get(o);
         if (E && E.pics.has(sb)) continue;
         if (performance.now() - t0 > PRE_MS) {
@@ -478,8 +483,15 @@ export function swayPremake(s) {
       sceneVars.SWAY_LIVE = false;
     }
     if (done) PRE.k = key;
-    else swayPremake(s);
-  });
+    else {
+      PRE.on = true;
+      setTimeout(() => {
+        PRE.on = false;
+        swayPremake(s);
+      }, PRE_REST);
+    }
+  };
+  idle(go);
 }
 // used while the darkness is fading or the screen shakes (the still screen picture is skipped then)
 export function swayPass(vg, s, dpr, shx, shy) {

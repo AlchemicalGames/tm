@@ -11,8 +11,9 @@ export { computeVisible, doorLit, doorShown, inShelter, inShutShelter, inStamp, 
 export { millPeek, setPeek } from '../../viewer/tiles.js';
 export { KMAX, mk, panning, viewRect, vScr, vScratch, wantK } from '../../viewer/view.js';
 export { baseSteps, buildBase, buildDark, busy, chestNat, chestObj, chestOpenNow, doorObj, inRect, maskObj, neededTiles, newTile, objR, OV_CAP, pump, rebuildAll, refreshFrames, refreshState, schedule, screenMissing, stepTile, TB, tCan, TILE_MAX, tileFor, tRect, TS, tXf, useTiles, VC, viewChanged, winInside, winOpenObj } from '../../viewer/tiles.js';
+export { fpWork } from '../../viewer/frame-parts.js';
 export { drawFrame, drawNow, LAY, screenPicture, useOverlay } from '../../viewer/draw-frame.js';
-export { buildFrame, farmIt, onBoard, redoSome } from '../../viewer/tiles.js';
+export { buildFrame, farmIt, farmWaits, farmWarming, onBoard, redoSome } from '../../viewer/tiles.js';
 export { draw } from '../../viewer/frame.js';
 export { hoverBadge } from './screen/over-frame.js';
 export { AMB_KINDS, SND_DEF, SND_KINDS, lvlWet, noiseBuf, sfxCtx, snd, sndApply, sndBus, sndGain, sndWave, sndWaveAt, verbIR } from './sound/mixer.js';

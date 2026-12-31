@@ -4,7 +4,8 @@ import { emit } from '../../../plugins/host.js';
 import { cancelFrame, draw } from '../../../viewer/frame.js';
 import { walked } from '../net-link.js';
 import { lvPartner } from '../session.js';
-import { $, view, cam } from '../../../viewer/view.js';
+import { $, panning, view, cam } from '../../../viewer/view.js';
+import { camMoving } from '../../../viewer/camera.js';
 import { V, secretHid } from '../../../viewer/board.js';
 import { pbFor } from '../combat/paths.js';
 import { goreMove } from './gore-marks.js';
@@ -30,6 +31,15 @@ import { CELL, STAMPS } from '../../../stamps/art/index.js';
 import { tvResized } from './follow.js';
 import { toast } from './toast.js';
 import { dmOn, scr } from './state.js';
+
+// The roof under the pointer lifts. Each lift redraws the tiles it touches, so while the camera moves it waits: a pan or
+// zoom that carries the pointer over buildings lifts only the one it ends on.
+let peekT = 0;
+function peekAt(e) {
+  clearTimeout(peekT);
+  if (camMoving() || panning()) peekT = setTimeout(() => !scr.vTool && peekAt(e), 60);
+  else setPeek(roofAt(toWorldPt(e)));
+}
 
 view.addEventListener('contextmenu', (e) => e.preventDefault());
 view.addEventListener('pointerdown', (e) => {
@@ -146,7 +156,7 @@ view.addEventListener('pointermove', (e) => {
     return;
   }
   if (scr.vTool) return;
-  if (e.pointerType === 'mouse') setPeek(roofAt(p));
+  if (e.pointerType === 'mouse') peekAt(e);
   const tk = tokAt(p),
     htok = tk ? tk.id : null,
     h = tk ? -1 : doorAt(p),
@@ -234,7 +244,7 @@ export const endPtr = (e) => {
   if (P.moved) {
     snapPan(true);
     saveSession();
-    if (e.pointerType === 'mouse' && !scr.vTool) setPeek(roofAt(p));
+    if (e.pointerType === 'mouse' && !scr.vTool) peekAt(e);
     return;
   }
   if (e.type === 'pointercancel') return;
@@ -346,6 +356,7 @@ view.addEventListener('pointerleave', () => {
     scr.HOVT = null;
     draw();
   }
+  clearTimeout(peekT);
   setPeek(null);
   millPeek(null);
   if (scr.vTool === 'tpl' && scr.TPLHOV) {

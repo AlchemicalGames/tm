@@ -60,6 +60,7 @@ function freeTile(t) {
     if (c && !c.getContext && c.close) c.close(); // a picture from the tile worker: give its memory back now
   }
   t.objs = null;
+  t.pend = 0; // a picture still on its way from the tile worker isn't wanted
   releaseTile(t);
   t.stage = 0; // drawn nowhere any more (a tile laid from an old zoom checks its stage)
   t.it = t.fit = null;
@@ -189,6 +190,8 @@ export async function opened(alive) {
       glows();
       loops();
       await tick();
+      showBar('Ground', 0.12);
+      for (let i = 0; i < 400 && live() && !BAR.skipped && T.farmWarming(); i++) await new Promise((ok) => setTimeout(ok, 25)); // 10 s at most
     }
     if (live()) await tilePass(live, withBar);
   } catch (error) {
@@ -322,7 +325,7 @@ async function tilePass(live, withBar) {
         continue;
       }
       if (performance.now() - t0 >= slice) continue;
-      if (t.stage === 0 && T.farmIt(t)) {
+      if (t.stage === 0 && (T.farmIt(t) || (!withBar && T.farmWaits(t)))) {
         waiting++;
         continue;
       }
@@ -331,7 +334,7 @@ async function tilePass(live, withBar) {
     }
     if (withBar) showBar(`Drawing tiles ${done} / ${wanted}`, 0.12 + 0.88 * (done / Math.max(1, wanted)));
     if (done >= wanted) return;
-    if (!withBar) continue;
+    if (!withBar && !waiting) continue;
     await (waiting && done + waiting >= wanted ? new Promise((ok) => setTimeout(ok, 16)) : tick());
   }
 }
@@ -371,9 +374,16 @@ async function zoomPass(live) {
       while (t.stage < 3) {
         if (!(await idleSlice()) && live()) continue;
         if (!live() || VC.k !== k0 || store.get(k) !== set) return;
+        // the ground picture from the tile worker, so the page isn't held up by it
+        if (t.stage === 0 && (T.farmIt(t, () => set.tiles.get(t.key) === t) || T.farmWaits(t))) {
+          await new Promise((ok) => setTimeout(ok, 16));
+          continue;
+        }
         sceneVars.TILE_DL = performance.now() + 6;
         const end = performance.now() + 6;
+        const worked = T.fpWork('preparing zoom steps');
         while (t.stage < 3 && performance.now() < end) T.stepTile(t);
+        worked();
       }
     }
   }

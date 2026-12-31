@@ -2,7 +2,18 @@
 // per part) unless the meter is shown. drawFrame marks each part as it finishes; the meter shows the slowest frame of the
 // last 2 s split into its parts, plus "gpu": how much later than its slot the next frame started (time the browser spent
 // waiting for the graphics card or doing other work). Plain functions: the table passes in what they need.
-export const FP = { on: false, interval: 33, t: 0, cur: null, list: [], rec: null }; // rec: every frame, while the speed test runs (TM1.19.0)
+export const FP = { on: false, interval: 33, t: 0, cur: null, list: [], rec: null, work: [] }; // rec: every frame, while the speed test runs (TM1.19.0)
+
+/** Work done between frames (tiles, preparing), named for the speed test: call what this returns when it is done. */
+export function fpWork(name) {
+  if (!FP.rec) return nothing;
+  const start = performance.now();
+  return () => {
+    const ms = performance.now() - start;
+    if (ms >= 4) FP.work.push({ name, start, ms });
+  };
+}
+const nothing = () => {};
 
 /** A frame starts (returns false when the meter is off). */
 export function fpStart() {

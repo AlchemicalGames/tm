@@ -2,6 +2,19 @@
 // start. sfxKit makes one for a one-off sound; sfxKitTo aims the helpers at a node of the ambience bus.
 import { noiseBuf, sfxCtx, sndBus, sndGain, verbIR } from './mixer.js';
 
+// The echo, one for each kind of sound: making one takes over 10 ms, too long to do for every door and bird call.
+const echoes = new Map(); // the kind's channel -> its echo
+function echoTo(A, bus) {
+  let cv = echoes.get(bus);
+  if (!cv) {
+    cv = A.createConvolver();
+    cv.buffer = verbIR(A);
+    cv.connect(bus);
+    echoes.set(bus, cv);
+  }
+  return cv;
+}
+
 /** One sound of kind cat at volume vol, with wet of echo; null when it would not be heard. */
 export function sfxKit(vol, wet, cat) {
   if (!sndGain(cat)) return null;
@@ -13,13 +26,10 @@ export function sfxKit(vol, wet, cat) {
   out.connect(sndBus(cat));
   const K = { A, T, out };
   if (wet) {
-    const cv = A.createConvolver(),
-      wg = A.createGain();
-    cv.buffer = verbIR(A);
+    const wg = A.createGain();
     wg.gain.value = wet;
-    out.connect(cv);
-    cv.connect(wg);
-    wg.connect(sndBus(cat));
+    out.connect(wg);
+    wg.connect(echoTo(A, sndBus(cat)));
   }
   K.env = (gn, at, att, dur, pk) => {
     gn.gain.setValueAtTime(0.0001, T + at);

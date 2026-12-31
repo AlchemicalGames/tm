@@ -197,6 +197,25 @@ export function wlStepOnly(now) {
   wlSim(now);
   wlSendTv(now);
 }
+/**
+ * Mark in bit (W wide, H high) the pixels a w x h box turned by `rot` degrees about (cx, cy) covers (their middles).
+ * Worked out in numbers: reading the drawn mask back from the graphics card stopped the page for 25 ms.
+ */
+export function markBox(bit, W, H, cx, cy, w, h, rot = 0) {
+  const a = (rot * Math.PI) / 180,
+    co = Math.cos(a),
+    si = Math.sin(a),
+    rx = (Math.abs(w * co) + Math.abs(h * si)) / 2,
+    ry = (Math.abs(w * si) + Math.abs(h * co)) / 2,
+    y1 = Math.min(H - 1, Math.floor(cy + ry)),
+    x1 = Math.min(W - 1, Math.floor(cx + rx));
+  for (let y = Math.max(0, Math.floor(cy - ry)); y <= y1; y++)
+    for (let x = Math.max(0, Math.floor(cx - rx)); x <= x1; x++) {
+      const dx = x + 0.5 - cx,
+        dy = y + 0.5 - cy;
+      if (Math.abs(dx * co + dy * si) <= w / 2 && Math.abs(dy * co - dx * si) <= h / 2) bit[y * W + x] = 1;
+    }
+}
 export function wlRoofMask(M) {
   if (!board.rooms || !board.V.dark) return null;
   const on = [];
@@ -215,13 +234,16 @@ export function wlRoofMask(M) {
   c.height = M.Hh;
   const g = c.getContext('2d'),
     k = M.k,
-    e = CELL * 0.18;
+    e = CELL * 0.18,
+    side = (CELL + 2 * e) * k,
+    bit = new Uint8Array(c.width * c.height);
   g.fillStyle = '#000';
   for (const bi of on)
     for (const q of board.rooms.buildings[bi].cells || []) {
       const x = Array.isArray(q) ? q[0] : q.x,
         y = Array.isArray(q) ? q[1] : q.y;
-      g.fillRect((x * CELL - e) * k, (y * CELL - e) * k, (CELL + 2 * e) * k, (CELL + 2 * e) * k);
+      g.fillRect((x * CELL - e) * k, (y * CELL - e) * k, side, side);
+      markBox(bit, c.width, c.height, (x + 0.5) * CELL * k, (y + 0.5) * CELL * k, side, side);
     }
   for (const o of rs) {
     const d = STAMPS[o.type];
@@ -232,10 +254,8 @@ export function wlRoofMask(M) {
       h = d.h * o.scale * CELL * k;
     g.fillRect(-w / 2, -h / 2, w, h);
     g.restore();
+    markBox(bit, c.width, c.height, o.x * k, o.y * k, w, h, o.rot);
   }
-  const a = g.getImageData(0, 0, c.width, c.height).data,
-    bit = new Uint8Array(c.width * c.height);
-  for (let i = 3, j = 0; i < a.length; i += 4, j++) bit[j] = a[i] > 150 ? 1 : 0;
   c.bit = bit;
   pv.WLR = { key, c, rg: board.rooms };
   return c;

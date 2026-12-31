@@ -26,6 +26,54 @@ export function spriteKeep(key, sp) {
   }
   return sp;
 }
+// The silhouette of `art` grown by the ink line's width (t), heavier toward the bottom-right, onto sg.
+const WALL_DIRS = [
+  [0, 1],
+  [0, -1],
+  [0, 0.55],
+  [0, -0.55],
+];
+const ROUND_DIRS = Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * TAU), Math.sin((i / 16) * TAU)]);
+function growInk(sg, art, t, wall) {
+  for (const [dx, dy] of wall ? WALL_DIRS : ROUND_DIRS) {
+    const bias = wall ? (dy > 0 ? 1.3 : 0.8) : 1 + 0.55 * Math.max(0, Math.cos(Math.atan2(dy, dx) - Math.PI / 4));
+    sg.drawImage(art, dx * t * bias, dy * t * bias);
+  }
+}
+/** The points of the ink line itself (outside the stamp's own drawing), every second pixel. */
+function inkRing(sg, ag, W, H) {
+  const sd = sg.getImageData(0, 0, W, H).data,
+    ad = ag.getImageData(0, 0, W, H).data,
+    ring = [];
+  for (let y = 0; y < H; y += 2)
+    for (let x = 0; x < W; x += 2) {
+      const i = (y * W + x) * 4 + 3;
+      if (sd[i] > 140 && ad[i] < 30) ring.push([x, y]);
+    }
+  return ring;
+}
+// Reading a big stamp's pixels back froze the page for 20 to 80 ms (it has to be drawn in software first). So past
+// RING_MAX pixels the ink line is found on a small copy, once per stamp whatever the zoom, and scaled up.
+const RING_MAX = 384;
+const RING_COPY = 256;
+const smallRings = new Map(); // stamp (type, variant, season, length) -> { ring, W, H }
+function ringOf(ak, d, res, W, H, line) {
+  let R = smallRings.get(ak);
+  if (!R) {
+    const f = RING_COPY / Math.max(W, H),
+      w = Math.ceil(W * f),
+      h = Math.ceil(H * f);
+    const [ag, sg] = [0, 0].map(() => newCanvas(w, h).getContext('2d', { willReadFrequently: true }));
+    ag.setTransform(res * f, 0, 0, res * f, w / 2, h / 2);
+    artVars.NOGLOW = true;
+    d.draw(ag);
+    artVars.NOGLOW = false;
+    growInk(sg, ag.canvas, Math.max(1, line * f), d.wall); // under a pixel wide the line would be too faint to find
+    R = { ring: inkRing(sg, ag, w, h), W: w, H: h };
+    smallRings.set(ak, R);
+  }
+  return R.ring.map(([x, y]) => [(x * W) / R.W, (y * H) / R.H]);
+}
 export function sprite(type, res, v, sk, jl) {
   v = v || 0;
   sk = sk || '';
@@ -54,6 +102,7 @@ export function sprite(type, res, v, sk, jl) {
       if (rf) c.getContext('2d', { willReadFrequently: true });
       return c;
     },
+    big = Math.max(W, H) > RING_MAX,
     slip = hash2([...type].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) & 0xffff, v * 13 + 5) < 0.22;
   artVars.VAR = v;
   artVars.VSTR = d.wall ? 0.45 : 1;
@@ -67,7 +116,7 @@ export function sprite(type, res, v, sk, jl) {
     og = out.getContext('2d');
   let inkC = null;
   if (!d.noOutline) {
-    const art = mk(slip),
+    const art = mk(slip && !big), // read back below
       ag = art.getContext('2d');
     ag.setTransform(res, 0, 0, res, W / 2, H / 2);
     artVars.NOGLOW = true;
@@ -75,36 +124,18 @@ export function sprite(type, res, v, sk, jl) {
     artVars.NOGLOW = false;
     // outer ink line: dilate the silhouette; heavier toward the bottom-right, and heavier for bigger pieces
     const t = (0.013 + 0.0085 * Math.sqrt(d.w * d.h)) * res * (d.wall ? 0.9 : 1),
-      sil = mk(slip),
+      sil = mk(slip && !big),
       sg = sil.getContext('2d');
-    const dirs = d.wall
-      ? [
-          [0, 1],
-          [0, -1],
-          [0, 0.55],
-          [0, -0.55],
-        ]
-      : Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * TAU), Math.sin((i / 16) * TAU)]);
-    for (const [dx, dy] of dirs) {
-      const bias = d.wall ? (dy > 0 ? 1.3 : 0.8) : 1 + 0.55 * Math.max(0, Math.cos(Math.atan2(dy, dx) - Math.PI / 4));
-      sg.drawImage(art, dx * t * bias, dy * t * bias);
-    }
+    growInk(sg, art, t, d.wall);
     sg.globalCompositeOperation = 'source-in';
     sg.fillStyle = INK;
     sg.fillRect(0, 0, W, H);
     sg.globalCompositeOperation = 'source-over';
     // ~1 in 5 variants gets small pen slips: a couple of gaps in the outline and a stroke that overshoots
     const seed = [...type].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
-    if (hash2(seed & 0xffff, v * 13 + 5) < 0.22) {
+    if (slip) {
       const R = mulberry(seed + v * 977),
-        sd = sg.getImageData(0, 0, W, H).data,
-        ad = ag.getImageData(0, 0, W, H).data,
-        ring = [];
-      for (let y = 0; y < H; y += 2)
-        for (let x = 0; x < W; x += 2) {
-          const i = (y * W + x) * 4 + 3;
-          if (sd[i] > 140 && ad[i] < 30) ring.push([x, y]);
-        }
+        ring = big ? ringOf(ak, d, res, W, H, t) : inkRing(sg, ag, W, H);
       if (ring.length > 20) {
         sg.globalCompositeOperation = 'destination-out';
         for (let k = 0, n = 1 + ((R() * 2) | 0); k < n; k++) {

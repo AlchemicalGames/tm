@@ -116,11 +116,31 @@ export function aroundFrame(frame, samples, cost) {
   return out;
 }
 
-/** Sum up the recorded frames and counts. */
-export function summarise(frames, rests, work, samples = []) {
+/**
+ * What the page did between this frame and the next (the time counted as 'gpu'): the named work or, failing that, any long
+ * task, when it fills at least half of it. '' when the page was idle: then it was the browser or the graphics card.
+ */
+export function between(frame, busy) {
+  const gap = frame.gpu || 0;
+  const from = frame.start + frame.ms;
+  const to = frame.start + frame.ms + gap + 17; // the wait is counted from the next frame's slot
+  const by = new Map();
+  for (const b of busy) {
+    const ms = Math.min(to, b.start + b.ms) - Math.max(from, b.start);
+    if (ms > 0) by.set(b.name, (by.get(b.name) || 0) + ms);
+  }
+  const named = [...by].filter(([name]) => name !== LONG).sort((a, b) => b[1] - a[1])[0];
+  if (named && named[1] >= gap / 2) return named[0];
+  return (by.get(LONG) || 0) >= gap / 2 && gap ? LONG : '';
+}
+const LONG = 'other work on the page';
+
+/** Sum up the recorded frames and counts. `busy`: the work done between frames ({ name, start, ms }). */
+export function summarise(frames, rests, work, samples = [], busy = []) {
   const cost = (f) => f.ms + (f.gpu || 0);
   const times = frames.map(cost).sort((a, b) => a - b);
-  const spikes = frames.filter((f) => cost(f) > 1000 / 30).sort((a, b) => cost(b) - cost(a)).slice(0, 6).map((f) => ({ ms: Math.round(cost(f)), cause: cause(f, rests), also: aroundFrame(f, samples, cost(f)) }));
+  const causeOf = (f) => ((f.gpu || 0) > f.ms && between(f, busy)) || cause(f, rests);
+  const spikes = frames.filter((f) => cost(f) > 1000 / 30).sort((a, b) => cost(b) - cost(a)).slice(0, 6).map((f) => ({ ms: Math.round(cost(f)), cause: causeOf(f), also: aroundFrame(f, samples, cost(f)) }));
   return {
     frames: frames.length,
     median: +pct(times, 0.5).toFixed(1),
@@ -152,6 +172,15 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
   const wasOn = parts.FP.on;
   parts.FP.on = true;
   parts.FP.rec = [];
+  parts.FP.work = [];
+  const long = []; // tasks over 50 ms, whatever they were (Chrome and Edge only)
+  let tasks = null;
+  try {
+    tasks = new PerformanceObserver((l) => l.getEntries().forEach((e) => long.push({ name: LONG, start: e.startTime, ms: e.duration })));
+    tasks.observe({ entryTypes: ['longtask'] });
+  } catch {
+    // this browser can't tell
+  }
   const rests = [];
   let moving = false;
   let lastWheel = -1e9;
@@ -193,6 +222,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
     await new Promise((done) => setTimeout(done, 900 * Math.max(speed, 0.5))); // the last settle
   } finally {
     clearInterval(watch);
+    tasks?.disconnect();
     [view.setPointerCapture, view.releasePointerCapture] = capture;
     delete view.setPointerCapture;
     delete view.releasePointerCapture;
@@ -202,7 +232,7 @@ export async function runSpeedTest(t, { onTick = () => {}, speed = 1, script = S
   parts.FP.on = wasOn;
   const after = counts();
   const work = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - before[k]]));
-  return summarise(frames, rests, work, samples);
+  return summarise(frames, rests, work, samples, [...parts.FP.work, ...long]);
 }
 
 /** The result as a few lines for the Settings window. */

@@ -110,7 +110,9 @@ One short section per feature: who owns it, the main functions, the messages it 
   viewer calls are handed in by each app: `useOverlay` (`viewer/draw-frame.js`: the edge, the over-the-map drawing, traps done) and
   `onBoard` (`viewer/tiles.js`: saved, view moved).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
-- **Watch for:** tiles are built in small slices while panning. The grid is baked into each tile; one shown at another scale has it laid again. The
+- **Watch for:** the graphics card is shared by every page: long bursts of drawing stall them all, even from the worker, so it draws a tile in slices with rests
+  (`tile-worker.js`) and makes the level's ground textures when the level comes (`warmUp`). While it is busy a tile waits for it (`farmWaits`). Never read a big canvas
+  back (`getImageData`): stamps over 384 px find their pen slips on a small copy (`ringOf`). Tiles are built in small slices while panning. The grid is baked into each tile; one shown at another scale has it laid again. The
   overview keeps a `twin` without the grid for that (`twinStep`), made last. The tile worker must draw exactly what the page draws. Force both speed paths in
   the test browser with `tm1:layers` and `tm1:tileWorker` set to `'1'`.
 
@@ -452,7 +454,8 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 - **Owner:** `apps/table/speed-settings.js`, `apps/table/speed-test.js` (the test and Run benchmark), `viewer/frame-parts.js` (where a frame goes), `ui/fps-meter.js`, `engine/quality.js`.
 - **Tests:** `tests/e2e/tm1190.test.mjs`, `tests/e2e/tm1260.test.mjs`.
-- **Watch for:** the test browser draws in software, so only counts mean anything there, not times.
+- **Watch for:** work done between frames is named with `fpWork` (`frame-parts.js`); what isn't named and isn't a long task shows as the graphics card.
+  The test browser draws in software, so only counts mean anything there, not times.
 
 ## Build, tests and checks
 

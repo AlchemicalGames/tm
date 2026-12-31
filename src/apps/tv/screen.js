@@ -1,6 +1,7 @@
 // The TV page's own parts: what the viewer calls (useOverlay), opening the map the DM window sends, the page's keys and
 // mouse, and the bits of the viewer that preparing the map before play reads.
 import { mapScene } from '../../engine/scene/index.js';
+import { fpWork } from '../../viewer/frame-parts.js';
 import { board, V } from '../../viewer/board.js';
 import { draw } from '../../viewer/frame.js';
 import { useOverlay } from '../../viewer/draw-frame.js';
@@ -84,7 +85,7 @@ export function toggleFull() {
 export function prepParts({ view: v, board: b, tiles }) {
   return {
     KMAX: v.KMAX, PICS: null, PIMG: null, picImg: () => null, TILE_MAX: tiles.TILE_MAX, TS: tiles.TS, V: b.V, VC: tiles.VC,
-    farmIt: tiles.farmIt, newTile: tiles.newTile, noiseBuf: nothing, verbIR: nothing, panning: v.panning, pathGrid: nothing,
+    farmIt: tiles.farmIt, farmWaits: tiles.farmWaits, farmWarming: tiles.farmWarming, fpWork, newTile: tiles.newTile, noiseBuf: nothing, verbIR: nothing, panning: v.panning, pathGrid: nothing,
     schedule: tiles.schedule, stepTile: tiles.stepTile, tileFor: tiles.tileFor, useTiles: tiles.useTiles, vDpr: v.vDpr,
     viewRect: v.viewRect, cam, snd: { SFX_CTX: null },
   };
