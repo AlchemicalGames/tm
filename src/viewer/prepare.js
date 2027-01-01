@@ -110,7 +110,11 @@ function bar() {
 <div class="prepRow"><span id="prepStep"></span>${ROLE === 'tv' ? '' : '<button type="button" id="prepSkip" title="Play now: the rest is drawn as it is needed">Skip</button>'}</div></div>`;
   document.body.append(barEl);
   const skip = barEl.querySelector('#prepSkip');
-  if (skip) skip.onclick = () => (BAR.skipped = true);
+  if (skip) skip.onclick = () => {
+      BAR.skipped = true;
+      T.VC.opening = 0; // play now: shown as it is
+      T.schedule();
+    };
   return barEl;
 }
 const BAR = { on: false, skipped: false, run: 0 }; // run: the open whose bar it is

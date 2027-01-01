@@ -51,6 +51,7 @@ import { CELL, SOLID, STAMPS } from '../../../stamps/art/index.js';
 export const RS_KEY = 'remote';
 export const RS = {
   on: false,
+  due: false, // it was on when the page closed and hasn't come back on yet
   code: '',
   peer: null,
   pl: new Map(),
@@ -87,13 +88,14 @@ export function rsSave() {
 export async function rsStart(fresh) {
   if (!(await loadPeer())) {
     toast('Remote screens couldn\u2019t start: the connection library didn\u2019t load.');
-    RS.on = false;
+    RS.on = RS.due = false;
     rsSyncUI();
     return;
   }
   const sv = rsLoad();
   RS.code = !fresh && sv.on && sv.code ? sv.code : rsCodeNew();
   RS.on = true;
+  RS.due = false;
   RS.pl = new Map();
   RS.away = new Set();
   RS.moved = new Set(!fresh && sv.code === RS.code && Array.isArray(sv.moved) ? sv.moved : []);

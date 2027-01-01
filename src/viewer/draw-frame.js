@@ -7,7 +7,7 @@ import { camCanHold, camMoving } from './camera.js';
 import { requestRender as draw } from './frame.js';
 import { fpEnd, fpMark, fpStart } from './frame-parts.js';
 import { SCR, scrDraw, scrHeld, tilePut, tileSig } from './still.js';
-import { VC, rebuildAll, screenMissing, useTiles } from './tiles.js';
+import { VC, covered, rebuildAll, screenMissing, useTiles } from './tiles.js';
 import { cam, layG, layGround, layS, laySlow, panning, vDpr, vg, view, viewRect } from './view.js';
 
 /**
@@ -107,6 +107,15 @@ export function drawFrame(fp) {
   emit('frameStart', now); // the effects plug-ins move on (wind, weather)
   // new sway sets (another N, screen size or level) are new tiles too
   if (!!ask('swayOn') !== sceneVars.SWAY_ON || (sceneVars.SWAY_ON && VC.ov && ask('swayVer') !== VC.swv)) rebuildAll();
+  // just opened and not sharp yet: black, under "Loading map…" (after the check above: the wind may still change the tiles)
+  if (covered()) {
+    G.setTransform(1, 0, 0, 1, 0, 0);
+    G.fillStyle = '#000';
+    G.fillRect(0, 0, view.width, view.height);
+    layS.clearRect(0, 0, view.width, view.height);
+    SCR.blit = LAY.k = '';
+    return void emit('frameEnd');
+  }
   let shx = 0,
     shy = 0;
   for (const a of V.anims) {

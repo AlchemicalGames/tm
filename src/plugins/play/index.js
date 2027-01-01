@@ -7,7 +7,7 @@
 // else (live.js: the DM's authority, the tray, the clock chip, turn banners) is fetched once remote play starts, and the
 // roll stage (stage.js) and the effects (fx.js) a couple of seconds after a map opens (warm-up.js), not at start-up.
 import { provide } from '../host.js';
-import { game, net, ui } from '../table-api.js';
+import { board, game, net, ui } from '../table-api.js';
 import { PL, active, bubbles, fx, stage } from './state.js';
 import { warmUp } from './warm-up.js';
 import { clockFrom } from '../../rules/clock.js';
@@ -15,6 +15,7 @@ import { clockFrom } from '../../rules/clock.js';
 export { PL, active, bubbles, stage, whoOf, fx, release, diePat, setDicePic, toPlayer, toPlayers } from './state.js';
 export { seenByPlayers } from './names.js';
 export { dock, nudges } from './dock.js';
+import { applyLight } from './light.js';
 export { outdoors } from './light.js';
 
 let live = null;
@@ -62,6 +63,8 @@ export const benchArea = (pt) => fx().then((f) => f.anim()).then((a) => a.animPl
 // the DM's live part comes when Remote screens is ticked; a player's once they have joined
 setInterval(() => {
   if (!live && PL.role && active()) loadLive();
+  // lit for remote play that then couldn't start: the map's own light again
+  else if (!live && PL.role === 'dm' && board.V.loaded && !(net.RS && net.RS.due)) applyLight(null);
 }, 1000);
 
 /** The DM's private rolls that were still undecided when the page closed: asked again once the D&D part is there to judge them. */
@@ -108,6 +111,12 @@ export const plugin = {
       PL.kept = { round: cb && cb.on && cb.started ? cb.round : 0, reveals: (session && session.reveals) || [] };
       if (dm) dm.dmReset();
       revealsBack();
+    },
+    // a level is about to be drawn: in the clock's light from the first picture, not the map's own for a few seconds. After a refresh
+    // remote play starts just after the map opens (RS.due)
+    levelLight: () => {
+      const ck = PL.role === 'dm' ? (active() || (net.RS && net.RS.due)) && PL.clock : (PL.lastS && PL.lastS.ck) || PL.ck;
+      if (PL.role === 'dm' || ck) applyLight(ck && Number.isFinite(ck.s) ? ck.s : null, true);
     },
     session: () => (PL.role === 'dm' && PL.clock ? { clock: { s: PL.clock.s }, log: PL.log.slice(-200), reveals: [...((PL.kept && PL.kept.reveals) || []), ...(PL.openReveals ? PL.openReveals() : [])] } : {}),
     tvPack: () => {

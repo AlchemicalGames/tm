@@ -3,7 +3,7 @@
 // animation frame, so the page never freezes. A small overview of the whole map is built first and shows under tiles
 // that aren't ready yet; after a zoom, the old tiles keep showing (scaled) until the sharp ones arrive. Panning and
 // zooming just scale finished images.
-import { ask } from '../plugins/host.js';
+import { ask, emit } from '../plugins/host.js';
 import { TB, baseSteps, inRect, objR, releaseTile, swayedSteps, tCan, tRect, tXf } from '../engine/tile-base.js';
 import { drawMood, drawObj, drawPaper, drawWallNet, floorClip, fogMask, isSolidCell, isTrap, LVPIC, mapScene, maskKey, maskSteps, sceneVars, sprite, trapFX, wallLayer, blur1, marching, MK, vnoise, worldPolys } from '../engine/scene/index.js';
 import { CELL, JOINW, STAMPS } from '../stamps/art/index.js';
@@ -31,7 +31,7 @@ export function onBoard(parts) {
 export const TS = 512;
 export const TILE_MAX = 72;
 export const OV_CAP = 4e6;
-export const VC = { k: 0, tiles: new Map(), prev: null, ov: null, fade: null, job: 0, gen: 0 };
+export const VC = { k: 0, tiles: new Map(), prev: null, ov: null, fade: null, job: 0, gen: 0, making: 0, opening: 0 }; // opening: until when a map or level just opened stays covered (coverUp)
 export { TB, baseSteps, inRect, objR, tCan, tRect, tXf };
 // a tile: world origin x,y and size w,h; canvases cw×ch with a TB-pixel bleed all round (so scaled tiles meet without seams)
 export function newTile(k, x, y, w, h) {
@@ -499,6 +499,18 @@ export const useTiles = () => !!VC.ov && VC.k > VC.ov.k * 1.15;
 // do tile work for ~6 ms, then let the page breathe; repeats until every needed tile is finished
 export const screenMissing = () =>
   useTiles() && neededTiles(VC.k).some((n) => n.inV && ((VC.tiles.get(n.key) || {}).stage || 0) < 3);
+// A map or level that opens stays black under "Loading map…" until the tiles on screen are sharp: the overview stretched over a
+// big screen is a blur. Not for ever: a slow device shows what it has.
+const COVER_MS = 15000;
+function coverUp() {
+  VC.opening = performance.now() + COVER_MS;
+  setTimeout(draw, COVER_MS + 50);
+}
+/** Is the map still covered (draw-frame.js asks each frame)? */
+export function covered() {
+  if (VC.opening && ((!VC.making && !screenMissing()) || performance.now() > VC.opening)) VC.opening = 0;
+  return !!VC.opening;
+}
 export function pump() {
   VC.job = 0;
   if (!V.loaded || !VC.ov) return;
@@ -583,8 +595,9 @@ export function busy(on) {
   clearTimeout(busyT);
   const b = $('busy');
   if (on) {
-    b.classList.toggle('first', !VC.ov);
-    $('busyTxt').textContent = VC.ov ? 'Rendering…' : 'Loading map…';
+    const first = !VC.ov || !!VC.opening;
+    b.classList.toggle('first', first);
+    $('busyTxt').textContent = !first ? 'Rendering…' : 'Loading map…';
     b.hidden = false;
   } else
     busyT = setTimeout(() => {
@@ -596,7 +609,11 @@ export async function rebuildAll() {
   if (!V.loaded) return;
   sceneVars.SWAY_ON = !!ask('swayOn'); // the wind plug-in
   const swb = sceneVars.SWAY_ON;
+  const sameTrees = !VC.sway || (swb && VC.swv === ask('swayVer')); // the old tiles leave out no tree that isn't drawn live
   VC.swv = swb ? ask('swayVer') : 0; // the sway sets these tiles are drawn with
+  if (!VC.ov) coverUp();
+  VC.making = 1; // its tiles are about to go: not the moment to uncover
+  emit('levelLight');
   busy(true);
   prepHook(!VC.ov);
   clearTimeout(VC.job);
@@ -618,13 +635,15 @@ export async function rebuildAll() {
   if (!(await runSliced(baseSteps(ov, dpr), alive))) return;
   buildFrame(ov);
   buildDark(ov);
+  const old = VC.ov && sameTrees && VC.tiles.size ? VC.tiles : null;
   VC.ov = ov;
+  VC.making = 0;
   VC.ovN = (VC.ovN || 0) + 1; // the pan picture (still.js SCR.cm) is of the last overview: never slide it over this one
   farmStart(); // the tile worker gets the level now
   VC.sway = swb;
   VC.ovLv = mapScene.cur;
   VC.tiles = new Map();
-  VC.prev = null;
+  VC.prev = old; // sharp until the new ones are there (pump lets go of them)
   VC.fade = null;
   VC.k = wantK();
   console.log('viewer: overview', Math.round(performance.now() - t0) + 'ms', ov.cw + '×' + ov.ch);

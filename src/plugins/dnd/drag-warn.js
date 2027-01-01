@@ -7,6 +7,7 @@
 // offers the opportunity attacks (dm-acts.js, item 4).
 import { creatures, isMarker } from './creatures.js';
 import { game, board, camera, net, library } from '../table-api.js';
+import { onFrame } from './on-frame.js';
 import { leavesReach, reachOfMonster, canReact, gapFt } from '../../rules/effects.js';
 import { canSee, enemies as foes, openBetween, reachOfCharacter } from '../../rules/combat/opportunity.js';
 import { monsterHas } from '../../rules/combat/features.js';
@@ -46,6 +47,7 @@ export function dragWarnStart() {
   note.style.cssText = "position:fixed;z-index:12;background:#2a1616f2;border:1px solid #ff6a50;border-radius:8px;padding:4px 9px;font:600 12.5px var(--font-body),system-ui,sans-serif;color:#ffd0c9;pointer-events:none;white-space:nowrap;zoom:var(--ui,1)";
   document.body.append(note);
   setInterval(tick, 80);
+  onFrame((moved) => moved && tick());
 }
 const pt = (p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p && Number.isFinite(p.x) ? { x: p.x, y: p.y } : null);
 const monOf = (t) => (t && t.mon && library.srd && library.srd.m[t.mon]) || null;

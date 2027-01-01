@@ -11,6 +11,7 @@
 // player's part (player.js) are fetched when first needed; the join card's PDF reader (import.js) when a file is chosen.
 import { provide } from '../host.js';
 import { game, board, net, ui, library } from '../table-api.js';
+import { framed } from './on-frame.js';
 import { iconSvg } from '../../ui/icons.js';
 import { loadLive } from '../play/index.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -185,6 +186,8 @@ export const plugin = {
     }
   },
   hooks: {
+    // rings and lines drawn over the map as page elements go with the camera, in the same frame as the map
+    frameEnd: framed,
     // the custom abilities loaded into this game go in its saves and come back with them
     session: () => {
       if (DN.role !== 'dm') return {};

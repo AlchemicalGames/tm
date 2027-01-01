@@ -579,6 +579,7 @@ export function rsSpell(p, t, T) {
   tokChanged();
   if (!$('tplPanel').hidden) renderTplPanel();
 }
+RS.due = !!(rsLoad().on && rsLoad().code); // it was on when the page closed: on again once the map is open (rsBootDm)
 linkRemote({ rs: RS, rsOn, rsFwd, rsSyncUI, rsRosterAll });
 
 // "Joining: The Lost Mine": the hosted campaign's name and icon (its description may hold secrets: never sent)

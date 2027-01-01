@@ -68,7 +68,7 @@ export function drawSocial(box, A) {
   const dis = off ? ' disabled' : '';
   box.className = 'aslots social';
   box.title = '';
-  box.innerHTML = `<div class="emos">${Object.entries(EMOTES).map(([k, n]) => `<button type="button" class="emob" data-emo="${k}" title="${n}"${dis}>${emoteArt(k)}<span>${n}</span></button>`).join('')}</div>
+  box.innerHTML = `<div class="emos">${Object.entries(EMOTES).map(([k, n]) => `<button type="button" class="emob" data-emo="${k}" aria-label="${n}"${dis}>${emoteArt(k)}<span>${n}</span></button>`).join('')}</div>
 <div class="sayRow">${Object.entries(VOICES).map(([k, n]) => `<button type="button" data-say="${k}" class="${S.k === k ? 'on' : ''}" aria-pressed="${S.k === k}" aria-label="${n}" title="${TIP[k]}">${ICON[k]}<span>${n}</span></button>`).join('')}` +
     (S.k === 'whisper' ? `<select id="dnSayTo" aria-label="Whisper to" title="Whom to whisper to">${list.map((x) => `<option value="${esc(x.id)}"${x.id === S.to ? ' selected' : ''}>to ${esc(x.nm)}</option>`).join('') || '<option value="">nobody here</option>'}</select>` : '') +
     (unseen ? `<button type="button" data-voice class="${S.voice ? 'on' : ''}" aria-pressed="${S.voice}" title="The players can’t see this creature. On: they hear the words, but not who or where. Off: only you see it">As a voice</button>` : '') +

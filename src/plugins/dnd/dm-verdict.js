@@ -12,6 +12,7 @@
 // never reaches players). Riposte, Sentinel and Parry are offered to players at the moment they apply.
 import { creatures } from './creatures.js';
 import { game, board, camera, net, ui, library } from '../table-api.js';
+import { onFrame } from './on-frame.js';
 import { PL, fx, loadReveal, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { sheetState } from '../../rules/character.js';
 import { CLS } from '../../rules/blocks/cls.js';
@@ -61,6 +62,7 @@ export function verdictStart(fns) {
   hooks.confirm.push(confirmPlayerRoll);
   hooks.landed.push(landed);
   addEventListener('change', openTick);
+  onFrame((moved) => moved && follow());
   setInterval(follow, 50); // the target's ring follows the camera while a pop-up is open, and its card what happens to it
 }
 

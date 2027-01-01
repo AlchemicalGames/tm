@@ -110,6 +110,8 @@ One short section per feature: who owns it, the main functions, the messages it 
   viewer calls are handed in by each app: `useOverlay` (`viewer/draw-frame.js`: the edge, the over-the-map drawing, traps done) and
   `onBoard` (`viewer/tiles.js`: saved, view moved).
 - **Tests:** `tests/e2e/speed.test.mjs`, `tests/e2e/tm072.test.mjs`, `tests/e2e/tm103.test.mjs`, `tests/e2e/table-parity.test.mjs` (golden).
+- **Opening:** a map or level stays black under "Loading map…" until the tiles on screen are sharp, 15 s at most (`coverUp`, `covered` in `tiles.js`), and
+  `rebuildAll` asks for the level's light first (hook `levelLight`). A rebuild of a level already shown keeps its old tiles up until the new ones are there.
 - **Watch for:** give a canvas back when done with it (`width = 0`, or `releaseTile`): left to the browser, thousands are cleared up at once, a pause of up to 300 ms. Never key kept pictures on objects made each frame. The graphics card is shared by every page: long bursts of drawing stall them all, even from the worker, so it draws a tile in slices with rests
   (`tile-worker.js`) and makes the level's ground textures when the level comes (`warmUp`). While it is busy a tile waits for it (`farmWaits`). Never read a big canvas
   back (`getImageData`): stamps over 384 px find their pen slips on a small copy (`ringOf`). Tiles are built in small slices while panning. The grid is baked into each tile; one shown at another scale has it laid again. The
@@ -180,7 +182,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Fog, sight and light
 
 - **Owner:** `engine/fog.js` (`floodReveal`), `apps/table/screen/spell-areas.js` (who sees what: `tokPlayers`, `fxHides`), `engine/scene/mood.js` (light from stamps and
-  glowing ground), `plugins/play/light.js` (time of day, remote play only).
+  glowing ground), `plugins/play/light.js` (time of day, remote play only; set before a level's first picture. `RS.due`: remote play comes back just after the map opens).
 - **Tests:** `tests/e2e/table-parity.test.mjs`, `tests/e2e/remote.test.mjs`.
 - **Watch for:** what a screen may know is decided in `net/` (`docs/scene-contract.md`), not by the drawing.
 
@@ -319,7 +321,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 
 ## Action bar
 
-- **Owner:** `plugins/dnd/action-bar.js` (the bar), `plugins/dnd/bar-state.js` (`B`, `BAR`, `DM`: shared state), `plugins/dnd/bar-flow.js` (`use`: what a click does), `plugins/dnd/aim.js` (targets),
+- **Owner:** `plugins/dnd/action-bar.js` (the bar), `plugins/dnd/bar-state.js` (`B`, `BAR`, `DM`: shared state), `plugins/dnd/bar-flow.js` (`use`: what a click does), `plugins/dnd/aim.js` (targets), `plugins/dnd/on-frame.js` (`onFrame`: marks over the map as page elements move with the camera in the same frame, never on a timer),
   `plugins/dnd/bar-more.js` (areas and the rest), `plugins/dnd/bar-mon.js` (monsters), `plugins/dnd/bar-itab.js` and `plugins/dnd/bar-items.js` (items), `plugins/dnd/bar-add.js` (the + menus), `plugins/dnd/bar-social.js` (the Social tab),
   `plugins/dnd/reactions.js`; the slots shown come from `rules/actions.js` and `rules/monsters.js`. The class section on the
   top row is `plugins/dnd/bar-class.js` (lazy) with `rules/class-levels.js` and `plugins/dnd/icons-class.js`.

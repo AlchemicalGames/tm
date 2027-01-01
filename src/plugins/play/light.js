@@ -21,8 +21,8 @@ export function outdoors() {
   return mapScene.cur === 0 && mapScene.bg !== SOLID && !INDOOR.has(own.type);
 }
 
-/** Light the level for game time `sec` (or put the map's own light back with null). Redraws only on a change. */
-export function applyLight(sec) {
+/** Light the level for game time `sec` (or put the map's own light back with null). Redraws only on a change, never with `quiet` (the level is about to be drawn). */
+export function applyLight(sec, quiet = false) {
   const cur = mapScene.mood || { type: 'none', strength: 1 };
   const base = ownMood();
   let want = base;
@@ -33,6 +33,7 @@ export function applyLight(sec) {
   const same = cur.type === want.type && cur.strength === want.strength && !!cur.tod === !!want.tod;
   if (same) return false;
   mapScene.mood = want;
+  if (quiet) return true;
   try {
     camera.refreshFrames(false);
   } catch (e) {

@@ -8,6 +8,7 @@
 import { creatures } from './creatures.js';
 import { byName } from '../../rules/lookup.js';
 import { game, board, camera, net, ui, library, sound } from '../table-api.js';
+import { onFrame } from './on-frame.js';
 import { PL, loadLive, fx, dock, seenByPlayers, toPlayer, toPlayers } from '../play/index.js';
 import { spellSlot } from '../../rules/actions.js';
 import { scaledDamage, stepAt } from '../../rules/targeting.js';
@@ -85,6 +86,7 @@ export function actsStart(fns, spells) {
   addEventListener('tm1:verdict', (e) => onHit(e.detail));
   selectWire();
   setInterval(tick, 250);
+  onFrame(placeRing);
 }
 export const setSrd = (s) => (srd = s);
 
@@ -702,22 +704,28 @@ function selectWire() {
   ring.id = 'dnSel';
   document.body.append(ring);
 }
-function tick() {
-  // the ring round the creature the DM acts as (his screen only)
+/** The ring round the creature the DM acts as (his screen only), on it in every frame. Only its place changes as the camera pans, so its dashes keep turning. */
+let ringR = 0;
+function placeRing() {
   const t = B.actAs && game.tokById(B.actAs);
   if (ring) {
     if (!t || t.lv !== mapScene.cur || !document.body.classList.contains('hudOn')) {
-      if (ring.innerHTML) ring.innerHTML = '';
+      if (ringR) ring.innerHTML = '';
+      ringR = 0;
     } else {
       const { view } = camera;
       const b = view.getBoundingClientRect();
       const x = b.left + camera.panX + t.x * camera.zoom;
       const y = b.top + camera.panY + t.y * camera.zoom;
       const r = Math.max(14, ((t.sz || 1) * CELL * camera.zoom) / 2) + 7;
-      const html = `<circle cx="${x}" cy="${y}" r="${r}" class="s"/><path d="M${x - 8} ${y - r - 4}l3-7 5 5 5-5 3 7z" class="c"/>`;
-      if (ring.innerHTML !== html) ring.innerHTML = html;
+      if (r !== ringR) ring.innerHTML = `<g><circle r="${r}" class="s"/><path d="M-8 ${-r - 4}l3-7 5 5 5-5 3 7z" class="c"/></g>`;
+      ringR = r;
+      ring.firstChild.setAttribute('transform', `translate(${x} ${y})`);
     }
   }
+}
+function tick() {
+  placeRing();
   // grapples end when the grappler can't hold on (incapacitated, gone) or they're moved apart
   for (const g of board.V.tokens) {
     if (!g.gb || !(g.cond || []).includes('grappled')) continue;

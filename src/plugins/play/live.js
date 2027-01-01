@@ -66,7 +66,7 @@ function tick() {
   if (PL.role === 'player' && myToken()) setTheme((net.RPS && net.RPS.th) || ((myToken() || {}).lk || {}).th || 'gold');
   syncSide();
   showClock();
-  if (PL.role === 'dm' && PL.ck) applyLight(PL.ck.s);
+  if (PL.role === 'dm' && PL.clock) applyLight(PL.clock.s); // not PL.ck: that waits for the first state to go out (the camera moving)
   lateCheck();
   layout();
 }
