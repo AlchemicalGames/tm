@@ -175,10 +175,10 @@ test('TM1.0.1 B: the locked Action bar — Shove in Bonus, the Traits (TM1.17.0:
   assert.ok(await until(async () => (await page.locator('#dnSlots .aslot[aria-label="Trip Attack"]').count()) > 0), 'the sheet’s aslots arrive');
   const bar = await page.locator('#dnBar').boundingBox();
   const k = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
-  // TM1.17.0 (changed on purpose): 900 × 142; Action, Bonus, Reaction, Items (Legend. only for legendary monsters); the
+  // TM1.17.0 (changed on purpose): 900 × 142; Action, Bonus, Reaction, Items, Social (Legend. only for legendary monsters); the
   // new-traits dot is on the Sheet button
   assert.ok(Math.abs(bar.width - 900 * k) < 2 && Math.abs(bar.height - 142 * k) < 2, 'the size: ' + JSON.stringify(bar));
-  assert.equal(await page.locator('#dnBar .tab:not([hidden])').count(), 4);
+  assert.equal(await page.locator('#dnBar .tab:not([hidden])').count(), 5);
   assert.ok(await until(() => page.evaluate(() => document.querySelector('#hudBtns [data-p="sheet"]').classList.contains('newDot'))), 'the traits dot: new things on the sheet');
   // Action: maneuvers from the sheet carry a gold d8 and NEW until hovered
   const trip = page.locator('#dnSlots .aslot[aria-label="Trip Attack"]');

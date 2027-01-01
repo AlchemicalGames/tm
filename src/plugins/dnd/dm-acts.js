@@ -692,7 +692,7 @@ function selectWire() {
     down = null;
     if (!D || document.body.classList.contains('dnAiming') || Math.hypot(e.clientX - D.x, e.clientY - D.y) > 5 || performance.now() - D.at > 500) return;
     const t = D.t && D.t.lv === mapScene.cur ? D.t : null;
-    if (t && (t.k === 'p' ? charOf(t) : t.mon || t.hpMax > 0)) actAs(t.id);
+    if (t && (t.k !== 'p' || charOf(t))) actAs(t.id); // one with no stat block can still talk
     else if (!t && B.actAs) actAs('');
   }, true);
   addEventListener('keydown', (e) => {

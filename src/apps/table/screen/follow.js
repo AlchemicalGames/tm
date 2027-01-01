@@ -78,6 +78,8 @@ export function tvOnTv(m) {
     // the finisher (the hit that kills the last enemy) also plays on the in-person TV, which plays no
     // other attacks; the animation code is fetched the first time one comes
     if (V.loaded) import('../../../plugins/play/index.js').then((p) => p.finTv(m));
+  } else if (!RP && (m.t === 'say' || m.t === 'emote')) {
+    if (V.loaded) import('../../../plugins/play/index.js').then((p) => p.talkTv(m));
   } else if (ask('tvMessage', m)) {
     // a plug-in's own message (wind, wx, wxf, wl)
   } else if (m.t === 'state') {

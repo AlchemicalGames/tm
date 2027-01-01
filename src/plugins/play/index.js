@@ -8,11 +8,11 @@
 // roll stage (stage.js) and the effects (fx.js) a couple of seconds after a map opens (warm-up.js), not at start-up.
 import { provide } from '../host.js';
 import { game, net, ui } from '../table-api.js';
-import { PL, active, fx, stage } from './state.js';
+import { PL, active, bubbles, fx, stage } from './state.js';
 import { warmUp } from './warm-up.js';
 import { clockFrom } from '../../rules/clock.js';
 
-export { PL, stage, whoOf, fx, release, diePat, setDicePic, toPlayer, toPlayers } from './state.js';
+export { PL, active, bubbles, stage, whoOf, fx, release, diePat, setDicePic, toPlayer, toPlayers } from './state.js';
 export { seenByPlayers } from './names.js';
 export { dock, nudges } from './dock.js';
 export { outdoors } from './light.js';
@@ -50,10 +50,13 @@ export function hudSettings(x) {
   later(() => live.setExtra(x));
 }
 /** the private-roll pop-up (reveal.js) and the look the DM's confirm pop-ups share with it. */
+export const loadEmotes = () => import('./emotes.js'); // their pictures, for the Social tab's buttons
 export const loadReveal = () => import('./reveal.js');
 export const loadDiceLook = () => import('./dice-look.js'); // Your dice in a player's Settings
 /** the in-person TV plays the finisher the DM's table sent it (fx.js, fetched on the first one). */
 export const finTv = (m) => fx().then((f) => f.finTv(m));
+/** speech and emotes on the in-person TV, when the DM's table sends them (bubbles.js, fetched on the first one). */
+export const talkTv = (m) => bubbles().then((b) => (m.t === 'say' ? b.showSay(m) : b.showEmote(m, !!m.still)));
 /** The Speed test benchmark: a 20 ft fire sphere's animation at pt ([x, y] in squares), on this screen only. */
 export const benchArea = (pt) => fx().then((f) => f.anim()).then((a) => a.animPlay('area', { from: pt, pt, tgt: pt, tgts: [], per: {}, r: 4, w: 1, shape: 'sphere', type: 'fire' }, 1234, { fallback: 'area' }));
 // the DM's live part comes when Remote screens is ticked; a player's once they have joined
@@ -126,7 +129,7 @@ export const plugin = {
     tvMessage: (m) => {
       // a DM's roll shown after the fact, verdicts, damage and healing landing, announcements, animations,
       // dice pictures
-      if (PL.role !== 'player' || !['roll', 'log', 'reveal', 'verdict', 'hit', 'ann', 'fx', 'dicepic'].includes(m.t)) return false;
+      if (PL.role !== 'player' || !['roll', 'log', 'reveal', 'verdict', 'hit', 'ann', 'fx', 'dicepic', 'say', 'emote', 'talkset'].includes(m.t)) return false;
       later(() => live.playerMessage(m));
       return true;
     },

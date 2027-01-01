@@ -217,6 +217,7 @@ function dmSettingsRows() {
   });
   draw();
   sec.append(box);
+  import('./dm-talk.js').then((m) => m.talkRows(sec));
   import('./dm-dice.js').then((m) => m.dmDiceRows()); // Your dice, under Theme colour
 }
 

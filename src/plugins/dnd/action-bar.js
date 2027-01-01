@@ -56,12 +56,28 @@ const SHAPE = {
   b: '<path d="M8 1.5 15 14.5H1z" fill="var(--bon)"/>',
   r: '<path d="M8 1 15 8 8 15 1 8z" fill="var(--rea)"/>',
   i: '<path d="M3 5.5h10l1 9H2z M5.5 5.5V4a2.5 2.5 0 015 0v1.5" fill="none" stroke="var(--itmT,var(--itm))" stroke-width="1.6"/>',
+  s: '<path d="M1.5 2.5h13v8H8L4.5 14v-3.5h-3z" fill="var(--soc)"/>',
   l: '<path d="M8 1.2l2 4.4 4.7.5-3.5 3.2 1 4.7L8 11.6 3.8 14l1-4.7L1.3 6.1 6 5.6z" fill="var(--tra)"/>',
 };
 // Traits went back to the sheet; the 4th tab is Items, and a monster with legendary actions gets a 5th
-const TAB_LABEL = { a: 'Action', b: 'Bonus', r: 'Reaction', i: 'Items', l: 'Legend.' };
-const TAB_TITLE = { i: 'Items: what you carry. A green circle is an action, an orange triangle a bonus action', l: 'Legendary actions: at the end of another creature’s turn' };
-const OWN_TABS = new Set(['i', 'l']); // tabs that aren't an action of this turn (no refund, kept between turns)
+const TAB_LABEL = { a: 'Action', b: 'Bonus', r: 'Reaction', i: 'Items', l: 'Legend.', s: 'Social' };
+const TAB_TITLE = { i: 'Items: what you carry. A green circle is an action, an orange triangle a bonus action', l: 'Legendary actions: at the end of another creature’s turn', s: 'Social: talk, whisper, shout and emotes (Enter)' };
+let social = null; // bar-social.js, once the Social tab has been opened
+let socialP = null;
+const loadSocial = () => (socialP ||= import('./bar-social.js').then((m) => m.prepare().then(() => m)).then((m) => ((social = m), (lastSig = ''), draw(), m)));
+/** Open the Social tab with the cursor in its typing bar. */
+function openSocial() {
+  if (B.tab !== 's') pickTab('s');
+  loadSocial().then((m) => m.typeNow());
+}
+function pickTab(k) {
+  const was = B.tab;
+  B.tab = k;
+  lastSig = '';
+  if (k === 's') loadSocial().then((m) => m.cameFrom(was));
+  draw();
+}
+const OWN_TABS = new Set(['i', 'l', 's']); // tabs that aren't an action of this turn (no refund, kept between turns)
 
 /**
  * Start the bar. role 'player': `sheetOf()` gives { c, st } (the player's character and its state), `toDm(msg)` goes to
@@ -83,7 +99,7 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
   el.id = 'dnBar';
   el.className = 'hudBar';
   el.hidden = true;
-  el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
+  el.innerHTML = `<div class="tabs" role="tablist">${['a', 'b', 'r', 'i', 'l', 's'].map((k) => `<button type="button" class="tab" role="tab" data-k="${k}" title="${TAB_TITLE[k] || TAB_NAMES[k] + ' (right-click to refund it)'}"${k === 'l' ? ' hidden' : ''}><svg viewBox="0 0 16 16">${SHAPE[k]}</svg><span>${TAB_LABEL[k]}</span><small class="cnt"></small></button>`).join('')}</div>
 <div class="main"><div id="dnStat"></div><div class="aslots" id="dnSlots"></div></div>
 <div id="dnRes"><div class="hd"><span><svg viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/></svg>Resources</span><button type="button" class="coinB" id="dnCoin" hidden></button></div><div class="ls" id="dnResL"></div></div>`;
   document.body.append(el);
@@ -141,6 +157,14 @@ export function startBar(role, { sheetOf = null, toDm = null, rules = null } = {
     if (!e.target.closest('#dnRefund')) menu.hidden = true;
   });
   addEventListener('tm1:verdict', (e) => onVerdict(e.detail));
+  addEventListener('tm1:bartab', (e) => pickTab(e.detail)); // Esc in the typing bar
+  addEventListener('keydown', (e) => { // Enter: say something. Not while it has another meaning (aiming, a button, a field)
+    if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || el.hidden || aiming()) return;
+    const on = /** @type {HTMLElement} */ (e.target);
+    if (on !== document.body && on.id !== 'view') return;
+    e.preventDefault();
+    openSocial();
+  });
   dragWarnStart();
   setInterval(tick, 400);
   tick();
@@ -154,7 +178,7 @@ export function actAs(id, turn = false) {
   B.actAs = id || '';
   hideNext();
   if (aiming()) cancelAim();
-  B.tab = turn ? 'r' : 'a';
+  B.tab = turn ? 'r' : B.tab === 's' ? 's' : 'a'; // talking: the next creature clicked talks
   lastSig = '';
   draw();
 }
@@ -392,7 +416,8 @@ function tick() {
   if (show && B.tabKey !== turnKey) {
     B.tabKey = turnKey;
     const mine = A && A.t && A.t.id === F.cur;
-    if (!OWN_TABS.has(B.tab) || mine) B.tab = !F.on || mine ? 'a' : 'r';
+    if (B.tab === 's' && social && social.halfSaid()) { /* a line is being typed: it stays */ }
+    else if (!OWN_TABS.has(B.tab) || mine) B.tab = !F.on || mine ? 'a' : 'r';
   }
   // turns that pass while the HUD is hidden still start (recharges, actions back), then nothing to draw
   if (!show) {
@@ -430,7 +455,7 @@ let pressed = false; // a mouse button or finger is down on the bar
 function draw(A = actor()) {
   if (!B.el || pressed) return;
   if (B.role === 'player' && B.sheetOf && B.sheetOf()?.hr) (B.house = B.sheetOf().hr), ui.showDeathSaves(B.house.ds === 1); // the DM's D&D rules (death saves shown?)
-  const sig = JSON.stringify([B.tab, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && board.V.tokens.filter((o) => o.pal && o.pal.startsWith(A.t.id + '|')).map((o) => [o.pal, o.id, o.x, o.y, o.lv, (o.cond || []).includes('dead')]), A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
+  const sig = JSON.stringify([B.tab, B.tab === 's' ? [PL.talkOff, board.V.tokens.map((t) => [t.id, t.nm, t.hide, t.lv, t.x, t.y])] : 0, A && A.t.id, A && A.st, A && A.fighting, A && A.mine, B.srd.length, A && A.c && A.c.at, A && A.t.cond, A && A.ac && A.ac.ac, B.house, A && A.t.insp, A && A.t.gx, B.armed && B.armed.id, B.role === 'player' && A && A.c ? A.c.spells.length : 0, B.actAs, [...B.playing], A && board.V.tokens.filter((o) => o.pal && o.pal.startsWith(A.t.id + '|')).map((o) => [o.pal, o.id, o.x, o.y, o.lv, (o.cond || []).includes('dead')]), A && MOVES.map(([b, n]) => markCanMove(A.t, board.V.tokens, b, n))]);
   if (sig === lastSig) return;
   lastSig = sig;
   // new traits on the sheet light a dot on the Sheet button (traits live on the sheet now)
@@ -460,6 +485,11 @@ function draw(A = actor()) {
   stat.innerHTML = statHTML(A);
   stat.classList.toggle('hasCls', !!stat.querySelector('.cls'));
   resources(A);
+  if (B.tab === 's') { // bar-social.js
+    if (social) social.drawSocial(box, A);
+    else box.innerHTML = '', loadSocial();
+    return;
+  }
   // a downed character's bar is their death saves, not their slots
   if (A.kind === 'pc' && (A.st.hp || 0) <= 0 && A.st.hpMax > 0 && !(A.t.cond || []).includes('dead') && B.tab !== 'i') {
     const [s, f] = A.st.sh.ds || [0, 0];
@@ -507,28 +537,31 @@ function draw(A = actor()) {
     (std.length || free.length ? `<div class="std">${std.join('')}${free.length ? `<div class="free">${free.join('')}</div>` : ''}</div>` : '');
   rowsFit(box);
 }
-// two rows of slots show; more rows get a "▾ 1 more row" pill; the wheel or the pill moves a row at a time.
+// two rows of slots show; more rows get an upright "1 more row" strip at their right, where it covers nothing; the wheel
+// or the strip moves a row at a time.
 // the bar keeps which row is on top itself (not read back from a smooth scroll still moving), a row is
 // measured from the slots, and the pill is redrawn at once. The "1/2" on the tab is gone (the pill says it).
 function rowsFit(box, smooth = false) {
   const own = box.querySelector('.own');
   box.querySelector('.moreRows')?.remove();
+  box.classList.remove('hasMore');
   if (!own) return;
   const cs = getComputedStyle(own);
   const gap = parseFloat(cs.rowGap) || 0;
   const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
   const a = own.querySelector('.aslot');
   const step = (a ? a.offsetHeight : 40) + gap;
-  const rows = Math.round((own.scrollHeight - pad + gap) / step);
-  const more = Math.max(0, rows - Math.round((own.clientHeight - pad + gap) / step));
+  const over = () => Math.max(0, Math.round((own.scrollHeight - pad + gap) / step) - Math.round((own.clientHeight - pad + gap) / step));
+  box.classList.toggle('hasMore', over() > 0); // leaves room for the strip, which can take a slot off each row
+  const more = over();
   if (!B.rowAt || B.rowAt.tab !== B.tab) B.rowAt = { tab: B.tab, n: 0 };
   const top = (B.rowAt.n = Math.min(B.rowAt.n, more));
   own.style.scrollBehavior = smooth ? '' : 'auto';
   own.scrollTop = top * step;
   own.dataset.top = String(top);
   const left = more - top;
-  if (left > 0) box.insertAdjacentHTML('beforeend', `<button type="button" class="moreRows" title="Show the next row (the mouse wheel works too)">▾ ${left} more row${left > 1 ? 's' : ''}</button>`);
-  else if (more > 0) box.insertAdjacentHTML('beforeend', '<button type="button" class="moreRows up" title="Back to the first rows">▴ back to the top</button>');
+  if (left > 0) box.insertAdjacentHTML('beforeend', `<button type="button" class="moreRows" title="Show the next row (the mouse wheel works too)"><span>▾ ${left} more row${left > 1 ? 's' : ''}</span></button>`);
+  else if (more > 0) box.insertAdjacentHTML('beforeend', '<button type="button" class="moreRows up" title="Back to the first rows"><span>▴ to the top</span></button>');
 }
 function scrollRows(d) {
   const box = B.el.querySelector('#dnSlots');
@@ -702,12 +735,11 @@ const clipText = (s) => (String(s).length > 420 ? String(s).slice(0, 420) + '…
 function onClick(e) {
   const tab = e.target.closest('.tab');
   if (tab) {
-    B.tab = tab.dataset.k; // a used tab stays grey: only right-click → Refund relights it
-    lastSig = '';
-    draw();
+    pickTab(tab.dataset.k); // a used tab stays grey: only right-click → Refund relights it
     return;
   }
   if (e.target.closest('#dnCoin')) return void import('./coin-pouch.js').then((m) => m.openPouch(actor())).catch(() => ui.toast('The coin pouch couldn’t open.', true));
+  if (B.tab === 's' && social && social.clickSocial(e, () => { lastSig = ''; draw(); })) return;
   const mr = e.target.closest('.moreRows');
   if (mr) return void scrollRows(mr.classList.contains('up') ? 0 : 1);
   const it = e.target.closest('.aslot[data-it]');

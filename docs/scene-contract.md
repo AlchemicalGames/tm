@@ -19,7 +19,8 @@ The lists are code: `src/net/scene-contract.js` (which fields, which messages, a
 | `wl` | The DM window's animals | yes | no: a player's page makes its own |
 | `pic` | A token's picture | no (it draws no tokens) | the first time they see that creature |
 | Rolls, the log, verdicts, hits | What happened | no | yes, never a secret one |
-| `sheet`, `save`, `prompt`, `gift`, `coins`, `msg`… | One player's own business | no | that player only, never broadcast |
+| `say`, `emote` | Speech and emotes | when the DM turns it on, never a whisper | sent to each player on their own: a whisper only to whom it is for; an unseen creature's words only as "a voice", without its id, name or place |
+| `sheet`, `save`, `prompt`, `talkset`, `gift`, `coins`, `msg`… | One player's own business | no | that player only, never broadcast |
 
 `AUDIENCE` in `scene-contract.js` says for every message who it may go to. `rsAll` (to every player) and `forTv` refuse the rest.
 

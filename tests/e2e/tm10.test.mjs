@@ -91,7 +91,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.ok(await aiming());
   await page.keyboard.press('Escape');
   assert.equal(await aiming(), false);
-  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.17.0: Action, Bonus, Reaction, Items (Legend. hidden)
+  assert.deepEqual(await tabs(page), ['on', '', '', '', '']); // Action, Bonus, Reaction, Items, Social (Legend. hidden)
   // arm again: hovering the prone goblin next to her says advantage; a click rolls
   await page.click('#dnSlots .aslot[aria-label="Unarmed Strike"]');
   const [gx, gy] = await onScreen(page, 'g1');
@@ -103,7 +103,7 @@ test('TM1.0: attacking from the Action bar — pick a target, roll, the action g
   assert.match(await page.textContent('#dnNext'), /Unarmed Strike vs Goblin[\s\S]*waiting on the DM/);
   assert.ok(await until(() => dm.isVisible('#dnConfirm .plConfirm')), 'the DM’s "Did it hit?"');
   // Extra Attack: one of two attacks made, the Action is still lit
-  assert.deepEqual(await tabs(page), ['on', '', '', '']); // TM1.17.0: four tabs (Items)
+  assert.deepEqual(await tabs(page), ['on', '', '', '', '']); // five tabs
   assert.ok(await until(() => run(dm, 'return t.tokById(arg).sh.x === 1', tok)), 'one attack counted: ' + JSON.stringify(await run(dm, 'return t.tokById(arg).sh', tok)));
   const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.id || e.className || e.tagName); }, [gx, gy]);
   assert.equal(hit, 'view', 'nothing over the goblin: ' + hit);

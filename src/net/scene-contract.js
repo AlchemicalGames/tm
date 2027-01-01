@@ -38,9 +38,9 @@ export const AREA = {
 /** Who a message may go to. A type that isn't here goes to nobody. */
 export const AUDIENCE = {
   everyone: words('nomap map snap patch live ping spark trap prul wind wx wxf fx hb'),
-  tv: words('view center dmhello wl'),
+  tv: words('view center dmhello wl say emote'), // say and emote: the DM table sends each player their own (dm-talk.js)
   players: words('goto pic roll log reveal verdict hit ann dicepic'),
-  one: words('welcome roster wait twin end msg sheet oa save saveEnd prompt contest coins gift cat'), // never broadcast
+  one: words('welcome roster wait twin end msg sheet oa save saveEnd prompt contest coins gift cat talkset'), // never broadcast
 };
 
 const told = new Set();

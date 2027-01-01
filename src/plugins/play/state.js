@@ -29,6 +29,7 @@ export const PL = {
   kept: /** @type {any} */ (null), // DM: what the session kept of the table's play until the live part takes it: { round, reveals }
   addToOpen: null, // DM: something changes a private roll whose pop-up is still up: fn(roll id, the roll that does) -> found (reveal.js)
   lab: null, // the Lab's table: { step }, told of every step of play (dnd/bar-lab.js); nothing asks twice there
+  talkOff: false, // a player's page: the DM has turned the players' speech and emotes off
   restHooks: [], // told of the DM's short and long rests: fn('short' | 'long')
 };
 
@@ -132,6 +133,9 @@ export function fx() {
   });
   return fxP;
 }
+/** Speech bubbles and emotes (bubbles.js): their own download, on the first one. */
+let bubP = null;
+export const bubbles = () => (bubP ||= import('./bubbles.js'));
 /** A creature's dice picture: pattern 'pic' plus this picture. */
 export function setDicePic(id, d) {
   if (typeof id !== 'string') return;

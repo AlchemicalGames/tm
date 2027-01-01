@@ -26,3 +26,7 @@ interface HTMLElement {
 interface HTMLCanvasElement {
   bit: any; // the wildlife masks: the canvas's number in the set
 }
+declare module '*.woff2' { // the build gives the file's address
+  const url: string;
+  export default url;
+}

@@ -70,6 +70,12 @@ export function drawTok(g, s, t, x, y, o) {
   g.translate(x, y);
   g.globalAlpha = (o.fade ? 0.45 : o.away ? 0.5 : 1) * (dead ? deadAlpha(t) : isDown(t) ? 0.7 : 1);
   if (!dead && isDown(t)) g.scale(1, 0.62); // knocked down (death.js)
+  g.save();
+  if (o.pose) { // an emote moves the picture, not the name, badges and rings round it
+    g.translate(o.pose.x * R, o.pose.y * R);
+    g.rotate(o.pose.r);
+    g.scale(o.pose.w, o.pose.h);
+  }
   g.fillStyle = 'rgba(0,0,0,.42)';
   g.beginPath();
   g.arc(R * 0.07, R * 0.12, R * 1.04, 0, TAU);
@@ -106,6 +112,9 @@ export function drawTok(g, s, t, x, y, o) {
   g.font = '700 ' + (R * (txt.length > 2 ? 0.62 : 0.8)).toFixed(2) + 'px "IBM Plex Sans",system-ui,sans-serif';
   if (!im && !(t.k === 'p' && t.lk && drawClassIcon(g, t.lk.cic, R, dead)) && !monIcon(g, t, R, dead)) g.fillText(txt, 0, R * 0.05);
   if (!dead && tokBl(t)) tokWound(g, R);
+  g.restore();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
   g.globalAlpha = 1;
   if (o.hit) {
     g.strokeStyle = o.hit;
@@ -191,6 +200,7 @@ function tokOpts(t, pl, hits) {
   OPTS.away = scr.ROLE === 'dm' && !!RS && RS.away.has(t.id);
   OPTS.hot = (scr.ROLE === 'dm' && t.id === scr.hoverTok) || (!!RP && !!RPS && t.id === RPS.tok);
   OPTS.hit = hits.get(t.id);
+  OPTS.pose = V.tokPose && V.tokPose[t.id];
   OPTS.label = scr.ROLE === 'dm' || t.k === 'p';
   OPTS.hp = scr.ROLE === 'dm' && dmOn() && t.k !== 'p';
   OPTS.turn = !!scr.turnRing && scr.turnRing === t.id; // set by the play plug-in in remote play only

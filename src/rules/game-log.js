@@ -4,7 +4,7 @@
 export const LOG_MAX = 300;
 export const LOG_SEND = 150;
 
-export const KINDS = [['all', 'All'], ['roll', 'Rolls'], ['attack', 'Attacks'], ['spell', 'Spells'], ['condition', 'Conditions'], ['move', 'Movement']];
+export const KINDS = [['all', 'All'], ['roll', 'Rolls'], ['attack', 'Attacks'], ['spell', 'Spells'], ['condition', 'Conditions'], ['move', 'Movement'], ['talk', 'Speech']];
 
 /**
  * A log entry. who: {id, nm, k ('p' player, 'm' monster, 'n' NPC, 'dm'), col}; text: [[text, bold], …];

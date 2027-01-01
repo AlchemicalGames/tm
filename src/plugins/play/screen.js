@@ -1,7 +1,7 @@
 // @ts-check
 // A remote player's side of remote play: the clock, the group board and the log come from the DM table; a roll
 // goes to the DM, who decides the result; the dice start tumbling here at once and land on it when it comes back.
-import { PL, stage, toDm, release, fx, setDicePic } from './state.js';
+import { PL, bubbles, stage, toDm, release, fx, setDicePic } from './state.js';
 import { applyLight } from './light.js';
 import { LOG_MAX, addEntry } from '../../rules/game-log.js';
 import { cleanRequest, worthRolling } from '../../rules/dice.js';
@@ -45,6 +45,14 @@ export function playerMessage(m) {
   // damage or healing that landed, an action without a roll, an animation, a dice picture
   if (m.t === 'hit' || m.t === 'ann' || m.t === 'fx') {
     fx().then((f) => f.message(m));
+    return true;
+  }
+  if (m.t === 'say' || m.t === 'emote') {
+    bubbles().then((b) => (m.t === 'say' ? b.showSay(m) : b.showEmote(m, !!m.still)));
+    return true;
+  }
+  if (m.t === 'talkset') {
+    PL.talkOff = !m.on;
     return true;
   }
   if (m.t === 'dicepic') {

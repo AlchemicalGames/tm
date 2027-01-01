@@ -5,6 +5,7 @@ import { game, board, net, library } from '../table-api.js';
 import { DM_WHO, PL, active, pushState, stage, toPlayers, whoOf, setDicePic } from './state.js';
 import { forPlayers as inTheirWords, seenByPlayers } from './names.js';
 import { applyLight } from './light.js';
+import * as talk from './dm-talk.js';
 import { PERIOD_START, TURN, creatureActed, passTime, settle, spanText, untilHour } from '../../rules/clock.js';
 import { cleanRequest, rollDice, forceTotal, worthRolling } from '../../rules/dice.js';
 import { isDicePattern, isPlayerColour } from '../../rules/players.js';
@@ -177,11 +178,34 @@ function logConditions(t, before, after) {
       addLog(entry({ kind: 'condition', who: whoOf(t.id), text: [[t.nm, 1], [' is no longer '], [nice(c), 1]], secret }));
 }
 
+/**
+ * A spoken line in the log. The words are the speaker's own, so they go out as they were said, not through names.js;
+ * `players`: who the players read it from when they can't see the speaker. `to`: the players a whisper is for.
+ */
+function logSaid({ id, text, secret, players }, to) {
+  const e = /** @type {any} */ (entry({ kind: 'talk', who: whoOf(id), text, secret }));
+  const open = { ...e, secret: false };
+  if (players) e.pl = { who: { id: '', nm: players.nm, k: 'n', col: null }, text: players.text, sub: '', roll: null };
+  else if (!secret) e.pl = { who: e.who, text: e.text, sub: '', roll: null };
+  addEntry(PL.log, e);
+  if (PL.lab) PL.lab.step(e);
+  if (!secret) net.tvSend({ t: 'log', add: forPlayers([e]) });
+  for (const p of to) net.rsTo(p, { t: 'log', add: [players ? { ...open, ...e.pl } : open] });
+  if (PL.stage) PL.stage.logChanged();
+}
+/** The DM has a creature speak, or show an emote (the Social tab). */
+export const dmSay = (o) => talk.say(o, logSaid);
+export const dmEmote = talk.emote;
+
 /** A remote player's request (hook remoteUp). Returns true if this plug-in owns it. */
 export function dmRemoteUp(p, d) {
   if (!p || !p.tok) return false;
   if (d.t === 'roll') {
     playerRoll(p, d);
+    return true;
+  }
+  if (d.t === 'say' || d.t === 'emote') {
+    talk.fromPlayer(p, d, logSaid);
     return true;
   }
   // a picture for this player's dice: kept here, sent once to every screen, the token's pattern says 'pic'
@@ -356,6 +380,7 @@ export function dmClock(a) {
 export function dmWelcome(send) {
   send({ t: 'log', all: forPlayers(PL.log).slice(-LOG_SEND) });
   for (const [id, d] of PL.pics) send({ t: 'dicepic', id, d }); // the players' dice pictures
+  send(talk.talkWelcome());
 }
 
 /** The token menu (DM): give or take back inspiration for a party token. */

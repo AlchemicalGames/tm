@@ -5,13 +5,13 @@
 // screen layout's bar style (.hudBar, play plug-in).
 export const BAR_CSS = `
 #dnBar{position:fixed;left:50%;bottom:calc(var(--hudGap,6px) * var(--ui,1));transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;width:900px;max-width:calc((100vw - 16px) / var(--ui,1));height:var(--hudB,142px);display:flex;align-items:stretch;padding:0;overflow:hidden;z-index:9;
-  --hi:var(--gold2);--ink:var(--accent-ink);--act:#46c35f;--bon:#f0913a;--rea:#b67cf2;--tra:#b9b4a6;--itm:#d8b26a;--mov:#e9c94a;color:var(--text);font:14px/1.45 var(--font-body),system-ui,sans-serif}
+  --hi:var(--gold2);--ink:var(--accent-ink);--act:#46c35f;--bon:#f0913a;--rea:#b67cf2;--tra:#b9b4a6;--itm:#d8b26a;--soc:#5fc9d8;--mov:#e9c94a;color:var(--text);font:14px/1.45 var(--font-body),system-ui,sans-serif}
 #dnBar[hidden]{display:none}
 #dnBar .tabs{flex:none;width:96px;display:flex;flex-direction:column;border-right:1px solid var(--line)}
 #dnBar .tab{all:unset;flex:1;display:flex;align-items:center;gap:7px;padding:0 8px 0 11px;cursor:pointer;font:600 11.5px var(--font-body),system-ui,sans-serif;color:var(--muted);position:relative}
 #dnBar .tab+.tab{border-top:1px solid var(--line)}
 #dnBar .tab:hover{color:var(--text);background:#ffffff08}
-#dnBar .tab[data-k=a]{--c:var(--act);--tc:#46c35f18}#dnBar .tab[data-k=b]{--c:var(--bon);--tc:#f0913a18}#dnBar .tab[data-k=r]{--c:var(--rea);--tc:#b67cf218}#dnBar .tab[data-k=i]{--c:var(--itm);--tc:#d8b26a18}#dnBar .tab[data-k=l]{--c:var(--tra);--tc:#b9b4a614}#dnBar .tab[hidden]{display:none}
+#dnBar .tab[data-k=a]{--c:var(--act);--tc:#46c35f18}#dnBar .tab[data-k=b]{--c:var(--bon);--tc:#f0913a18}#dnBar .tab[data-k=r]{--c:var(--rea);--tc:#b67cf218}#dnBar .tab[data-k=i]{--c:var(--itm);--tc:#d8b26a18}#dnBar .tab[data-k=s]{--c:var(--soc);--tc:#5fc9d818}#dnBar .tab[data-k=l]{--c:var(--tra);--tc:#b9b4a614}#dnBar .tab[hidden]{display:none}
 #dnBar .tab .cnt{position:absolute;right:6px;font:600 9px var(--font-body),system-ui,sans-serif;color:var(--muted)}
 #dnBar .tab.on{color:var(--text);background:var(--tc)}
 #dnBar .tab.on::before{content:'';position:absolute;top:0;bottom:0;left:0;width:3px;background:var(--c)}
@@ -120,8 +120,10 @@ body.hudPhone #dnNext{bottom:196px}
 #dnSlots .itCommon{flex:0 0 auto;display:flex;gap:4px;padding:2px 6px 3px 8px;border-top:1px solid #2a2f3a}.itCommon .cm{all:unset;box-sizing:border-box;width:26px;height:22px;border-radius:5px;background:#232731;border:1px solid #333a47;color:#b8b2a2;display:flex;align-items:center;justify-content:center;cursor:pointer}.itCommon .cm:hover,.itCommon .cm:focus-visible{border-color:var(--hi);color:var(--hi)}.itCommon .cm svg{width:15px;height:15px}.itCommon .cm[data-cm=coin]{color:#ffd84a}
 .own{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,60px);grid-auto-rows:40px;gap:4px;padding:4px 6px 4px 8px;overflow:hidden;align-content:start;scroll-behavior:smooth}
 #dnSlots.split{position:relative}
-#dnSlots .moreRows{all:unset;position:absolute;right:10px;bottom:24px;z-index:2;cursor:pointer;font:600 9.5px/14px var(--font-body),system-ui,sans-serif;color:var(--accent);background:#1b1e25;border-radius:8px;padding:0 9px;box-shadow:0 0 0 2px #16181e}#dnSlots .moreRows:hover{background:var(--hov)}
-#dnSlots:not(:has(.std)) .moreRows{bottom:4px}
+#dnSlots.hasMore .own{padding-right:15px}body.hudPhone #dnSlots.hasMore .own{padding-right:26px}
+#dnSlots .moreRows{all:unset;box-sizing:border-box;position:absolute;right:1px;top:4px;bottom:4px;width:13px;z-index:2;cursor:pointer;display:flex;align-items:center;justify-content:center;font:600 9px/11px var(--font-body),system-ui,sans-serif;color:var(--accent);background:#ffffff0d;border-radius:6px}
+#dnSlots .moreRows span{writing-mode:vertical-rl;white-space:nowrap}#dnSlots .moreRows:hover,#dnSlots .moreRows:focus-visible{background:var(--hov)}
+#dnSlots:has(.std,.itCommon) .moreRows{bottom:35px}body.hudPhone #dnSlots .moreRows{width:22px;right:2px}
 /* TM1.17.0: the Items tab — what using it costs, top-left; how many, bottom-right */
 #dnSlots .aslot .ka{position:absolute;left:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--act);box-shadow:0 0 4px #46c35f99}
 #dnSlots .aslot .kb{position:absolute;left:2px;top:2px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--bon);filter:drop-shadow(0 0 2px #f0913a99)}

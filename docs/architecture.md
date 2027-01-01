@@ -282,6 +282,10 @@ One short section per feature: who owns it, the main functions, the messages it 
   `plugins/play/dm.js` is the authority that rolls; `plugins/play/stage.js` animates; `plugins/play/tray.js` is the dice bar; `plugins/play/reveal.js` is the DM's
   Show / Modify / Hide; `plugins/play/dock.js` holds every pop-up that asks for a decision.
 - **Messages:** down `roll`, `log`, `reveal`, `dicepic`; up `roll`, `dicepic`.
+- **Speech and emotes:** `rules/social.js` (the emotes, tidy lines, who hears what), `plugins/play/dm-talk.js` (the DM's table: sends each player
+  their own lines, the log, the settings), `plugins/play/bubbles.js` (the bubbles and emotes on every screen; lazy), `plugins/play/balloon.js` (a
+  bubble's outline), `plugins/play/emotes.js` (pictures and movements; `V.tokPose` hands them to `apps/table/tokens/draw.js`). The typing bar is
+  `plugins/dnd/bar-social.js`. Messages: down `say`, `emote`, `talkset`; up `say`, `emote`. A player always speaks as their own creature.
 - **Tests:** `tests/unit/rules.test.mjs`, `tests/e2e/tm08.test.mjs`, `tests/e2e/tm101.test.mjs`, `tests/unit/tm1253.test.mjs` (advantage on any dice).
 - **Watch for:** the result is decided first, then shown. DM rolls are private until shown. `plugins/play/live.js` loads only once remote play starts.
 
@@ -316,7 +320,7 @@ One short section per feature: who owns it, the main functions, the messages it 
 ## Action bar
 
 - **Owner:** `plugins/dnd/action-bar.js` (the bar), `plugins/dnd/bar-state.js` (`B`, `BAR`, `DM`: shared state), `plugins/dnd/bar-flow.js` (`use`: what a click does), `plugins/dnd/aim.js` (targets),
-  `plugins/dnd/bar-more.js` (areas and the rest), `plugins/dnd/bar-mon.js` (monsters), `plugins/dnd/bar-itab.js` and `plugins/dnd/bar-items.js` (items), `plugins/dnd/bar-add.js` (the + menus),
+  `plugins/dnd/bar-more.js` (areas and the rest), `plugins/dnd/bar-mon.js` (monsters), `plugins/dnd/bar-itab.js` and `plugins/dnd/bar-items.js` (items), `plugins/dnd/bar-add.js` (the + menus), `plugins/dnd/bar-social.js` (the Social tab),
   `plugins/dnd/reactions.js`; the slots shown come from `rules/actions.js` and `rules/monsters.js`. The class section on the
   top row is `plugins/dnd/bar-class.js` (lazy) with `rules/class-levels.js` and `plugins/dnd/icons-class.js`.
 - **Icons:** `plugins/dnd/icons.js` (first download), `plugins/dnd/icons-more.js` (lazy: weapons, damage types, armour weights,

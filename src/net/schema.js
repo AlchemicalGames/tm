@@ -32,6 +32,8 @@ const colour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const character = (c) => obj(c) && str(40)(c.nm) && c.nm.length > 0 && JSON.stringify(c).length <= 64000;
 // the DM's D&D rules (Settings → Rules)
 const houseRules = (v) => obj(v) && ['a', 'b', 'f'].includes(v.potion) && [0, 1].includes(v.shove) && [0, 1].includes(v.contest) && [undefined, 0, 1].includes(v.ds) && [undefined, 0, 1].includes(v.ammo) && [undefined, 0, 1].includes(v.fin) && [undefined, 0, 1].includes(v.endq) && Object.keys(v).length <= 7; // ds (show death saves), ammo (ammo depletion); fin (Finisher Animations)
+const voice = (v) => ['talk', 'whisper', 'shout'].includes(v);
+const word = (v) => typeof v === 'string' && /^[a-z]{1,10}$/.test(v);
 const coinKey = (v) => ['cp', 'sp', 'ep', 'gp', 'pp'].includes(v);
 const sheetSt = (s) => obj(s) && JSON.stringify(s).length <= 30000; // item counts and charges are kept by long item ids
 // a roll (dice d4-d100, bonuses, advantage) and a game log entry, as the DM table sends them
@@ -127,6 +129,11 @@ export const DOWN = {
   // your side of a contested check (grapple, shove, escape): which skill
   contest: shape({ sid: str(24), why: str(80) }, { opts: arr(2, (v) => v === 'athletics' || v === 'acrobatics') }),
   dicepic: shape({ id }, { d: nul(picture(60000)) }),
+  // a creature speaks (no id: a voice, nobody knows whose; x, y: where it stands, for the TV, which has no tokens), shows
+  // an emote, and whether the DM lets the players do either. Each player gets their own: a whisper goes to nobody else
+  say: shape({ k: voice, m: str(160), s: num(1, 60) }, { id, to: str(64), z: num(0.5, 2.5), x: isNum, y: isNum }),
+  emote: shape({ id, e: word }, { still: flag, x: isNum, y: isNum }),
+  talkset: shape({ on: flag }),
   // the + catalogue's list for a player: the DM's book and custom slots (name, kind, level, timing, one line)
   // someone gave this player coins (the Coin Pouch)
   coins: shape({ from: str(64), coin: coinKey, n: int(1, 1e6) }),
@@ -174,6 +181,8 @@ export const UP = {
   // their token look (initials or a class icon) and theme colour, from the join card or the Sheet
   look: shape({}, { th: (v) => typeof v === 'string' && /^[a-z]{1,10}$/.test(v), ini: (v) => typeof v === 'string' && /^[\p{L}\d]{0,3}$/u.test(v), dc: (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), dp: (v) => typeof v === 'string' && /^[a-z]{1,12}$/.test(v), cic: (v) => typeof v === 'string' && /^[a-z]{0,12}$/.test(v) }),
   cat: shape(), // a player opened the + catalogue
+  say: shape({ k: voice, m: str(160) }, { to: id }), // they speak, always as their own creature
+  emote: shape({ e: word }),
   coins: shape({ to: id, coin: coinKey, n: int(1, 1e6) }), // a player gives coins to another
 };
 

@@ -57,7 +57,6 @@ html.pl #dnSlots .std .aslot span{display:none}
 html.pl #dnSlots .itCommon{height:31px;align-items:center;gap:3px;padding:0 8px;border-top:1px dashed #333a47}
 html.pl #dnSlots .itCommon .cm{width:28px;height:25px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 html.pl #dnSlots .itCommon .cm:hover,html.pl #dnSlots .std .aslot:hover{background:var(--hov)}
-html.pl #dnSlots:has(.std) .moreRows{bottom:13px}
 ${'' /* movement (the runner and its bar) in the theme colour */}
 html.pl #dnBar{--mov:var(--accent)}
 ${'' /* the Items tab, the common rows (not the coin pouch) and the dash under Last Roll in the theme colour */}
