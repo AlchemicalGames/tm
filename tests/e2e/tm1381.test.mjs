@@ -153,6 +153,7 @@ test('measure lines: a player’s own ruler in their theme; a gold player’s ru
   await page.click('#hudSet .thRow [data-th="teal"]');
   await page.keyboard.press('Escape');
   assert.ok(await until(() => run(dm, 'return V.tokens.some((k) => k.lk && k.lk.th === "teal")')), 'the table has the theme on the token');
+  assert.ok(await until(() => run(page, 'return !!t.VC.ov && !t.VC.opening'), 30000), 'the map shows: nothing is drawn over it before');
   const mine = await strokes(page, 't.PRUL.set("me", { pts: [[100, 100], [400, 100]], lv: S.cur })');
   assert.ok(mine.includes('#36bfae'), `the player's own ruler in teal: ${mine} ${await run(page, 'return document.documentElement.dataset.theme + " " + [...t.PRUL.keys()]')}`);
   const theirs = await strokes(dm, 't.PRUL.set("x1", { pts: [[100, 100], [400, 100]], lv: S.cur })');

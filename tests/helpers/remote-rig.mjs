@@ -76,8 +76,7 @@ export async function startRig() {
     await page.fill('#rpName', name);
     if (opts.colour) await page.click(`#rpColours [data-c="${opts.colour}"]`);
     await page.click('#rpJoin');
-    // and sees the map: until it is sharp the page shows "Loading map…"
-    assert.ok(await until(() => run(page, 'return V.loaded && !!t.VC.ov && !t.VC.opening && !!L.RPS.tok && V.tokens.length > 0'), 30000), `${name} joined`);
+    assert.ok(await until(() => run(page, 'return V.loaded && !!L.RPS.tok && V.tokens.length > 0')), `${name} joined`);
     return { page, tok: await run(page, 'return L.RPS.tok') };
   }
   async function stop() {
