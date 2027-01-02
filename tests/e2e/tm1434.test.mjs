@@ -25,10 +25,12 @@ test('the sample of Combat & spells is the hit, from its file, the same each tim
   const asked = new Set();
   dm.on('request', (r) => r.url().includes('.mp3') && asked.add(r.url().split('/').pop().replace(/-[A-Z0-9]+\.mp3$/, '')));
   await dm.mouse.click(600, 400);
-  await run(dm, 't.SND_TEST.combat()');
-  assert.ok(await until(() => dm.evaluate(() => globalThis.heard.length === 1), 8000), 'heard once');
+  // asked again until it is heard: a file that takes over 0.7 s to arrive is not played late
+  const hit = () => run(dm, 't.SND_TEST.combat(); await new Promise((r) => setTimeout(r, 300)); return heard.length > 0');
+  assert.ok(await until(hit, 8000), 'heard');
   assert.ok(await until(() => asked.has('play-miss') && asked.has('play-hit'), 8000), 'with the rest of its family');
   assert.ok(![...asked].some((n) => n.startsWith('door-')), 'and not the doors');
-  await run(dm, 't.SND_TEST.combat()');
-  assert.ok(await until(() => dm.evaluate(() => globalThis.heard.length === 2 && globalThis.heard[0] === globalThis.heard[1]), 8000), 'the same file again');
+  const n = await run(dm, 'const n = heard.length; t.SND_TEST.combat(); return n'); // the sample comes a moment after the click
+  assert.ok(await until(() => dm.evaluate((had) => globalThis.heard.length > had, n), 8000), 'heard again');
+  assert.equal(new Set(await dm.evaluate(() => globalThis.heard)).size, 1, 'the same file each time');
 });

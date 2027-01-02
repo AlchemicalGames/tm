@@ -30,6 +30,20 @@ import animDrip from './clips/anim-drip.mp3';
 import playSwing from './clips/play-swing.mp3';
 import playTwang from './clips/play-twang.mp3';
 import playNat1 from './clips/play-nat1.mp3';
+import weatherThunderNear from './clips/weather-thunder-near.mp3';
+import weatherThunderFar from './clips/weather-thunder-far.mp3';
+import spellCold from './clips/spell-cold.mp3';
+import spellThunder from './clips/spell-thunder.mp3';
+import spellForce from './clips/spell-force.mp3';
+import spellEntangle from './clips/spell-entangle.mp3';
+import spellGrease from './clips/spell-grease.mp3';
+import spellWeb from './clips/spell-web.mp3';
+import spellSleet from './clips/spell-sleet.mp3';
+import spellFog from './clips/spell-fog.mp3';
+import spellWallice from './clips/spell-wallice.mp3';
+import spellDaggers from './clips/spell-daggers.mp3';
+import trapPit from './clips/trap-pit.mp3';
+import revealChime from './clips/reveal.mp3';
 
 /** @type {Record<string, string>} */
 export const CLIPS = {
@@ -64,4 +78,18 @@ export const CLIPS = {
   'play-swing': playSwing,
   'play-twang': playTwang,
   'play-nat1': playNat1,
+  'weather-thunder-near': weatherThunderNear,
+  'weather-thunder-far': weatherThunderFar,
+  'spell-cold': spellCold,
+  'spell-thunder': spellThunder,
+  'spell-force': spellForce,
+  'spell-entangle': spellEntangle,
+  'spell-grease': spellGrease,
+  'spell-web': spellWeb,
+  'spell-sleet': spellSleet,
+  'spell-fog': spellFog,
+  'spell-wallice': spellWallice,
+  'spell-daggers': spellDaggers,
+  'trap-pit': trapPit,
+  'reveal': revealChime,
 };

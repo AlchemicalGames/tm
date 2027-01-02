@@ -43,3 +43,17 @@ Cut, mixed, slowed or sped up, and evened out in loudness for this app.
 | play-swing.mp3 | made for TM1 |
 | play-twang.mp3 | made for TM1 |
 | play-nat1.mp3 | made for TM1 |
+| weather-thunder-near.mp3 | made for TM1 |
+| weather-thunder-far.mp3 | rubberduck: thunder_01 |
+| spell-cold.mp3 | made for TM1 |
+| spell-thunder.mp3 | made for TM1 |
+| spell-force.mp3 | made for TM1 |
+| spell-entangle.mp3 | made for TM1 |
+| spell-grease.mp3 | made for TM1 |
+| spell-web.mp3 | made for TM1 |
+| spell-sleet.mp3 | made for TM1 |
+| spell-fog.mp3 | made for TM1 |
+| spell-wallice.mp3 | made for TM1, with laleksic: grind_stone |
+| spell-daggers.mp3 | made for TM1 |
+| trap-pit.mp3 | made for TM1, with rubberduck: stones_01, stones_02, stones_03 |
+| reveal.mp3 | made for TM1 |

@@ -1,5 +1,5 @@
 // Sounds kept as files: recordings, and some made ahead of time in many layers (clips/, all free to use: clips/CREDITS.md). Nothing loads with the page: the first sound of a family (door-, play-,
-// anim-) fetches that family, about 250 KB for all of them. A sound with no recording, or whose file will not load, is made
+// anim-, spell-, weather-, trap-) fetches that family, about 440 KB for all of them. A sound with no recording, or whose file will not load, is made
 // with Web Audio as before.
 import { sfxKit } from './kit.js';
 import { sfxCtxFor } from './mixer.js';
@@ -12,6 +12,9 @@ const VOL = {
   'anim-clang': 0.3, 'anim-boom': 0.5, 'anim-shimmer': 0.25, 'anim-chime': 0.3, 'anim-sizzle': 0.28, 'anim-roar': 0.35,
   'play-hit': 0.35, 'play-miss': 0.28, 'anim-zap': 0.3, 'anim-boing': 0.3, 'anim-rumble': 0.4, 'anim-wind': 0.32, 'anim-drip': 0.28,
   'play-swing': 0.3, 'play-twang': 0.3, 'play-nat1': 0.4,
+  'weather-thunder-near': 0.6, 'weather-thunder-far': 0.5, 'spell-cold': 0.6, 'spell-thunder': 0.5, 'spell-force': 0.5,
+  'spell-entangle': 0.35, 'spell-grease': 0.35, 'spell-web': 0.3, 'spell-sleet': 0.5, 'spell-fog': 0.35,
+  'spell-wallice': 0.55, 'spell-daggers': 0.3, 'trap-pit': 0.25, 'reveal': 0.4,
 };
 const LATE = 700; // ms: a first sound that took longer to arrive than this is not played, its moment has passed
 /** @type {Map<string, Promise<{ buf: AudioBuffer, from: number }>>} */

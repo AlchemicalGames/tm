@@ -371,7 +371,8 @@ export function wxSound() {
   }
   pv.WXA.g.gain.setTargetAtTime(Math.min(0.14, 0.05 * r), A.currentTime, 1.5);
 }
-export function thunderSfx(near) {
+export const thunderSfx = (near) => sound.playRecorded(near ? 'weather-thunder-near' : 'weather-thunder-far', 'weather', () => madeThunder(near));
+function madeThunder(near) {
   const K = sound.sfxKit(0.8, 0.45, 'weather');
   if (!K) return;
   if (near) {

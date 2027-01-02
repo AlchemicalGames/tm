@@ -172,8 +172,9 @@ export function pingSfx() {
   K.tone(0, 0.5, 1320, 0.12);
   K.tone(0.01, 0.35, 1985, 0.04);
 }
-/* spell areas, by damage type */
-export function spellSfx(dmg) {
+/* spell areas, by damage type: the file if there is one, else made here */
+export const spellSfx = (dmg) => playRecorded('spell-' + dmg, 'spells', () => madeSpell(dmg));
+function madeSpell(dmg) {
   const K = sfxKit(dmg === 'thunder' ? 0.3 : dmg === 'lightning' ? 0.45 : 0.7, 0.12, 'spells');
   if (!K) return;
   const r = Math.random;
@@ -237,7 +238,8 @@ export function spellSfx(dmg) {
   }
 }
 /** The reveal chime: something hidden is found. */
-export function sparkleSfx() {
+export const sparkleSfx = () => playRecorded('reveal', 'reveal', madeSparkle);
+function madeSparkle() {
   const A = sfxCtxFor('reveal');
   if (!A) return;
   const T = A.currentTime + 0.02,
@@ -289,7 +291,8 @@ export function sparkleSfx() {
 }
 const TRAP_VOL = { gas: 0.4, blade: 2.5, net: 1.4 }; // evens out the loudest and quietest
 /** A trap going off; k is its kind (trapKind(o).k). */
-export function trapSfx(k) {
+export const trapSfx = (k) => playRecorded('trap-' + k, 'traps', () => madeTrap(k));
+function madeTrap(k) {
   const A = sfxCtxFor('traps');
   if (!A) return;
   const T = A.currentTime + 0.02,
@@ -385,6 +388,8 @@ export function trapSfx(k) {
     // an unknown kind of trap makes no sound
   }
 }
+// effects that share another one's file
+const FX_FILE = { spikes: 'entangle', wallthorns: 'entangle', stinking: 'fog', cloudkill: 'fog' };
 /* a lingering spell effect's own sound as it is cast; a plain area sounds its damage type */
 export function fxSound(T) {
   const F = fxOf(T);
@@ -392,6 +397,9 @@ export function fxSound(T) {
     spellSfx(T.dmg);
     return;
   }
+  playRecorded('spell-' + (FX_FILE[T.fx] || T.fx), 'spells', () => madeFx(T));
+}
+function madeFx(T) {
   const K = sfxKit(0.7, 0.12, 'spells');
   if (!K) return;
   const r = Math.random;

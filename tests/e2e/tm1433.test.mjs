@@ -30,8 +30,9 @@ test('recordings load with the first sound that needs them, and then play at onc
   dm.on('request', (r) => r.url().includes('.mp3') && asked.push(r.url()));
   await dm.mouse.click(600, 400);
   assert.equal(await dm.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('.mp3')).length), 0, 'none at start-up');
-  await run(dm, "t.doorSfx({ type: 'door' }, true)");
-  assert.ok(await until(async () => (await heard(dm)).rec.length === 1, 8000), 'the door is heard');
+  // asked again until it is heard: a file that takes over 0.7 s to arrive is not played late
+  const door = () => run(dm, "const n = heard.rec.length; t.doorSfx({ type: 'door' }, true); await new Promise((r) => setTimeout(r, 300)); return heard.rec.length > n");
+  assert.ok(await until(door, 8000), 'the door is heard');
   assert.ok(await until(async () => asked.length === 12, 8000), `the other door sounds follow (${asked.length})`);
   await dm.waitForLoadState('networkidle');
   // a tent curtain has its own recording; a stone door is still made with Web Audio
@@ -43,11 +44,11 @@ test('recordings load with the first sound that needs them, and then play at onc
   // every recording, and only through the row it belongs to
   const names = await run(dm, `const made = [];
     for (const n of ['play-magic', 'play-bonus', 'play-nat20', 'anim-clang', 'anim-boom', 'anim-shimmer', 'anim-chime', 'anim-sizzle', 'anim-roar',
-      'play-hit', 'play-miss', 'play-swing', 'play-twang', 'play-nat1', 'anim-zap', 'anim-boing', 'anim-rumble', 'anim-wind', 'anim-drip'])
+      'play-hit', 'play-miss', 'play-swing', 'play-twang', 'play-nat1', 'anim-zap', 'anim-boing', 'anim-rumble', 'anim-wind', 'anim-drip', 'spell-cold', 'weather-thunder-near', 'trap-pit', 'reveal'])
       T.lent.sound.playRecorded(n, 'combat', () => made.push(n));
     return made;`);
   assert.deepEqual(names, [], 'none needed the made sound');
-  assert.ok(await until(async () => asked.length === 31, 8000), `all are fetched once (${asked.length})`);
+  assert.ok(await until(async () => asked.length === 45, 8000), `all are fetched once (${asked.length})`);
   // counted in one go: sounds asked for above may still be starting
   const off = await run(dm, `const n = heard.rec.length;
     t.snd.SND.combat.on = false;

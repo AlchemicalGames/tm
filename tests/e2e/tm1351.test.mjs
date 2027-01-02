@@ -47,9 +47,10 @@ test('sound, traps and hidden things on the DM table and a player’s page', asy
   assert.deepEqual(await run(dm, 'return [V.sprung.has(arg), t.scr.changedAt > 0, document.getElementById("toast").textContent.includes("re-armed")]', TRAP), [false, true, true]);
 
   // a hidden object found: the players can see it, with a sparkle; again hides it
+  const chime = dm.waitForRequest((q) => /\/reveal-[A-Z0-9]+\.mp3$/.test(q.url()), { timeout: 8000 }).catch(() => null); // kept as a file (TM1.43.5)
   await run(dm, 't.toggleHid(arg)', HIDDEN_BARREL);
   assert.equal(await run(dm, 'return V.found.has(arg)', HIDDEN_BARREL), true);
-  assert.ok(await run(dm, 'return !!t.snd.SND_BUS.reveal'), 'the reveal chime');
+  assert.ok(await chime, 'the reveal chime');
   await run(dm, 't.toggleHid(arg)', HIDDEN_BARREL);
   assert.equal(await run(dm, 'return V.found.has(arg)', HIDDEN_BARREL), false);
 
