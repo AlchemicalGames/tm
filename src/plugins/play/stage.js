@@ -5,7 +5,7 @@
 // Every roll's result is decided by the DM table first; the animation lands on it, so every screen shows the same
 // number. Each roll gets its own row (lane), up to 3 at once; a 4th waits ("Bram is next to roll…"). Rolls never
 // overlap or cancel each other. Secret DM rolls play only on the DM's screen.
-import { game, board, camera, net, ui } from '../table-api.js';
+import { game, board, camera, net, ui, sound } from '../table-api.js';
 import { PL, active, colourOf, myId, myToken, patternOf, uiK, diePat, hold, release, fx } from './state.js';
 import { STAGE_CSS } from './stage-style.js';
 import { dieSVG } from './dice-art.js';
@@ -237,7 +237,7 @@ async function animate(start, result) {
     main.classList.remove('flash');
     void main.offsetWidth;
     main.classList.add('flash');
-    blip(990, 0.22, 'triangle', 0.14);
+    sound.playRecorded('play-bonus', 'dice', () => blip(990, 0.22, 'triangle', 0.14));
     if (showSum) tot.textContent = '= ' + total;
     else main.innerHTML = dieSVG(dice[mainI], total, size, col, pat);
   }
@@ -301,9 +301,11 @@ function rollEnded(...ids) {
   dispatchEvent(new CustomEvent('tm1:rollEnd', { detail: { ids: ids.filter(Boolean) } }));
 }
 function natTwenty() {
-  blip(880, 0.3, 'triangle', 0.15);
-  setTimeout(() => blip(1320, 0.4, 'triangle', 0.12), 120);
-  setTimeout(() => blip(1760, 0.5, 'triangle', 0.1), 260);
+  sound.playRecorded('play-nat20', 'dice', () => {
+    blip(880, 0.3, 'triangle', 0.15);
+    setTimeout(() => blip(1320, 0.4, 'triangle', 0.12), 120);
+    setTimeout(() => blip(1760, 0.5, 'triangle', 0.1), 260);
+  });
   if (quick()) return;
   let p = document.getElementById('plPulse');
   if (!p) {

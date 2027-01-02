@@ -69,7 +69,7 @@ const SND={
   hum:()=>{tone('sine',110,110,1.2,.08);tone('sine',220,221,1.2,.04)},
   drip:()=>{tone('sine',900,400,.12,.12);tone('sine',700,300,.12,.08,.15)}
 };
-export function play(n){if(!OPT.sound||G.testing||!n||!SND[n])return;lv=LOUD[n]||1;try{SND[n]()}catch{/* no sound here */}}
+export function play(n){if(!OPT.sound||G.testing||!n||!SND[n])return;const made=()=>{lv=LOUD[n]||1;try{SND[n]()}catch{/* no sound here */}};if(G.recorded)G.recorded(n,made);else made()}
 export function line(x0,y0,x1,y1){ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
 export function tri(a,b,c,d,e,f){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath();ctx.fill()}
 export function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(r,.1),0,Math.PI*2);ctx.fill()}

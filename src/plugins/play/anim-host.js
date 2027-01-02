@@ -26,6 +26,7 @@ export function animStart() {
   size();
   G.out = () => sound.sndBus('combat');
   G.audio = () => sound.sfxCtx(); // null when this screen's sound is off
+  G.recorded = (n, made) => sound.playRecorded('anim-' + n, 'combat', made);
   /** @type {any} */ (G).ghost = (t, rs) => {
     // an afterimage (sidestep, dash): a faint disc where the token was
     const c = g;

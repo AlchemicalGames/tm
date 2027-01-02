@@ -76,7 +76,7 @@ export function capabilities({ table: T, link, game, remote, page }) {
       get levels() { return snd.SND; },
       get context() { return snd.SFX_CTX; },
       AMB_KINDS: T.AMB_KINDS, SND_TREE: T.SND_TREE, ambRefresh: T.ambRefresh, levelSound: T.levelSound, noiseBuf: T.noiseBuf, sfxCtx: T.sfxCtx,
-      sfxKit: T.sfxKit, sfxKitTo: T.sfxKitTo, sndBus: T.sndBus, sndGain: T.sndGain, sndSync: T.sndSync, sndWave: T.sndWave, verbIR: T.verbIR, fxSound: T.fxSound,
+      sfxKit: T.sfxKit, sfxKitTo: T.sfxKitTo, sndBus: T.sndBus, sndGain: T.sndGain, sndSync: T.sndSync, sndWave: T.sndWave, verbIR: T.verbIR, fxSound: T.fxSound, playRecorded: T.playRecorded,
     },
   };
 }

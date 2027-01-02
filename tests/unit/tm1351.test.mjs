@@ -10,7 +10,7 @@ const oldV63 = () => (existsSync(new URL('v63/', TABLE)) ? readdirSync(new URL('
 const read = (url) => readFileSync(url, 'utf8');
 const importsOf = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 const MOVED = [
-  ...readdirSync(new URL('sound/', TABLE)).map((f) => new URL('sound/' + f, TABLE)),
+  ...readdirSync(new URL('sound/', TABLE)).filter((f) => f.endsWith('.js')).map((f) => new URL('sound/' + f, TABLE)),
   new URL('screen/hidden.js', TABLE),
   new URL('screen/traps.js', TABLE),
   new URL('screen-link.js', TABLE),

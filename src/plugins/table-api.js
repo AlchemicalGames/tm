@@ -203,6 +203,7 @@
  * @property {(k: string) => number} sndWave
  * @property {(A: any) => any} verbIR
  * @property {(T: any) => any} fxSound
+ * @property {(name: string, cat: string, made: () => void, wet?: number) => void} playRecorded
  */
 
 /** @typedef {{ game: Game, board: Board, camera: Camera, net: Net, ui: Ui, library: Library, clock: Clock, sound: Sound }} Capabilities */

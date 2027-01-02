@@ -1,6 +1,6 @@
 // The table's sound mixer (DM table and player pages; the TV never plays sound): the audio context, one gain "bus" per
 // kind of sound under a master gain, the settings for each kind, and the slow rise and fall of every channel.
-// Sounds are synthesised with Web Audio; there are no sound files.
+// Most sounds are synthesised with Web Audio; the recorded ones are in recorded.js.
 import { emit } from '../../../plugins/host.js';
 import { RP } from '../net-link.js';
 import { scr } from '../screen/state.js';

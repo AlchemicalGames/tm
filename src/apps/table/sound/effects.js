@@ -7,6 +7,7 @@ import { terrKey } from '../screen/level-sound.js';
 import { fxOf } from '../screen/spell-areas.js';
 import { sfxKit } from './kit.js';
 import { lvlWet, sfxCtxFor, sndBus } from './mixer.js';
+import { playRecorded } from './recorded.js';
 
 // doors much louder than the rest, turned down to match (kind, or kind-close for closing only)
 const DOOR_VOL = { stone: 0.6, 'stone-close': 0.6, secret: 0.65, 'secret-close': 0.65, 'wood-close': 0.55, 'gate-close': 0.5, 'iron-close': 0.45 };
@@ -29,6 +30,10 @@ export function doorSfx(o, open) {
   else if (o.type === 'irondoor') kind = 'iron';
   else if (o.type === 'doubledoor') kind = ['wood', 'gate', 'stone', 'iron'][(o.v || 0) % 4];
   if (o.hid && kind !== 'cloth' && kind !== 'window') kind = 'secret';
+  playRecorded(`door-${kind === 'cloth' ? 'tent' : kind}-${open ? 'open' : 'close'}`, 'doors', () => madeDoor(kind, open), lvlWet());
+}
+/* a door with no recording (stone), or whose recording would not load */
+function madeDoor(kind, open) {
   const K = sfxKit(0.75 * (DOOR_VOL[kind + (open ? '' : '-close')] || 1), lvlWet(), 'doors');
   if (!K) return;
   const r = Math.random;

@@ -86,7 +86,7 @@ export function tvCapabilities(page) {
       get levels() { return {}; },
       get context() { return null; },
       AMB_KINDS: [], SND_TREE, ambRefresh: nothing, levelSound, noiseBuf: nothing, sfxCtx: nothing,
-      sfxKit: nothing, sfxKitTo: nothing, sndBus: nothing, sndGain: () => 0, sndSync: nothing, sndWave: () => 1, verbIR: nothing, fxSound: nothing,
+      sfxKit: nothing, sfxKitTo: nothing, sndBus: nothing, sndGain: () => 0, sndSync: nothing, sndWave: () => 1, verbIR: nothing, fxSound: nothing, playRecorded: nothing,
     },
   };
 }

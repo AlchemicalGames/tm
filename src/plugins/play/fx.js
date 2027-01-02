@@ -435,11 +435,12 @@ export const SOUND = {
     blip(196, 0.25, 'sawtooth', 0.1, 'combat');
     noise(0.12, 2400, 0.08);
   },
-  magic: () => {
-    blip(880, 0.3, 'sine', 0.05, 'combat');
-    setTimeout(() => blip(1320, 0.35, 'sine', 0.04, 'combat'), 90);
-    setTimeout(() => blip(1760, 0.4, 'sine', 0.03, 'combat'), 180);
-  },
+  magic: () =>
+    sound.playRecorded('play-magic', 'combat', () => {
+      blip(880, 0.3, 'sine', 0.05, 'combat');
+      setTimeout(() => blip(1320, 0.35, 'sine', 0.04, 'combat'), 90);
+      setTimeout(() => blip(1760, 0.4, 'sine', 0.03, 'combat'), 180);
+    }),
   hit: () => {
     blip(90, 0.22, 'square', 0.1, 'combat');
     noise(0.1, 300, 0.12);
