@@ -261,6 +261,20 @@ test('three failures by being hit, and Power Word Kill, ask the DM "dead?"; stab
   await done(page, dm);
 });
 
+test('a new "dead?" card stays when the one about death saves is taken back (TM1.43.5)', async () => {
+  const { dm, page } = await start();
+  const card = dm.locator('.dnMassive');
+  await table(dm, 'D.damage(me, 65)');
+  for (let i = 0; i < 3; i++) await table(dm, 'D.damage(me, 2)');
+  await card.filter({ hasText: 'Three failed death saves' }).waitFor();
+  // in one go, before the table's once-a-second look: no longer dying, and a spell that kills
+  await table(dm, 'D.applySheet(me, { ...me.sh, ds: [3, 0] }); m.castFor(me, { sp: "Power Word Kill", tgts: [me.id], slot: 9, byDm: 1 })');
+  await card.filter({ hasText: 'Power Word Kill' }).waitFor();
+  await dm.waitForTimeout(2500);
+  assert.equal(await card.filter({ hasText: 'Power Word Kill' }).count(), 1, 'the DM can still answer');
+  await done(page, dm);
+});
+
 test('a spiritual weapon is a marker: a free square, no turn, no conditions or attacks, gone with its caster (R2F1, R2F8, FF11)', async () => {
   const { dm, page, tok } = await start([['m1', 'Zorblax', 'ogre', 1, 0], ['m2', 'Grub', 'ogre', 2, 0]]);
   await turnOf(dm, tok);

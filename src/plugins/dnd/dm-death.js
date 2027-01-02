@@ -25,18 +25,20 @@ export function askDead(t, { title, why, how }) {
     log(t, [[t.nm || 'Someone', 1], [` died (${how})`]]);
   };
   dock(el);
+  return el;
 }
-const asked = new Set();
+const asked = new Map(); // token id -> its card: only that one is taken back, never a newer card about something else
 /** Once a second: three failed death saves, however they came (rolled, hit while down, marked by hand), ask once. */
 export function dyingTick() {
   for (const t of board.V.tokens) {
     if (t.k !== 'p') continue;
     const lost = !(t.hp > 0) && t.hpMax > 0 && sheetState(t.sh).ds[1] >= 3;
     if (!lost || (t.cond || []).includes('dead')) {
-      if (asked.delete(t.id)) for (const el of document.querySelectorAll('.dnMassive')) if (el.dataset.id === t.id) el.remove();
+      asked.get(t.id)?.remove();
+      asked.delete(t.id);
     } else if (!asked.has(t.id)) {
-      asked.add(t.id);
-      askDead(t, { title: 'Three failed death saves', why: 'By the rules that’s the end, unless something steps in.', how: 'three failed death saves' });
+      const card = askDead(t, { title: 'Three failed death saves', why: 'By the rules that’s the end, unless something steps in.', how: 'three failed death saves' });
+      asked.set(t.id, card);
     }
   }
 }

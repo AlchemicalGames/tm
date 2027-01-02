@@ -171,8 +171,8 @@ test('more rows of slots: the strip stands beside them and covers nothing', asyn
     own.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
   });
   await many();
-  const r = await look();
-  assert.match(r.text, /more row|to the top/);
+  let r;
+  assert.ok(await until(async () => /more row|to the top/.test((r = await look()).text || ''), 8000), 'the strip shows'); // drawn a moment later
   assert.equal(r.top, '1', 'the wheel still moves a row');
   const [l, t, rr, b] = r.strip;
   assert.ok(b - t > rr - l, 'upright');

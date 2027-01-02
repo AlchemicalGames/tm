@@ -12,9 +12,9 @@ const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
 test('nothing on the table plays straight to the speakers, past the volume sliders', () => {
   // the mixer itself, the editor (no Sound panel), and the animations' fallback for pages without a table
   const may = new Set(['apps/table/sound/mixer.js', 'apps/editor/tools/trap-sounds.js', 'engine/anim/core.js']);
-  const past = readdirSync(SRC, { recursive: true })
+  const past = readdirSync(SRC, { recursive: true }) // zz-: another test's file, there for a moment
     .map((f) => String(f).replace(/\\/g, '/'))
-    .filter((f) => f.endsWith('.js') && !f.startsWith('vendor/') && !may.has(f))
+    .filter((f) => f.endsWith('.js') && !f.startsWith('vendor/') && !f.startsWith('zz-') && !may.has(f))
     .filter((f) => /\b(?:ctx|A|a|audio|context|SFX_CTX)\.destination\b/.test(readFileSync(SRC + f, 'utf8')));
   assert.deepEqual(past, []);
 });

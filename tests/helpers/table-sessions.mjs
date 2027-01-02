@@ -108,7 +108,7 @@ export const SESSIONS = [
     ['open', [...CALM, ['open']]],
     ['arrow keys move one square', [['key', 'ArrowRight'], ['key', 'ArrowUp']]],
     ['Shift moves five', [['key', 'Shift+ArrowDown'], ['wait', 300]]],
-    ['zoom in and out', [['key', '+'], ['key', '+'], ['key', '-'], ['wait', 400]]],
+    ['zoom in and out', [['key', '+'], ['key', '+'], ['key', '-'], ['wait', 1200]]], // the zoom glides to its end: a busy computer needs longer than 400 ms
     ['wheel zoom', [['wheel', 20, 12, -300], ['wait', 500]]],
     ['drag to pan', [['drag', [[20, 12], [18, 10], [16.2, 9.3]]], ['wait', 400]]],
     ['fit', [['key', '0']]],
