@@ -14,6 +14,7 @@ let g = null;
 let on = false;
 let offs = false;
 let dpr = 1;
+const SAME = { thunk: 'play-hit', whoosh: 'play-swing', twang: 'play-twang' }; // animation sounds that share an attack's file
 const played = []; // for tests: { recipe, end, dmg, heal }
 
 export function animStart() {
@@ -26,7 +27,7 @@ export function animStart() {
   size();
   G.out = () => sound.sndBus('combat');
   G.audio = () => sound.sfxCtx(); // null when this screen's sound is off
-  G.recorded = (n, made) => sound.playRecorded('anim-' + n, 'combat', made);
+  G.recorded = (n, made) => sound.playRecorded(SAME[n] || 'anim-' + n, 'combat', made);
   /** @type {any} */ (G).ghost = (t, rs) => {
     // an afterimage (sidestep, dash): a faint disc where the token was
     const c = g;

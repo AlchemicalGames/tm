@@ -20,6 +20,16 @@ import animShimmer from './clips/anim-shimmer.mp3';
 import animChime from './clips/anim-chime.mp3';
 import animSizzle from './clips/anim-sizzle.mp3';
 import animRoar from './clips/anim-roar.mp3';
+import playHit from './clips/play-hit.mp3';
+import playMiss from './clips/play-miss.mp3';
+import animZap from './clips/anim-zap.mp3';
+import animBoing from './clips/anim-boing.mp3';
+import animRumble from './clips/anim-rumble.mp3';
+import animWind from './clips/anim-wind.mp3';
+import animDrip from './clips/anim-drip.mp3';
+import playSwing from './clips/play-swing.mp3';
+import playTwang from './clips/play-twang.mp3';
+import playNat1 from './clips/play-nat1.mp3';
 
 /** @type {Record<string, string>} */
 export const CLIPS = {
@@ -44,4 +54,14 @@ export const CLIPS = {
   'anim-chime': animChime,
   'anim-sizzle': animSizzle,
   'anim-roar': animRoar,
+  'play-hit': playHit,
+  'play-miss': playMiss,
+  'anim-zap': animZap,
+  'anim-boing': animBoing,
+  'anim-rumble': animRumble,
+  'anim-wind': animWind,
+  'anim-drip': animDrip,
+  'play-swing': playSwing,
+  'play-twang': playTwang,
+  'play-nat1': playNat1,
 };

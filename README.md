@@ -162,5 +162,5 @@ Third-party parts keep their own licences:
   Coast, licensed CC BY 4.0. If you reuse them, credit them the same way.
 - Monster icons come from game-icons.net, licensed CC BY 3.0.
 - PeerJS (remote play) is under the MIT licence.
-- The recorded sounds are made from CC0 recordings by Kenney, rubberduck and laleksic
+- The sound files are made for this app or from CC0 recordings by Kenney, rubberduck and laleksic
   (`src/apps/table/sound/clips/CREDITS.md`).

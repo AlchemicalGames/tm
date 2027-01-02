@@ -430,26 +430,29 @@ function noise(d, f, gain = 0.08, sweep = 0) {
   }
 }
 export const SOUND = {
-  swing: () => noise(0.28, 900, 0.2, 2600),
-  twang: () => {
-    blip(196, 0.25, 'sawtooth', 0.1, 'combat');
-    noise(0.12, 2400, 0.08);
-  },
+  swing: () => sound.playRecorded('play-swing', 'combat', () => noise(0.28, 900, 0.2, 2600)),
+  twang: () =>
+    sound.playRecorded('play-twang', 'combat', () => {
+      blip(196, 0.25, 'sawtooth', 0.1, 'combat');
+      noise(0.12, 2400, 0.08);
+    }),
   magic: () =>
     sound.playRecorded('play-magic', 'combat', () => {
       blip(880, 0.3, 'sine', 0.05, 'combat');
       setTimeout(() => blip(1320, 0.35, 'sine', 0.04, 'combat'), 90);
       setTimeout(() => blip(1760, 0.4, 'sine', 0.03, 'combat'), 180);
     }),
-  hit: () => {
-    blip(90, 0.22, 'square', 0.1, 'combat');
-    noise(0.1, 300, 0.12);
-  },
-  // a miss sounds unlike a hit: a light whoosh and a glancing tink (no thud)
-  miss: () => {
-    noise(0.3, 1700, 0.13, 500);
-    setTimeout(() => blip(1250, 0.09, 'triangle', 0.07, 'combat'), 140);
-  },
+  hit: () =>
+    sound.playRecorded('play-hit', 'combat', () => {
+      blip(90, 0.22, 'square', 0.1, 'combat');
+      noise(0.1, 300, 0.12);
+    }),
+  // a miss sounds unlike a hit: a light swish (no thud)
+  miss: () =>
+    sound.playRecorded('play-miss', 'combat', () => {
+      noise(0.3, 1700, 0.13, 500);
+      setTimeout(() => blip(1250, 0.09, 'triangle', 0.07, 'combat'), 140);
+    }),
   heal: () => {
     blip(523, 0.25, 'sine', 0.06, 'combat');
     setTimeout(() => blip(784, 0.35, 'sine', 0.06, 'combat'), 120);

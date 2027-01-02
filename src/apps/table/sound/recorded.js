@@ -1,5 +1,5 @@
-// Recorded sounds (clips/, all CC0: see clips/CREDITS.md). Nothing loads with the page: the first sound of a family (door-, play-,
-// anim-) fetches that family, about 200 KB for all of them. A sound with no recording, or whose file will not load, is made
+// Sounds kept as files: recordings, and some made ahead of time in many layers (clips/, all free to use: clips/CREDITS.md). Nothing loads with the page: the first sound of a family (door-, play-,
+// anim-) fetches that family, about 250 KB for all of them. A sound with no recording, or whose file will not load, is made
 // with Web Audio as before.
 import { sfxKit } from './kit.js';
 import { sfxCtxFor } from './mixer.js';
@@ -10,6 +10,8 @@ const VOL = {
   'door-secret-open': 0.5, 'door-secret-close': 0.5, 'door-window-open': 0.35, 'door-window-close': 0.35, 'door-tent-open': 0.35, 'door-tent-close': 0.35,
   'play-magic': 0.3, 'play-bonus': 0.25, 'play-nat20': 0.45,
   'anim-clang': 0.3, 'anim-boom': 0.5, 'anim-shimmer': 0.25, 'anim-chime': 0.3, 'anim-sizzle': 0.28, 'anim-roar': 0.35,
+  'play-hit': 0.35, 'play-miss': 0.28, 'anim-zap': 0.3, 'anim-boing': 0.3, 'anim-rumble': 0.4, 'anim-wind': 0.32, 'anim-drip': 0.28,
+  'play-swing': 0.3, 'play-twang': 0.3, 'play-nat1': 0.4,
 };
 const LATE = 700; // ms: a first sound that took longer to arrive than this is not played, its moment has passed
 /** @type {Map<string, Promise<{ buf: AudioBuffer, from: number }>>} */

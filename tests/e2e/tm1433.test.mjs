@@ -42,17 +42,19 @@ test('recordings load with the first sound that needs them, and then play at onc
 
   // every recording, and only through the row it belongs to
   const names = await run(dm, `const made = [];
-    for (const n of ['play-magic', 'play-bonus', 'play-nat20', 'anim-clang', 'anim-boom', 'anim-shimmer', 'anim-chime', 'anim-sizzle', 'anim-roar'])
+    for (const n of ['play-magic', 'play-bonus', 'play-nat20', 'anim-clang', 'anim-boom', 'anim-shimmer', 'anim-chime', 'anim-sizzle', 'anim-roar',
+      'play-hit', 'play-miss', 'play-swing', 'play-twang', 'play-nat1', 'anim-zap', 'anim-boing', 'anim-rumble', 'anim-wind', 'anim-drip'])
       T.lent.sound.playRecorded(n, 'combat', () => made.push(n));
     return made;`);
   assert.deepEqual(names, [], 'none needed the made sound');
-  assert.ok(await until(async () => asked.length === 21, 8000), `all are fetched once (${asked.length})`);
-  const count = (await heard(dm)).rec.length;
-  const off = await run(dm, `t.snd.SND.combat.on = false;
+  assert.ok(await until(async () => asked.length === 31, 8000), `all are fetched once (${asked.length})`);
+  // counted in one go: sounds asked for above may still be starting
+  const off = await run(dm, `const n = heard.rec.length;
+    t.snd.SND.combat.on = false;
     T.lent.sound.playRecorded('anim-clang', 'combat', () => heard.rec.push('made'));
     t.snd.SND.combat.on = true;
-    return heard.rec.length`);
-  assert.equal(off, count, 'silent with its row off');
+    return heard.rec.length - n`);
+  assert.equal(off, 0, 'silent with its row off');
 });
 
 test('a recording that will not load: the made sound plays', async () => {

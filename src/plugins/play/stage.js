@@ -206,7 +206,7 @@ async function animate(start, result) {
   const showSum = flat || (dice.length > 1 && !adv && !roll.mask);
   let total = flat ? roll.total : roll.natural;
   if (nat === 20 && dice[mainI] === 20) natTwenty();
-  else if (nat === 1 && dice[mainI] === 20) blip(110, 0.45, 'sine', 0.18);
+  else if (nat === 1 && dice[mainI] === 20) sound.playRecorded('play-nat1', 'dice', () => blip(110, 0.45, 'sine', 0.18));
   const tot = document.createElement('div');
   tot.className = 'plTotal';
   const right = x0(dice.length) + rowW(dice.length) + 18;

@@ -1,10 +1,12 @@
 # Recorded sounds
 
-All made from recordings released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): free to use, no credit required. Thank you to:
+Made from recordings released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): free to use, no credit required. Thank you to:
 
 - **Kenney**, [RPG Audio](https://kenney.nl/assets/rpg-audio)
 - **rubberduck**, [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)
 - **laleksic**, [Various Sound Effects](https://opengameart.org/content/various-sound-effects)
+
+Some were made for this app from nothing, or partly so: no credit needed.
 
 Cut, mixed, slowed or sped up, and evened out in loudness for this app.
 
@@ -31,3 +33,13 @@ Cut, mixed, slowed or sped up, and evened out in loudness for this app.
 | anim-chime.mp3 | laleksic: clang_glass |
 | anim-sizzle.mp3 | rubberduck: air_01 |
 | anim-roar.mp3 | rubberduck: misc_37 |
+| play-hit.mp3 | made for TM1, with Kenney: dropLeather |
+| play-miss.mp3 | made for TM1 |
+| anim-zap.mp3 | made for TM1 |
+| anim-boing.mp3 | made for TM1 |
+| anim-rumble.mp3 | made for TM1 |
+| anim-wind.mp3 | made for TM1 |
+| anim-drip.mp3 | made for TM1, with rubberduck: footstep_wet_02 |
+| play-swing.mp3 | made for TM1 |
+| play-twang.mp3 | made for TM1 |
+| play-nat1.mp3 | made for TM1 |

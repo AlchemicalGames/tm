@@ -42,7 +42,9 @@ test('every kind of sound plays through the Sound panel, and its slider silences
   for (const k of ['combat', 'dice']) {
     await run(dm, 't.snd.SND[arg].v = 0; t.sndApply()', k);
     // played again each time: the browser moves a gain only while something sounds through it
-    assert.ok(await until(() => run(dm, 't.SND_TEST[arg](); return t.sndBus(arg).gain.value < 0.001', k)), `${k} at 0 is silent`);
+    // (a sound kept as a file does not start at all with its row at 0)
+    assert.ok(await until(() => run(dm, `const n = heard.n; t.SND_TEST[arg](); await new Promise((r) => setTimeout(r, 60));
+      return heard.n === n || t.sndBus(arg).gain.value < 0.001`, k)), `${k} at 0 is silent`);
   }
 });
 
