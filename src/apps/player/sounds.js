@@ -5,6 +5,7 @@ import { doorSfx, travelSfx } from '../table/sound/effects.js';
 import { cellVisible, CHESTS, chestSfx, tokById, TV, V } from '../table/table.js';
 import { fxSound } from '../table/sound/effects.js';
 import { mapScene } from '../../engine/scene/index.js';
+import { linkTaken } from '../shared/links.js';
 import { CELL } from '../../stamps/art/index.js';
 // sounds a player hears come from what they see happen (their own speakers, their own Sound settings); nothing from places they can't see
 export const rpSeen = (x, y) => cellVisible(x, y);
@@ -19,7 +20,7 @@ export function rpStateSfx(S) {
   const me = (S.tokens || []).find((t) => t.id === RPS.tok),
     old = RPS.tok && tokById(RPS.tok);
   if (me && old && me.lv !== old.lv) {
-    travelSfx({ type: 'stairs', x: me.x, y: me.y }, me.lv > old.lv);
+    travelSfx(linkTaken(old, me.lv) || { type: 'stairs', x: me.x, y: me.y }, me.lv > old.lv);
     RPS.lvMoved = 1;
   }
   if (S.lvl === mapScene.cur) {

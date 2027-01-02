@@ -160,7 +160,9 @@ One short section per feature: who owns it, the main functions, the messages it 
   `panel.js` (the Sound panel, All sounds, ambience restarting per level). `apps/table/screen/hidden.js` (hidden objects, secret
   doors and stairs, sparkles, chest glints) and `apps/table/screen/traps.js` (springing and re-arming traps, the DM's marks, T).
   The DM table and the player's page both run them; the TV plays no sound. Ambience, weather and wildlife sounds are plug-ins
-  (the `sound` capability).
+  (the `sound` capability). Everything plays into `sndBus(kind)`, never straight to the speakers (`tests/unit/tm1432` checks): spell and
+  action animations, hits and misses into `combat`, dice, turns and alerts into `dice` (`plugins/play/sound.js` `blip`, `fx.js`, `engine/anim/core.js`
+  `G.out`). Loudness is evened out where each sound is made (`DOOR_VOL`, `TRAP_VOL`, `LOUD`, `TRIM`).
 - **Messages:** `trap`, `spark`.
 - **Tests:** `tests/e2e/tm1351.test.mjs`, `tests/unit/tm1351.test.mjs`, `tests/e2e/tm1330.test.mjs` (the TV).
 - **Watch for:** they call the screen's session (save, options, Grid panel, waking the toolbar, doors) through

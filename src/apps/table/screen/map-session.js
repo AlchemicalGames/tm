@@ -644,7 +644,7 @@ export function chestSfx(open) {
     K.creak(0.05, 0.55, 130, 0.09);
   } else {
     K.creak(0, 0.25, 115, 0.06);
-    K.thud(0.24, 0.5, 110);
+    K.thud(0.24, 0.28, 110);
   }
 }
 export function toggleChest(i) {

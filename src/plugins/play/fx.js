@@ -5,7 +5,7 @@
 // files), following each screen's Sound setting. Its own download, fetched on the first one.
 import { game, board, camera, net, sound } from '../table-api.js';
 import { PL, myId, uiK } from './state.js';
-import { blip } from './sound.js';
+import { blip, yourTurnSound } from './sound.js';
 import { mapScene } from '../../engine/scene/index.js';
 import { CELL } from '../../model/constants.js';
 import { FX_CSS } from './fx-css.js';
@@ -423,45 +423,44 @@ function noise(d, f, gain = 0.08, sweep = 0) {
     if (sweep) flt.frequency.exponentialRampToValueAtTime(sweep, ctx.currentTime + d);
     const v = ctx.createGain();
     v.gain.value = gain;
-    src.connect(flt).connect(v).connect(ctx.destination);
+    src.connect(flt).connect(v).connect(sound.sndBus('combat'));
     src.start();
   } catch {
     // no sound on this screen
   }
 }
 export const SOUND = {
-  swing: () => noise(0.28, 900, 0.09, 2600),
+  swing: () => noise(0.28, 900, 0.2, 2600),
   twang: () => {
-    blip(196, 0.25, 'sawtooth', 0.05);
-    noise(0.12, 2400, 0.04);
-  },
-  thunk: () => {
-    blip(140, 0.12, 'sine', 0.16);
-    noise(0.06, 500, 0.08);
+    blip(196, 0.25, 'sawtooth', 0.1, 'combat');
+    noise(0.12, 2400, 0.08);
   },
   magic: () => {
-    blip(880, 0.3, 'sine', 0.05);
-    setTimeout(() => blip(1320, 0.35, 'sine', 0.04), 90);
-    setTimeout(() => blip(1760, 0.4, 'sine', 0.03), 180);
+    blip(880, 0.3, 'sine', 0.05, 'combat');
+    setTimeout(() => blip(1320, 0.35, 'sine', 0.04, 'combat'), 90);
+    setTimeout(() => blip(1760, 0.4, 'sine', 0.03, 'combat'), 180);
   },
   hit: () => {
-    blip(90, 0.22, 'square', 0.1);
+    blip(90, 0.22, 'square', 0.1, 'combat');
     noise(0.1, 300, 0.12);
   },
   // a miss sounds unlike a hit: a light whoosh and a glancing tink (no thud)
   miss: () => {
-    noise(0.3, 1700, 0.05, 500);
-    setTimeout(() => blip(1250, 0.09, 'triangle', 0.035), 140);
+    noise(0.3, 1700, 0.13, 500);
+    setTimeout(() => blip(1250, 0.09, 'triangle', 0.07, 'combat'), 140);
   },
   heal: () => {
-    blip(523, 0.25, 'sine', 0.06);
-    setTimeout(() => blip(784, 0.35, 'sine', 0.06), 120);
+    blip(523, 0.25, 'sine', 0.06, 'combat');
+    setTimeout(() => blip(784, 0.35, 'sine', 0.06, 'combat'), 120);
   },
   chime: () => {
-    blip(988, 0.25, 'triangle', 0.05);
-    setTimeout(() => blip(1319, 0.3, 'triangle', 0.04), 110);
+    blip(988, 0.25, 'triangle', 0.08);
+    setTimeout(() => blip(1319, 0.3, 'triangle', 0.065), 110);
   },
 };
+
+/** The Sound panel's sample for its Combat & spells and Dice & turns rows. */
+export const soundSample = (kind) => (kind === 'combat' ? SOUND.hit() : yourTurnSound());
 
 const LOOK = { fire: 'spark', lightning: 'spark', cold: 'shard', thunder: 'swirl', psychic: 'swirl', force: 'swirl' };
 const kindOf = (fx) => {

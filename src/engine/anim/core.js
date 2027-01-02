@@ -4,7 +4,7 @@
 import { glowRing } from '../glow.js';
 
 /** Engine state the primitives share. */
-export const G={ctx:null,S:40,W:0,H:0,ox:0,oy:0,pcount:0,MAXP:900,freezeUntil:0,slowUntil:0,slowF:1,realNow:0,testing:false,spawn:()=>{},ghost:()=>{},audio:null};
+export const G={ctx:null,S:40,W:0,H:0,ox:0,oy:0,pcount:0,MAXP:900,freezeUntil:0,slowUntil:0,slowF:1,realNow:0,testing:false,spawn:()=>{},ghost:()=>{},audio:null,out:null};
 /** The primitives, filled by prims-1..3.js. */
 export const P={};
 /** Tokens as the engine sees them: {id,name,colour,pc,x,y,scale,rs}, x and y in squares (centres). */
@@ -42,11 +42,14 @@ export const dist=(a,b)=>{const A=pt(a),B=pt(b);return Math.hypot(B.x-A.x,B.y-A.
 let AC=null;
 let NB=null;
 const VOL=.6;
+// evens out the loudest and quietest sounds (by name)
+const LOUD={whoosh:4,wind:2.5,drip:2,twang:1.7,boom:.5,bell:.7};
+let lv=1;
 function A_(){if(G.audio){const a=G.audio();if(!a)throw Error('sound off');return a}if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
 function env(g,t,v,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(v,.0002),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
-function tone(type,f0,f1,d,v,delay=0){const a=A_(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);env(g,t,v*VOL,d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function tone(type,f0,f1,d,v,delay=0){const a=A_(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);env(g,t,v*VOL*lv,d);o.connect(g).connect(G.out?G.out():a.destination);o.start(t);o.stop(t+d+.05)}
 function noise(ft,f0,f1,d,v,q=1,delay=0){const a=A_(),t=a.currentTime+delay;if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
-  const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);const g=a.createGain();env(g,t,v*VOL,d);s.connect(f).connect(g).connect(a.destination);s.start(t);s.stop(t+d+.05)}
+  const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);const g=a.createGain();env(g,t,v*VOL*lv,d);s.connect(f).connect(g).connect(G.out?G.out():a.destination);s.start(t);s.stop(t+d+.05)}
 const SND={
   whoosh:()=>noise('bandpass',400,1600,.22,.35,1.2),
   twang:()=>{tone('triangle',392,300,.16,.18);noise('highpass',2000,3000,.05,.1)},
@@ -66,7 +69,7 @@ const SND={
   hum:()=>{tone('sine',110,110,1.2,.08);tone('sine',220,221,1.2,.04)},
   drip:()=>{tone('sine',900,400,.12,.12);tone('sine',700,300,.12,.08,.15)}
 };
-export function play(n){if(!OPT.sound||G.testing||!n||!SND[n])return;try{SND[n]()}catch{/* no sound here */}}
+export function play(n){if(!OPT.sound||G.testing||!n||!SND[n])return;lv=LOUD[n]||1;try{SND[n]()}catch{/* no sound here */}}
 export function line(x0,y0,x1,y1){ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
 export function tri(a,b,c,d,e,f){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.lineTo(e,f);ctx.closePath();ctx.fill()}
 export function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(r,.1),0,Math.PI*2);ctx.fill()}

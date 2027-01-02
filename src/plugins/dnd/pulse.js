@@ -32,7 +32,7 @@ export function pulse(t, colour) {
       o.frequency.value = f;
       v.gain.value = 0.07;
       v.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.25);
-      o.connect(v).connect(ctx.destination);
+      o.connect(v).connect(sound.sndBus('dice'));
       o.start(ctx.currentTime + at);
       o.stop(ctx.currentTime + at + 0.25);
     }

@@ -190,7 +190,7 @@ async function animate(start, result) {
   for (let i = 0; i < els.length; i++) {
     els[i].classList.remove('tumble');
     els[i].innerHTML = dieSVG(dice[i], roll.mask ? '?' : res[i], size, col, pat); // a secret death save shows ?
-    blip(420 + i * 30, 0.08, 'square', 0.04);
+    blip(420 + i * 30, 0.08, 'square', 0.07);
     await wait(quick() ? 0 : dice.length > 6 ? 60 : 140);
   }
   clearInterval(tick);

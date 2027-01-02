@@ -41,7 +41,7 @@ function pulse(el) {
 }
 function chime() {
   try {
-    const K = sound.sfxKit && sound.sfxKit(0.28, 0, 'pings'); // the Pings sound channel; null when it's off
+    const K = sound.sfxKit && sound.sfxKit(0.5, 0, 'pings'); // the Pings sound channel; null when it's off
     if (!K) return;
     K.tone(0, 0.45, 988, 0.08);
     K.tone(0.16, 0.6, 1319, 0.07);

@@ -51,3 +51,18 @@ export function partnerOf(map, object, levelNumber) {
   }
   return best || fallback || { x: object.x, y: object.y };
 }
+
+/** The stairs, ladder or trapdoor someone at `from` ({x, y, lv}) just used to reach level `to`: the nearest within three squares on the level shown, or null. */
+export function linkTaken(from, to) {
+  if (mapScene.cur !== from.lv) return null;
+  let best = null;
+  let bestDistance = CELL * CELL * 9;
+  for (const candidate of mapScene.objects) {
+    if (!isLink(candidate) || !lkHas(candidate, to)) continue;
+    const distance = (candidate.x - from.x) ** 2 + (candidate.y - from.y) ** 2;
+    if (distance > bestDistance) continue;
+    bestDistance = distance;
+    best = candidate;
+  }
+  return best && { ...best, to };
+}

@@ -10,7 +10,7 @@ import { run, startRig, until } from '../helpers/remote-rig.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const HIDDEN_BARREL = 52;
 const TRAP = 67;
-const ROWS = 15; // All sounds, 8 effects, Ambience and its 5 layers
+const ROWS = 17; // All sounds, 10 effects, Ambience and its 5 layers
 let R;
 before(async () => {
   assert.ok(existsSync(REPO + 'dist/version.json'), 'dist/ is missing: run "npm run build" first');

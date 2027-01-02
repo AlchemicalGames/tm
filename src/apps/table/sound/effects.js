@@ -8,12 +8,18 @@ import { fxOf } from '../screen/spell-areas.js';
 import { sfxKit } from './kit.js';
 import { lvlWet, sfxCtxFor, sndBus } from './mixer.js';
 
+// doors much louder than the rest, turned down to match (kind, or kind-close for closing only)
+const DOOR_VOL = { stone: 0.6, 'stone-close': 0.6, secret: 0.65, 'secret-close': 0.65, 'wood-close': 0.55, 'gate-close': 0.5, 'iron-close': 0.45 };
 /* doors, windows, curtains */
 export function doorSfx(o, open) {
   if (!o) return;
   if (o.type === 'caveentry') {
-    const K = open && sfxKit(0.6, 0.6, 'doors');
-    if (K) K.noise(0, 1.8, 320, 0.7, 'lowpass', 0.1, { att: 0.6, brown: 1, f2: 120 });
+    const K = sfxKit(1.7, 0.6, 'doors');
+    if (K && open) K.noise(0, 1.8, 320, 0.7, 'lowpass', 0.1, { att: 0.6, brown: 1, f2: 120 });
+    else if (K) {
+      K.noise(0, 1.2, 240, 0.7, 'lowpass', 0.1, { att: 0.2, brown: 1, f2: 90 });
+      K.thud(0.9, 0.08, 55);
+    }
     return;
   }
   const d = STAMPS[o.type] || {};
@@ -23,7 +29,7 @@ export function doorSfx(o, open) {
   else if (o.type === 'irondoor') kind = 'iron';
   else if (o.type === 'doubledoor') kind = ['wood', 'gate', 'stone', 'iron'][(o.v || 0) % 4];
   if (o.hid && kind !== 'cloth' && kind !== 'window') kind = 'secret';
-  const K = sfxKit(0.75, lvlWet(), 'doors');
+  const K = sfxKit(0.75 * (DOOR_VOL[kind + (open ? '' : '-close')] || 1), lvlWet(), 'doors');
   if (!K) return;
   const r = Math.random;
   if (kind === 'wood') {
@@ -94,7 +100,7 @@ export function doorSfx(o, open) {
 export function travelSfx(o, up) {
   if (!o) return;
   const t = ['ropeladder', 'ironrungs', 'loftladder'].includes(o.type) ? 'ladder' : o.type,
-    K = sfxKit(1, lvlWet(), 'stairs');
+    K = sfxKit(t === 'trapdoor' ? 0.5 : 1, lvlWet(), 'stairs');
   if (!K) return;
   const r = Math.random;
   let wood = false;
@@ -155,7 +161,7 @@ export function travelSfx(o, up) {
 }
 /* ping: a soft knock and a little bell */
 export function pingSfx() {
-  const K = sfxKit(0.35, 0, 'pings');
+  const K = sfxKit(0.5, 0, 'pings');
   if (!K) return;
   K.noise(0, 0.03, 1800, 2, 'bandpass', 0.25);
   K.tone(0, 0.5, 1320, 0.12);
@@ -163,7 +169,7 @@ export function pingSfx() {
 }
 /* spell areas, by damage type */
 export function spellSfx(dmg) {
-  const K = sfxKit(0.7, 0.12, 'spells');
+  const K = sfxKit(dmg === 'thunder' ? 0.3 : dmg === 'lightning' ? 0.45 : 0.7, 0.12, 'spells');
   if (!K) return;
   const r = Math.random;
   switch (dmg) {
@@ -231,7 +237,7 @@ export function sparkleSfx() {
   if (!A) return;
   const T = A.currentTime + 0.02,
     out = A.createGain();
-  out.gain.value = 0.55;
+  out.gain.value = 0.25;
   out.connect(sndBus('reveal'));
   const ping = (at, f, dur, pk) => {
     for (const [m, v] of [
@@ -276,13 +282,14 @@ export function sparkleSfx() {
   src.start(T);
   src.stop(T + 1.3);
 }
+const TRAP_VOL = { gas: 0.4, blade: 2.5, net: 1.4 }; // evens out the loudest and quietest
 /** A trap going off; k is its kind (trapKind(o).k). */
 export function trapSfx(k) {
   const A = sfxCtxFor('traps');
   if (!A) return;
   const T = A.currentTime + 0.02,
     out = A.createGain();
-  out.gain.value = 0.8;
+  out.gain.value = 0.8 * (TRAP_VOL[k] || 1);
   out.connect(sndBus('traps'));
   const env = (gn, at, dur, peak) => {
     gn.gain.setValueAtTime(0.0001, T + at);

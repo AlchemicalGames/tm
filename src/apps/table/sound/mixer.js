@@ -12,6 +12,8 @@ export const SND_KINDS = [
   ['traps', 'Traps', 'Trap animations'],
   ['reveal', 'Reveal chime', 'Hidden objects, secret doors and stairs being found'],
   ['spells', 'Spell areas', 'Placing a spell area'],
+  ['combat', 'Combat & spells', 'Swings, shots, hits, misses, healing and the sounds of spell and action animations'],
+  ['dice', 'Dice & turns', 'Dice landing and their total, your turn, conditions, reminders, someone asking to join'],
   ['pings', 'Pings', 'Pinging a spot'],
   ['weather', 'Weather', 'Thunder after lightning, and rain or hail pattering while it falls outdoors. Off until you tick it.'],
   ['wildlife', 'Wildlife', 'Birds flapping away, ducks quacking, frogs plopping into the water, deer bolting, chickens, crows, gulls'],
@@ -63,7 +65,7 @@ export const snd = {
 
 /* Rise and fall: each channel swells and fades on its own slow wave (two curves, 20–60 s each, picked per channel for
    this page), between 50% and 100% of its slider: the slider is the most it ever plays. One-shot sounds play at their
-   channel's level of the moment; the dice and turn calls have a wave of their own ('dice'). */
+   channel's level of the moment. */
 const WAVE = {};
 const WAVE_SEED = Date.now() % 100000; // not Math.random: the tests pin it on the DM page
 const wHash = (str, n) => {
@@ -89,10 +91,11 @@ export function sndWaveAt(k, t) {
 /** This channel's wave now (1 with Rise and fall off). */
 export const sndWave = (k) => sndWaveAt(k, performance.now() / 1000);
 const WAVED = new Set([...SND_KINDS, ...AMB_KINDS].map((a) => a[0]));
+const TRIM = { fire: 3 }; // at its default slider a campfire could not be heard; the slider keeps its number
 /** Channel k's volume now (0 when it is off). */
 export const sndGain = (k) => {
   const s = snd.SND[k];
-  return s && s.on ? s.v * (WAVED.has(k) ? sndWave(k) : 1) : 0;
+  return s && s.on ? s.v * (TRIM[k] || 1) * (WAVED.has(k) ? sndWave(k) : 1) : 0;
 };
 // the wave moves the buses a little every quarter second (sndApply glides each change)
 setInterval(() => {

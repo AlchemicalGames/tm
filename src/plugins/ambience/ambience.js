@@ -167,7 +167,7 @@ export function ambienceRefresh() {
       const k = ev(true, 'cave'),
         n = 3 + ((r() * 5) | 0);
       for (let i = 0; i < n; i++)
-        k.noise(i * 0.09 + r() * 0.12, 0.03, 1800 + r() * 1500, 1.5, 'bandpass', 0.12 * (1 - i / n));
+        k.noise(i * 0.09 + r() * 0.12, 0.03, 1800 + r() * 1500, 1.5, 'bandpass', 0.25 * (1 - i / n));
     });
     if (P.dungeon)
       every('cave', 35, 80, () => {

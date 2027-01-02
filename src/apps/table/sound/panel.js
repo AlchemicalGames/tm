@@ -20,13 +20,15 @@ export function ambRefresh() {
   emit('soundRefresh');
 }
 
-/** A sample of each kind of sound, for the ▶ buttons (weather and wildlife come from their plug-ins). */
+/** A sample of each kind of sound, for the ▶ buttons (combat, dice, weather and wildlife come from their plug-ins). */
 export const SND_TEST = {
   doors: () => doorSfx({ type: 'door' }, 1),
   stairs: () => travelSfx({ type: 'stairs', x: 0, y: 0, to: -1 }, 0),
   traps: () => trapSfx('spikes'),
   reveal: () => sparkleSfx(),
   spells: () => spellSfx('fire'),
+  combat: () => ask('soundTest', 'combat'),
+  dice: () => ask('soundTest', 'dice'),
   pings: () => pingSfx(),
   weather: () => ask('soundTest', 'weather'),
   wildlife: () => ask('soundTest', 'wildlife'),
